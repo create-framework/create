@@ -37,7 +37,9 @@ through it. The frame's clear, the background and the letterbox never cast a sha
 - **`blur`** softens the shadow's edge. It is roughly how far the fade from shadow to nothing
   reaches, as CSS's blur radius is, and a blur of 0 gives a hard edge.
 - **`spread`** grows the shadow's shape before it is blurred, so it reaches out further on every
-  side.
+  side. A rounded corner's radius grows with it, and a sharp corner grows as the stroke's
+  `stroke_join` turns it: sharp under `MITER`, the default, round under `ROUND` and cut off under
+  `BEVEL`.
 
 `blur` and `spread` are in units, so they scale like coordinates.
 

@@ -256,6 +256,7 @@ def style(
     stroke_enabled: Optional[Bool] = None,
     stroke_alignment: Optional[StrokeAlign] = None,
     stroke_cap: Optional[StrokeCap] = None,
+    stroke_join: Optional[StrokeJoin] = None,
     stroke_dash: Optional[StrokeDash] = None,
     corner_radius: OptionalNumber = None,
     text_color: OptionalColor = None,
@@ -442,6 +443,14 @@ def stroke_cap(mut self, cap: StrokeCap)
 ```
 
 Finish the open ends of lines and curves with `cap`: `StrokeCap.BUTT` (the default) flush with the end point, `ROUND` a half disc, `SQUARE` pushed out by half the thickness. A region's stroke and a closed curve have no ends, so it changes nothing there unless the stroke is dashed, when it finishes every dash. Doesn't switch the stroke on.
+
+### `stroke_join`
+
+```mojo
+def stroke_join(mut self, join: StrokeJoin)
+```
+
+Turn every corner a stroke makes with `join`: `StrokeJoin.MITER` (the default) in a point, bevelled once it is sharper than about 29°, `ROUND` with an arc, `BEVEL` with a straight cut. A region's stroke sits inside its edge by default, so its convex corners stay sharp there; see `StrokeJoin`. Doesn't switch the stroke on.
 
 ### `stroke_dash`
 

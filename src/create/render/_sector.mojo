@@ -18,6 +18,12 @@ render call). Growing it keeps it one stretch per ray (a sector grown by a
 disc is still star-shaped about its tip), but reaches into the missing
 wedge too, round the tip and the arc's ends, so the walk goes all the way
 round.
+
+The walk turns every corner round, as a round stroke join does. Under a
+mitred or bevelled join, wherever a corner would turn (any corner of a
+grown sector, or the notch of one wider than a half turn, shrunk or
+eroded by its stroke), the sector is tiled as the polygon through its
+outline instead, whose bands take the join.
 """
 
 from std.math import asin, atan, atan2, cos, max, min, sin, sqrt
@@ -27,7 +33,13 @@ from create.geometry._shared import _normalized_sweep
 from create.math.transform import Transform
 from create.math.point import Point
 
-from ._command import RenderCommand, SectorPayload
+from create.geometry._fillet import rounded_sector_vertices
+from create.math.vector import Vector
+
+from ._command import PolygonPayload, RenderCommand, SectorPayload
+from ._curve import circle_segments
+from ._polygon import polygon_quads
+from .stroke_join import StrokeJoin
 from ._pieces import Pieces
 from ._tessellate import _arc_segments
 from ._transform import stroke_thickness_px, pixel_scale
@@ -60,6 +72,12 @@ def sector_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     var t = 0.0
     if c.paint._stroke_visible():
         t = min(Float64(stroke_thickness_px(c.paint, m, scale)) / sf, r + grow)
+    if not full and c.paint.stroke_join != StrokeJoin.ROUND:
+        # Grown out, every corner turns; shrunk in or eroded by the
+        # stroke, only a tip wider than a half turn does. The walk below
+        # turns them round, so a sharp join tiles the sector's outline.
+        if grow > 0.0 or (theta > PI and (grow < 0.0 or t > 0.0)):
+            return polygon_quads(_as_polygon(c, sweep, sf), m, scale)
 
     # Sample angles into the sweep: an even split fine enough for the arc,
     # plus every angle where either boundary changes shape, so each wedge
@@ -123,6 +141,26 @@ def sector_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
         out.fill_quads = out.stroke_quads^
         out.stroke_quads = List[Point]()
     return out^
+
+
+def _as_polygon(
+    c: RenderCommand, sweep: Tuple[Float64, Float64], sf: Float64
+) -> RenderCommand:
+    """The sector `c`, its sweep normalised to `sweep`, as the polygon
+    through its outline, grown as it is, its gradient still spanning its
+    whole circle."""
+    ref sector = c.payload[SectorPayload]
+    var step = TAU / Float64(circle_segments(sector.r * sf))
+    var outline = rounded_sector_vertices(
+        sector.center, sector.r, sweep[0], sweep[1], 0.0, step, step
+    )
+    var p = c.copy()
+    p.payload = PolygonPayload(
+        outline^,
+        sector.grow,
+        (sector.center, Vector(sector.r, sector.r)),
+    )
+    return p^
 
 
 def _offset_extent(

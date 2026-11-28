@@ -44,6 +44,7 @@ from ._command import (
     SectorPayload,
     TextPayload,
     TrianglePayload,
+    grow_region,
 )
 from ._image_mapping import mask_mapping
 from ._interned_image import _InternedImage
@@ -55,7 +56,6 @@ from ._sector import sector_quads
 from ._shadow import (
     BlurredSilhouette,
     _inradius,
-    _spread,
     image_layer,
     image_mask,
     inset_interior,
@@ -198,7 +198,7 @@ def _shrunk(c: RenderCommand, d: Float64) -> Optional[RenderCommand]:
         if d >= _inradius(c.payload[TrianglePayload].corners):
             return None
     var out = c.copy()
-    _spread(out, -d, grow_triangle=True)
+    grow_region(out, -d)
     return out^
 
 
