@@ -3,15 +3,17 @@
 A dashed stroke is drawn along its middle: `dashed_stroke` finds the line the
 solid stroke would be centred on, in device space, walks the pattern along
 it, and strokes each dash with `stroke_pieces`, its ends finished by the
-cap. So a dash is a stroke of its own, mitred round a corner, and both
-backends draw the same pieces.
+cap and its corners turned by the join. So a dash is a stroke of its own,
+turning a corner as the solid stroke would, and both backends draw the same
+pieces.
 
 The middle of a line or a curve is the path itself. A region's stroke is an
 inset band of the (aligned) shape, so its middle is the outline moved in by
 half the thickness: worked out from the shape's own numbers for a
 rectangle, a circle and a triangle, whose rounding stays exact, and by
-mitring every vertex in for a sector or a polygon, whose `grow` (a shadow's
-spread, an alignment) moves it back out. The outline is built in local units
+moving every edge in for a sector or a polygon (`_inset`), turning each
+corner where the edges part by the join, less their `grow` (a shadow's
+spread, an alignment), which moves it back out. The outline is built in local units
 and mapped, so it lands where the solid band would.
 
 The pattern's lengths are world units, scaled to device pixels as the
@@ -44,7 +46,7 @@ from ._command import (
     _grow_triangle,
 )
 from ._curve import (
-    MITER_LIMIT,
+    FLATTEN_TOLERANCE_PX,
     StrokePieces,
     bezier_device_points,
     circle_segments,
@@ -52,7 +54,9 @@ from ._curve import (
     stroke_pieces,
 )
 from ._transform import pixel_scale, stroke_thickness_px
+from ._join import join_corner
 from .stroke_cap import StrokeCap
+from .stroke_join import StrokeJoin, _MITER_LIMIT
 
 comptime _MIN_PERIOD_PX = 1.0
 """A pattern repeating in less than this many device pixels can't be told
@@ -88,7 +92,7 @@ def dashed_stroke(
         points = bezier_device_points(c, m)
         closed = False
     else:
-        var local = _region_middle(c, width / sf, sf)
+        var local = _region_middle(c, width / sf, sf, c.paint.stroke_join)
         points = List[Point](capacity=len(local))
         for p in local:
             points.append(_mapped(m, p))
@@ -104,6 +108,7 @@ def dashed_stroke(
         dash.offset() * sf,
         width,
         c.paint.stroke_cap,
+        c.paint.stroke_join,
         device_x_axis(m),
         fit=dash._fit,
     )
@@ -116,13 +121,15 @@ def dash_path(
     offset: Float64,
     width: Float64,
     cap: StrokeCap,
+    join: StrokeJoin,
     axis: Vector,
     *,
     fit: Bool = False,
 ) -> StrokePieces:
     """The polyline `points` (round to its start again if `closed`) cut by
     `pattern` (on, off, on, off, ... lengths, in the points' units) starting
-    `offset` into it, each dash stroked `width` wide with `cap` on both ends.
+    `offset` into it, each dash stroked `width` wide with `cap` on both ends
+    and its corners turned by `join`.
 
     With `fit`, an on/off `pattern`'s gap stretches or shrinks so the dashes
     fit the path evenly (`_fitted`): a whole number of them round a
@@ -149,13 +156,13 @@ def dash_path(
         or total < _MIN_PERIOD_PX
         or path_length / total > Float64(_MAX_DASHES)
     ):
-        return stroke_pieces(path, width, cap, axis)
+        return stroke_pieces(path, width, cap, join, axis)
     var lengths = pattern.copy()
     var start = offset
     if fit and len(lengths) == 2:
         var gap = _fitted(lengths[0], lengths[1], path_length, closed)
         if gap <= 0.0:
-            return stroke_pieces(path, width, cap, axis)
+            return stroke_pieces(path, width, cap, join, axis)
         lengths[1] = gap
         total = lengths[0] + gap
         if closed:
@@ -211,7 +218,7 @@ def dash_path(
                     first_direction = direction
                     holding = False
                 else:
-                    _add_dash(out, run, width, cap, direction)
+                    _add_dash(out, run, width, cap, join, direction)
                 run = List[Point]()
             else:
                 run = [p]
@@ -233,9 +240,9 @@ def dash_path(
             for p in first:
                 _extend(run, p)
         else:
-            _add_dash(out, first, width, cap, first_direction)
+            _add_dash(out, first, width, cap, join, first_direction)
     if on and len(run) > 0:
-        _add_dash(out, run, width, cap, direction)
+        _add_dash(out, run, width, cap, join, direction)
     return out^
 
 
@@ -268,15 +275,16 @@ def _add_dash(
     run: List[Point],
     width: Float64,
     cap: StrokeCap,
+    join: StrokeJoin,
     direction: Vector,
 ):
     """Stroke one dash, the polyline `run`, into `out`; a dot is turned
     along `direction`, the path's where it lies."""
-    var pieces = stroke_pieces(run, width, cap, direction)
+    var pieces = stroke_pieces(run, width, cap, join, direction)
     for p in pieces.quads:
         out.quads.append(p)
-    for polygon in pieces.caps:
-        out.caps.append(polygon.copy())
+    for polygon in pieces.polygons:
+        out.polygons.append(polygon.copy())
 
 
 def _mapped(m: Transform, p: Point) -> Point:
@@ -285,12 +293,12 @@ def _mapped(m: Transform, p: Point) -> Point:
 
 
 def _region_middle(
-    c: RenderCommand, thickness: Float64, sf: Float64
+    c: RenderCommand, thickness: Float64, sf: Float64, join: StrokeJoin
 ) -> List[Point]:
     """The middle of the region `c`'s stroke, a closed outline in local
     units with no repeat of its first point: the shape's edge moved in by
-    half of `thickness` (local units). `sf` is the pixel scale, which sets
-    how finely a curve is flattened."""
+    half of `thickness` (local units), its corners turned by `join`. `sf`
+    is the pixel scale, which sets how finely a curve is flattened."""
     var half = thickness / 2.0
     if c.payload.isa[RectPayload]():
         ref rect = c.payload[RectPayload]
@@ -354,10 +362,10 @@ def _region_middle(
         var outline = rounded_sector_vertices(
             sector.center, sector.r, sector.start_angle, sweep, 0.0, step, step
         )
-        return _inset(outline, half - sector.grow)
+        return _inset(outline, half - sector.grow, join, sf)
     if c.payload.isa[PolygonPayload]():
         ref polygon = c.payload[PolygonPayload]
-        return _inset(polygon.vertices, half - polygon.grow)
+        return _inset(polygon.vertices, half - polygon.grow, join, sf)
     return List[Point]()
 
 
@@ -384,11 +392,15 @@ def _circle(
     return out^
 
 
-def _inset(points: List[Point], d: Float64) -> List[Point]:
+def _inset(
+    points: List[Point], d: Float64, join: StrokeJoin, sf: Float64
+) -> List[Point]:
     """The closed outline `points` with every edge moved `d` towards its
-    inside (outwards if negative), each vertex along its corner's bisector,
-    as a mitred stroke's edge is. A spike is mitred no further than
-    `MITER_LIMIT` times `d`."""
+    inside (outwards if negative). Where two moved edges cross, the corner
+    is the one point they cross at, mitred no further than `_MITER_LIMIT`
+    times `d`; where they part, `join` turns the corner between them
+    (`join_corner`), as a stroke's edge is turned. `sf` is the pixel scale,
+    which sets how finely a round join is drawn."""
     var path = List[Point](capacity=len(points))
     for p in points:
         if len(path) == 0 or path[len(path) - 1] != p:
@@ -402,26 +414,52 @@ def _inset(points: List[Point], d: Float64) -> List[Point]:
     for i in range(n):
         var q = path[(i + 1) % n]
         area += path[i].x * q.y - q.x * path[i].y
-    # Counter-clockwise, the inside is on each edge's left.
+    # Counter-clockwise, the inside is on each edge's left; each normal
+    # points the way its edge moves.
     var side = 1.0 if area > 0.0 else -1.0
+    if d < 0.0:
+        side = -side
+    var distance = abs(d)
+    var directions = List[Vector](capacity=n)
     var normals = List[Vector](capacity=n)
     for i in range(n):
         var e = path[(i + 1) % n] - path[i]
-        normals.append(Vector(-e.y, e.x) / e.magnitude() * side)
-    var out = List[Point](capacity=n)
+        e /= e.magnitude()
+        directions.append(e)
+        normals.append(Vector(-e.y, e.x) * side)
+    var segments = circle_segments(distance * sf)
+    var tolerance = FLATTEN_TOLERANCE_PX / sf
+    # Each vertex's moved corner: one point, or the join's stretch of edge.
+    var corners = List[List[Point]](capacity=n)
     for i in range(n):
         var before = normals[(i + n - 1) % n]
         var after = normals[i]
+        var incoming = directions[(i + n - 1) % n]
+        var turn = incoming.x * directions[i].y - incoming.y * directions[i].x
+        var towards = incoming.x * before.y - incoming.y * before.x
+        if turn * towards < 0.0:
+            # Turning away from the side the edges move to: they part.
+            corners.append(
+                join_corner(
+                    path[i],
+                    before,
+                    after,
+                    incoming,
+                    distance,
+                    join,
+                    tolerance,
+                    segments,
+                )
+            )
+            continue
         var bisector = before + after
         var length = bisector.magnitude()
-        var offset: Vector
         if length == 0.0:
-            offset = after * d
-        else:
-            bisector /= length
-            var reach = min(1.0 / bisector.dot(after), MITER_LIMIT)
-            offset = bisector * (reach * d)
-        out.append(path[i] + offset)
+            corners.append([path[i] + after * distance])
+            continue
+        bisector /= length
+        var reach = min(1.0 / bisector.dot(after), _MITER_LIMIT)
+        corners.append([path[i] + bisector * (reach * distance)])
 
     # An edge shorter than the inset beside a sharp corner folds back on
     # itself: its inset runs the wrong way. Drop the smoother of its two
@@ -435,15 +473,16 @@ def _inset(points: List[Point], d: Float64) -> List[Point]:
         for a in range(len(kept)):
             var i = kept[a]
             var j = kept[(a + 1) % len(kept)]
-            if (out[j] - out[i]).dot(path[j] - path[i]) < 0.0:
+            ref from_corner = corners[i]
+            var start = from_corner[len(from_corner) - 1]
+            if (corners[j][0] - start).dot(path[j] - path[i]) < 0.0:
                 var turn_i = normals[(i + n - 1) % n].dot(normals[i])
                 var turn_j = normals[(j + n - 1) % n].dot(normals[j])
                 _ = kept.pop(a if turn_i > turn_j else (a + 1) % len(kept))
                 folded = True
                 break
-    if len(kept) == n:
-        return out^
-    var unfolded = List[Point](capacity=len(kept))
+    var out = List[Point]()
     for i in kept:
-        unfolded.append(out[i])
-    return unfolded^
+        for p in corners[i]:
+            out.append(p)
+    return out^

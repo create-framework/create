@@ -17,13 +17,14 @@ from create.render._surface import MemorySurface
 from create.render._blur import blur_reach
 from create.render._command import bezier_chain_command, bezier_command
 from create.render._curve import (
-    MITER_LIMIT,
+    StrokePieces,
     bezier_device_points,
     stroke_pieces,
     stroke_quads,
     stroke_segment,
 )
 from create.render.stroke_cap import StrokeCap
+from create.render.stroke_join import StrokeJoin, _MITER_LIMIT
 from create.render._raster import fill_all, fill_quad
 from create.render.style import _ResolvedStyle
 
@@ -31,6 +32,35 @@ from create.render.style import _ResolvedStyle
 def _assert_point_near(p: Point, q: Point, tol: Float64 = 1e-9) raises:
     assert_almost_equal(p.x, q.x, atol=tol)
     assert_almost_equal(p.y, q.y, atol=tol)
+
+
+def _assert_joined(pieces: StrokePieces) raises -> Int:
+    """Check that each quad's far edge meets the next one's near edge:
+    exactly, or in one point on the inside of the turn with a join piece
+    from that point round from the one quad's outer corner to the other's.
+    How many joints have a piece."""
+    ref q = pieces.quads
+    var joins = 0
+    for i in range(len(q) // 4 - 1):
+        var left = q[4 * i + 1] == q[4 * (i + 1)]
+        var right = q[4 * i + 2] == q[4 * (i + 1) + 3]
+        if left and right:
+            continue
+        assert_true(left or right)
+        var inner = q[4 * i + 1] if left else q[4 * i + 2]
+        var start = q[4 * i + 2] if left else q[4 * i + 1]
+        var end = q[4 * (i + 1) + 3] if left else q[4 * (i + 1)]
+        var found = False
+        for piece in pieces.polygons:
+            if (
+                piece[0] == inner
+                and piece[1] == start
+                and piece[len(piece) - 1] == end
+            ):
+                found = True
+        assert_true(found)
+        joins += 1
+    return joins
 
 
 def _s_curve() -> Bezier:
@@ -87,10 +117,14 @@ def test_chain_stroke_shares_edges_across_the_joint() raises -> None:
     var c = bezier_chain_command(
         Transform(), _ResolvedStyle(), _two_curve_chain()
     )
-    var corners = stroke_quads(bezier_device_points(c, c.transform), 6.0)
-    for q in range(len(corners) // 4 - 1):
-        assert_equal(corners[4 * q + 1], corners[4 * (q + 1)])
-        assert_equal(corners[4 * q + 2], corners[4 * (q + 1) + 3])
+    _ = _assert_joined(
+        stroke_pieces(
+            bezier_device_points(c, c.transform),
+            6.0,
+            StrokeCap.BUTT,
+            StrokeJoin.MITER,
+        )
+    )
 
 
 def test_closed_polyline_strokes_as_a_ring() raises -> None:
@@ -133,13 +167,15 @@ def test_straight_polyline_gives_a_straight_band() raises -> None:
 
 def test_neighbouring_quads_share_their_joining_edge() raises -> None:
     var c = bezier_command(Transform(), _ResolvedStyle(), _s_curve())
-    var corners = stroke_quads(bezier_device_points(c, c.transform), 6.0)
-    var quads = len(corners) // 4
-    assert_true(quads > 2)
-    for q in range(quads - 1):
-        # This quad's far edge is the next one's near edge, exactly.
-        assert_equal(corners[4 * q + 1], corners[4 * (q + 1)])
-        assert_equal(corners[4 * q + 2], corners[4 * (q + 1) + 3])
+    var pieces = stroke_pieces(
+        bezier_device_points(c, c.transform),
+        6.0,
+        StrokeCap.BUTT,
+        StrokeJoin.MITER,
+    )
+    assert_true(len(pieces.quads) // 4 > 2)
+    # The curve's cusp is the one joint sharper than the mitre limit.
+    assert_equal(_assert_joined(pieces), 1)
 
 
 def test_miter_keeps_both_edges_at_half_width() raises -> None:
@@ -154,7 +190,7 @@ def test_miter_is_clamped_at_a_sharp_turn() raises -> None:
     var points: List[Point] = [(0.0, 0.0), (10.0, 0.0), (0.0, 0.1)]
     var corners = stroke_quads(points, 2.0)
     var reach = (corners[1] - Point(10.0, 0.0)).magnitude()
-    assert_almost_equal(reach, MITER_LIMIT, atol=1e-9)
+    assert_almost_equal(reach, _MITER_LIMIT, atol=1e-9)
 
 
 def test_repeated_points_are_skipped() raises -> None:
@@ -384,9 +420,9 @@ def test_two_point_stroke_composites_each_covered_pixel_exactly_once() raises ->
 
 def test_square_caps_push_the_ends_out_by_half_the_width() raises -> None:
     var pieces = stroke_pieces(
-        [Point(10, 10), Point(30, 10)], 6.0, StrokeCap.SQUARE
+        [Point(10, 10), Point(30, 10)], 6.0, StrokeCap.SQUARE, StrokeJoin.MITER
     )
-    assert_equal(len(pieces.caps), 0)
+    assert_equal(len(pieces.polygons), 0)
     assert_equal(len(pieces.quads), 4)
     _assert_point_near(pieces.quads[0], Point(7, 13))
     _assert_point_near(pieces.quads[1], Point(33, 13))
@@ -397,7 +433,7 @@ def test_square_caps_push_the_ends_out_by_half_the_width() raises -> None:
 def test_a_square_capped_segment_is_the_strip_exactly() raises -> None:
     var a = Point(1.3, -2.7)
     var b = Point(40.1, 9.9)
-    var pieces = stroke_pieces([a, b], 3.0, StrokeCap.SQUARE)
+    var pieces = stroke_pieces([a, b], 3.0, StrokeCap.SQUARE, StrokeJoin.MITER)
     var quad = stroke_segment(a, b, 3.0, StrokeCap.SQUARE)
     assert_true(Bool(quad))
     for i in range(4):
@@ -416,11 +452,12 @@ def test_round_caps_start_and_end_on_the_end_quads_corners() raises -> None:
         [Point(10, 10), Point(20, 14), Point(30, 10)],
         6.0,
         StrokeCap.ROUND,
+        StrokeJoin.MITER,
     )
-    assert_equal(len(pieces.caps), 2)
+    assert_equal(len(pieces.polygons), 2)
     var q = len(pieces.quads) - 4
-    ref start = pieces.caps[0]
-    ref end = pieces.caps[1]
+    ref start = pieces.polygons[0]
+    ref end = pieces.polygons[1]
     assert_equal(start[0], pieces.quads[0])
     assert_equal(start[len(start) - 1], pieces.quads[3])
     assert_equal(end[0], pieces.quads[q + 2])
@@ -429,15 +466,15 @@ def test_round_caps_start_and_end_on_the_end_quads_corners() raises -> None:
 
 def test_round_caps_bulge_away_from_the_band() raises -> None:
     var pieces = stroke_pieces(
-        [Point(10, 10), Point(30, 10)], 6.0, StrokeCap.ROUND
+        [Point(10, 10), Point(30, 10)], 6.0, StrokeCap.ROUND, StrokeJoin.MITER
     )
     var least = 1e9
-    for p in pieces.caps[0]:
+    for p in pieces.polygons[0]:
         assert_true(p.x <= 10.0 + 1e-9)
         least = min(least, p.x)
     assert_almost_equal(least, 7.0, atol=1e-9)
     var most = -1e9
-    for p in pieces.caps[1]:
+    for p in pieces.polygons[1]:
         assert_true(p.x >= 30.0 - 1e-9)
         most = max(most, p.x)
     assert_almost_equal(most, 33.0, atol=1e-9)
@@ -449,29 +486,34 @@ def test_a_closed_ring_has_no_caps() raises -> None:
             [Point(0, 0), Point(20, 0), Point(10, 15), Point(0, 0)],
             4.0,
             cap,
+            StrokeJoin.MITER,
         )
-        assert_equal(len(pieces.caps), 0)
+        assert_equal(len(pieces.polygons), 0)
         assert_equal(len(pieces.quads), 12)
 
 
 def test_a_round_dot_is_a_whole_disc() raises -> None:
-    var pieces = stroke_pieces([Point(5, 5), Point(5, 5)], 8.0, StrokeCap.ROUND)
+    var pieces = stroke_pieces(
+        [Point(5, 5), Point(5, 5)], 8.0, StrokeCap.ROUND, StrokeJoin.MITER
+    )
     assert_equal(len(pieces.quads), 0)
-    assert_equal(len(pieces.caps), 1)
-    assert_true(len(pieces.caps[0]) >= 8)
-    for p in pieces.caps[0]:
+    assert_equal(len(pieces.polygons), 1)
+    assert_true(len(pieces.polygons[0]) >= 8)
+    for p in pieces.polygons[0]:
         assert_almost_equal((p - Point(5, 5)).magnitude(), 4.0, atol=1e-9)
 
 
 def test_a_square_dot_lines_up_with_the_axis() raises -> None:
-    var upright = stroke_pieces([Point(5, 5)], 8.0, StrokeCap.SQUARE)
+    var upright = stroke_pieces(
+        [Point(5, 5)], 8.0, StrokeCap.SQUARE, StrokeJoin.MITER
+    )
     assert_equal(len(upright.quads), 4)
     for p in upright.quads:
         assert_almost_equal(abs(p.x - 5.0), 4.0, atol=1e-9)
         assert_almost_equal(abs(p.y - 5.0), 4.0, atol=1e-9)
     # Under a turned transform the square turns with the local axes.
     var turned = stroke_pieces(
-        [Point(0, 0)], 2.0, StrokeCap.SQUARE, Vector(3, 3)
+        [Point(0, 0)], 2.0, StrokeCap.SQUARE, StrokeJoin.MITER, Vector(3, 3)
     )
     for p in turned.quads:
         var on_axis = abs(p.x) < 1e-9 or abs(p.y) < 1e-9
@@ -482,9 +524,84 @@ def test_a_square_dot_lines_up_with_the_axis() raises -> None:
 
 
 def test_a_butt_dot_is_nothing() raises -> None:
-    var pieces = stroke_pieces([Point(5, 5)], 8.0, StrokeCap.BUTT)
+    var pieces = stroke_pieces(
+        [Point(5, 5)], 8.0, StrokeCap.BUTT, StrokeJoin.MITER
+    )
     assert_equal(len(pieces.quads), 0)
-    assert_equal(len(pieces.caps), 0)
+    assert_equal(len(pieces.polygons), 0)
+
+
+def _corner(join: StrokeJoin) -> StrokePieces:
+    """A right-angle turn to the left at (10, 0), 4 wide."""
+    return stroke_pieces(
+        [Point(0, 0), Point(10, 0), Point(10, 10)], 4.0, StrokeCap.BUTT, join
+    )
+
+
+def test_a_mitred_corner_is_a_point_both_quads_share() raises -> None:
+    var pieces = _corner(StrokeJoin.MITER)
+    assert_equal(len(pieces.polygons), 0)
+    assert_equal(_assert_joined(pieces), 0)
+    _assert_point_near(pieces.quads[2], Point(12, -2))
+
+
+def test_a_bevelled_corner_cuts_straight_across() raises -> None:
+    var pieces = _corner(StrokeJoin.BEVEL)
+    assert_equal(_assert_joined(pieces), 1)
+    ref bevel = pieces.polygons[0]
+    assert_equal(len(bevel), 3)
+    # From the inside of the turn, then the two outer corners.
+    _assert_point_near(bevel[0], Point(8, 2))
+    _assert_point_near(bevel[1], Point(10, -2))
+    _assert_point_near(bevel[2], Point(12, 0))
+
+
+def test_a_round_corner_is_an_arc_about_the_turn() raises -> None:
+    var pieces = _corner(StrokeJoin.ROUND)
+    assert_equal(_assert_joined(pieces), 1)
+    ref arc = pieces.polygons[0]
+    assert_true(len(arc) > 3)
+    for i in range(1, len(arc)):
+        assert_almost_equal((arc[i] - Point(10, 0)).magnitude(), 2.0)
+        # Round the outside of the turn, below and to the right.
+        assert_true(arc[i].x >= 10.0 - 1e-9 and arc[i].y <= 1e-9)
+
+
+def test_a_sharp_mitre_is_bevelled() raises -> None:
+    # About 11°, far sharper than the limit's 29°.
+    var pieces = stroke_pieces(
+        [Point(0, 0), Point(50, 0), Point(0, 10)],
+        2.0,
+        StrokeCap.BUTT,
+        StrokeJoin.MITER,
+    )
+    assert_equal(_assert_joined(pieces), 1)
+    assert_equal(len(pieces.polygons[0]), 3)
+
+
+def test_a_curve_s_slight_turns_take_no_join() raises -> None:
+    # A flattened curve turns a little at every point; a join there would
+    # not show, so it is mitred and adds no pieces.
+    var c = bezier_command(Transform(), _ResolvedStyle(), _s_curve())
+    var points = bezier_device_points(c, c.transform)
+    var mitred = stroke_pieces(points, 6.0, StrokeCap.BUTT, StrokeJoin.MITER)
+    for join in [StrokeJoin.ROUND, StrokeJoin.BEVEL]:
+        var pieces = stroke_pieces(points, 6.0, StrokeCap.BUTT, join)
+        # Only the cusp, which the mitre bevels too.
+        assert_equal(len(pieces.polygons), len(mitred.polygons))
+
+
+def test_a_ring_joins_its_closing_corner() raises -> None:
+    var pieces = stroke_pieces(
+        [Point(0, 0), Point(10, 0), Point(10, 10), Point(0, 10), Point(0, 0)],
+        2.0,
+        StrokeCap.ROUND,
+        StrokeJoin.BEVEL,
+    )
+    # Four corners, each a bevel, and no caps.
+    assert_equal(len(pieces.polygons), 4)
+    for bevel in pieces.polygons:
+        assert_equal(len(bevel), 3)
 
 
 def main() raises:

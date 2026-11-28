@@ -37,16 +37,23 @@ corners (a rounded one) adds a few edges per corner rather than a
 whole disc. A half rectangle's base lies on the rim's own line, so the
 walk across a slab passes over the stretches of no width between them.
 
+A pie is what a round stroke join makes of the corner. The band takes the
+stroke's join instead (`join_corner`): the wedge between the two half
+rectangles closed by a mitre's point, a bevel's straight cut or the pie's
+arc, so every offset of the polygon turns its corners as the stroke does.
+A slight turn is mitred whatever the join, which on a rounded polygon's
+many shallow corners looks the same and costs one point each.
+
 A shadow's spread offsets the whole polygon first (its `grow`, zero for a
-render call): outwards it is the polygon or its rim's band, inwards the
-polygon without it. The fill is the polygon offset by the stroke's width
+render call), and so does a stroke alignment: outwards it is the polygon
+or its rim's band, inwards the polygon without it. The fill is the polygon offset by the stroke's width
 less, off the seams' band, so the stroke is an inset band of the offset
 polygon. A shadow ring's thickness is the stroke's plus twice the spread,
 so its seams' band grows by the spread as well.
 """
 
-from std.math import atan2, ceil, cos, max, min, nan, sin, sqrt
-from create.math import PI, TAU
+from std.math import cos, max, min, nan, sin, sqrt
+from create.math import TAU
 
 from create.geometry import Line, Polygon
 from create.math.transform import Transform
@@ -55,7 +62,9 @@ from create.math.vector import Vector
 
 from ._command import PolygonPayload, RenderCommand
 from ._pieces import Pieces
-from ._curve import circle_segments
+from ._curve import FLATTEN_TOLERANCE_PX, circle_segments
+from ._join import join_corner
+from .stroke_join import StrokeJoin
 from ._transform import stroke_thickness_px, pixel_scale
 
 comptime _NOTHING = 0
@@ -154,6 +163,7 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
             rim_corners,
             abs(outer),
             outer > 0.0,
+            c.paint.stroke_join,
             sf,
             layers.outer,
         )
@@ -166,6 +176,7 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
             rim_corners,
             abs(inner),
             inner > 0.0,
+            c.paint.stroke_join,
             sf,
             layers.inner,
         )
@@ -461,13 +472,15 @@ def _add_rim_band(
     corners: List[_RimCorner],
     d: Float64,
     outside: Bool,
+    join: StrokeJoin,
     sf: Float64,
     layer: Int,
 ):
     """The band within `d` of the rim, exact on one side of it (outside
-    the polygon if `outside`, else inside), and nowhere else that matters:
-    along each piece the half of its rectangle on that side, and at each
-    corner nothing, a pie, or (where unknown) a whole disc."""
+    the polygon if `outside`, else inside), its corners turned by `join`,
+    and nowhere else that matters: along each piece the half of its
+    rectangle on that side, and at each corner nothing, the join's wedge,
+    or (where unknown) a whole disc."""
     var ends = List[Point]()
     for corner in corners:
         if not corner.known:
@@ -490,13 +503,13 @@ def _add_rim_band(
             half.reverse()
         _add_loop(edges, half, layer)
     var segments = circle_segments(d * sf)
-    var pie = List[Point]()
+    var tolerance = FLATTEN_TOLERANCE_PX / sf
     for corner in corners:
         if not corner.known:
             continue
-        var straight = (corner.a + corner.b).magnitude() < 1e-9
+        var between = corner.a + corner.b
         # The side fills the narrower wedge: covered by the rectangles.
-        if straight or corner.inside_between != outside:
+        if between.magnitude() < 1e-9 or corner.inside_between != outside:
             continue
         # Normals turned away from the other piece, into the wider wedge.
         var na = Vector(-corner.a.y, corner.a.x)
@@ -505,27 +518,25 @@ def _add_rim_band(
         var nb = Vector(-corner.b.y, corner.b.x)
         if nb.dot(corner.a) > 0.0:
             nb = -nb
-        var start = atan2(na.y, na.x)
-        var sweep = atan2(nb.y, nb.x) - start
-        if sweep > PI:
-            sweep -= TAU
-        elif sweep < -PI:
-            sweep += TAU
-        var steps = max(Int(ceil(Float64(segments) * abs(sweep) / TAU)), 1)
-        pie.clear()
-        pie.append(corner.position)
-        for k in range(steps + 1):
-            var angle = start + sweep * Float64(k) / Float64(steps)
-            pie.append(
-                Point(
-                    corner.position.x + d * cos(angle),
-                    corner.position.y + d * sin(angle),
-                )
-            )
+        # The wedge between the two half rectangles, closed by the join:
+        # the stroke turning round the corner, away from both pieces.
+        var p = corner.position
+        var edge = join_corner(
+            p, na, nb, -between, d, join, tolerance, segments
+        )
+        var piece = List[Point](capacity=len(edge) + 3)
+        piece.append(p)
+        if len(edge) == 1:
+            piece.append(p + na * d)
+            piece.append(edge[0])
+            piece.append(p + nb * d)
+        else:
+            for q in edge:
+                piece.append(q)
         # Wound counter-clockwise, like every band piece.
-        if sweep < 0.0:
-            pie.reverse()
-        _add_loop(edges, pie, layer)
+        if _signed_area2(piece) < 0.0:
+            piece.reverse()
+        _add_loop(edges, piece, layer)
 
 
 def _signed_area2(points: List[Point]) -> Float64:

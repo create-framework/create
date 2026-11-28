@@ -14,6 +14,7 @@ from create.math.vector import Vector
 from create.geometry.bezier import Bezier
 from create.color.color import Color
 from create.render.style import Style
+from create.render.stroke_join import StrokeJoin
 from create.render._command import (
     CirclePayload,
     CurvesPayload,
@@ -205,11 +206,51 @@ def test_spread_grows_each_kind() raises -> None:
     var r = shadow_command(rect_command(Transform(), s, 0, 0, 10, 6), 1.0)
     assert_equal(r.payload[RectPayload].w, 14.0)
     assert_equal(r.payload[RectPayload].h, 10.0)
-    assert_equal(r.payload[RectPayload].corner_radius, 2.0)
+    # Mitred, the default: a sharp corner stays sharp.
+    assert_equal(r.payload[RectPayload].corner_radius, 0.0)
     var c = shadow_command(circle_command(Transform(), s, 0, 0, 5), 1.0)
     assert_equal(c.payload[CirclePayload].r, 7.0)
     var l = shadow_command(line_command(Transform(), s, 0, 0, 5, 0), 1.0)
     assert_equal(l.paint.stroke_thickness, 5)
+
+
+def test_spread_turns_corners_by_the_stroke_join() raises -> None:
+    var s = _shadowed()
+    s.stroke_enabled = False
+    s.shadow_spread = 2.0
+    s.stroke_join = StrokeJoin.ROUND
+    var r = shadow_command(rect_command(Transform(), s, 0, 0, 10, 6), 1.0)
+    assert_equal(r.payload[RectPayload].w, 14.0)
+    assert_equal(r.payload[RectPayload].corner_radius, 2.0)
+    var t = shadow_command(
+        triangle_command(Transform(), s, 0, 0, 10, 0, 0, 10), 1.0
+    )
+    assert_equal(t.payload[TrianglePayload].corner_radius, 2.0)
+    # No rectangle or triangle has a bevelled corner: each becomes the
+    # polygon through its corners, grown when tiled.
+    s.stroke_join = StrokeJoin.BEVEL
+    var b = shadow_command(rect_command(Transform(), s, 0, 0, 10, 6), 1.0)
+    assert_true(b.payload.isa[PolygonPayload]())
+    ref polygon = b.payload[PolygonPayload]
+    assert_equal(len(polygon.vertices), 4)
+    assert_equal(polygon.vertices[2], Point(5, 3))
+    assert_equal(polygon.grow, 2.0)
+    # Rounded, a corner grows its radius whatever the join.
+    var rounded = rect_command(Transform(), s, 0, 0, 10, 6)
+    rounded.payload[RectPayload].corner_radius = 1.0
+    var grown = shadow_command(rounded, 1.0)
+    assert_equal(grown.payload[RectPayload].corner_radius, 3.0)
+
+
+def test_a_sharp_triangle_bevels_past_the_mitre_limit() raises -> None:
+    var s = _shadowed()
+    s.stroke_enabled = False
+    s.shadow_spread = 1.0
+    # A corner of about 11°, far sharper than the limit's 29°.
+    var c = triangle_command(Transform(), s, 0, 0, 50, 5, 50, -5)
+    assert_true(shadow_command(c, 1.0).payload.isa[PolygonPayload]())
+    var wide = triangle_command(Transform(), s, 0, 0, 10, 0, 0, 10)
+    assert_true(shadow_command(wide, 1.0).payload.isa[TrianglePayload]())
 
 
 def test_negative_spread_never_inverts_a_shape() raises -> None:
@@ -231,7 +272,7 @@ def test_triangle_grows_every_edge_by_the_spread() raises -> None:
     ref triangle = sh.payload[TrianglePayload]
     assert_almost_equal(triangle.corners[0], -1.0)
     assert_almost_equal(triangle.corners[1], -1.0)
-    assert_equal(triangle.corner_radius, 1.0)
+    assert_equal(triangle.corner_radius, 0.0)
 
 
 def test_triangle_silhouette_is_the_shape_its_stroke_is_inset_in() raises -> (

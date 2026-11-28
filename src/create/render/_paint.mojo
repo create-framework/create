@@ -13,6 +13,7 @@ from std.collections import Optional
 from .align import Align
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
+from .stroke_join import StrokeJoin
 from .stroke_dash import StrokeDash
 from create.color.blend_mode import BlendMode
 from create.color.color import Color
@@ -36,6 +37,7 @@ struct Paint(Copyable, ImplicitlyCopyable, Movable):
     var stroke_enabled: Bool
     var stroke_alignment: StrokeAlign
     var stroke_cap: StrokeCap
+    var stroke_join: StrokeJoin
     var stroke_dash: StrokeDash
     """Resolved to explicit lengths (`StrokeDash._resolved`) when the
     command is recorded."""

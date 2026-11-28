@@ -18,6 +18,7 @@ from create.render._sector import (
 )
 from create.render._transform import stroke_thickness_px, pixel_scale
 from create.render.style import _ResolvedStyle
+from create.render.stroke_join import StrokeJoin
 
 comptime _SIZE = 64
 comptime _INK = Color(255, 255, 255, 128)
@@ -166,7 +167,12 @@ def _convex(corners: List[Point], i: Int) -> Bool:
 
 
 def _stroked(thickness: Float64) -> _ResolvedStyle:
-    return _ResolvedStyle(fill=Color.RED, stroke_thickness=thickness)
+    """A filled sector stroked `thickness` thick, its corners round, so
+    every offset is the distance from its edge that `_assert_tiles`
+    checks."""
+    return _ResolvedStyle(
+        fill=Color.RED, stroke_thickness=thickness, stroke_join=StrokeJoin.ROUND
+    )
 
 
 def test_sector_command_records_its_geometry() raises -> None:
@@ -278,6 +284,27 @@ def test_a_grown_stroke_only_sector_is_a_ring() raises -> None:
     style.fill_enabled = False
     for s in _sectors():
         _assert_tiles(s, Transform(), style, 3.0)
+
+
+def test_a_mitred_grown_sector_keeps_its_points() raises -> None:
+    # A quarter turn grown by 4: its tip's mitre lies 4√2 out along the
+    # bisector, past the round tip's 4, and each arc end's corner is
+    # square. The pieces still cover every pixel at most once.
+    var s = Sector((-8.0, -8.0), 20.0, 0.0, PI / 2.0)
+    for join in [StrokeJoin.MITER, StrokeJoin.BEVEL, StrokeJoin.ROUND]:
+        var style = _ResolvedStyle(
+            fill=Color.RED, stroke_thickness=3, stroke_join=join
+        )
+        var q = _quads(s, _device(Transform()), style, 4.0)
+        var surface = _painted(q)
+        var once = _once()
+        for y in range(_SIZE):
+            for x in range(_SIZE):
+                var color = surface.pixel(x, y)
+                assert_true(color.a == 0 or color == once)
+        # The pixel centred on (-11.5, -11.5), 3.5√2 ≈ 4.9 from the tip:
+        # inside the mitre, outside the round tip and the bevel.
+        assert_equal(surface.pixel(20, 20).a != 0, join == StrokeJoin.MITER)
 
 
 def test_shrunk_to_nothing_gives_no_quads() raises -> None:

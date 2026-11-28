@@ -18,6 +18,7 @@ from create.render._polygon import (
 from create.render._raster import fill_quad
 from create.render._transform import stroke_thickness_px, pixel_scale
 from create.render.style import _ResolvedStyle
+from create.render.stroke_join import StrokeJoin
 
 comptime _SIZE = 64
 comptime _INK = Color(255, 255, 255, 128)
@@ -195,7 +196,11 @@ def _assert_tiles(
 
 
 def _stroked(thickness: Float64) -> _ResolvedStyle:
-    return _ResolvedStyle(fill=Color.RED, stroke_thickness=thickness)
+    """A filled polygon stroked `thickness` thick, its corners round, so
+    every offset is the distance from the rim that `_assert_tiles` checks."""
+    return _ResolvedStyle(
+        fill=Color.RED, stroke_thickness=thickness, stroke_join=StrokeJoin.ROUND
+    )
 
 
 def test_polygon_command_records_its_vertices() raises -> None:
@@ -285,13 +290,71 @@ def test_grown_square_is_rounded() raises -> None:
     var q = _quads(
         p,
         Transform(),
-        _ResolvedStyle(fill=Color.RED, stroke_enabled=False),
+        _ResolvedStyle(
+            fill=Color.RED, stroke_enabled=False, stroke_join=StrokeJoin.ROUND
+        ),
         4.0,
     )
     var expected = 400.0 + 4.0 * 20.0 * 4.0 + PI * 16.0
     var area = _area(q.fill_quads)
     assert_true(area < expected)
     assert_true(area > expected - 3.0)
+
+
+def test_a_grown_square_takes_its_join() raises -> None:
+    # 20 wide grown by 4: 28 wide when mitred, less a 4-by-4 corner's half
+    # at each of the four when bevelled.
+    var p = Polygon((-10.0, -10.0), (10.0, -10.0), (10.0, 10.0), (-10.0, 10.0))
+    for join, expected in [
+        (StrokeJoin.MITER, 28.0 * 28.0),
+        (StrokeJoin.BEVEL, 28.0 * 28.0 - 4.0 * 8.0),
+    ]:
+        var q = _quads(
+            p,
+            Transform(),
+            _ResolvedStyle(
+                fill=Color.RED, stroke_enabled=False, stroke_join=join
+            ),
+            4.0,
+        )
+        assert_true(abs(_area(q.fill_quads) - expected) < 1e-6)
+
+
+def test_every_join_tiles_once() raises -> None:
+    # Inset, the joins turn the inner edge at the concave corners: a
+    # star's inner points, the L's notch. Grown or shrunk, they turn the
+    # convex corners or the concave ones.
+    for join in [StrokeJoin.MITER, StrokeJoin.BEVEL, StrokeJoin.ROUND]:
+        var style = _ResolvedStyle(
+            fill=Color.RED, stroke_thickness=4, stroke_join=join
+        )
+        for p in _polygons():
+            for grow in [0.0, 3.0, -2.0]:
+                var q = _quads(p, _device(Transform()), style, grow)
+                assert_true(len(q.stroke_quads) > 0)
+                for corners in [q.fill_quads.copy(), q.stroke_quads.copy()]:
+                    for i in range(0, len(corners), 4):
+                        assert_true(_convex(corners, i))
+                var surface = _painted(q)
+                var once = _once()
+                for y in range(_SIZE):
+                    for x in range(_SIZE):
+                        var color = surface.pixel(x, y)
+                        assert_true(color.a == 0 or color == once)
+
+
+def test_a_mitred_inset_star_fills_less_than_a_round_one() raises -> None:
+    # At a star's inner points the inner edge is mitred into the fill, so
+    # the fill is smaller, and the stroke larger, by the same amount.
+    var star = Polygon.star((0.0, 0.0), 26.0, 11.0, 5)
+    var round = _quads(star, Transform(), _stroked(4))
+    var style = _stroked(4)
+    style.stroke_join = StrokeJoin.MITER
+    var mitred = _quads(star, Transform(), style)
+    var less = _area(round.fill_quads) - _area(mitred.fill_quads)
+    var more = _area(mitred.stroke_quads) - _area(round.stroke_quads)
+    assert_true(less > 1.0)
+    assert_true(abs(less - more) < 1e-6)
 
 
 def test_grown_polygons_tile_their_minkowski_sum() raises -> None:
