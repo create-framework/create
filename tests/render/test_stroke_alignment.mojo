@@ -156,6 +156,31 @@ def test_an_inside_stroke_shows_its_join_at_concave_corners() raises -> None:
         assert_equal(canvas.color_at((-7.5, -7.5)), Color.RED)
 
 
+def test_a_stroke_too_wide_for_the_fill_covers_every_kind() raises -> None:
+    # 30 thick inside a 40-unit shape: no fill is left, so the middle is
+    # stroke on every kind, whether the shape is a rectangle, a circle or
+    # tiled into pieces.
+    for kind in range(_KINDS):
+        var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
+        canvas.fill(Color.RED)
+        canvas.stroke(Color.WHITE, 30)
+        if kind == _RECT:
+            canvas.rectangle((0, 0), 40, 40)
+        elif kind == _ROUNDED_RECT:
+            canvas.rectangle((0, 0), 40, 40, corner_radius=8)
+        elif kind == _CIRCLE:
+            canvas.circle((0, 0), 20)
+        elif kind == _SECTOR:
+            canvas.sector((-10, 0), 30, -0.5, 1.0)
+        elif kind == _POLYGON:
+            canvas.polygon((-20, -20), (20, -20), (20, 20), (-20, 20))
+        elif kind == _TRIANGLE:
+            canvas.triangle((20, -20), (20, 20), (-20, 0))
+        else:
+            canvas.triangle((20, -20), (20, 20), (-20, 0), corner_radius=8)
+        assert_equal(canvas.color_at((6.5, 0.5)), Color.WHITE, _name(kind))
+
+
 def test_alignment_leaves_a_stroke_off_shape_alone() raises -> None:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
     canvas.fill(Color.RED)

@@ -120,10 +120,9 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
 
     The tiling is built in local space and mapped per corner, so a
     non-uniform transform gives the sheared polygon it should. With no
-    visible stroke everything is fill. With a stroke too wide to leave
-    any fill, the whole polygon is one colour, as a sector's is: the fill's
-    if the fill is visible, else the stroke's. Its `grow` offsets the
-    polygon by that many local units first, outwards if positive.
+    visible stroke everything is fill; a stroke too wide to leave any fill
+    covers the whole polygon, as every shape's does. Its `grow` offsets
+    the polygon by that many local units first, outwards if positive.
     """
     var out = Pieces()
     ref polygon = c.payload[PolygonPayload]
@@ -279,9 +278,6 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
             run_start = i
         y_lo = y_hi
 
-    if t > 0.0 and len(out.fill_quads) == 0 and c.paint._fill_visible():
-        out.fill_quads = out.stroke_quads^
-        out.stroke_quads = List[Point]()
     return out^
 
 

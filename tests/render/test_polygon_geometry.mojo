@@ -270,18 +270,16 @@ def test_transformed_polygons_tile_once() raises -> None:
         _assert_tiles(p, Transform(scale_x=1.3, scale_y=0.6), _stroked(3))
 
 
-def test_stroke_wider_than_the_polygon_leaves_one_colour() raises -> None:
+def test_stroke_wider_than_the_polygon_covers_it() raises -> None:
+    # The stroke leaves no fill, whether the fill is visible or not.
     var p = Polygon.regular((0.0, 0.0), 10.0, 6)
-    var q = _quads(p, Transform(), _stroked(12))
-    assert_true(len(q.fill_quads) > 0)
-    assert_equal(len(q.stroke_quads), 0)
-    _assert_tiles(p, Transform(), _stroked(12))
     var style = _stroked(12)
-    style.fill_enabled = False
-    q = _quads(p, Transform(), style)
-    assert_equal(len(q.fill_quads), 0)
-    assert_true(len(q.stroke_quads) > 0)
-    _assert_tiles(p, Transform(), style)
+    for fill in [True, False]:
+        style.fill_enabled = fill
+        var q = _quads(p, Transform(), style)
+        assert_equal(len(q.fill_quads), 0)
+        assert_true(len(q.stroke_quads) > 0)
+        _assert_tiles(p, Transform(), style)
 
 
 def test_grown_square_is_rounded() raises -> None:

@@ -494,13 +494,14 @@ def emit_circle(
 
     var inner = r - Float64(stroke_thickness_px(c.paint, m, scale)) / sf
     var stroked = c.paint._stroke_visible() and inner > 0.0
-    # Matching the CPU replay: with a stroke at least as wide as the radius,
-    # a fill wins the whole disc and no ring is rendered at all.
+    # Matching the CPU replay: a stroke at least as wide as the radius
+    # leaves no fill, and covers the whole disc as one fan.
     var solid_all = c.paint._stroke_visible() and inner <= 0.0
     var fill_r = inner if stroked else r
     var fill_c = c.paint.fill_color
-    var fill_on = c.paint._fill_visible()
-    if solid_all and not fill_on:
+    var fill_on = c.paint._fill_visible() and not solid_all
+    var shaded = fill_on
+    if solid_all:
         fill_on = True
         fill_c = c.paint.stroke_color
         fill_r = r
@@ -518,7 +519,7 @@ def emit_circle(
             vb.triangle(
                 centre[0], centre[1], p0[0], p0[1], p1[0], p1[1], fill_c
             )
-        if c.paint._fill_visible():
+        if shaded:
             _shade_fill(vb, first, c, ramp_row)
     if stroked:
         for i in range(n):

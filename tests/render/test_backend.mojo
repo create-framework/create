@@ -213,13 +213,14 @@ def _brute_circle(
             var d2 = dx * dx + dy * dy
             if d2 <= pr2:
                 var off = (row * W + col) * 4
-                if style.fill_enabled and (
-                    not style.stroke_enabled
-                    or pr_inner <= 0.0
-                    or d2 <= pr_inner2
-                ):
-                    blend(s, off, style.fill_color)
-                elif style.stroke_enabled and d2 > pr_inner2:
+                # A stroke too wide to leave any fill covers the circle.
+                var in_fill = not style.stroke_enabled or (
+                    pr_inner > 0.0 and d2 <= pr_inner2
+                )
+                if in_fill:
+                    if style.fill_enabled:
+                        blend(s, off, style.fill_color)
+                elif style.stroke_enabled:
                     blend(s, off, style.stroke_color)
 
 

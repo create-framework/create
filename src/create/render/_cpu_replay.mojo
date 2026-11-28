@@ -338,12 +338,10 @@ def _circle_arc_row[
 ):
     """One row of a circle (or a rounded rect's corner quarter-disc,
     restricted to `[x0, x1)`), factored out of `_circle`'s own uniform
-    branch so both call sites share one solve. `full_fill` and `pr_inner2`
-    carry the caller's `pr_inner <= 0.0` degenerate case exactly as `_circle`
-    already handled it: the whole span paints in *fill* colour, not
-    stroke, when the stroke is too thick for the radius to leave a ring.
-    A pure refactor for `_circle`'s own call site: same branches, same
-    order, same colours.
+    branch. `full_fill` paints the whole span in the fill, for a circle
+    with no stroke. A stroke too thick to leave any fill comes as a
+    negative `pr_inner2`, which no column is within, so the whole span is
+    stroke, as a rectangle's and every other shape's is.
     """
     var outer = _circle_row_span(pcx, dy, pr2, x0, x1)
     var ol = outer[0]
@@ -1293,7 +1291,9 @@ struct CpuReplay(Movable):
         var r = circle.r
         var r2 = r * r
         var r_inner = r - c.paint.stroke_thickness
-        var r_inner2 = r_inner * r_inner
+        # No column is within a negative square: a stroke too thick to
+        # leave any fill covers the whole circle.
+        var r_inner2 = r_inner * r_inner if r_inner > 0.0 else -1.0
 
         if uniform(m):
             # A uniform scale keeps a circle a circle, so it stays a distance
@@ -1306,17 +1306,14 @@ struct CpuReplay(Movable):
             var pr = r * pixel_scale(m, scale)
             var pr2 = pr * pr
             var pr_inner = pr - Float64(stroke_thickness_px(c.paint, m, scale))
-            var pr_inner2 = pr_inner * pr_inner
+            var pr_inner2 = pr_inner * pr_inner if pr_inner > 0.0 else -1.0
             var x0 = max(Int(pcx - pr), 0)
             var y0 = max(Int(pcy - pr), 0)
             var x1 = min(Int(pcx + pr) + 1, W)
             var y1 = min(Int(pcy + pr) + 1, H)
-            # Whether a row's *entire* outer span is fill, with no stroke ever
-            # rendered: matches the per-pixel `if`'s "or pr_inner <= 0.0" arm,
-            # which shortcuts to true regardless of `d2` and so never leaves
-            # the `elif` reachable.
-            var full_fill = c.paint._fill_visible() and (
-                not c.paint._stroke_visible() or pr_inner <= 0.0
+            # Whether every row's whole span is fill: only with no stroke.
+            var full_fill = (
+                c.paint._fill_visible() and not c.paint._stroke_visible()
             )
             var fill_enabled = c.paint._fill_visible()
             var stroke_enabled = c.paint._stroke_visible()
@@ -1358,7 +1355,7 @@ struct CpuReplay(Movable):
             var stroke_enabled = c.paint._stroke_visible()
             var fill_col = self._fill_paint(c, m)
             var stroke_col = c.paint.stroke_color
-            var full_fill = not stroke_enabled or r_inner <= 0.0
+            var full_fill = not stroke_enabled
             var a = step_x * step_x + step_y * step_y
             var inv_2a = 1.0 / (2.0 * a)
             for row in range(b[1], b[3]):

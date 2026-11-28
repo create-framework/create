@@ -51,10 +51,9 @@ def sector_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
 
     The tiling is built in local space and mapped per corner, so a
     non-uniform transform gives the elliptical sector it should. With no
-    visible stroke everything is fill. With a stroke too wide to leave
-    any fill, the whole sector is one colour, as a circle's is: the fill's
-    if the fill is visible, else the stroke's. Its `grow` offsets the sector
-    by that many local units first, outwards if positive.
+    visible stroke everything is fill; a stroke too wide to leave any fill
+    covers the whole sector, as every shape's does. Its `grow` offsets the
+    sector by that many local units first, outwards if positive.
     """
     var out = Pieces()
     ref sector = c.payload[SectorPayload]
@@ -137,9 +136,6 @@ def sector_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
                 out.stroke_quads, middle[i], outer[i], outer[j], middle[j]
             )
 
-    if t > 0.0 and len(out.fill_quads) == 0 and c.paint._fill_visible():
-        out.fill_quads = out.stroke_quads^
-        out.stroke_quads = List[Point]()
     return out^
 
 

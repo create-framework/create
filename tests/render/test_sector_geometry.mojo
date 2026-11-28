@@ -236,20 +236,16 @@ def test_non_uniform_scale_gives_an_elliptical_sector() raises -> None:
     assert_true(abs(tall - 12.0) < 1e-9)
 
 
-def test_stroke_wider_than_the_radius_leaves_one_colour() raises -> None:
-    # Fill visible: the fill wins the whole sector, as a circle's does.
+def test_stroke_wider_than_the_radius_covers_it() raises -> None:
+    # The stroke leaves no fill, whether the fill is visible or not.
     var s = Sector((0.0, 0.0), 10.0, 0.0, 2.0)
-    var q = _quads(s, Transform(), _stroked(10))
-    assert_true(len(q.fill_quads) > 0)
-    assert_equal(len(q.stroke_quads), 0)
-    _assert_tiles(s, Transform(), _stroked(10))
-    # Fill off: the stroke does.
     var style = _stroked(10)
-    style.fill_enabled = False
-    q = _quads(s, Transform(), style)
-    assert_equal(len(q.fill_quads), 0)
-    assert_true(len(q.stroke_quads) > 0)
-    _assert_tiles(s, Transform(), style)
+    for fill in [True, False]:
+        style.fill_enabled = fill
+        var q = _quads(s, Transform(), style)
+        assert_equal(len(q.fill_quads), 0)
+        assert_true(len(q.stroke_quads) > 0)
+        _assert_tiles(s, Transform(), style)
 
 
 def test_grown_sectors_tile_their_minkowski_sum() raises -> None:
