@@ -31,6 +31,8 @@ The fill always stops where the stroke starts, so with `OUTSIDE` the fill covers
   under every alignment.
 - With `INSIDE`, nothing is drawn outside the shape, so what you see is exactly what `contains`,
   `overlaps` and `clip` use.
+- A stroke thick enough to reach the middle of a shape leaves no room for the fill, so it covers the
+  whole shape in the stroke's colour.
 - Shadows and a gradient fill follow the shape, not the stroke, so a gradient spans the true shape
   whatever the alignment.
 

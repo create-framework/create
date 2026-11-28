@@ -165,17 +165,13 @@ def interior_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     instead."""
     if not c.is_region():
         return shape_pieces(c, m, scale)
-    # Tiled with the fill hidden, so a stroke too wide to leave any fill
-    # leaves no interior, rather than filling the shape with its colour.
-    var hidden = c.copy()
-    hidden.paint.fill_enabled = False
     var out: Pieces
     if c.payload.isa[SectorPayload]():
-        out = sector_quads(hidden, m, scale)
+        out = sector_quads(c, m, scale)
     elif c.payload.isa[PolygonPayload]():
-        out = polygon_quads(hidden, m, scale)
+        out = polygon_quads(c, m, scale)
     else:
-        out = triangle_pieces(hidden, m, scale)
+        out = triangle_pieces(c, m, scale)
     out.clear_stroke()
     return out^
 
