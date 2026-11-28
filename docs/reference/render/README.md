@@ -1,6 +1,6 @@
 # create.render
 
-Drawing: `Canvas`, `Drawable`, `Text`, `Picture`, `Style`, `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `Align`, `StrokeCap`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
+Drawing: `Canvas`, `Drawable`, `Text`, `Picture`, `Style`, `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `Align`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
 
 ## Types
 
@@ -11,6 +11,7 @@ Drawing: `Canvas`, `Drawable`, `Text`, `Picture`, `Style`, `Gradient` and its `G
 | [`Align`](align.md) | Which point of a box a position names: one value for both axes. |
 | [`StrokeAlign`](strokealign.md) | Where a region's stroke sits against the shape's edge. |
 | [`StrokeCap`](strokecap.md) | How the two open ends of a stroked line or curve are finished. |
+| [`StrokeJoin`](strokejoin.md) | How a stroke turns a corner. |
 | [`StrokeDash`](strokedash.md) | How a stroke is broken into dashes along its length. |
 | [`FileNaming`](filenaming.md) | How a capture's file is named from the path it is given. |
 | [`Autoscale`](autoscale.md) | How the program's design size maps onto the window. |

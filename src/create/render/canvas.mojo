@@ -6,6 +6,7 @@ from create.render.gradient import Gradient
 from .align import Align
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
+from .stroke_join import StrokeJoin
 from .stroke_dash import StrokeDash
 from .file_naming import FileNaming, _capture_path
 from create.color.blend_mode import BlendMode
@@ -634,6 +635,7 @@ struct Canvas(Movable, _GeometryTarget):
         stroke_enabled: Optional[Bool] = None,
         stroke_alignment: Optional[StrokeAlign] = None,
         stroke_cap: Optional[StrokeCap] = None,
+        stroke_join: Optional[StrokeJoin] = None,
         stroke_dash: Optional[StrokeDash] = None,
         corner_radius: OptionalNumber = None,
         text_color: OptionalColor = None,
@@ -691,6 +693,8 @@ struct Canvas(Movable, _GeometryTarget):
             self.stroke_alignment(stroke_alignment.value())
         if stroke_cap:
             self.stroke_cap(stroke_cap.value())
+        if stroke_join:
+            self.stroke_join(stroke_join.value())
         if stroke_dash:
             self.stroke_dash(stroke_dash.value())
         if corner_radius:
@@ -934,6 +938,14 @@ struct Canvas(Movable, _GeometryTarget):
         unless the stroke is dashed, when it finishes every dash.
         Doesn't switch the stroke on."""
         self._style.stroke_cap = cap
+
+    def stroke_join(mut self, join: StrokeJoin):
+        """Turn every corner a stroke makes with `join`: `StrokeJoin.MITER`
+        (the default) in a point, bevelled once it is sharper than about
+        29°, `ROUND` with an arc, `BEVEL` with a straight cut. A region's
+        stroke sits inside its edge by default, so its convex corners stay
+        sharp there; see `StrokeJoin`. Doesn't switch the stroke on."""
+        self._style.stroke_join = join
 
     def stroke_dash(mut self, dash: StrokeDash):
         """Break every stroke into dashes: `StrokeDash.DASHED` or `DOTTED`,

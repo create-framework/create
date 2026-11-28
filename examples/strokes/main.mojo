@@ -1,7 +1,8 @@
-"""Stroke caps, alignment and dashes side by side: each cap on a thick
-translucent line and arc, each alignment on a rectangle, a rounded triangle
-and a polygon, with a thin guide marking the true geometry, and three dash
-patterns, the last marching round.
+"""Stroke caps, alignment, joins and dashes side by side: each cap on a
+thick translucent line and arc, each alignment on a rectangle, a rounded
+triangle and a polygon, each join on a triangle and a star, with a thin
+guide marking the true geometry, and three dash patterns, the last marching
+round.
 """
 
 from create import *
@@ -17,7 +18,7 @@ comptime COLUMN = 400.0
 """How far apart the three columns stand."""
 comptime ROW = 250.0
 """How far apart the three rows stand."""
-comptime TOP_LABEL = 322.0
+comptime TOP_LABEL = 442.0
 """Where the top row's label sits; each row's shapes sit below its label."""
 comptime LABEL_GAP = 110.0
 """How far below its label a row's shapes are centred."""
@@ -25,6 +26,8 @@ comptime SHAPE = 90.0
 """How big each shape in the alignment row is."""
 comptime SHAPE_SPACING = 120.0
 """How far apart the shapes in the alignment row stand."""
+comptime JOIN_SPACING = 90.0
+"""How far either side of its column each shape in the join row stands."""
 
 
 def cap_name(cap: StrokeCap) -> String:
@@ -33,6 +36,14 @@ def cap_name(cap: StrokeCap) -> String:
     if cap == StrokeCap.SQUARE:
         return "SQUARE"
     return "BUTT"
+
+
+def join_name(join: StrokeJoin) -> String:
+    if join == StrokeJoin.ROUND:
+        return "ROUND"
+    if join == StrokeJoin.BEVEL:
+        return "BEVEL"
+    return "MITER"
 
 
 def alignment_name(alignment: StrokeAlign) -> String:
@@ -125,6 +136,42 @@ struct App(Program):
                 (x, label),
             )
 
+        # Joins: the stroke centred on the edge, so every corner shows how
+        # it turns, the star's inner corners on the stroke's inner edge.
+        var joins: List[StrokeJoin] = [
+            StrokeJoin.MITER,
+            StrokeJoin.ROUND,
+            StrokeJoin.BEVEL,
+        ]
+        label -= ROW
+        y = label - LABEL_GAP
+        for i in range(3):
+            var x = (Float64(i) - 1) * COLUMN
+            var triangle = Triangle(
+                (x - JOIN_SPACING - half, y - half + 10),
+                (x - JOIN_SPACING + half, y - half + 10),
+                (x - JOIN_SPACING, y + half - 10),
+            )
+            var star = Polygon.star((x + JOIN_SPACING, y), half + 5, 26, 5)
+
+            with canvas.style(
+                fill=FILL,
+                stroke=STROKE,
+                stroke_thickness=16,
+                stroke_alignment=StrokeAlign.CENTER,
+                stroke_join=joins[i],
+            ):
+                canvas.draw(triangle)
+                canvas.draw(star)
+
+            with canvas.style(
+                stroke=GUIDE, stroke_thickness=1, fill_enabled=False
+            ):
+                canvas.draw(triangle)
+                canvas.draw(star)
+
+            canvas.text("stroke_join " + join_name(joins[i]), (x, label))
+
         # Dashes: a preset sized by the thickness, round dots, and exact
         # lengths marching round as their offset grows.
         var dashes: List[StrokeDash] = [
@@ -155,4 +202,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App]("Strokes", width=1280, height=800)
+    run[App]("Strokes", width=1280, height=1040)

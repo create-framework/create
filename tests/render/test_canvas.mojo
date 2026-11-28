@@ -2830,6 +2830,16 @@ def test_stroke_alignment_is_set_and_scoped() raises -> None:
         assert_true(canvas._style.stroke_alignment == StrokeAlign.OUTSIDE)
 
 
+def test_stroke_join_is_set_and_scoped() raises -> None:
+    var canvas = Canvas(10, 10)
+    assert_true(canvas._style.stroke_join == StrokeJoin.MITER)
+    canvas.stroke_join(StrokeJoin.ROUND)
+    assert_true(canvas._style.stroke_join == StrokeJoin.ROUND)
+    with canvas.style(stroke_join=StrokeJoin.BEVEL):
+        assert_true(canvas._style.stroke_join == StrokeJoin.BEVEL)
+    assert_true(canvas._style.stroke_join == StrokeJoin.ROUND)
+
+
 def test_stroke_cap_is_set_and_scoped() raises -> None:
     var canvas = Canvas(10, 10)
     assert_true(canvas._style.stroke_cap == StrokeCap.BUTT)

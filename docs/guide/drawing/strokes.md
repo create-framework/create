@@ -2,7 +2,7 @@
 
 The stroke is the line drawn along a shape's edge. A line or curve has no edge of its own, so its
 stroke is drawn along the line itself. This page covers its colour and thickness, where it sits
-against a shape's edge, how its ends look and how to break it into dashes.
+against a shape's edge, how its ends and corners look and how to break it into dashes.
 
 ## Colour and thickness
 
@@ -11,8 +11,9 @@ on. `stroke_enabled(False)` switches it off while remembering both, and `stroke(
 switches it back on. Every frame starts with a black stroke 1 unit thick. In `Style` and
 `canvas.style(...)` the keywords are `stroke=` and `stroke_thickness=`.
 
-The stroke has three more settings: where it sits (`stroke_alignment`), how its ends look
-(`stroke_cap`) and whether it is broken into dashes (`stroke_dash`).
+The stroke has four more settings: where it sits (`stroke_alignment`), how its ends look
+(`stroke_cap`), how it turns a corner (`stroke_join`) and whether it is broken into dashes
+(`stroke_dash`).
 
 ## Where the stroke sits
 
@@ -51,6 +52,39 @@ The fill always stops where the stroke starts, so with `OUTSIDE` the fill covers
   not, and are part of its shadow. So segments drawn end to end with `ROUND` caps meet without
   notches.
 
+## How the corners look
+
+**`stroke_join(...)`** sets how a stroke turns a corner, such as the points of a star or a triangle:
+
+| Join | Corner |
+|---|---|
+| `StrokeJoin.MITER` | The two edges carried on until they meet, in a point (the default) |
+| `StrokeJoin.ROUND` | Rounded, by a circle as wide as the stroke |
+| `StrokeJoin.BEVEL` | Cut off straight across the corner |
+
+```mojo
+# In `update`: a thick outline round a star, with round corners.
+canvas.stroke(Color.BLACK, 12)
+canvas.stroke_join(StrokeJoin.ROUND)
+canvas.draw(Polygon.star((0, 0), 100, 40, 5))
+```
+
+- **The sharper the corner, the longer the mitre.** So a corner sharper than about 29° is bevelled
+  even under `MITER`, rather than shooting a long spike out past the shape, as in SVG and HTML
+  canvas.
+- **The join shapes the outside of the turn.** The inside of a turn is always a sharp point, where
+  the two edges cross.
+- **An `INSIDE` stroke keeps a shape's convex corners sharp.** Its outer edge is the shape's own, so
+  the join shows only on its inner edge, at the corners that point inwards, such as a star's inner
+  points or the notch of an L. Move the stroke out with `StrokeAlign.CENTER` or `OUTSIDE` to see the
+  join on every corner.
+- **A rounded corner stays as it is.** `corner_radius` rounds the shape itself, fill and stroke, and
+  a rounded corner has no sharp turn for the join to change.
+- **A curve turns too gently for the join to show**, except at a cusp, where it turns sharply. A
+  circle or an ellipse has no corners at all.
+- **A shadow's spread follows the join too**, so a mitred shape's shadow keeps its sharp corners,
+  and a round-joined one's corners are rounded.
+
 ## Dashes
 
 **`stroke_dash(...)`** breaks a stroke into dashes, on every kind of shape. The presets scale with
@@ -79,8 +113,8 @@ size; only the gaps change. A line too short for a dash at each end is drawn sol
 given to `StrokeDash(...)` are exact, and never stretched.
 
 **Each dash is a stroke of its own.** `stroke_cap` finishes both its ends, and a dash that runs
-round a corner turns it with a sharp, pointed join. A dot is a dash of no length, so `StrokeDash(0,
-8)` draws dots under `ROUND`, squares under `SQUARE` and nothing under `BUTT`; `DOTTED` is round
+round a corner turns it as `stroke_join` says. A dot is a dash of no length, so `StrokeDash(0, 8)`
+draws dots under `ROUND`, squares under `SQUARE` and nothing under `BUTT`; `DOTTED` is round
 whatever the cap. Caps that reach into each other overlap, which shows on a translucent stroke.
 
 **Where the pattern starts** depends on the shape, and from there it runs along the outline:

@@ -147,6 +147,7 @@ def test_a_line_is_cut_into_its_dashes() raises -> None:
         0.0,
         2.0,
         StrokeCap.BUTT,
+        StrokeJoin.MITER,
         Vector(1, 0),
     )
     # Five dashes, a quad each: [0, 10], [20, 30], ... [80, 90].
@@ -164,6 +165,7 @@ def test_the_offset_starts_inside_the_pattern() raises -> None:
         5.0,
         2.0,
         StrokeCap.BUTT,
+        StrokeJoin.MITER,
         Vector(1, 0),
     )
     # [0, 5], [15, 25], ... [95, 100].
@@ -180,6 +182,7 @@ def test_a_negative_offset_wraps() raises -> None:
         15.0,
         2.0,
         StrokeCap.BUTT,
+        StrokeJoin.MITER,
         Vector(1, 0),
     )
     var back = dash_path(
@@ -189,6 +192,7 @@ def test_a_negative_offset_wraps() raises -> None:
         -5.0,
         2.0,
         StrokeCap.BUTT,
+        StrokeJoin.MITER,
         Vector(1, 0),
     )
     assert_equal(len(forward.quads), len(back.quads))
@@ -204,6 +208,7 @@ def test_a_dash_round_a_corner_is_one_mitred_strip() raises -> None:
         0.0,
         2.0,
         StrokeCap.BUTT,
+        StrokeJoin.MITER,
         Vector(1, 0),
     )
     # Two quads sharing the mitred corner (11, -1)-(9, 1).
@@ -220,10 +225,11 @@ def test_dots_are_dashes_of_no_length() raises -> None:
         0.0,
         4.0,
         StrokeCap.ROUND,
+        StrokeJoin.MITER,
         Vector(1, 0),
     )
     # At 0, 10, 20, 30 and 40.
-    assert_equal(len(round.caps), 5)
+    assert_equal(len(round.polygons), 5)
     var butt = dash_path(
         [Point(0, 0), Point(40, 0)],
         False,
@@ -231,9 +237,52 @@ def test_dots_are_dashes_of_no_length() raises -> None:
         0.0,
         4.0,
         StrokeCap.BUTT,
+        StrokeJoin.MITER,
         Vector(1, 0),
     )
-    assert_equal(len(butt.quads) + len(butt.caps), 0)
+    assert_equal(len(butt.quads) + len(butt.polygons), 0)
+
+
+def test_a_dash_turns_its_corners_by_the_join() raises -> None:
+    # One dash 150 long round a 40-wide square: it turns three corners.
+    var square: List[Point] = [
+        Point(0, 0),
+        Point(40, 0),
+        Point(40, 40),
+        Point(0, 40),
+    ]
+    for join, pieces in [
+        (StrokeJoin.MITER, 0),
+        (StrokeJoin.ROUND, 3),
+        (StrokeJoin.BEVEL, 3),
+    ]:
+        var dashed = dash_path(
+            square,
+            True,
+            [150.0, 10.0],
+            0.0,
+            4.0,
+            StrokeCap.BUTT,
+            join,
+            Vector(1, 0),
+        )
+        assert_equal(len(dashed.quads), 16)
+        assert_equal(len(dashed.polygons), pieces)
+
+
+def test_a_dashed_region_s_middle_takes_the_join() raises -> None:
+    # Dashed outside a square with round joins, the dashes' outer edge
+    # is rounded about the square's corner (20, 20), as a solid one is.
+    var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
+    canvas.fill(Color.RED)
+    canvas.stroke(Color.WHITE, 6)
+    canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+    canvas.stroke_join(StrokeJoin.ROUND)
+    canvas.stroke_dash(StrokeDash(1000, 1))
+    canvas.polygon((-20, -20), (20, -20), (20, 20), (-20, 20))
+    assert_equal(canvas.color_at((25.5, 25.5)), Color.TRANSPARENT)
+    assert_equal(canvas.color_at((23.5, 23.5)), Color.WHITE)
+    assert_equal(canvas.color_at((22.5, 0.5)), Color.WHITE)
 
 
 def test_a_square_dot_turns_with_the_path() raises -> None:
@@ -244,6 +293,7 @@ def test_a_square_dot_turns_with_the_path() raises -> None:
         0.0,
         4.0,
         StrokeCap.SQUARE,
+        StrokeJoin.MITER,
         Vector(1, 0),
     )
     assert_equal(len(pieces.quads), 4)
@@ -260,6 +310,7 @@ def test_a_pattern_too_fine_to_see_is_solid() raises -> None:
         0.0,
         2.0,
         StrokeCap.BUTT,
+        StrokeJoin.MITER,
         Vector(1, 0),
     )
     assert_equal(len(pieces.quads), 4)
@@ -273,6 +324,7 @@ def test_a_closed_path_runs_back_to_its_start() raises -> None:
         0.0,
         2.0,
         StrokeCap.BUTT,
+        StrokeJoin.MITER,
         Vector(1, 0),
     )
     # A dash on each half of each of the four sides.
@@ -287,6 +339,7 @@ def test_a_fitted_line_ends_on_a_dash() raises -> None:
         0.0,
         2.0,
         StrokeCap.BUTT,
+        StrokeJoin.MITER,
         Vector(1, 0),
         fit=True,
     )
@@ -305,11 +358,12 @@ def test_fitted_dots_land_on_both_ends() raises -> None:
         0.0,
         4.0,
         StrokeCap.ROUND,
+        StrokeJoin.MITER,
         Vector(1, 0),
         fit=True,
     )
     # Nine dots 12.5 apart, from 0 to 100.
-    assert_equal(len(pieces.caps), 9)
+    assert_equal(len(pieces.polygons), 9)
 
 
 def test_fitted_dots_go_evenly_round_a_closed_path() raises -> None:
@@ -320,12 +374,13 @@ def test_fitted_dots_go_evenly_round_a_closed_path() raises -> None:
         0.0,
         4.0,
         StrokeCap.ROUND,
+        StrokeJoin.MITER,
         Vector(1, 0),
         fit=True,
     )
     # Round the 40 long square, four dots 10 apart, and none doubled where
     # the path comes back to its start.
-    assert_equal(len(pieces.caps), 4)
+    assert_equal(len(pieces.polygons), 4)
 
 
 def test_a_fitted_closed_path_centres_a_dash_on_its_start() raises -> None:
@@ -336,12 +391,13 @@ def test_a_fitted_closed_path_centres_a_dash_on_its_start() raises -> None:
         0.0,
         2.0,
         StrokeCap.ROUND,
+        StrokeJoin.MITER,
         Vector(1, 0),
         fit=True,
     )
     # Three dashes round the 40 long square, the first from (3, 0) round
     # the start corner to (0, -3) as one dash: two round ends each.
-    assert_equal(len(pieces.caps), 6)
+    assert_equal(len(pieces.polygons), 6)
     assert_equal(len(pieces.quads), 16)
 
 
@@ -353,11 +409,12 @@ def test_a_dash_across_the_seam_is_one_dash() raises -> None:
         -5.0,
         2.0,
         StrokeCap.ROUND,
+        StrokeJoin.MITER,
         Vector(1, 0),
     )
     # Exact lengths, started 5 back: a dash from (5, 0) round the start to
     # (0, -5), and one from (10, -5) round to (5, -10).
-    assert_equal(len(pieces.caps), 4)
+    assert_equal(len(pieces.polygons), 4)
 
 
 def test_a_path_too_short_for_two_fitted_dashes_is_solid() raises -> None:
@@ -368,10 +425,11 @@ def test_a_path_too_short_for_two_fitted_dashes_is_solid() raises -> None:
         0.0,
         2.0,
         StrokeCap.ROUND,
+        StrokeJoin.MITER,
         Vector(1, 0),
         fit=True,
     )
-    assert_equal(len(pieces.caps), 2)
+    assert_equal(len(pieces.polygons), 2)
     assert_equal(len(pieces.quads), 4)
 
 

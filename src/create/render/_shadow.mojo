@@ -11,14 +11,14 @@ translucent shadow colour would darken the overlap twice. With the fill
 visible the silhouette is the whole shape out to the stroke's outer edge;
 with only the stroke visible it is the ring.
 
-**Growing a shape by `d`** (the stroke's outward extent plus spread) is the
-Minkowski sum with a disc of radius `d`: every edge moves out by `d` and every
-corner rounds by `d` more, centred on the original vertex. That is exactly
-what a larger `corner_radius` on the grown rectangle or triangle renders, so
-no new shape kind is needed, and the growth is exact.
-A sector or polygon has no corner radius, so it carries the growth itself
-(a sector's or a polygon's `grow`) and `sector_quads` or
-`polygon_quads` tiles the Minkowski sum exactly.
+**Growing a shape by `d`** (the stroke's outward extent plus spread) moves
+every edge out by `d` and turns every sharp corner by the stroke join, as a
+stroke's edge is turned (`grow_region`): a mitre keeps it sharp, a round
+join rounds it by `d` about the original vertex, and a rounded corner's
+radius grows by `d`. A round corner is a larger `corner_radius` on the grown
+rectangle or triangle; a bevelled one is the polygon through its corners.
+A sector or polygon carries the growth itself (its `grow`), and
+`sector_quads` or `polygon_quads` tiles it exactly.
 
 **Blur** is a Gaussian of standard deviation `sigma = shadow_blur / 2`, as in
 CSS, evaluated analytically per pixel rather than by blurring an image: the
@@ -46,6 +46,7 @@ from ._command import (
     TrianglePayload,
     _GEOM_SLOTS,
     _grow_triangle,
+    grow_region,
 )
 from create.geometry._fillet import rect_corner_radius
 from create.color.color import Color
@@ -167,7 +168,7 @@ def shadow_command(c: RenderCommand, scale: Float64) -> RenderCommand:
             c.paint.stroke_thickness + 2.0 * spread, 0.0
         )
         # A triangle's ring is its stroke thickened, in place.
-        _spread(s, spread, grow_triangle=False)
+        grow_region(s, spread, grow_triangle=False)
         return s^
 
     s.paint.fill_color = color
@@ -175,30 +176,8 @@ def shadow_command(c: RenderCommand, scale: Float64) -> RenderCommand:
     s.paint.stroke_enabled = False
     # Every region's stroke is an inset ring (an aligned one of the grown
     # shape), so the fill's edge is already the outer edge.
-    _spread(s, spread, grow_triangle=True)
+    grow_region(s, spread)
     return s^
-
-
-def _spread(mut s: RenderCommand, d: Float64, grow_triangle: Bool):
-    """Grow the region `s` by `d` local units all round, never below
-    nothing. A sector and a polygon are grown exactly when tiled, through
-    their `grow`: no corner radius to lean on."""
-    if s.payload.isa[RectPayload]():
-        ref rect = s.payload[RectPayload]
-        rect.w = max(rect.w + 2.0 * d, 0.0)
-        rect.h = max(rect.h + 2.0 * d, 0.0)
-        rect.corner_radius = max(rect.corner_radius + d, 0.0)
-    elif s.payload.isa[CirclePayload]():
-        ref circle = s.payload[CirclePayload]
-        circle.r = max(circle.r + d, 0.0)
-    elif s.payload.isa[TrianglePayload]() and grow_triangle:
-        ref triangle = s.payload[TrianglePayload]
-        _grow_triangle(triangle.corners, d)
-        triangle.corner_radius = max(triangle.corner_radius + d, 0.0)
-    elif s.payload.isa[SectorPayload]():
-        s.payload[SectorPayload].grow += d
-    elif s.payload.isa[PolygonPayload]():
-        s.payload[PolygonPayload].grow += d
 
 
 def image_layer[

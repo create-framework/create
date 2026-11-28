@@ -56,11 +56,11 @@ struct Pieces(Movable):
         return len(self.stroke_quads) > 0 or len(self.stroke_polygons) > 0
 
     def add_stroke(mut self, strip: StrokePieces):
-        """Add a stroke strip's quads and caps to the stroke."""
+        """Add a stroke strip's quads, caps and joins to the stroke."""
         for p in strip.quads:
             self.stroke_quads.append(p)
-        for cap in strip.caps:
-            self.stroke_polygons.append(cap.copy())
+        for polygon in strip.polygons:
+            self.stroke_polygons.append(polygon.copy())
 
     def clear_fill(mut self):
         self.fill_quads.clear()

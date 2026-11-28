@@ -11,7 +11,7 @@ working on the package: the [user guide](../../../docs/guide/README.md) covers u
 | File | Role |
 |---|---|
 | `canvas.mojo` | `Canvas` (records commands, touches no pixels), `_PersistentCanvasState`, the guards |
-| `_command.mojo` | `RenderCommand`, its `RenderPayload` variant (one struct per kind) and their builders; `_fill_box`, the box a fill gradient spans |
+| `_command.mojo` | `RenderCommand`, its `RenderPayload` variant (one struct per kind) and their builders; `grow_region`, a region grown with its corners turned by the join; `_fill_box`, the box a fill gradient spans |
 | `_paint.mojo` | `Paint`, what a command paints with (fill, stroke, shadow, blend mode), and `TextStyle`, what text is set in |
 | `drawable.mojo` | `Drawable`, a program's own type that draws its parts onto a canvas |
 | `_geometry_target.mojo` | `_GeometryTarget`, what takes one primitive per kind of shape, and `draw_geometry`, the one place a generic `Geometry` is matched to its kind |
@@ -30,14 +30,15 @@ working on the package: the [user guide](../../../docs/guide/README.md) covers u
 | `_gl_backend.mojo` | `GLRenderer` — shader, vertex buffer, glyph atlas, image textures, batching |
 | `_tessellate.mojo` | `RenderCommand` to triangles for the GPU |
 | `_stroke.mojo` | Stroke alignment for both replays: `stroke_offset` (how far a command grows) and `aligned_stroke` (the command grown so its inset ring lands where `stroke_alignment` says) |
-| `stroke_cap.mojo` / `stroke_align.mojo` | The public `StrokeCap` and `StrokeAlign` enums |
+| `stroke_cap.mojo` / `stroke_join.mojo` / `stroke_align.mojo` | The public `StrokeCap`, `StrokeJoin` and `StrokeAlign` enums; `_MITER_LIMIT` |
+| `_join.mojo` | `join_corner`, how every stroker turns the outside of a corner: a mitre's point, a bevel or an arc; `mitred_corner`, the mitre's point alone where the join is drawn as one, asked first at every joint since it allocates nothing |
 | `stroke_dash.mojo` | The public `StrokeDash`: its presets, patterns and `_resolved`, a preset as lengths |
 | `_dash.mojo` | Dashed strokes for both replays: the stroke's middle per kind, the pattern walked along it (`dash_path`), each dash a `stroke_pieces` strip (`dashed_stroke`) |
 | `_shadow.mojo` | Shadow geometry shared by both backends: `shadow_command` (the hard silhouette as a command, offset matrix composed in), `BlurredSilhouette` (analytic Gaussian coverage for shapes), `InsetRegion` (a rectangle's or circle's inset interior and cut) |
 | `_inset.mojo` | Inset shadows for both backends: `inset_uncovered` (how much of each interior pixel the silhouette leaves uncovered), `interior_pieces`, `inset_layer` (text or an image drawn with its shadow mixed in) |
 | `_pieces.mojo` | `Pieces`, a shape as convex device pieces (fill and stroke, quads and polygons); `fill_pieces`, the CPU's one way to fill them; `pieces_mask` and `pieces_shadow_mask`, their mask, sharp and blurred |
 | `_lower.mojo` | `shape_pieces`, the one lowering of every kind but rectangles and circles (lines, curves, sectors, polygons, triangles; and any dashed shape) to `Pieces`; `shape_shadow_mask`; `is_lowered`, `is_plain_triangle` |
-| `_curve.mojo` | Bézier stroke geometry: flattening in device pixels, the mitred quad strip and its caps (`stroke_pieces`) |
+| `_curve.mojo` | Bézier stroke geometry: flattening in device pixels, the quad strip with its caps and joins (`stroke_pieces`) |
 | `_sector.mojo` | Sector fill and stroke tiled into device quads (`sector_quads`, returning `Pieces`) |
 | `_polygon.mojo` | Polygon fill and stroke tiled into device quads (`polygon_quads`, returning `Pieces`) |
 | `_triangle.mojo` | A rounded or stroked triangle as a convex fill and ring quads (`triangle_pieces`, returning `Pieces`) |
@@ -206,20 +207,31 @@ A `CurvesPayload` records a **chain** of cubic Béziers as control points in `po
 curves, each ending where the next starts (`bezier_command` records a chain of one,
 `bezier_chain_command` any). Each replay maps them through the command's transform (a Bézier is
 affine-invariant), flattens each curve in device pixels (`FLATTEN_TOLERANCE_PX`) so it stays smooth
-under any zoom, and joins the pieces into one polyline. `stroke_quads` turns that into a strip of
-quads sharing mitred edges, which the CPU fills with `fill_quad` and the GPU pushes as vertices. The
-quads leave no gap and don't overlap, so a translucent stroke composites once, across the joints
+under any zoom, and joins the pieces into one polyline. `stroke_pieces` turns that into a strip of
+quads meeting at each joint, which the CPU fills with `fill_quad` and the GPU pushes as vertices.
+The quads leave no gap and don't overlap, so a translucent stroke composites once, across the joints
 between curves too. Ends follow `stroke_cap` (below); a polyline whose last point is its first is a
-ring instead, its closing joint mitred like any other. Known limitation: at a cusp the miter is
-clamped (`MITER_LIMIT`) and the quads either side overlap slightly.
+ring instead, its closing joint turned like any other. Known limitation: at a cusp the inside of the
+turn is clamped (`_MITER_LIMIT`) and the quads either side overlap slightly.
 
-`stroke_pieces(points, width, cap, x_axis)` returns the strip as `quads` plus convex `caps`.
-`SQUARE` pushes both end points out by half the width along the end tangent, so it is quads only.
-`ROUND` adds a half disc per open end whose first and last vertices are exactly the end quad's
-corners, so the shared edge composites once: the CPU fills it with `fill_convex` (edges walked as
-`fill_quad` walks them), the GPU fans it. A ring gets no caps. A zero-length path gives one disc
-(`ROUND`), one square lined up with the local x axis (`SQUARE`) or nothing. A `LinePayload` strokes
-through the same function, a two-point path, so lines and curves cap alike.
+**Joins.** At each joint the neighbouring quads meet on the inside of the turn in the one point
+where their edges cross, and the outside is turned by `stroke_join` through `join_corner`
+(`_join.mojo`): a mitre is one point both quads share, and a round or bevelled join a convex polygon
+from the inside point round from one quad's outer corner to the other's, so it shares both edges
+exactly. A mitre longer than `_MITER_LIMIT` half-widths (about 29°) is bevelled, as in SVG. A turn
+so slight that the join would lie within `FLATTEN_TOLERANCE_PX` of the mitre's point is mitred, so a
+flattened curve adds no pieces at its many points and only a cusp shows the join. The polygon
+tiler's bands and a dash's middle line turn their corners through the same function, so every kind
+agrees.
+
+`stroke_pieces(points, width, cap, join, x_axis)` returns the strip as `quads` plus convex
+`polygons`, the caps and the joins. `SQUARE` pushes both end points out by half the width along the
+end tangent, so it is quads only. `ROUND` adds a half disc per open end whose first and last
+vertices are exactly the end quad's corners, so the shared edge composites once: the CPU fills it
+with `fill_convex` (edges walked as `fill_quad` walks them), the GPU fans it. A ring gets no caps. A
+zero-length path gives one disc (`ROUND`), one square lined up with the local x axis (`SQUARE`) or
+nothing. A `LinePayload` strokes through the same function, a two-point path, so lines and curves
+cap alike.
 
 `canvas.spline` converts its `Spline` (Catmull-Rom) to Béziers **at record time, in local space**,
 and records one chain. The conversion is exact, and doing it before the transform matters: the
@@ -240,12 +252,14 @@ dropped, or a rectangle's or circle's outline eroded by the thickness, one conve
 `dashed_stroke` finds the stroke's **middle** in device space: a line's or curve's path, or a
 region's outline moved in by half the thickness. `dash_path` then walks the pattern along it,
 stroking each dash with `stroke_pieces`, so a dash's ends take `stroke_cap` and a dash round a
-corner is one mitred strip. A rectangle's, circle's and triangle's middle comes from their own
-numbers, so rounding stays exact. A sector's and a polygon's is their outline with every vertex
-mitred in (`_inset`), less their `grow`, so an alignment's or a shadow's spread moves it back out.
-Beside a sharp corner, an edge shorter than the inset would fold, so `_inset` drops the smoother
-vertex of any edge that runs backwards. Known limitation: a rounded polygon whose fillets are
-tighter than half the stroke is only approximately inset.
+corner is one strip, turned by `stroke_join`. A rectangle's, circle's and triangle's middle comes
+from their own numbers, so rounding stays exact (a round-joined or bevelled grow has already made a
+sharp one rounded, or a polygon). A sector's and a polygon's is their outline with every edge moved
+in (`_inset`), less their `grow`, so an alignment's or a shadow's spread moves it back out; where
+the moved edges part, `join_corner` turns the corner, so a dash's outer edge follows the solid
+stroke's. Beside a sharp corner, an edge shorter than the inset would fold, so `_inset` drops the
+smoother vertex of any edge that runs backwards. Known limitation: a rounded polygon whose fillets
+are tighter than half the stroke is only approximately inset.
 
 **A preset becomes lengths at record time** (`StrokeDash._resolved`, from `Style._paint`), scaled by
 the style's thickness, and `DOTTED` sets the cap to `ROUND` there. So a shadow, whose ring thickens
@@ -279,8 +293,11 @@ corner, so a non-uniform transform gives an elliptical sector.
 
 `grow` is 0 for a render call. A shadow adds its spread, and the tiling first grows (or shrinks) the
 sector by exactly that, round the tip and the arc's ends and into the missing wedge. It doesn't lean
-on a corner radius, since a `SectorPayload` has none. A stroke-only sector's shadow ring is the
-grown sector's stroke band, thickened by twice the spread.
+on a corner radius, since a `SectorPayload` has none. The walk turns every corner round, so under a
+mitred or bevelled join, wherever a corner turns (any corner of a grown sector, or the notch of one
+wider than a half turn, shrunk or stroked), `sector_quads` tiles the polygon through the sector's
+outline instead (`_as_polygon`), whose bands take the join. A stroke-only sector's shadow ring is
+the grown sector's stroke band, thickened by twice the spread.
 
 A **rounded** sector never reaches `sector_quads`: its `shape_command` records it as a
 `PolygonPayload` through its outline (`rounded_sector_vertices`, each curve flattened as finely as a
@@ -315,11 +332,14 @@ A rim band is only read on one side of the rim: an inward offset inside the poly
 one outside. So it is built for that side alone (`_add_rim_band`), and the region it gives there is
 unchanged. A point on that side whose nearest rim point is a corner lies in the corner's normal
 cone, which opens onto the side only where the corner is reflex from it: so a corner gets nothing
-where it is convex from the side, and only a **pie** spanning its turn where it is reflex, and each
-piece only the half of its rectangle on the side. `_rim_corners` tells which by probing the polygon
-just inside each corner's narrower wedge; a corner that is not two pieces meeting keeps a whole
-disc. A half rectangle's base lies on the rim's own line, so the walk across a slab skips the
-stretches of no width between them rather than starting a run there.
+where it is convex from the side, and only a wedge spanning its turn where it is reflex, and each
+piece only the half of its rectangle on the side. The wedge is closed by the stroke join
+(`join_corner`): a **pie** for `ROUND`, a kite to the mitre's point for `MITER`, a triangle for
+`BEVEL`, so the polygon's every offset, the stroke's inner edge, an alignment and a spread, turns
+its corners as the stroke does. `_rim_corners` tells which by probing the polygon just inside each
+corner's narrower wedge; a corner that is not two pieces meeting keeps a whole disc. A half
+rectangle's base lies on the rim's own line, so the walk across a slab skips the stretches of no
+width between them rather than starting a run there.
 
 `grow` is 0 for a render call and the spread for a shadow; a stroke-only shadow's thickness `t +
 2·spread` grows the seam band by the spread too, so the ring is the stroke grown. The cost is the
@@ -592,10 +612,16 @@ grows it.
 **Every region draws its stroke as an inset ring** inside its edge, the fill inside that.
 `stroke_alignment` is then one grow: `aligned_stroke` (`_stroke.mojo`) grows the command by `o =
 fraction × t` (0, ½ or 1 of `local_stroke_thickness`, the stroke as rasterised, in local units)
-before anything draws it (a rectangle's `w` and `h` by `2o`, a circle's `r` by `o`, a triangle
-through `_grow_triangle`, and a sector's and polygon's `grow`), so the inset ring of the grown shape
-lands inside, centred or outside. A rounded corner's radius grows by `o` too; a sharp one stays
-sharp. It is applied once per backend, at its choke point (the CPU's `CpuReplay._one`, the GPU's
+before anything draws it, through `grow_region` (a rectangle's `w` and `h` by `2o`, a circle's `r`
+by `o`, a triangle through `_grow_triangle`, and a sector's and polygon's `grow`), so the inset ring
+of the grown shape lands inside, centred or outside. A shadow's spread grows through the same
+function. A rounded corner's radius grows by `o` too. A sharp one is turned by `stroke_join`: it
+stays sharp under `MITER`, gets a radius of `o` under `ROUND`, and under `BEVEL` (or a triangle's
+mitre past the limit) the rectangle or triangle becomes the `PolygonPayload` through its corners,
+grown by its `grow`, since neither kind can hold a bevel. That polygon's vertices are the shape's
+own, so `_fill_box` spans the shape with nothing to take back out. Only an outward grow turns a
+corner: a rectangle's or triangle's corners are all convex, so an inward one leaves them sharp. It
+is applied once per backend, at its choke point (the CPU's `CpuReplay._one`, the GPU's
 `GLRenderer._command`), so the shape, its hard, blurred and inset shadows, pixel reads and captures
 all see the same geometry, and no rasteriser takes a new parameter. A clip's region has its stroke
 off and is never grown. The grow is kept in `RenderCommand.stroke_grow`, and `_fill_box` takes it

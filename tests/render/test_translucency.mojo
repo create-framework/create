@@ -16,7 +16,7 @@ from create import *
 from create.app.headless import run_headless
 from create.render.render_backend import RenderBackend
 
-comptime _KINDS = 43
+comptime _KINDS = 48
 
 
 def _name(kind: Int) -> String:
@@ -62,6 +62,11 @@ def _name(kind: Int) -> String:
         "capsule",
         "stroke-only capsule",
         "centred capsule",
+        "bevelled outside rectangle",
+        "round-joined outside triangle",
+        "bevelled centred star",
+        "wide sector, mitred inside its notch",
+        "round-joined dashed rectangle",
         "text",
         "image",
     ]
@@ -200,6 +205,25 @@ def _draw(mut canvas: Canvas, kind: Int) raises:
         canvas.stroke_alignment(StrokeAlign.CENTER)
         canvas.capsule((0, -20), (0, 20), 14)
     elif kind == 41:
+        canvas.stroke_join(StrokeJoin.BEVEL)
+        canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+        canvas.rectangle((0, 0), 40, 40)
+    elif kind == 42:
+        canvas.stroke_join(StrokeJoin.ROUND)
+        canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+        canvas.triangle((-30, -25), (30, -25), (0, 30))
+    elif kind == 43:
+        canvas.stroke_join(StrokeJoin.BEVEL)
+        canvas.stroke_alignment(StrokeAlign.CENTER)
+        canvas.draw(Polygon.star((0, 0), 30, 13, 5))
+    elif kind == 44:
+        canvas.sector((0, 0), 30, 0.0, 4.5)
+    elif kind == 45:
+        canvas.stroke_join(StrokeJoin.ROUND)
+        canvas.stroke_alignment(StrokeAlign.CENTER)
+        canvas.stroke_dash(StrokeDash(25, 10))
+        canvas.rectangle((0, 0), 40, 40)
+    elif kind == 46:
         canvas.font_size(40)
         canvas.text("WM", (0, 0))
     else:

@@ -4,6 +4,7 @@ from create.color.color import Color, _tinted
 from create.render.gradient import Gradient
 from ._paint import Paint, TextStyle
 from ._text import NO_WRAP
+from .stroke_join import StrokeJoin, _MITER_LIMIT
 from .style import _ResolvedStyle
 from create.geometry.bezier import Bezier
 from create.math.transform import Transform
@@ -314,6 +315,89 @@ def _grow_triangle(mut g: Array[Float64, _GEOM_SLOTS], d: Float64):
         out[2 * i + 1] = ys[i] - by / bl * k
     for i in range(6):
         g[i] = out[i]
+
+
+def grow_region(mut c: RenderCommand, d: Float64, grow_triangle: Bool = True):
+    """Grow the region `c` by `d` local units all round (shrink it for a
+    negative `d`), never below nothing, its corners turned by its stroke
+    join as a stroke's edge is: what a stroke alignment and a shadow's
+    spread both do. With `grow_triangle` false a triangle is left as it is.
+
+    Moving out, a sharp corner stays sharp under `MITER`, and is rounded by
+    `d` under `ROUND`; a rounded corner's radius grows by `d` whatever the
+    join, since it has no sharp turn. A bevelled corner, or a triangle's
+    mitre past the limit, is no shape a rectangle or triangle can hold, so
+    those become the polygon through their corners, grown when tiled. A
+    sector and a polygon are grown when tiled, through their `grow`.
+    Moving in, a convex corner stays sharp and a rounded one shrinks.
+    """
+    var join = c.paint.stroke_join
+    if c.payload.isa[RectPayload]():
+        ref rect = c.payload[RectPayload]
+        if rect.corner_radius <= 0.0 and d > 0.0:
+            if join == StrokeJoin.BEVEL:
+                var hw = rect.w / 2.0
+                var hh = rect.h / 2.0
+                var x = rect.center.x
+                var y = rect.center.y
+                var corners: List[Point] = [
+                    Point(x - hw, y - hh),
+                    Point(x + hw, y - hh),
+                    Point(x + hw, y + hh),
+                    Point(x - hw, y + hh),
+                ]
+                c.payload = PolygonPayload(corners^, d, None)
+                return
+            if join == StrokeJoin.ROUND:
+                rect.corner_radius = d
+        elif rect.corner_radius > 0.0:
+            rect.corner_radius = max(rect.corner_radius + d, 0.0)
+        rect.w = max(rect.w + 2.0 * d, 0.0)
+        rect.h = max(rect.h + 2.0 * d, 0.0)
+    elif c.payload.isa[CirclePayload]():
+        ref circle = c.payload[CirclePayload]
+        circle.r = max(circle.r + d, 0.0)
+    elif c.payload.isa[TrianglePayload]() and grow_triangle:
+        ref triangle = c.payload[TrianglePayload]
+        if triangle.corner_radius <= 0.0 and d > 0.0:
+            if join == StrokeJoin.BEVEL or (
+                join == StrokeJoin.MITER and _past_miter_limit(triangle.corners)
+            ):
+                ref g = triangle.corners
+                var corners: List[Point] = [
+                    Point(g[0], g[1]),
+                    Point(g[2], g[3]),
+                    Point(g[4], g[5]),
+                ]
+                c.payload = PolygonPayload(corners^, d, None)
+                return
+            if join == StrokeJoin.ROUND:
+                triangle.corner_radius = d
+        elif triangle.corner_radius > 0.0:
+            triangle.corner_radius = max(triangle.corner_radius + d, 0.0)
+        _grow_triangle(triangle.corners, d)
+    elif c.payload.isa[SectorPayload]():
+        c.payload[SectorPayload].grow += d
+    elif c.payload.isa[PolygonPayload]():
+        c.payload[PolygonPayload].grow += d
+
+
+def _past_miter_limit(g: Array[Float64, _GEOM_SLOTS]) -> Bool:
+    """Whether any corner of the triangle `g` is so sharp that its mitre
+    would reach past `_MITER_LIMIT`, so a mitred stroke bevels it."""
+    for i in range(3):
+        var p = Point(g[2 * i], g[2 * i + 1])
+        var a = Point(g[(2 * i + 2) % 6], g[(2 * i + 3) % 6]) - p
+        var b = Point(g[(2 * i + 4) % 6], g[(2 * i + 5) % 6]) - p
+        var la = a.magnitude()
+        var lb = b.magnitude()
+        if la <= 0.0 or lb <= 0.0:
+            return False
+        # The sine of half the corner's angle, which the mitre divides by.
+        var sin_half = sqrt(max(0.0, (1.0 - a.dot(b) / (la * lb)) / 2.0))
+        if sin_half * _MITER_LIMIT < 1.0:
+            return True
+    return False
 
 
 def _fill_box(c: RenderCommand) -> Tuple[Point, Vector]:

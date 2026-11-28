@@ -12,15 +12,7 @@ rasteriser knows about alignment.
 
 from create.math.transform import Transform
 
-from ._command import (
-    CirclePayload,
-    PolygonPayload,
-    RectPayload,
-    RenderCommand,
-    SectorPayload,
-    TrianglePayload,
-    _grow_triangle,
-)
+from ._command import RenderCommand, grow_region
 from ._shadow import local_stroke_thickness
 from .stroke_align import StrokeAlign
 
@@ -43,30 +35,13 @@ def aligned_stroke(c: RenderCommand, offset: Float64) -> RenderCommand:
     """`c` grown by `offset` (from `stroke_offset`), so its inset stroke
     is the aligned one, and marked `INSIDE` so nothing grows it twice.
 
-    A rounded rectangle's or triangle's radius grows with it, so the stroke's outer edge
-    stays parallel to the shape's; a sharp one stays sharp, as a mitred
-    stroke's corner is. `stroke_grow` records the grow, so `_fill_box` keeps
-    a gradient where the shape is. A sector and a polygon grow through
-    their own `grow`, which a shadow's spread adds to.
+    `grow_region` grows it, turning its corners by the stroke join, so the
+    stroke's outer edge is the one a stroke centred on the edge would
+    have. `stroke_grow` records the grow, so `_fill_box` keeps a gradient
+    where the shape is.
     """
     var a = c.copy()
     a.paint.stroke_alignment = StrokeAlign.INSIDE
     a.stroke_grow = offset
-    if a.payload.isa[RectPayload]():
-        ref rect = a.payload[RectPayload]
-        rect.w += 2.0 * offset
-        rect.h += 2.0 * offset
-        if rect.corner_radius > 0.0:
-            rect.corner_radius += offset
-    elif a.payload.isa[CirclePayload]():
-        a.payload[CirclePayload].r += offset
-    elif a.payload.isa[SectorPayload]():
-        a.payload[SectorPayload].grow += offset
-    elif a.payload.isa[PolygonPayload]():
-        a.payload[PolygonPayload].grow += offset
-    elif a.payload.isa[TrianglePayload]():
-        ref triangle = a.payload[TrianglePayload]
-        _grow_triangle(triangle.corners, offset)
-        if triangle.corner_radius > 0.0:
-            triangle.corner_radius += offset
+    grow_region(a, offset)
     return a^

@@ -3,6 +3,7 @@ from std.collections import Optional
 from .align import Align
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
+from .stroke_join import StrokeJoin
 from .stroke_dash import StrokeDash
 from create.color.blend_mode import BlendMode
 from create.color.color import Color
@@ -55,7 +56,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
     The keywords are named after the canvas setters and act like them when
     the style is applied: naming any part of the fill, stroke or shadow
     switches it on (a part, not a modifier such as `stroke_alignment`,
-    `stroke_cap`, `stroke_dash` or `corner_radius`), unless `fill_enabled`,
+    `stroke_cap`, `stroke_join`, `stroke_dash` or `corner_radius`), unless `fill_enabled`,
     `stroke_enabled` or `shadow_enabled` says otherwise, so
     `Style(shadow=Color.RED, shadow_enabled=False)` keeps a shadow ready but
     off. `fill_gradient` is the keyword for `fill`'s `Gradient` overload,
@@ -71,6 +72,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
     var stroke_enabled: Optional[Bool]
     var stroke_alignment: Optional[StrokeAlign]
     var stroke_cap: Optional[StrokeCap]
+    var stroke_join: Optional[StrokeJoin]
     var stroke_dash: Optional[StrokeDash]
     var corner_radius: OptionalNumber
     var text_color: OptionalColor
@@ -101,6 +103,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         stroke_enabled: Optional[Bool] = None,
         stroke_alignment: Optional[StrokeAlign] = None,
         stroke_cap: Optional[StrokeCap] = None,
+        stroke_join: Optional[StrokeJoin] = None,
         stroke_dash: Optional[StrokeDash] = None,
         corner_radius: OptionalNumber = None,
         text_color: OptionalColor = None,
@@ -128,6 +131,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         self.stroke_enabled = stroke_enabled
         self.stroke_alignment = stroke_alignment
         self.stroke_cap = stroke_cap
+        self.stroke_join = stroke_join
         self.stroke_dash = stroke_dash
         self.corner_radius = corner_radius._value
         self.text_color = text_color
@@ -176,6 +180,8 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
             layered.stroke_alignment = self.stroke_alignment
         if self.stroke_cap:
             layered.stroke_cap = self.stroke_cap
+        if self.stroke_join:
+            layered.stroke_join = self.stroke_join
         if self.stroke_dash:
             layered.stroke_dash = self.stroke_dash
         if self.corner_radius:
@@ -279,6 +285,13 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         if self.stroke_cap:
             writer.write(
                 "" if first else ", ", "stroke_cap=", self.stroke_cap.value()
+            )
+            first = False
+        if self.stroke_join:
+            writer.write(
+                "" if first else ", ",
+                "stroke_join=",
+                self.stroke_join.value(),
             )
             first = False
         if self.stroke_dash:
@@ -408,6 +421,8 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     var stroke_cap: StrokeCap
     """How the open ends of lines and curves are finished; `BUTT` unless
     set. Regions' strokes and closed curves have no ends, unless dashed."""
+    var stroke_join: StrokeJoin
+    """How a stroke turns a corner; `MITER` unless set."""
     var stroke_dash: StrokeDash
     """How the stroke is broken into dashes; `SOLID` unless set."""
     var corner_radius: Float64
@@ -442,6 +457,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         stroke_enabled: Optional[Bool] = None,
         stroke_alignment: StrokeAlign = StrokeAlign.INSIDE,
         stroke_cap: StrokeCap = StrokeCap.BUTT,
+        stroke_join: StrokeJoin = StrokeJoin.MITER,
         stroke_dash: StrokeDash = StrokeDash.SOLID,
         corner_radius: OptionalNumber = None,
         text_color: Color = Color.BLACK,
@@ -471,6 +487,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         self.stroke_enabled = stroke_enabled.or_else(True)
         self.stroke_alignment = stroke_alignment
         self.stroke_cap = stroke_cap
+        self.stroke_join = stroke_join
         self.stroke_dash = stroke_dash
         self.corner_radius = corner_radius.or_else(0.0)
         self.text_color = text_color
@@ -524,6 +541,8 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
             self.stroke_alignment = style.stroke_alignment.value()
         if style.stroke_cap:
             self.stroke_cap = style.stroke_cap.value()
+        if style.stroke_join:
+            self.stroke_join = style.stroke_join.value()
         if style.stroke_dash:
             self.stroke_dash = style.stroke_dash.value()
         if style.corner_radius:
@@ -583,6 +602,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
             stroke_enabled=self.stroke_enabled,
             stroke_alignment=self.stroke_alignment,
             stroke_cap=cap,
+            stroke_join=self.stroke_join,
             stroke_dash=self.stroke_dash._resolved(self.stroke_thickness),
             blend_mode=self.blend_mode,
             shadow_color=self.shadow_color,

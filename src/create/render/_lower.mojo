@@ -46,6 +46,7 @@ from ._sector import sector_quads
 from ._transform import pixel_scale, stroke_thickness_px
 from ._triangle import triangle_pieces
 from .stroke_cap import StrokeCap
+from .stroke_join import StrokeJoin
 from .stroke_dash import StrokeDash
 
 
@@ -92,6 +93,7 @@ def shape_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
                     bezier_device_points(c, m),
                     Float64(stroke_thickness_px(c.paint, m, scale)),
                     c.paint.stroke_cap,
+                    c.paint.stroke_join,
                     device_x_axis(m),
                 )
             )
@@ -193,7 +195,11 @@ def _line_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     var width = Float64(stroke_thickness_px(c.paint, m, scale))
     var cap = c.paint.stroke_cap
     if cap == StrokeCap.ROUND or a == b:
-        out.add_stroke(stroke_pieces([a, b], width, cap, device_x_axis(m)))
+        out.add_stroke(
+            stroke_pieces(
+                [a, b], width, cap, StrokeJoin.MITER, device_x_axis(m)
+            )
+        )
         return out^
     var quad = stroke_segment(a, b, width, cap)
     if quad:

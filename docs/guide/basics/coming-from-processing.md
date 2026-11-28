@@ -62,6 +62,7 @@ These look like Processing but behave differently, and each one catches people o
 | `background(c)` | `canvas.background(c)` |
 | `fill(c)`, `noFill()` | `canvas.fill(c)`, `canvas.fill_enabled(False)` |
 | `stroke(c)`, `strokeWeight(w)`, `noStroke()` | `canvas.stroke(c, w)`, `canvas.stroke_enabled(False)` |
+| `strokeCap(ROUND)`, `strokeJoin(BEVEL)` | `canvas.stroke_cap(StrokeCap.ROUND)`, `canvas.stroke_join(StrokeJoin.BEVEL)` (see [Strokes](../drawing/strokes.md)) |
 | `color(r, g, b)`, `colorMode(HSB)` | `Color(r, g, b)`, `Color.hsv(h, s, v)` (see [Colours](../drawing/colours.md)) |
 | `lerpColor(a, b, t)` | `a.lerp(b, t)` |
 | `translate(x, y)`, `rotate(a)`, `scale(s)` | `canvas.translate(Vector(x, y))`, `canvas.rotate(a)`, `canvas.scale(s)`, in the same order (see [Transforms](../math/transforms.md)) |

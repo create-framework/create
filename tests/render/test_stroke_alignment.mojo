@@ -103,6 +103,59 @@ def test_a_rounded_rectangle_rounds_its_outside_stroke() raises -> None:
     assert_equal(canvas.color_at((21.5, 21.5)), Color.WHITE)
 
 
+def test_an_outside_stroke_turns_its_corners_by_the_join() raises -> None:
+    # The square's corner is (20, 20) and the stroke 6 thick outside it:
+    # mitred to (26, 26), round about the corner, or cut along x + y = 46.
+    for kind in [_RECT, _POLYGON]:
+        for join in [StrokeJoin.MITER, StrokeJoin.ROUND, StrokeJoin.BEVEL]:
+            var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
+            canvas.fill(Color.RED)
+            canvas.stroke(Color.WHITE, 6)
+            canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+            canvas.stroke_join(join)
+            if kind == _RECT:
+                canvas.rectangle((0, 0), 40, 40)
+            else:
+                canvas.polygon((-20, -20), (20, -20), (20, 20), (-20, 20))
+            var name = _name(kind) + " " + String(join)
+            assert_equal(
+                canvas.color_at((25.5, 25.5)) == Color.WHITE,
+                join == StrokeJoin.MITER,
+                name + ": the mitre's point",
+            )
+            assert_equal(
+                canvas.color_at((23.5, 23.5)) == Color.WHITE,
+                join != StrokeJoin.BEVEL,
+                name + ": beyond the bevel",
+            )
+            assert_equal(
+                canvas.color_at((22.5, 22.5)), Color.WHITE, name + ": stroke"
+            )
+            assert_equal(
+                canvas.color_at((19.5, 19.5)), Color.RED, name + ": fill"
+            )
+
+
+def test_an_inside_stroke_shows_its_join_at_concave_corners() raises -> None:
+    # An L whose notch corner is (0, 0), stroked 6 inside: the fill's
+    # corner there is mitred to (-6, -6), or rounded about the notch.
+    for join in [StrokeJoin.MITER, StrokeJoin.ROUND]:
+        var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
+        canvas.fill(Color.RED)
+        canvas.stroke(Color.WHITE, 6)
+        canvas.stroke_join(join)
+        canvas.polygon(
+            (-30, -30), (30, -30), (30, 0), (0, 0), (0, 30), (-30, 30)
+        )
+        assert_equal(
+            canvas.color_at((-5.5, -5.5)) == Color.WHITE,
+            join == StrokeJoin.MITER,
+            String(join),
+        )
+        assert_equal(canvas.color_at((-3.5, -3.5)), Color.WHITE)
+        assert_equal(canvas.color_at((-7.5, -7.5)), Color.RED)
+
+
 def test_alignment_leaves_a_stroke_off_shape_alone() raises -> None:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
     canvas.fill(Color.RED)

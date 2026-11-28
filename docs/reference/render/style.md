@@ -41,7 +41,7 @@ style's: what is drawn from a shape is what its `contains` tests.
 The keywords are named after the canvas setters and act like them when
 the style is applied: naming any part of the fill, stroke or shadow
 switches it on (a part, not a modifier such as `stroke_alignment`,
-`stroke_cap`, `stroke_dash` or `corner_radius`), unless `fill_enabled`,
+`stroke_cap`, `stroke_join`, `stroke_dash` or `corner_radius`), unless `fill_enabled`,
 `stroke_enabled` or `shadow_enabled` says otherwise, so
 `Style(shadow=Color.RED, shadow_enabled=False)` keeps a shadow ready but
 off. `fill_gradient` is the keyword for `fill`'s `Gradient` overload,
@@ -60,6 +60,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 - `stroke_enabled: Optional[Bool]`
 - `stroke_alignment: Optional[StrokeAlign]`
 - `stroke_cap: Optional[StrokeCap]`
+- `stroke_join: Optional[StrokeJoin]`
 - `stroke_dash: Optional[StrokeDash]`
 - `corner_radius: OptionalNumber`
 - `text_color: OptionalColor`
@@ -94,6 +95,7 @@ def __init__(
     stroke_enabled: Optional[Bool] = None,
     stroke_alignment: Optional[StrokeAlign] = None,
     stroke_cap: Optional[StrokeCap] = None,
+    stroke_join: Optional[StrokeJoin] = None,
     stroke_dash: Optional[StrokeDash] = None,
     corner_radius: OptionalNumber = None,
     text_color: OptionalColor = None,

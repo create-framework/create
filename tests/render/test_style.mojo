@@ -20,6 +20,7 @@ def test_a_fresh_frames_style() raises -> None:
     assert_true(s.stroke_enabled)
     assert_true(s.stroke_alignment == StrokeAlign.INSIDE)
     assert_true(s.stroke_cap == StrokeCap.BUTT)
+    assert_true(s.stroke_join == StrokeJoin.MITER)
     assert_true(s.stroke_dash == StrokeDash.SOLID)
     assert_equal(s.text_color, Color.BLACK)
     assert_equal(s.font_size, 16)
@@ -78,6 +79,7 @@ def test_each_keyword_lands_in_its_field() raises -> None:
             stroke_enabled=False,
             stroke_alignment=StrokeAlign.OUTSIDE,
             stroke_cap=StrokeCap.ROUND,
+            stroke_join=StrokeJoin.BEVEL,
             stroke_dash=StrokeDash.DASHED,
             corner_radius=5,
             text_color=Color.WHITE,
@@ -104,6 +106,7 @@ def test_each_keyword_lands_in_its_field() raises -> None:
     assert_false(s.stroke_enabled)
     assert_true(s.stroke_alignment == StrokeAlign.OUTSIDE)
     assert_true(s.stroke_cap == StrokeCap.ROUND)
+    assert_true(s.stroke_join == StrokeJoin.BEVEL)
     assert_true(s.stroke_dash == StrokeDash.DASHED)
     assert_equal(s.corner_radius, 5.0)
     assert_equal(s.text_color, Color.WHITE)
@@ -237,6 +240,24 @@ def test_stroke_cap_does_not_switch_the_stroke_on() raises -> None:
     assert_true(s.stroke_cap == StrokeCap.SQUARE)
 
 
+def test_stroke_join_does_not_switch_the_stroke_on() raises -> None:
+    var s = _r(Style(stroke_enabled=False, stroke_join=StrokeJoin.ROUND))
+    assert_false(s.stroke_enabled)
+    assert_true(s.stroke_join == StrokeJoin.ROUND)
+
+
+def test_stroke_join_layers_and_prints() raises -> None:
+    var base = Style(stroke_join=StrokeJoin.ROUND)
+    assert_true(
+        _r(Style(stroke_thickness=2).over(base)).stroke_join == StrokeJoin.ROUND
+    )
+    assert_true(
+        _r(Style(stroke_join=StrokeJoin.BEVEL).over(base)).stroke_join
+        == StrokeJoin.BEVEL
+    )
+    assert_equal(String(base), "Style(stroke_join=StrokeJoin.ROUND)")
+
+
 def test_stroke_alignment_does_not_switch_the_stroke_on() raises -> None:
     var s = _r(Style(stroke_enabled=False, stroke_alignment=StrokeAlign.CENTER))
     assert_false(s.stroke_enabled)
@@ -254,6 +275,13 @@ def test_stroke_alignment_moves_the_stroke_out_by_a_fraction() raises -> None:
     assert_equal(StrokeAlign.INSIDE._offset_fraction(), 0.0)
     assert_equal(StrokeAlign.CENTER._offset_fraction(), 0.5)
     assert_equal(StrokeAlign.OUTSIDE._offset_fraction(), 1.0)
+
+
+def test_stroke_join_prints_its_name() raises -> None:
+    assert_equal(String(StrokeJoin.MITER), "StrokeJoin.MITER")
+    assert_equal(String(StrokeJoin.ROUND), "StrokeJoin.ROUND")
+    assert_equal(String(StrokeJoin.BEVEL), "StrokeJoin.BEVEL")
+    assert_equal(String(StrokeJoin(7)), "StrokeJoin(7)")
 
 
 def test_stroke_cap_prints_its_name() raises -> None:
