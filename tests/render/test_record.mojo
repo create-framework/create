@@ -190,7 +190,7 @@ struct GradientMover(Program):
 
     def draw(self, mut canvas: Canvas, index: Int):
         canvas.background(self.sky)
-        with canvas.style(fill_gradient=self.glow, stroke_enabled=False):
+        with canvas.style(fill=self.glow, stroke_enabled=False):
             canvas.circle((0, 0), 30)
         _square(canvas, index)
 

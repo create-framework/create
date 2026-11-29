@@ -138,7 +138,7 @@ fill or a dashed outline:
 # In `create`, building the `ui` field:
 var stop = ui.add(Button("Stop", Rectangle((0, 0), 120, 40), style=Style(corner_radius=0)))
 var sunset = Gradient.linear(Color.ORANGE, Color.RED)
-var go = ui.add(Button("Go", Rectangle((0, 50), 120, 40), style=Style(fill_gradient=sunset)))
+var go = ui.add(Button("Go", Rectangle((0, 50), 120, 40), style=Style(fill=sunset)))
 _ = ui.add(Label("Settings", Rectangle((0, 100), 240, 32), style=Style(font_size=22)))
 ```
 

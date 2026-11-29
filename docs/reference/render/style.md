@@ -44,16 +44,14 @@ switches it on (a part, not a modifier such as `stroke_alignment`,
 `stroke_cap`, `stroke_join`, `stroke_dash` or `corner_radius`), unless `fill_enabled`,
 `stroke_enabled` or `shadow_enabled` says otherwise, so
 `Style(shadow=Color.RED, shadow_enabled=False)` keeps a shadow ready but
-off. `fill_gradient` is the keyword for `fill`'s `Gradient` overload,
-since one keyword can't take both: given beside `fill`, the gradient
-paints and the colour is kept for when it is cleared.
+off. `fill` takes a colour, a role or a `Gradient`, as `canvas.fill`
+does.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
 ## Fields
 
-- `fill: OptionalColor`
-- `fill_gradient: Optional[Gradient]`
+- `fill: OptionalFill`
 - `fill_enabled: Optional[Bool]`
 - `stroke: OptionalColor`
 - `stroke_thickness: OptionalNumber`
@@ -87,8 +85,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 def __init__(
     out self,
     *,
-    fill: OptionalColor = None,
-    fill_gradient: Optional[Gradient] = None,
+    fill: OptionalFill = None,
     fill_enabled: Optional[Bool] = None,
     stroke: OptionalColor = None,
     stroke_thickness: OptionalNumber = None,

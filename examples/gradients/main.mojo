@@ -35,7 +35,7 @@ struct App(Program):
 
         # A style can carry a gradient like any colour.
         var card = Style(
-            fill_gradient=Gradient.linear(Color.CYAN, Color.MAGENTA),
+            fill=Gradient.linear(Color.CYAN, Color.MAGENTA),
             stroke_enabled=False,
             shadow=SHADOW,
             shadow_offset=Vector(0, -10),
@@ -108,7 +108,7 @@ struct App(Program):
             canvas.circle((150, -140), 45)
 
         with canvas.style(
-            fill_gradient=Gradient.radial(
+            fill=Gradient.radial(
                 Color.WHITE.with_alpha(220), Color.WHITE.with_alpha(0)
             ),
             stroke_enabled=False,
