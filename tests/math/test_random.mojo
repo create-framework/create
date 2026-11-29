@@ -98,14 +98,29 @@ def test_entropy_seeded_default_ctor_differs() raises -> None:
 def test_int_golden_vectors() raises -> None:
     # First eight int(0, 1_000_000) outputs for seed 42
     var rng = Random(42)
-    assert_equal(rng.int(0, 1000000), 418247)
-    assert_equal(rng.int(0, 1000000), 329168)
-    assert_equal(rng.int(0, 1000000), 323945)
-    assert_equal(rng.int(0, 1000000), 265373)
-    assert_equal(rng.int(0, 1000000), 314372)
-    assert_equal(rng.int(0, 1000000), 425446)
-    assert_equal(rng.int(0, 1000000), 565016)
-    assert_equal(rng.int(0, 1000000), 204856)
+    assert_equal(rng.int(0, 1000000), 92168)
+    assert_equal(rng.int(0, 1000000), 378091)
+    assert_equal(rng.int(0, 1000000), 64)
+    assert_equal(rng.int(0, 1000000), 663613)
+    assert_equal(rng.int(0, 1000000), 893226)
+    assert_equal(rng.int(0, 1000000), 461576)
+    assert_equal(rng.int(0, 1000000), 956047)
+    assert_equal(rng.int(0, 1000000), 283667)
+
+
+def test_int_unbiased_over_a_large_span() raises -> None:
+    # 2^64 is about 2.67 spans of 0x6000000000000000, so taking a draw
+    # modulo the span would make the lower half come up about 56% of the
+    # time; an unbiased int gives 50%
+    var rng = Random(5)
+    var span = 0x6000000000000000
+    var lower = 0
+    var count = 10000
+    for _ in range(count):
+        if rng.int(0, span) < span // 2:
+            lower += 1
+    var share = Float64(lower) / Float64(count)
+    assert_true(abs(share - 0.5) < 0.02, "lower half=" + String(share))
 
 
 def main() raises:
