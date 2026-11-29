@@ -179,9 +179,12 @@ def test_over_is_applying_the_base_then_the_top() raises -> None:
     assert_false(_r(off.over(Style(stroke_enabled=True))).stroke_enabled)
     # a fill colour on top clears the base's gradient
     var sky = Gradient.linear(Color.RED, Color.BLUE)
-    var solid = _r(Style(fill=Color.GREEN).over(Style(fill_gradient=sky)))
+    var solid = _r(Style(fill=Color.GREEN).over(Style(fill=sky)))
     assert_false(Bool(solid.fill_gradient))
     assert_equal(solid.fill_color, Color.GREEN)
+    # a gradient on top replaces the base's colour as the paint
+    var shaded = _r(Style(fill=sky).over(Style(fill=Color.GREEN)))
+    assert_true(shaded.fill_gradient.value() == sky)
 
 
 def test_style_writes_only_what_it_sets() raises -> None:
@@ -207,7 +210,7 @@ def test_style_writes_only_what_it_sets() raises -> None:
 
 def test_a_role_is_a_colour_of_the_scheme_it_is_applied_in() raises -> None:
     var s = Style(fill=ColorRole.PRIMARY, text_color=ColorRole.ON_PRIMARY)
-    assert_true(s.fill.role().value() == ColorRole.PRIMARY)
+    assert_true(s.fill._color.role().value() == ColorRole.PRIMARY)
     var dark = s._resolved(ColorScheme.dark())
     assert_equal(dark.fill_color, ColorScheme.dark().primary)
     assert_equal(dark.text_color, ColorScheme.dark().on_primary)
@@ -309,32 +312,38 @@ def test_shadow_is_visible_only_when_enabled_and_opaque_enough() raises -> None:
     )
 
 
-def test_fill_gradient_keyword_switches_the_fill_on() raises -> None:
+def test_fill_keyword_takes_a_gradient() raises -> None:
     var sky = Gradient.linear(Color.RED, Color.BLUE)
-    var s = _r(Style(fill_gradient=sky))
+    var s = _r(Style(fill=sky))
     assert_true(s.fill_enabled)
     assert_true(s.fill_gradient.value() == sky)
     assert_equal(s.fill_color, Color.WHITE)
-    assert_false(_r(Style(fill_gradient=sky, fill_enabled=False)).fill_enabled)
+    assert_false(_r(Style(fill=sky, fill_enabled=False)).fill_enabled)
 
 
-def test_fill_gradient_beside_fill_keeps_both() raises -> None:
+def test_fill_gradient_keeps_the_resolved_colour() raises -> None:
     var sky = Gradient.linear(Color.RED, Color.BLUE)
-    var s = _r(Style(fill=Color.GREEN, fill_gradient=sky))
-    assert_true(s.fill_gradient.value() == sky)
-    assert_equal(s.fill_color, Color.GREEN)
+    var green = _ResolvedStyle(fill=Color.GREEN)
+    green.apply(Style(fill=sky), ColorScheme.light())
+    assert_true(green.fill_gradient.value() == sky)
+    assert_equal(green.fill_color, Color.GREEN)
+
+
+def test_fill_gradient_writes_as_the_fill_keyword() raises -> None:
+    var sky = Gradient.linear(Color.RED, Color.BLUE)
+    assert_equal(String(Style(fill=sky)), String("Style(fill=", sky, ")"))
 
 
 def test_fill_visibility_follows_the_gradient() raises -> None:
     assert_true(
-        Style(fill_gradient=Gradient.linear(Color.TRANSPARENT, Color.RED))
+        Style(fill=Gradient.linear(Color.TRANSPARENT, Color.RED))
         ._resolved(ColorScheme.light())
         ._paint()
         ._fill_visible()
     )
     var clear = Gradient.linear(Color.TRANSPARENT, Color.TRANSPARENT)
     assert_false(
-        Style(fill=Color.RED, fill_gradient=clear)
+        Style(fill=clear)
         ._resolved(ColorScheme.light())
         ._paint()
         ._fill_visible()

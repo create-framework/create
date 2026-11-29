@@ -2765,14 +2765,15 @@ def test_bare_fill_and_fill_enabled_keep_the_gradient() raises -> None:
     assert_equal(canvas._style.fill_color, Color.RED)
 
 
-def test_fill_gradient_keyword_beside_fill_paints_the_gradient() raises -> None:
+def test_fill_keyword_paints_a_gradient() raises -> None:
     var canvas = _fresh_canvas()
-    with canvas.style(fill=Color.RED, fill_gradient=_SKY):
+    canvas.fill(Color.RED)
+    with canvas.style(fill=_SKY):
         assert_true(canvas._style.fill_gradient.value() == _SKY)
         assert_equal(canvas._style.fill_color, Color.RED)
         assert_true(canvas._style.fill_enabled)
     assert_false(Bool(canvas._style.fill_gradient))
-    with canvas.style(fill_gradient=_SKY, fill_enabled=False):
+    with canvas.style(fill=_SKY, fill_enabled=False):
         assert_false(canvas._style.fill_enabled)
 
 
@@ -2791,7 +2792,7 @@ struct GradientFills(Program):
         canvas.stroke_enabled(False)
         canvas.fill(_SKY)
         canvas.rectangle((-25, 0), 20, 20)
-        with canvas.style(fill_gradient=_SKY):
+        with canvas.style(fill=_SKY):
             canvas.rectangle((25, 0), 20, 20)
 
 

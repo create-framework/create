@@ -14,6 +14,7 @@ from create.text.font import Font
 from create.text.font_weight import FontWeight
 from create.math.vector import Vector
 from create.math import OptionalNumber
+from .optional_fill import OptionalFill
 from ._paint import Paint, TextStyle
 
 
@@ -59,13 +60,11 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
     `stroke_cap`, `stroke_join`, `stroke_dash` or `corner_radius`), unless `fill_enabled`,
     `stroke_enabled` or `shadow_enabled` says otherwise, so
     `Style(shadow=Color.RED, shadow_enabled=False)` keeps a shadow ready but
-    off. `fill_gradient` is the keyword for `fill`'s `Gradient` overload,
-    since one keyword can't take both: given beside `fill`, the gradient
-    paints and the colour is kept for when it is cleared.
+    off. `fill` takes a colour, a role or a `Gradient`, as `canvas.fill`
+    does.
     """
 
-    var fill: OptionalColor
-    var fill_gradient: Optional[Gradient]
+    var fill: OptionalFill
     var fill_enabled: Optional[Bool]
     var stroke: OptionalColor
     var stroke_thickness: OptionalNumber
@@ -95,8 +94,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
     def __init__(
         out self,
         *,
-        fill: OptionalColor = None,
-        fill_gradient: Optional[Gradient] = None,
+        fill: OptionalFill = None,
         fill_enabled: Optional[Bool] = None,
         stroke: OptionalColor = None,
         stroke_thickness: OptionalNumber = None,
@@ -124,7 +122,6 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         shadow_enabled: Optional[Bool] = None,
     ):
         self.fill = fill
-        self.fill_gradient = fill_gradient
         self.fill_enabled = fill_enabled
         self.stroke = stroke
         self.stroke_thickness = stroke_thickness._value
@@ -166,8 +163,6 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         var layered = base.copy()
         if self.fill:
             layered.fill = self.fill
-        if self.fill_gradient:
-            layered.fill_gradient = self.fill_gradient
         if self.fill_enabled:
             layered.fill_enabled = self.fill_enabled
         if self.stroke:
@@ -218,11 +213,9 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
             layered.shadow_follows_transform = self.shadow_follows_transform
         if self.shadow_enabled:
             layered.shadow_enabled = self.shadow_enabled
-        # What applying this style after `base` would undo: a fill colour
-        # clears the gradient, and naming a part switches it back on.
-        if self.fill and not self.fill_gradient:
-            layered.fill_gradient = None
-        if (self.fill or self.fill_gradient) and not self.fill_enabled:
+        # What applying this style after `base` would undo: naming a part
+        # switches it back on.
+        if self.fill and not self.fill_enabled:
             layered.fill_enabled = None
         if (self.stroke or self.stroke_thickness) and not self.stroke_enabled:
             layered.stroke_enabled = None
@@ -243,13 +236,6 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         var first = True
         if self.fill:
             writer.write("" if first else ", ", "fill=", self.fill)
-            first = False
-        if self.fill_gradient:
-            writer.write(
-                "" if first else ", ",
-                "fill_gradient=",
-                self.fill_gradient.value(),
-            )
             first = False
         if self.fill_enabled:
             writer.write(
@@ -516,16 +502,15 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     def apply(mut self, style: Style, colors: ColorScheme):
         """Apply `style`'s parts to this style, its colour roles taken from
         `colors`, as the canvas setters of the same names would apply them,
-        in this order: a gradient after
-        the fill colour, so given both the gradient paints, and each
-        `*_enabled` after the parts it switches, so an explicit `False`
-        wins."""
-        if style.fill:
-            self.fill_color = style.fill.resolve(colors)
-            self.fill_gradient = None
+        each `*_enabled` after the parts it switches, so an explicit `False`
+        wins. A fill colour clears the gradient, and a gradient keeps the
+        colour, as `canvas.fill`'s two overloads do."""
+        if style.fill._gradient:
+            self.fill_gradient = style.fill._gradient
             self.fill_enabled = True
-        if style.fill_gradient:
-            self.fill_gradient = style.fill_gradient
+        elif style.fill:
+            self.fill_color = style.fill._color.resolve(colors)
+            self.fill_gradient = None
             self.fill_enabled = True
         if style.stroke:
             self.stroke_color = style.stroke.resolve(colors)

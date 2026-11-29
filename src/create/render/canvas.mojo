@@ -51,6 +51,7 @@ from ._command import (
     text_command,
 )
 from .style import Style, _ResolvedStyle
+from .optional_fill import OptionalFill
 from create.color.color_scheme import ColorScheme
 from create.color.optional_color import OptionalColor
 from create.math import Number, OptionalNumber
@@ -627,8 +628,7 @@ struct Canvas(Movable, _GeometryTarget):
     def style(
         mut self,
         *,
-        fill: OptionalColor = None,
-        fill_gradient: Optional[Gradient] = None,
+        fill: OptionalFill = None,
         fill_enabled: Optional[Bool] = None,
         stroke: OptionalColor = None,
         stroke_thickness: OptionalNumber = None,
@@ -660,8 +660,8 @@ struct Canvas(Movable, _GeometryTarget):
 
         Each keyword applied goes through the setter of the same name, so it
         behaves exactly like calling that setter; the rest of the style is kept.
-        `fill_gradient` goes through `fill`'s `Gradient` overload; given
-        beside `fill`, the gradient paints. With no keywords it only scopes: for helpers that set style before
+        `fill=` takes a colour, a role or a `Gradient`, as the `fill` setter
+        does. With no keywords it only scopes: for helpers that set style before
         rendering, where without it a callee's `stroke_enabled(False)`
         silently applies to whatever the caller renders next.
 
@@ -672,12 +672,10 @@ struct Canvas(Movable, _GeometryTarget):
         """
         var guard = _StyleGuard[origin_of(self)](_canvas=self)
         var colors = self._state.colors
-        if fill:
-            self.fill(fill.resolve(colors))
-        # After the colour, which clears a gradient: given both, the gradient
-        # paints and the colour is kept.
-        if fill_gradient:
-            self.fill(fill_gradient.value())
+        if fill._gradient:
+            self.fill(fill._gradient.value())
+        elif fill:
+            self.fill(fill._color.resolve(colors))
         if stroke or stroke_thickness:
             var color: Optional[Color] = None
             if stroke:

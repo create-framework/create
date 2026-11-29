@@ -332,8 +332,8 @@ def table_cell(text: str) -> str:
 
 # A keyword argument `mojo doc` writes out though it was left unset, such as
 # `, font=Optional(None)`, and an optional wrapper round a value that was set.
-UNSET_KEYWORD = re.compile(r"\b\w+=Optional(?:Color|Number)?\(None\)")
-OPTIONAL_WRAPPER = re.compile(r"\bOptional(?:Color|Number)?\(([^()]*)\)")
+UNSET_KEYWORD = re.compile(r"\b\w+=Optional(?:Color|Number|Fill)?\(None\)")
+OPTIONAL_WRAPPER = re.compile(r"\bOptional(?:Color|Number|Fill)?\(([^()]*)\)")
 
 
 def constant_value(value: str) -> str:

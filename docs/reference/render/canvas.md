@@ -248,8 +248,7 @@ return or a raise.
 def style(
     mut self,
     *,
-    fill: OptionalColor = None,
-    fill_gradient: Optional[Gradient] = None,
+    fill: OptionalFill = None,
     fill_enabled: Optional[Bool] = None,
     stroke: OptionalColor = None,
     stroke_thickness: OptionalNumber = None,
@@ -282,8 +281,8 @@ Scope style changes to a `with` block, restoring the previous style on exit.
 
 Each keyword applied goes through the setter of the same name, so it
 behaves exactly like calling that setter; the rest of the style is kept.
-`fill_gradient` goes through `fill`'s `Gradient` overload; given
-beside `fill`, the gradient paints. With no keywords it only scopes: for helpers that set style before
+`fill=` takes a colour, a role or a `Gradient`, as the `fill` setter
+does. With no keywords it only scopes: for helpers that set style before
 rendering, where without it a callee's `stroke_enabled(False)`
 silently applies to whatever the caller renders next.
 
