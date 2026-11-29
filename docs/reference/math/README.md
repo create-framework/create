@@ -13,7 +13,7 @@ Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`, `Numbe
 | [`Vector`](vector.md) | A 2D displacement or direction: arithmetic operators, `magnitude`, `normalize`, `dot`, `distance`, `lerp`, the angle helpers `from_angle`, `angle` and `rotate`, the length helpers `with_length` and `limit`, and an explicit constructor from a `Point`. |
 | [`Transform`](transform.md) | A change of position applied to points: moving, turning, scaling, mirroring and shearing, or any combination of them. |
 | [`Matrix`](matrix.md) | A grid of numbers, `rows` by `cols`, sized when the program is compiled: for linear algebra, such as solving equations or working in more dimensions than two. |
-| [`Random`](random.md) | A seeded pseudo-random generator: `.float()`, `.int()`, `.bool()`. |
+| [`Random`](random.md) | A seeded pseudo-random generator: `.float()`, `.int()`, `.bool()`, `.gaussian()`. |
 | [`Noise`](noise.md) | Smooth pseudo-random values: `.at(x)`, `.at(position)` and `.at(position, time)`, each in `[0.0, 1.0]`. |
 
 ## Functions

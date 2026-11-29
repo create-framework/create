@@ -4,7 +4,7 @@
 struct Random
 ```
 
-A seeded pseudo-random generator: `.float()`, `.int()`, `.bool()`.
+A seeded pseudo-random generator: `.float()`, `.int()`, `.bool()`, `.gaussian()`.
 
 `Random()` seeds itself from the clock and `Random(seed)` takes one, which
 is the difference that matters: a seeded generator replays the same
@@ -48,6 +48,20 @@ def int(mut self, low: Int, high: Int) -> Int
 ```
 
 A whole number in `[low, high)`: `high` is excluded, so `r.int(0, len(items))` indexes a list without going off the end.
+
+### `gaussian`
+
+```mojo
+def gaussian(mut self) -> Float64
+```
+
+A number on a bell curve around 0, with a standard deviation of 1: about two in three fall between -1 and 1, and almost all between -3 and 3.
+
+```mojo
+def gaussian(mut self, mean: Number, deviation: Number) -> Float64
+```
+
+A number on a bell curve around `mean`: about two in three fall within `deviation` of it, and almost all within three times that.
 
 ### `bool`
 
