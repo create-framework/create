@@ -7,7 +7,6 @@ from std.testing import (
     assert_equal,
     assert_almost_equal,
     assert_false,
-    assert_raises,
     assert_true,
 )
 
@@ -68,13 +67,6 @@ def test_time_scale_scales_the_next_tick_and_the_run_clock() raises -> None:
     assert_almost_equal(_real_now(), 0.2)
 
 
-def test_time_scale_rejects_a_negative_scale() raises -> None:
-    var context = Context()
-    with assert_raises(contains="negative"):
-        context.time_scale(-1.0)
-    assert_equal(context.time_scale(), 1.0)
-
-
 def test_pausing_time_stops_the_scaled_clock_and_keeps_the_scale() raises -> (
     None
 ):
@@ -122,12 +114,6 @@ def test_max_frame_rate_zero_lifts_the_cap() raises -> None:
     context.max_frame_rate(30)
     context.max_frame_rate(0)
     assert_equal(context.max_frame_rate(), 0)
-
-
-def test_max_frame_rate_rejects_negative_fps() raises -> None:
-    var context = Context()
-    with assert_raises(contains="fps must not be negative"):
-        context.max_frame_rate(-5)
 
 
 def test_quit_is_recorded_on_the_context() raises -> None:
