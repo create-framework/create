@@ -226,7 +226,7 @@ contributor docs, commit messages and pull requests.
 The rest is specific to one part of the repository. Read the guide for the part a change touches:
 
 - [src/CONTRIBUTING.md](src/CONTRIBUTING.md): the library's code conventions: values and their
-  verbs, points and vectors, printing, and the Mojo version. With it,
+  verbs, points and vectors, printing, failures and error messages, and the Mojo version. With it,
   [ARCHITECTURE.md](ARCHITECTURE.md) for where code belongs, and the package's own README where it
   has one.
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): the documentation site, the user guide, and how the

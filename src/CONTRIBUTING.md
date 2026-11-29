@@ -68,6 +68,131 @@ Resource handles (`Image`, `PixelBuffer`, `Sound`, `Audio`, `Playback`) and shar
 italic_path="..."` when it has one). `JSON` prints as compact JSON text, its own source form;
 `Table` and `TableRow` are containers and not printable.
 
+## Failures and error messages
+
+A call that can't do what it was asked fails in one of three ways, chosen by whose fault the failure
+is: the world's, the program's or Create's own. So two calls that go wrong for the same reason fail
+the same way, and a reader of the code can tell from how a call fails what kind of problem it is.
+
+Parts of the library were written before these rules and don't follow them yet. Bring code in line
+when you change it.
+
+### Raise, stop or assert
+
+| Whose fault | For example | The call |
+|---|---|---|
+| The world's | A file that is missing, unreadable or corrupt; a device that isn't there; data read while the program runs that doesn't hold what the program asks for, such as a missing JSON key, a table cell that isn't a number or `Color.hex` given a string from a file | Raises an error |
+| The program's | An argument the program controls, outside the range its function documents: `Random.int(5, 2)`, an image of negative size, `Random.choice` of an empty list, an odd number of `StrokeDash` lengths. A call made at the wrong time: `start_recording` on an offscreen canvas, a `WidgetHandle` used after its widget was removed | Stops the program, naming the line that made the call |
+| Create's | An internal invariant broken, which is a bug in the library | Fails a `debug_assert` |
+
+**To tell the world's fault from the program's, ask whether a correct program could meet the
+failure.** If it could, because the failure depends on data the program reads while it runs, the
+call raises, so the program can catch the error and carry on. If the only fix is to change the
+program, the call stops it. Whether a JSON key exists depends on the file, so a missing one raises;
+whether `low` is below `high` depends only on the code, so `Random.int(5, 2)` stops.
+
+**A mistake in the program stops it rather than raising**, for three reasons:
+
+- A raised error can be caught by a `try` written for something else, such as a save file that
+  doesn't exist yet, and the mistake then goes unnoticed.
+- A function that raises is marked `raises`, and so is every function that calls it. If `Random.int`
+  or a constructor raised, every helper a program writes around them would have to be marked too.
+- A raised error carries no location. A stop names the line in the program that made the bad call,
+  which is where the fix goes.
+
+**Check once, where the program calls in.** A public function checks its arguments, and internal
+functions trust what they are given. A value type with public fields, such as a shape or `Camera`,
+can't keep a rule in its constructor, since a program can assign a field afterwards. Check such a
+value where Create uses it instead.
+
+**Stop on NaN where Create keeps the value.** A setting, a `Tween`'s duration, `Noise`'s parameters
+and an asset's size are kept beyond the call, so a NaN there would spoil every later frame without
+saying where it came from. Render calls don't check their numbers for NaN, since a test on every
+point would slow every frame, and a NaN position or size draws nothing.
+
+### When a call may accept a bad value
+
+A function may accept a value outside its rule, rather than stop, in only three cases. Its docstring
+then says what it does with the value:
+
+- **When its answer is true.** There is nothing outside an image, so `Image.pixel` outside it is
+  `Color.TRANSPARENT`; a gamepad slot no pad holds reads as a disconnected `Gamepad()`. Asking is
+  not a mistake.
+- **When the value is worked out, and often overshoots.** A radius, width, height or stroke
+  thickness given to a render call is often computed, and a tween eased by `OUT_BACK` or
+  `OUT_ELASTIC` overshoots below zero on its way down. Below 0, such a size draws as 0. Opacity and
+  colour channels are clamped to their range in the same way.
+- **When the value is degenerate but meaningful.** A circle of radius 0, a polygon with no vertices
+  and a 0 by 0 image are all valid, and draw or hold nothing.
+
+Any other value outside a function's documented range stops the program.
+
+### Writing the message
+
+Every message, raised or stopped, has the same shape:
+
+```text
+Type.method: what is wrong, got value
+```
+
+- **The subject** is the public call, named as the API reference names it: `Image.resize`,
+  `Canvas.start_recording`, `Context.time_scale`. A constructor is named by its type, `StrokeDash`,
+  and a free function by its own name, `lerp`. The subject appears exactly once: an internal `_`
+  function raises only what is wrong, and the public function that calls it adds the subject, with
+  `except e: raise Error("Image.load: ", e)`. Don't add a `create:` prefix.
+- **What is wrong** is the rule the call broke, not the symptom: `width must be 0 or more`, not `bad
+  width`. Write it in lower case, in plain words and without a full stop, using the same phrases
+  every time: `must be more than 0`, `must be 0 or more`, `must be at most 50`, `must not be empty`,
+  `must be one of ...`. Avoid "positive" and "non-negative", which leave the reader unsure whether 0
+  is allowed. A call made at the wrong time says what it needs: `needs the frame canvas: an
+  offscreen canvas has no frames`.
+- **The value** follows as `, got X`, with `X` written as it prints in code (see
+  [Printing](#printing)): `got Point(1.0, 2.0)`, and a string in double quotes, `got "#12345"`.
+  Several values are named by their parameters: `got low=5, high=2`.
+- **A file's path** comes last, after a colon, as the absolute path the call resolved, followed by
+  `:line:column` when the failure has a place in the file. In the same place in every message, it is
+  easy to find, and terminals and editors open it with a click. A reason from a lower-level library
+  (libc, FreeType, libpng) goes in parentheses, in plain words. Never name a C function.
+- **A stop** adds the line that made the call, on a line of its own after the message, indented by
+  two spaces: `at /home/me/game/main.mojo:23:18`.
+
+Some examples:
+
+| The failure | Its message |
+|---|---|
+| `Random.int(5, 2)` | `Random.int: high must be more than low, got low=5, high=2`, then the `at` line |
+| A negative time scale | `Context.time_scale: scale must be 0 or more, got -1.0`, then the `at` line |
+| A recording at 60 frames a second | `Canvas.start_recording: fps must be more than 0 and at most 50, got 60.0`, then the `at` line |
+| A corrupt PNG | `Image.load: cannot decode the PNG (corrupt data): /home/me/game/hero.png` |
+| A missing sound | `Sound.load: cannot open the file (no such file or directory): /home/me/game/boom.wav` |
+| A JSON syntax error | `JSON.load: expected "," after a value: /home/me/game/level.json:3:14` |
+| A cell that isn't a number | `TableRow.float: column "hp" must hold a number, got "abc"` |
+
+### Stopping the program
+
+A stop calls `abort` with the message. To name the line that made the call, the public function is
+`@always_inline` and reads `call_location()` in its own body, as a function taking a file path does
+(see [File paths](#file-paths)). Its work goes in a `_`-named twin, so only the check is inlined
+into the program. Build the message inside the failing branch, so a call that passes the check costs
+one comparison:
+
+```mojo
+@always_inline
+def int(mut self, low: Int, high: Int) -> Int:
+    if high <= low:
+        abort(
+            String(
+                "Random.int: high must be more than low, got low=",
+                low,
+                ", high=",
+                high,
+                "\n  at ",
+                call_location(),
+            )
+        )
+    return self._int(low, high)
+```
+
 ## File paths
 
 A relative path given to Create resolves against the source file that makes the call, as [File
