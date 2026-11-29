@@ -210,5 +210,12 @@ def test_printed_seed_rebuilds_a_clock_seeded_field() raises -> None:
         assert_equal(rebuilt.at(p), noise.at(p))
 
 
+def test_clock_seeded_fields_made_back_to_back_differ() raises -> None:
+    # The clock alone can repeat between two fields made back to back
+    var a = Noise()
+    var b = Noise()
+    assert_true(String(a) != String(b), String(a))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
