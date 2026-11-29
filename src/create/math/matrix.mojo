@@ -2,6 +2,8 @@ from .number import Number
 from std.math import abs, min, max
 
 from .transform import Transform
+from create._stop import _stop
+from std.reflection import call_location
 
 # The most multiply-adds `@` unrolls: a 4 by 4 product.
 comptime _UNROLL_LIMIT = 64
@@ -31,13 +33,26 @@ struct Matrix[rows: Int, cols: Int](
         """All zeros."""
         self.data = Array[Float64, Self.rows * Self.cols](fill=0.0)
 
+    @always_inline
     def __init__(out self, *values: Number):
         """The entries, row by row: `Matrix[2, 2](1.0, 2.0, 3.0, 4.0)` has
-        `1.0, 2.0` on top. Takes exactly `rows * cols` values."""
-        debug_assert(
-            len(values) == Self.rows * Self.cols,
-            "Matrix: takes exactly rows * cols values",
-        )
+        `1.0, 2.0` on top. Any other number of values than `rows * cols`
+        stops the program."""
+        if len(values) != Self.rows * Self.cols:
+            _stop(
+                "Matrix",
+                String(
+                    "a ",
+                    Self.rows,
+                    " by ",
+                    Self.cols,
+                    " matrix takes ",
+                    Self.rows * Self.cols,
+                    " values, got ",
+                    len(values),
+                ),
+                call_location(),
+            )
         self.data = Array[Float64, Self.rows * Self.cols](fill=0.0)
         for i in range(min(len(values), Self.rows * Self.cols)):
             self.data[i] = Float64(values[i])

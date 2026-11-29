@@ -39,7 +39,7 @@ A number in `[0.0, 1.0)`: 1.0 itself is never returned.
 def float(mut self, low: Number, high: Number) -> Float64
 ```
 
-A number in `[low, high)`.
+A number in `[low, high)`. A `high` less than `low` stops the program.
 
 ### `int`
 
@@ -47,7 +47,7 @@ A number in `[low, high)`.
 def int(mut self, low: Int, high: Int) -> Int
 ```
 
-A whole number in `[low, high)`: `high` is excluded, so `r.int(0, len(items))` indexes a list without going off the end.
+A whole number in `[low, high)`: `high` is excluded, so `r.int(0, len(items))` indexes a list without going off the end. A `high` that isn't more than `low` leaves nothing to pick from, and stops the program.
 
 ### `gaussian`
 
@@ -91,7 +91,7 @@ A vector `length` long pointing anywhere, every direction equally likely: a spar
 def choice[T: Copyable](mut self, items: List[T]) -> T
 ```
 
-A copy of one of `items`, each equally likely. `items` must not be empty.
+A copy of one of `items`, each equally likely. An empty `items` stops the program.
 
 ### `shuffle`
 

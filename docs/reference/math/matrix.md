@@ -36,7 +36,7 @@ All zeros.
 def __init__(out self, *values: Number)
 ```
 
-The entries, row by row: `Matrix[2, 2](1.0, 2.0, 3.0, 4.0)` has `1.0, 2.0` on top. Takes exactly `rows * cols` values.
+The entries, row by row: `Matrix[2, 2](1.0, 2.0, 3.0, 4.0)` has `1.0, 2.0` on top. Any other number of values than `rows * cols` stops the program.
 
 ```mojo
 @staticmethod

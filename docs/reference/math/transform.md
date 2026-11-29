@@ -58,10 +58,10 @@ Stretched by `scale_x` across and `scale_y` up and down, then turned counter-clo
 
 ```mojo
 @staticmethod
-def __init__(out self, matrix: Matrix[Int(3), Int(3)]) raises
+def __init__(out self, matrix: Matrix[Int(3), Int(3)])
 ```
 
-The transform `matrix` describes. Raises if `matrix`'s bottom row isn't `0 0 1`: such a matrix is a perspective transform, which a `Transform` can't hold.
+The transform `matrix` describes. A `matrix` whose bottom row isn't `0 0 1` stops the program: such a matrix is a perspective transform, which a `Transform` can't hold.
 
 ## Methods
 
