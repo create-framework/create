@@ -116,7 +116,7 @@ export CREATE_LIBRARY
 # caps a command assembled by -I at 255 bytes, and this one is longer.
 if ! echo "$files" | xargs -n 1 -P "$jobs" sh -c '
     log="$LOGS/$(echo "$1" | tr / _).log"
-    if mojo run -I "$LOGS" "$1" > "$log" 2>&1; then
+    if mojo run -I "$LOGS" -I tests "$1" > "$log" 2>&1; then
         skips=$(grep "SKIP" "$log" | sed "s/^/    /")
         # One write, so a concurrent worker cannot land between the lines.
         printf "PASS %s%s\n" "$1" "${skips:+
