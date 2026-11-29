@@ -1,6 +1,5 @@
 from .number import Number
 from std.math import floor, clamp
-from std.time import perf_counter_ns
 
 from .point import Point
 from .random import Random
@@ -50,9 +49,11 @@ struct Noise(Copyable, Movable, Writable):
         falloff: Number = 0.5,
         feature_size: Number = 1.0,
     ):
-        # The clock value is kept as the seed, so the field can be rebuilt.
+        # A clock-seeded `Random` picks the seed, so two fields made back to
+        # back still differ. The seed is kept, so the field can be rebuilt.
+        var random = Random()
         self = Self(
-            UInt64(perf_counter_ns()),
+            UInt64(random.int(0, Int.MAX)),
             octaves=octaves,
             falloff=falloff,
             feature_size=feature_size,
