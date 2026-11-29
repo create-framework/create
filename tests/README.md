@@ -23,6 +23,26 @@ Fixtures are named relative to the test file, since Create resolves every path i
 (`Image.load("../fixtures/test_2x2.png")` from `tests/image/`). A fixture read through the stdlib's
 `open()` goes through `source_path`, which resolves the same way.
 
+**A call that stops the program** (see [Failures and error
+messages](../src/CONTRIBUTING.md#failures-and-error-messages)) ends the process, so no test can
+catch it. Write the calls that should stop as cases of a program of their own, a cases file named
+`stops_<package>.mojo` beside the package's tests: its `main` reads the case's name from `argv()[1]`
+and makes that one call. A test then checks each case with `assert_stops` from `tests/_stops.mojo`,
+which builds the cases file, runs it with the case's name and checks that it stopped with the
+message given:
+
+```mojo
+from _stops import assert_stops
+
+def test_a_negative_grow_stops() raises:
+    assert_stops("stops_ui.mojo", "negative-grow", "ui.add given a negative grow")
+```
+
+A cases file has no `test_` prefix, so the runner doesn't run it as a test. `pixi run test` builds
+each cases file once and reuses it; run by hand (`mojo run -I src -I tests …`), a test builds it
+each time it is asked for, against the source. The runner passes `-I tests`, which is how a test in
+any package imports `_stops`.
+
 **Rendering is tested for real.** `run_headless` returns the last frame as an `Image`, and
 `image.pixel(x, y)` reads it back: assert on pixels rather than judging by eye. It antialiases at
 `MEDIUM` like `run`: a test pinning an edge pixel's exact colour passes
