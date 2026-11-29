@@ -1,0 +1,37 @@
+"""The calls in `app` that stop the program, one case each, run by
+test_app_stops.mojo (see tests/README.md)."""
+
+from std.sys import argv
+
+from create import *
+
+
+@fieldwise_init
+struct Blank(Program):
+    @staticmethod
+    def create(mut context: Context, mut canvas: Canvas) raises -> Blank:
+        return Blank()
+
+    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+        pass
+
+
+def main() raises:
+    var which = String(argv()[1])
+    var context = Context()
+    if which == "time-scale":
+        context.time_scale(-1)
+    elif which == "max-frame-rate":
+        context.max_frame_rate(-5)
+    elif which == "design-size":
+        context.design_size(0, -10)
+    elif which == "gamepad":
+        _ = context.gamepad(-1)
+    elif which == "run-size":
+        run[Blank]("Blank", width=0)
+    elif which == "headless-size":
+        _ = run_headless[Blank](640, 0)
+    elif which == "headless-frames":
+        _ = run_headless[Blank](64, 64, frames=-1)
+    elif which == "headless-window":
+        _ = run_headless[Blank](64, 64, window_size=(0, 5))

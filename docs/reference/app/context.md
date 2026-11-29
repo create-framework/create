@@ -73,6 +73,8 @@ rendered keeps the mapping it was built with, since one frame cannot
 record under two of them. `run`'s `width`/`height` are the size
 frame 1 is drawn at.
 
+A `width` or `height` that isn't more than 0 stops the program.
+
 ### `autoscale`
 
 ```mojo
@@ -254,7 +256,7 @@ def max_frame_rate(self) -> Int
 The frame-rate cap. `0` unless set, meaning uncapped.
 
 ```mojo
-def max_frame_rate(mut self, fps: Int) raises
+def max_frame_rate(mut self, fps: Int)
 ```
 
 Limit the loop to at most `fps` frames per second, or lift the cap with `0`.
@@ -263,7 +265,8 @@ A cap tighter than the display's own pacing (vsync, or the CPU
 backend's always-on vsync) slows the loop by sleeping at the end of
 each frame; a cap looser than it does nothing, since presentation is
 already waiting on the display. Not enforced by `run_headless`,
-which has no wall clock to cap against.
+which has no wall clock to cap against. A negative `fps` stops the
+program.
 
 ### `time_scale`
 
@@ -274,7 +277,7 @@ def time_scale(self) -> Float64
 How fast the run's scaled time runs against real time. `1.0` unless set.
 
 ```mojo
-def time_scale(mut self, scale: Number) raises
+def time_scale(mut self, scale: Number)
 ```
 
 Run the program's time at `scale` times real time: `0.5` is slow motion, `2.0` double speed.
@@ -283,9 +286,9 @@ Scales `context.time.delta` and `elapsed`, and so every `Animator`
 and `Tween`, which keep time by them; `real_delta` and
 `real_elapsed` are untouched, as are audio and recordings. Applies
 from the next frame's tick: the frame being drawn keeps the delta it
-was given. Raises on a negative scale, since time does not run
-backwards; `0.0` stops time, though `time_paused` is the way to pause,
-as it keeps the scale to resume at.
+was given. A negative scale stops the program, since time does not
+run backwards; `0.0` stops time, though `time_paused` is the way to
+pause, as it keeps the scale to resume at.
 
 ### `time_paused`
 
@@ -329,8 +332,8 @@ Player `player`'s gamepad, a copy of its state this frame: player one is 0, the 
 
 Each pad takes the lowest free slot as it connects and keeps it until
 it disconnects. A slot no pad holds reads as a disconnected
-`Gamepad()`, all zero and nothing down, so this never fails and needs
-no check first.
+`Gamepad()`, all zero and nothing down, so a program needs no check
+first. A negative `player` stops the program.
 
 ### `rumble`
 

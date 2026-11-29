@@ -1,4 +1,6 @@
 from create.math import Number
+from create._stop import _stop
+from std.reflection import SourceLocation, call_location
 from create.render.autoscale import Autoscale
 from create.render.canvas import Canvas, _PersistentCanvasState
 
@@ -121,6 +123,7 @@ struct Context(Copyable, Movable):
         to `run` unless set."""
         return (self._design_w, self._design_h)
 
+    @always_inline
     def design_size(mut self, width: Int, height: Int):
         """Author this program in a fixed world size, scaled to any window.
 
@@ -132,7 +135,10 @@ struct Context(Copyable, Movable):
         rendered keeps the mapping it was built with, since one frame cannot
         record under two of them. `run`'s `width`/`height` are the size
         frame 1 is drawn at.
+
+        A `width` or `height` that isn't more than 0 stops the program.
         """
+        _check_size("Context.design_size", width, height, call_location())
         self._design_w = width
         self._design_h = height
 
@@ -278,7 +284,8 @@ struct Context(Copyable, Movable):
         """The frame-rate cap. `0` unless set, meaning uncapped."""
         return self._max_frame_rate
 
-    def max_frame_rate(mut self, fps: Int) raises:
+    @always_inline
+    def max_frame_rate(mut self, fps: Int):
         """Limit the loop to at most `fps` frames per second, or lift the
         cap with `0`.
 
@@ -286,11 +293,14 @@ struct Context(Copyable, Movable):
         backend's always-on vsync) slows the loop by sleeping at the end of
         each frame; a cap looser than it does nothing, since presentation is
         already waiting on the display. Not enforced by `run_headless`,
-        which has no wall clock to cap against.
+        which has no wall clock to cap against. A negative `fps` stops the
+        program.
         """
         if fps < 0:
-            raise Error(
-                "max_frame_rate fps must not be negative, got " + String(fps)
+            _stop(
+                "Context.max_frame_rate",
+                String("fps must be 0 or more, got ", fps),
+                call_location(),
             )
         self._max_frame_rate = fps
 
@@ -299,7 +309,8 @@ struct Context(Copyable, Movable):
         unless set."""
         return self._time_scale
 
-    def time_scale(mut self, scale: Number) raises:
+    @always_inline
+    def time_scale(mut self, scale: Number):
         """Run the program's time at `scale` times real time: `0.5` is slow
         motion, `2.0` double speed.
 
@@ -307,12 +318,16 @@ struct Context(Copyable, Movable):
         and `Tween`, which keep time by them; `real_delta` and
         `real_elapsed` are untouched, as are audio and recordings. Applies
         from the next frame's tick: the frame being drawn keeps the delta it
-        was given. Raises on a negative scale, since time does not run
-        backwards; `0.0` stops time, though `time_paused` is the way to pause,
-        as it keeps the scale to resume at.
+        was given. A negative scale stops the program, since time does not
+        run backwards; `0.0` stops time, though `time_paused` is the way to
+        pause, as it keeps the scale to resume at.
         """
-        if not (Float64(scale) >= 0.0):
-            raise Error("time_scale must not be negative, got " + String(scale))
+        if not Float64(scale) >= 0.0:  # NaN included
+            _stop(
+                "Context.time_scale",
+                String("scale must be 0 or more, got ", Float64(scale)),
+                call_location(),
+            )
         self._time_scale = Float64(scale)
 
     def time_paused(self) -> Bool:
@@ -398,6 +413,7 @@ struct Context(Copyable, Movable):
         """
         self._quit = True
 
+    @always_inline
     def gamepad(self, player: Int = 0) -> Gamepad:
         """Player `player`'s gamepad, a copy of its state this frame:
         player one is 0, the default, so a one-player program needs no
@@ -405,9 +421,15 @@ struct Context(Copyable, Movable):
 
         Each pad takes the lowest free slot as it connects and keeps it until
         it disconnects. A slot no pad holds reads as a disconnected
-        `Gamepad()`, all zero and nothing down, so this never fails and needs
-        no check first.
+        `Gamepad()`, all zero and nothing down, so a program needs no check
+        first. A negative `player` stops the program.
         """
+        if player < 0:
+            _stop(
+                "Context.gamepad",
+                String("player must be 0 or more, got ", player),
+                call_location(),
+            )
         return self._gamepads.get(player)
 
     def rumble(
@@ -437,3 +459,22 @@ struct Context(Copyable, Movable):
                     Float64(seconds),
                 )
             )
+
+
+@always_inline
+def _check_size(
+    subject: StaticString, width: Int, height: Int, at: SourceLocation
+):
+    """Stop the program unless `width` and `height` are a design size: both
+    more than 0."""
+    if width <= 0 or height <= 0:
+        _stop(
+            subject,
+            String(
+                "width and height must be more than 0, got width=",
+                width,
+                ", height=",
+                height,
+            ),
+            at,
+        )
