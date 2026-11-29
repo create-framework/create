@@ -45,9 +45,9 @@ Colours: `Color` and `BlendMode`, and the colour schemes that name colours by wh
 
 ## [`create.render`](render/README.md)
 
-Drawing: `Canvas`, `Drawable`, `Text`, `Picture`, `Style`, `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `Align`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
+Drawing: `Canvas`, `Drawable`, `Text`, `Picture`, `Style` and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `Align`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
 
-- **Types:** [`RenderBackend`](render/renderbackend.md), [`Antialiasing`](render/antialiasing.md), [`Align`](render/align.md), [`StrokeAlign`](render/strokealign.md), [`StrokeCap`](render/strokecap.md), [`StrokeJoin`](render/strokejoin.md), [`StrokeDash`](render/strokedash.md), [`FileNaming`](render/filenaming.md), [`Autoscale`](render/autoscale.md), [`Gradient`](render/gradient.md), [`GradientStop`](render/gradientstop.md), [`Style`](render/style.md), [`Camera`](render/camera.md), [`Canvas`](render/canvas.md), [`Text`](render/text.md), [`Picture`](render/picture.md)
+- **Types:** [`RenderBackend`](render/renderbackend.md), [`Antialiasing`](render/antialiasing.md), [`Align`](render/align.md), [`StrokeAlign`](render/strokealign.md), [`StrokeCap`](render/strokecap.md), [`StrokeJoin`](render/strokejoin.md), [`StrokeDash`](render/strokedash.md), [`FileNaming`](render/filenaming.md), [`Autoscale`](render/autoscale.md), [`Gradient`](render/gradient.md), [`GradientStop`](render/gradientstop.md), [`Style`](render/style.md), [`OptionalFill`](render/optionalfill.md), [`Camera`](render/camera.md), [`Canvas`](render/canvas.md), [`Text`](render/text.md), [`Picture`](render/picture.md)
 - **Traits:** [`Drawable`](render/drawable.md)
 
 ## [`create.image`](image/README.md)

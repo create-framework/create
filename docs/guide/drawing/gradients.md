@@ -17,7 +17,7 @@ var glow = Gradient.radial(Color.WHITE, Color.TRANSPARENT)
 
 # In `update`:
 canvas.background(self.sky)
-with canvas.style(fill_gradient=self.glow, stroke_enabled=False):
+with canvas.style(fill=self.glow, stroke_enabled=False):
     canvas.circle((0, 0), 80)
 ```
 
@@ -64,8 +64,8 @@ whole circle.
 
 ## Gradients and the rest of the style
 
-- In `Style` and `canvas.style`, the keyword is `fill_gradient=`, not `fill=`. Given `fill=` and
-  `fill_gradient=` together, the gradient wins.
+- In `Style` and `canvas.style`, `fill=` takes a gradient as well as a colour, as `canvas.fill`
+  does.
 - While a gradient is set, it fills in place of the fill colour, which is kept. `fill(color)`
   removes the gradient, while `fill()` and `fill_enabled(...)` keep it.
 - A gradient only fills. Strokes, lines, curves and text ignore it, and a shadow is still cast in
