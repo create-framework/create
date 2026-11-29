@@ -32,7 +32,9 @@ if self.random.bool():  # True half of the time
 | `gaussian(mean, deviation)` | A decimal number near `mean`, on a bell curve; see [Numbers that cluster](#numbers-that-cluster) |
 
 `int` leaves out `high` itself, as `range` does, so `random.int(0, len(items))` always picks a valid
-position in a list.
+position in a list. So `high` must be more than `low`, or there is nothing to pick from:
+`random.int(5, 5)` stops the program, naming the line that called it. `float` takes a `high` equal
+to `low`, and then gives `low`.
 
 Every call gives a new number, unrelated to the one before. To make something happen with a given
 chance, pass the chance to `bool`: `if random.bool(0.1):` is true one time in ten, and
@@ -55,8 +57,9 @@ var tint = self.random.choice(self.colors)  # one of the program's colours
 var velocity = self.random.direction(200)  # 200 units a second, any way
 ```
 
-`choice` gives a copy of the item, and the list must not be empty. `shuffle` changes the list it is
-given rather than returning a new one, so shuffle a deck once and deal from the top:
+`choice` gives a copy of the item. An empty list stops the program, since there is nothing to
+choose. `shuffle` changes the list it is given rather than returning a new one, so shuffle a deck
+once and deal from the top:
 
 ```mojo
 # In `create`, building the `deck` field: the numbers 1 to 10 in a random order.

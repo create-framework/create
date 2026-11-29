@@ -26,7 +26,8 @@ not `time`, so an animation's rate is set at the call,
 layer's weight `falloff` times the last: one octave is plain, blobby
 Perlin; the default four at 0.5 add the finer detail of a coastline or a
 cloud edge. The layers are averaged by weight, so the range stays
-`[0, 1]`.
+`[0, 1]`. Fewer than one octave, or a `falloff` or `feature_size` that
+isn't more than 0, stops the program.
 
 Improved Perlin noise (2002). Its value at a whole-number lattice point,
 after dividing by `feature_size`, is exactly 0.5.
