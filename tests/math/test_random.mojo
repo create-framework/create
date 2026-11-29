@@ -67,14 +67,24 @@ def test_float_golden_vectors() raises -> None:
     # the xoroshiro128+ step so a change to either fails loudly instead of
     # staying "deterministic".
     var rng = Random(42)
-    assert_equal(rng.float(), 0.09216857653620139)
-    assert_equal(rng.float(), 0.37809197770204533)
-    assert_equal(rng.float(), 6.418922274806796e-05)
+    assert_equal(rng.float(), 0.09216857653620136)
+    assert_equal(rng.float(), 0.3780919777020453)
+    assert_equal(rng.float(), 6.4189222747979e-05)
     assert_equal(rng.float(), 0.6636138713760317)
-    assert_equal(rng.float(), 0.8932261481311833)
-    assert_equal(rng.float(), 0.46157633621021904)
+    assert_equal(rng.float(), 0.8932261481311832)
+    assert_equal(rng.float(), 0.461576336210219)
     assert_equal(rng.float(), 0.9560477333629563)
-    assert_equal(rng.float(), 0.2836676123496478)
+    assert_equal(rng.float(), 0.28366761234964777)
+
+
+def test_float_below_one_at_largest_draw() raises -> None:
+    # A state whose next raw draw is UInt64.MAX, the one most likely to round
+    # up to 1.0 when it becomes a Float64
+    var rng = Random(0)
+    rng._s0 = 0
+    rng._s1 = UInt64.MAX
+    var v = rng.float()
+    assert_true(v < 1.0, "v=" + String(v))
 
 
 def test_entropy_seeded_default_ctor_differs() raises -> None:
