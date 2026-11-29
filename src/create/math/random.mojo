@@ -1,5 +1,7 @@
+from .constants import TAU
 from .number import Number
 from std.atomic import Atomic
+from std.math import cos, log, sqrt
 from std.ffi import _Global
 from std.time import perf_counter_ns
 
@@ -13,7 +15,8 @@ comptime _RANDOM_COUNT = _Global["create_random_count", _new_random_count]
 
 
 struct Random(Movable):
-    """A seeded pseudo-random generator: `.float()`, `.int()`, `.bool()`.
+    """A seeded pseudo-random generator: `.float()`, `.int()`, `.bool()`,
+    `.gaussian()`.
 
     `Random()` seeds itself from the clock and `Random(seed)` takes one, which
     is the difference that matters: a seeded generator replays the same
@@ -94,6 +97,20 @@ struct Random(Movable):
                     * span.cast[DType.uint128]()
                 )
         return low + Int((product >> 64).cast[DType.uint64]())
+
+    def gaussian(mut self) -> Float64:
+        """A number on a bell curve around 0, with a standard deviation of 1:
+        about two in three fall between -1 and 1, and almost all between -3
+        and 3."""
+        # Box-Muller: two uniform numbers make one normally distributed one.
+        # `1 - float()` is in (0, 1], so the logarithm never sees zero.
+        var radius = sqrt(-2.0 * log(1.0 - self.float()))
+        return radius * cos(TAU * self.float())
+
+    def gaussian(mut self, mean: Number, deviation: Number) -> Float64:
+        """A number on a bell curve around `mean`: about two in three fall
+        within `deviation` of it, and almost all within three times that."""
+        return Float64(mean) + self.gaussian() * Float64(deviation)
 
     def bool(mut self) -> Bool:
         """A coin flip: `True` half the time."""

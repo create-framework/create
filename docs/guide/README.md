@@ -95,5 +95,6 @@ Each page explains its topic from the beginning, assuming only basic school math
   and matrices.
 - [Interpolation](math/interpolation.md): `lerp`, `map`, `clamp`, `smoothstep` and other helpers.
 - [Easing](math/easing.md): easing curves, and how to read their names.
-- [Random numbers](math/random-numbers.md): getting them, and seeds that repeat them.
+- [Random numbers](math/random-numbers.md): getting them, numbers that cluster on a bell curve, and
+  seeds that repeat them.
 - [Noise](math/noise.md): values that vary randomly but smoothly, and how to shape them.
