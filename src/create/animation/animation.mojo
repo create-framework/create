@@ -3,6 +3,8 @@ from std.os import listdir
 
 from create.math import Number
 from create._path import _caller_relative
+from create._stop import _stop
+from std.reflection import SourceLocation, call_location
 from create.image.image import Image
 from create.image.pixel_buffer import PixelBuffer
 
@@ -23,20 +25,31 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
     """
 
     var _frames: ArcPointer[List[Image]]
-    var fps: Float64
+    var _fps: Float64
 
-    def __init__(out self, var frames: List[Image], fps: Number = 12.0) raises:
+    @always_inline
+    def __init__(out self, var frames: List[Image], fps: Number = 12.0):
         """Build an animation from frames already in memory.
 
-        Raises on an empty frame list: an animation with no frames has no valid
-        frame index, so every consumer would have to guard against it.
+        An empty frame list stops the program: an animation with no frames
+        has no frame to show. So does an `fps` that isn't more than 0.
         """
         if len(frames) == 0:
-            raise Error("Animation needs at least one frame")
-        if Float64(fps) <= 0.0:
-            raise Error("Animation fps must be positive, got " + String(fps))
-        self._frames = ArcPointer(frames^)
-        self.fps = Float64(fps)
+            _stop("Animation", "frames must not be empty", call_location())
+        _check_fps("Animation", Float64(fps), call_location())
+        self = Self(_frames=frames^, _fps=Float64(fps))
+
+    def __init__(out self, *, var _frames: List[Image], _fps: Float64):
+        """An animation of frames and a frame rate already checked, for the
+        library's own use."""
+        self._frames = ArcPointer(_frames^)
+        self._fps = _fps
+
+    def __init__(out self, *, _frames: ArcPointer[List[Image]], _fps: Float64):
+        """An animation sharing frames another holds, at a frame rate
+        already checked, for the library's own use."""
+        self._frames = _frames
+        self._fps = _fps
 
     def frame_count(self) -> Int:
         """The number of frames."""
@@ -51,11 +64,24 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
         """Whether both are copies of one animation, sharing its frames."""
         return self._frames.ptr() == other._frames.ptr()
 
+    def fps(self) -> Float64:
+        """The frames shown each second."""
+        return self._fps
+
+    @always_inline
+    def with_fps(self, fps: Number) -> Self:
+        """This animation at another frame rate: the same frames, shared
+        rather than copied, shown `fps` times a second. An `fps` that isn't
+        more than 0 stops the program."""
+        _check_fps("Animation.with_fps", Float64(fps), call_location())
+        return Self(_frames=self._frames, _fps=Float64(fps))
+
     def frame_duration(self) -> Float64:
         """Seconds each frame is held."""
-        return 1.0 / self.fps
+        return 1.0 / self._fps
 
     @staticmethod
+    @always_inline
     def from_sheet(
         sheet: Image,
         frame_width: Int,
@@ -74,53 +100,90 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
         var run = Animation.from_sheet(sheet, 32, 32, start=4, count=6)
         ```
 
-        `count = 0` means every remaining cell. Raises when the sheet is not a
-        whole number of cells wide or tall, or when the window runs past the
-        last cell: a silently truncated animation is harder to notice than a
-        failed load.
+        `count = 0` means every remaining cell. A frame size that isn't more
+        than 0, a negative `start` or `count`, or an `fps` that isn't more
+        than 0 stops the program. Raises when the sheet is not a whole number
+        of cells wide or tall, or when the frames asked for run past the last
+        cell, since both depend on the image: a silently truncated animation
+        is harder to notice than a failed load.
         """
         if frame_width <= 0 or frame_height <= 0:
-            raise Error(
-                "frame size must be positive, got "
-                + String(frame_width)
-                + "x"
-                + String(frame_height)
+            _stop(
+                "Animation.from_sheet",
+                String(
+                    (
+                        "frame_width and frame_height must be more than 0, got"
+                        " frame_width="
+                    ),
+                    frame_width,
+                    ", frame_height=",
+                    frame_height,
+                ),
+                call_location(),
             )
+        if start < 0 or count < 0:
+            _stop(
+                "Animation.from_sheet",
+                String(
+                    "start and count must be 0 or more, got start=",
+                    start,
+                    ", count=",
+                    count,
+                ),
+                call_location(),
+            )
+        _check_fps("Animation.from_sheet", Float64(fps), call_location())
+        return Animation._from_sheet(
+            sheet, frame_width, frame_height, start, count, Float64(fps)
+        )
+
+    @staticmethod
+    def _from_sheet(
+        sheet: Image,
+        frame_width: Int,
+        frame_height: Int,
+        start: Int,
+        count: Int,
+        fps: Float64,
+    ) raises -> Animation:
+        """`from_sheet`, with its arguments checked."""
         if (
             sheet.width() % frame_width != 0
             or sheet.height() % frame_height != 0
         ):
             raise Error(
-                "sheet "
-                + String(sheet.width())
-                + "x"
-                + String(sheet.height())
-                + " is not a whole number of "
-                + String(frame_width)
-                + "x"
-                + String(frame_height)
-                + " frames"
+                String(
+                    (
+                        "Animation.from_sheet: the sheet must be a whole number"
+                        " of frames, got a "
+                    ),
+                    sheet.width(),
+                    " by ",
+                    sheet.height(),
+                    " sheet of ",
+                    frame_width,
+                    " by ",
+                    frame_height,
+                    " frames",
+                )
             )
         var cols = sheet.width() // frame_width
         var total = cols * (sheet.height() // frame_height)
-        if start < 0 or start >= total:
-            raise Error(
-                "start "
-                + String(start)
-                + " is outside the sheet's "
-                + String(total)
-                + " frames"
-            )
         var take = total - start if count == 0 else count
-        if take <= 0 or start + take > total:
+        if start >= total or start + take > total:
             raise Error(
-                "frames "
-                + String(start)
-                + ".."
-                + String(start + take)
-                + " run past the sheet's "
-                + String(total)
-                + " frames"
+                String(
+                    (
+                        "Animation.from_sheet: the frames must be on the sheet,"
+                        " got start="
+                    ),
+                    start,
+                    ", count=",
+                    count,
+                    " on a sheet of ",
+                    total,
+                    " frames",
+                )
             )
 
         var frames = List[Image]()
@@ -134,7 +197,7 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
                     frame_height,
                 )
             )
-        return Animation(frames^, fps)
+        return Animation(_frames=frames^, _fps=fps)
 
     @staticmethod
     @always_inline
@@ -152,9 +215,14 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
         so `frame_2` comes before `frame_10`: the ordering an author means
         and the one zero-padding is usually a workaround for. Files that are
         not BMP, PNG or JPEG are skipped; a directory with no images at all
-        raises rather than yielding an empty animation.
+        raises rather than yielding an empty animation. An `fps` that isn't
+        more than 0 stops the program.
         """
-        return Animation._from_folder(_caller_relative(path), Float64(fps))
+        _check_fps("Animation.from_folder", Float64(fps), call_location())
+        try:
+            return Animation._from_folder(_caller_relative(path), Float64(fps))
+        except e:
+            raise Error("Animation.from_folder: ", e)
 
     @staticmethod
     def _from_folder(path: String, fps: Float64) raises -> Animation:
@@ -165,13 +233,13 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
             if Image._supports_extension(ext):
                 names.append(entry)
         if len(names) == 0:
-            raise Error("no BMP, PNG or JPEG files in " + path)
+            raise Error("the folder has no BMP, PNG or JPEG files: ", path)
         _sort_frame_names(names)
 
         var frames = List[Image]()
         for name in names:
             frames.append(Image._load(path + "/" + name))
-        return Animation(frames^, fps)
+        return Animation(_frames=frames^, _fps=fps)
 
     @staticmethod
     def _cut(sheet: Image, x: Int, y: Int, w: Int, h: Int) raises -> Image:
@@ -220,3 +288,10 @@ def _sort_frame_names(mut names: List[String]):
             names[j - 1] = names[j]
             names[j] = earlier
             j -= 1
+
+
+@always_inline
+def _check_fps(subject: StaticString, fps: Float64, at: SourceLocation):
+    """Stop the program unless `fps` is more than 0."""
+    if not fps > 0.0:  # NaN included
+        _stop(subject, String("fps must be more than 0, got ", fps), at)
