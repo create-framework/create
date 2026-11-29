@@ -1,5 +1,6 @@
 from std.testing import TestSuite, assert_true, assert_equal
 from create.math.random import Random
+from create.math.vector import Vector
 
 
 def test_float_in_unit_interval() raises -> None:
@@ -159,6 +160,86 @@ def test_gaussian_finite() raises -> None:
     for _ in range(10000):
         var v = rng.gaussian()
         assert_true(v == v and abs(v) < 10.0, "v=" + String(v))
+
+
+def test_bool_chance() raises -> None:
+    # bool(0.1) is True about one time in ten; 0 never and 1 always
+    var rng = Random(4)
+    var true_count = 0
+    for _ in range(10000):
+        if rng.bool(0.1):
+            true_count += 1
+    assert_true(abs(true_count - 1000) < 100, "true=" + String(true_count))
+    for _ in range(1000):
+        assert_equal(rng.bool(0), False)
+        assert_equal(rng.bool(1), True)
+
+
+def test_direction_length_and_spread() raises -> None:
+    # Every direction is the given length, and over many draws they cancel
+    # out, as directions spread evenly round the circle do
+    var rng = Random(6)
+    var total = Vector(0, 0)
+    for _ in range(10000):
+        var v = rng.direction()
+        assert_true(abs(v.magnitude() - 1.0) < 1e-12)
+        total = total + v
+    assert_true(total.magnitude() < 300, "total=" + String(total))
+    assert_true(abs(rng.direction(5).magnitude() - 5.0) < 1e-12)
+
+
+def test_choice_picks_every_item() raises -> None:
+    var rng = Random(10)
+    var items: List[String] = ["red", "green", "blue"]
+    var counts: List[Int] = [0, 0, 0]
+    for _ in range(3000):
+        var picked = rng.choice(items)
+        for i in range(len(items)):
+            if picked == items[i]:
+                counts[i] += 1
+    for i in range(3):
+        assert_true(
+            abs(counts[i] - 1000) < 100, items[i] + "=" + String(counts[i])
+        )
+
+
+def test_shuffle_keeps_the_items() raises -> None:
+    var rng = Random(12)
+    var items: List[Int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    rng.shuffle(items)
+    var seen = List[Bool](length=10, fill=False)
+    for item in items:
+        seen[item] = True
+    for i in range(10):
+        assert_true(seen[i], "lost " + String(i))
+    var moved = 0
+    for i in range(10):
+        if items[i] != i:
+            moved += 1
+    assert_true(moved > 0, "the order didn't change")
+
+
+def test_shuffle_every_order_equally_likely() raises -> None:
+    # Three items have six orders; each should come up about 1 time in 6
+    var rng = Random(13)
+    var counts: List[Int] = [0, 0, 0, 0, 0, 0]
+    for _ in range(6000):
+        var items: List[Int] = [0, 1, 2]
+        rng.shuffle(items)
+        var first = items[0] * 2  # two orders start with each item
+        counts[first + (1 if items[1] > items[2] else 0)] += 1
+    for count in counts:
+        assert_true(abs(count - 1000) < 120, "count=" + String(count))
+
+
+def test_shuffle_empty_and_single() raises -> None:
+    var rng = Random(14)
+    var empty = List[Int]()
+    rng.shuffle(empty)
+    assert_equal(len(empty), 0)
+    var single: List[Int] = [7]
+    rng.shuffle(single)
+    assert_equal(single[0], 7)
 
 
 def main() raises:

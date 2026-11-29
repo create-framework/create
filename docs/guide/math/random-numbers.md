@@ -2,9 +2,10 @@
 
 Random numbers make a program less predictable: where the stars are scattered, which enemy appears
 next, how far a spark flies. This page explains how to get random numbers from a `Random`, how to
-get numbers that cluster around an average, and how a seed makes the same "random" numbers come out
-every time, when you want them to. For values that vary randomly but smoothly, such as the height of
-rolling hills, see [Noise](noise.md).
+pick from a list, shuffle it and point in a random direction, how to get numbers that cluster around
+an average, and how a seed makes the same "random" numbers come out every time, when you want them
+to. For values that vary randomly but smoothly, such as the height of rolling hills, see
+[Noise](noise.md).
 
 ## Getting random numbers
 
@@ -27,13 +28,51 @@ if self.random.bool():  # True half of the time
 | `float(low, high)` | A decimal number from `low` up to, but never quite reaching, `high` |
 | `int(low, high)` | A whole number from `low` up to `high - 1` |
 | `bool()` | `True` or `False`, each half of the time |
+| `bool(chance)` | `True` with the given chance, from 0 (never) to 1 (always) |
 | `gaussian(mean, deviation)` | A decimal number near `mean`, on a bell curve; see [Numbers that cluster](#numbers-that-cluster) |
 
 `int` leaves out `high` itself, as `range` does, so `random.int(0, len(items))` always picks a valid
-position in a list: `items[random.int(0, len(items))]` is a random item.
+position in a list.
 
 Every call gives a new number, unrelated to the one before. To make something happen with a given
-chance, compare `float()` with it: `if random.float() < 0.1:` is true one time in ten.
+chance, pass the chance to `bool`: `if random.bool(0.1):` is true one time in ten, and
+`random.bool(0.75)` three times in four.
+
+## Lists and directions
+
+A `Random` also picks from a list, shuffles one, and points in a random direction:
+
+| Call | Does |
+|---|---|
+| `choice(items)` | Gives one of `items`, each as likely as the others |
+| `shuffle(items)` | Puts `items` in a random order, as a dealer shuffles a deck of cards |
+| `direction()` | Gives a `Vector` 1 long, pointing any way, every direction as likely as the others |
+| `direction(length)` | The same, `length` long |
+
+```mojo
+# In `update`, with `random` and `sparks` fields, and a `colors: List[Color]` field:
+var tint = self.random.choice(self.colors)  # one of the program's colours
+var velocity = self.random.direction(200)  # 200 units a second, any way
+```
+
+`choice` gives a copy of the item, and the list must not be empty. `shuffle` changes the list it is
+given rather than returning a new one, so shuffle a deck once and deal from the top:
+
+```mojo
+# In `create`, building the `deck` field: the numbers 1 to 10 in a random order.
+var deck = List[Int]()
+for card in range(1, 11):
+    deck.append(card)
+random.shuffle(deck)
+```
+
+Shuffling is the way to pick several different items: shuffle the list and take as many as you need
+from the front. Calling `choice` again and again can give the same item twice.
+
+`direction` points every way as often as every other, which is what a burst of sparks or a wandering
+creature needs. Picking `Vector(random.float(-1, 1), random.float(-1, 1))` instead would point
+towards the corners of a square more often than along its sides, and the vectors would be of
+different lengths.
 
 ## Numbers that cluster
 

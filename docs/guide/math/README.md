@@ -9,6 +9,6 @@ roots. Angles, vectors and transforms build on each other, so they read best in 
 - [Transforms](transforms.md): moving, turning and scaling what you draw, and matrices.
 - [Interpolation](interpolation.md): finding values in between, with `lerp`, `map` and more.
 - [Easing](easing.md): giving a movement character.
-- [Random numbers](random-numbers.md): getting them, numbers that cluster on a bell curve, and seeds
-  that repeat them.
+- [Random numbers](random-numbers.md): getting them, picking and shuffling, random directions,
+  numbers that cluster on a bell curve, and seeds that repeat them.
 - [Noise](noise.md): values that vary randomly but smoothly.

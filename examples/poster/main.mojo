@@ -86,7 +86,7 @@ struct Poster(Program):
         # Space changes it.
         var random = Random(UInt64(self.seed))
         var all_accents = accents()
-        var accent = all_accents[random.int(0, len(all_accents))]
+        var accent = random.choice(all_accents)
 
         canvas.background(PAPER)
 
@@ -110,7 +110,7 @@ struct Poster(Program):
 
         for row in range(rows):
             var y = canvas.top() - MARGIN - (Float64(row) + 0.5) * row_height
-            var word = all_words[random.int(0, len(all_words))]
+            var word = random.choice(all_words)
             var share = random.float(0.45, 1)
             var align = random.int(0, 3)
 
@@ -118,9 +118,9 @@ struct Poster(Program):
             with canvas.style():
                 if random.bool():
                     canvas.font(self.mono)
-                canvas.font_weight(all_weights[random.int(0, len(all_weights))])
-                canvas.font_italic(random.float() < 0.3)
-                canvas.text_color(accent if random.float() < 0.25 else INK)
+                canvas.font_weight(random.choice(all_weights))
+                canvas.font_italic(random.bool(0.3))
+                canvas.text_color(accent if random.bool(0.25) else INK)
 
                 # Measured once, then scaled: text width grows in proportion
                 # to the size, so one measurement says what size fills the

@@ -82,13 +82,9 @@ struct Noise(Copyable, Movable, Writable):
         self._permutation = List[UInt8](capacity=256)
         for i in range(256):
             self._permutation.append(UInt8(i))
-        # Fisher-Yates: the seed picks one of the 256! orderings.
-        var rng = Random(seed)
-        for i in range(255, 0, -1):
-            var j = rng.int(0, i + 1)
-            var swap = self._permutation[i]
-            self._permutation[i] = self._permutation[j]
-            self._permutation[j] = swap
+        # The seed picks one of the 256! orderings.
+        var random = Random(seed)
+        random.shuffle(self._permutation)
 
     def at(self, x: Number) -> Float64:
         """The field along a line: a value that wanders smoothly as `x` (a
