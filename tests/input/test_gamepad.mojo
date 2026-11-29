@@ -35,7 +35,6 @@ def test_no_gamepad_reads_disconnected_and_idle() raises -> None:
     assert_equal(pad.button, GamepadButton.NONE)
     assert_false(pad.down(GamepadButton.NONE))
     assert_false(context.gamepad(3).connected)
-    assert_false(context.gamepad(-1).connected)
 
 
 def test_added_gamepad_takes_slot_zero() raises -> None:

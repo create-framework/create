@@ -1,5 +1,7 @@
 from create.render.canvas import _PersistentCanvasState
-from create.app.context import Context
+from create.app.context import Context, _check_size
+from create._stop import _stop
+from std.reflection import call_location
 from create.render.antialiasing import Antialiasing
 from create.render.autoscale import Autoscale
 from create.render.render_backend import RenderBackend
@@ -19,6 +21,7 @@ reproducible run to run rather than dependent on how fast the test machine
 got through the loop."""
 
 
+@always_inline
 def run_headless[
     P: Program
 ](
@@ -58,7 +61,34 @@ def run_headless[
     backends as it does in a window.
 
     `autoscale` is `run`'s too: how the design maps onto the framebuffer.
+
+    A `width`, `height` or `window_size` that isn't more than 0, or a
+    negative `frames`, stops the program.
     """
+    _check_size("run_headless", width, height, call_location())
+    if frames < 0:
+        _stop(
+            "run_headless",
+            String("frames must be 0 or more, got ", frames),
+            call_location(),
+        )
+    if window_size:
+        var (window_width, window_height) = window_size.value()
+        if window_width <= 0 or window_height <= 0:
+            _stop(
+                "run_headless",
+                String(
+                    (
+                        "window_size's width and height must be more than 0,"
+                        " got window_size=("
+                    ),
+                    window_width,
+                    ", ",
+                    window_height,
+                    ")",
+                ),
+                call_location(),
+            )
     # On the heap, since the library writes the program into it.
     var host = Slot(_Host[P]())
     var driver = _Driver.of[P](host.address())

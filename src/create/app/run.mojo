@@ -3,7 +3,8 @@ from create.render.antialiasing import Antialiasing
 from create.render.autoscale import Autoscale
 from create.render.render_backend import RenderBackend
 from create.render.canvas import _PersistentCanvasState
-from create.app.context import Context
+from create.app.context import Context, _check_size
+from std.reflection import call_location
 from ._events import apply_events
 from ._step import first_step, step
 from ._window_loop import (
@@ -94,6 +95,7 @@ def _run_loop(
     state._backend[].captures.finish_recording()
 
 
+@always_inline
 def run[
     P: Program
 ](
@@ -143,7 +145,10 @@ def run[
     `antialiasing` smooths the edges of shapes on either backend
     (`Antialiasing.MEDIUM` by default, `OFF` for hard pixels). See
     `Antialiasing`.
+
+    A `width` or `height` that isn't more than 0 stops the program.
     """
+    _check_size("run", width, height, call_location())
     # On the heap, since the library writes the program into it.
     var host = Slot(_Host[P]())
     var driver = _Driver.of[P](host.address())

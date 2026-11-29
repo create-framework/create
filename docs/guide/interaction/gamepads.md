@@ -7,7 +7,8 @@ one rumble. What every device has in common (`down`, `pressed` and `released`) i
 
 ## Reading a pad
 
-`context.gamepad(player)` is a copy of player `player`'s pad, and `context.gamepad()` is player 0's:
+`context.gamepad(player)` is a copy of player `player`'s pad, and `context.gamepad()` is player 0's
+(players are numbered from 0, and a negative `player` stops the program):
 
 ```mojo
 # In `update`:

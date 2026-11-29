@@ -38,3 +38,6 @@ falls back to the CPU backend.
 backends as it does in a window.
 
 `autoscale` is `run`'s too: how the design maps onto the framebuffer.
+
+A `width`, `height` or `window_size` that isn't more than 0, or a
+negative `frames`, stops the program.

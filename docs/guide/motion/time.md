@@ -47,14 +47,15 @@ is asked.
 - `context.max_frame_rate(30)` limits the program to at most 30 frames a second, and `0`, the
   default, removes the limit. Most displays already hold a program to their own refresh rate, often
   60 frames a second, so a limit below that slows the program down to the limit, and one above it
-  changes nothing. It applies when `update` returns, and headless runs ignore it.
+  changes nothing. It applies when `update` returns, and headless runs ignore it. A negative limit
+  stops the program.
 
 ## Slowing and pausing time
 
 `delta` and `elapsed` are **scaled time**: `context.time_scale(0.5)` runs them at half speed, and
-`context.time_paused(True)` stops them: `delta` reads zero until time is unpaused. What moves by
-`delta`, and every animator and tween, slows and stops together, so slow motion and a pause screen
-are one call each:
+`context.time_paused(True)` stops them: `delta` reads zero until time is unpaused. Time doesn't run
+backwards, so a negative scale stops the program. What moves by `delta`, and every animator and
+tween, slows and stops together, so slow motion and a pause screen are one call each:
 
 ```mojo
 # In `update`:

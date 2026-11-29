@@ -50,3 +50,5 @@ has no dynamic trait dispatch: each loop calls its own replay directly.
 `antialiasing` smooths the edges of shapes on either backend
 (`Antialiasing.MEDIUM` by default, `OFF` for hard pixels). See
 `Antialiasing`.
+
+A `width` or `height` that isn't more than 0 stops the program.
