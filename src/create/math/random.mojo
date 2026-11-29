@@ -78,7 +78,22 @@ struct Random(Movable):
         """A whole number in `[low, high)`: `high` is excluded, so
         `r.int(0, len(items))` indexes a list without going off the end."""
         debug_assert(high > low, "Random.int: high must be greater than low")
-        return low + Int(self._next() % UInt64(high - low))
+        # Lemire's method: the high half of draw * span is in [0, span), and
+        # redrawing the few draws whose low half falls under `threshold`
+        # makes every result equally likely. Taking the draw modulo the span
+        # would favour the low results whenever span doesn't divide 2^64.
+        var span = UInt64(high - low)
+        var product = (
+            self._next().cast[DType.uint128]() * span.cast[DType.uint128]()
+        )
+        if product.cast[DType.uint64]() < span:
+            var threshold = (0 - span) % span  # 2^64 mod span
+            while product.cast[DType.uint64]() < threshold:
+                product = (
+                    self._next().cast[DType.uint128]()
+                    * span.cast[DType.uint128]()
+                )
+        return low + Int((product >> 64).cast[DType.uint64]())
 
     def bool(mut self) -> Bool:
         """A coin flip: `True` half the time."""
