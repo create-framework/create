@@ -116,7 +116,8 @@ than 8, and the first run after a library edit pays for the rebuild, about 10 s 
 `test`, `build-examples` and `check-standalone` work differently. Each one precompiles `src` afresh
 into a temporary package of its own (and `test` and `check-standalone` build the compiled library
 beside it), then builds every file against that package. So their results are never stale, and the
-library is parsed once rather than once for every file.
+library is parsed once rather than once for every file. `test` also builds with every `debug_assert`
+on (`-D ASSERT=all`), so the tests check Create's internal invariants, which a normal build doesn't.
 
 `mojo format`'s grammar is narrower than the compiler's and will abort a commit: `where` is reserved
 (not usable as a name), and `;` statement separators don't parse.

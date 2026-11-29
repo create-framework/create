@@ -19,6 +19,10 @@ def main() raises:
 for each passing file, with any `SKIP` lines that file printed indented beneath it. Each file is its
 own process; namespace any scratch path under `/tmp` per file.
 
+The runner builds the test files and the compiled library with `-D ASSERT=all`, so every
+`debug_assert`, Create's own included, is checked; a normal build leaves them out. Run a test by
+hand with the same flag to check them there too.
+
 Fixtures are named relative to the test file, since Create resolves every path it is given that way
 (`Image.load("../fixtures/test_2x2.png")` from `tests/image/`). A fixture read through the stdlib's
 `open()` goes through `source_path`, which resolves the same way.
