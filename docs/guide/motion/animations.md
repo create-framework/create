@@ -44,6 +44,10 @@ the animator.
   `walk_10.png`.
 - A **list** of images already loaded: `Animation(frames)` takes a `List[Image]`.
 
+`animation.fps()` reads the rate back. An animation never changes once made, so to play the same
+frames at another rate, make another: `walk.with_fps(24)` shares `walk`'s frames rather than copying
+them. A rate that isn't more than 0 stops the program, as an empty list of frames does.
+
 ## Playing an animation
 
 An animator starts stopped, on frame 0. There are two ways to drive it, for two kinds of situation:

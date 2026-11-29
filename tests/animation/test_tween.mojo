@@ -239,7 +239,7 @@ def test_tween_follows_a_duration_changed_mid_run() raises -> None:
     var t = Tween(0.0, 100.0, 1.0)
     t.play()
     _advance(0.5)
-    t.duration = 2.0
+    t.duration(2.0)
     assert_almost_equal(t.progress(), 0.25)
 
 

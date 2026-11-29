@@ -51,6 +51,10 @@ Reading a tween back:
   progress bar should show.
 - `is_playing()` is whether it is moving right now, and `is_finished()` whether a `play` has reached
   its end. A looping tween never finishes.
+- `duration()` is how many seconds a run takes. `duration(seconds)` changes it, even while the tween
+  runs: the seconds already run stay the same, so its progress jumps to match.
+
+A duration that isn't more than 0 stops the program: a run has to take some time.
 
 ## Tweening other things
 
