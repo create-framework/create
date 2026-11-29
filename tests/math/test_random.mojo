@@ -123,5 +123,43 @@ def test_int_unbiased_over_a_large_span() raises -> None:
     assert_true(abs(share - 0.5) < 0.02, "lower half=" + String(share))
 
 
+def test_gaussian_mean_and_deviation() raises -> None:
+    # 10,000 draws: the sample mean and deviation land near 0 and 1, and
+    # about 68% fall within one deviation of the mean
+    var rng = Random(3)
+    var count = 10000
+    var total = 0.0
+    var squares = 0.0
+    var within_one = 0
+    for _ in range(count):
+        var v = rng.gaussian()
+        total += v
+        squares += v * v
+        if abs(v) < 1.0:
+            within_one += 1
+    var mean = total / Float64(count)
+    var deviation = (squares / Float64(count) - mean * mean) ** 0.5
+    assert_true(abs(mean) < 0.05, "mean=" + String(mean))
+    assert_true(abs(deviation - 1.0) < 0.05, "deviation=" + String(deviation))
+    var share = Float64(within_one) / Float64(count)
+    assert_true(abs(share - 0.6827) < 0.02, "within one=" + String(share))
+
+
+def test_gaussian_scaled() raises -> None:
+    # gaussian(mean, deviation) is gaussian() moved and stretched
+    var a = Random(8)
+    var b = Random(8)
+    for _ in range(100):
+        var expected = 50.0 + a.gaussian() * 10.0
+        assert_true(abs(b.gaussian(50, 10) - expected) < 1e-9)
+
+
+def test_gaussian_finite() raises -> None:
+    var rng = Random(11)
+    for _ in range(10000):
+        var v = rng.gaussian()
+        assert_true(v == v and abs(v) < 10.0, "v=" + String(v))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

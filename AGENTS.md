@@ -74,7 +74,7 @@ page:
 | [transforms](docs/guide/math/transforms.md) | `Transform`, `canvas.translate`/`rotate`/`scale`, `with canvas.transform()`, `@`, `apply`, `inverse`, and `Matrix` |
 | [interpolation](docs/guide/math/interpolation.md) | `lerp`, `inverse_lerp`, `map`, `clamp`, `smoothstep`, `wrap` and the other scalar helpers |
 | [easing](docs/guide/math/easing.md) | `Easing`/`ease` |
-| [random numbers](docs/guide/math/random-numbers.md) | `Random` |
+| [random numbers](docs/guide/math/random-numbers.md) | `Random`, `gaussian` and the bell curve |
 | [noise](docs/guide/math/noise.md) | `Noise` |
 
 The maths pages explain each topic from the beginning, for readers who haven't met it before,
