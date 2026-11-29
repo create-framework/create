@@ -1,5 +1,6 @@
 from .constants import TAU
 from .number import Number
+from .vector import Vector
 from std.atomic import Atomic
 from std.math import cos, log, sqrt
 from std.ffi import _Global
@@ -16,7 +17,7 @@ comptime _RANDOM_COUNT = _Global["create_random_count", _new_random_count]
 
 struct Random(Movable):
     """A seeded pseudo-random generator: `.float()`, `.int()`, `.bool()`,
-    `.gaussian()`.
+    `.gaussian()`, `.direction()`, `.choice()` and `.shuffle()`.
 
     `Random()` seeds itself from the clock and `Random(seed)` takes one, which
     is the difference that matters: a seeded generator replays the same
@@ -115,3 +116,27 @@ struct Random(Movable):
     def bool(mut self) -> Bool:
         """A coin flip: `True` half the time."""
         return self._next() & 1 == 1
+
+    def bool(mut self, chance: Number) -> Bool:
+        """`True` with the given chance, from 0 (never) to 1 (always):
+        `r.bool(0.1)` is `True` one time in ten."""
+        return self.float() < Float64(chance)
+
+    def direction(mut self, length: Number = 1) -> Vector:
+        """A vector `length` long pointing anywhere, every direction equally
+        likely: a spark's velocity, or a step for something that wanders."""
+        return Vector.from_angle(self.float(0, TAU), length)
+
+    def choice[T: Copyable](mut self, items: List[T]) -> T:
+        """A copy of one of `items`, each equally likely. `items` must not be
+        empty."""
+        debug_assert(len(items) > 0, "Random.choice: items is empty")
+        return items[self.int(0, len(items))].copy()
+
+    def shuffle[T: Copyable](mut self, mut items: List[T]):
+        """Puts `items` in a random order, every order equally likely, as a
+        dealer shuffles a deck of cards."""
+        # Fisher-Yates: each place, from the last down, takes an item picked
+        # from those not yet placed.
+        for i in range(len(items) - 1, 0, -1):
+            items.swap_elements(i, self.int(0, i + 1))
