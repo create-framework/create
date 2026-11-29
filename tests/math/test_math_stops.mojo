@@ -1,0 +1,73 @@
+"""The calls in `math` that stop the program; the cases are in
+stops_math.mojo."""
+
+from std.testing import TestSuite
+
+from _stops import assert_stops
+
+
+def test_random_int_needs_high_above_low() raises:
+    assert_stops(
+        "stops_math.mojo",
+        "int-reversed",
+        "Random.int: high must be more than low, got low=5, high=2",
+    )
+    assert_stops(
+        "stops_math.mojo",
+        "int-empty",
+        "Random.int: high must be more than low, got low=5, high=5",
+    )
+
+
+def test_random_float_needs_high_at_least_low() raises:
+    assert_stops(
+        "stops_math.mojo",
+        "float-reversed",
+        "Random.float: high must be at least low, got low=1.0, high=0.0",
+    )
+
+
+def test_random_choice_needs_an_item() raises:
+    assert_stops(
+        "stops_math.mojo",
+        "choice-empty",
+        "Random.choice: items must not be empty",
+    )
+
+
+def test_noise_needs_a_field() raises:
+    assert_stops(
+        "stops_math.mojo",
+        "noise-octaves",
+        "Noise: octaves must be 1 or more, got 0",
+    )
+    assert_stops(
+        "stops_math.mojo",
+        "noise-falloff",
+        "Noise: falloff must be more than 0, got -0.5",
+    )
+    assert_stops(
+        "stops_math.mojo",
+        "noise-feature-size",
+        "Noise: feature_size must be more than 0, got 0.0",
+    )
+
+
+def test_matrix_needs_every_value() raises:
+    assert_stops(
+        "stops_math.mojo",
+        "matrix-count",
+        "Matrix: a 2 by 2 matrix takes 4 values, got 2",
+    )
+
+
+def test_transform_needs_an_affine_matrix() raises:
+    assert_stops(
+        "stops_math.mojo",
+        "transform-perspective",
+        "Transform: the matrix's bottom row must be 0 0 1, got 0.0 1.0 1.0",
+    )
+
+
+def main() raises:
+    TestSuite.discover_tests[__functions_in_module()]().run()

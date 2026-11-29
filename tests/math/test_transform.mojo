@@ -2,7 +2,6 @@ from std.testing import (
     TestSuite,
     assert_almost_equal,
     assert_equal,
-    assert_raises,
     assert_true,
 )
 from create.math import PI
@@ -128,13 +127,6 @@ def test_inverse_undoes() raises:
 def test_from_matrix_round_trips() raises:
     var m = Matrix[3, 3](1, 2, 3, 4, 5, 6, 0, 0, 1)
     assert_equal(Matrix[3, 3](Transform(m)), m)
-
-
-def test_from_matrix_raises_for_a_perspective_matrix() raises:
-    with assert_raises(contains="bottom row"):
-        _ = Transform(Matrix[3, 3](1, 0, 0, 0, 1, 0, 0, 1, 1))
-    with assert_raises(contains="bottom row"):
-        _ = Transform(Matrix[3, 3](1, 0, 0, 0, 1, 0, 0, 0, 2))
 
 
 def test_equality() raises:

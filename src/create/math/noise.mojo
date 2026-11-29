@@ -4,6 +4,8 @@ from std.math import floor, clamp
 from .point import Point
 from .random import Random
 from .util import lerp
+from create._stop import _stop
+from std.reflection import SourceLocation, call_location
 
 
 struct Noise(Copyable, Movable, Writable):
@@ -30,7 +32,8 @@ struct Noise(Copyable, Movable, Writable):
     layer's weight `falloff` times the last: one octave is plain, blobby
     Perlin; the default four at 0.5 add the finer detail of a coastline or a
     cloud edge. The layers are averaged by weight, so the range stays
-    `[0, 1]`.
+    `[0, 1]`. Fewer than one octave, or a `falloff` or `feature_size` that
+    isn't more than 0, stops the program.
 
     Improved Perlin noise (2002). Its value at a whole-number lattice point,
     after dividing by `feature_size`, is exactly 0.5.
@@ -42,6 +45,7 @@ struct Noise(Copyable, Movable, Writable):
     var _feature_size: Float64
     var _permutation: List[UInt8]
 
+    @always_inline
     def __init__(
         out self,
         *,
@@ -49,16 +53,20 @@ struct Noise(Copyable, Movable, Writable):
         falloff: Number = 0.5,
         feature_size: Number = 1.0,
     ):
+        _check(
+            octaves, Float64(falloff), Float64(feature_size), call_location()
+        )
         # A clock-seeded `Random` picks the seed, so two fields made back to
         # back still differ. The seed is kept, so the field can be rebuilt.
         var random = Random()
         self = Self(
-            UInt64(random.int(0, Int.MAX)),
+            UInt64(random._int(0, Int.MAX)),
             octaves=octaves,
             falloff=falloff,
             feature_size=feature_size,
         )
 
+    @always_inline
     def __init__(
         out self,
         seed: UInt64,
@@ -67,13 +75,8 @@ struct Noise(Copyable, Movable, Writable):
         falloff: Number = 0.5,
         feature_size: Number = 1.0,
     ):
-        debug_assert(octaves >= 1, "Noise: octaves must be at least 1")
-        debug_assert(
-            Float64(falloff) > 0, "Noise: falloff must be greater than 0"
-        )
-        debug_assert(
-            Float64(feature_size) > 0,
-            "Noise: feature_size must be greater than 0",
+        _check(
+            octaves, Float64(falloff), Float64(feature_size), call_location()
         )
         self._seed = seed
         self._octaves = octaves
@@ -269,4 +272,22 @@ struct Noise(Copyable, Movable, Writable):
                 v,
             ),
             Self._fade(fz),
+        )
+
+
+@always_inline
+def _check(
+    octaves: Int, falloff: Float64, feature_size: Float64, at: SourceLocation
+):
+    """Stop the program unless `Noise`'s settings describe a field: at least
+    one octave, and a falloff and feature size more than 0."""
+    if octaves < 1:
+        _stop("Noise", String("octaves must be 1 or more, got ", octaves), at)
+    if not falloff > 0:  # NaN included
+        _stop("Noise", String("falloff must be more than 0, got ", falloff), at)
+    if not feature_size > 0:
+        _stop(
+            "Noise",
+            String("feature_size must be more than 0, got ", feature_size),
+            at,
         )

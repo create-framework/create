@@ -184,7 +184,7 @@ A transform and a 3 by 3 matrix hold the same kind of numbers, so each converts 
 only when you ask, as a `Point` and a `Vector` do:
 
 - `Matrix[3, 3](t)` is the transform `t`'s full grid, with its bottom row `0 0 1`.
-- `Transform(m)` is the transform the 3 by 3 matrix `m` describes. It raises an error if `m`'s
+- `Transform(m)` is the transform the 3 by 3 matrix `m` describes. It stops the program if `m`'s
   bottom row isn't `0 0 1`: such a matrix is a perspective transform, which a `Transform` can't
   hold.
 

@@ -4,6 +4,8 @@ from std.math import sin, cos
 from .matrix import Matrix
 from .point import Point
 from .vector import Vector
+from create._stop import _stop
+from std.reflection import call_location
 
 
 struct Transform(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
@@ -94,18 +96,23 @@ struct Transform(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         self._yy = _yy
         self._y0 = _y0
 
-    def __init__(out self, matrix: Matrix[3, 3]) raises:
-        """The transform `matrix` describes. Raises if `matrix`'s bottom row
-        isn't `0 0 1`: such a matrix is a perspective transform, which a
-        `Transform` can't hold."""
+    @always_inline
+    def __init__(out self, matrix: Matrix[3, 3]):
+        """The transform `matrix` describes. A `matrix` whose bottom row
+        isn't `0 0 1` stops the program: such a matrix is a perspective
+        transform, which a `Transform` can't hold."""
         if matrix[2, 0] != 0.0 or matrix[2, 1] != 0.0 or matrix[2, 2] != 1.0:
-            raise Error(
-                "Transform: the matrix's bottom row must be 0 0 1, not ",
-                matrix[2, 0],
-                " ",
-                matrix[2, 1],
-                " ",
-                matrix[2, 2],
+            _stop(
+                "Transform",
+                String(
+                    "the matrix's bottom row must be 0 0 1, got ",
+                    matrix[2, 0],
+                    " ",
+                    matrix[2, 1],
+                    " ",
+                    matrix[2, 2],
+                ),
+                call_location(),
             )
         self._xx = matrix[0, 0]
         self._xy = matrix[0, 1]

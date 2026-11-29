@@ -1,7 +1,9 @@
 from .constants import TAU
 from .number import Number
 from .vector import Vector
+from create._stop import _stop
 from std.atomic import Atomic
+from std.reflection import call_location
 from std.math import cos, log, sqrt
 from std.ffi import _Global
 from std.time import perf_counter_ns
@@ -73,15 +75,40 @@ struct Random(Movable):
         # would round the largest values up to 2^64, and so to 1.0.
         return Float64(self._next() >> 11) * (1.0 / 9007199254740992.0)
 
+    @always_inline
     def float(mut self, low: Number, high: Number) -> Float64:
-        """A number in `[low, high)`."""
+        """A number in `[low, high)`. A `high` less than `low` stops the
+        program."""
         var start = Float64(low)
-        return start + self.float() * (Float64(high) - start)
+        var end = Float64(high)
+        if end < start:
+            _stop(
+                "Random.float",
+                String(
+                    "high must be at least low, got low=", start, ", high=", end
+                ),
+                call_location(),
+            )
+        return start + self.float() * (end - start)
 
+    @always_inline
     def int(mut self, low: Int, high: Int) -> Int:
         """A whole number in `[low, high)`: `high` is excluded, so
-        `r.int(0, len(items))` indexes a list without going off the end."""
-        debug_assert(high > low, "Random.int: high must be greater than low")
+        `r.int(0, len(items))` indexes a list without going off the end. A
+        `high` that isn't more than `low` leaves nothing to pick from, and
+        stops the program."""
+        if high <= low:
+            _stop(
+                "Random.int",
+                String(
+                    "high must be more than low, got low=", low, ", high=", high
+                ),
+                call_location(),
+            )
+        return self._int(low, high)
+
+    def _int(mut self, low: Int, high: Int) -> Int:
+        """`int`, with `high` known to be more than `low`."""
         # Lemire's method: the high half of draw * span is in [0, span), and
         # redrawing the few draws whose low half falls under `threshold`
         # makes every result equally likely. Taking the draw modulo the span
@@ -127,11 +154,13 @@ struct Random(Movable):
         likely: a spark's velocity, or a step for something that wanders."""
         return Vector.from_angle(self.float(0, TAU), length)
 
+    @always_inline
     def choice[T: Copyable](mut self, items: List[T]) -> T:
-        """A copy of one of `items`, each equally likely. `items` must not be
-        empty."""
-        debug_assert(len(items) > 0, "Random.choice: items is empty")
-        return items[self.int(0, len(items))].copy()
+        """A copy of one of `items`, each equally likely. An empty `items`
+        stops the program."""
+        if len(items) == 0:
+            _stop("Random.choice", "items must not be empty", call_location())
+        return items[self._int(0, len(items))].copy()
 
     def shuffle[T: Copyable](mut self, mut items: List[T]):
         """Puts `items` in a random order, every order equally likely, as a
@@ -139,4 +168,4 @@ struct Random(Movable):
         # Fisher-Yates: each place, from the last down, takes an item picked
         # from those not yet placed.
         for i in range(len(items) - 1, 0, -1):
-            items.swap_elements(i, self.int(0, i + 1))
+            items.swap_elements(i, self._int(0, i + 1))

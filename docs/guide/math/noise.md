@@ -94,6 +94,8 @@ then coves within the bays, then rocks within the coves.
 - `falloff` is how strong each layer is compared with the one before it, 0.5 by default, so each
   layer is half as strong as the last. A larger falloff makes the detail rougher and more prominent.
 
+Fewer than one octave, or a `falloff` or `feature_size` that isn't more than 0, stops the program.
+
 ```mojo
 # In `create`:
 var smooth = Noise(7, octaves=1, feature_size=200)  # gentle, rounded hills
