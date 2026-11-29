@@ -4,6 +4,8 @@ from create.math.easing import Easing, ease
 from create.math.number import Number
 from create.math.util import lerp, wrap
 from create.time.clock import Clock
+from create._stop import _stop
+from std.reflection import SourceLocation, call_location
 
 
 struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
@@ -54,8 +56,8 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     var end: Float64
     """The value at `progress` 1."""
 
-    var duration: Float64
-    """Seconds for a full run, start to end."""
+    var _duration: Float64
+    """Seconds for a full run, start to end; see `duration`."""
 
     var curve: Easing
     """The easing curve applied to `progress` to get `value`."""
@@ -74,6 +76,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     var _held: Float64
     """Seconds into the run where `pause` froze it."""
 
+    @always_inline
     def __init__(
         out self,
         start: Number,
@@ -83,13 +86,11 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         clock: Clock = Clock.SCALED,
     ):
         """A tween from `start` to `end` over `duration` seconds, timed by
-        `clock`."""
-        debug_assert(
-            Float64(duration) > 0.0, "Tween: duration must be greater than zero"
-        )
+        `clock`. A `duration` that isn't more than 0 stops the program."""
+        _check_duration(Float64(duration), call_location())
         self.start = Float64(start)
         self.end = Float64(end)
-        self.duration = Float64(duration)
+        self._duration = Float64(duration)
         self.curve = curve
         self.clock = clock
         self._started = False
@@ -99,6 +100,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._began = 0.0
         self._held = 0.0
 
+    @always_inline
     def __init__(
         out self,
         duration: Number,
@@ -107,8 +109,23 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     ):
         """A tween from 0 to 1: the fraction `Vector.lerp` and `Color.lerp`
         take, and the form to reach for when animating anything that is not a
-        plain number."""
+        plain number. A `duration` that isn't more than 0 stops the program."""
+        _check_duration(Float64(duration), call_location())
         self = Self(0.0, 1.0, duration, curve, clock)
+
+    def duration(self) -> Float64:
+        """Seconds for a full run, start to end."""
+        return self._duration
+
+    @always_inline
+    def duration(mut self, seconds: Number):
+        """Take `seconds` for a full run from now on. A run under way keeps
+        the seconds it has already run, so its `progress` jumps to match: half
+        a second into a one-second run is halfway, and becomes a quarter of
+        the way at two seconds. `seconds` must be more than 0, or the program
+        stops."""
+        _check_duration(Float64(seconds), call_location())
+        self._duration = Float64(seconds)
 
     def value(self) -> Float64:
         """The eased value, between `start` and `end`."""
@@ -121,7 +138,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         and what `value` is derived from. While ping-ponging it runs back down
         to 0.
         """
-        var runs = self._seconds() / self.duration
+        var runs = self._seconds() / self._duration
         if self._ping_pong:
             # Out and back is one cycle of two runs.
             var cycle = wrap(runs, 2.0)
@@ -192,7 +209,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         return (
             self._started
             and not self._looping
-            and self._seconds() >= self.duration
+            and self._seconds() >= self._duration
         )
 
     def write_to[W: Writer](self, mut writer: W):
@@ -207,7 +224,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
             ", end=",
             self.end,
             ", duration=",
-            self.duration,
+            self._duration,
             ", curve=",
             self.curve,
             ", clock=",
@@ -228,3 +245,12 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         if self._paused:
             return self._held
         return max(self.clock._now() - self._began, 0.0)
+
+
+@always_inline
+def _check_duration(duration: Float64, at: SourceLocation):
+    """Stop the program unless `duration` is more than 0."""
+    if not duration > 0.0:  # NaN included
+        _stop(
+            "Tween", String("duration must be more than 0, got ", duration), at
+        )

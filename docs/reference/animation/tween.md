@@ -50,7 +50,6 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 
 - `start: Float64`: The value at `progress` 0.
 - `end: Float64`: The value at `progress` 1.
-- `duration: Float64`: Seconds for a full run, start to end.
 - `curve: Easing`: The easing curve applied to `progress` to get `value`.
 - `clock: Clock`: The run's clock the tween keeps time by: `Clock.SCALED`, which the time scale and pause apply to, unless built with `Clock.REAL`. Change it while stopped: the run under way was timed by the other clock.
 
@@ -68,7 +67,7 @@ def __init__(
 )
 ```
 
-A tween from `start` to `end` over `duration` seconds, timed by `clock`.
+A tween from `start` to `end` over `duration` seconds, timed by `clock`. A `duration` that isn't more than 0 stops the program.
 
 ```mojo
 @staticmethod
@@ -80,9 +79,23 @@ def __init__(
 )
 ```
 
-A tween from 0 to 1: the fraction `Vector.lerp` and `Color.lerp` take, and the form to reach for when animating anything that is not a plain number.
+A tween from 0 to 1: the fraction `Vector.lerp` and `Color.lerp` take, and the form to reach for when animating anything that is not a plain number. A `duration` that isn't more than 0 stops the program.
 
 ## Methods
+
+### `duration`
+
+```mojo
+def duration(self) -> Float64
+```
+
+Seconds for a full run, start to end.
+
+```mojo
+def duration(mut self, seconds: Number)
+```
+
+Take `seconds` for a full run from now on. A run under way keeps the seconds it has already run, so its `progress` jumps to match: half a second into a one-second run is halfway, and becomes a quarter of the way at two seconds. `seconds` must be more than 0, or the program stops.
 
 ### `value`
 

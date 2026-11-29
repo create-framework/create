@@ -76,39 +76,45 @@ def test_frame_duration_is_the_inverse_of_fps() raises -> None:
 
 def test_default_fps() raises -> None:
     var anim = Animation.from_sheet(_sheet(2, 1, 2), 2, 2)
-    assert_equal(anim.fps, 12.0)
-
-
-def test_empty_frame_list_raises() raises -> None:
-    with assert_raises(contains="at least one frame"):
-        _ = Animation(List[Image]())
-
-
-def test_non_positive_fps_raises() raises -> None:
-    var frames = List[Image]()
-    frames.append(Image.solid(1, 1, Color(255, 255, 255)))
-    with assert_raises(contains="fps must be positive"):
-        _ = Animation(frames^, 0.0)
+    assert_equal(anim.fps(), 12.0)
 
 
 def test_indivisible_sheet_raises() raises -> None:
-    with assert_raises(contains="whole number"):
+    with assert_raises(
+        contains=(
+            "Animation.from_sheet: the sheet must be a whole number of frames,"
+            " got a 6 by 6 sheet of 4 by 4 frames"
+        )
+    ):
         _ = Animation.from_sheet(_sheet(2, 2, 3), 4, 4)
 
 
-def test_non_positive_frame_size_raises() raises -> None:
-    with assert_raises(contains="frame size must be positive"):
-        _ = Animation.from_sheet(_sheet(2, 2, 3), 0, 3)
-
-
 def test_start_past_the_end_raises() raises -> None:
-    with assert_raises(contains="outside the sheet"):
+    with assert_raises(
+        contains=(
+            "Animation.from_sheet: the frames must be on the sheet, got"
+            " start=4, count=0 on a sheet of 4 frames"
+        )
+    ):
         _ = Animation.from_sheet(_sheet(2, 2, 3), 3, 3, start=4)
 
 
 def test_count_past_the_end_raises() raises -> None:
-    with assert_raises(contains="run past the sheet"):
+    with assert_raises(
+        contains=(
+            "Animation.from_sheet: the frames must be on the sheet, got"
+            " start=2, count=3 on a sheet of 4 frames"
+        )
+    ):
         _ = Animation.from_sheet(_sheet(2, 2, 3), 3, 3, start=2, count=3)
+
+
+def test_with_fps_shares_the_frames_at_another_rate() raises -> None:
+    var anim = Animation.from_sheet(_sheet(2, 2, 3), 3, 3)
+    var fast = anim.with_fps(24)
+    assert_equal(fast.fps(), 24.0)
+    assert_equal(anim.fps(), 12.0)
+    assert_true(fast._is(anim))
 
 
 def test_from_folder_frame_count() raises -> None:
@@ -128,16 +134,20 @@ def test_from_folder_orders_naturally() raises -> None:
 
 def test_from_folder_fps() raises -> None:
     var anim = Animation.from_folder("../fixtures/anim", fps=24.0)
-    assert_equal(anim.fps, 24.0)
+    assert_equal(anim.fps(), 24.0)
 
 
 def test_from_folder_without_images_raises() raises -> None:
-    with assert_raises(contains="no BMP, PNG or JPEG files"):
+    with assert_raises(
+        contains=(
+            "Animation.from_folder: the folder has no BMP, PNG or JPEG files: /"
+        )
+    ):
         _ = Animation.from_folder("../fixtures/anim_no_images")
 
 
 def test_from_folder_missing_directory_raises() raises -> None:
-    with assert_raises():
+    with assert_raises(contains="Animation.from_folder: "):
         _ = Animation.from_folder("../fixtures/does_not_exist")
 
 

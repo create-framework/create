@@ -187,4 +187,6 @@ struct Animator(Copyable, Movable, Writable):
         """Whole frame durations since frame 0, without wrapping."""
         # Never below 0: a clock restarted by a new run is behind an
         # animator started in the last one.
-        return max(Int(self._seconds() * self._animation.fps + _FRAME_SLACK), 0)
+        return max(
+            Int(self._seconds() * self._animation._fps + _FRAME_SLACK), 0
+        )

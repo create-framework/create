@@ -19,21 +19,17 @@ frames, so several animators can hold the same animation.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`.
 
-## Fields
-
-- `fps: Float64`
-
 ## Constructors
 
 ```mojo
 @staticmethod
-def __init__(out self, var frames: List[Image], fps: Number = SIMD(12)) raises
+def __init__(out self, var frames: List[Image], fps: Number = SIMD(12))
 ```
 
 Build an animation from frames already in memory.
 
-Raises on an empty frame list: an animation with no frames has no valid
-frame index, so every consumer would have to guard against it.
+An empty frame list stops the program: an animation with no frames
+has no frame to show. So does an `fps` that isn't more than 0.
 
 ### `from_sheet`
 
@@ -59,10 +55,12 @@ var idle = Animation.from_sheet(sheet, 32, 32, start=0, count=4)
 var run = Animation.from_sheet(sheet, 32, 32, start=4, count=6)
 ```
 
-`count = 0` means every remaining cell. Raises when the sheet is not a
-whole number of cells wide or tall, or when the window runs past the
-last cell: a silently truncated animation is harder to notice than a
-failed load.
+`count = 0` means every remaining cell. A frame size that isn't more
+than 0, a negative `start` or `count`, or an `fps` that isn't more
+than 0 stops the program. Raises when the sheet is not a whole number
+of cells wide or tall, or when the frames asked for run past the last
+cell, since both depend on the image: a silently truncated animation
+is harder to notice than a failed load.
 
 ### `from_folder`
 
@@ -84,7 +82,8 @@ Names are ordered by the number they end in, not by string comparison,
 so `frame_2` comes before `frame_10`: the ordering an author means
 and the one zero-padding is usually a workaround for. Files that are
 not BMP, PNG or JPEG are skipped; a directory with no images at all
-raises rather than yielding an empty animation.
+raises rather than yielding an empty animation. An `fps` that isn't
+more than 0 stops the program.
 
 ## Methods
 
@@ -103,6 +102,22 @@ def frame(self, index: Int) -> Image
 ```
 
 Frame `index`, from 0 to `frame_count() - 1`. Cheap: an `Image` copy shares its pixels.
+
+### `fps`
+
+```mojo
+def fps(self) -> Float64
+```
+
+The frames shown each second.
+
+### `with_fps`
+
+```mojo
+def with_fps(self, fps: Number) -> Self
+```
+
+This animation at another frame rate: the same frames, shared rather than copied, shown `fps` times a second. An `fps` that isn't more than 0 stops the program.
 
 ### `frame_duration`
 

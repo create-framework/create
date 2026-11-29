@@ -101,9 +101,17 @@ whether `low` is below `high` depends only on the code, so `Random.int(5, 2)` st
   which is where the fix goes.
 
 **Check once, where the program calls in.** A public function checks its arguments, and internal
-functions trust what they are given. A value type with public fields, such as a shape or `Camera`,
-can't keep a rule in its constructor, since a program can assign a field afterwards. Check such a
-value where Create uses it instead.
+functions trust what they are given.
+
+**A public field holds any value its type allows.** A program can assign a field at any time, so a
+constructor's check can't keep a rule on one, and a check where the value is later used would name
+the wrong line. So a value with a rule is a private field behind a getter and a setter of the same
+name, and the setter checks it, as `Context`'s settings do: `tween.duration()` reads a `Tween`'s
+duration and `tween.duration(2)` sets it, stopping on a duration that isn't more than 0. An asset
+never changes, so it has only the getter, and a value verb gives a copy with another value:
+`animation.fps()` and `animation.with_fps(24)`. A field with no rule stays public: a shape's radius
+can be anything, since a size below 0 draws as 0. Widgets are the exception: `ui[handle].value = …`
+is how a program changes one, so a widget's fields stay public and its `update` checks them.
 
 **Stop on NaN where Create keeps the value.** A setting, a `Tween`'s duration, `Noise`'s parameters
 and an asset's size are kept beyond the call, so a NaN there would spoil every later frame without
