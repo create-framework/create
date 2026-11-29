@@ -50,6 +50,11 @@ if [ -z "$jobs" ]; then
 fi
 
 export SDL_AUDIO_DRIVER=dummy
+# Every debug_assert on, in the test files, the package and the compiled
+# library alike: they check Create's own invariants, which only the tests
+# exercise this thoroughly.
+export ASSERTS="-D ASSERT=all"
+export CREATE_NATIVE_FLAGS="$ASSERTS"
 
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
@@ -116,7 +121,7 @@ export CREATE_LIBRARY
 # caps a command assembled by -I at 255 bytes, and this one is longer.
 if ! echo "$files" | xargs -n 1 -P "$jobs" sh -c '
     log="$LOGS/$(echo "$1" | tr / _).log"
-    if mojo run -I "$LOGS" -I tests "$1" > "$log" 2>&1; then
+    if mojo run $ASSERTS -I "$LOGS" -I tests "$1" > "$log" 2>&1; then
         skips=$(grep "SKIP" "$log" | sed "s/^/    /")
         # One write, so a concurrent worker cannot land between the lines.
         printf "PASS %s%s\n" "$1" "${skips:+
