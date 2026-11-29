@@ -33,13 +33,13 @@ catch it. Write the calls that should stop as cases of a program of their own, a
 `stops_<package>.mojo` beside the package's tests: its `main` reads the case's name from `argv()[1]`
 and makes that one call. A test then checks each case with `assert_stops` from `tests/_stops.mojo`,
 which builds the cases file, runs it with the case's name and checks that it stopped with the
-message given:
+message given, naming the line of the cases file that made the call:
 
 ```mojo
 from _stops import assert_stops
 
 def test_a_negative_grow_stops() raises:
-    assert_stops("stops_ui.mojo", "negative-grow", "ui.add given a negative grow")
+    assert_stops("stops_ui.mojo", "negative-grow", "UI.add: grow, width and height must be")
 ```
 
 A cases file has no `test_` prefix, so the runner doesn't run it as a test. `pixi run test` builds

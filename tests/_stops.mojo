@@ -16,7 +16,8 @@ from std.testing import assert_true
 def assert_stops(cases: String, which: String, contains: String) raises:
     """Run case `which` of the cases file `cases`, named relative to the
     calling test file, and check that it stops the program with a message
-    containing `contains`."""
+    containing `contains`, followed by the `at` line naming the line of
+    `cases` that made the call."""
     var test_file = String(call_location().file_name())
     var directory = String(test_file[byte = 0 : test_file.rfind("/") + 1])
     _assert_stops(String(directory, cases), which, contains)
@@ -53,6 +54,19 @@ def _assert_stops(cases: String, which: String, contains: String) raises:
             " stopped without '",
             contains,
             "'; it printed:\n",
+            printed,
+        ),
+    )
+    assert_true(
+        String("\n  at ", cases, ":") in printed,
+        String(
+            "case ",
+            which,
+            " of ",
+            name,
+            " stopped without naming the line of ",
+            name,
+            " that made the call; it printed:\n",
             printed,
         ),
     )
