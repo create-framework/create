@@ -29,6 +29,7 @@ internals](#package-internals).
 | `_path` | `src/create/_path.mojo` | Internal leaf: `_caller_relative`, how every public function taking a file path resolves it against the caller's source file |
 | `_library` | `src/create/_library.mojo` | Internal leaf: `load_library`, every FFI binding's way to open a shared library (by soname, `.so.N`/`.N.dylib`, the pixi environment first) |
 | `_native` | `src/create/_native.mojo` | Internal leaf: opens the compiled library, `libcreate`, and passes values to it by address; `IN_LIBRARY` (see [The compiled library](#the-compiled-library)) |
+| `_stop` | `src/create/_stop.mojo` | Internal leaf: `_stop`, how a public function stops the program over a mistake in it, naming the program's line (see [Failures and error messages](src/CONTRIBUTING.md#failures-and-error-messages)) |
 | `_window` | `src/create/app/_window/` | `app`'s internal platform layer: `Window`, `GLWindow`, typed `Event`s, SDL3 video bindings |
 
 ## How a frame runs
@@ -77,12 +78,12 @@ further in and from the leaves; within a layer, `app` imports `input` and `anima
 
 | Layer | Packages | Import from `create` |
 |---|---|---|
-| UI | `ui` | `app`, `render`, `input`, `geometry`, `color`, `text`, `math` |
+| UI | `ui` | `app`, `render`, `input`, `geometry`, `color`, `text`, `math`, `_stop` |
 | Application | `app`, `input` | `app`: `input`, `render`, `image`, `math`, `time`, `_path`, `_native`; `input`: `math` |
 | Rendering | `render` | `geometry`, `color`, `image`, `animation`, `text`, `math`, `_bytes`, `_library`, `_path`, `_native` |
 | Media and data | `image`, `text`, `audio`, `animation`, `data` | `animation`: `image`, `math`, `time`, `_path`; `image`: `color`, `_bytes`, `_library`, `_path`; `audio`: `math`, `_bytes`, `_library`, `_path`; `text`: `_bytes`, `_library`, `_path`; `data`: `_path` |
 | Core | `math`, `color`, `time`, `geometry` | `math` and `time`: nothing; `color` and `geometry`: `math` |
-| Leaves | `_bytes`, `_library`, `_path`, `_native` | Nothing |
+| Leaves | `_bytes`, `_library`, `_path`, `_native`, `_stop` | Nothing |
 
 Core is a layer's name, not a package: its four packages sit at the top level like the others. Each
 layer encloses the layers it may import from; the leaves sit outside, and every layer may use them:
@@ -130,7 +131,7 @@ flowchart TB
 
     subgraph leaves["Shared top-level leaves"]
         direction LR
-        bytes["_bytes.mojo"] ~~~ library["_library.mojo"] ~~~ pathLeaf["_path.mojo"] ~~~ native["_native.mojo"]
+        bytes["_bytes.mojo"] ~~~ library["_library.mojo"] ~~~ pathLeaf["_path.mojo"] ~~~ native["_native.mojo"] ~~~ stop["_stop.mojo"]
     end
 
     uiRing ~~~ leaves
@@ -139,8 +140,8 @@ flowchart TB
 ```
 
 Each package's imports, as a graph; every arrow points inwards. The leaves `_bytes`, `_library`,
-`_path` and `_native` are left out, and so is `data`, which imports only those leaves and which no
-package here imports:
+`_path`, `_native` and `_stop` are left out, and so is `data`, which imports only those leaves and
+which no package here imports:
 
 ```mermaid
 flowchart TD
@@ -217,6 +218,9 @@ The rules behind it, and what each one buys:
     uses it is in [src/CONTRIBUTING.md](src/CONTRIBUTING.md#shared-libraries).
   - **`_native`** is how `render` and `app` reach the compiled library, which holds their machinery.
     See [The compiled library](#the-compiled-library).
+  - **`_stop`** is imported by every package with a public function that stops the program over a
+    mistake in it. How such a function uses it is in
+    [src/CONTRIBUTING.md](src/CONTRIBUTING.md#stopping-the-program).
 
 ## The compiled library
 

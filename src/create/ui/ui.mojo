@@ -4,7 +4,7 @@ reacting to it.
 """
 
 from std.memory import ArcPointer
-from std.os import abort
+from std.reflection import SourceLocation, call_location
 from std.utils import Variant
 
 from create.color import Color
@@ -13,6 +13,7 @@ from create.geometry import Circle, Rectangle
 from create.input import GamepadButton, Key
 from create.math import Number, OptionalNumber, Point, Vector, clamp
 from create.render import Align, Canvas, Drawable, Picture, Style, Text
+from create._stop import _stop
 from .button import Button
 from .widget_handle import WidgetHandle
 from .checkbox import Checkbox
@@ -390,6 +391,7 @@ struct UI(Drawable, Movable):
         self._roots.append(handle._index)
         return handle
 
+    @always_inline
     def add[
         W: Copyable, P: Copyable
     ](
@@ -431,8 +433,19 @@ struct UI(Drawable, Movable):
         comptime assert _Widget.is_type_supported[W](), _NOT_A_NODE
         comptime assert _Container.is_type_supported[P](), _NOT_A_CONTAINER
         if grow.or_else(0) < 0 or width.or_else(0) < 0 or height.or_else(0) < 0:
-            abort("create: ui.add given a negative grow, width or height")
-        var inside = self._index_of(parent)
+            _stop(
+                "UI.add",
+                String(
+                    "grow, width and height must be 0 or more, got grow=",
+                    grow.or_else(0),
+                    ", width=",
+                    width.or_else(0),
+                    ", height=",
+                    height.or_else(0),
+                ),
+                call_location(),
+            )
+        var inside = self._index_of(parent, "UI.add", call_location())
         var placement = _Placement(
             grow.or_else(0), width._value, height._value, align
         )
@@ -492,19 +505,27 @@ struct UI(Drawable, Movable):
         """Its identity: the address of its `_identity` cell."""
         return Int(Pointer(to=self._identity[]))
 
-    def _index_of[W: Copyable](self, handle: WidgetHandle[W]) -> Int:
+    def _index_of[
+        W: Copyable
+    ](
+        self, handle: WidgetHandle[W], subject: StaticString, at: SourceLocation
+    ) -> Int:
         """Where the node `handle` names is, stopping the program when the
-        handle is another `UI`'s or its widget has been removed."""
+        handle is another `UI`'s or its widget has been removed. `subject`
+        and `at` name the public call and the program's line that made it,
+        for the stop's message."""
         if handle._tree != self._id():
-            abort("create: a WidgetHandle used on a UI it doesn't belong to")
+            _stop(subject, "the WidgetHandle belongs to another UI", at)
         ref node = self._nodes[handle._index]
         if node.removed or node.generation != handle._generation:
-            abort(
-                "create: a WidgetHandle used after its widget was removed"
-                " from the UI"
+            _stop(
+                subject,
+                "the WidgetHandle's widget was removed from the UI",
+                at,
             )
         return handle._index
 
+    @always_inline
     def __getitem__[
         W: Copyable
     ](ref self, handle: WidgetHandle[W]) -> ref[
@@ -517,16 +538,24 @@ struct UI(Drawable, Movable):
         other can be: `Vector(ui[x].value, ui[y].value)` doesn't compile in a
         method that changes the `UI`. Read each into a variable first, or
         read with `get`, which hands back a copy."""
-        return self._nodes[self._index_of(handle)].widget[W]
+        return self._nodes[
+            self._index_of(handle, "UI.__getitem__", call_location())
+        ].widget[W]
 
+    @always_inline
     def get[W: Copyable](self, handle: WidgetHandle[W]) -> W:
         """A copy of the widget `handle` names, to read: as many can be read
         in one expression as you like, as in
         `Vector(ui.get(x).value, ui.get(y).value)`. Changing the copy
         changes nothing in the `UI`; change a widget through `ui[handle]`.
         """
-        return self._nodes[self._index_of(handle)].widget[W].copy()
+        return (
+            self._nodes[self._index_of(handle, "UI.get", call_location())]
+            .widget[W]
+            .copy()
+        )
 
+    @always_inline
     def remove[W: Copyable](mut self, handle: WidgetHandle[W]):
         """Take the widget `handle` names out of the tree, and everything
         inside it, for good: they are no longer laid out, updated or drawn,
@@ -543,7 +572,10 @@ struct UI(Drawable, Movable):
                 break
         ```
         """
-        var index = self._index_of(handle)
+        self._remove(self._index_of(handle, "UI.remove", call_location()))
+
+    def _remove(mut self, index: Int):
+        """`remove`, given the node's index."""
         var parent = self._nodes[index].parent
         if parent:
             _drop(self._nodes[parent.value()].children, index)
@@ -562,11 +594,15 @@ struct UI(Drawable, Movable):
             node.removed = True
             self._free.append(at)
 
+    @always_inline
     def visible[W: Copyable](self, handle: WidgetHandle[W]) -> Bool:
         """Whether the tree shows the widget `handle` names, apart from what
         it is inside: `True` unless set."""
-        return self._nodes[self._index_of(handle)].visible
+        return self._nodes[
+            self._index_of(handle, "UI.visible", call_location())
+        ].visible
 
+    @always_inline
     def visible[W: Copyable](mut self, handle: WidgetHandle[W], visible: Bool):
         """Show the widget `handle` names, and everything inside it, or hide
         them: a hidden part of the tree isn't drawn, takes no room in a
@@ -580,7 +616,9 @@ struct UI(Drawable, Movable):
         self.ui.visible(self.advanced_settings, ticked)
         ```
         """
-        self._nodes[self._index_of(handle)].visible = visible
+        self._nodes[
+            self._index_of(handle, "UI.visible", call_location())
+        ].visible = visible
 
     def _hidden(self, index: Int) -> Bool:
         """Whether the node at `index` is in a part of the tree that is
@@ -930,18 +968,24 @@ struct UI(Drawable, Movable):
 
     # ------------------------------------------------------------ enabled
 
+    @always_inline
     def enabled[W: Copyable](self, handle: WidgetHandle[W]) -> Bool:
         """Whether the tree lets the widget `handle` names react, apart from
         its own `enabled`: `True` unless set."""
-        return self._nodes[self._index_of(handle)].enabled
+        return self._nodes[
+            self._index_of(handle, "UI.enabled", call_location())
+        ].enabled
 
+    @always_inline
     def enabled[W: Copyable](mut self, handle: WidgetHandle[W], enabled: Bool):
         """Let the widget `handle` names, and everything inside it, react,
         or not: the widgets, labels and pictures in a disabled part of the
         tree are drawn faded, take no focus, and let go of focus they have;
         a panel keeps its colour. Each widget's own `enabled` is kept,
         so enabling the part again restores it."""
-        self._nodes[self._index_of(handle)].enabled = enabled
+        self._nodes[
+            self._index_of(handle, "UI.enabled", call_location())
+        ].enabled = enabled
 
     def _disabled(self, index: Int) -> Bool:
         """Whether the node at `index` is in a part of the tree that is
@@ -1241,6 +1285,7 @@ struct UI(Drawable, Movable):
 
     # --------------------------------------------------------------- focus
 
+    @always_inline
     def tooltip[
         W: Copyable
     ](mut self, handle: WidgetHandle[W], text: Optional[String]):
@@ -1257,12 +1302,18 @@ struct UI(Drawable, Movable):
         where that leaves more room, and a press of the mouse hides it
         until the pointer leaves the widget. It never takes the pointer.
         """
-        self._nodes[self._index_of(handle)].tooltip = text
+        self._nodes[
+            self._index_of(handle, "UI.tooltip", call_location())
+        ].tooltip = text
 
+    @always_inline
     def tooltip[W: Copyable](self, handle: WidgetHandle[W]) -> Optional[String]:
         """The text of the widget's tooltip, if it has one."""
-        return self._nodes[self._index_of(handle)].tooltip
+        return self._nodes[
+            self._index_of(handle, "UI.tooltip", call_location())
+        ].tooltip
 
+    @always_inline
     def scroll_to[W: Copyable](mut self, handle: WidgetHandle[W]):
         """Scroll each scroll area the widget `handle` names is in by the
         least that shows all of it, as moving focus onto it with Tab would.
@@ -1274,13 +1325,14 @@ struct UI(Drawable, Movable):
             self.ui.scroll_to(self.levels[self.next_level])
         ```
         """
-        self._reveal = self._index_of(handle)
+        self._reveal = self._index_of(handle, "UI.scroll_to", call_location())
 
+    @always_inline
     def focus[W: Copyable](mut self, handle: WidgetHandle[W]):
         """Give the widget `handle` names focus, with its ring showing, as
         Tab would: a dialog gives its first field focus as it opens. A
         widget that can't take focus, such as a label, takes nothing."""
-        var index = self._index_of(handle)
+        var index = self._index_of(handle, "UI.focus", call_location())
         if self._can_focus(index):
             self._focus_on(index, visible=True, from_gamepad=False)
 
@@ -1290,9 +1342,10 @@ struct UI(Drawable, Movable):
         self._focus_visible = False
         self._focus_from_gamepad = False
 
+    @always_inline
     def has_focus[W: Copyable](self, handle: WidgetHandle[W]) -> Bool:
         """Whether the widget `handle` names has focus."""
-        var index = self._index_of(handle)
+        var index = self._index_of(handle, "UI.has_focus", call_location())
         return Bool(self._focused) and self._focused.value() == index
 
     def _focus_on(mut self, index: Int, *, visible: Bool, from_gamepad: Bool):

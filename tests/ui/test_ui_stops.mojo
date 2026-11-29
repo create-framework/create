@@ -9,7 +9,7 @@ def test_a_negative_grow_stops() raises:
     assert_stops(
         "stops_ui.mojo",
         "negative-grow",
-        "ui.add given a negative grow, width or height",
+        "UI.add: grow, width and height must be 0 or more, got grow=-1",
     )
 
 
@@ -17,7 +17,7 @@ def test_a_removed_handle_stops() raises:
     assert_stops(
         "stops_ui.mojo",
         "removed-handle",
-        "a WidgetHandle used after its widget was removed",
+        "UI.remove: the WidgetHandle's widget was removed from the UI",
     )
 
 
