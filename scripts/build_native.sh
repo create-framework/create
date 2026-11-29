@@ -5,6 +5,9 @@
 #   pixi run native                  -> build/libcreate.so (.dylib on macOS)
 #   sh scripts/build_native.sh DIR   -> DIR/libcreate.so
 #
+# CREATE_NATIVE_FLAGS, when set, is passed on to `mojo build`: the tests set
+# it to -D ASSERT=all, so the library's debug_asserts run under test too.
+#
 # A program built against a precompiled `create` package calls into this
 # library for the run loops, the window, both replays, text layout and the
 # captures, so the two must be built from the same source; see
@@ -33,8 +36,10 @@ else
 fi
 # Taken apart from the pipe below, so a missing compiler stops the script.
 version=$(mojo --version)
+flags=${CREATE_NATIVE_FLAGS:-}
 stamp=$({
     echo "$version"
+    echo "$flags"
     cat "$0"
     find src/create src/native -name '*.mojo' | LC_ALL=C sort | while read -r f; do
         echo "$f"
@@ -48,7 +53,8 @@ else
     # Debug line tables, so a crash inside the library shows the file and
     # line: its machine code is the same as without them (full debug info
     # changes it, so it isn't used), for about 6 MB more.
-    mojo build --emit shared-lib -D CREATE_LIBRARY_BUILD \
+    # shellcheck disable=SC2086 # $flags is a list of words
+    mojo build --emit shared-lib -D CREATE_LIBRARY_BUILD $flags \
         --debug-level=line-tables -I src \
         src/native/libcreate.mojo -o "$library"
     echo "$stamp" > "$library.stamp"
