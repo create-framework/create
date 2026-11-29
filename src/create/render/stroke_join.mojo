@@ -13,8 +13,11 @@ struct StrokeJoin(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     | `ROUND` | A circular arc round the corner, its radius half the thickness |
     | `BEVEL` | The two edges joined by a straight cut across the corner |
 
-    A mitre grows longer the sharper the corner is, so a corner sharper
-    than about 29° is bevelled instead, as in SVG and HTML canvas.
+    A mitre grows longer the sharper the corner is, so a corner whose
+    point would reach more than twice the stroke's thickness past it is
+    bevelled instead: one sharper than about 29°. The limit is SVG's
+    default; HTML canvas and Processing allow a longer point, so they
+    bevel only corners sharper than about 11.5°.
 
     The join shapes the edge on the outside of each turn; the inside of a
     turn is always sharp. It applies to every corner a stroke turns: the

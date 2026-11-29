@@ -941,8 +941,9 @@ struct Canvas(Movable, _GeometryTarget):
 
     def stroke_join(mut self, join: StrokeJoin):
         """Turn every corner a stroke makes with `join`: `StrokeJoin.MITER`
-        (the default) in a point, bevelled once it is sharper than about
-        29°, `ROUND` with an arc, `BEVEL` with a straight cut. A region's
+        (the default) in a point, bevelled once its point would reach more
+        than twice the thickness past it (sharper than about 29°), `ROUND`
+        with an arc, `BEVEL` with a straight cut. A region's
         stroke sits inside its edge by default, so its convex corners stay
         sharp there; see `StrokeJoin`. Doesn't switch the stroke on."""
         self._style.stroke_join = join
