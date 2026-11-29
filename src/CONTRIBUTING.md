@@ -170,28 +170,28 @@ Some examples:
 
 ### Stopping the program
 
-A stop calls `abort` with the message. To name the line that made the call, the public function is
-`@always_inline` and reads `call_location()` in its own body, as a function taking a file path does
-(see [File paths](#file-paths)). Its work goes in a `_`-named twin, so only the check is inlined
-into the program. Build the message inside the failing branch, so a call that passes the check costs
-one comparison:
+A stop calls `_stop(subject, message, at)` from `_stop.mojo`, which prints the message and the `at`
+line and ends the program. `at` is the line in the program that made the call: the public function
+is `@always_inline` and passes `call_location()` from its own body, as a function taking a file path
+does (see [File paths](#file-paths)). Its work goes in a `_`-named twin, so only the check is
+inlined into the program. Build the message inside the failing branch, so a call that passes the
+check costs one comparison:
 
 ```mojo
 @always_inline
 def int(mut self, low: Int, high: Int) -> Int:
     if high <= low:
-        abort(
-            String(
-                "Random.int: high must be more than low, got low=",
-                low,
-                ", high=",
-                high,
-                "\n  at ",
-                call_location(),
-            )
+        _stop(
+            "Random.int",
+            String("high must be more than low, got low=", low, ", high=", high),
+            call_location(),
         )
     return self._int(low, high)
 ```
+
+A check shared by several public functions, such as `UI._index_of`, which every `WidgetHandle` goes
+through, takes the subject and the location as arguments, and each public function passes its own:
+the location is the program's line however deep the check sits.
 
 ## File paths
 
