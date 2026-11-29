@@ -65,7 +65,9 @@ struct Random(Movable):
 
     def float(mut self) -> Float64:
         """A number in `[0.0, 1.0)`: 1.0 itself is never returned."""
-        return Float64(self._next()) / (Float64(UInt64.MAX) + 1.0)
+        # The top 53 bits, which a `Float64` holds exactly. Dividing all 64
+        # would round the largest values up to 2^64, and so to 1.0.
+        return Float64(self._next() >> 11) * (1.0 / 9007199254740992.0)
 
     def float(mut self, low: Number, high: Number) -> Float64:
         """A number in `[low, high)`."""
