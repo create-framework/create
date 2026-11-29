@@ -72,9 +72,11 @@ canvas.stroke_join(StrokeJoin.ROUND)
 canvas.draw(Polygon.star((0, 0), 100, 40, 5))
 ```
 
-- **The sharper the corner, the longer the mitre.** So a corner sharper than about 29° is bevelled
-  even under `MITER`, rather than shooting a long spike out past the shape, as in SVG and HTML
-  canvas.
+- **The sharper the corner, the longer the mitre.** So a corner whose point would reach more than
+  twice the stroke's thickness past it is bevelled even under `MITER`, rather than shooting a long
+  spike out past the shape. That is any corner sharper than about 29°. The limit is SVG's default;
+  HTML canvas and Processing allow a longer point, so they bevel only corners sharper than about
+  11.5°.
 - **The join shapes the outside of the turn.** The inside of a turn is always a sharp point, where
   the two edges cross.
 - **An `INSIDE` stroke keeps a shape's convex corners sharp.** Its outer edge is the shape's own, so

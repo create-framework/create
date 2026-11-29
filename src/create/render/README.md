@@ -218,11 +218,12 @@ turn is clamped (`_MITER_LIMIT`) and the quads either side overlap slightly.
 where their edges cross, and the outside is turned by `stroke_join` through `join_corner`
 (`_join.mojo`): a mitre is one point both quads share, and a round or bevelled join a convex polygon
 from the inside point round from one quad's outer corner to the other's, so it shares both edges
-exactly. A mitre longer than `_MITER_LIMIT` half-widths (about 29°) is bevelled, as in SVG. A turn
-so slight that the join would lie within `FLATTEN_TOLERANCE_PX` of the mitre's point is mitred, so a
-flattened curve adds no pieces at its many points and only a cusp shows the join. The polygon
-tiler's bands and a dash's middle line turn their corners through the same function, so every kind
-agrees.
+exactly. A mitre longer than `_MITER_LIMIT` half-widths (twice the width, so a corner sharper than
+about 29°) is bevelled, as SVG's default limit does; HTML canvas and Java2D default to 10, about
+11.5°. A turn so slight that the join would lie within `FLATTEN_TOLERANCE_PX` of the mitre's point
+is mitred, so a flattened curve adds no pieces at its many points and only a cusp shows the join.
+The polygon tiler's bands and a dash's middle line turn their corners through the same function, so
+every kind agrees.
 
 `stroke_pieces(points, width, cap, join, x_axis)` returns the strip as `quads` plus convex
 `polygons`, the caps and the joins. `SQUARE` pushes both end points out by half the width along the
