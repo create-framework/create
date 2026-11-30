@@ -34,3 +34,30 @@ def _file_open_error(path: String, error: Error) -> Error:
         var reason = String(message[byte = prefix.byte_length() :]).lower()
         return Error("cannot open the file (", reason, "): ", path)
     return Error("cannot open the file: ", path)
+
+
+def _read_text_file(path: String) raises -> String:
+    var file: FileHandle
+    try:
+        file = open(path, "r")
+    except e:
+        raise _file_open_error(path, e)
+    try:
+        var text = file.read()
+        file.close()
+        return text^
+    except:
+        raise Error("cannot read the file: ", path)
+
+
+def _write_text_file(path: String, text: String) raises:
+    var file: FileHandle
+    try:
+        file = open(path, "w")
+    except e:
+        raise _file_open_error(path, e)
+    try:
+        file.write_all(text.as_bytes())
+        file.close()
+    except:
+        raise Error("cannot write the file: ", path)

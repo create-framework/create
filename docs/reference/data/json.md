@@ -108,7 +108,7 @@ def null() -> Self
 def load(path: String) raises -> Self
 ```
 
-Load a JSON file. Errors name `path:line:column`.
+Load a JSON file. Syntax errors end with `path:line:column`.
 
 A relative `path` is resolved against the directory of the calling
 source file, not the working directory, as `Image.load`'s is.

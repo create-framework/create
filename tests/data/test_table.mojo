@@ -110,7 +110,12 @@ def test_no_header_reads_every_line_as_a_row() raises -> None:
     assert_equal(len(t.columns()), 0)
     assert_false(t.has_column("name"))
     assert_equal(t.row(0).string(0), "name")
-    with assert_raises(contains="no header"):
+    with assert_raises(
+        contains=(
+            'TableRow.string: cannot find column "name" in a table without a'
+            " header"
+        )
+    ):
         _ = t.row(0).string("name")
 
 
@@ -121,34 +126,68 @@ def test_has_column() raises -> None:
 
 
 def test_unterminated_quote_names_where_it_opened() raises -> None:
-    with assert_raises(contains="bad_quote.csv:2:5: unterminated quote"):
+    var path = source_path(FIXTURES + "bad_quote.csv")
+    with assert_raises(
+        contains=String("Table.load: unterminated quote: ", path, ":2:5")
+    ):
         _ = Table.load(FIXTURES + "bad_quote.csv")
 
 
 def test_text_after_a_closing_quote_raises() raises -> None:
-    with assert_raises(contains="<input>:2:4: expected a separator"):
+    with assert_raises(
+        contains=(
+            "Table.parse: expected a separator after the closing quote:"
+            " <input>:2:4"
+        )
+    ):
         _ = Table.parse('a\n"x"y\n')
 
 
 def test_missing_column_raises_naming_it() raises -> None:
     var t = Table.load(FIXTURES + "scores.csv")
-    with assert_raises(contains='no column "time"'):
+    with assert_raises(contains='TableRow.string: no column "time"'):
         _ = t.row(0).string("time")
-    with assert_raises(contains="no column 3"):
+    with assert_raises(
+        contains=(
+            "TableRow.string: column index must be 0 or more and less than 3,"
+            " got 3"
+        )
+    ):
         _ = t.row(0).string(3)
 
 
 def test_non_number_raises_with_the_cell() raises -> None:
     var t = Table.load(FIXTURES + "scores.csv")
-    with assert_raises(contains='holds "Ada", not a number'):
+    with assert_raises(
+        contains='TableRow.float: column "name" must hold a number, got "Ada"'
+    ):
         _ = t.row(0).float("name")
-    with assert_raises(contains="not a whole number"):
+    with assert_raises(
+        contains='TableRow.int: column "x" must hold a whole number, got "1.5"'
+    ):
         _ = Table.parse("x\n1.5\n").row(0).int("x")
 
 
-def test_separator_must_be_one_character() raises -> None:
-    with assert_raises(contains="single character"):
-        _ = Table.parse("a\n", separator="::")
+def test_accessing_a_missing_row_raises() raises:
+    var t = Table.parse("a\n1\n")
+    with assert_raises(
+        contains="Table.row: row index must be 0 or more and less than 1, got 1"
+    ):
+        _ = t.row(1)
+
+
+def test_file_errors_name_the_path() raises:
+    with assert_raises(
+        contains=(
+            "Table.load: cannot open the file (not a directory):"
+            " /dev/null/scores.csv"
+        )
+    ):
+        _ = Table.load("/dev/null/scores.csv")
+    with assert_raises(
+        contains="Table.save: cannot open the file: /dev/null/scores.csv"
+    ):
+        Table(["a"]).save("/dev/null/scores.csv")
 
 
 def test_root_preamble_reaches_table() raises -> None:
@@ -181,7 +220,9 @@ def test_add_row_of_cells_checks_the_width() raises -> None:
     var t = Table(["name", "score"])
     t.add_row(["Bob", "95"])
     assert_equal(t.row(0).int("score"), 95)
-    with assert_raises(contains="a row of 3 cells for 2 columns"):
+    with assert_raises(
+        contains="Table.add_row: the row must hold 2 cells, got 3"
+    ):
         t.add_row(["a", "b", "c"])
 
 
@@ -200,9 +241,14 @@ def test_set_by_index_and_float() raises -> None:
     row.set(0, "a")
     assert_equal(t.row(0).float("y"), 2.5)
     assert_equal(t.row(0).string("x"), "a")
-    with assert_raises(contains="no column 2"):
+    with assert_raises(
+        contains=(
+            "TableRow.set: column index must be 0 or more and less than 2,"
+            " got 2"
+        )
+    ):
         t.row(0).set(2, 1)
-    with assert_raises(contains='no column "z"'):
+    with assert_raises(contains='TableRow.set: no column "z"'):
         t.row(0).set("z", 1)
 
 
@@ -212,7 +258,11 @@ def test_bool_reads_and_writes_truth_values() raises -> None:
     assert_false(t.row(0).bool(1))
     assert_true(t.row(1).bool("done"))
     assert_false(t.row(1).bool("flag"))
-    with assert_raises(contains='"maybe", not true or false'):
+    with assert_raises(
+        contains=(
+            'TableRow.bool: column "done" must hold true or false, got "maybe"'
+        )
+    ):
         _ = t.row(2).bool("done")
     t.row(2).set("flag", True)
     assert_equal(t.row(2).string("flag"), "true")
@@ -227,7 +277,9 @@ def test_add_column_reaches_every_row() raises -> None:
     assert_equal(t.row(0).string("time"), "")
     t.row(2).set("time", 1.5)
     assert_equal(t.row(2).float("time"), 1.5)
-    with assert_raises(contains="already exists"):
+    with assert_raises(
+        contains='Table.add_column: column already exists, got "name"'
+    ):
         t.add_column("name")
 
 
@@ -250,9 +302,14 @@ def test_remove_column_reaches_every_row() raises -> None:
     assert_equal(t.columns(), ["level"])
     assert_equal(t.row(0).string(0), t.row(0).string("level"))
     assert_equal(before.column_count(), 3)
-    with assert_raises(contains='no column "name"'):
+    with assert_raises(contains='Table.remove_column: no column "name"'):
         t.remove_column("name")
-    with assert_raises(contains="no column 1"):
+    with assert_raises(
+        contains=(
+            "Table.remove_column: column index must be 0 or more and less than"
+            " 1, got 1"
+        )
+    ):
         t.remove_column(1)
 
 
@@ -261,7 +318,12 @@ def test_remove_row() raises -> None:
     t.remove_row(0)
     assert_equal(t.row_count(), 2)
     assert_equal(t.row(0).string("name"), "Bob")
-    with assert_raises(contains="no row 2"):
+    with assert_raises(
+        contains=(
+            "Table.remove_row: row index must be 0 or more and less than 2,"
+            " got 2"
+        )
+    ):
         t.remove_row(2)
 
 
@@ -322,7 +384,7 @@ def test_find_row_index() raises -> None:
     assert_equal(t.find_row_index("score", "95").value(), 1)  # the first match
     assert_equal(t.find_row_index(0, "Cy").value(), 2)
     assert_false(t.find_row_index("name", "Dee"))
-    with assert_raises(contains='no column "time"'):
+    with assert_raises(contains='Table.find_row_index: no column "time"'):
         _ = t.find_row_index("time", "1")
 
 
@@ -331,9 +393,14 @@ def test_find_row_index_on_an_empty_table_still_checks_the_column() raises -> (
 ):
     var t = Table(["name"])
     assert_false(t.find_row_index("name", "Ada"))
-    with assert_raises(contains='no column "time"'):
+    with assert_raises(contains='Table.find_row_index: no column "time"'):
         _ = t.find_row_index("time", "1")
-    with assert_raises(contains="no column 1"):
+    with assert_raises(
+        contains=(
+            "Table.find_row_indices: column index must be 0 or more and less"
+            " than 1, got 1"
+        )
+    ):
         _ = t.find_row_indices(1, "1")
 
 
@@ -377,7 +444,7 @@ def test_sort_handles_empty_and_single_row_tables() raises -> None:
     t.add_row(["a"])
     t.sort("name")
     assert_equal(_names(t), ["a"])
-    with assert_raises(contains='no column "x"'):
+    with assert_raises(contains='Table.sort: no column "x"'):
         t.sort("x")
 
 
