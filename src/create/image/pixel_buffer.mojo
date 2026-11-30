@@ -1,3 +1,6 @@
+from std.reflection import SourceLocation, call_location
+
+from create._stop import _stop
 from create.color.color import Color
 
 
@@ -22,10 +25,17 @@ struct PixelBuffer(Movable):
     var _width: Int
     var _height: Int
 
+    @always_inline
     def __init__(out self, width: Int, height: Int):
-        self._width = width
-        self._height = height
-        self._data = List[UInt8](length=width * height * 4, fill=0)
+        """A transparent buffer. Both dimensions must be 0 or more and their
+        RGBA byte count must fit in an Int. Otherwise the program stops."""
+        _check_dimensions("PixelBuffer", width, height, call_location())
+        self = Self(_width=width, _height=height)
+
+    def __init__(out self, *, _width: Int, _height: Int):
+        self._width = _width
+        self._height = _height
+        self._data = List[UInt8](length=_width * _height * 4, fill=0)
 
     def width(self) -> Int:
         """The buffer's width in pixels."""
@@ -63,3 +73,35 @@ struct PixelBuffer(Movable):
         self._data[off + 1] = color.g
         self._data[off + 2] = color.b
         self._data[off + 3] = color.a
+
+
+def _fits_rgba(width: Int, height: Int) -> Bool:
+    return height == 0 or width <= Int.MAX // 4 // height
+
+
+@always_inline
+def _check_dimensions(
+    subject: StaticString, width: Int, height: Int, at: SourceLocation
+):
+    if width < 0 or height < 0:
+        _stop(
+            subject,
+            String(
+                "width and height must be 0 or more, got width=",
+                width,
+                ", height=",
+                height,
+            ),
+            at,
+        )
+    if not _fits_rgba(width, height):
+        _stop(
+            subject,
+            String(
+                "the RGBA byte count must fit in an Int, got width=",
+                width,
+                ", height=",
+                height,
+            ),
+            at,
+        )

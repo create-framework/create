@@ -1,3 +1,4 @@
+from std.reflection import call_location
 from std.testing import (
     TestSuite,
     assert_equal,
@@ -176,39 +177,79 @@ def test_load_jpeg_pixels() raises -> None:
     _assert_close(Int(ptr[unsafe_offset=14]), 255, tol)
 
 
-def test_load_nonexistent_path_raises() raises -> None:
-    with assert_raises():
-        _ = Image.load("../fixtures/does_not_exist.bmp")
+def _assert_load_error(name: String, reason: String) raises:
+    var file = String(call_location().file_name())
+    var path = String(file[byte = : file.rfind("/") + 1], "../fixtures/", name)
+    with assert_raises(contains=String("Image.load: ", reason, ": ", path)):
+        _ = Image.load(String("../fixtures/", name))
 
 
-def test_load_bmp_too_small_raises() raises -> None:
-    with assert_raises(contains="too small"):
-        _ = Image.load("../fixtures/bmp_too_small.bmp")
+def test_load_nonexistent_path_raises() raises:
+    _assert_load_error(
+        "does_not_exist.bmp", "cannot open the file (no such file or directory)"
+    )
 
 
-def test_load_bmp_bad_magic_raises() raises -> None:
-    with assert_raises(contains="Not a BMP"):
-        _ = Image.load("../fixtures/bmp_bad_magic.bmp")
+def test_load_unsupported_extension_raises() raises:
+    _assert_load_error(
+        "too_short.bin",
+        "unsupported image extension, expected .bmp, .png, .jpg or .jpeg",
+    )
 
 
-def test_load_bmp_bad_dib_header_raises() raises -> None:
-    with assert_raises(contains="DIB header"):
-        _ = Image.load("../fixtures/bmp_bad_dib.bmp")
+def test_load_truncated_png_raises() raises:
+    _assert_load_error("truncated.png", "cannot decode the PNG (corrupt data)")
 
 
-def test_load_bmp_bad_bpp_raises() raises -> None:
-    with assert_raises(contains="24-bit or 32-bit"):
-        _ = Image.load("../fixtures/bmp_bad_bpp.bmp")
+def test_load_truncated_jpeg_raises() raises:
+    _assert_load_error(
+        "truncated.jpeg", "cannot decode the JPEG (corrupt data)"
+    )
 
 
-def test_load_bmp_rle_compression_raises() raises -> None:
-    with assert_raises(contains="Compressed BMP"):
-        _ = Image.load("../fixtures/bmp_rle_compressed.bmp")
+def test_load_truncated_bmp_pixels_raises() raises:
+    _assert_load_error(
+        "truncated.bmp", "cannot decode the BMP (truncated pixel data)"
+    )
 
 
-def test_load_bmp_bitfields_compression_raises() raises -> None:
-    with assert_raises(contains="Compressed BMP"):
-        _ = Image.load("../fixtures/bmp_bitfields_compressed.bmp")
+def test_load_bmp_too_small_raises() raises:
+    _assert_load_error(
+        "bmp_too_small.bmp", "cannot decode the BMP (truncated header)"
+    )
+
+
+def test_load_bmp_bad_magic_raises() raises:
+    _assert_load_error(
+        "bmp_bad_magic.bmp", "cannot decode the BMP (invalid signature)"
+    )
+
+
+def test_load_bmp_bad_dib_header_raises() raises:
+    _assert_load_error(
+        "bmp_bad_dib.bmp", "cannot decode the BMP (unsupported DIB header)"
+    )
+
+
+def test_load_bmp_bad_bpp_raises() raises:
+    _assert_load_error(
+        "bmp_bad_bpp.bmp",
+        "cannot decode the BMP (expected 24 or 32 bits per pixel, got 16)",
+    )
+
+
+def test_load_bmp_rle_compression_raises() raises:
+    _assert_load_error(
+        "bmp_rle_compressed.bmp",
+        "cannot decode the BMP (compression is unsupported)",
+    )
+
+
+def test_load_bmp_bitfields_compression_raises() raises:
+    _assert_load_error(
+        "bmp_bitfields_compressed.bmp",
+        "cannot decode the BMP (compression is unsupported)",
+    )
 
 
 def test_resize_dimensions() raises -> None:
@@ -341,18 +382,6 @@ def test_from_rgba_ignores_trailing_bytes() raises -> None:
     assert_equal(Int(s._pixels[][1]), 2)
     assert_equal(Int(s._pixels[][2]), 3)
     assert_equal(Int(s._pixels[][3]), 4)
-
-
-def test_from_rgba_raises_on_short_data() raises -> None:
-    var data: List[UInt8] = [1, 2, 3, 4, 5, 6, 7]
-    with assert_raises(contains="needs 8 bytes, got 7"):
-        _ = Image.from_rgba(2, 1, data)
-
-
-def test_from_rgba_raises_on_negative_size() raises -> None:
-    var data: List[UInt8] = [1, 2, 3, 4]
-    with assert_raises(contains="negative size"):
-        _ = Image.from_rgba(-1, -1, data)
 
 
 def test_image_zero_dimensions() raises -> None:

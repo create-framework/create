@@ -35,7 +35,8 @@ def main() raises:
 ```
 
 - **`Image.load(path)`** reads a PNG, JPEG or BMP file. A relative path is relative to the source
-  file that makes the call (see [File paths](../basics/programs.md#file-paths)).
+  file that makes the call (see [File paths](../basics/programs.md#file-paths)). An error reading or
+  decoding an image includes its absolute path.
 - **`canvas.image(image, position)`** draws the image centred on `position`, like every shape, one
   unit per image pixel. `canvas.image(image, position, width, height)` stretches it to that size.
   Either way it is the right way up, even though y increases upwards.
@@ -44,7 +45,8 @@ def main() raises:
   shadow of its opaque pixels). Fill and stroke don't apply. See [Style](../drawing/style.md).
 - `image.width()` and `image.height()` are its size in pixels, `Image.solid(width, height, color)`
   is an image of one colour, and `image.resize(width, height)` returns a resized copy. Resizing
-  takes each new pixel from the nearest old one, so pixel art stays crisp rather than blurring.
+  takes each new pixel from the nearest old one, so pixel art stays crisp rather than blurring. A
+  negative width or height stops the program. A width or height of 0 gives an empty image.
 - An `Image` is an asset: copying one is cheap, since copies share their pixels, and drawing one
   costs no copy either (see [Assets and playheads](../basics/programs.md#assets-and-playheads)). An
   image not drawn for 120 frames is dropped from the renderer's cache, so drawing a fresh image
