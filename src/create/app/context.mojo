@@ -13,6 +13,9 @@ from create.input.mouse import Mouse
 from create.input.gamepad import Gamepad, _Gamepads
 
 
+comptime _FRAME_RATE_SAMPLE_SECONDS = 0.5
+
+
 @fieldwise_init
 struct _Rumble(ImplicitlyCopyable, Movable):
     """One `rumble` call, addressed to the pad by SDL's id rather than its
@@ -81,6 +84,9 @@ struct Context(Copyable, Movable):
     var _design_w: Int
     var _design_h: Int
     var _frame_count: Int
+    var _frame_rate: Float64
+    var _frame_rate_sample_frames: Int
+    var _frame_rate_sample_seconds: Float64
     var _max_frame_rate: Int
     var _time_scale: Float64
     var _time_paused: Bool
@@ -109,6 +115,9 @@ struct Context(Copyable, Movable):
         self._design_w = 0
         self._design_h = 0
         self._frame_count = 0
+        self._frame_rate = 0.0
+        self._frame_rate_sample_frames = 0
+        self._frame_rate_sample_seconds = 0.0
         self._max_frame_rate = 0
         self._time_scale = 1.0
         self._time_paused = False
@@ -270,15 +279,13 @@ struct Context(Copyable, Movable):
         return self._frame_count
 
     def frame_rate(self) -> Float64:
-        """Current frames per second, derived from the last frame's real
-        delta, so the time scale does not change it.
+        """Average frames per second, refreshed about every half second of
+        real time. The time scale and pause do not affect it.
 
-        `0.0` on the first frame, where `real_delta` is still `0.0` and there
-        is no prior frame to measure against.
+        Starts at `0.0` and uses the first measurable rate until the first
+        sample is complete. For one frame's duration, read `time.real_delta`.
         """
-        if self.time.real_delta == 0.0:
-            return 0.0
-        return 1.0 / self.time.real_delta
+        return self._frame_rate
 
     def max_frame_rate(self) -> Int:
         """The frame-rate cap. `0` unless set, meaning uncapped."""
@@ -388,6 +395,21 @@ struct Context(Copyable, Movable):
         """Tick the clock and count the frame, before each `update`."""
         self._count_frame()
         self.time._tick(now, 0.0 if self._time_paused else self._time_scale)
+        self._frame_rate_sample_frames += 1
+        self._frame_rate_sample_seconds += self.time.real_delta
+        var sample_complete = (
+            self._frame_rate_sample_seconds >= _FRAME_RATE_SAMPLE_SECONDS
+        )
+        if sample_complete or (
+            self._frame_rate == 0.0 and self._frame_rate_sample_seconds > 0.0
+        ):
+            self._frame_rate = (
+                Float64(self._frame_rate_sample_frames)
+                / self._frame_rate_sample_seconds
+            )
+        if sample_complete:
+            self._frame_rate_sample_frames = 0
+            self._frame_rate_sample_seconds = 0.0
         self._publish_clock()
 
     def _publish_clock(self):

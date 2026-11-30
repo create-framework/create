@@ -88,19 +88,44 @@ def test_frame_rate_ignores_the_time_scale() raises -> None:
     var context = Context()
     context.time._start(0)
     context.time_scale(0.5)
-    context._advance_frame(20)
-    assert_almost_equal(context.frame_rate(), 50.0)
+    for frame in range(1, 5):
+        context._advance_frame(frame * 125)
+    assert_almost_equal(context.frame_rate(), 8.0)
+    context.time_paused(True)
+    for frame in range(1, 3):
+        context._advance_frame(500 + frame * 250)
+    assert_almost_equal(context.frame_rate(), 4.0)
 
 
 def test_frame_rate_is_zero_before_the_first_tick() raises -> None:
     assert_equal(Context().frame_rate(), 0.0)
 
 
-def test_frame_rate_is_the_inverse_of_delta() raises -> None:
+def test_frame_rate_averages_frames_and_holds_between_samples() raises -> None:
     var context = Context()
     context.time._start(0)
-    context.time._tick(20)
-    assert_almost_equal(context.frame_rate(), 50.0)
+    for pair in range(15):
+        context._advance_frame(pair * 33 + 16)
+        context._advance_frame((pair + 1) * 33)
+    assert_almost_equal(context.frame_rate(), 62.5)
+
+    context._advance_frame(511)
+    assert_almost_equal(context.frame_rate(), 31.0 / 0.511)
+
+    context._advance_frame(636)
+    assert_almost_equal(context.frame_rate(), 31.0 / 0.511)
+    for frame in range(2, 5):
+        context._advance_frame(511 + frame * 125)
+    assert_almost_equal(context.frame_rate(), 8.0)
+
+
+def test_frame_rate_counts_frames_with_the_same_timestamp() raises -> None:
+    var context = Context()
+    context.time._start(0)
+    context._advance_frame(0)
+    assert_equal(context.frame_rate(), 0.0)
+    context._advance_frame(500)
+    assert_almost_equal(context.frame_rate(), 4.0)
 
 
 def test_max_frame_rate_is_recorded_on_the_context() raises -> None:

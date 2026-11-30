@@ -42,8 +42,10 @@ is asked.
 ## Frames
 
 - `context.frame_count()` is the frames drawn so far: 1 in `create`, 2 in the first `update`.
-- `context.frame_rate()` is the current frames per second, from the last frame's `real_delta`. It is
-  0 on the first frame, which has no frame before it to measure.
+- `context.frame_rate()` is the average frames per second, refreshed about every half second of real
+  time. It starts at 0 and shows the first measurable rate while the first sample fills. For an
+  overlay, `String(Int(round(context.frame_rate())), " FPS")` rounds the displayed value to a whole
+  number. For the duration of a single frame, use `context.time.real_delta`.
 - `context.max_frame_rate(30)` limits the program to at most 30 frames a second, and `0`, the
   default, removes the limit. Most displays already hold a program to their own refresh rate, often
   60 frames a second, so a limit below that slows the program down to the limit, and one above it

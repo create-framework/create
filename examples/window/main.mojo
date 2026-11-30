@@ -134,7 +134,7 @@ struct App(Program):
             ),
             String(
                 "Frame rate ",
-                Int(context.frame_rate() + 0.5),
+                Int(round(context.frame_rate())),
                 "   Cap ",
                 String(cap) if cap > 0 else "none",
             ),
