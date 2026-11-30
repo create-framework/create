@@ -245,11 +245,18 @@ struct _Face(Movable):
         weight: Int,
         slanted: Bool = False,
     ) raises:
-        var ft = load_library("libfreetype", 6)
+        var ft: _DLHandle
+        try:
+            ft = load_library("libfreetype", 6)
+        except:
+            raise Error(
+                "cannot start the font engine (FreeType unavailable): ",
+                source.name,
+            )
 
         var lib_buf = Array[UInt8, 8](fill=0)
         if ft.call["FT_Init_FreeType", Int32](lib_buf.unsafe_ptr()) != 0:
-            raise Error("FT_Init_FreeType failed")
+            raise Error("cannot start the font engine: ", source.name)
         self._lib = _read_ptr(Int(lib_buf.unsafe_ptr()))
 
         var face_buf = Array[UInt8, 8](fill=0)
@@ -271,7 +278,7 @@ struct _Face(Movable):
             _ = cpath^
         if error != 0:
             _ = ft.call["FT_Done_FreeType", Int32](self._lib)
-            raise Error("FT_New_Face failed, font not found: " + source.name)
+            raise Error("cannot read the file as a font: ", source.name)
         self._face = _read_ptr(Int(face_buf.unsafe_ptr()))
         self._size = 0
         self._weight = 0
@@ -532,7 +539,7 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
     @always_inline
     def load(path: String, italic_path: Optional[String] = None) raises -> Font:
         """Open the face at `path`, and the italic at `italic_path` if given.
-        Raises if either cannot be read as one.
+        Raises with the failing file's absolute path if either cannot be read as a font.
 
         A relative path is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.
@@ -542,9 +549,12 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
             italic_source = _FontSource.file(
                 _caller_relative(italic_path.value())
             )
-        return Font._open(
-            _FontSource.file(_caller_relative(path)), italic_source
-        )
+        try:
+            return Font._open(
+                _FontSource.file(_caller_relative(path)), italic_source
+            )
+        except e:
+            raise Error("Font.load: ", e)
 
     @staticmethod
     def _open(
