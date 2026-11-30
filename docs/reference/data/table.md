@@ -42,7 +42,8 @@ Load a CSV or TSV file.
 
 The separator is a tab for a `.tsv` file and a comma otherwise,
 unless `separator` names one. Quoted fields may hold separators,
-newlines and doubled quotes, as RFC 4180 has it.
+newlines and doubled quotes, as RFC 4180 has it. The program stops
+if the separator is longer or shorter than one byte.
 
 A relative `path` is resolved against the directory of the calling
 source file, not the working directory, as `Image.load`'s is.
@@ -54,7 +55,7 @@ source file, not the working directory, as `Image.load`'s is.
 def parse(text: String, header: Bool = True, separator: String = ",") raises -> Self
 ```
 
-Parse CSV or TSV text already in memory.
+Parse CSV or TSV text already in memory. The program stops if `separator` is longer or shorter than one byte.
 
 ## Methods
 
@@ -93,10 +94,10 @@ Whether a column has this name.
 ### `row`
 
 ```mojo
-def row(ref self, index: Int) -> ref[self._rows["element"]] TableRow
+def row(ref self, index: Int) raises -> ref[self._rows["element"]] TableRow
 ```
 
-Row `index`, from 0 to `row_count() - 1`, by reference.
+Row `index`, from 0 to `row_count() - 1`, by reference. An index outside that range raises.
 
 ### `rows`
 
@@ -218,7 +219,7 @@ def save(self, path: String, separator: Optional[String] = None) raises
 
 Write the table as CSV or TSV, the header line first.
 
-The separator follows `load`'s rule. A field is quoted only when it
+The separator follows `load`'s rule, including its one-byte limit. A field is quoted only when it
 holds the separator, a quote or a line break, so a file `load` read
 is written back as it was. A relative `path` is resolved against the
 directory of the calling source file, as `load`'s is.
