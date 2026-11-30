@@ -114,7 +114,7 @@ def test_with_fps_shares_the_frames_at_another_rate() raises -> None:
     var fast = anim.with_fps(24)
     assert_equal(fast.fps(), 24.0)
     assert_equal(anim.fps(), 12.0)
-    assert_true(fast._is(anim))
+    assert_true(fast._frames.ptr() == anim._frames.ptr())
 
 
 def test_from_folder_frame_count() raises -> None:
