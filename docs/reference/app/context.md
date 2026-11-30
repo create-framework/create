@@ -240,10 +240,10 @@ Frames rendered so far: 1 in `create`, which draws the first, and 2 during the f
 def frame_rate(self) -> Float64
 ```
 
-Current frames per second, derived from the last frame's real delta, so the time scale does not change it.
+Average frames per second, refreshed about every half second of real time. The time scale and pause do not affect it.
 
-`0.0` on the first frame, where `real_delta` is still `0.0` and there
-is no prior frame to measure against.
+Starts at `0.0` and uses the first measurable rate until the first
+sample is complete. For one frame's duration, read `time.real_delta`.
 
 ### `max_frame_rate`
 
