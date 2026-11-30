@@ -3,7 +3,7 @@
 # scenario is one parameter of the program; the GIF is read back with the
 # decoder in _gif_decode.mojo.
 
-from std.testing import TestSuite, assert_equal, assert_true
+from std.testing import TestSuite, assert_raises, assert_equal, assert_true
 
 from std.collections import Set
 from std.os import remove
@@ -43,16 +43,7 @@ struct Recorder[scenario: Int](Program):
         elif Self.scenario == 6 or Self.scenario == 7:
             canvas.start_recording(_path(Self.scenario))
         elif Self.scenario == 10:
-            canvas.start_recording("/tmp/create_test_record.png")
-        elif Self.scenario == 11:
-            canvas.start_recording(_path(11), seconds=1, frames=10)
-        elif Self.scenario == 12:
-            canvas.start_recording(_path(12), fps=60)
-        elif Self.scenario == 13:
-            var offscreen = Canvas(10, 10)
-            offscreen.start_recording(_path(13))
-        elif Self.scenario == 14:
-            canvas.start_recording(_path(14), frames=0)
+            canvas.start_recording("/dev/null/capture.gif")
         return Self(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
@@ -476,24 +467,14 @@ def test_partial_frames_stay_close_to_a_many_coloured_picture() raises -> None:
     remove(_path(32))
 
 
-def _raises[scenario: Int](expected: String) raises:
-    var message = String()
-    try:
-        _ = run_headless[Recorder[scenario]](_WIDTH, _HEIGHT, 1)
-    except e:
-        message = String(e)
-    assert_true(
-        expected in message,
-        String("expected an error with '", expected, "', got '", message, "'"),
-    )
-
-
-def test_record_refuses_what_it_cannot_do() raises -> None:
-    _raises[10](".gif")
-    _raises[11]("not both")
-    _raises[12]("at most 50")
-    _raises[13]("offscreen")
-    _raises[14]("positive number of frames")
+def test_a_gif_that_cannot_be_opened_raises() raises:
+    with assert_raises(
+        contains=(
+            "Canvas.start_recording: cannot open the GIF for writing:"
+            " /dev/null/capture.gif"
+        )
+    ):
+        _ = run_headless[Recorder[10]](_WIDTH, _HEIGHT)
 
 
 def main() raises:

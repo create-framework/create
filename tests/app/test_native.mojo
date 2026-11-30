@@ -4,7 +4,13 @@
 
 from std.os import makedirs, remove
 from std.os.path import exists
-from std.testing import TestSuite, assert_equal, assert_false, assert_true
+from std.testing import (
+    TestSuite,
+    assert_equal,
+    assert_false,
+    assert_raises,
+    assert_true,
+)
 from std.time import sleep
 
 from create import *
@@ -88,14 +94,22 @@ def test_an_error_in_create_reaches_the_caller_with_its_message() raises -> (
     assert_equal(message, "create failed")
 
 
-def test_an_error_in_a_canvas_read_reaches_the_caller() raises -> None:
+def test_a_png_write_failure_reaches_the_caller() raises:
     var canvas = Canvas(10, 10)
-    var message = String()
-    try:
-        _ = canvas.snapshot(pixel_scale=-1.0)
-    except e:
-        message = String(e)
-    assert_equal(message, "snapshot needs a positive pixel_scale, got -1.0")
+    comptime path = "/dev/null/capture.png"
+    with assert_raises(
+        contains=String(
+            "Canvas.save_image: cannot write the PNG (not a directory): ", path
+        )
+    ):
+        canvas.save_image(path)
+    with assert_raises(
+        contains=String(
+            "Canvas.save_screenshot: cannot write the PNG (not a directory): ",
+            path,
+        )
+    ):
+        canvas.save_screenshot(path)
 
 
 def test_the_program_keeps_its_state_and_is_dropped_after_the_run() raises -> (

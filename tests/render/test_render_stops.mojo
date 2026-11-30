@@ -1,0 +1,151 @@
+"""Render argument checks that stop at the program's call."""
+
+from std.testing import TestSuite
+
+from _stops import assert_stops
+
+
+def test_canvas_arguments() raises:
+    assert_stops(
+        "stops_render.mojo",
+        "canvas-width",
+        (
+            "Canvas: width and height must be more than 0, got width=0.0,"
+            " height=10.0"
+        ),
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "canvas-height",
+        (
+            "Canvas: width and height must be more than 0, got width=10.0,"
+            " height=-1.0"
+        ),
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "canvas-scale",
+        "Canvas: pixel_scale must be more than 0, got 0.0",
+    )
+
+
+def test_image_arguments() raises:
+    assert_stops(
+        "stops_render.mojo",
+        "image-scale",
+        "Canvas.save_image: pixel_scale must be more than 0, got 0.0",
+    )
+
+
+def test_snapshot_arguments() raises:
+    assert_stops(
+        "stops_render.mojo",
+        "snapshot-scale",
+        "Canvas.snapshot: pixel_scale must be more than 0, got 0.0",
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "snapshot-turned",
+        (
+            "Canvas.snapshot: region must be upright, got"
+            " Rectangle(position=Point(0.0, 0.0), width=2.0, height=3.0,"
+            " rotation=1.0)"
+        ),
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "snapshot-size",
+        (
+            "Canvas.snapshot: region must cover at least one pixel, got"
+            " region=Rectangle(position=Point(0.0, 0.0), width=1.0,"
+            " height=2.0), pixel_scale=0.25"
+        ),
+    )
+
+
+def test_record_arguments() raises:
+    assert_stops(
+        "stops_render.mojo",
+        "record-offscreen",
+        (
+            "Canvas.start_recording: needs the frame canvas: an offscreen"
+            " canvas has no frames"
+        ),
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "record-path",
+        (
+            "Canvas.start_recording: path must end in .gif:"
+            " /tmp/create_test_record.png"
+        ),
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "record-limits",
+        (
+            "Canvas.start_recording: give either seconds or frames, got"
+            " seconds=1.0, frames=10"
+        ),
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "record-seconds",
+        "Canvas.start_recording: seconds must be more than 0, got 0.0",
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "record-frames",
+        "Canvas.start_recording: frames must be more than 0, got 0",
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "record-fps",
+        (
+            "Canvas.start_recording: fps must be more than 0 and at most 50,"
+            " got 60.0"
+        ),
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "record-zero-fps",
+        (
+            "Canvas.start_recording: fps must be more than 0 and at most 50,"
+            " got 0.0"
+        ),
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "record-scale",
+        "Canvas.start_recording: pixel_scale must be more than 0, got 0.0",
+    )
+
+
+def test_dash_arguments() raises:
+    assert_stops(
+        "stops_render.mojo",
+        "dash-odd",
+        "StrokeDash: the number of lengths must be even, got 3",
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "dash-long",
+        "StrokeDash: the number of on/off pairs must be at most 4, got 5",
+    )
+
+
+def test_camera_arguments() raises:
+    assert_stops(
+        "stops_render.mojo",
+        "camera-zoom",
+        "Camera: zoom must be more than 0, got 0.0",
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "camera-set-zoom",
+        "Camera.zoom: zoom must be more than 0, got -2.0",
+    )
+
+
+def main() raises:
+    TestSuite.discover_tests[__functions_in_module()]().run()

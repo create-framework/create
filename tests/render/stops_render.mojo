@@ -1,0 +1,55 @@
+"""Calls tested by test_render_stops.mojo."""
+
+from std.sys import argv
+
+from create import *
+from create.render.canvas import _PersistentCanvasState
+
+
+def main() raises:
+    var which = String(argv()[1])
+    var context = Context()
+    var state = _PersistentCanvasState()
+    context.design_size(10, 10)
+    context._set_viewport(state, 10, 10)
+    var canvas = context._new_canvas(state^)
+    if which == "canvas-width":
+        _ = Canvas(0, 10)
+    elif which == "canvas-height":
+        _ = Canvas(10, -1)
+    elif which == "canvas-scale":
+        _ = Canvas(10, 10, pixel_scale=0)
+    elif which == "image-scale":
+        canvas.save_image(pixel_scale=0)
+    elif which == "snapshot-scale":
+        _ = canvas.snapshot(pixel_scale=0)
+    elif which == "snapshot-turned":
+        _ = canvas.snapshot(Rectangle((0, 0), 2, 3, rotation=1))
+    elif which == "snapshot-size":
+        _ = canvas.snapshot(Rectangle((0, 0), 1, 2), 0.25)
+    elif which == "record-offscreen":
+        var offscreen = Canvas(10, 10)
+        offscreen.start_recording()
+    elif which == "record-path":
+        canvas.start_recording("/tmp/create_test_record.png")
+    elif which == "record-limits":
+        canvas.start_recording(seconds=1, frames=10)
+    elif which == "record-seconds":
+        canvas.start_recording(seconds=0)
+    elif which == "record-frames":
+        canvas.start_recording(frames=0)
+    elif which == "record-fps":
+        canvas.start_recording(fps=60)
+    elif which == "record-zero-fps":
+        canvas.start_recording(fps=0)
+    elif which == "record-scale":
+        canvas.start_recording(pixel_scale=0)
+    elif which == "dash-odd":
+        _ = StrokeDash(1, 2, 3)
+    elif which == "dash-long":
+        _ = StrokeDash(1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+    elif which == "camera-zoom":
+        _ = Camera(zoom=0)
+    elif which == "camera-set-zoom":
+        var camera = Camera()
+        camera.zoom(-2)

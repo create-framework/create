@@ -38,7 +38,7 @@ struct CameraDemo(Program):
         return CameraDemo(Camera(), [])
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        var pan = PAN_SPEED * context.time.delta / self.camera.zoom
+        var pan = PAN_SPEED * context.time.delta / self.camera.zoom()
 
         # The arrow keys pan, by less when zoomed in, so the world slides past
         # the screen at the same speed.
@@ -51,11 +51,12 @@ struct CameraDemo(Program):
         # move the camera so that point is back under the cursor.
         if context.mouse.wheel.y != 0:
             var before = self.camera.to_world(context.mouse.position)
-            self.camera.zoom = clamp(
-                self.camera.zoom * pow(ZOOM_STEP, context.mouse.wheel.y),
+            var zoom = clamp(
+                self.camera.zoom() * pow(ZOOM_STEP, context.mouse.wheel.y),
                 0.3,
                 4,
             )
+            self.camera.zoom(zoom)
             self.camera.position += before - self.camera.to_world(
                 context.mouse.position
             )
@@ -102,7 +103,7 @@ struct CameraDemo(Program):
                 canvas.text(
                     String(
                         "Zoom ",
-                        round(self.camera.zoom, 2),
+                        round(self.camera.zoom(), 2),
                         "x   Mouse in the world: (",
                         Int(world.x),
                         ", ",

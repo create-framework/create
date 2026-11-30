@@ -73,12 +73,12 @@ Dashes `on` world units long, `off` apart, starting `offset` into the pattern. A
 
 ```mojo
 @staticmethod
-def __init__(out self, *lengths: Number, *, offset: Number = 0) raises
+def __init__(out self, *lengths: Number, *, offset: Number = 0)
 ```
 
 The pattern `on, off, on, off, ...`, in world units, repeated along the stroke and starting `offset` into it. A negative length counts as none.
 
-Raises unless `lengths` is whole on/off pairs, at most four of them.
+An odd number of lengths or more than four pairs stops the program.
 
 ## Methods
 

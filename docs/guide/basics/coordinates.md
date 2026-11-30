@@ -75,14 +75,14 @@ A camera shows part of a larger world, and moves over it, as a film camera follo
 a game's world be much bigger than the screen: the level is laid out once, in world coordinates, and
 the camera decides which part of it the player sees.
 
-A `Camera` has two fields:
+A camera controls the view in two ways:
 
 - **`position`** is the point of the world shown at the centre of the screen. Moving it moves the
   view: as the camera's position goes right, the world appears to slide left.
-- **`zoom`** is how much the world is magnified around that point. At 1, the default, one unit of
+- **`zoom()`** is how much the world is magnified around that point. At 1, the default, one unit of
   the world is one unit on the screen. At 2, everything appears twice as big, so only half as much
   of the world fits across the screen; at 0.5, everything appears half as big, and twice as much
-  fits.
+  fits. Set it with `camera.zoom(value)`. A zoom that is not more than 0 stops the program.
 
 The camera is the program's own: build it in `create`, keep it as a field, and move it whenever you
 like. Then, every frame, hand it to the canvas with `canvas.camera(camera)`, before drawing the
@@ -103,9 +103,10 @@ var camera = Camera()  # looking at the origin, at zoom 1
 # In `update`, with a `player` field that has a `position`:
 var follow = 1 - exp(-5 * context.time.delta)
 self.camera.position = self.camera.position.lerp(self.player.position, follow)
-self.camera.zoom = clamp(  # the mouse wheel zooms in and out
-    self.camera.zoom * (1 + context.mouse.wheel.y * 0.1), 0.25, 4.0
+var zoom = clamp(  # the mouse wheel zooms in and out
+    self.camera.zoom() * (1 + context.mouse.wheel.y * 0.1), 0.25, 4.0
 )
+self.camera.zoom(zoom)
 canvas.camera(self.camera)
 # Everything drawn from here on is drawn in world coordinates.
 ```
