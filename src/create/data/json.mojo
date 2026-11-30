@@ -300,10 +300,11 @@ struct JSON(Copyable, Movable, Sized, Writable):
         if node.integral:
             return node.integer
         var number = node.number
-        # 2^63 is exactly representable; every whole float below it fits.
         if number != number.__floor__():
             raise Error("JSON.int: expected a whole number, got ", number)
-        if not abs(number) < 9.223372036854775808e18:
+        # Both endpoints are exact as floats. Only the lower one fits in Int.
+        comptime limit = Float64(9.223372036854775808e18)
+        if not (-limit <= number < limit):
             raise Error("JSON.int: the number must fit in an Int, got ", number)
         return Int(number)
 
