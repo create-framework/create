@@ -64,8 +64,8 @@ var chime = Sound.load("assets/chime.wav")
   a list of `Float64` samples, from `-1.0` to `1.0`; a sample outside that range is cut off at its
   end. With several channels, the samples take turns, one per channel: left, right, left, right.
   Each such group, one sample for every channel, is called an audio *frame*, which has nothing to do
-  with the frames a program draws. It raises an error unless `channels` and `sample_rate` are
-  positive and the samples make up whole frames.
+  with the frames a program draws. The program stops unless `channels` and `sample_rate` are each
+  more than 0 and the samples make up whole frames.
 - **Reading:** `channels()`, `sample_rate()`, `frame_count()` and `duration()`, in seconds, describe
   the sound. `sample(frame, channel=0)` reads one sample back, from `-1.0` to `1.0`, and is `0.0`
   outside the sound, so drawing its waveform needs no checks for running off either end.

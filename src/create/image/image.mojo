@@ -6,7 +6,7 @@ from std.reflection import call_location
 
 from create._bytes import le_uint, sign_extend_32
 from create._library import load_library
-from create._path import _caller_relative
+from create._path import _caller_relative, _file_open_error
 from create._stop import _stop
 from create.color.color import Color
 from .pixel_buffer import PixelBuffer, _check_dimensions, _fits_rgba
@@ -350,18 +350,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         try:
             file = open(path, "r")
         except e:
-            # The standard library includes the path before the OS reason.
-            var message = String(e)
-            var prefix = String("Failed to open file '", path, "': ")
-            if message.startswith(prefix):
-                var reason = message[byte = prefix.byte_length() :]
-                raise Error(
-                    "cannot open the file (",
-                    String(reason).lower(),
-                    "): ",
-                    path,
-                )
-            raise Error("cannot open the file: ", path)
+            raise _file_open_error(path, e)
 
         var data: List[UInt8]
         try:
