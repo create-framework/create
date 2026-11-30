@@ -144,7 +144,7 @@ struct App(Program):
                 "Render backend: "
                 + backend
                 + "\nFPS: "
-                + String(Int(context.frame_rate())),
+                + String(Int(round(context.frame_rate()))),
                 (canvas.left() + 20, canvas.top() - 20),
             )
 
