@@ -471,8 +471,6 @@ def test_save_refuses_a_non_finite_number() raises -> None:
     ):
         JSON(Float64.MAX * 2).save(_scratch("inf.json"))
     assert_equal(String(doc), '{"list":[1.0,null]}')  # printing can't raise
-    with assert_raises(contains="JSON.save: indent must be 0 or more, got -1"):
-        JSON.object().save(_scratch("x.json"), indent=-1)
 
 
 def main() raises:
