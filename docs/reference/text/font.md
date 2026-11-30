@@ -25,7 +25,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 def load(path: String, italic_path: Optional[String] = None) raises -> Self
 ```
 
-Open the face at `path`, and the italic at `italic_path` if given. Raises if either cannot be read as one.
+Open the face at `path`, and the italic at `italic_path` if given. Raises with the failing file's absolute path if either cannot be read as a font.
 
 A relative path is resolved against the directory of the calling
 source file, not the working directory, as `Image.load`'s is.
