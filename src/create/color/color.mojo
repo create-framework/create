@@ -248,15 +248,22 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         var count = len(bytes) - start
         if count != 3 and count != 4 and count != 6 and count != 8:
             raise Error(
-                "Color.hex: expected 3, 4, 6 or 8 hex digits, got '",
+                'Color.hex: must have 3, 4, 6 or 8 hex digits, got "',
                 code,
-                "'",
+                '"',
             )
         var digits = List[Int]()
         for i in range(start, len(bytes)):
             var d = _hex_digit(bytes[i])
             if d < 0:
-                raise Error("Color.hex: not a hex color: '", code, "'")
+                raise Error(
+                    (
+                        "Color.hex: must contain only hex digits after the"
+                        ' optional "#", got "'
+                    ),
+                    code,
+                    '"',
+                )
             digits.append(d)
 
         if count <= 4:
