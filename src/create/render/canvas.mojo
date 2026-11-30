@@ -916,8 +916,8 @@ struct Canvas(Movable, _GeometryTarget):
         one nobody asked for.
 
         Thickness is in world units, scaled by autoscale like every other
-        coordinate, and never rendered thinner than one pixel; a fractional
-        one (`thickness=1.5`) rounds to whole pixels once scaled.
+        coordinate. A thickness of 0 or less draws no stroke. A positive
+        thickness rounds to whole pixels once scaled, with a minimum of one.
         """
         if color:
             self._style.stroke_color = color.value()
@@ -1625,7 +1625,8 @@ struct Canvas(Movable, _GeometryTarget):
         """Draw the `width` by `height` rectangle centred on `position`, its
         corners rounded by `corner_radius`, or by the style's when not given
         (clamped to half the shorter side), and turned about its centre by
-        `rotation` radians counter-clockwise, as `Rectangle` describes it."""
+        `rotation` radians counter-clockwise, as `Rectangle` describes it.
+        A width, height or corner radius below 0 draws as 0."""
         self.draw(
             Rectangle(
                 position,
@@ -1639,14 +1640,14 @@ struct Canvas(Movable, _GeometryTarget):
     def circle(mut self, position: Point, radius: Number):
         """Draw the circle centred on `position` with radius `radius`: a
         `Circle`. Its stroke is inset, inside the radius, unless the style's
-        `stroke_alignment` says otherwise."""
+        `stroke_alignment` says otherwise. A radius below 0 draws as 0."""
         self.draw(Circle(position, radius))
 
     def ellipse(mut self, position: Point, width: Number, height: Number):
         """Draw the axis-aligned ellipse centred on `position`, `width` wide and
         `height` high: an `Ellipse`, filling the rectangle
         `rectangle(position, width, height)` would draw. Turn one with
-        `transform`.
+        `transform`. A width or height below 0 draws as 0.
 
         The stroke is inset, as a circle's is, and as thick all round: the
         fill stops where it starts, and a translucent ellipse composites
@@ -1669,8 +1670,8 @@ struct Canvas(Movable, _GeometryTarget):
         drawn as a polygon, each end flattened as finely as a circle of
         `radius`, so filled it costs what a circle does and stroked what a
         stroked `polygon` of its outline does. A blurred drop shadow or an
-        inset one costs what a `bezier`'s blurred shadow does. A zero
-        `radius` draws nothing.
+        inset one costs what a `bezier`'s blurred shadow does. A radius
+        of 0 or less draws nothing.
         """
         self.draw(Capsule(start, end, radius))
 
@@ -1692,7 +1693,8 @@ struct Canvas(Movable, _GeometryTarget):
         disc. The stroke is inset, as a circle's is: the fill stops where it
         starts, and a translucent sector composites once. A blurred drop
         shadow or an inset one costs what a `bezier`'s blurred shadow does.
-        A zero radius or sweep draws nothing.
+        A radius or corner radius below 0 draws as 0. A zero radius or
+        sweep draws nothing.
 
         `corner_radius`, or the style's when not given, rounds the tip and
         both ends of the arc, as `Sector` describes. A rounded sector is
@@ -1723,8 +1725,8 @@ struct Canvas(Movable, _GeometryTarget):
         shadow does. Fewer than three vertices draw nothing.
 
         `corner_radius`, or the style's when not given, rounds every corner,
-        as `Polygon` describes; each
-        rounded corner adds vertices, and so cost. A `Polygon` value is drawn
+        as `Polygon` describes. A radius below 0 leaves the corners sharp.
+        Each rounded corner adds vertices, and so cost. A `Polygon` value is drawn
         with `draw`.
         """
         var points = List[Point](capacity=len(vertices))
@@ -1830,8 +1832,7 @@ struct Canvas(Movable, _GeometryTarget):
         Drawn as one stroke, like `bezier`: no fill, nothing with the stroke
         off, ends as `stroke_cap` says short of a whole turn, and a translucent
         stroke composites once. A blurred shadow costs what a `bezier`'s does.
-        A zero radius or sweep
-        draws nothing.
+        A radius of 0 or less, or a zero sweep, draws nothing.
         """
         self.draw(Arc(position, radius, start_angle, sweep_angle))
 
@@ -1845,7 +1846,7 @@ struct Canvas(Movable, _GeometryTarget):
     ):
         """Draw the triangle through `a`, `b` and `c`, its corners rounded
         by `corner_radius`, or by the style's when not given, as `Triangle`
-        describes it."""
+        describes it. A radius below 0 leaves the corners sharp."""
         self.draw(
             Triangle(
                 a,
@@ -1978,7 +1979,10 @@ struct Canvas(Movable, _GeometryTarget):
     ):
         """Draw `image` centred on `position`, stretched to `width` by
         `height`. It follows the transform, and is tinted and faded by the
-        style's `tint` and `opacity`."""
+        style's `tint` and `opacity`. A width or height of 0 or less draws
+        nothing."""
+        if Float64(width) <= 0.0 or Float64(height) <= 0.0:
+            return
         # The image is interned *now*, not at replay: the command then carries
         # an id rather than a borrow of the program's pixels, which is what
         # keeps caller-owned memory out of a buffer that outlives the call.
@@ -2019,7 +2023,8 @@ struct Canvas(Movable, _GeometryTarget):
         height: Number,
     ):
         """Draw the animator's current frame centred on `position`,
-        stretched to `width` by `height`."""
+        stretched to `width` by `height`. A width or height of 0 or less
+        draws nothing."""
         self.image(
             animator.animation().frame(animator.frame_index()),
             position,

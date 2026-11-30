@@ -578,17 +578,18 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         var cap = self.stroke_cap
         if self.stroke_dash._is_dotted():
             cap = StrokeCap.ROUND
+        var thickness = max(self.stroke_thickness, 0.0)
         return Paint(
             fill_color=self.fill_color,
             fill_gradient=self.fill_gradient,
             fill_enabled=self.fill_enabled,
             stroke_color=self.stroke_color,
-            stroke_thickness=self.stroke_thickness,
+            stroke_thickness=thickness,
             stroke_enabled=self.stroke_enabled,
             stroke_alignment=self.stroke_alignment,
             stroke_cap=cap,
             stroke_join=self.stroke_join,
-            stroke_dash=self.stroke_dash._resolved(self.stroke_thickness),
+            stroke_dash=self.stroke_dash._resolved(thickness),
             blend_mode=self.blend_mode,
             shadow_color=self.shadow_color,
             shadow_offset=self.shadow_offset,
