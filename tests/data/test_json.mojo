@@ -70,7 +70,9 @@ def test_values_of_an_array_and_an_object() raises -> None:
     var values = config["player"].values()
     assert_equal(len(values), 3)
     assert_equal(values[0].float(), 2.5)
-    with assert_raises(contains=".values() needs an array or an object"):
+    with assert_raises(
+        contains="JSON.values: expected an array or an object, got a string"
+    ):
         _ = config["title"].values()
 
 
@@ -81,7 +83,7 @@ def test_items_pair_an_objects_keys_with_its_values() raises -> None:
         keys.append(key)
         assert_equal(String(value), String(config["player"][key]))
     assert_equal(keys, config["player"].keys())
-    with assert_raises(contains=".items()"):
+    with assert_raises(contains="JSON.items: expected an object, got an array"):
         _ = config["enemies"].items()
 
 
@@ -91,9 +93,13 @@ def test_int_is_exact_and_strict() raises -> None:
     assert_equal(JSON.parse("-0").int(), 0)
     assert_equal(JSON.parse("3.0").int(), 3)
     assert_equal(JSON.parse("3e2").int(), 300)
-    with assert_raises(contains="not a whole number"):
+    with assert_raises(contains="JSON.int: expected a whole number, got 1.5"):
         _ = JSON.parse("1.5").int()
-    with assert_raises(contains="not a whole number"):
+    with assert_raises(
+        contains=String(
+            "JSON.int: the number must fit in an Int, got ", Float64(1.0e30)
+        )
+    ):
         _ = JSON.parse("1e30").int()
 
 
@@ -114,7 +120,7 @@ def test_numbers_follow_the_grammar() raises -> None:
     assert_equal(JSON.parse("-12.5e-1").float(), -1.25)
     assert_equal(JSON.parse("0.5").float(), 0.5)
     for bad in ["01", "+1", ".5", "1.", "1e", "-", "0x10"]:
-        with assert_raises():
+        with assert_raises(contains="JSON.parse: "):
             _ = JSON.parse(bad)
 
 
@@ -129,9 +135,13 @@ def test_strings_decode_escapes_to_utf8() raises -> None:
 
 
 def test_bad_surrogates_raise() raises -> None:
-    with assert_raises(contains="unpaired high surrogate"):
+    with assert_raises(
+        contains="JSON.parse: unpaired high surrogate: <input>:1:8"
+    ):
         _ = JSON.parse('"\\ud83d"')
-    with assert_raises(contains="unpaired low surrogate"):
+    with assert_raises(
+        contains="JSON.parse: unpaired low surrogate: <input>:1:8"
+    ):
         _ = JSON.parse('"\\ude00"')
 
 
@@ -143,44 +153,87 @@ def test_repeated_key_keeps_the_last() raises -> None:
 
 def test_wrong_kind_and_missing_raise_naming_them() raises -> None:
     var config = JSON.load(FIXTURES + "config.json")
-    with assert_raises(contains='no key "score"'):
+    with assert_raises(contains='JSON.__getitem__: no key "score"'):
         _ = config["score"]
-    with assert_raises(contains="no item 2: the array has 2"):
+    with assert_raises(
+        contains=(
+            "JSON.__getitem__: array index must be 0 or more and less than 2,"
+            " got 2"
+        )
+    ):
         _ = config["enemies"][2]
-    with assert_raises(contains=".float() needs a number, not a string"):
+    with assert_raises(contains="JSON.float: expected a number, got a string"):
         _ = config["title"].float()
-    with assert_raises(contains='["x"] needs an object, not an array'):
+    with assert_raises(
+        contains="JSON.__getitem__: expected an object, got an array"
+    ):
         _ = config["enemies"]["x"]
-    with assert_raises(contains="[0] needs an array, not an object"):
+    with assert_raises(
+        contains="JSON.__getitem__: expected an array, got an object"
+    ):
         _ = config[0]
 
 
 def test_malformed_input_names_line_and_column() raises -> None:
+    var path = source_path(FIXTURES + "bad_comma.json")
     with assert_raises(
-        contains="bad_comma.json:3:14: expected a value, found ']'"
+        contains=String('JSON.load: expected a value, got "]": ', path, ":3:14")
     ):
         _ = JSON.load(FIXTURES + "bad_comma.json")
-    with assert_raises(contains="<input>:1:4: unexpected text after"):
+    with assert_raises(
+        contains="JSON.parse: unexpected text after the value: <input>:1:4"
+    ):
         _ = JSON.parse("{} x")
-    with assert_raises(contains="<input>:1:1: unterminated string"):
+    with assert_raises(contains="JSON.parse: unterminated string: <input>:1:1"):
         _ = JSON.parse('"abc')
-    with assert_raises(contains="expected ':' after a key"):
+    with assert_raises(
+        contains='JSON.parse: expected ":" after a key: <input>:1:6'
+    ):
         _ = JSON.parse('{"a" 1}')
-    with assert_raises(contains="expected a key in quotes"):
+    with assert_raises(
+        contains="JSON.parse: expected a key in quotes: <input>:1:2"
+    ):
         _ = JSON.parse("{a: 1}")
-    with assert_raises(contains="expected true"):
+    with assert_raises(contains="JSON.parse: expected true: <input>:1:4"):
         _ = JSON.parse("tru")
-    with assert_raises(contains="expected a value, found the end"):
+    with assert_raises(
+        contains="JSON.parse: expected a value, got end of input: <input>:1:4"
+    ):
         _ = JSON.parse("   ")
-    with assert_raises(contains="control character"):
+    with assert_raises(
+        contains="JSON.parse: control character in a string: <input>:1:3"
+    ):
         _ = JSON.parse('"a\nb"')
+
+
+def test_missing_comma_names_the_next_value() raises:
+    with assert_raises(
+        contains='JSON.parse: expected "," after a value: <input>:1:4'
+    ):
+        _ = JSON.parse("[1 2]")
+
+
+def test_file_errors_name_the_path() raises:
+    with assert_raises(
+        contains=(
+            "JSON.load: cannot open the file (not a directory):"
+            " /dev/null/config.json"
+        )
+    ):
+        _ = JSON.load("/dev/null/config.json")
+    with assert_raises(
+        contains="JSON.save: cannot open the file: /dev/null/config.json"
+    ):
+        JSON.object().save("/dev/null/config.json")
 
 
 def test_deep_nesting_raises_instead_of_crashing() raises -> None:
     var text = String()
     for _ in range(10000):
         text += "["
-    with assert_raises(contains="nested deeper than 512 levels"):
+    with assert_raises(
+        contains="JSON.parse: nested deeper than 512 levels: <input>:1:513"
+    ):
         _ = JSON.parse(text)
     var ok = String()
     for _ in range(512):
@@ -308,7 +361,7 @@ def test_get_falls_back_to_the_default() raises -> None:
     assert_equal(config.get("volume", 1.0).float(), 0.8)
     assert_equal(config.get("music", 0.5).float(), 0.5)
     assert_equal(config.get("lives", 3).int(), 3)
-    with assert_raises(contains=".get() needs an object"):
+    with assert_raises(contains="JSON.get: expected an object, got an array"):
         _ = config["enemies"].get("x", 1)
 
 
@@ -319,19 +372,32 @@ def test_remove() raises -> None:
     assert_false("debug" in config)
     assert_equal(len(config["enemies"]), 1)
     assert_equal(config["enemies"][0]["name"].string(), "bat")
-    with assert_raises(contains='no key "debug"'):
+    with assert_raises(contains='JSON.remove: no key "debug"'):
         config.remove("debug")
-    with assert_raises(contains="no item 1: the array has 1"):
+    with assert_raises(
+        contains=(
+            "JSON.remove: array index must be 0 or more and less than 1, got 1"
+        )
+    ):
         config["enemies"].remove(1)
 
 
 def test_edits_check_the_kind_and_range() raises -> None:
     var config = JSON.load(FIXTURES + "config.json")
-    with assert_raises(contains='["x"] = needs an object, not an array'):
+    with assert_raises(
+        contains="JSON.__setitem__: expected an object, got an array"
+    ):
         config["enemies"]["x"] = 1
-    with assert_raises(contains="no item 5: the array has 2"):
+    with assert_raises(
+        contains=(
+            "JSON.__setitem__: array index must be 0 or more and less than 2,"
+            " got 5"
+        )
+    ):
         config["enemies"][5] = 1
-    with assert_raises(contains=".append() needs an array"):
+    with assert_raises(
+        contains="JSON.append: expected an array, got an object"
+    ):
         config.append(1)
 
 
@@ -390,12 +456,22 @@ def test_save_refuses_a_non_finite_number() raises -> None:
     doc["list"] = JSON.array()
     doc["list"].append(1.0)
     doc["list"].append(Float64.MAX * 2)
-    with assert_raises(contains='["list"][1] is not a finite number'):
+    with assert_raises(
+        contains=(
+            'JSON.save: ["list"][1] must be a finite number:'
+            " /tmp/create_test_json/inf.json"
+        )
+    ):
         doc.save(_scratch("inf.json"))
-    with assert_raises(contains="the value is not a finite number"):
+    with assert_raises(
+        contains=(
+            "JSON.save: the value must be a finite number:"
+            " /tmp/create_test_json/inf.json"
+        )
+    ):
         JSON(Float64.MAX * 2).save(_scratch("inf.json"))
     assert_equal(String(doc), '{"list":[1.0,null]}')  # printing can't raise
-    with assert_raises(contains="indent must be 0 or more"):
+    with assert_raises(contains="JSON.save: indent must be 0 or more, got -1"):
         JSON.object().save(_scratch("x.json"), indent=-1)
 
 

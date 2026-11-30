@@ -1,7 +1,7 @@
 from std.math import isinf, isnan
 from std.memory import ArcPointer
 
-from create._path import _caller_relative
+from create._path import _caller_relative, _read_text_file, _write_text_file
 
 from .json_kind import JSONKind
 
@@ -141,25 +141,28 @@ struct JSON(Copyable, Movable, Sized, Writable):
     @staticmethod
     @always_inline
     def load(path: String) raises -> JSON:
-        """Load a JSON file. Errors name `path:line:column`.
+        """Load a JSON file. Syntax errors end with `path:line:column`.
 
         A relative `path` is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.
         """
-        return JSON._load(_caller_relative(path))
+        try:
+            return JSON._load(_caller_relative(path))
+        except e:
+            raise Error("JSON.load: ", e)
 
     @staticmethod
     def _load(path: String) raises -> JSON:
         """`load`, from a path already resolved."""
-        var text: String
-        with open(path, "r") as f:
-            text = f.read()
-        return _parse(text, path)
+        return _parse(_read_text_file(path), path)
 
     @staticmethod
     def parse(text: String) raises -> JSON:
         """Parse JSON text already in memory."""
-        return _parse(text, "<input>")
+        try:
+            return _parse(text, "<input>")
+        except e:
+            raise Error("JSON.parse: ", e)
 
     def kind(self) -> JSONKind:
         """Which kind of value this is."""
@@ -179,28 +182,22 @@ struct JSON(Copyable, Movable, Sized, Writable):
 
     def __getitem__(self, key: String) raises -> JSON:
         """The value under `key` in an object; raises if there is none."""
-        ref node = self._expect(JSONKind.OBJECT, '["' + key + '"]')
+        ref node = self._expect(JSONKind.OBJECT, "JSON.__getitem__")
         for i in range(len(node.keys)):
             if node.keys[i] == key:
                 return self._at(node.children[i])
-        raise Error('no key "' + key + '"')
+        raise Error('JSON.__getitem__: no key "', key, '"')
 
     def __getitem__(self, index: Int) raises -> JSON:
         """Item `index` of an array, from 0; raises if out of range."""
-        ref node = self._expect(JSONKind.ARRAY, "[" + String(index) + "]")
-        if index < 0 or index >= len(node.children):
-            raise Error(
-                "no item "
-                + String(index)
-                + ": the array has "
-                + String(len(node.children))
-            )
+        ref node = self._expect(JSONKind.ARRAY, "JSON.__getitem__")
+        _check_array_index("JSON.__getitem__", index, len(node.children))
         return self._at(node.children[index])
 
     def __setitem__(self, key: String, value: JSON) raises:
         """Set `key` in an object to a copy of `value`, adding the key last
         if it is new."""
-        ref node = self._expect(JSONKind.OBJECT, '["' + key + '"] =')
+        ref node = self._expect(JSONKind.OBJECT, "JSON.__setitem__")
         var slot = -1
         for i in range(len(node.keys)):
             if node.keys[i] == key:
@@ -217,14 +214,8 @@ struct JSON(Copyable, Movable, Sized, Writable):
 
     def __setitem__(self, index: Int, value: JSON) raises:
         """Set item `index` of an array to a copy of `value`."""
-        ref node = self._expect(JSONKind.ARRAY, "[" + String(index) + "] =")
-        if index < 0 or index >= len(node.children):
-            raise Error(
-                "no item "
-                + String(index)
-                + ": the array has "
-                + String(len(node.children))
-            )
+        ref node = self._expect(JSONKind.ARRAY, "JSON.__setitem__")
+        _check_array_index("JSON.__setitem__", index, len(node.children))
         if self._is_node(value, node.children[index]):
             return  # the write-back of a nested assignment
         var child = self._graft(value)
@@ -232,7 +223,7 @@ struct JSON(Copyable, Movable, Sized, Writable):
 
     def get(self, key: String, default: JSON) raises -> JSON:
         """The value under `key` in an object, or `default` if it has none."""
-        ref node = self._expect(JSONKind.OBJECT, ".get()")
+        ref node = self._expect(JSONKind.OBJECT, "JSON.get")
         for i in range(len(node.keys)):
             if node.keys[i] == key:
                 return self._at(node.children[i])
@@ -240,35 +231,29 @@ struct JSON(Copyable, Movable, Sized, Writable):
 
     def append(self, value: JSON) raises:
         """Add a copy of `value` to the end of an array."""
-        _ = self._expect(JSONKind.ARRAY, ".append()")
+        _ = self._expect(JSONKind.ARRAY, "JSON.append")
         var child = self._graft(value)
         self._node().children.append(child)
 
     def remove(self, key: String) raises:
         """Remove `key` from an object; raises if it has none."""
-        ref node = self._expect(JSONKind.OBJECT, ".remove()")
+        ref node = self._expect(JSONKind.OBJECT, "JSON.remove")
         for i in range(len(node.keys)):
             if node.keys[i] == key:
                 _ = node.keys.pop(i)
                 _ = node.children.pop(i)
                 return
-        raise Error('no key "' + key + '"')
+        raise Error('JSON.remove: no key "', key, '"')
 
     def remove(self, index: Int) raises:
         """Remove item `index` from an array; later items move up by one."""
-        ref node = self._expect(JSONKind.ARRAY, ".remove()")
-        if index < 0 or index >= len(node.children):
-            raise Error(
-                "no item "
-                + String(index)
-                + ": the array has "
-                + String(len(node.children))
-            )
+        ref node = self._expect(JSONKind.ARRAY, "JSON.remove")
+        _check_array_index("JSON.remove", index, len(node.children))
         _ = node.children.pop(index)
 
     def keys(self) raises -> List[String]:
         """An object's keys, in the order the document has them."""
-        return self._expect(JSONKind.OBJECT, ".keys()").keys.copy()
+        return self._expect(JSONKind.OBJECT, "JSON.keys").keys.copy()
 
     def values(self) raises -> List[JSON]:
         """An array's items, or an object's values, in order.
@@ -278,8 +263,8 @@ struct JSON(Copyable, Movable, Sized, Writable):
         ref node = self._node()
         if node.kind != JSONKind.ARRAY and node.kind != JSONKind.OBJECT:
             raise Error(
-                ".values() needs an array or an object, not "
-                + node.kind._name()
+                "JSON.values: expected an array or an object, got ",
+                node.kind._name(),
             )
         var values = List[JSON](capacity=len(node.children))
         for child in node.children:
@@ -293,7 +278,7 @@ struct JSON(Copyable, Movable, Sized, Writable):
 
         Each value is a handle into this document, like `[]`'s.
         """
-        ref node = self._expect(JSONKind.OBJECT, ".items()")
+        ref node = self._expect(JSONKind.OBJECT, "JSON.items")
         var items = List[Tuple[String, JSON]](capacity=len(node.children))
         for i in range(len(node.children)):
             items.append((node.keys[i], self._at(node.children[i])))
@@ -301,7 +286,7 @@ struct JSON(Copyable, Movable, Sized, Writable):
 
     def float(self) raises -> Float64:
         """A number, as a float."""
-        return self._expect(JSONKind.NUMBER, ".float()").number
+        return self._expect(JSONKind.NUMBER, "JSON.float").number
 
     def int(self) raises -> Int:
         """A whole number. Raises for one with a fraction, like `1.5`.
@@ -309,25 +294,24 @@ struct JSON(Copyable, Movable, Sized, Writable):
         A number written without a fraction or exponent is read exactly,
         all 64 bits; `3.0` and `3e2` are whole too.
         """
-        ref node = self._expect(JSONKind.NUMBER, ".int()")
+        ref node = self._expect(JSONKind.NUMBER, "JSON.int")
         if node.integral:
             return node.integer
         var number = node.number
         # 2^63 is exactly representable; every whole float below it fits.
-        if (
-            number == number.__floor__()
-            and abs(number) < 9.223372036854775808e18
-        ):
-            return Int(number)
-        raise Error(String(".int() on ", number, ", not a whole number"))
+        if number != number.__floor__():
+            raise Error("JSON.int: expected a whole number, got ", number)
+        if not abs(number) < 9.223372036854775808e18:
+            raise Error("JSON.int: the number must fit in an Int, got ", number)
+        return Int(number)
 
     def string(self) raises -> String:
         """A string's text."""
-        return self._expect(JSONKind.STRING, ".string()").text
+        return self._expect(JSONKind.STRING, "JSON.string").text
 
     def bool(self) raises -> Bool:
         """A bool's value."""
-        return self._expect(JSONKind.BOOL, ".bool()").flag
+        return self._expect(JSONKind.BOOL, "JSON.bool").flag
 
     def write_to[W: Writer](self, mut writer: W):
         _write_value(writer, self._document[].nodes, self._index)
@@ -344,26 +328,26 @@ struct JSON(Copyable, Movable, Sized, Writable):
         JSON has no way to write. A relative `path` is resolved against the
         directory of the calling source file, as `load`'s is.
         """
-        self._save(_caller_relative(path), indent)
+        try:
+            self._save(_caller_relative(path), indent)
+        except e:
+            raise Error("JSON.save: ", e)
 
     def _save(self, path: String, indent: Int) raises:
         """`save`, to a path already resolved."""
         if indent < 0:
-            raise Error("indent must be 0 or more, not " + String(indent))
+            raise Error("indent must be 0 or more, got ", indent)
         var bad = _non_finite_path(self._document[].nodes, self._index, "")
         if bad:
             raise Error(
-                "cannot save "
-                + path
-                + ": "
-                + (bad.value() if bad.value() != "" else "the value")
-                + " is not a finite number"
+                bad.value() if bad.value() != "" else "the value",
+                " must be a finite number: ",
+                path,
             )
         var text = String()
         _write_value(text, self._document[].nodes, self._index, indent)
         text += "\n"
-        with open(path, "w") as f:
-            f.write(text)
+        _write_text_file(path, text)
 
     def _is_node(self, value: JSON, index: Int) -> Bool:
         """Whether `value` is the node at `index` of this document."""
@@ -390,14 +374,29 @@ struct JSON(Copyable, Movable, Sized, Writable):
         return JSON(_document=self._document, _index=index)
 
     def _expect(
-        self, kind: JSONKind, access: String
+        self, kind: JSONKind, subject: StaticString
     ) raises -> ref[self._document[].nodes[0]] _Node:
         ref node = self._node()
         if node.kind != kind:
             raise Error(
-                access + " needs " + kind._name() + ", not " + node.kind._name()
+                subject,
+                ": expected ",
+                kind._name(),
+                ", got ",
+                node.kind._name(),
             )
         return node
+
+
+def _check_array_index(subject: StaticString, index: Int, count: Int) raises:
+    if index < 0 or index >= count:
+        raise Error(
+            subject,
+            ": array index must be 0 or more and less than ",
+            count,
+            ", got ",
+            index,
+        )
 
 
 comptime _MAX_DEPTH = 512
@@ -432,13 +431,13 @@ struct _Parser:
                 line += 1
                 line_start = i + 1
         return Error(
-            self.source
-            + ":"
-            + String(line)
-            + ":"
-            + String(self.position - line_start + 1)
-            + ": "
-            + message
+            message,
+            ": ",
+            self.source,
+            ":",
+            line,
+            ":",
+            self.position - line_start + 1,
         )
 
     def at_end(self) -> Bool:
@@ -470,7 +469,7 @@ struct _Parser:
         """Parse one value and its children; return its node's index."""
         self.skip_whitespace()
         if self.at_end():
-            raise self.fail("expected a value, found the end")
+            raise self.fail("expected a value, got end of input")
         var c = self.peek()
         if c == UInt8(ord("{")):
             return self.object(depth + 1)
@@ -495,7 +494,7 @@ struct _Parser:
             c >= UInt8(ord("0")) and c <= UInt8(ord("9"))
         ):
             return self.add(self.number())
-        raise self.fail("expected a value, found '" + String(chr(Int(c))) + "'")
+        raise self.fail('expected a value, got "' + String(chr(Int(c))) + '"')
 
     def add(mut self, var node: _Node) -> Int:
         self.nodes.append(node^)
@@ -524,7 +523,7 @@ struct _Parser:
                 var key = self.string()
                 self.skip_whitespace()
                 if self.at_end() or self.peek() != UInt8(ord(":")):
-                    raise self.fail("expected ':' after a key")
+                    raise self.fail('expected ":" after a key')
                 self.position += 1
                 var child = self.value(depth)
                 var existing = -1
@@ -545,7 +544,7 @@ struct _Parser:
                 if self.peek() == UInt8(ord("}")):
                     self.position += 1
                     break
-                raise self.fail("expected ',' or '}'")
+                raise self.fail('expected "," after a value')
         self.nodes[index].keys = keys^
         self.nodes[index].children = children^
         return index
@@ -570,7 +569,7 @@ struct _Parser:
                 if self.peek() == UInt8(ord("]")):
                     self.position += 1
                     break
-                raise self.fail("expected ',' or ']'")
+                raise self.fail('expected "," after a value')
         self.nodes[index].children = children^
         return index
 
@@ -674,7 +673,7 @@ struct _Parser:
             integral = False
             self.position += 1
             if self.at_end() or not _is_digit(self.peek()):
-                raise self.fail("expected a digit after '.'")
+                raise self.fail('expected a digit after "."')
             self.digits()
         if not self.at_end() and (
             self.peek() == UInt8(ord("e")) or self.peek() == UInt8(ord("E"))
@@ -692,7 +691,10 @@ struct _Parser:
             unsafe_from_utf8=Span(self.bytes)[start : self.position]
         )
         var node = _Node.scalar(JSONKind.NUMBER)
-        node.number = _to_float(text)
+        try:
+            node.number = _to_float(text)
+        except:
+            raise self.fail('cannot read the number, got "' + text + '"')
         if integral:
             try:
                 node.integer = Int(text)

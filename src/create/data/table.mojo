@@ -1,6 +1,8 @@
 from std.memory import ArcPointer
+from std.reflection import SourceLocation, call_location
 
-from create._path import _caller_relative
+from create._path import _caller_relative, _read_text_file, _write_text_file
+from create._stop import _stop
 
 from ._header import _Header
 from .table_row import TableRow
@@ -61,37 +63,43 @@ struct Table(Copyable, Movable):
 
         The separator is a tab for a `.tsv` file and a comma otherwise,
         unless `separator` names one. Quoted fields may hold separators,
-        newlines and doubled quotes, as RFC 4180 has it.
+        newlines and doubled quotes, as RFC 4180 has it. The program stops
+        if the separator is longer or shorter than one byte.
 
         A relative `path` is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.
         """
-        return Table._load(_caller_relative(path), header, separator)
+        var resolved = _caller_relative(path)
+        var selected = _separator_for(resolved, separator)
+        _check_separator("Table.load", selected, call_location())
+        try:
+            return Table._load(resolved, header, selected)
+        except e:
+            raise Error("Table.load: ", e)
 
     @staticmethod
-    def _load(
-        path: String, header: Bool, separator: Optional[String]
-    ) raises -> Table:
+    def _load(path: String, header: Bool, separator: String) raises -> Table:
         """`load`, from a path already resolved."""
-        var text: String
-        with open(path, "r") as f:
-            text = f.read()
         return Table(
-            _records=_parse_delimited(
-                text, _separator_for(path, separator), path
-            ),
+            _records=_parse_delimited(_read_text_file(path), separator, path),
             _has_header=header,
         )
 
     @staticmethod
+    @always_inline
     def parse(
         text: String, header: Bool = True, separator: String = ","
     ) raises -> Table:
-        """Parse CSV or TSV text already in memory."""
-        return Table(
-            _records=_parse_delimited(text, separator, "<input>"),
-            _has_header=header,
-        )
+        """Parse CSV or TSV text already in memory. The program stops if
+        `separator` is longer or shorter than one byte."""
+        _check_separator("Table.parse", separator, call_location())
+        try:
+            return Table(
+                _records=_parse_delimited(text, separator, "<input>"),
+                _has_header=header,
+            )
+        except e:
+            raise Error("Table.parse: ", e)
 
     def row_count(self) -> Int:
         """The number of rows, the header line not counted."""
@@ -111,8 +119,10 @@ struct Table(Copyable, Movable):
         """Whether a column has this name."""
         return self._header[].named and name in self._header[].names
 
-    def row(ref self, index: Int) -> ref[self._rows[0]] TableRow:
-        """Row `index`, from 0 to `row_count() - 1`, by reference."""
+    def row(ref self, index: Int) raises -> ref[self._rows[0]] TableRow:
+        """Row `index`, from 0 to `row_count() - 1`, by reference. An
+        index outside that range raises."""
+        self._check_row("Table.row", index)
         return self._rows[index]
 
     def rows(ref self) -> Span[TableRow, origin_of(self._rows)]:
@@ -144,11 +154,10 @@ struct Table(Copyable, Movable):
         var header = self._header[].copy()
         if header.named and len(cells) != len(header.names):
             raise Error(
-                "a row of "
-                + String(len(cells))
-                + " cells for "
-                + String(len(header.names))
-                + " columns"
+                "Table.add_row: the row must hold ",
+                len(header.names),
+                " cells, got ",
+                len(cells),
             )
         if len(cells) > len(header.names):
             header.names.resize(len(cells), "")
@@ -160,23 +169,34 @@ struct Table(Copyable, Movable):
         var header = self._header[].copy()
         if not header.named:
             raise Error(
-                'cannot add column "'
-                + name
-                + '": the table has no header to name it in'
+                (
+                    "Table.add_column: the table needs a header to name the"
+                    ' column, got "'
+                ),
+                name,
+                '"',
             )
         if name in header.names:
-            raise Error('column "' + name + '" already exists')
+            raise Error(
+                'Table.add_column: column already exists, got "', name, '"'
+            )
         header.names.append(name)
         self._replace_header(header^)
 
     def remove_column(mut self, name: String) raises:
         """Remove the named column from the header and every row; the
         columns after it move left by one."""
-        self._remove_column(self._header[].index(name))
+        try:
+            self._remove_column(self._header[].index(name))
+        except e:
+            raise Error("Table.remove_column: ", e)
 
     def remove_column(mut self, index: Int) raises:
         """Remove column `index`, from 0, as the named form."""
-        self._remove_column(self._header[].checked(index))
+        try:
+            self._remove_column(self._header[].checked(index))
+        except e:
+            raise Error("Table.remove_column: ", e)
 
     def _remove_column(mut self, index: Int):
         var header = self._header[].copy()
@@ -188,14 +208,18 @@ struct Table(Copyable, Movable):
 
     def remove_row(mut self, index: Int) raises:
         """Remove row `index`; the rows after it move up by one."""
+        self._check_row("Table.remove_row", index)
+        _ = self._rows.pop(index)
+
+    def _check_row(self, subject: StaticString, index: Int) raises:
         if index < 0 or index >= len(self._rows):
             raise Error(
-                "no row "
-                + String(index)
-                + ": the table has "
-                + String(len(self._rows))
+                subject,
+                ": row index must be 0 or more and less than ",
+                len(self._rows),
+                ", got ",
+                index,
             )
-        _ = self._rows.pop(index)
 
     def find_row_index(
         self, column: String, value: String
@@ -205,26 +229,38 @@ struct Table(Copyable, Movable):
 
         An index rather than the row, since there is no optional reference:
         `ref row = t.row(t.find_row_index("name", "Ada").value())`."""
-        return self._find_row_index(self._header[].index(column), value)
+        try:
+            return self._find_row_index(self._header[].index(column), value)
+        except e:
+            raise Error("Table.find_row_index: ", e)
 
     def find_row_index(
         self, column: Int, value: String
     ) raises -> Optional[Int]:
         """The index of the first row whose cell in column `column` is
         exactly `value`, or `None`."""
-        return self._find_row_index(self._header[].checked(column), value)
+        try:
+            return self._find_row_index(self._header[].checked(column), value)
+        except e:
+            raise Error("Table.find_row_index: ", e)
 
     def find_row_indices(
         self, column: String, value: String
     ) raises -> List[Int]:
         """The indices of every row whose cell in the named column is
         exactly `value`, in order."""
-        return self._find_row_indices(self._header[].index(column), value)
+        try:
+            return self._find_row_indices(self._header[].index(column), value)
+        except e:
+            raise Error("Table.find_row_indices: ", e)
 
     def find_row_indices(self, column: Int, value: String) raises -> List[Int]:
         """The indices of every row whose cell in column `column` is
         exactly `value`, in order."""
-        return self._find_row_indices(self._header[].checked(column), value)
+        try:
+            return self._find_row_indices(self._header[].checked(column), value)
+        except e:
+            raise Error("Table.find_row_indices: ", e)
 
     def sort(mut self, column: String, descending: Bool = False) raises:
         """Order the rows by the named column, smallest first.
@@ -232,11 +268,17 @@ struct Table(Copyable, Movable):
         By number when every cell in the column is one, so `"10"` follows
         `"9"`; by text otherwise. Stable: rows that tie keep their order.
         """
-        self._sort(self._header[].index(column), descending)
+        try:
+            self._sort(self._header[].index(column), descending)
+        except e:
+            raise Error("Table.sort: ", e)
 
     def sort(mut self, column: Int, descending: Bool = False) raises:
         """Order the rows by column `column`, from 0, as the named form."""
-        self._sort(self._header[].checked(column), descending)
+        try:
+            self._sort(self._header[].checked(column), descending)
+        except e:
+            raise Error("Table.sort: ", e)
 
     def _find_row_index(self, index: Int, value: String) -> Optional[Int]:
         for i in range(len(self._rows)):
@@ -275,24 +317,20 @@ struct Table(Copyable, Movable):
     def save(self, path: String, separator: Optional[String] = None) raises:
         """Write the table as CSV or TSV, the header line first.
 
-        The separator follows `load`'s rule. A field is quoted only when it
+        The separator follows `load`'s rule, including its one-byte limit. A field is quoted only when it
         holds the separator, a quote or a line break, so a file `load` read
         is written back as it was. A relative `path` is resolved against the
         directory of the calling source file, as `load`'s is.
         """
-        self._save(_caller_relative(path), separator)
+        var resolved = _caller_relative(path)
+        var selected = _separator_for(resolved, separator)
+        _check_separator("Table.save", selected, call_location())
+        try:
+            _write_text_file(resolved, self._format(selected))
+        except e:
+            raise Error("Table.save: ", e)
 
-    def _save(self, path: String, separator: Optional[String]) raises:
-        """`save`, to a path already resolved."""
-        var text = self._format(_separator_for(path, separator))
-        with open(path, "w") as f:
-            f.write(text)
-
-    def _format(self, separator: String) raises -> String:
-        if separator.byte_length() != 1:
-            raise Error(
-                'separator must be a single character, not "' + separator + '"'
-            )
+    def _format(self, separator: String) -> String:
         var out = String()
         var width = len(self._header[].names)
         if self._header[].named:
@@ -390,6 +428,22 @@ def _separator_for(path: String, separator: Optional[String]) -> String:
     return "\t" if _is_tsv(path) else ","
 
 
+@always_inline
+def _check_separator(
+    subject: StaticString, separator: String, at: SourceLocation
+):
+    if separator.byte_length() != 1:
+        _stop(
+            subject,
+            String(
+                'separator must be a single-byte character, got "',
+                separator,
+                '"',
+            ),
+            at,
+        )
+
+
 def _is_tsv(path: String) -> Bool:
     var lowered = path.lower()
     return lowered.endswith(".tsv") or lowered.endswith(".tab")
@@ -405,10 +459,6 @@ def _parse_delimited(
     one quote; a quote anywhere else is an ordinary character. Errors name
     `source:line:column`.
     """
-    if separator.byte_length() != 1:
-        raise Error(
-            'separator must be a single character, not "' + separator + '"'
-        )
     var sep = separator.as_bytes()[0]
     comptime QUOTE = UInt8(ord('"'))
     comptime NEWLINE = UInt8(ord("\n"))
@@ -436,12 +486,12 @@ def _parse_delimited(
             while True:
                 if i >= n:
                     raise Error(
-                        source
-                        + ":"
-                        + String(open_line)
-                        + ":"
-                        + String(open_column)
-                        + ": unterminated quote"
+                        "unterminated quote: ",
+                        source,
+                        ":",
+                        open_line,
+                        ":",
+                        open_column,
                     )
                 var q = bytes[i]
                 if q == QUOTE:
@@ -463,12 +513,12 @@ def _parse_delimited(
                 and bytes[i] != RETURN
             ):
                 raise Error(
-                    source
-                    + ":"
-                    + String(line)
-                    + ":"
-                    + String(i - line_start + 1)
-                    + ": expected a separator after the closing quote"
+                    "expected a separator after the closing quote: ",
+                    source,
+                    ":",
+                    line,
+                    ":",
+                    i - line_start + 1,
                 )
             # A quoted empty field must still count as a field.
             record.append(String(unsafe_from_utf8=field))
