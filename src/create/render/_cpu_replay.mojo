@@ -955,6 +955,8 @@ struct CpuReplay(Movable):
     ](mut self, s: Surface[o], c: RenderCommand, scale: Float64, m: Transform,):
         var W = s.width
         ref rect = c.payload[RectPayload]
+        if rect.w == 0.0 or rect.h == 0.0:
+            return
         var x = rect.center.x
         var y = rect.center.y
         var lx0 = x - rect.w / 2.0
@@ -1289,6 +1291,8 @@ struct CpuReplay(Movable):
         var cx = circle.center.x
         var cy = circle.center.y
         var r = circle.r
+        if r == 0.0:
+            return
         var r2 = r * r
         var r_inner = r - c.paint.stroke_thickness
         # No column is within a negative square: a stroke too thick to

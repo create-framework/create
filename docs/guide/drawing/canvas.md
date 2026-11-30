@@ -37,6 +37,10 @@ def main() raises:
     run[Shapes]("Shapes")
 ```
 
+A width, height, radius, corner radius or stroke thickness below 0 draws as 0. For example, if a
+tween takes a circle's radius below 0, the circle disappears until its radius grows again. A stroke
+whose thickness falls to 0 disappears while the shape's fill stays visible.
+
 A shape value is drawn with `draw`; there is no `canvas.rectangle(r)`. Every call that draws
 something, such as `canvas.circle`, `canvas.draw` or `canvas.text`, is a **render call**: it uses
 the style and transform current when it is made, and later changes don't reach back to it. The

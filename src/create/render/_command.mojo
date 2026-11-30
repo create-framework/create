@@ -498,7 +498,11 @@ def rect_command(
     """A rectangle centred at `(x, y)`, `w` by `h`, in local units, its
     corners rounded by `corner_radius`."""
     return RenderCommand(
-        RectPayload(Point(x, y), w, h, corner_radius), transform, style
+        RectPayload(
+            Point(x, y), max(w, 0.0), max(h, 0.0), max(corner_radius, 0.0)
+        ),
+        transform,
+        style,
     )
 
 
@@ -509,7 +513,9 @@ def circle_command(
     cy: Float64,
     r: Float64,
 ) -> RenderCommand:
-    return RenderCommand(CirclePayload(Point(cx, cy), r), transform, style)
+    return RenderCommand(
+        CirclePayload(Point(cx, cy), max(r, 0.0)), transform, style
+    )
 
 
 def sector_command(
@@ -522,7 +528,9 @@ def sector_command(
     sweep: Float64,
 ) -> RenderCommand:
     return RenderCommand(
-        SectorPayload(Point(cx, cy), r, start, sweep, 0.0), transform, style
+        SectorPayload(Point(cx, cy), max(r, 0.0), start, sweep, 0.0),
+        transform,
+        style,
     )
 
 
@@ -558,7 +566,7 @@ def triangle_command(
     corners[4] = x3
     corners[5] = y3
     return RenderCommand(
-        TrianglePayload(corners^, corner_radius), transform, style
+        TrianglePayload(corners^, max(corner_radius, 0.0)), transform, style
     )
 
 
