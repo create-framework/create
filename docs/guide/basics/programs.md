@@ -263,16 +263,23 @@ carries on from the line after `run`, if it has any.
 
 ## When something goes wrong
 
-**An error ends the run.** `create` and `update` are marked `raises`, so anything inside them may
-raise an error: loading a file that isn't there, reading a JSON field that is missing or a call
-given a value it can't use. An error that nothing catches leaves `update`, then `run`, then `main`,
-and ends the program: the window closes, and Mojo prints the error's message in the terminal the
-program was started from. Create's errors name what went wrong, and a file's path where there is
-one, so the message is the first place to look. A recording that was running is left unfinished, as
-its `.partial` file (see [Recording](../media/capture.md#recording)).
+**A mistake in the program stops it.** If the program asks for something that Create cannot use,
+such as a canvas with a negative width, Create ends the program immediately. The message names the
+call, and the next line points to the place to fix.
 
-An error the program expects, such as a save file that doesn't exist yet the first time a game runs,
-can be caught with `try` and `except`, so the run goes on (see [Errors](mojo.md#errors)).
+```text
+Canvas: width and height must be more than 0, got width=-1.0, height=60.0
+  at /home/me/game/main.mojo:23:18
+```
+
+**A problem with a file, device or data raises an error.** A save file may be missing, an image may
+be corrupt or a JSON field may be absent. Use `try` and `except` to handle a raised error and keep
+running (see [Errors](mojo.md#errors)). A stop ends the process even inside a `try` block.
+
+An uncaught error passes out through `create` or `update`, `run` and `main`. The window closes and
+Mojo prints the error in the terminal. The message names the failed call and includes the path for a
+file error. An interrupted recording leaves its `.partial` file (see
+[Recording](../media/capture.md#recording)).
 
 **Printing values.** `print(...)` writes to the terminal, and is the simplest way to see what a
 program is doing. Every value Create gives you prints the way it would be written in code, so what

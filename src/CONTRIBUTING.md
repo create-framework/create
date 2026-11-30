@@ -74,9 +74,6 @@ A call that can't do what it was asked fails in one of three ways, chosen by who
 is: the world's, the program's or Create's own. So two calls that go wrong for the same reason fail
 the same way, and a reader of the code can tell from how a call fails what kind of problem it is.
 
-Parts of the library were written before these rules and don't follow them yet. Bring code in line
-when you change it.
-
 ### Raise, stop or assert
 
 | Whose fault | For example | The call |
@@ -117,6 +114,18 @@ is how a program changes one, so a widget's fields stay public and its `update` 
 and an asset's size are kept beyond the call, so a NaN there would spoil every later frame without
 saying where it came from. Render calls don't check their numbers for NaN, since a test on every
 point would slow every frame, and a NaN position or size draws nothing.
+
+### Runtime diagnostics
+
+Failures from the SDL windowing layer and the OpenGL driver raise. Their diagnostics retain the
+operation, driver error, or shader log used to diagnose the failure. Failures to load or match the
+compiled library also raise, naming Create and giving the information needed to rebuild or select
+the library.
+
+If the runtime cannot allocate a process-wide global needed to keep running, Create aborts with the
+allocation failure. This applies to the native library handle, selected render backend, run clock,
+image identity counter and numbered capture paths. The PNG and GIF encoders also reject inconsistent
+internal buffer or frame dimensions before writing the file.
 
 ### When a call may accept a bad value
 

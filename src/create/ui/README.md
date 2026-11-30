@@ -79,6 +79,9 @@ stays put when the `UI` is moved, so a handle used on another `UI` stops the pro
 `ui.add` takes is checked when the program is compiled: the widget must be a kind `_Widget` holds,
 and a parent a kind `_Container` holds.
 
+`Slider.step` is a public field. An invalid step stops the program when the slider is updated. Both
+`Slider.update` and `UI.update` pass the program's call location to the check.
+
 **`update` runs in a fixed order:**
 
 1. lay out every node (below);
