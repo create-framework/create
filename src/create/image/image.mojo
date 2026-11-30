@@ -1,12 +1,15 @@
 from std.atomic import Atomic
 from std.ffi import _DLHandle, _Global
 from std.memory import ArcPointer, unsafe_memcpy
+from std.os import abort
+from std.reflection import call_location
 
 from create._bytes import le_uint, sign_extend_32
 from create._library import load_library
 from create._path import _caller_relative
+from create._stop import _stop
 from create.color.color import Color
-from .pixel_buffer import PixelBuffer
+from .pixel_buffer import PixelBuffer, _check_dimensions, _fits_rgba
 
 
 def _new_image_ids() -> Atomic[Int64]:
@@ -22,10 +25,14 @@ through more than one.
 """
 
 
-def _next_image_id() raises -> Int:
+def _next_image_id() -> Int:
     """The next never-yet-used image identity. Starts at 1, so 0 stays free
     to mean "no image"."""
-    return Int(_IMAGE_IDS.get_or_create_ptr()[].fetch_add(1)) + 1
+    try:
+        return Int(_IMAGE_IDS.get_or_create_ptr()[].fetch_add(1)) + 1
+    except e:
+        # The runtime could not allocate the process-wide counter.
+        abort(String("cannot allocate the image identity counter (", e, ")"))
 
 
 def _read_u16(data: List[UInt8], off: Int) -> Int:
@@ -99,7 +106,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
     A resized image is a new image, with its own.
     """
 
-    def __init__(out self, var pixels: PixelBuffer) raises:
+    def __init__(out self, var pixels: PixelBuffer):
         """An image of `pixels`, which it takes over without copying."""
         self._width = pixels._width
         self._height = pixels._height
@@ -115,9 +122,16 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         return self._height
 
     @staticmethod
-    def solid(width: Int, height: Int, color: Color) raises -> Image:
-        """A `width` x `height` image every pixel of which is `color`."""
-        var buffer = PixelBuffer(width, height)
+    @always_inline
+    def solid(width: Int, height: Int, color: Color) -> Image:
+        """A `width` x `height` image every pixel of which is `color`.
+        The same size rules as `PixelBuffer` apply."""
+        _check_dimensions("Image.solid", width, height, call_location())
+        return Image._solid(width, height, color)
+
+    @staticmethod
+    def _solid(width: Int, height: Int, color: Color) -> Image:
+        var buffer = PixelBuffer(_width=width, _height=height)
         var ptr = buffer._data.unsafe_ptr()
         for i in range(width * height):
             var off = i * 4
@@ -128,32 +142,31 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         return Image(buffer^)
 
     @staticmethod
-    def from_rgba(width: Int, height: Int, data: List[UInt8]) raises -> Image:
-        """A `width` x `height` image of `data`: RGBA bytes, row by row from
+    @always_inline
+    def from_rgba(width: Int, height: Int, data: List[UInt8]) -> Image:
+        """A `width` x `height` image of `data` in RGBA bytes, row by row from
         the top-left corner. Bytes past `width * height * 4` are ignored.
 
-        Raises if either dimension is negative or `data` is too short.
+        The same size rules as `PixelBuffer` apply. If `data` is shorter
+        than the required byte count, the program stops.
         """
-        if width < 0 or height < 0:
-            raise Error(
-                "Image.from_rgba: negative size "
-                + String(width)
-                + " x "
-                + String(height)
-            )
+        _check_dimensions("Image.from_rgba", width, height, call_location())
         var count = width * height * 4
         if len(data) < count:
-            raise Error(
-                "Image.from_rgba: "
-                + String(width)
-                + " x "
-                + String(height)
-                + " needs "
-                + String(count)
-                + " bytes, got "
-                + String(len(data))
+            _stop(
+                "Image.from_rgba",
+                String(
+                    "data must hold at least ", count, " bytes, got ", len(data)
+                ),
+                call_location(),
             )
-        var buffer = PixelBuffer(width, height)
+        return Image._from_rgba(width, height, data, count)
+
+    @staticmethod
+    def _from_rgba(
+        width: Int, height: Int, data: List[UInt8], count: Int
+    ) -> Image:
+        var buffer = PixelBuffer(_width=width, _height=height)
         unsafe_memcpy(
             dest=buffer._data.unsafe_ptr(),
             src=data.unsafe_ptr(),
@@ -175,11 +188,18 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
             self._pixels[][off + 3],
         )
 
-    def resize(self, width: Int, height: Int) raises -> Image:
+    @always_inline
+    def resize(self, width: Int, height: Int) -> Image:
         """A copy of this image at `width` x `height`, nearest-neighbour
         sampled. This image is unchanged; the copy is a new image, with its
-        own identity."""
-        var dst = PixelBuffer(width, height)
+        own identity. The same size rules as `PixelBuffer` apply."""
+        _check_dimensions("Image.resize", width, height, call_location())
+        return self._resize(width, height)
+
+    def _resize(self, width: Int, height: Int) -> Image:
+        var dst = PixelBuffer(_width=width, _height=height)
+        if width == 0 or height == 0:
+            return Image(dst^)
         if self._width == 0 or self._height == 0:
             # No source pixel to sample, so leave the zero-filled buffer as is
             # rather than computing an offset into an empty source.
@@ -237,7 +257,11 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
 
     @staticmethod
     def _load_png(data: List[UInt8]) raises -> Image:
-        var lib = load_library("libpng16", 16)
+        var lib: _DLHandle
+        try:
+            lib = load_library("libpng16", 16)
+        except:
+            raise Error("cannot decode the PNG (PNG library unavailable)")
         var img = Array[UInt8, 104](fill=0)
         img[8] = 1  # PNG_IMAGE_VERSION
 
@@ -245,34 +269,47 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
             img.unsafe_ptr(), data.unsafe_ptr(), len(data)
         )
         if ok == 0:
-            raise Error("Failed to begin reading PNG")
+            raise Error("cannot decode the PNG (corrupt data)")
 
         var w = le_uint(img.unsafe_ptr(), 12, 4)
         var h = le_uint(img.unsafe_ptr(), 16, 4)
+        if w == 0 or h == 0 or not _fits_rgba(w, h):
+            lib.call["png_image_free"](img.unsafe_ptr())
+            raise Error("cannot decode the PNG (invalid dimensions)")
         img[20] = 3  # PNG_FORMAT_RGBA
 
-        var buffer = PixelBuffer(w, h)
+        var buffer = PixelBuffer(_width=w, _height=h)
         var ok2 = lib.call["png_image_finish_read", Int](
             img.unsafe_ptr(), Int(0), buffer._data.unsafe_ptr(), Int(0), Int(0)
         )
         lib.call["png_image_free"](img.unsafe_ptr())
 
         if ok2 == 0:
-            raise Error("Failed to decode PNG")
+            raise Error("cannot decode the PNG (corrupt data)")
         return Image(buffer^)
 
     @staticmethod
     def _load_jpeg(data: List[UInt8]) raises -> Image:
-        var dims = _jpeg_dimensions(data)
+        var dims: Tuple[Int, Int]
+        try:
+            dims = _jpeg_dimensions(data)
+        except:
+            raise Error("cannot decode the JPEG (corrupt data)")
         var w = dims[0]
         var h = dims[1]
 
-        var lib = load_library("libturbojpeg", 0)
+        if w == 0 or h == 0 or not _fits_rgba(w, h):
+            raise Error("cannot decode the JPEG (invalid dimensions)")
+        var lib: _DLHandle
+        try:
+            lib = load_library("libturbojpeg", 0)
+        except:
+            raise Error("cannot decode the JPEG (JPEG library unavailable)")
         var handle = lib.call["tjInitDecompress", Int]()
         if handle == 0:
-            raise Error("Failed to init JPEG decompressor")
+            raise Error("cannot start the JPEG decoder")
 
-        var buffer = PixelBuffer(w, h)
+        var buffer = PixelBuffer(_width=w, _height=h)
         var result = lib.call["tjDecompress2", Int32](
             handle,
             data.unsafe_ptr(),
@@ -287,7 +324,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         lib.call["tjDestroy"](handle)
 
         if result != 0:
-            raise Error("Failed to decode JPEG")
+            raise Error("cannot decode the JPEG (corrupt data)")
         return Image(buffer^)
 
     @staticmethod
@@ -298,65 +335,111 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         A relative `path` is resolved against the directory of the calling
         source file, not the working directory, so
         `Image.load("assets/hero.png")` finds the file beside the program
-        wherever it is run from.
+        wherever it is run from. If the file cannot be read or decoded,
+        the error names its absolute path.
         """
-        return Image._load(_caller_relative(path))
+        try:
+            return Image._load(_caller_relative(path))
+        except e:
+            raise Error("Image.load: ", e)
 
     @staticmethod
     def _load(path: String) raises -> Image:
-        """`load`, from a path already resolved."""
-        var ext = Image._extension(path)
-        with open(path, "r") as f:
-            var data = f.read_bytes()
+        """`load`, from a path already resolved, without the call's subject."""
+        var file: FileHandle
+        try:
+            file = open(path, "r")
+        except e:
+            # The standard library includes the path before the OS reason.
+            var message = String(e)
+            var prefix = String("Failed to open file '", path, "': ")
+            if message.startswith(prefix):
+                var reason = message[byte = prefix.byte_length() :]
+                raise Error(
+                    "cannot open the file (",
+                    String(reason).lower(),
+                    "): ",
+                    path,
+                )
+            raise Error("cannot open the file: ", path)
 
+        var data: List[UInt8]
+        try:
+            data = file.read_bytes()
+            file.close()
+        except:
+            raise Error("cannot read the file: ", path)
+
+        var ext = Image._extension(path)
+        try:
             if ext == "png":
                 return Image._load_png(data)
             if ext == "jpg" or ext == "jpeg":
                 return Image._load_jpeg(data)
+            if ext == "bmp":
+                return Image._load_bmp(data)
+            raise Error(
+                "unsupported image extension, expected .bmp, .png, .jpg or"
+                " .jpeg"
+            )
+        except e:
+            raise Error(e, ": ", path)
 
-            if len(data) < 54:
-                raise Error("BMP file too small: " + path)
-            if data[0] != 66 or data[1] != 77:  # "BM"
-                raise Error("Not a BMP file: " + path)
+    @staticmethod
+    def _load_bmp(data: List[UInt8]) raises -> Image:
+        if len(data) < 54:
+            raise Error("cannot decode the BMP (truncated header)")
+        if data[0] != 66 or data[1] != 77:  # "BM"
+            raise Error("cannot decode the BMP (invalid signature)")
 
-            var pixel_offset = _read_u32(data, 10)
-            var dib_size = _read_u32(data, 14)
-            if dib_size < 40:
-                raise Error("Unsupported BMP DIB header: " + path)
+        var pixel_offset = _read_u32(data, 10)
+        var dib_size = _read_u32(data, 14)
+        if dib_size < 40:
+            raise Error("cannot decode the BMP (unsupported DIB header)")
 
-            var w = _read_i32(data, 18)
-            var raw_h = _read_i32(data, 22)
-            var top_down = raw_h < 0
-            var h = -raw_h if top_down else raw_h
-            var bpp = _read_u16(data, 28)
-            var compression = _read_u32(data, 30)
+        var w = _read_i32(data, 18)
+        var raw_h = _read_i32(data, 22)
+        var top_down = raw_h < 0
+        var h = -raw_h if top_down else raw_h
+        var bpp = _read_u16(data, 28)
+        var compression = _read_u32(data, 30)
 
-            if bpp != 24 and bpp != 32:
-                raise Error("BMP must be 24-bit or 32-bit, got: " + path)
-            if compression != 0:
-                raise Error("Compressed BMP not supported: " + path)
+        if bpp != 24 and bpp != 32:
+            raise Error(
+                "cannot decode the BMP (expected 24 or 32 bits per pixel, got ",
+                bpp,
+                ")",
+            )
+        if compression != 0:
+            raise Error("cannot decode the BMP (compression is unsupported)")
 
-            var buffer = PixelBuffer(w, h)
-            var dst = buffer._data.unsafe_ptr()
+        # 24- and 32-bit differ only in the source stride and where alpha
+        # comes from. Rows are padded to a 4-byte boundary, which the
+        # stride formula already gives as exactly `w * 4` at 32-bit.
+        var bytes_per_px = bpp // 8
+        var row_stride = ((w * bytes_per_px + 3) // 4) * 4
+        if w <= 0 or h <= 0 or not _fits_rgba(w, h):
+            raise Error("cannot decode the BMP (invalid dimensions)")
+        if pixel_offset < 14 + dib_size or pixel_offset > len(data):
+            raise Error("cannot decode the BMP (invalid pixel offset)")
+        if h > (len(data) - pixel_offset) // row_stride:
+            raise Error("cannot decode the BMP (truncated pixel data)")
 
-            # 24- and 32-bit differ only in the source stride and where alpha
-            # comes from. Rows are padded to a 4-byte boundary, which the
-            # stride formula already gives as exactly `w * 4` at 32-bit.
-            var bytes_per_px = bpp // 8
-            var row_stride = ((w * bytes_per_px + 3) // 4) * 4
-            for row in range(h):
-                # Bottom-up is the BMP default; a negative height means the
-                # rows were stored top-down instead.
-                var src_row = (h - 1 - row) if not top_down else row
-                var src_base = pixel_offset + src_row * row_stride
-                for col in range(w):
-                    var src = src_base + col * bytes_per_px
-                    var d = (row * w + col) * 4
-                    dst[unsafe_offset=d] = data[src + 2]  # R
-                    dst[unsafe_offset=d + 1] = data[src + 1]  # G
-                    dst[unsafe_offset=d + 2] = data[src]  # B
-                    dst[unsafe_offset=d + 3] = (
-                        data[src + 3] if bytes_per_px == 4 else 255
-                    )
+        var buffer = PixelBuffer(_width=w, _height=h)
+        var dst = buffer._data.unsafe_ptr()
+        for row in range(h):
+            # Bottom-up is the BMP default; a negative height means the
+            # rows were stored top-down instead.
+            var src_row = (h - 1 - row) if not top_down else row
+            var src_base = pixel_offset + src_row * row_stride
+            for col in range(w):
+                var src = src_base + col * bytes_per_px
+                var d = (row * w + col) * 4
+                dst[unsafe_offset=d] = data[src + 2]  # R
+                dst[unsafe_offset=d + 1] = data[src + 1]  # G
+                dst[unsafe_offset=d + 2] = data[src]  # B
+                dst[unsafe_offset=d + 3] = (
+                    data[src + 3] if bytes_per_px == 4 else 255
+                )
 
-            return Image(buffer^)
+        return Image(buffer^)

@@ -24,7 +24,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`.
 
 ```mojo
 @staticmethod
-def __init__(out self, var pixels: PixelBuffer) raises
+def __init__(out self, var pixels: PixelBuffer)
 ```
 
 An image of `pixels`, which it takes over without copying.
@@ -33,21 +33,22 @@ An image of `pixels`, which it takes over without copying.
 
 ```mojo
 @staticmethod
-def solid(width: Int, height: Int, color: Color) raises -> Self
+def solid(width: Int, height: Int, color: Color) -> Self
 ```
 
-A `width` x `height` image every pixel of which is `color`.
+A `width` x `height` image every pixel of which is `color`. The same size rules as `PixelBuffer` apply.
 
 ### `from_rgba`
 
 ```mojo
 @staticmethod
-def from_rgba(width: Int, height: Int, data: List[UInt8]) raises -> Self
+def from_rgba(width: Int, height: Int, data: List[UInt8]) -> Self
 ```
 
-A `width` x `height` image of `data`: RGBA bytes, row by row from the top-left corner. Bytes past `width * height * 4` are ignored.
+A `width` x `height` image of `data` in RGBA bytes, row by row from the top-left corner. Bytes past `width * height * 4` are ignored.
 
-Raises if either dimension is negative or `data` is too short.
+The same size rules as `PixelBuffer` apply. If `data` is shorter
+than the required byte count, the program stops.
 
 ### `load`
 
@@ -61,7 +62,8 @@ Load an image file. Supports BMP, PNG, and JPEG.
 A relative `path` is resolved against the directory of the calling
 source file, not the working directory, so
 `Image.load("assets/hero.png")` finds the file beside the program
-wherever it is run from.
+wherever it is run from. If the file cannot be read or decoded,
+the error names its absolute path.
 
 ## Methods
 
@@ -92,7 +94,7 @@ The pixel in column `x` of row `y`, counted from the top-left corner: image coor
 ### `resize`
 
 ```mojo
-def resize(self, width: Int, height: Int) raises -> Self
+def resize(self, width: Int, height: Int) -> Self
 ```
 
-A copy of this image at `width` x `height`, nearest-neighbour sampled. This image is unchanged; the copy is a new image, with its own identity.
+A copy of this image at `width` x `height`, nearest-neighbour sampled. This image is unchanged; the copy is a new image, with its own identity. The same size rules as `PixelBuffer` apply.
