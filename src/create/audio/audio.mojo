@@ -127,18 +127,21 @@ struct Audio(Movable):
     var _volume: Float64
 
     def __init__(out self) raises:
-        self._sdl = SDLAudio()
-        # A program with sound must still run where there is nothing to play
-        # it on: a server, CI, a headless recording. There it plays to SDL's
-        # dummy driver, silently, and every call works as usual.
-        var device: UInt32
         try:
-            device = self._sdl.start()
-        except:
-            device = self._sdl.start_silent()
-        self._device = device
+            self._sdl = SDLAudio()
+            self._device = Self._open_device(self._sdl)
+        except e:
+            raise Error("Audio: ", e)
         self._slots = List[_Slot]()
         self._volume = 1.0
+
+    @staticmethod
+    def _open_device(sdl: SDLAudio) raises -> UInt32:
+        # Keep audio usable on a server or in a headless recording.
+        try:
+            return sdl.start()
+        except:
+            return sdl.start_silent()
 
     def volume(self) -> Float64:
         """The volume every playback plays at, `1.0` unless set."""
@@ -150,9 +153,12 @@ struct Audio(Movable):
         Applies at once, to the playbacks already playing as well as later ones;
         each playback's own `volume(playback, ...)` scales it."""
         self._volume = max(Float64(volume), 0.0)
-        for i in range(len(self._slots)):
-            if self._slots[i].stream != 0:
-                self._apply_gain(i)
+        try:
+            for i in range(len(self._slots)):
+                if self._slots[i].stream != 0:
+                    self._apply_gain(i)
+        except e:
+            raise Error("Audio.volume: ", e)
 
     def _apply_gain(mut self, index: Int) raises:
         # SDL takes its gain as a Float32; the API stays in Float64 like
@@ -204,7 +210,12 @@ struct Audio(Movable):
     ) raises -> Playback:
         """Play `sound` once, as a new `Playback` at its own `volume` and
         `speed`; it is stale once the sound ends."""
-        return self._start(sound, Float64(volume), Float64(speed), loop=False)
+        try:
+            return self._start(
+                sound, Float64(volume), Float64(speed), loop=False
+            )
+        except e:
+            raise Error("Audio.play: ", e)
 
     def loop(
         mut self, sound: Sound, volume: Number = 1.0, speed: Number = 1.0
@@ -214,7 +225,12 @@ struct Audio(Movable):
         The playback is fed as the device asks, from a copy of `sound` that
         shares its samples.
         """
-        return self._start(sound, Float64(volume), Float64(speed), loop=True)
+        try:
+            return self._start(
+                sound, Float64(volume), Float64(speed), loop=True
+            )
+        except e:
+            raise Error("Audio.loop: ", e)
 
     def _start(
         mut self, sound: Sound, volume: Float64, speed: Float64, loop: Bool
@@ -239,31 +255,39 @@ struct Audio(Movable):
         self._slots[index].speed = clamp(speed, _MIN_SPEED, _MAX_SPEED)
         self._slots[index].paused = False
         self._slots[index].looping = loop
-        # Gain and speed are set before binding, so not one sample plays
-        # otherwise.
-        self._apply_gain(index)
-        self._sdl.set_frequency_ratio(stream, Float32(self._slots[index].speed))
+        try:
+            # Gain and speed are set before binding, so not one sample plays
+            # otherwise.
+            self._apply_gain(index)
+            self._sdl.set_frequency_ratio(
+                stream, Float32(self._slots[index].speed)
+            )
 
-        if loop:
-            # The callback is set before binding, so the device's first
-            # request finds it.
-            var feed = OwnedPointer(_LoopFeed(sound, self._sdl.put_function()))
-            var callback: AudioStreamCallback = _feed_loop
-            self._sdl.set_get_callback(
-                stream, callback, Int(Pointer(to=feed[]))
-            )
-            self._slots[index].loop_feed = feed^
-            self._sdl.bind_stream(self._device, stream)
-        else:
-            # Bound before any data: a stream takes none until binding gives
-            # its output side the device's format.
-            self._sdl.bind_stream(self._device, stream)
-            self._sdl.put_data(
-                stream,
-                sound._samples[].unsafe_ptr().unsafe_bitcast[UInt8](),
-                Int32(len(sound._samples[]) * 2),
-            )
-            self._sdl.flush(stream)
+            if loop:
+                # The callback is set before binding, so the device's first
+                # request finds it.
+                var feed = OwnedPointer(
+                    _LoopFeed(sound, self._sdl.put_function())
+                )
+                var callback: AudioStreamCallback = _feed_loop
+                self._sdl.set_get_callback(
+                    stream, callback, Int(Pointer(to=feed[]))
+                )
+                self._slots[index].loop_feed = feed^
+                self._sdl.bind_stream(self._device, stream)
+            else:
+                # Bound before any data: a stream takes none until binding gives
+                # its output side the device's format.
+                self._sdl.bind_stream(self._device, stream)
+                self._sdl.put_data(
+                    stream,
+                    sound._samples[].unsafe_ptr().unsafe_bitcast[UInt8](),
+                    Int32(len(sound._samples[]) * 2),
+                )
+                self._sdl.flush(stream)
+        except e:
+            self._free_slot(index)
+            raise e^
         return Playback(_id=Self._encode(index, self._slots[index].generation))
 
     def _free_slot(mut self, index: Int) raises:
@@ -300,10 +324,13 @@ struct Audio(Movable):
     def resume_all(mut self) raises:
         """Resume every paused playback, whether `pause_all` or `pause` held it.
         """
-        for i in range(len(self._slots)):
-            if self._slots[i].stream != 0 and self._slots[i].paused:
-                self._sdl.bind_stream(self._device, self._slots[i].stream)
-                self._slots[i].paused = False
+        try:
+            for i in range(len(self._slots)):
+                if self._slots[i].stream != 0 and self._slots[i].paused:
+                    self._sdl.bind_stream(self._device, self._slots[i].stream)
+                    self._slots[i].paused = False
+        except e:
+            raise Error("Audio.resume_all: ", e)
 
     def pause(mut self, playback: Playback) raises:
         """Hold `playback` where it is; `resume` continues it."""
@@ -331,8 +358,13 @@ struct Audio(Movable):
         if not self._valid(id):
             return
         var index = Self._decode(id)[0]
+        var previous = self._slots[index].gain
         self._slots[index].gain = max(Float64(volume), 0.0)
-        self._apply_gain(index)
+        try:
+            self._apply_gain(index)
+        except e:
+            self._slots[index].gain = previous
+            raise Error("Audio.volume: ", e)
 
     def speed(self, playback: Playback) -> Float64:
         """`playback`'s speed, `1.0` unless set; `0.0` once it is
@@ -350,10 +382,14 @@ struct Audio(Movable):
         if not self._valid(id):
             return
         var index = Self._decode(id)[0]
-        self._slots[index].speed = clamp(Float64(speed), _MIN_SPEED, _MAX_SPEED)
-        self._sdl.set_frequency_ratio(
-            self._slots[index].stream, Float32(self._slots[index].speed)
-        )
+        var ratio = clamp(Float64(speed), _MIN_SPEED, _MAX_SPEED)
+        try:
+            self._sdl.set_frequency_ratio(
+                self._slots[index].stream, Float32(ratio)
+            )
+        except e:
+            raise Error("Audio.speed: ", e)
+        self._slots[index].speed = ratio
 
     def resume(mut self, playback: Playback) raises:
         """Continue a paused `playback` from where it was held."""
@@ -363,7 +399,10 @@ struct Audio(Movable):
         var index = Self._decode(id)[0]
         if not self._slots[index].paused:
             return
-        self._sdl.bind_stream(self._device, self._slots[index].stream)
+        try:
+            self._sdl.bind_stream(self._device, self._slots[index].stream)
+        except e:
+            raise Error("Audio.resume: ", e)
         self._slots[index].paused = False
 
     def is_playing(self, playback: Playback) -> Bool:
