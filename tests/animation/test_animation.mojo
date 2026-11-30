@@ -109,6 +109,13 @@ def test_count_past_the_end_raises() raises -> None:
         _ = Animation.from_sheet(_sheet(2, 2, 3), 3, 3, start=2, count=3)
 
 
+def test_count_that_would_overflow_the_end_raises() raises -> None:
+    with assert_raises(
+        contains="Animation.from_sheet: the frames must be on the sheet"
+    ):
+        _ = Animation.from_sheet(_sheet(2, 1, 1), 1, 1, start=1, count=Int.MAX)
+
+
 def test_with_fps_shares_the_frames_at_another_rate() raises -> None:
     var anim = Animation.from_sheet(_sheet(2, 2, 3), 3, 3)
     var fast = anim.with_fps(24)
