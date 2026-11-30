@@ -173,7 +173,7 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
         var cols = sheet.width() // frame_width
         var total = cols * (sheet.height() // frame_height)
         var take = total - start if count == 0 else count
-        if start >= total or start + take > total:
+        if start >= total or take > total - start:
             raise Error(
                 String(
                     (
