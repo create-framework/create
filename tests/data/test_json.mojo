@@ -103,6 +103,14 @@ def test_int_is_exact_and_strict() raises -> None:
         _ = JSON.parse("1e30").int()
 
 
+def test_int_checks_the_signed_range_of_whole_floats() raises -> None:
+    assert_equal(JSON.parse("-9223372036854775808.0").int(), Int.MIN)
+    with assert_raises(contains="JSON.int: the number must fit in an Int"):
+        _ = JSON.parse("9223372036854775808.0").int()
+    with assert_raises(contains="JSON.int: the number must fit in an Int"):
+        _ = JSON.parse("-9223372036854777856.0").int()
+
+
 def test_integers_beyond_64_bits_read_as_floats() raises -> None:
     var big = JSON.parse("123456789012345678901234567890")
     assert_equal(big.float(), 1.2345678901234568e29)
