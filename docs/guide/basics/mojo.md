@@ -141,12 +141,14 @@ value if there is one and the fallback otherwise, as in `Key.from_name(setting).
 
 ## Errors
 
-Things can go wrong while a program runs: a file to load may not be there, or a JSON field may be
-missing. A function **raises an error** to say so, and stops there. A function that may raise one
-says so in its definition with `raises`, as Create's loaders do. Any function that calls one must
-either be marked `raises` too, passing the error on to its own caller, or catch it. That is why
-`create`, `update` and `main` are all marked `raises`: an error inside them is passed on, and ends
-the run (see [When something goes wrong](programs.md#when-something-goes-wrong)).
+A file to load may be missing, or a JSON document may lack a field. A function **raises an error**
+to report the problem and returns control to its caller. A function that can raise identifies it
+with `raises` in its definition. A caller can catch the error or use `raises` to pass it on. An
+uncaught error passes out through `create` or `update` and ends the run (see [When something goes
+wrong](programs.md#when-something-goes-wrong)).
+
+A call with an invalid argument such as a negative canvas width stops the program immediately, even
+inside a `try` block.
 
 To deal with an error yourself, put the call that may raise inside `try`, and what to do instead
 inside `except`:
