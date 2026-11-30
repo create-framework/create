@@ -174,6 +174,19 @@ def test_use_of_another_animation_switches_and_loops() raises -> None:
     assert_false(a.is_finished())
 
 
+def test_use_switches_to_a_new_rate_for_shared_frames() raises -> None:
+    var anim = _animation(4, fps=10.0)
+    var a = Animator(anim)
+    a.loop()
+    _advance(0.2)
+    a.use(anim.with_fps(20.0))
+    assert_equal(a.animation().fps(), 20.0)
+    assert_equal(a.frame_index(), 0)
+    _advance(0.05)
+    a.use(anim.with_fps(20.0))
+    assert_equal(a.frame_index(), 1)
+
+
 def test_play_with_an_animation_switches_and_starts() raises -> None:
     var a = Animator(_animation(4, fps=10.0))
     a.play(_animation(2, fps=10.0))

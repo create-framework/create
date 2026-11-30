@@ -61,8 +61,11 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
         return self._frames[][index]
 
     def _is(self, other: Animation) -> Bool:
-        """Whether both are copies of one animation, sharing its frames."""
-        return self._frames.ptr() == other._frames.ptr()
+        """Whether both share the same frames and frame rate."""
+        return (
+            self._frames.ptr() == other._frames.ptr()
+            and self._fps == other._fps
+        )
 
     def fps(self) -> Float64:
         """The frames shown each second."""
