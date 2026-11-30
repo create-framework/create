@@ -46,7 +46,10 @@ struct SDLAudio:
     var lib: _DLHandle
 
     def __init__(out self) raises:
-        self.lib = load_library("libSDL3", 0)
+        try:
+            self.lib = load_library("libSDL3", 0)
+        except:
+            raise Error("cannot use audio (SDL library unavailable)")
 
     def get_error(self) raises -> String:
         var ptr = self.lib.call[
@@ -56,9 +59,7 @@ struct SDLAudio:
 
     def init(self) raises:
         if not self.lib.call["SDL_InitSubSystem", Bool](SDL_INIT_AUDIO):
-            raise Error(
-                "SDL_InitSubSystem(SDL_INIT_AUDIO) failed: " + self.get_error()
-            )
+            raise Error("cannot start audio (", self.get_error(), ")")
 
     def start(self) raises -> UInt32:
         """Start the audio subsystem and open a device on the default
@@ -109,7 +110,7 @@ struct SDLAudio:
             buf_out.unsafe_ptr(),
             len_out.unsafe_ptr(),
         ):
-            raise Error("SDL_LoadWAV failed: " + self.get_error())
+            raise Error("cannot decode the WAV (", self.get_error(), ")")
 
         if spec[0] != SDL_AUDIO_S16:
             var target = List[Int32](length=3, fill=0)
@@ -129,7 +130,7 @@ struct SDLAudio:
             self.lib.call["SDL_free"](buf_out[0])
             if not ok:
                 raise Error(
-                    "SDL_ConvertAudioSamples failed: " + self.get_error()
+                    "cannot convert the WAV samples (", self.get_error(), ")"
                 )
             buf_out[0] = converted[0]
             len_out[0] = converted_len[0]
@@ -152,7 +153,9 @@ struct SDLAudio:
             SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, Int(0)
         )
         if device == 0:
-            raise Error("SDL_OpenAudioDevice failed: " + self.get_error())
+            raise Error(
+                "cannot open the playback device (", self.get_error(), ")"
+            )
         return device
 
     def close_device(self, device: UInt32):
@@ -160,11 +163,15 @@ struct SDLAudio:
 
     def pause_device(self, device: UInt32) raises:
         if not self.lib.call["SDL_PauseAudioDevice", Bool](device):
-            raise Error("SDL_PauseAudioDevice failed: " + self.get_error())
+            raise Error(
+                "cannot pause the playback device (", self.get_error(), ")"
+            )
 
     def resume_device(self, device: UInt32) raises:
         if not self.lib.call["SDL_ResumeAudioDevice", Bool](device):
-            raise Error("SDL_ResumeAudioDevice failed: " + self.get_error())
+            raise Error(
+                "cannot resume the playback device (", self.get_error(), ")"
+            )
 
     def create_stream(
         self, format: Int32, channels: Int32, sample_rate: Int32
@@ -179,30 +186,38 @@ struct SDLAudio:
             spec.unsafe_ptr(), Int(0)
         )
         if stream == 0:
-            raise Error("SDL_CreateAudioStream failed: " + self.get_error())
+            raise Error(
+                "cannot create a playback stream (", self.get_error(), ")"
+            )
         return stream
 
     def bind_stream(self, device: UInt32, stream: Int) raises:
         if not self.lib.call["SDL_BindAudioStream", Bool](device, stream):
-            raise Error("SDL_BindAudioStream failed: " + self.get_error())
+            raise Error(
+                "cannot connect the playback stream to the device (",
+                self.get_error(),
+                ")",
+            )
 
     def unbind_stream(self, stream: Int):
         self.lib.call["SDL_UnbindAudioStream"](stream)
 
     def put_data(self, stream: Int, data: Pointer[UInt8, _], len: Int32) raises:
         if not self.lib.call["SDL_PutAudioStreamData", Bool](stream, data, len):
-            raise Error("SDL_PutAudioStreamData failed: " + self.get_error())
+            raise Error("cannot queue samples (", self.get_error(), ")")
 
     def set_gain(self, stream: Int, gain: Float32) raises:
         if not self.lib.call["SDL_SetAudioStreamGain", Bool](stream, gain):
-            raise Error("SDL_SetAudioStreamGain failed: " + self.get_error())
+            raise Error(
+                "cannot set the playback volume (", self.get_error(), ")"
+            )
 
     def set_frequency_ratio(self, stream: Int, ratio: Float32) raises:
         if not self.lib.call["SDL_SetAudioStreamFrequencyRatio", Bool](
             stream, ratio
         ):
             raise Error(
-                "SDL_SetAudioStreamFrequencyRatio failed: " + self.get_error()
+                "cannot set the playback speed (", self.get_error(), ")"
             )
 
     def frequency_ratio(self, stream: Int) raises -> Float32:
@@ -211,21 +226,25 @@ struct SDLAudio:
         )
         if ratio == 0:
             raise Error(
-                "SDL_GetAudioStreamFrequencyRatio failed: " + self.get_error()
+                "cannot read the playback speed (", self.get_error(), ")"
             )
         return ratio
 
     def gain(self, stream: Int) raises -> Float32:
         var gain = self.lib.call["SDL_GetAudioStreamGain", Float32](stream)
         if gain < 0:
-            raise Error("SDL_GetAudioStreamGain failed: " + self.get_error())
+            raise Error(
+                "cannot read the playback volume (", self.get_error(), ")"
+            )
         return gain
 
     def flush(self, stream: Int) raises:
         """Mark the end of `stream`'s input, so the samples a resampler holds
         back for what follows are converted and played too."""
         if not self.lib.call["SDL_FlushAudioStream", Bool](stream):
-            raise Error("SDL_FlushAudioStream failed: " + self.get_error())
+            raise Error(
+                "cannot finish queuing samples (", self.get_error(), ")"
+            )
 
     def drained(self, stream: Int) -> Bool:
         """Whether `stream` has nothing left to give the device: no input
@@ -249,22 +268,28 @@ struct SDLAudio:
             stream, callback, userdata
         ):
             raise Error(
-                "SDL_SetAudioStreamGetCallback failed: " + self.get_error()
+                "cannot set up the stream to request samples (",
+                self.get_error(),
+                ")",
             )
 
     def lock(self, stream: Int) raises:
         """Hold `stream`'s lock, which its callback runs under, so the main
         thread can read what the callback writes."""
         if not self.lib.call["SDL_LockAudioStream", Bool](stream):
-            raise Error("SDL_LockAudioStream failed: " + self.get_error())
+            raise Error(
+                "cannot lock the playback stream (", self.get_error(), ")"
+            )
 
     def unlock(self, stream: Int) raises:
         if not self.lib.call["SDL_UnlockAudioStream", Bool](stream):
-            raise Error("SDL_UnlockAudioStream failed: " + self.get_error())
+            raise Error(
+                "cannot unlock the playback stream (", self.get_error(), ")"
+            )
 
     def clear_stream(self, stream: Int) raises:
         if not self.lib.call["SDL_ClearAudioStream", Bool](stream):
-            raise Error("SDL_ClearAudioStream failed: " + self.get_error())
+            raise Error("cannot clear queued samples (", self.get_error(), ")")
 
     def destroy_stream(self, stream: Int) raises:
         self.lib.call["SDL_DestroyAudioStream"](stream)

@@ -27,7 +27,12 @@ struct SndFile:
     var lib: _DLHandle
 
     def __init__(out self) raises:
-        self.lib = load_library("libsndfile", 1)
+        try:
+            self.lib = load_library("libsndfile", 1)
+        except:
+            raise Error(
+                "cannot start the sound decoder (libsndfile unavailable)"
+            )
 
     def load(self, path: String) raises -> Tuple[List[Int16], Int32, Int32]:
         """Decode an audio file to interleaved S16 PCM. Returns (samples, channels, sample_rate).
@@ -41,7 +46,11 @@ struct SndFile:
             var err = self.lib.call[
                 "sf_strerror", Pointer[UInt8, MutUntrackedOrigin]
             ](Int(0))
-            raise Error("sf_open failed: " + String(unsafe_from_utf8_ptr=err))
+            raise Error(
+                "cannot decode the sound (",
+                String(unsafe_from_utf8_ptr=err),
+                ")",
+            )
 
         var frames = (
             info.unsafe_ptr()
@@ -63,9 +72,14 @@ struct SndFile:
         var read_frames = self.lib.call["sf_readf_short", Int64](
             handle, samples.unsafe_ptr(), frames
         )
+        if read_frames < 0 or self.lib.call["sf_error", Int32](handle) != 0:
+            var reason = self.lib.call[
+                "sf_strerror", Pointer[UInt8, MutUntrackedOrigin]
+            ](handle)
+            var detail = String(unsafe_from_utf8_ptr=reason)
+            _ = self.lib.call["sf_close", Int32](handle)
+            raise Error("cannot read the samples (", detail, ")")
         _ = self.lib.call["sf_close", Int32](handle)
-        if read_frames < 0:
-            raise Error("sf_readf_short failed")
 
         samples.shrink(Int(read_frames) * Int(channels))
         return samples^, channels, samplerate

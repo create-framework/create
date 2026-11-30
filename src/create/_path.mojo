@@ -23,3 +23,14 @@ def _caller_relative(path: String) -> String:
         return path
     var file = String(call_location[inline_count=2]().file_name())
     return String(file[byte = : file.rfind("/") + 1]) + path
+
+
+def _file_open_error(path: String, error: Error) -> Error:
+    """An open failure with the system's reason and the path at the end."""
+    # The standard library includes the path before the OS reason.
+    var message = String(error)
+    var prefix = String("Failed to open file '", path, "': ")
+    if message.startswith(prefix):
+        var reason = String(message[byte = prefix.byte_length() :]).lower()
+        return Error("cannot open the file (", reason, "): ", path)
+    return Error("cannot open the file: ", path)

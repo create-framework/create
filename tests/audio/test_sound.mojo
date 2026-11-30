@@ -33,16 +33,6 @@ def test_from_samples_defaults() raises -> None:
     assert_equal(s.sample_rate(), 44100)
 
 
-def test_from_samples_rejects_a_bad_format() raises -> None:
-    var data: List[Float64] = [0.0, 0.0, 0.0]
-    with assert_raises(contains="channels"):
-        _ = Sound.from_samples(data, channels=0)
-    with assert_raises(contains="sample_rate"):
-        _ = Sound.from_samples(data, sample_rate=0)
-    with assert_raises(contains="whole frames"):
-        _ = Sound.from_samples(data, channels=2)
-
-
 def test_frame_count_and_duration() raises -> None:
     var data = List[Float64](length=48000, fill=0.0)
     var s = Sound.from_samples(data, channels=2, sample_rate=24000)
@@ -101,24 +91,38 @@ def test_load_dispatches_on_magic_bytes_not_extension() raises -> None:
     assert_equal(len(s._samples[]), 80)
 
 
-def test_load_nonexistent_path_raises() raises -> None:
-    with assert_raises():
-        _ = Sound.load(_fixture("does_not_exist.wav"))
-
-
-def test_load_too_short_file_raises() raises -> None:
-    with assert_raises():
-        _ = Sound.load(_fixture("too_short.bin"))
-
-
-def test_load_error_names_the_path() raises -> None:
+def test_load_nonexistent_path_raises() raises:
     var path = _fixture("does_not_exist.wav")
+    with assert_raises(
+        contains=String(
+            "Sound.load: cannot open the file (no such file or directory): ",
+            path,
+        )
+    ):
+        _ = Sound.load(path)
+
+
+def _assert_decode_error(name: String, prefix: String) raises:
+    var path = _fixture(name)
     try:
         _ = Sound.load(path)
     except e:
-        assert_true(String(e).endswith(path))
+        var message = String(e)
+        assert_true(message.startswith(prefix), message)
+        assert_true(message.endswith(String("): ", path)), message)
+        assert_equal(message.find(path), message.rfind(path))
         return
     raise Error("expected Sound.load to raise")
+
+
+def test_load_corrupt_sound_raises_with_decoder_detail() raises:
+    _assert_decode_error(
+        "too_short.bin", "Sound.load: cannot decode the sound ("
+    )
+
+
+def test_load_truncated_wav_raises_with_decoder_detail() raises:
+    _assert_decode_error("truncated.wav", "Sound.load: cannot decode the WAV (")
 
 
 def test_load_converts_a_float_wav_to_16_bit() raises -> None:
@@ -136,8 +140,11 @@ def test_load_converts_a_float_wav_to_16_bit() raises -> None:
 
 def test_load_a_file_with_no_samples_raises() raises -> None:
     # A valid WAV header around zero bytes of data.
-    with assert_raises(contains="no samples"):
-        _ = Sound.load(_fixture("empty.wav"))
+    var path = _fixture("empty.wav")
+    with assert_raises(
+        contains=String("Sound.load: the file has no samples: ", path)
+    ):
+        _ = Sound.load(path)
 
 
 def main() raises:

@@ -1,7 +1,9 @@
 from std.math import clamp
 from std.memory import ArcPointer
+from std.reflection import call_location
 
-from create._path import _caller_relative
+from create._path import _caller_relative, _file_open_error
+from create._stop import _stop
 
 from ._sdl_audio import SDLAudio
 from ._sndfile import SndFile
@@ -71,25 +73,39 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
         A relative `path` is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.
         """
-        return Sound._load(_caller_relative(path))
+        try:
+            return Sound._load(_caller_relative(path))
+        except e:
+            raise Error("Sound.load: ", e)
 
     @staticmethod
     def _load(path: String) raises -> Sound:
         """`load`, from a path already resolved."""
+        var file: FileHandle
+        try:
+            file = open(path, "r")
+        except e:
+            raise _file_open_error(path, e)
+        var header: List[UInt8]
+        try:
+            header = file.read_bytes(4)
+            file.close()
+        except:
+            raise Error("cannot read the file: ", path)
+
         var sound: Sound
         try:
-            sound = Sound._decode(path)
+            sound = Sound._decode(path, header)
         except e:
-            raise Error(String(e), ": ", path)
+            # A decoder may include the filename in its own explanation.
+            var reason = String(e).replace(path, "the file")
+            raise Error(reason, ": ", path)
         if len(sound._samples[]) == 0:
-            raise Error("Sound has no samples: ", path)
+            raise Error("the file has no samples: ", path)
         return sound^
 
     @staticmethod
-    def _decode(path: String) raises -> Sound:
-        var header: List[UInt8]
-        with open(path, "r") as f:
-            header = f.read_bytes(4)
+    def _decode(path: String, header: List[UInt8]) raises -> Sound:
         var decoded: Tuple[List[Int16], Int32, Int32]
         if (
             len(header) == 4
@@ -108,35 +124,48 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
         )
 
     @staticmethod
+    @always_inline
     def from_samples(
         samples: List[Float64], channels: Int = 1, sample_rate: Int = 44100
-    ) raises -> Sound:
+    ) -> Sound:
         """A sound of `samples`, from `-1.0` to `1.0`, such as a synthesized
         waveform. With more than one channel they interleave, a sample of each
         channel to a frame: left, right, left, right for stereo. A sample
         outside the range is clipped to it.
 
-        Raises unless `channels` and `sample_rate` are positive and `samples`
-        is whole frames.
+        The program stops unless `channels` and `sample_rate` are more
+        than 0 and `samples` holds whole frames.
         """
         if channels < 1:
-            raise Error(
-                "Sound.from_samples: channels must be positive, got ",
-                channels,
+            _stop(
+                "Sound.from_samples",
+                String("channels must be more than 0, got ", channels),
+                call_location(),
             )
         if sample_rate < 1:
-            raise Error(
-                "Sound.from_samples: sample_rate must be positive, got ",
-                sample_rate,
+            _stop(
+                "Sound.from_samples",
+                String("sample_rate must be more than 0, got ", sample_rate),
+                call_location(),
             )
         if len(samples) % channels != 0:
-            raise Error(
-                "Sound.from_samples: ",
-                len(samples),
-                " samples are not whole frames of ",
-                channels,
-                " channels",
+            _stop(
+                "Sound.from_samples",
+                String(
+                    "samples must hold whole frames, got ",
+                    len(samples),
+                    " samples for ",
+                    channels,
+                    " channels",
+                ),
+                call_location(),
             )
+        return Sound._from_samples(samples, channels, sample_rate)
+
+    @staticmethod
+    def _from_samples(
+        samples: List[Float64], channels: Int, sample_rate: Int
+    ) -> Sound:
         var converted = List[Int16](capacity=len(samples))
         for sample in samples:
             converted.append(Int16(round(clamp(sample, -1.0, 1.0) * 32767.0)))
