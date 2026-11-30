@@ -1,5 +1,8 @@
 """`Slider`: a handle dragged along a track to set a value."""
 
+from std.reflection import SourceLocation, call_location
+
+from create._stop import _stop
 from create.app import Context
 from create.geometry import Line, Rectangle
 from create.input import Key, Keyboard
@@ -36,7 +39,8 @@ struct Slider(Clickable, Copyable, Movable, Widget):
 
     Pressing anywhere in `rect` moves the handle there, and dragging moves
     it on, even once the pointer leaves `rect`. `step` rounds the value to
-    multiples of it counted from `minimum`, and must be more than 0. A
+    multiples of it counted from `minimum`. Updating with a step that is
+    zero, negative or NaN stops the program. A
     `value` outside `minimum` to `maximum` is drawn at the nearer end, and
     left as it is until dragged. `maximum` may be less than `minimum`, which
     runs the slider the other way.
@@ -170,15 +174,20 @@ struct Slider(Clickable, Copyable, Movable, Widget):
             self.handle_height.or_else(side),
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    @always_inline
+    def update(mut self, mut context: Context, mut canvas: Canvas):
         """Read what the mouse did to it this frame, moving the handle while
         it is dragged, and work out its look: call it before drawing it.
-        Raises if `step` isn't more than 0.
+        A step that is zero, negative or NaN stops the program.
 
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
         self._update(
-            context, canvas, _Theme.default(canvas.colors()), free=True
+            context,
+            canvas,
+            _Theme.default(canvas.colors()),
+            at=call_location(),
+            free=True,
         )
 
     def _update(
@@ -187,16 +196,17 @@ struct Slider(Clickable, Copyable, Movable, Widget):
         mut canvas: Canvas,
         theme: _Theme,
         *,
+        at: SourceLocation,
         free: Bool,
         focus: _Focus = _Focus.standalone(),
         disabled: Bool = False,
-    ) raises:
+    ):
         """`update` in `theme`, as a `UI` updates it; `free` is false when
         another widget is over it at the pointer, and `focus` is what the
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
+        _check_step(self.step, at)
         var enabled = self.enabled and not disabled
-        _check_step(self.step, "Slider")
         var pointer = canvas.to_local(context.mouse.position)
         self._pointer.update(
             context.mouse,
@@ -314,11 +324,10 @@ struct Slider(Clickable, Copyable, Movable, Widget):
             canvas.draw(handle)
 
 
-def _check_step(step: OptionalNumber, what: String) raises:
-    """Raise unless `step`, when given, is more than 0."""
+def _check_step(step: OptionalNumber, at: SourceLocation):
     if step and not step.value() > 0:  # NaN included
-        raise Error(
-            what + ": step must be more than 0, not " + String(step.value())
+        _stop(
+            "Slider", String("step must be more than 0, got ", step.value()), at
         )
 
 
