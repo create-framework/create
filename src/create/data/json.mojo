@@ -1,7 +1,9 @@
 from std.math import isinf, isnan
 from std.memory import ArcPointer
+from std.reflection import call_location
 
 from create._path import _caller_relative, _read_text_file, _write_text_file
+from create._stop import _stop
 
 from .json_kind import JSONKind
 
@@ -324,10 +326,16 @@ struct JSON(Copyable, Movable, Sized, Writable):
         """Write the value to a JSON file, keys in their order.
 
         Indented `indent` spaces a level, one item per line; 0 writes it
-        compact, as it prints. Raises for an infinite or NaN number, which
-        JSON has no way to write. A relative `path` is resolved against the
+        compact, as it prints. A negative `indent` stops the program.
+        Raises for an infinite or NaN number, which JSON has no way to write. A relative `path` is resolved against the
         directory of the calling source file, as `load`'s is.
         """
+        if indent < 0:
+            _stop(
+                "JSON.save",
+                String("indent must be 0 or more, got ", indent),
+                call_location(),
+            )
         try:
             self._save(_caller_relative(path), indent)
         except e:
@@ -335,8 +343,6 @@ struct JSON(Copyable, Movable, Sized, Writable):
 
     def _save(self, path: String, indent: Int) raises:
         """`save`, to a path already resolved."""
-        if indent < 0:
-            raise Error("indent must be 0 or more, got ", indent)
         var bad = _non_finite_path(self._document[].nodes, self._index, "")
         if bad:
             raise Error(

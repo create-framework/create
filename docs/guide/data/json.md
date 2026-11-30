@@ -39,9 +39,8 @@ config.save("config.json")
   that is changed every frame for a long time should be tidied up now and then with `doc =
   doc.copy()`.
 - **Saving:** `save(path, indent=2)` writes the document to a file, indented by 2 spaces per level,
-  and `indent=0` writes it all on one line, as `print` shows it. A number that is infinite, or not a
-  number at all (NaN), can't be written as JSON, so `save` raises an error for one, and `print`
-  shows it as `null`.
+  and `indent=0` writes it all on one line, as `print` shows it. A negative indent stops the
+  program. An infinite or NaN number raises when saved and prints as `null`.
 
 ## Building a document
 
