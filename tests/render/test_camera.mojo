@@ -166,5 +166,13 @@ def test_camera_writes_keyword_form() raises -> None:
     )
 
 
+def test_setting_zoom_changes_the_view() raises:
+    var camera = Camera()
+    assert_equal(camera.zoom(), 1.0)
+    camera.zoom(2)
+    assert_equal(camera.zoom(), 2.0)
+    assert_equal(camera.to_screen(Point(2, 3)), Point(4, 6))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
