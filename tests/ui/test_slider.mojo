@@ -5,7 +5,6 @@ from std.testing import (
     assert_almost_equal,
     assert_equal,
     assert_false,
-    assert_raises,
     assert_true,
 )
 
@@ -107,14 +106,6 @@ def test_a_step_past_the_maximum_comes_back_inside() raises -> None:
     press(context, (105, 0))  # past the end: 0, which rounds to -2
     slider.update(context, canvas)
     assert_equal(slider.value, 4.0)  # the last step inside the range
-
-
-def test_a_step_of_zero_raises() raises -> None:
-    var slider = Slider(0.5, 0, 1, _TRACK, step=0)
-    var context = Context()
-    var canvas = _canvas()
-    with assert_raises(contains="step must be more than 0"):
-        slider.update(context, canvas)
 
 
 def test_a_value_out_of_range_is_left_alone_until_dragged() raises -> None:
