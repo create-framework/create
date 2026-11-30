@@ -73,7 +73,7 @@ playheads](../basics/programs.md#assets-and-playheads)): `image.pixel(x, y)` rea
 pixels, but nothing writes them. To build an image pixel by pixel, start with a `PixelBuffer`, which
 begins transparent, and set its pixels with `set(x, y, color)` (and read them back with `pixel(x,
 y)`). Then turn it into an image with `Image(buffer^)`, which takes the pixels over without copying
-them:
+them. The buffer's width and height must each be 0 or more. A negative size stops the program.
 
 ```mojo
 # In `create`: an 8 by 8 chessboard.

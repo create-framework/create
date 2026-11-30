@@ -25,6 +25,8 @@ Implements `Deinitable`, `Movable`.
 def __init__(out self, width: Int, height: Int)
 ```
 
+A transparent buffer. Both dimensions must be 0 or more and their RGBA byte count must fit in an Int. Otherwise the program stops.
+
 ## Methods
 
 ### `width`
