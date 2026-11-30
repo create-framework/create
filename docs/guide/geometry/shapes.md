@@ -26,6 +26,10 @@ every value in Create, a shape is never changed by its own methods: they return 
 leave the one they were called on as it was. So to move a rectangle, write `rect =
 rect.translate(delta)`.
 
+When drawing or clipping a shape, a width, height, radius or corner radius below 0 counts as 0. For
+example, a rectangle whose width drops below 0 has no area, and a negative corner radius leaves its
+corners sharp.
+
 ## Corner radius
 
 A rectangle, triangle, polygon or sector can have rounded corners. `corner_radius` is the radius of

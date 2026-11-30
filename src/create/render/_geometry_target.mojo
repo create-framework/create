@@ -83,7 +83,9 @@ def draw_geometry[G: Geometry, T: _GeometryTarget](shape: G, mut target: T):
     elif G == Arc:
         # Converted here, in local space: the transform maps Béziers
         # exactly, so a non-uniform scale draws the arc of an ellipse.
-        target._curves(rebind[Arc](shape).beziers())
+        var arc = rebind[Arc](shape)
+        arc.radius = max(arc.radius, 0.0)
+        target._curves(arc.beziers())
     elif G == Spline:
         # Converted here, in local space: the knot spacing is measured where
         # the points were given, so a non-uniform scale can't reshape it.

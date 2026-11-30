@@ -408,8 +408,8 @@ def stroke(mut self, color: Optional[Color] = None, thickness: OptionalNumber = 
 Stroke shapes, switching the stroke on if `stroke_enabled(False)` had turned it off. `color`/`thickness` left unset keep their current values. Worth knowing stroke is *on* by default, in black, 1 unit thick: a `rectangle` rendered without `stroke_enabled(False)` gets one nobody asked for.
 
 Thickness is in world units, scaled by autoscale like every other
-coordinate, and never rendered thinner than one pixel; a fractional
-one (`thickness=1.5`) rounds to whole pixels once scaled.
+coordinate. A thickness of 0 or less draws no stroke. A positive
+thickness rounds to whole pixels once scaled, with a minimum of one.
 
 ### `fill_enabled`
 
@@ -770,7 +770,7 @@ def rectangle(
 )
 ```
 
-Draw the `width` by `height` rectangle centred on `position`, its corners rounded by `corner_radius`, or by the style's when not given (clamped to half the shorter side), and turned about its centre by `rotation` radians counter-clockwise, as `Rectangle` describes it.
+Draw the `width` by `height` rectangle centred on `position`, its corners rounded by `corner_radius`, or by the style's when not given (clamped to half the shorter side), and turned about its centre by `rotation` radians counter-clockwise, as `Rectangle` describes it. A width, height or corner radius below 0 draws as 0.
 
 ### `circle`
 
@@ -778,7 +778,7 @@ Draw the `width` by `height` rectangle centred on `position`, its corners rounde
 def circle(mut self, position: Point, radius: Number)
 ```
 
-Draw the circle centred on `position` with radius `radius`: a `Circle`. Its stroke is inset, inside the radius, unless the style's `stroke_alignment` says otherwise.
+Draw the circle centred on `position` with radius `radius`: a `Circle`. Its stroke is inset, inside the radius, unless the style's `stroke_alignment` says otherwise. A radius below 0 draws as 0.
 
 ### `ellipse`
 
@@ -786,7 +786,7 @@ Draw the circle centred on `position` with radius `radius`: a `Circle`. Its stro
 def ellipse(mut self, position: Point, width: Number, height: Number)
 ```
 
-Draw the axis-aligned ellipse centred on `position`, `width` wide and `height` high: an `Ellipse`, filling the rectangle `rectangle(position, width, height)` would draw. Turn one with `transform`.
+Draw the axis-aligned ellipse centred on `position`, `width` wide and `height` high: an `Ellipse`, filling the rectangle `rectangle(position, width, height)` would draw. Turn one with `transform`. A width or height below 0 draws as 0.
 
 The stroke is inset, as a circle's is, and as thick all round: the
 fill stops where it starts, and a translucent ellipse composites
@@ -811,8 +811,8 @@ round-capped `line`, it has a fill and a stroke of its own. It is
 drawn as a polygon, each end flattened as finely as a circle of
 `radius`, so filled it costs what a circle does and stroked what a
 stroked `polygon` of its outline does. A blurred drop shadow or an
-inset one costs what a `bezier`'s blurred shadow does. A zero
-`radius` draws nothing.
+inset one costs what a `bezier`'s blurred shadow does. A radius
+of 0 or less draws nothing.
 
 ### `sector`
 
@@ -835,7 +835,8 @@ negative sweep runs clockwise, and a full turn or more is the whole
 disc. The stroke is inset, as a circle's is: the fill stops where it
 starts, and a translucent sector composites once. A blurred drop
 shadow or an inset one costs what a `bezier`'s blurred shadow does.
-A zero radius or sweep draws nothing.
+A radius or corner radius below 0 draws as 0. A zero radius or
+sweep draws nothing.
 
 `corner_radius`, or the style's when not given, rounds the tip and
 both ends of the arc, as `Sector` describes. A rounded sector is
@@ -859,8 +860,8 @@ blurred drop shadow or an inset one costs what a `bezier`'s blurred
 shadow does. Fewer than three vertices draw nothing.
 
 `corner_radius`, or the style's when not given, rounds every corner,
-as `Polygon` describes; each
-rounded corner adds vertices, and so cost. A `Polygon` value is drawn
+as `Polygon` describes. A radius below 0 leaves the corners sharp.
+Each rounded corner adds vertices, and so cost. A `Polygon` value is drawn
 with `draw`.
 
 ```mojo
@@ -950,8 +951,7 @@ circle, closed on a mitred joint.
 Drawn as one stroke, like `bezier`: no fill, nothing with the stroke
 off, ends as `stroke_cap` says short of a whole turn, and a translucent
 stroke composites once. A blurred shadow costs what a `bezier`'s does.
-A zero radius or sweep
-draws nothing.
+A radius of 0 or less, or a zero sweep, draws nothing.
 
 ### `triangle`
 
@@ -966,7 +966,7 @@ def triangle(
 )
 ```
 
-Draw the triangle through `a`, `b` and `c`, its corners rounded by `corner_radius`, or by the style's when not given, as `Triangle` describes it.
+Draw the triangle through `a`, `b` and `c`, its corners rounded by `corner_radius`, or by the style's when not given, as `Triangle` describes it. A radius below 0 leaves the corners sharp.
 
 ### `draw`
 
@@ -1021,7 +1021,7 @@ Draw `image` centred on `position` at its own size: one unit for each of its pix
 def image(mut self, image: Image, position: Point, width: Number, height: Number)
 ```
 
-Draw `image` centred on `position`, stretched to `width` by `height`. It follows the transform, and is tinted and faded by the style's `tint` and `opacity`.
+Draw `image` centred on `position`, stretched to `width` by `height`. It follows the transform, and is tinted and faded by the style's `tint` and `opacity`. A width or height of 0 or less draws nothing.
 
 ```mojo
 def image(mut self, animator: Animator, position: Point)
@@ -1033,7 +1033,7 @@ Draw the animator's current frame centred on `position`, at its own size.
 def image(mut self, animator: Animator, position: Point, width: Number, height: Number)
 ```
 
-Draw the animator's current frame centred on `position`, stretched to `width` by `height`.
+Draw the animator's current frame centred on `position`, stretched to `width` by `height`. A width or height of 0 or less draws nothing.
 
 ### `text_color`
 
