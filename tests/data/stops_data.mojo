@@ -13,3 +13,5 @@ def main() raises:
         _ = Table.load("unused.csv", separator="")
     elif which == "save":
         Table(["a"]).save("unused.csv", separator="::")
+    elif which == "indent":
+        JSON.object().save("unused.json", indent=-1)
