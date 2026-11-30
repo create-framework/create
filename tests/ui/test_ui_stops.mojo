@@ -21,6 +21,27 @@ def test_a_removed_handle_stops() raises:
     )
 
 
+def test_a_slider_step_must_be_more_than_zero() raises:
+    assert_stops(
+        "stops_ui.mojo",
+        "zero-slider-step",
+        "Slider: step must be more than 0, got 0.0",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "negative-tree-slider-step",
+        "Slider: step must be more than 0, got -2.0",
+    )
+
+
+def test_a_nan_slider_step_stops() raises:
+    assert_stops(
+        "stops_ui.mojo",
+        "nan-slider-step",
+        "Slider: step must be more than 0, got nan",
+    )
+
+
 def test_a_case_that_doesnt_stop_fails() raises:
     with assert_raises(contains="didn't stop the program"):
         assert_stops("stops_ui.mojo", "fine", "anything")

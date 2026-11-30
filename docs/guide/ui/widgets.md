@@ -105,8 +105,9 @@ which is how a player changes their mind. `hovered()` is whether the pointer is 
   list is on top.
 - **A slider** jumps to where it is pressed and follows the pointer while held, even off its track,
   stopping at its ends. `step=` rounds the value to multiples of the step, counted from `minimum`,
-  and must be more than 0. A value outside `minimum` to `maximum` is drawn at the nearer end and
-  left as it is until dragged.
+  and must be more than 0. A zero, negative or NaN step stops the program when the slider is
+  updated. A value outside `minimum` to `maximum` is drawn at the nearer end and left as it is until
+  dragged.
 - **A number field** holds a number between `minimum` and `maximum`. Type into it as into a text
   field: what was typed becomes the `value` on Enter, or when the field loses focus, kept within the
   range and rounded to `decimals=` places (whole numbers unless given). Text that isn't a number

@@ -844,10 +844,16 @@ struct UI(Drawable, Movable):
 
     # ------------------------------------------------------ every frame
 
+    @always_inline
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         """Update every widget, a parent before what is inside it, in the
         shared look: only the topmost widget under the pointer reacts to it.
         Call it before drawing the tree, in the same transform."""
+        self._update(context, canvas, call_location())
+
+    def _update(
+        mut self, mut context: Context, mut canvas: Canvas, at: SourceLocation
+    ) raises:
         if self._claimant == 0:
             self._claimant = context._new_claimant()
         self._canvas_colors = canvas.colors()
@@ -874,7 +880,9 @@ struct UI(Drawable, Movable):
         var theme = self._theme()
         var scrolled = False
         for root in self._roots.copy():
-            if self._update_from(root, context, canvas, theme, topmost, wheel):
+            if self._update_from(
+                root, context, canvas, theme, topmost, wheel, at
+            ):
                 scrolled = True
         # a scroll area the wheel or its thumb moved: its column goes where
         # it is drawn this frame
@@ -1013,6 +1021,7 @@ struct UI(Drawable, Movable):
         theme: _Theme,
         topmost: Optional[Int],
         wheel: Optional[Int],
+        at: SourceLocation,
     ) raises -> Bool:
         """Update the widget at `index` in `theme`, then what is inside it,
         in the look of what it sits on; `wheel` is the scroll area the
@@ -1042,11 +1051,12 @@ struct UI(Drawable, Movable):
             focus=focus,
             disabled=hidden or self._disabled(index),
             wheel=Bool(wheel) and wheel.value() == index,
+            at=at,
         )
         var scrolled = reply.scrolled
         for child in self._nodes[index].children.copy():
             if self._update_from(
-                child, context, canvas, reply.theme, topmost, wheel
+                child, context, canvas, reply.theme, topmost, wheel, at
             ):
                 scrolled = True
         return scrolled
@@ -1998,6 +2008,7 @@ struct UI(Drawable, Movable):
         rect: Rectangle = Rectangle(Point(0.0, 0.0), 0.0, 0.0),
         content: Float64 = 0,
         wheel: Bool = False,
+        at: SourceLocation = call_location(),
     ) raises -> _Reply:
         """Update (`_UPDATE`), measure (`_MEASURE`) or place in `rect`
         (`_PLACE`, onto a column `content` tall for a scroll area) the node
@@ -2119,6 +2130,7 @@ struct UI(Drawable, Movable):
                     context,
                     canvas,
                     theme,
+                    at=at,
                     free=free,
                     focus=focus,
                     disabled=disabled,
