@@ -291,7 +291,7 @@ struct Captures(Movable):
             count=s.width * s.height * 4,
         )
         for path in paths:
-            mem.save(path)
+            mem.save(path, subject="Canvas.save_screenshot")
 
     def flush_screenshot_gpu(
         mut self, mut gl: GLRenderer, width: Int, height: Int
@@ -309,7 +309,7 @@ struct Captures(Movable):
         var frame = gl.read_frame(width, height)
         _force_opaque(frame)
         for path in paths:
-            write_png(frame, width, height, path)
+            write_png(frame, width, height, path, "Canvas.save_screenshot")
 
     def start_recording(mut self, var recording: _Recording) raises:
         """Make `recording` the one in progress, finishing any before it."""

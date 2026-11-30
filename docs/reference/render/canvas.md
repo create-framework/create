@@ -71,7 +71,7 @@ def __init__(
 ) raises
 ```
 
-An offscreen canvas of `width` by `height` screen units, with `pixel_scale` pixels to the unit: `pixel_scale=canvas.pixel_scale()` matches the window's density.
+An offscreen canvas of `width` by `height` screen units, with `pixel_scale` pixels to the unit: `pixel_scale=canvas.pixel_scale()` matches the window's density. The program stops unless `width`, `height` and `pixel_scale` are each more than 0.
 
 Screen space as on the frame canvas: origin centred, y up. Always
 rasterised on the CPU, whatever backend the program runs on; what
@@ -539,7 +539,8 @@ for artwork, posters and golden-image tests; use `save_screenshot` for
 what the user actually saw.
 
 `transparent` drops the frame's `background`, leaving alpha 0 wherever
-nothing was rendered. `pixel_scale` multiplies the output resolution, so
+nothing was rendered. `pixel_scale` multiplies the output resolution.
+A scale that is not more than 0 stops the program.
 `pixel_scale=2.0` gives a 2x export of the identical layout.
 
 Deferred, not immediate: the file is written when the frame is
@@ -601,7 +602,9 @@ Drawn back with `canvas.image(shot, (0, 0), canvas.width(),
 canvas.height())` it lines up with the frame exactly: a feedback
 effect is a snapshot kept as a field and drawn under the next frame.
 `pixel_scale=canvas.pixel_scale()` gives the window's own resolution instead.
-Everything `color_at` says about what is read applies.
+A scale that is not more than 0 or a size that rounds to zero pixels
+on either side stops the program. Everything `color_at` says about what
+is read applies.
 
 ```mojo
 def snapshot(mut self, region: Rectangle, pixel_scale: Number = SIMD(1)) raises -> Image
@@ -610,8 +613,9 @@ def snapshot(mut self, region: Rectangle, pixel_scale: Number = SIMD(1)) raises 
 What this frame has drawn so far inside `region`, as an `Image` of `region.w * pixel_scale` by `region.h * pixel_scale` pixels.
 
 `region` is in screen space, like `color_at`'s position, so it is always
-upright, and a turned one raises; outside the screen the image is
-transparent.
+upright. A turned region, a scale that is not more than 0 or a size
+that rounds to fewer than one pixel on either side stops the program. Outside
+the screen the image is transparent.
 
 On an offscreen canvas `pixel_scale=canvas.pixel_scale()` reads its pixels as they
 are; any other value resamples them, nearest pixel.
@@ -717,10 +721,10 @@ depends on the window and the backend. Whatever
 starts the screen's picture over starts the recording's over too:
 resizing the window, and on the GPU changing the antialiasing.
 
-Raises at once for a path not ending in `.gif`, `seconds` and
-`frames` both given, a value that isn't positive, `fps` above 50, a
-file that can't be opened, or an offscreen canvas, which has no
-frames to record.
+Recording on an offscreen canvas, a path without the `.gif` ending,
+or giving both `seconds` and `frames` stops the program. Each of
+`seconds`, `frames`, `fps` and `pixel_scale` must be more than 0,
+and `fps` must be at most 50. A failure to open the file raises.
 
 `naming` names the file as `save_image`'s does; with no path, it is
 saved as `recording-0001.gif`, `recording-0002.gif` and so on.

@@ -1,3 +1,5 @@
+from std.reflection import call_location
+from create._stop import _stop
 from create.math.number import Number
 
 comptime _MAX_LENGTHS = 8
@@ -83,27 +85,32 @@ struct StrokeDash(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         self._offset = Float64(offset)
         self._fit = False
 
-    def __init__(out self, *lengths: Number, offset: Number = 0) raises:
+    @always_inline
+    def __init__(out self, *lengths: Number, offset: Number = 0):
         """The pattern `on, off, on, off, ...`, in world units, repeated
         along the stroke and starting `offset` into it. A negative length
         counts as none.
 
-        Raises unless `lengths` is whole on/off pairs, at most four of them.
+        An odd number of lengths or more than four pairs stops the program.
         """
         if len(lengths) % 2 != 0:
-            raise Error(
-                (
-                    "StrokeDash takes on/off pairs, so an even number of"
-                    " lengths; got "
+            _stop(
+                "StrokeDash",
+                String(
+                    "the number of lengths must be even, got ", len(lengths)
                 ),
-                len(lengths),
+                call_location(),
             )
         if len(lengths) > _MAX_LENGTHS:
-            raise Error(
-                "StrokeDash takes at most ",
-                _MAX_LENGTHS // 2,
-                " on/off pairs; got ",
-                len(lengths) // 2,
+            _stop(
+                "StrokeDash",
+                String(
+                    "the number of on/off pairs must be at most ",
+                    _MAX_LENGTHS // 2,
+                    ", got ",
+                    len(lengths) // 2,
+                ),
+                call_location(),
             )
         self._lengths = SIMD[DType.float64, _MAX_LENGTHS](0)
         for i in range(len(lengths)):

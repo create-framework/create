@@ -3,7 +3,7 @@
 # included), exact and quantised palettes, and a whole file's header,
 # frames, delays and trailer.
 
-from std.testing import TestSuite, assert_equal, assert_true
+from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 
 from create import *
 from _gif_decode import decode_gif, lzw_decode
@@ -280,6 +280,21 @@ def test_a_frame_disposed_to_the_background_is_cleared() raises -> None:
         var blue = x >= 1 and x < 3 and y >= 1 and y < 3
         assert_equal(Int(gif.frames[1].pixels[i * 4 + 3]), 255 if blue else 0)
     assert_equal(gif.frames[0].dispose, DISPOSE_BACKGROUND)
+
+
+def test_a_failed_gif_write_raises_with_the_output_path() raises:
+    comptime path = "/tmp/create_test_gif_write_failure.gif"
+    var writer = GifWriter(path, 2, 2)
+    # Make the partial file read-only after the header has been written.
+    writer._file.close()
+    writer._file = open(String(path, ".partial"), "r")
+    with assert_raises(
+        contains=String("Canvas.start_recording: cannot write the GIF: ", path)
+    ):
+        writer.write_frame(
+            encode_frame(_solid(Color.RED, 2, 2), 2, 2, False), 1
+        )
+    writer.cancel()
 
 
 def test_a_frame_must_lie_inside_the_image() raises -> None:

@@ -482,10 +482,22 @@ struct GifWriter(Movable):
 
     def __init__(out self, path: String, width: Int, height: Int) raises:
         if width <= 0 or height <= 0:
-            raise Error("cannot record a GIF with no area: " + path)
+            raise Error(
+                "Canvas.start_recording: cannot record a GIF with no area: "
+                + path
+            )
         if width > 65535 or height > 65535:
-            raise Error("a GIF is at most 65535 pixels a side: " + path)
-        self._file = open(path + ".partial", "w")
+            raise Error(
+                "Canvas.start_recording: a GIF is at most 65535 pixels a side: "
+                + path
+            )
+        try:
+            self._file = open(path + ".partial", "w")
+        except:
+            raise Error(
+                "Canvas.start_recording: cannot open the GIF for writing: ",
+                path,
+            )
         self.path = path
         self.width = width
         self.height = height
@@ -508,7 +520,15 @@ struct GifWriter(Movable):
         header.append(1)
         _u16(header, 0)
         header.append(0)
-        self._file.write_bytes(Span(header))
+        self._write(header)
+
+    def _write(mut self, bytes: List[UInt8]) raises:
+        try:
+            self._file.write_all(Span(bytes))
+        except:
+            raise Error(
+                "Canvas.start_recording: cannot write the GIF: ", self.path
+            )
 
     def write_frame(
         mut self, frame: EncodedFrame, delay: Int, dispose: Int = DISPOSE_KEEP
@@ -522,7 +542,11 @@ struct GifWriter(Movable):
             or frame.left + frame.width > self.width
             or frame.top + frame.height > self.height
         ):
-            raise Error("a GIF frame must lie inside the image: " + self.path)
+            raise Error(
+                "Canvas.start_recording: a GIF frame must lie inside the"
+                " image: "
+                + self.path
+            )
         var control = List[UInt8]()
         control.append(0x21)  # graphic control extension
         control.append(0xF9)
@@ -536,16 +560,22 @@ struct GifWriter(Movable):
             UInt8(frame.transparent.value()) if frame.transparent else 0
         )
         control.append(0)
-        self._file.write_bytes(Span(control))
-        self._file.write_bytes(Span(frame.bytes))
+        self._write(control)
+        self._write(frame.bytes)
         self.frames += 1
 
     def finish(mut self) raises:
         """Write the trailer, close the file and move it to `path`, replacing
         any file there."""
         var trailer: List[UInt8] = [0x3B]
-        self._file.write_bytes(Span(trailer))
-        self._file.close()
+        self._write(trailer)
+        try:
+            self._file.close()
+        except:
+            raise Error(
+                "Canvas.start_recording: cannot finish writing the GIF: ",
+                self.path,
+            )
         var partial = cstr(self.path + ".partial")
         var final = cstr(self.path)
         # The standard library has no rename; C's replaces the target in one
@@ -557,10 +587,18 @@ struct GifWriter(Movable):
         _ = final^
         if failed != 0:
             raise Error(
-                "could not move the finished recording into place: " + self.path
+                "Canvas.start_recording: cannot move the finished recording"
+                " into place: "
+                + self.path
             )
 
     def cancel(mut self) raises:
         """Close and delete the file, leaving `path` as it was."""
-        self._file.close()
-        remove(self.path + ".partial")
+        try:
+            self._file.close()
+            remove(self.path + ".partial")
+        except:
+            raise Error(
+                "Canvas.cancel_recording: cannot discard the unfinished GIF: ",
+                self.path,
+            )

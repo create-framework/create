@@ -4,7 +4,7 @@ into and reads back, outside any run loop.
 A 100 x 60 canvas: screen x in -50..50, y in -30..30, y up.
 """
 
-from std.testing import TestSuite, assert_equal, assert_raises, assert_true
+from std.testing import TestSuite, assert_equal, assert_true
 
 from create import *
 from create.app.headless import run_headless
@@ -96,15 +96,6 @@ def test_it_can_be_kept_and_moved() raises -> None:
     _square(canvas, (0, 0), Color.BLUE)
     var moved = canvas^
     assert_equal(moved.color_at((0, 0)), Color.BLUE)
-
-
-def test_bad_sizes_and_scales_raise() raises -> None:
-    with assert_raises(contains="size"):
-        _ = Canvas(0, 60)
-    with assert_raises(contains="size"):
-        _ = Canvas(100, -1)
-    with assert_raises(contains="scale"):
-        _ = Canvas(100, 60, pixel_scale=0.0)
 
 
 def test_it_antialiases_by_default() raises -> None:

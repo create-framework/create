@@ -6,7 +6,7 @@ drive a `Canvas` directly so they can read in the middle of a frame and
 present it after.
 """
 
-from std.testing import TestSuite, assert_equal, assert_false, assert_true
+from std.testing import TestSuite, assert_equal, assert_false
 
 from create import *
 from create.render._surface import MemorySurface
@@ -109,23 +109,6 @@ def test_a_snapshot_keeps_what_it_read() raises -> None:
     canvas.background(Color.BLUE)
     assert_equal(before.pixel(100, 50), Color.RED)
     assert_equal(canvas.snapshot().pixel(100, 50), Color.BLUE)
-
-
-def test_bad_snapshot_arguments_raise() raises -> None:
-    var context = Context()
-    var canvas = _canvas(context)
-    var raised = False
-    try:
-        _ = canvas.snapshot(pixel_scale=0.0)
-    except:
-        raised = True
-    assert_true(raised, "a zero scale")
-    raised = False
-    try:
-        _ = canvas.snapshot(Rectangle((0, 0), 0, 10))
-    except:
-        raised = True
-    assert_true(raised, "an empty region")
 
 
 def test_a_snapshot_drawn_back_lines_up_with_the_frame() raises -> None:

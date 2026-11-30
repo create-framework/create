@@ -48,7 +48,7 @@ again on the CPU, as [`save_image`](../media/capture.md#saving-images) does. See
 - **Positions are in screen space**, not world space: the transform and camera don't apply (see
   [Coordinates](../basics/coordinates.md#screen-world-and-local-space)). So
   `canvas.color_at(context.mouse.position)` reads the colour under the mouse as it is. A snapshot's
-  region is always upright, and a turned `Rectangle` raises an error. Reading off the screen gives
+  region is always upright, and a turned `Rectangle` stops the program. Reading off the screen gives
   transparent.
 - **A snapshot is sized by the design:** it is the design size times `pixel_scale` (1 by default),
   without the letterbox bars. So `snapshot()` drawn back with `canvas.image(shot, (0, 0),

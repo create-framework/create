@@ -54,7 +54,11 @@ def _message(buf: List[UInt8]) -> String:
 
 
 def write_png(
-    pixels: List[UInt8], width: Int, height: Int, path: String
+    pixels: List[UInt8],
+    width: Int,
+    height: Int,
+    path: String,
+    subject: StaticString,
 ) raises:
     """Write `width` x `height` RGBA bytes to `path` as a PNG.
 
@@ -66,21 +70,26 @@ def write_png(
     explicitly, so a silent no-op would be the worse failure.
     """
     if width <= 0 or height <= 0:
-        raise Error("cannot write a PNG with no area: " + path)
+        raise Error(subject, ": cannot write a PNG with no area: ", path)
     var need = width * height * 4
     if len(pixels) < need:
         raise Error(
-            "buffer holds "
-            + String(len(pixels))
-            + " bytes, need "
-            + String(need)
-            + " for "
-            + String(width)
-            + "x"
-            + String(height)
+            subject,
+            ": cannot write the PNG (need ",
+            need,
+            " bytes, got ",
+            len(pixels),
+            "): ",
+            path,
         )
 
-    var lib = load_library("libpng16", 16)
+    var lib: _DLHandle
+    try:
+        lib = load_library("libpng16", 16)
+    except:
+        raise Error(
+            subject, ": cannot write the PNG (PNG library unavailable): ", path
+        )
     var img = List[UInt8](length=_PNG_IMAGE_SIZE, fill=0)
     _put_u32(img, 8, _PNG_IMAGE_VERSION)
     _put_u32(img, 12, width)
@@ -103,4 +112,6 @@ def write_png(
     _ = pixels
     _ = img^
     if ok == 0:
-        raise Error("failed to write PNG " + path + ": " + why)
+        raise Error(
+            subject, ": cannot write the PNG (", why.lower(), "): ", path
+        )

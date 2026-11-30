@@ -131,6 +131,7 @@ See [examples/capture](../../../examples/capture/main.mojo).
   the bands that reduction leaves in smooth gradients by scattering pixels of nearby colours, at the
   cost of a grainy look. The recording is made as each frame is shown, so recording a scene that is
   slow to draw slows it down further.
-- `start_recording` raises an error straight away for a path it can't write or that doesn't end in
-  `.gif`, for `seconds` and `frames` given together, for a value that isn't positive, and on an
-  offscreen canvas.
+- `start_recording` raises if it can't open the output file. Recording on an offscreen canvas,
+  giving a path without the `.gif` ending, or giving both `seconds` and `frames` stops the program.
+  Each of `seconds`, `frames`, `fps` and `pixel_scale` must be more than 0, and `fps` must be at
+  most 50.

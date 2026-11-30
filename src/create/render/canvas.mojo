@@ -1,6 +1,8 @@
 from std.collections import Optional
 from std.math import ceil, floor
+from std.reflection import SourceLocation, call_location
 
+from create._stop import _stop
 from create.color.color import Color
 from create.render.gradient import Gradient
 from .align import Align
@@ -383,6 +385,7 @@ struct Canvas(Movable, _GeometryTarget):
                 clear_command(_AUTOCLEAR_COLOR)
             )
 
+    @always_inline
     def __init__(
         out self,
         width: Number,
@@ -393,32 +396,46 @@ struct Canvas(Movable, _GeometryTarget):
     ) raises:
         """An offscreen canvas of `width` by `height` screen units, with
         `pixel_scale` pixels to the unit: `pixel_scale=canvas.pixel_scale()` matches the
-        window's density.
+        window's density. The program stops unless `width`, `height` and
+        `pixel_scale` are each more than 0.
 
         Screen space as on the frame canvas: origin centred, y up. Always
         rasterised on the CPU, whatever backend the program runs on; what
         comes out of it is an `Image`, which any canvas can draw.
         """
-        if Float64(width) <= 0.0 or Float64(height) <= 0.0:
-            raise Error(
-                "an offscreen canvas needs a size of at least one unit, got "
-                + String(width)
-                + " x "
-                + String(height)
+        if not (Float64(width) > 0 and Float64(height) > 0):
+            _stop(
+                "Canvas",
+                String(
+                    "width and height must be more than 0, got width=",
+                    Float64(width),
+                    ", height=",
+                    Float64(height),
+                ),
+                call_location(),
             )
-        if Float64(pixel_scale) <= 0.0:
-            raise Error(
-                "an offscreen canvas needs a positive pixel_scale, got "
-                + String(pixel_scale)
-            )
-        var pixel_w = Int(Float64(width) * Float64(pixel_scale) + 0.5)
-        var pixel_h = Int(Float64(height) * Float64(pixel_scale) + 0.5)
+        _check_pixel_scale("Canvas", Float64(pixel_scale), call_location())
+        self = Self(
+            _width=Float64(width),
+            _height=Float64(height),
+            _scale=Float64(pixel_scale),
+            _antialiasing=antialiasing,
+        )
+
+    def __init__(
+        out self,
+        *,
+        _width: Float64,
+        _height: Float64,
+        _scale: Float64,
+        _antialiasing: Antialiasing,
+    ) raises:
+        var pixel_w = Int(_width * _scale + 0.5)
+        var pixel_h = Int(_height * _scale + 0.5)
         var state = _PersistentCanvasState()
         state.autoclear = False
-        state._backend[].antialiasing = antialiasing
-        state._set_viewport(
-            Autoscale.FIT, Float64(width), Float64(height), pixel_w, pixel_h
-        )
+        state._backend[].antialiasing = _antialiasing
+        state._set_viewport(Autoscale.FIT, _width, _height, pixel_w, pixel_h)
         state._backend[].target = MemorySurface(pixel_w, pixel_h)
         self = Canvas(_state=state^)
 
@@ -1036,7 +1053,8 @@ struct Canvas(Movable, _GeometryTarget):
         what the user actually saw.
 
         `transparent` drops the frame's `background`, leaving alpha 0 wherever
-        nothing was rendered. `pixel_scale` multiplies the output resolution, so
+        nothing was rendered. `pixel_scale` multiplies the output resolution.
+        A scale that is not more than 0 stops the program.
         `pixel_scale=2.0` gives a 2x export of the identical layout.
 
         Deferred, not immediate: the file is written when the frame is
@@ -1059,6 +1077,9 @@ struct Canvas(Movable, _GeometryTarget):
         A relative `path` is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.
         """
+        _check_pixel_scale(
+            "Canvas.save_image", Float64(pixel_scale), call_location()
+        )
         self._save_image(
             _capture_path(
                 _caller_relative(path.or_else("image.png")), Bool(path), naming
@@ -1088,11 +1109,6 @@ struct Canvas(Movable, _GeometryTarget):
         mut self, path: String, pixel_scale: Float64, transparent: Bool
     ) raises:
         """`_save_image`, in the library."""
-        if pixel_scale <= 0.0:
-            raise Error(
-                "save_image needs a positive pixel_scale, got "
-                + String(pixel_scale)
-            )
         if self._offscreen():
             var mem = self._read_offscreen(self.bounds(), pixel_scale)
             mem.save(path, opaque=not transparent)
@@ -1175,6 +1191,7 @@ struct Canvas(Movable, _GeometryTarget):
         backend.read_frame(seeded=not self._state.autoclear)
         return backend.frame_read.value().pixel(x, y)
 
+    @always_inline
     def snapshot(mut self, pixel_scale: Number = 1.0) raises -> Image:
         """What this frame has drawn so far, as an `Image` of the whole
         screen: `width * pixel_scale` by `height * pixel_scale` pixels.
@@ -1183,10 +1200,15 @@ struct Canvas(Movable, _GeometryTarget):
         canvas.height())` it lines up with the frame exactly: a feedback
         effect is a snapshot kept as a field and drawn under the next frame.
         `pixel_scale=canvas.pixel_scale()` gives the window's own resolution instead.
-        Everything `color_at` says about what is read applies.
+        A scale that is not more than 0 or a size that rounds to zero pixels
+        on either side stops the program. Everything `color_at` says about what
+        is read applies.
         """
-        return self.snapshot(self.bounds(), pixel_scale)
+        return self._snapshot(
+            self.bounds(), Float64(pixel_scale), call_location()
+        )
 
+    @always_inline
     def snapshot(
         mut self, region: Rectangle, pixel_scale: Number = 1.0
     ) raises -> Image:
@@ -1194,21 +1216,48 @@ struct Canvas(Movable, _GeometryTarget):
         of `region.w * pixel_scale` by `region.h * pixel_scale` pixels.
 
         `region` is in screen space, like `color_at`'s position, so it is always
-        upright, and a turned one raises; outside the screen the image is
-        transparent.
+        upright. A turned region, a scale that is not more than 0 or a size
+        that rounds to fewer than one pixel on either side stops the program. Outside
+        the screen the image is transparent.
 
         On an offscreen canvas `pixel_scale=canvas.pixel_scale()` reads its pixels as they
         are; any other value resamples them, nearest pixel.
         """
+        return self._snapshot(region, Float64(pixel_scale), call_location())
+
+    def _snapshot(
+        mut self, region: Rectangle, pixel_scale: Float64, at: SourceLocation
+    ) raises -> Image:
+        _check_pixel_scale("Canvas.snapshot", pixel_scale, at)
+        if region.rotation != 0.0:
+            _stop(
+                "Canvas.snapshot",
+                String("region must be upright, got ", region),
+                at,
+            )
+        if not (
+            region.width * pixel_scale + 0.5 >= 1
+            and region.height * pixel_scale + 0.5 >= 1
+        ):
+            _stop(
+                "Canvas.snapshot",
+                String(
+                    "region must cover at least one pixel, got region=",
+                    region,
+                    ", pixel_scale=",
+                    pixel_scale,
+                ),
+                at,
+            )
         comptime if IN_LIBRARY:
-            return self._snapshot_here(region, Float64(pixel_scale))
+            return self._snapshot_here(region, pixel_scale)
         else:
             var image = Slot(Optional[Image]())
             var error = Slot(String())
             var ok = entry[_Snapshot, "create_canvas_snapshot"]()(
                 address(self),
                 address(region),
-                Float64(pixel_scale),
+                pixel_scale,
                 image.address(),
                 error.address(),
             )
@@ -1220,22 +1269,8 @@ struct Canvas(Movable, _GeometryTarget):
         mut self, region: Rectangle, pixel_scale: Float64
     ) raises -> Image:
         """`snapshot`, in the library."""
-        if pixel_scale <= 0.0:
-            raise Error(
-                "snapshot needs a positive pixel_scale, got "
-                + String(pixel_scale)
-            )
-        if region.rotation != 0.0:
-            raise Error(
-                "snapshot needs an upright region, got " + String(region)
-            )
         var pw = Int(region.width * pixel_scale + 0.5)
         var ph = Int(region.height * pixel_scale + 0.5)
-        if pw <= 0 or ph <= 0:
-            raise Error(
-                "snapshot needs a region of at least one pixel, got "
-                + String(region)
-            )
         if self._offscreen():
             var mem = self._read_offscreen(region, pixel_scale)
             return Image.from_rgba(pw, ph, mem.data)
@@ -1341,7 +1376,9 @@ struct Canvas(Movable, _GeometryTarget):
         """`_save_screenshot`, in the library."""
         if self._offscreen():
             self._state._backend[].bake(self._scale)
-            self._state._backend[].target.value().save(path, opaque=False)
+            self._state._backend[].target.value().save(
+                path, opaque=False, subject="Canvas.save_screenshot"
+            )
             return
         self._state._backend[].captures.request_screenshot(path)
 
@@ -1409,10 +1446,10 @@ struct Canvas(Movable, _GeometryTarget):
         starts the screen's picture over starts the recording's over too:
         resizing the window, and on the GPU changing the antialiasing.
 
-        Raises at once for a path not ending in `.gif`, `seconds` and
-        `frames` both given, a value that isn't positive, `fps` above 50, a
-        file that can't be opened, or an offscreen canvas, which has no
-        frames to record.
+        Recording on an offscreen canvas, a path without the `.gif` ending,
+        or giving both `seconds` and `frames` stops the program. Each of
+        `seconds`, `frames`, `fps` and `pixel_scale` must be more than 0,
+        and `fps` must be at most 50. A failure to open the file raises.
 
         `naming` names the file as `save_image`'s does; with no path, it is
         saved as `recording-0001.gif`, `recording-0002.gif` and so on.
@@ -1420,12 +1457,17 @@ struct Canvas(Movable, _GeometryTarget):
         A relative `path` is resolved against the directory of the calling
         source file, as `save_image`'s is.
         """
+        var resolved = _caller_relative(path.or_else("recording.gif"))
+        self._check_recording(
+            resolved,
+            seconds,
+            frames,
+            Float64(fps),
+            Float64(pixel_scale),
+            call_location(),
+        )
         self._start_recording(
-            _capture_path(
-                _caller_relative(path.or_else("recording.gif")),
-                Bool(path),
-                naming,
-            ),
+            _capture_path(resolved, Bool(path), naming),
             seconds,
             frames,
             Float64(fps),
@@ -1433,6 +1475,55 @@ struct Canvas(Movable, _GeometryTarget):
             dither,
             transparent,
         )
+
+    def _check_recording(
+        self,
+        path: String,
+        seconds: OptionalNumber,
+        frames: Optional[Int],
+        fps: Float64,
+        scale: Float64,
+        at: SourceLocation,
+    ):
+        comptime subject = "Canvas.start_recording"
+        if self._offscreen():
+            _stop(
+                subject,
+                "needs the frame canvas: an offscreen canvas has no frames",
+                at,
+            )
+        if not path.lower().endswith(".gif"):
+            _stop(subject, String("path must end in .gif: ", path), at)
+        if seconds and frames:
+            _stop(
+                subject,
+                String(
+                    "give either seconds or frames, got seconds=",
+                    seconds.value(),
+                    ", frames=",
+                    frames.value(),
+                ),
+                at,
+            )
+        if seconds and not seconds.value() > 0:
+            _stop(
+                subject,
+                String("seconds must be more than 0, got ", seconds.value()),
+                at,
+            )
+        if frames and frames.value() <= 0:
+            _stop(
+                subject,
+                String("frames must be more than 0, got ", frames.value()),
+                at,
+            )
+        if not (fps > 0 and fps <= 50):
+            _stop(
+                subject,
+                String("fps must be more than 0 and at most 50, got ", fps),
+                at,
+            )
+        _check_pixel_scale(subject, scale, at)
 
     def _start_recording(
         mut self,
@@ -1471,35 +1562,6 @@ struct Canvas(Movable, _GeometryTarget):
         transparent: Bool,
     ) raises:
         """`_start_recording`, in the library."""
-        if self._offscreen():
-            raise Error(
-                "start_recording needs the frame canvas: an offscreen canvas"
-                " has no frames"
-            )
-        if not path.lower().endswith(".gif"):
-            raise Error(
-                "start_recording saves GIF files, so its path must end in .gif,"
-                " got "
-                + path
-            )
-        if seconds and frames:
-            raise Error("start_recording takes seconds or frames, not both")
-        if seconds and seconds.value() <= 0.0:
-            raise Error(
-                "start_recording needs positive seconds, got "
-                + String(seconds.value())
-            )
-        if frames and frames.value() <= 0:
-            raise Error(
-                "start_recording needs a positive number of frames, got "
-                + String(frames.value())
-            )
-        if fps <= 0.0 or fps > 50.0:
-            raise Error("start_recording's fps must be above 0 and at most 50")
-        if scale <= 0.0:
-            raise Error(
-                "start_recording needs a positive scale, got " + String(scale)
-            )
         var capture = Viewport()
         capture.autoscale = Autoscale.FIT
         capture.set_design(self._width, self._height)
@@ -2346,4 +2408,13 @@ struct Canvas(Movable, _GeometryTarget):
                 text.copy(),
                 wrap,
             )
+        )
+
+
+def _check_pixel_scale(
+    subject: StaticString, scale: Float64, at: SourceLocation
+):
+    if not scale > 0:
+        _stop(
+            subject, String("pixel_scale must be more than 0, got ", scale), at
         )

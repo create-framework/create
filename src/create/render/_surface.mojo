@@ -123,7 +123,13 @@ struct MemorySurface(Movable):
             out[i] = self.data[i * 4 + 3]
         return out^
 
-    def save(self, path: String, opaque: Bool = True) raises:
+    def save(
+        self,
+        path: String,
+        opaque: Bool = True,
+        *,
+        subject: StaticString = "Canvas.save_image",
+    ) raises:
         """Write this buffer to `path` as a PNG.
 
         `opaque` runs `_force_opaque` over a copy first, which is the right
@@ -132,7 +138,7 @@ struct MemorySurface(Movable):
         left its background clear.
         """
         if not opaque:
-            write_png(self.data, self.width, self.height, path)
+            write_png(self.data, self.width, self.height, path, subject)
             return
         var n = self.width * self.height
         var out = List[UInt8](length=n * 4, fill=0)
@@ -140,7 +146,7 @@ struct MemorySurface(Movable):
             dest=out.unsafe_ptr(), src=self.data.unsafe_ptr(), count=n * 4
         )
         _force_opaque(out)
-        write_png(out, self.width, self.height, path)
+        write_png(out, self.width, self.height, path, subject)
 
     def pixel(self, x: Int, y: Int) -> Color:
         var off = (y * self.width + x) * 4

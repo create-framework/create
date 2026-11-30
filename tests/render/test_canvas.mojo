@@ -3019,16 +3019,6 @@ def test_turned_rectangle_clips_as_turned() raises -> None:
     assert_equal(m.pixel(70, 50), Color.BLACK)
 
 
-def test_snapshot_refuses_a_turned_region() raises -> None:
-    var canvas = Canvas(20, 20)
-    var raised = False
-    try:
-        _ = canvas.snapshot(Rectangle((0.0, 0.0), 10.0, 10.0, rotation=0.3))
-    except:
-        raised = True
-    assert_true(raised)
-
-
 def _assert_screen(canvas: Canvas, local: Point, x: Float64, y: Float64) raises:
     var screen = canvas.to_screen(local)
     assert_almost_equal(screen.x, x, atol=1e-9)

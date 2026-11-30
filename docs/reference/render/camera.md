@@ -17,7 +17,6 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 ## Fields
 
 - `position: Point`
-- `zoom: Float64`
 
 ## Constructors
 
@@ -30,7 +29,23 @@ def __init__(
 )
 ```
 
+Centre the camera on `position`. A zoom that is not more than 0 stops the program.
+
 ## Methods
+
+### `zoom`
+
+```mojo
+def zoom(self) -> Float64
+```
+
+The scale around the camera's position.
+
+```mojo
+def zoom(mut self, value: Number)
+```
+
+Set the scale. A value that is not more than 0 stops the program.
 
 ### `transform`
 

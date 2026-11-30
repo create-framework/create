@@ -10,7 +10,6 @@ from std.testing import (
     TestSuite,
     assert_equal,
     assert_false,
-    assert_raises,
     assert_true,
 )
 
@@ -59,12 +58,8 @@ def test_with_offset_returns_a_new_value() raises -> None:
     assert_equal(moved.offset(), 5.0)
 
 
-def test_a_pattern_is_whole_pairs_and_at_most_four() raises -> None:
-    with assert_raises(contains="even number"):
-        _ = StrokeDash(12, 4, 2)
-    with assert_raises(contains="at most 4"):
-        _ = StrokeDash(1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
-    _ = StrokeDash(1, 1, 1, 1, 1, 1, 1, 1)
+def test_a_pattern_holds_four_pairs() raises -> None:
+    assert_equal(StrokeDash(1, 1, 1, 1, 1, 1, 1, 1)._len(), 8)
 
 
 def test_a_pattern_of_no_length_is_solid() raises -> None:
