@@ -133,18 +133,34 @@ def test_hex_string_carries_alpha() raises -> None:
 
 
 def test_hex_string_rejects_bad_length() raises -> None:
-    with assert_raises():
+    with assert_raises(
+        contains='Color.hex: must have 3, 4, 6 or 8 hex digits, got "#12345"'
+    ):
         _ = Color.hex("#12345")
-    with assert_raises():
+    with assert_raises(
+        contains='Color.hex: must have 3, 4, 6 or 8 hex digits, got "#"'
+    ):
         _ = Color.hex("#")
-    with assert_raises():
+    with assert_raises(
+        contains='Color.hex: must have 3, 4, 6 or 8 hex digits, got ""'
+    ):
         _ = Color.hex("")
 
 
 def test_hex_string_rejects_non_hex_digit() raises -> None:
-    with assert_raises():
+    with assert_raises(
+        contains=(
+            'Color.hex: must contain only hex digits after the optional "#",'
+            ' got "#gggggg"'
+        )
+    ):
         _ = Color.hex("#gggggg")
-    with assert_raises():
+    with assert_raises(
+        contains=(
+            'Color.hex: must contain only hex digits after the optional "#",'
+            ' got "#12 456"'
+        )
+    ):
         _ = Color.hex("#12 456")
 
 
