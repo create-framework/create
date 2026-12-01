@@ -1,8 +1,7 @@
 # The Apple silicon checks, run by hand: Actions → macOS → Run workflow, on
-# any branch. Not part of CI, which is Linux only: a macOS runner costs ten
-# times a Linux one, and nobody runs Create on a Mac yet. Run it before a
-# change that could behave differently there (windowing, GL, the library
-# search, the package) is relied on, and before a release.
+# any branch. Run them before relying on a change that could behave
+# differently there (windowing, GL, library search, the package), and
+# before a release.
 #
 # The same steps as ci.yml's check job. Format and precompile are
 # platform-independent enough that Linux covers them (and `pixi run test`
@@ -29,8 +28,14 @@ jobs:
         include:
           - name: macos-examples
             run: pixi run build-examples && pixi run check-standalone
-          - name: macos-tests
-            run: pixi run test | tee test.log && ! grep -q SKIP test.log
+          - name: macos-tests-1
+            run: pixi run test --shard 1/4 | tee test.log && ! grep -q SKIP test.log
+          - name: macos-tests-2
+            run: pixi run test --shard 2/4 | tee test.log && ! grep -q SKIP test.log
+          - name: macos-tests-3
+            run: pixi run test --shard 3/4 | tee test.log && ! grep -q SKIP test.log
+          - name: macos-tests-4
+            run: pixi run test --shard 4/4 | tee test.log && ! grep -q SKIP test.log
           # The conda package, as the release workflow builds and tests it.
           - name: macos-package
             run: pixi run check-package
