@@ -6,9 +6,9 @@ updates and draws with `canvas.draw`, on its own or kept together with others in
 Widgets, which explains both.
 
 - [Widgets](widgets.md): a widget as a value, updating and drawing it, each widget, keeping widgets
-  together in a `UI`, laying them out with `Column`, `Row` and `Space`, scrolling them in a
-  `ScrollArea`, switching pages with tabs, tooltips, drawing your own things among them, and
-  disabled widgets.
+  together in a `UI`, laying them out with `Column`, `Row` and `Space` or in a `Panel`, placing them
+  by hand, scrolling them in a `ScrollArea`, switching pages with tabs, tooltips, drawing your own
+  things among them, and disabled widgets.
 - [Focus and navigation](focus.md): which widget has focus, Tab and the keys, gamepads, focus rings,
   and keeping the game's own keys and clicks apart from the UI's.
 - [Themes and styling](themes.md): the colours widgets are drawn in, colours from one colour, the
