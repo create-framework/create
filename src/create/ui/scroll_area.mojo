@@ -6,6 +6,7 @@ from create.geometry import Line, Rectangle
 from create.math import OptionalNumber, Point, clamp
 from create.render import Canvas, Style
 from ._layout import _UNSIZED
+from ._frame import _frame_transform, _to_frame, _upright
 from ._pointer import _Pointer
 from ._theme import _ScrollAreaLook, _Theme
 
@@ -117,7 +118,10 @@ struct ScrollArea(Copyable, Movable):
         to scroll by."""
         var enabled = not disabled
         var before = self.offset
-        var pointer = canvas.to_local(context.mouse.position)
+        # the pointer in the window's own frame, where its bar is upright
+        var pointer = _to_frame(
+            self.rect, canvas.to_local(context.mouse.position)
+        )
         var ends = self._thumb_ends()
         var over = self._bar > 0 and self._thumb_area(ends).contains(pointer)
         self._pointer.update(context.mouse, over, free=free, enabled=enabled)
@@ -160,7 +164,8 @@ struct ScrollArea(Copyable, Movable):
         """The heights the bar's track runs from and to, top first: inset
         by half the bar's width, so its round ends stay in the window."""
         var inset = self._bar / 2
-        return (self.rect.top() - inset, self.rect.bottom() + inset)
+        var window = _upright(self.rect)
+        return (window.top() - inset, window.bottom() + inset)
 
     def _thumb_ends(self) -> Tuple[Float64, Float64]:
         """The heights the thumb runs from and to, top first. Its length is
@@ -180,9 +185,13 @@ struct ScrollArea(Copyable, Movable):
         return (top, top - length)
 
     def _thumb_area(self, ends: Tuple[Float64, Float64]) -> Rectangle:
-        """Where a press takes the thumb: the thumb, round ends included."""
+        """Where a press takes the thumb: the thumb, round ends included, in
+        the window's own frame."""
         return Rectangle(
-            Point(self.rect.right() - self._bar / 2, (ends[0] + ends[1]) / 2),
+            Point(
+                _upright(self.rect).right() - self._bar / 2,
+                (ends[0] + ends[1]) / 2,
+            ),
             self._bar,
             ends[0] - ends[1] + self._bar,
         )
@@ -191,10 +200,11 @@ struct ScrollArea(Copyable, Movable):
         """Draw its scroll bar, while its column is taller than it."""
         if self._bar == 0:
             return
-        var x = self.rect.right() - self._bar / 2
+        var x = _upright(self.rect).right() - self._bar / 2
         var track = self._track_ends()
-        with canvas._with_style(self._look.track):
-            canvas.draw(Line(Point(x, track[0]), Point(x, track[1])))
         var ends = self._thumb_ends()
-        with canvas._with_style(self._look.thumb):
-            canvas.draw(Line(Point(x, ends[0]), Point(x, ends[1])))
+        with canvas.transform(_frame_transform(self.rect)):
+            with canvas._with_style(self._look.track):
+                canvas.draw(Line(Point(x, track[0]), Point(x, track[1])))
+            with canvas._with_style(self._look.thumb):
+                canvas.draw(Line(Point(x, ends[0]), Point(x, ends[1])))
