@@ -42,5 +42,25 @@ def main() raises:
     elif which == "space-place":
         var space = ui.add(Space(), column)
         ui.place(space, Rectangle((0, 0), 80, 30))
+    elif which.startswith("stale-"):
+        # Every method that takes a handle stops on one whose widget is gone.
+        var button = ui.add(Button("OK"), column)
+        ui.remove(button)
+        if which == "stale-getitem":
+            _ = ui[button].copy()
+        elif which == "stale-get":
+            _ = ui.get(button)
+        elif which == "stale-visible":
+            _ = ui.visible(button)
+        elif which == "stale-enabled":
+            _ = ui.enabled(button)
+        elif which == "stale-tooltip":
+            _ = ui.tooltip(button)
+        elif which == "stale-scroll-to":
+            ui.scroll_to(button)
+        elif which == "stale-focus":
+            ui.focus(button)
+        elif which == "stale-has-focus":
+            _ = ui.has_focus(button)
     elif which == "fine":
         _ = ui.add(Button("OK"), column, grow=1)
