@@ -32,5 +32,12 @@ def main() raises:
         var context = Context()
         var canvas = Canvas(200, 100)
         slider.update(context, canvas)
+    elif which == "empty-place":
+        var button = ui.add(Button("OK"), column)
+        ui.place(button, Rectangle((0, 0), 0, 30))
+    elif which == "removed-place":
+        var button = ui.add(Button("OK"), column)
+        ui.remove(button)
+        ui.place(button, Rectangle((0, 0), 80, 30))
     elif which == "fine":
         _ = ui.add(Button("OK"), column, grow=1)
