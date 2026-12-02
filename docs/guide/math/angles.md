@@ -92,7 +92,7 @@ with canvas.transform():
     canvas.rectangle((30, 0), 60, 12)  # the barrel, pointing along +x before turning
 ```
 
-`to_mouse.angle()` gives the same angle as `atan2(to_mouse.y, to_mouse.x)`, and reads more easily.
+`to_mouse.angle()` gives the same angle as `atan2(to_mouse.y, to_mouse.x)`, and is easier to read.
 
 ## Keeping angles in range
 

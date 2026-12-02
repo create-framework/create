@@ -16,18 +16,18 @@ working on the package: the [user guide](../../../docs/guide/README.md) covers u
 | `drawable.mojo` | `Drawable`, a program's own type that draws its parts onto a canvas |
 | `_geometry_target.mojo` | `_GeometryTarget`, what takes one primitive per kind of shape, and `draw_geometry`, the one place a generic `Geometry` is matched to its kind |
 | `_shape_command.mojo` | `shape_command` (one overload per kind) and `curves_command`: a shape as the command that records it, ellipses, capsules and rounded polygons and sectors flattened; `RegionCapture`, the geometry target a clip draws its region into |
-| `_backend.mojo` | `Backend` — the command buffer, reads and captures; replays commands via `present` (CPU) or `present_gpu` (through the GL loop's `GLRenderer`) |
-| `_backend_handle.mojo` | `BackendHandle` — how `_PersistentCanvasState` holds its `Backend`: on the heap, built and dropped by the compiled library, reached through `handle[]` |
-| `_resources.mojo` | `Resources` — the text renderer and the interned images, which every replay draws from |
-| `_command_buffer.mojo` | `CommandBuffer` — the frame being recorded: its commands, its `canvas.clip` levels, the record count reads are cached against, and the opening clear `autoclear` switches |
-| `_captures.mojo` | `Captures` — the `save_image`, `save_screenshot` and recording requests and the recording's state (GIF writer, slot timing); the backend does their replays |
-| `_cpu_replay.mojo` | `CpuReplay` — commands rasterised onto a `Surface`: the CPU backend's presents and every capture and read; shadows, clips and antialiasing around the rasterisers. Handed the images, clips and antialiasing by `Backend.replay`, as `GLRenderer.render` is |
+| `_backend.mojo` | `Backend`: the command buffer, reads and captures; replays commands via `present` (CPU) or `present_gpu` (through the GL loop's `GLRenderer`) |
+| `_backend_handle.mojo` | `BackendHandle`: how `_PersistentCanvasState` holds its `Backend`: on the heap, built and dropped by the compiled library, reached through `handle[]` |
+| `_resources.mojo` | `Resources`: the text renderer and the interned images, which every replay draws from |
+| `_command_buffer.mojo` | `CommandBuffer`: the frame being recorded: its commands, its `canvas.clip` levels, the record count reads are cached against, and the opening clear `autoclear` switches |
+| `_captures.mojo` | `Captures`: the `save_image`, `save_screenshot` and recording requests and the recording's state (GIF writer, slot timing); the backend does their replays |
+| `_cpu_replay.mojo` | `CpuReplay`: commands rasterised onto a `Surface`: the CPU backend's presents and every capture and read; shadows, clips and antialiasing around the rasterisers. Handed the images, clips and antialiasing by `Backend.replay`, as `GLRenderer.render` is |
 | `_raster.mojo` | CPU rasteriser over a `Surface`; called only from `_cpu_replay.mojo` |
 | `_surface.mojo` | `Surface`, the borrowed RGBA view the rasteriser writes, and `MemorySurface`, an owned buffer (headless runs, pixel reads, offscreen canvases); `run_headless` hands its pixels over as an `Image` |
 | `_gif.mojo` | The GIF writer behind `canvas.start_recording`: per-frame quantising (exact up to 256 colours, else median cut, optional Floyd-Steinberg, optionally a transparent index for pixels under half alpha), LZW, frames covering a rectangle of the image with a disposal (`DISPOSE_KEEP`, `DISPOSE_BACKGROUND`), and `GifWriter`, which streams frames to the file |
 | `_gl.mojo` | GL entry points resolved at runtime; the only file that talks to the driver |
-| `_text.mojo` | `TextRenderer` — the glyph cache and layout both backends place text with; faces are `create.text.Font` |
-| `_gl_backend.mojo` | `GLRenderer` — shader, vertex buffer, glyph atlas, image textures, batching |
+| `_text.mojo` | `TextRenderer`: the glyph cache and layout both backends place text with; faces are `create.text.Font` |
+| `_gl_backend.mojo` | `GLRenderer`: shader, vertex buffer, glyph atlas, image textures, batching |
 | `_tessellate.mojo` | `RenderCommand` to triangles for the GPU |
 | `_stroke.mojo` | Stroke alignment for both replays: `stroke_offset` (how far a command grows) and `aligned_stroke` (the command grown so its inset ring lands where `stroke_alignment` says) |
 | `stroke_cap.mojo` / `stroke_join.mojo` / `stroke_align.mojo` | The public `StrokeCap`, `StrokeJoin` and `StrokeAlign` enums; `_MITER_LIMIT` |
@@ -88,8 +88,8 @@ own type is a `Drawable` (`drawable.mojo`), whose `draw_to(canvas)` draws its pa
 kind needs a geometry type, a branch in `draw_geometry`, a primitive on `_GeometryTarget` and its
 targets, a `shape_command` overload, and the payload above.
 
-**A command is a header and a payload.** The header — `transform`, `paint`, `clip`, `stroke_grow` —
-is every kind's; `payload` is a `Variant` of one struct per kind (`ClearPayload`, `RectPayload`,
+**A command is a header and a payload.** The header (`transform`, `paint`, `clip`, `stroke_grow`) is
+every kind's; `payload` is a `Variant` of one struct per kind (`ClearPayload`, `RectPayload`,
 `CirclePayload`, `LinePayload`, `TrianglePayload`, `ImagePayload`, `TextPayload`,
 `LetterboxPayload`, `CurvesPayload`, `SectorPayload`, `PolygonPayload`), each naming its own fields.
 Test the kind with `c.payload.isa[RectPayload]()` and read or change it through
@@ -172,7 +172,7 @@ stops at record time. Everything a replay needs comes from three pieces in
   refcount.
 - **The device mapping:** `_device_mapping(m.inverse(), center, half)`, with the box from
   `_fill_box(c)`. The parameter (linear) or the position whose length it is (radial) is **affine in
-  device pixels** — the whole design rests on that.
+  device pixels**: the whole design rests on that.
 - **The sample:** `_sample(t, x, y)` reads linearly between two ramp entries and adds the 4x4 Bayer
   threshold (`_BAYER`) before flooring to bytes. Exact ramp colours come out unchanged.
 
@@ -186,7 +186,7 @@ pixel (`_InsetShade`), which goes through `_shade_span` as a gradient does. `sha
 the gradient, since a shadow is one colour.
 
 **GPU:** the fill emitters take a `ramp_row`; after emitting a fill, `_shade_fill` rewrites that run
-of vertices to `MODE_GRADIENT` with the mapping's value at each vertex — the same post-pass
+of vertices to `MODE_GRADIENT` with the mapping's value at each vertex, the same post-pass
 `emit_inset_shadow` uses. So a fill's vertices must be one contiguous run (`emit_circle` emits its
 fan, then its ring). The ramp texture (256x256 RGBA, unit 2) holds one ramp per row, cached by
 `_stops_key` + `_same_stops` across frames; full, it flushes and starts over. Linear filtering along
@@ -414,7 +414,7 @@ the same shape cover the same pixels:
   renderbuffer. Under multisampling the stencil is per sample, so a GPU clip's edge is antialiased
   like a shape's, as the CPU's is by coverage. Disabling `GL_MULTISAMPLE` while writing the stencil
   would make it hard by the spec, but Mesa's llvmpipe then leaves part of each interior pixel's
-  samples unmarked — don't retry it without checking on that driver.
+  samples unmarked, so don't retry it without checking on that driver.
 - Cost: on the GPU, a clip change is a flush plus one draw per level of its chain. On the CPU, each
   clip is one rasterisation of its region per frame (per capture too), plus an index lookup per
   span.
@@ -513,11 +513,11 @@ unused for `IMAGE_KEEP_FRAMES` frames and returns their ids, which `present_gpu`
 Captures are requests filed on `Backend.captures` (`Captures`, `_captures.mojo`) and serviced inside
 `present`/`present_gpu`, the only place that holds both the finished framebuffer and the unconsumed
 command buffer. A failed write raises from there.
-- `canvas.save_image(path, scale, transparent)` — what the program drew: design size × `scale`, no
+- `canvas.save_image(path, scale, transparent)`: what the program drew: design size × `scale`, no
   letterbox, CPU-replayed from the commands under **both** backends (glyph cache and images live on
   `Backend`, not `GLRenderer`). Reproducible across machines.
-- `canvas.save_screenshot(path)` — what the user saw: drawable resolution, bars included. On GPU
-  this is a `glReadPixels` stall — fine on a keypress, not per frame.
+- `canvas.save_screenshot(path)`: what the user saw: drawable resolution, bars included. On GPU this
+  is a `glReadPixels` stall: fine on a keypress, not per frame.
 - `canvas.start_recording(path, …)`: a `_Recording` on `Captures` that lasts across frames. Both
   presents service it through `Backend._record_frame`, as they service `_flush_image`, by the CPU
   replay. `Captures.frame_due` says whether this frame's slot is due, the backend replays the frame
@@ -727,7 +727,7 @@ its rim and a minified image's fine detail may differ.
 
 ## CPU rasteriser
 
-Compute each row's covered run analytically and hand `(start, count)` to `fill_span` once — never
+Compute each row's covered run analytically and hand `(start, count)` to `fill_span` once; never
 test every pixel in a bounding box. `fill_span` owns the opaque-store and vectorised compositing.
 `blend` is only for genuinely per-pixel alpha (glyph coverage, image texels).
 
@@ -772,8 +772,8 @@ the current single `glBufferData`. `pixi run benchmark raster` measures CPU rast
 `SDL_GL_GetProcAddress`. A GL context must be current before `GL()` is constructed.
 
 **FFI rules for `_gl.mojo`** (calls go through bitcast `thin abi("C")` pointers; this works):
-1. A `String` whose pointer goes to C must outlive the call — put `_ = s` after it. Check every
+1. A `String` whose pointer goes to C must outlive the call: put `_ = s` after it. Check every
    resolved address against 0.
-2. Read C out-parameters from heap memory (`List`), not a local `InlineArray` — the optimizer may
-   serve the local stale.
+2. Read C out-parameters from heap memory (`List`), not a local `InlineArray`, since the optimizer
+   may serve the local stale.
 3. Keep the GL context owner alive past the last GL call (`_ = win^` in tests and spikes).
