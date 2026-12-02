@@ -38,7 +38,7 @@ from ._navigation import (
     _pad_pressed,
     _pad_push,
 )
-from ._layout import _Placement, _across, _shares, _sized
+from ._layout import _Placement, _sized, _stack, _stack_size
 from .column import Column
 from .row import Row
 from .space import Space
@@ -1744,17 +1744,14 @@ struct UI(Drawable, Movable):
         if node.kind == _COLUMN or node.kind == _ROW:
             # a widget with a size of its own keeps its place, and takes no
             # room in the column or row
-            var placed = self._placed_children(index)
-            var gap = node.gap.or_else(theme.spacing)
-            for i in range(len(placed)):
-                ref size = sizes[placed[i]]
-                var between = gap if i > 0 else 0.0
-                if node.kind == _COLUMN:
-                    width = max(width, size[0])
-                    height += size[1] + between
-                else:
-                    width += size[0] + between
-                    height = max(height, size[1])
+            var placed = List[Tuple[Float64, Float64]]()
+            for child in self._placed_children(index):
+                placed.append(sizes[child])
+            var size = _stack_size(
+                placed, node.gap.or_else(theme.spacing), node.kind == _COLUMN
+            )
+            width = size[0]
+            height = size[1]
         elif node.kind == _SPACE:
             width = node.amount.or_else(2 * theme.spacing)
             height = width
@@ -1847,68 +1844,18 @@ struct UI(Drawable, Movable):
                 content=content,
             )
         if node.kind == _COLUMN or node.kind == _ROW:
-            # Laid out as if upright, each child's place then turned with
-            # the column or row.
-            var turned = rect.copy()
-            rect = _upright(turned)
-            var placed = self._placed_children(index)
-            var slots = List[Rectangle]()
-            var gap = node.gap.or_else(theme.spacing)
-            var column = node.kind == _COLUMN
-            # along the column or row: what each starts from, and its grow
-            var bases = List[Float64]()
-            var grows = List[Float64]()
-            for child in placed:
-                bases.append(sizes[child][1] if column else sizes[child][0])
-                grows.append(self._nodes[child].placement.grow)
-            var lengths = _shares(
-                bases, grows, rect.height if column else rect.width, gap
+            self._place_stack(
+                index,
+                rect,
+                node.align,
+                node.gap.or_else(theme.spacing),
+                node.kind == _COLUMN,
+                clips,
+                context,
+                canvas,
+                theme,
+                sizes,
             )
-            # from the top of a column, or the left of a row
-            var at = rect.top() if column else rect.left()
-            for length in lengths:
-                if column:
-                    slots.append(
-                        Rectangle(
-                            Point(rect.position.x, at - length / 2),
-                            rect.width,
-                            length,
-                        )
-                    )
-                    at -= length + gap
-                else:
-                    slots.append(
-                        Rectangle(
-                            Point(at + length / 2, rect.position.y),
-                            length,
-                            rect.height,
-                        )
-                    )
-                    at += length + gap
-            var next = 0
-            for child in children:
-                var given: Optional[Rectangle] = None
-                ref child_node = self._nodes[child]
-                if child_node.sized_by_ui and child_node.visible:
-                    # across: stretched, or set by its own or the
-                    # column's or row's `align`
-                    ref placement = child_node.placement
-                    given = _turned(
-                        turned,
-                        _across(
-                            slots[next],
-                            sizes[child][0] if column else sizes[child][1],
-                            placement.align if placement.align else node.align,
-                            Bool(placement.width) if column else Bool(
-                                placement.height
-                            ),
-                            column,
-                        ),
-                    )
-                    next += 1
-                self._place_from(
-                    child, given, clips, context, canvas, theme, sizes
-                )
         elif node.kind == _PANEL:
             # inset as if upright, then turned with the panel
             var inside = _turned(
@@ -1957,6 +1904,38 @@ struct UI(Drawable, Movable):
                 self._place_from(
                     child, None, clips, context, canvas, theme, sizes
                 )
+
+    def _place_stack(
+        mut self,
+        index: Int,
+        rect: Rectangle,
+        align: Optional[Align],
+        gap: Float64,
+        column: Bool,
+        clips: List[Rectangle],
+        mut context: Context,
+        mut canvas: Canvas,
+        theme: _Theme,
+        sizes: List[Tuple[Float64, Float64]],
+    ) raises:
+        """Place what is inside the node at `index` as a stack filling
+        `rect` (`_stack`): those it places one under the other for a
+        `column`, side by side otherwise, `gap` apart and across by `align`;
+        the rest where they are."""
+        var placed = self._placed_children(index)
+        var placed_sizes = List[Tuple[Float64, Float64]]()
+        var placements = List[_Placement]()
+        for child in placed:
+            placed_sizes.append(sizes[child])
+            placements.append(self._nodes[child].placement.copy())
+        var places = _stack(rect, placed_sizes, placements, align, gap, column)
+        var next = 0
+        for child in self._nodes[index].children.copy():
+            var given: Optional[Rectangle] = None
+            if next < len(placed) and placed[next] == child:
+                given = places[next]
+                next += 1
+            self._place_from(child, given, clips, context, canvas, theme, sizes)
 
     def _placed_children(self, index: Int) -> List[Int]:
         """The children a column or row at `index` places: those shown and
