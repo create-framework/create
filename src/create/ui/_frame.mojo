@@ -9,6 +9,7 @@ rect `_turned` gives, so what is inside it turns with it."""
 
 from create.geometry import Rectangle
 from create.math import Point, Transform, Vector
+from create.render import Canvas
 
 
 def _upright(rect: Rectangle) -> Rectangle:
@@ -67,3 +68,36 @@ def _turned(parent: Rectangle, child: Rectangle) -> Rectangle:
     turned.position = _from_frame(parent, child.position)
     turned.rotation = child.rotation + parent.rotation
     return turned^
+
+
+def _visible(canvas: Canvas) -> Rectangle:
+    """The part of the canvas on screen, in the current transform's frame:
+    the bounds of its four corners there."""
+    var corners = [
+        canvas.to_local(Point(canvas.left(), canvas.bottom())),
+        canvas.to_local(Point(canvas.right(), canvas.bottom())),
+        canvas.to_local(Point(canvas.right(), canvas.top())),
+        canvas.to_local(Point(canvas.left(), canvas.top())),
+    ]
+    var low = corners[0]
+    var high = corners[0]
+    for corner in corners:
+        low = Point(min(low.x, corner.x), min(low.y, corner.y))
+        high = Point(max(high.x, corner.x), max(high.y, corner.y))
+    return Rectangle(
+        Point((low.x + high.x) / 2, (low.y + high.y) / 2),
+        high.x - low.x,
+        high.y - low.y,
+    )
+
+
+def _sticks_out(rect: Rectangle, visible: Rectangle) -> Float64:
+    """How far `rect`, turned or not, reaches past `visible`'s edges, summed
+    over the four: 0 when it fits inside."""
+    var b = rect.bounds()
+    return (
+        max(visible.left() - b.left(), 0.0)
+        + max(b.right() - visible.right(), 0.0)
+        + max(visible.bottom() - b.bottom(), 0.0)
+        + max(b.top() - visible.top(), 0.0)
+    )

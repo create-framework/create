@@ -785,5 +785,112 @@ def test_focus_brings_a_widget_into_a_turned_scroll_areas_view() raises -> None:
     assert_almost_equal(placed.x, -6, atol=1e-9)
 
 
+# Navigation and tooltips
+
+
+def _tipped(var button: Button) raises -> UI:
+    """`button` alone in a `UI`, its tooltip shown after the pointer rested
+    on it."""
+    var ui = UI()
+    var handle = ui.add(button^)
+    ui.tooltip(handle, String("Button: a tip"))
+    var context = _away()
+    point_at(context, ui[handle].rect.position)
+    var canvas = _canvas()
+    ui.update(context, canvas)
+    next_frame(context)
+    context.time.real_elapsed = 1.0
+    ui.update(context, canvas)
+    return ui^
+
+
+def test_a_turned_buttons_tooltip_turns_with_it_below_it() raises -> None:
+    # Below the button in its own frame, which a quarter turn puts at its
+    # right on the screen.
+    var ui = _tipped(Button("Up", _UP))
+    assert_true(Bool(ui._tip))
+    var tip = ui._tip.value().rect
+    assert_almost_equal(tip.rotation, PI / 2)
+    assert_almost_equal(tip.position.y, 0, atol=1e-9)
+    assert_true(tip.position.x > 20 + 6)
+
+
+def test_a_turned_tooltip_goes_above_where_below_leaves_the_canvas() raises -> (
+    None
+):
+    # Near the canvas's right edge, its own "below" would run off it.
+    var ui = _tipped(
+        Button("Up", Rectangle((120, 0), 200, 40, rotation=PI / 2))
+    )
+    var tip = ui._tip.value().rect
+    assert_true(tip.position.x < 120)
+    assert_almost_equal(tip.rotation, PI / 2)
+
+
+def test_a_turned_tooltips_text_runs_along_its_box() raises -> None:
+    # The light text on the dark box runs along the box's own length, and
+    # not across it, wherever the box is turned.
+    var ui = UI()
+    var button = ui.add(Button("Up", _UP))
+    ui.tooltip(button, String("WWWWWWWWWWWW"))
+    var context = _away()
+    point_at(context, (0, 0))
+    var canvas = _canvas()
+    ui.update(context, canvas)
+    next_frame(context)
+    context.time.real_elapsed = 1.0
+    ui.update(context, canvas)
+    canvas.draw(ui)
+    var tip = ui._tip.value().rect
+    assert_almost_equal(tip.rotation, PI / 2)
+    var along = 0
+    var half = Int(tip.width / 2) - 10
+    for i in range(-half, half + 1):
+        var p = tip._from_local(Vector(Float64(i), 0))
+        if canvas.color_at(p).luminance() > 0.5:
+            along += 1
+    var across = 0
+    var side = Int(tip.height / 2) - 2
+    for i in range(-side, side + 1):
+        var p = tip._from_local(Vector(Float64(i), Float64(i)))
+        if canvas.color_at(p).luminance() > 0.5:
+            across += 1
+    assert_true(along > 15)
+    assert_true(across < along / 3)
+
+
+def test_an_arrow_moves_focus_along_a_turned_column_as_it_looks() raises -> (
+    None
+):
+    # Turned a quarter, the column's buttons run left to right on screen.
+    var ui = UI()
+    var column = ui.add(Column(Rectangle((0, 0), 200, 300, rotation=PI / 2)))
+    var first = ui.add(Button("One"), column)
+    var second = ui.add(Button("Two"), column)
+    ui.focus(first)
+    var context = _away()
+    var canvas = _canvas()
+    ui.update(context, canvas)
+    next_frame(context)
+    press_key(context, Key.RIGHT)
+    ui.update(context, canvas)
+    assert_true(ui.has_focus(second))
+
+
+def test_a_slider_in_a_turned_column_rings_its_turned_handle() raises -> None:
+    var ui = UI()
+    var column = ui.add(Column(Rectangle((0, 0), 300, 300, rotation=PI / 2)))
+    var slider = ui.add(Slider(0, 0, 1), column)
+    ui.focus(slider)
+    _laid_out(ui)
+    var ring = ui._describe(ui._focused.value()).ring.value()
+    var track = ui[slider].rect
+    assert_almost_equal(ring.rotation, PI / 2)
+    # On the track's middle line, at its value-0 end.
+    var along = track._to_local(ring.position)
+    assert_almost_equal(along.y, 0, atol=1e-9)
+    assert_true(along.x < -100)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
