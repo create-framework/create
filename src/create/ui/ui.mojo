@@ -904,13 +904,13 @@ struct UI(Drawable, Movable):
         self._lay_out(context, canvas)
         # another tree holding the mouse: this one leaves it alone
         var topmost = Optional[Int](None)
-        # the widget a tooltip is shown for: any under the pointer, a label
-        # or progress bar included, though they don't take the pointer
+        # the node whose tooltip the pointer is on: a label or progress bar
+        # counts, though they don't take the pointer
         var pointed = Optional[Int](None)
         if not context.mouse._claim.held_by_other(self._claimant, frame):
             var pointer = canvas.to_local(context.mouse.position)
             topmost = self._topmost(pointer)
-            pointed = self._topmost(pointer, takers_only=False)
+            pointed = self._tooltip_under(pointer, topmost)
         self._pointed_at = Bool(topmost)
         self._navigate(context, topmost)
         # what focus moved onto, or `scroll_to` named, brought into view
@@ -1186,8 +1186,8 @@ struct UI(Drawable, Movable):
         """Work out this frame's tooltip: the one the pointer has rested on
         for `_TOOLTIP_DELAY`, unless a press hid it, or else the focused
         widget's while its focus shows from the keyboard or a gamepad.
-        `under` is the node drawn last under the pointer, whether it takes
-        the pointer or not."""
+        `under` is the node whose tooltip the pointer is on, from
+        `_tooltip_under`."""
         self._tip = None
         var now = context.time.real_elapsed
         var pointed = self._tooltip_of(under)
@@ -1278,13 +1278,35 @@ struct UI(Drawable, Movable):
             at = self._nodes[at.value()].parent
         return None
 
-    def _topmost(
-        self, pointer: Point, *, takers_only: Bool = True
+    def _tooltip_under(
+        self, pointer: Point, topmost: Optional[Int]
     ) -> Optional[Int]:
+        """The node whose tooltip shows for `pointer`, given `topmost`, the
+        widget that reacts to it. Going down the drawing order from the top,
+        the first node under the pointer with a tooltip of its own, so a
+        label or a progress bar shows its own; but no further than
+        `topmost`, which shows its own or the one of what it is inside. A
+        label without one over a button so lets the button's show."""
+        if topmost and self._describe(topmost.value()).popup:
+            return self._tooltip_of(topmost)
+        var order = self._drawing_order()
+        var i = len(order) - 1
+        while i >= 0:
+            var index = order[i]
+            if topmost and index == topmost.value():
+                return self._tooltip_of(topmost)
+            if (
+                self._nodes[index].tooltip
+                and self._describe(index).hit(pointer)
+                and self._shows(index, pointer)
+            ):
+                return index
+            i -= 1
+        return None
+
+    def _topmost(self, pointer: Point) -> Optional[Int]:
         """The widget drawn last of those the pointer is over, of the ones
-        that take the pointer: the one that reacts to it. With `takers_only`
-        false, of every node shown, so a label or a progress bar counts,
-        for a tooltip."""
+        that take the pointer: the one that reacts to it."""
         var order = self._drawing_order()
         # an open popup takes every pointer, so a click anywhere else only
         # closes it
@@ -1297,7 +1319,7 @@ struct UI(Drawable, Movable):
         while i >= 0:
             var node = self._describe(order[i])
             if (
-                (node.takes_pointer or not takers_only)
+                node.takes_pointer
                 and node.hit(pointer)
                 and self._shows(order[i], pointer)
             ):
