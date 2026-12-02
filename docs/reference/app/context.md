@@ -140,6 +140,9 @@ Change the mouse cursor over the window (`Cursor.CROSSHAIR` for aiming, `HAND` o
 
 Shows with the frame it is set in, like `title`, and only when it
 changed, so setting it every frame from a hover test costs nothing.
+A `UI` shows the hand or the I-beam over its widgets in its place,
+frame by frame, unless it is `HIDDEN` or the mouse is locked; this
+still reads back the program's own.
 Set it in `create` to have it from the first frame. A headless run
 ignores it, and so does a video driver without cursors.
 

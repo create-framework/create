@@ -1,7 +1,7 @@
 """`NumberField`: a number, typed or stepped with − and + buttons, kept
 within a range."""
 
-from create.app import Context
+from create.app import Context, Cursor
 from create.geometry import Rectangle
 from create.input import Key
 from create.math import Number, OptionalNumber, Point
@@ -275,6 +275,21 @@ struct NumberField(Clickable, Copyable, Movable, Widget):
         """Whether its last `update` changed `value`, by typing, a button,
         an arrow or a gamepad."""
         return self._changed
+
+    def _cursor(self) -> Optional[Cursor]:
+        """The cursor it asks for in a `UI`: the I-beam over its field and
+        the hand over its buttons, while hovered or held; nothing
+        otherwise."""
+        if self._field.hovered() or self._field.down():
+            return Cursor.TEXT
+        if (
+            self._minus.hovered()
+            or self._minus.down()
+            or self._plus.hovered()
+            or self._plus.down()
+        ):
+            return Cursor.HAND
+        return None
 
     def hovered(self) -> Bool:
         """Whether the pointer is over its field or one of its buttons, as

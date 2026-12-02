@@ -8,12 +8,13 @@ from std.reflection import SourceLocation, call_location
 from std.utils import Variant
 
 from create.color import Color
-from create.app import Context
+from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
 from create.input import GamepadButton, Key
 from create.math import Number, OptionalNumber, Point, Vector, clamp
 from create.render import Align, Canvas, Drawable, Picture, Style, Text
 from create._stop import _stop
+from .clickable import Clickable
 from .button import Button
 from .widget_handle import WidgetHandle
 from .checkbox import Checkbox
@@ -196,6 +197,9 @@ struct _Description(Copyable, Movable):
     var hit_shapes: List[Rectangle]
     """The shapes the pointer hits it in, when not its whole `rect`: a
     rounded button's rounded rect, or each part of a number field."""
+    var cursor: Optional[Cursor]
+    """The cursor it asks for this frame: the hand or the I-beam while it is
+    hovered or held, and nothing otherwise."""
 
     def __init__(out self, kind: Int, rect: Rectangle, takes_pointer: Bool):
         self.kind = kind
@@ -220,6 +224,7 @@ struct _Description(Copyable, Movable):
         self.popup = None
         self.focus_request = None
         self.hit_shapes = []
+        self.cursor = None
 
     def hit(self, point: Point) -> Bool:
         """Whether `point` hits it: inside one of its `hit_shapes`, or its
@@ -320,6 +325,7 @@ struct UI(Drawable, Movable):
     var _control_height: Float64
     var _state_layers: StateLayers
     var _focus_ring: FocusRing
+    var _cursors: Bool
     var _player: Optional[Int]
     var _focused: Optional[Int]
     """The node with focus."""
@@ -390,6 +396,7 @@ struct UI(Drawable, Movable):
         self._control_height = _CONTROL_HEIGHT
         self._state_layers = StateLayers()
         self._focus_ring = FocusRing()
+        self._cursors = True
 
     # ----------------------------------------------------------- building
 
@@ -692,6 +699,18 @@ struct UI(Drawable, Movable):
     def focus_ring(mut self, ring: FocusRing):
         self._focus_ring = ring
 
+    def cursors(self) -> Bool:
+        """Whether the cursor changes over its widgets: the hand over one
+        that can be clicked or dragged, and the I-beam over a text field,
+        while it is hovered or held. `True` unless set; a game that draws
+        a cursor of its own sets it to `False`. The program's own
+        `context.cursor` shows everywhere else, and always while it is
+        `Cursor.HIDDEN` or the mouse is locked."""
+        return self._cursors
+
+    def cursors(mut self, enabled: Bool):
+        self._cursors = enabled
+
     def state_layers(self) -> StateLayers:
         """How far a hovered, pressed or dragged widget's colour steps."""
         return self._state_layers
@@ -908,6 +927,7 @@ struct UI(Drawable, Movable):
         if scrolled:
             self._lay_out(context, canvas)
         self._place_tooltip(context, canvas, pointed)
+        self._ask_for_cursor(context)
         self._claim(context)
 
     def wants_mouse(self, context: Context) -> Bool:
@@ -971,6 +991,20 @@ struct UI(Drawable, Movable):
             Bool(self._focused)
             and self._describe(self._focused.value()).captures_keys
         )
+
+    def _ask_for_cursor(self, mut context: Context):
+        """Ask for the cursor of the widget the pointer is on or holds, if
+        it wants one and the tree changes the cursor: the last in drawing
+        order, which is the one hovered or held."""
+        if not self._cursors:
+            return
+        var wanted = Optional[Cursor](None)
+        for index in self._drawing_order():
+            var cursor = self._describe(index).cursor
+            if cursor:
+                wanted = cursor
+        if wanted:
+            context._request_cursor(wanted.value())
 
     def _holds_mouse(self) -> Bool:
         """Whether one of its widgets is held."""
@@ -1864,6 +1898,7 @@ struct UI(Drawable, Movable):
         if widget.isa[Button]():
             ref button = widget[Button]
             var described = _Description(_WIDGET, button.rect, True)
+            described.cursor = _hand_over(button)
             described.focusable = button.enabled
             described.ring = button._ring()
             described.hit_shapes = [button._hit_shape()]
@@ -1872,6 +1907,7 @@ struct UI(Drawable, Movable):
         if widget.isa[Checkbox]():
             ref checkbox = widget[Checkbox]
             var described = _Description(_WIDGET, checkbox.rect, True)
+            described.cursor = _hand_over(checkbox)
             described.focusable = checkbox.enabled
             described.ring = checkbox._ring()
             described.held = checkbox.down()
@@ -1879,6 +1915,7 @@ struct UI(Drawable, Movable):
         if widget.isa[Switch]():
             ref switch = widget[Switch]
             var described = _Description(_WIDGET, switch.rect, True)
+            described.cursor = _hand_over(switch)
             described.focusable = switch.enabled
             described.ring = switch._ring()
             described.held = switch.down()
@@ -1886,6 +1923,7 @@ struct UI(Drawable, Movable):
         if widget.isa[ChoiceGroup]():
             ref group = widget[ChoiceGroup]
             var described = _Description(_WIDGET, group.rect, True)
+            described.cursor = _hand_over(group)
             described.focusable = group.enabled
             described.adjusts_x = group._axis().x != 0
             described.adjusts_y = group._axis().y != 0
@@ -1895,6 +1933,7 @@ struct UI(Drawable, Movable):
         if widget.isa[Tabs]():
             ref tabs = widget[Tabs]
             var described = _Description(_WIDGET, tabs.rect, True)
+            described.cursor = _hand_over(tabs)
             described.focusable = tabs.enabled
             described.hit_shapes = tabs._hit_shapes()
             described.adjusts_x = tabs._axis().x != 0
@@ -1905,6 +1944,7 @@ struct UI(Drawable, Movable):
         if widget.isa[Slider]():
             ref slider = widget[Slider]
             var described = _Description(_WIDGET, slider.rect, True)
+            described.cursor = _hand_over(slider)
             described.focusable = slider.enabled
             described.adjusts_x = slider._axis().x != 0
             described.adjusts_y = slider._axis().y != 0
@@ -1914,6 +1954,7 @@ struct UI(Drawable, Movable):
         if widget.isa[TextField]():
             ref field = widget[TextField]
             var described = _Description(_WIDGET, field.rect, True)
+            described.cursor = _text_over(field)
             described.focusable = field.enabled
             described.takes_typing = True
             described.hit_shapes = [field._hit_shape()]
@@ -1923,6 +1964,7 @@ struct UI(Drawable, Movable):
         if widget.isa[NumberField]():
             ref number = widget[NumberField]
             var described = _Description(_WIDGET, number.rect, True)
+            described.cursor = number._cursor()
             described.focusable = number.enabled
             described.takes_typing = True
             described.hit_shapes = number._hit_shapes()
@@ -1932,6 +1974,7 @@ struct UI(Drawable, Movable):
         if widget.isa[Dropdown]():
             ref dropdown = widget[Dropdown]
             var described = _Description(_WIDGET, dropdown.rect, True)
+            described.cursor = _hand_over(dropdown)
             described.focusable = dropdown.enabled
             described.ring = dropdown._ring()
             described.hit_shapes = [dropdown._ring()]
@@ -1970,6 +2013,8 @@ struct UI(Drawable, Movable):
             ref area = widget[ScrollArea]
             # covers what is beneath it, so the wheel scrolls it anywhere
             var described = _Description(_SCROLL_AREA, area.rect, True)
+            if area._pointer.hovered or area._pointer.held:
+                described.cursor = Cursor.HAND  # its thumb, to drag
             described.offset = area.offset
             described.max_height = area.max_height
             described.overflows = area._overflows()
@@ -2252,3 +2297,19 @@ def _drop(mut indices: List[Int], index: Int):
         if indices[i] == index:
             _ = indices.pop(i)
             return
+
+
+def _hand_over[W: Clickable](widget: W) -> Optional[Cursor]:
+    """The hand while `widget` is hovered or held, as something to click or
+    drag; nothing otherwise."""
+    if widget.hovered() or widget.down():
+        return Cursor.HAND
+    return None
+
+
+def _text_over(field: TextField) -> Optional[Cursor]:
+    """The I-beam while `field` is hovered or held, as somewhere to type;
+    nothing otherwise."""
+    if field.hovered() or field.down():
+        return Cursor.TEXT
+    return None
