@@ -5,7 +5,14 @@ from create.app import Context
 from create.geometry import Line, Rectangle
 from create.math import Point, Vector, clamp
 from create.render import Canvas, Style, Text
-from ._frame import _frame_transform, _to_frame, _turned, _upright
+from ._frame import (
+    _frame_transform,
+    _sticks_out,
+    _to_frame,
+    _turned,
+    _upright,
+    _visible,
+)
 from ._pointer import _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _DropdownLook, _Theme
@@ -491,36 +498,3 @@ struct Dropdown(Clickable, Copyable, Movable, Widget):
             var x = area.right() - 3
             with canvas._with_style(self._look.thumb):
                 canvas.draw(Line(Point(x, top), Point(x, top - length)))
-
-
-def _visible(canvas: Canvas) -> Rectangle:
-    """The part of the canvas on screen, in the current transform's frame:
-    the bounds of its four corners there."""
-    var corners = [
-        canvas.to_local(Point(canvas.left(), canvas.bottom())),
-        canvas.to_local(Point(canvas.right(), canvas.bottom())),
-        canvas.to_local(Point(canvas.right(), canvas.top())),
-        canvas.to_local(Point(canvas.left(), canvas.top())),
-    ]
-    var low = corners[0]
-    var high = corners[0]
-    for corner in corners:
-        low = Point(min(low.x, corner.x), min(low.y, corner.y))
-        high = Point(max(high.x, corner.x), max(high.y, corner.y))
-    return Rectangle(
-        Point((low.x + high.x) / 2, (low.y + high.y) / 2),
-        high.x - low.x,
-        high.y - low.y,
-    )
-
-
-def _sticks_out(rect: Rectangle, visible: Rectangle) -> Float64:
-    """How far `rect`, turned or not, reaches past `visible`'s edges, summed
-    over the four: 0 when it fits inside."""
-    var b = rect.bounds()
-    return (
-        max(visible.left() - b.left(), 0.0)
-        + max(b.right() - visible.right(), 0.0)
-        + max(visible.bottom() - b.bottom(), 0.0)
-        + max(b.top() - visible.top(), 0.0)
-    )
