@@ -7,8 +7,8 @@ stdlib rename only touches this module.
 
 `_DLHandle.call` requires its `return_type` to be `RegisterPassable`, which
 rules out returning pointer types directly. SDL handles (`SDL_Window *`)
-and pointer results we don't need to dereference are therefore treated as
-opaque `Int` addresses. Where we do need to read through a pointer (error
+and pointer results that are never dereferenced are therefore treated as
+opaque `Int` addresses. Where a pointer is read through (error
 strings), `Pointer[T, MutUntrackedOrigin]` is used: `MutUntrackedOrigin`
 is the concrete origin the stdlib itself uses for FFI-returned pointers.
 

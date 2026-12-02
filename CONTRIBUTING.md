@@ -11,7 +11,7 @@ code, the documentation or the examples has a guide of its own, listed under [Re
 next](#read-next). Using Create is covered in the [user guide](docs/guide/README.md), and how its
 code is organised in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## What we value
+## What Create values
 
 ### Early development
 

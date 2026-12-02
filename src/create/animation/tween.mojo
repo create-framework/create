@@ -32,7 +32,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     Unlike an animation, a tween carries no shared artwork (its whole
     definition is four numbers), so there is no asset to hold by `ArcPointer`
-    and every entity simply owns its own.
+    and every entity owns its own.
 
     **Tweening something that is not a number.** `Tween(duration)` runs 0 to 1,
     which is exactly what `Vector.lerp` and `Color.lerp` take, so one scalar
