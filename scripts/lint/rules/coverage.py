@@ -11,6 +11,8 @@ from scripts.lint.rules.failures import _arguments, _is_diagnostic, _literals, _
 def _calls(text: str, name: str):
     """Each call of `name(` in `text`, a method call included, as (its
     offset in `text`, its arguments split at top-level commas)."""
+    if name + "(" not in text:
+        return
     for match in re.finditer(rf"(?<!\w){re.escape(name)}\(", text):
         yield match.start(), _split(_arguments(text, match.end() - 1))
 
