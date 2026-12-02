@@ -12,8 +12,9 @@ Each page is built in a file of its own (`buttons.mojo`, `toggles.mojo`,
 the tabs and a column for each page, shows the selected tab's page, and
 shows what the pages report in a line at the foot.
 
-Click the enabled widgets, or Tab through them and use Enter, Space and the arrows;
-a gamepad's d-pad and A button work too. Left and right switch the tabs.
+Click the enabled widgets, or Tab through them and use Enter, Space and the
+arrows; a gamepad's d-pad and A button work too. Left and right switch the
+tabs.
 Up and down move the choice group's choice, step the number field, and move
 through the dropdown's list once Enter opens it; Escape closes it. Rest the
 pointer on a widget with a tooltip, or give it focus from the keyboard, to
