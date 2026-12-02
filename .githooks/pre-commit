@@ -1,6 +1,6 @@
 #!/bin/sh
-# Fast tier: wrap staged Markdown, check formatting, then build one consumer
-# program.
+# Fast tier: wrap staged Markdown, lint the staged files, check formatting,
+# then build one consumer program.
 #
 # Constant cost (~1.5s) no matter how many examples exist. Catches consumer-side
 # API drift — trait changes, `run[T]` instantiation, Context/Input/Canvas
@@ -15,6 +15,12 @@ if [ -n "$(git diff --cached --name-only --diff-filter=ACMR -- '*.md')" ]; then
     pixi run python scripts/wrap_markdown.py --staged \
         || { echo "Wrapping the staged Markdown failed — commit aborted."; exit 1; }
 fi
+
+# The lint (scripts/lint/) checks the tree as staged and reports what is wrong
+# in the staged files, after the wrap so it sees the wrapped Markdown. It runs
+# before the inert skip, as CI runs it for every change.
+pixi run lint --staged \
+    || { echo "Lint failed — commit aborted."; exit 1; }
 
 # A commit that stages only inert files (see _inert.sh) skips every check below.
 . "$(dirname "$0")/_inert.sh"
