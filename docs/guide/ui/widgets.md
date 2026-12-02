@@ -224,12 +224,21 @@ inside:
 - **A widget added with a `rect` is placed by hand.** At the top level, its `rect` is where it is.
   Inside a column, row, panel or scroll area, its `rect` is measured from that container: its
   position is how far it is from the container's centre, as if the container were upright. So it
-  moves, turns and scrolls with the container, and takes no room in it. `ui[handle].rect` reads
-  where it is on the canvas, as the last layout left it.
-- **`ui.place(handle, rect)` moves a widget**, at the tree's next `update`, as if it had been added
-  with `rect`: a widget the `UI` placed is then placed by hand, and the widgets after it close up.
-  Move a widget inside a container with `ui.place`, since each layout replaces a `rect` set on it
-  directly; a widget at the top level can be moved either way.
+  moves, turns and scrolls with the container, and takes no room in it. A widget placed by hand
+  stays so: it doesn't go back into the column.
+- **`ui[handle].rect` is where a widget is on the canvas**, as the last layout left it, or, before
+  the tree's first `update`, the `rect` it was added with. Setting it moves the widget there at the
+  next `update`, wherever the widget is: one inside a container is then placed by hand from there,
+  and moves with the container from then on. A widget at the top level that the `UI` sizes keeps the
+  size it prefers, and moves to the new position.
+- **`ui.place(handle, rect)` moves a widget measured from its container**, at the tree's next
+  `update`, as if it had been added with `rect`: a widget the `UI` placed is then placed by hand,
+  and the widgets after it close up. So `ui.place(close, Rectangle((-105, 55), 24, 24))` puts a
+  button in a sign's top-left corner, wherever the sign is. Don't hand `ui.place` a rect read from
+  `ui[handle].rect`: that is on the canvas, not measured from the container.
+- **A scroll area scrolls only as far as its stack goes.** A widget placed by hand in it scrolls
+  with the stack, but doesn't make it any taller, so one placed below the stack can't be scrolled
+  to.
 - **A widget, panel, column or row with no `rect` and nothing to place it** takes the size it
   prefers, centred on the origin. A panel with no size fits round what it stacks, and a column round
   its widgets.
