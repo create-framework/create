@@ -18,7 +18,7 @@ rules.
 | `ui.mojo` | `UI`, the widget tree: its nodes, each a `_Widget` variant of the built-in widgets and layout nodes, a parent, children, whether the tree enables and shows it, and its generation; `remove` and `visible`; `update` (layout, then the topmost widget under the pointer unless another tree holds the mouse, then focus moved for this frame's clicks, Tab, Escape and gamepad, then every widget in drawing order with its `_Focus` and whether its part of the tree is disabled, each panel passing its surface down, then the device claims) and `draw_to`, the focus ring last; `wants_mouse` and `wants_keyboard`; layout in two passes, sizes from the inside out, then places from the top level in; `_describe`, `_draw` and `_dispatch_mut`, the only code that knows which kinds of node it holds |
 | `_navigation.mojo` | `_Focus`, what the tree's focus means for a widget this frame (focused, keys act, activated, a gamepad's step); the arrows' and the gamepad's push, with `_PadRepeat` repeating a held direction, and the nearest-in-a-direction choice |
 | `widget_handle.mojo` | `WidgetHandle`, where a widget is in a `UI`: its index, its generation and which `UI` made it |
-| `_layout.mojo` | `_UNSIZED`, the size a widget leaves for the tree to choose, `_sized`, `_Placement`, how a node fits in its column or row, the layout's sums (`_shares`, `_across`), and `_stack_size` and `_stack`, which measure and place what a column or row stacks |
+| `_layout.mojo` | `_UNSIZED`, the size a widget leaves for the tree to choose, `_sized`, `_Placement`, how a node fits in its column or row, the layout's sums (`_shares`, `_across`), and `_stack_size` and `_stack`, which measure and place what a column, row, panel or scroll area stacks |
 | `_frame.mojo` | A turned rect's own frame, where a widget draws and measures as if upright: `_upright`, `_frame_transform`, `_to_frame` and `_from_frame`, `_turned` and `_in_frame` for a child placed in a turned parent; `_visible` and `_sticks_out`, which keep a popup on the canvas |
 | `column.mojo`, `row.mojo`, `space.mojo`, `scroll_area.mojo` | `Column`, `Row`, `Space` and `ScrollArea`, the tree's layout nodes |
 | `widget.mojo` | `Widget`, the trait every widget value shares: `update`, then drawn with `canvas.draw` |
@@ -129,32 +129,33 @@ column does (`_place_stack`), in its inside, inset by its `padding` (twice the `
 set). A node's `_Placement` is what `ui.add` was told about how it fits in its column or row: a
 `width` or `height` given there replaces the measured one, so a column or row places it from that. A
 node added with no size (`_UNSIZED`) is marked `sized_by_ui` and given its preferred size every
-frame, unless its parent places it. A column, row or panel places only such children: a node added
-with a size of its own keeps its place and takes no room.
+frame, unless its parent places it. A column, row, panel or scroll area places only such children: a
+node added with a size of its own keeps its place and takes no room.
 
 **A turned column, row, panel or scroll area lays out as if upright.** Placing shares out and aligns
 against `_upright(rect)`, as for an upright one, then turns each child's slot with `_turned`, so
 nested containers turn together and measuring never sees a turn. A `Picture` placed this way takes
 the slot's rotation as its own.
 
-**A `ScrollArea` places one column, at its full height, moved up by its `offset`, inset all round by
-the focus ring's reach (`_Theme.ring_reach`), so a ring is never cut at its edges.** Placing the
-scroll area clamps the offset between 0 and the column's height less the window's. Every node keeps
-its `clips`, the windows of the scroll areas it is in, outermost first and each turned as its area
-is, which placing sets from the top level in. They are kept as a list rather than overlapped into
-one window, since two windows turned differently overlap in a shape no rectangle holds. Hit-testing
-leaves out a node where any of its clips leaves out the pointer (`_shows`), and drawing clips what
-is inside a scroll area with `canvas.clip`, which nests, so one scroll area inside another shows
-only what both show; the focus ring is drawn inside each of its widget's clips the same way
-(`_draw_ring_in`).
+**A `ScrollArea` stacks its children as a column does (`_place_stack`), at the stack's full height,
+moved up by its `offset`, inset all round by the focus ring's reach (`_Theme.ring_reach`), so a ring
+is never cut at its edges.** With no size of its own it measures as that stack and the reach round
+it, up to its `max_height`. Placing the scroll area clamps the offset between 0 and the stack's
+height less the window's. Every node keeps its `clips`, the windows of the scroll areas it is in,
+outermost first and each turned as its area is, which placing sets from the top level in. They are
+kept as a list rather than overlapped into one window, since two windows turned differently overlap
+in a shape no rectangle holds. Hit-testing leaves out a node where any of its clips leaves out the
+pointer (`_shows`), and drawing clips what is inside a scroll area with `canvas.clip`, which nests,
+so one scroll area inside another shows only what both show; the focus ring is drawn inside each of
+its widget's clips the same way (`_draw_ring_in`).
 
-**A scroll area moves in its own update.** While its column is taller than it, it reserves a bar
-`scroll_bar_width()` wide down its right edge, and its column is placed that much narrower. Its
+**A scroll area moves in its own update.** While its stack is taller than it, it reserves a bar
+`scroll_bar_width()` wide down its right edge, and its stack is placed that much narrower. Its
 `_update` drags its thumb with a `_Pointer`, as a slider is dragged, and takes the wheel when the
 `UI` passes `wheel`: `_wheel_target` picks the innermost scroll area that can scroll, from the
 topmost node under the pointer outwards. A scroll area takes the pointer, so the wheel reaches it
 over the gaps between its widgets. When any scroll area moved (its update's `_Reply.scrolled`),
-`update` lays the tree out again before it returns, so the column is drawn where its bar says.
+`update` lays the tree out again before it returns, so the stack is drawn where its bar says.
 
 **Bringing a node into view waits for `update`.** `_focus_on` with a visible focus, and `scroll_to`,
 keep the node in `_reveal`. `update` acts on it after moving focus and before any widget is updated:

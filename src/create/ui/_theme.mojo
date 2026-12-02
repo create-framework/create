@@ -952,7 +952,7 @@ struct _Theme(Copyable, Movable):
 
     def ring_reach(self) -> Float64:
         """How far the focus ring reaches outside a widget: its gap and its
-        thickness. A scroll area leaves this much room round its column, so
+        thickness. A scroll area leaves this much room round its stack, so
         a ring isn't cut at its edges."""
         return self.focus_ring.gap + self.focus_ring.thickness
 

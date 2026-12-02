@@ -225,7 +225,8 @@ for you, by what it is added inside:
   prefers, centred on the origin. A panel with no size fits round what it stacks, and a column round
   its widgets.
 
-**How a widget fits in its column or row is set when it is added**, with keywords on `ui.add`:
+**How a widget fits in a column, row, panel or scroll area is set when it is added**, with keywords
+on `ui.add`:
 
 - **`width=` and `height=` set the size it starts from**, in place of the one it prefers:
   `ui.add(Button("OK"), buttons, width=120)`. Two buttons given the same `width` are as wide as each
@@ -268,31 +269,31 @@ what you draw on the canvas (see [Shapes](../geometry/shapes.md#rectangle)).
 
 ### Scroll areas
 
-**A `ScrollArea` shows part of a column that is taller than the room it has**, such as a long list
-of levels in a menu. Add one column inside it: the column is as tall as its widgets, and the scroll
-area is a window onto it. What falls outside the window is neither drawn nor clicked.
+**A `ScrollArea` shows part of a list that is taller than the room it has**, such as a long list of
+levels in a menu. It stacks what is added inside it as a column does, with a `gap` and an `align`
+like a column's, as tall as its widgets, and is a window onto the stack. What falls outside the
+window is neither drawn nor clicked.
 
 ```mojo
 # In `create`: a list of levels, never taller than 240.
 var window = ui.add(ScrollArea(max_height=240), column)
-var levels = ui.add(Column(), window)
 for name in ["Forest", "Caves", "Castle", "Sky", "Moon"]:
-    _ = ui.add(Button(name), levels)
+    _ = ui.add(Button(name), window)
 ```
 
-- **Its size:** with no `rect` of its own, a scroll area is as wide as its column and as tall as it
-  too, up to `max_height`, with a little room all round the column so a focused widget's ring is
-  never cut at its edges. In a column or row it can also take a `height`, or `grow` into the room
-  left over, like any other widget.
-- **The wheel and the scroll bar scroll it.** While the column is taller than the window, a scroll
-  bar runs down the window's right edge, and the column leaves room for it. Turning the mouse wheel
+- **Its size:** with no `rect` of its own, a scroll area is as wide as its widest widget and as tall
+  as the stack, up to `max_height`, with a little room all round the stack so a focused widget's
+  ring is never cut at its edges. In a column or row it can also take a `height`, or `grow` into the
+  room left over, like any other widget.
+- **The wheel and the scroll bar scroll it.** While the stack is taller than the window, a scroll
+  bar runs down the window's right edge, and the stack leaves room for it. Turning the mouse wheel
   over the window scrolls it by a control's height a notch: in a scroll area inside another, the
   inner one scrolls. Dragging the bar's thumb scrolls it too, and holds the mouse until the button
   is let go, as dragging a slider does. Its look is set as other widgets' parts are, with `track=`
   and `thumb=` (see [Themes and styling](themes.md)).
-- **`offset` is how far down the column the window shows**, from 0 at the top. Set it to scroll from
+- **`offset` is how far down the stack the window shows**, from 0 at the top. Set it to scroll from
   code, such as `self.ui[self.window].offset = 0` to go back to the top. Each layout keeps it
-  between 0 and as far as the column goes, so setting it too far shows the end of the column.
+  between 0 and as far as the stack goes, so setting it too far shows the end of the stack.
 - **`ui.scroll_to(handle)` brings a widget into view**, scrolling each scroll area it is in by the
   least that shows all of it, such as to show the level just unlocked. Moving focus onto a widget
   with Tab, the arrows or a gamepad does the same (see [Focus and navigation](focus.md#focus)). It
