@@ -6,6 +6,7 @@ from create import *
 from create.ui._frame import (
     _frame_transform,
     _from_frame,
+    _in_frame,
     _to_frame,
     _turned,
     _upright,
@@ -85,6 +86,13 @@ def test_turned_places_a_child_where_the_drawing_turns_it() raises -> None:
     var turned_corners = turned._points()
     for i in range(4):
         _assert_near(turned_corners[i], t.apply(corners[i]))
+
+
+def test_in_frame_undoes_turned() raises -> None:
+    var child = Rectangle((-60, 10), 40, 12, rotation=0.2)
+    var back = _in_frame(_ODD, _turned(_ODD, child))
+    _assert_near(back.position, child.position)
+    assert_almost_equal(back.rotation, child.rotation)
 
 
 def test_turned_adds_the_rotations() raises -> None:

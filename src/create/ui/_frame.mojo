@@ -45,6 +45,18 @@ def _from_frame(rect: Rectangle, point: Point) -> Point:
     return rect.position + (point - rect.position).rotate(rect.rotation)
 
 
+def _in_frame(rect: Rectangle, other: Rectangle) -> Rectangle:
+    """`other` as it sits in the frame where `rect` is upright: its centre
+    turned back about `rect`'s, and `rect`'s rotation taken from its own.
+    `_turned(rect, _in_frame(rect, other))` is `other` again."""
+    if rect.rotation == 0.0:
+        return other.copy()
+    var placed = other.copy()
+    placed.position = _to_frame(rect, other.position)
+    placed.rotation = other.rotation - rect.rotation
+    return placed^
+
+
 def _turned(parent: Rectangle, child: Rectangle) -> Rectangle:
     """`child`, placed against `_upright(parent)`, turned with `parent`: its
     centre turned about `parent`'s, and its own rotation added to
