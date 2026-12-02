@@ -77,6 +77,20 @@ def add[W: Copyable, P: Copyable](
 
 Add `widget` inside `parent`: drawn after it and after what was added inside it before, and in the look of what it sits on. Only a `Panel`, `Column`, `Row` or `ScrollArea` can be a parent; anything else doesn't compile.
 
+A widget added with a `rect` of its own is placed by hand, and its
+`rect` is measured from `parent`: its position is how far it is from
+`parent`'s centre, as if `parent` were upright, so it moves, turns
+and scrolls with `parent`. Each layout then sets the widget's `rect`
+to where it is on the canvas, so `ui[handle].rect` reads where it
+is; move it with `place`.
+
+```mojo
+# In `create`: a close button in the sign's top-right corner,
+# wherever the sign is or turns.
+var sign = ui.add(Panel(Rectangle((300, 120), 240, 140)))
+var close = ui.add(Button("x", Rectangle((105, 55), 24, 24)), sign)
+```
+
 In a column or row, `width` and `height` set the size it starts
 from, in place of the one it prefers, so two buttons given the same
 `width` are as wide as each other:
@@ -149,16 +163,16 @@ self.ui.visible(self.advanced_settings, ticked)
 def place[W: Copyable](mut self, handle: WidgetHandle[W], rect: Rectangle)
 ```
 
-Move the widget `handle` names to `rect`, at the tree's next `update`: placed by hand, as if it had been added with `rect`. In a column, row, panel or scroll area, it then takes no room there, and the widgets after it close up. A `rect` whose `width` or `height` isn't more than 0 stops the program.
+Move the widget `handle` names to `rect`, at the tree's next `update`: placed by hand, as if it had been added with `rect`. Inside a column, row, panel or scroll area, `rect` is measured from it, as `add`'s is, and the widget then takes no room there, so the widgets after it close up. A `rect` whose `width` or `height` isn't more than 0 stops the program.
 
 ```mojo
-# In `update`: the close button follows the sign as it slides in.
-var sign = self.ui[self.sign].rect
-self.ui.place(
-    self.close,
-    Rectangle(sign.position + Vector(105, 55), 24, 24),
-)
+# In `update`: the close button moves to the sign's top-left corner.
+self.ui.place(self.close, Rectangle((-105, 55), 24, 24))
 ```
+
+A widget inside another is moved with `place`, not by setting its
+`rect`: each layout sets the `rect` of a widget inside another to
+where it is on the canvas, replacing what was set there.
 
 ### `colors`
 
@@ -444,3 +458,7 @@ It is the widget itself, inside the `UI`, so while one is in use no
 other can be: `Vector(ui[x].value, ui[y].value)` doesn't compile in a
 method that changes the `UI`. Read each into a variable first, or
 read with `get`, which hands back a copy.
+
+Its `rect` is where it is on the canvas, as the last layout left it.
+Setting the `rect` of a widget at the top level moves it; one inside
+another is moved with `place`, since the next layout replaces it.
