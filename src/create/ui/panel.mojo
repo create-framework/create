@@ -4,7 +4,7 @@ from create.color import Color
 from create.app import Context
 from create.geometry import Rectangle
 from create.math import OptionalNumber
-from create.render import Canvas, Style
+from create.render import Align, Canvas, Style
 from create.color.color_scheme import ColorScheme
 from ._theme import _PanelLook, _Theme
 from ._frame import _frame_transform, _upright
@@ -30,18 +30,28 @@ struct Panel(Copyable, Movable, Widget):
     `text_color`, or the partner of its fill, so text on a dark panel can be
     drawn light.
 
-    In a `UI`, it places a column or row added inside it across its inside,
-    `padding` short of each edge.
+    In a `UI`, it lays out what is added inside it as a `Column` does: one
+    under the other from the top of its inside, `padding` short of each
+    edge, `gap` apart, and across by `align`. A column or row added inside
+    it is one of those widgets; give it `grow=1` to fill the panel's
+    height. With no `rect` of its own, it fits round them.
     """
 
     var rect: Rectangle
     """Where it is, and how big. A turned `rect` turns it, and in a `UI`
-    the column or row it places turns with it."""
+    the widgets it places turn with it."""
     var style: Style
     """Its own style, over the default card."""
     var padding: OptionalNumber
-    """How far inside its edges a `UI` places the column or row in it: twice
-    the `UI`'s `spacing` when `None`."""
+    """How far inside its edges a `UI` places the widgets in it: twice the
+    `UI`'s `spacing` when `None`."""
+    var gap: OptionalNumber
+    """What a `UI` leaves between each widget in it and the next: the
+    `UI`'s `spacing` when `None`."""
+    var align: Optional[Align]
+    """Where a `UI` sets the widgets in it across it, each as wide as it
+    prefers: at the left, centre or right. Each stretches across it when
+    `None`."""
     var _look: _PanelLook
 
     def __init__(
@@ -50,10 +60,14 @@ struct Panel(Copyable, Movable, Widget):
         *,
         style: Style = Style(),
         padding: OptionalNumber = None,
+        gap: OptionalNumber = None,
+        align: Optional[Align] = None,
     ):
         self.rect = rect
         self.style = style
         self.padding = padding._value
+        self.gap = gap._value
+        self.align = align
         self._look = _Theme.default().panel(style)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:

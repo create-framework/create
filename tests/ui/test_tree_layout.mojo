@@ -1,7 +1,7 @@
 """Layout in the widget tree: a widget with no size takes the size it
 prefers, a `Column` stacks, a `Row` sets side by side, a `Space` leaves room,
-and a `Panel` places a column or row in its inside and, with no size of its
-own, fits round it."""
+and a `Panel` stacks what is in it down its inside as a column does and, with
+no size of its own, fits round it."""
 from std.testing import (
     TestSuite,
     assert_almost_equal,
@@ -191,6 +191,72 @@ def test_a_panel_s_padding_sets_how_far_in_its_column_is() raises -> None:
     assert_equal(ui[card].rect.height, _CONTROL + 2 * 8)
     assert_equal(ui[first].rect.top(), ui[card].rect.top() - 8)
     assert_equal(ui[first].rect.left(), ui[card].rect.left() + 8)
+
+
+def test_a_widget_added_straight_onto_a_panel_sits_in_its_inside() raises -> (
+    None
+):
+    var ui = UI()
+    var card = ui.add(Panel(Rectangle((50, 20), 300, 200)))
+    var ok = ui.add(Button("OK"), card)
+    _laid_out(ui)
+    # the top of the inside, across its whole width, 16 in from each edge
+    assert_equal(ui[ok].rect.top(), 120.0 - 2 * _GAP)
+    assert_equal(ui[ok].rect.left(), -100.0 + 2 * _GAP)
+    assert_equal(ui[ok].rect.width, 300.0 - 4 * _GAP)
+    assert_equal(ui[ok].rect.height, _CONTROL)
+
+
+def test_a_panel_with_no_size_fits_round_the_widgets_in_it() raises -> None:
+    var ui = UI()
+    var card = ui.add(Panel())
+    var title = ui.add(Label("Title"), card)
+    var first = ui.add(Slider(0.5, 0, 1), card)
+    _laid_out(ui)
+    var inset = 2 * 2 * _GAP
+    assert_equal(ui[card].rect.width, 200.0 + inset)
+    assert_equal(ui[card].rect.height, _LABEL + _GAP + _CONTROL + inset)
+    assert_equal(ui[title].rect.top(), ui[card].rect.top() - inset / 2)
+    assert_equal(ui[first].rect.top(), ui[title].rect.bottom() - _GAP)
+
+
+def test_two_columns_in_a_panel_are_stacked_not_overlapped() raises -> None:
+    var ui = UI()
+    var card = ui.add(Panel(Rectangle((0, 0), 300, 300)))
+    var upper = ui.add(Column(), card)
+    var a = ui.add(Button("A"), upper)
+    var lower = ui.add(Column(), card)
+    var b = ui.add(Button("B"), lower)
+    _laid_out(ui)
+    assert_equal(ui[upper].rect.height, _CONTROL)
+    assert_equal(ui[lower].rect.top(), ui[upper].rect.bottom() - _GAP)
+    assert_equal(ui[b].rect.top(), ui[a].rect.bottom() - _GAP)
+
+
+def test_a_panel_s_gap_and_align_set_its_widgets() raises -> None:
+    var ui = UI()
+    var card = ui.add(
+        Panel(Rectangle((0, 0), 300, 300), gap=20, align=Align.LEFT)
+    )
+    var a = ui.add(Button("A"), card, width=100)
+    var b = ui.add(Button("B"), card, width=100)
+    _laid_out(ui)
+    assert_equal(ui[b].rect.top(), ui[a].rect.bottom() - 20)
+    assert_equal(ui[a].rect.left(), -150.0 + 2 * _GAP)
+    assert_equal(ui[a].rect.width, 100.0)
+
+
+def test_a_growing_column_fills_what_is_left_of_a_panel() raises -> None:
+    # 300 tall, 268 inside: a button, a gap, then the column takes the rest
+    var ui = UI()
+    var card = ui.add(Panel(Rectangle((0, 0), 300, 300)))
+    _ = ui.add(Button("Title"), card)
+    var list = ui.add(Column(), card, grow=1)
+    _ = ui.add(Space(), list, grow=1)
+    var last = ui.add(Button("Last"), list)
+    _laid_out(ui)
+    assert_equal(ui[list].rect.height, 300.0 - 4 * _GAP - _CONTROL - _GAP)
+    assert_equal(ui[last].rect.bottom(), -150.0 + 2 * _GAP)
 
 
 def test_a_width_given_to_add_replaces_the_one_preferred() raises -> None:

@@ -655,6 +655,29 @@ def test_everything_in_a_turned_panel_is_placed_turned_with_it() raises -> None:
     )
 
 
+def test_a_turned_panel_turns_the_widgets_added_straight_onto_it() raises -> (
+    None
+):
+    var upright_panel = Rectangle((30, -20), 320, 160)
+    var turned_panel = Rectangle((30, -20), 320, 160, rotation=PI / 6)
+    var upright = UI()
+    var turned = UI()
+    var upright_buttons = List[WidgetHandle[Button]]()
+    var turned_buttons = List[WidgetHandle[Button]]()
+    var upright_card = upright.add(Panel(upright_panel))
+    var turned_card = turned.add(Panel(turned_panel))
+    for name in ["A", "B"]:
+        upright_buttons.append(upright.add(Button(name), upright_card))
+        turned_buttons.append(turned.add(Button(name), turned_card))
+    _laid_out(upright)
+    _laid_out(turned)
+    for i in range(2):
+        _assert_near(
+            turned[turned_buttons[i]].rect,
+            _turned_by(turned_panel, upright[upright_buttons[i]].rect),
+        )
+
+
 def test_a_turned_panel_the_ui_sizes_stays_turned() raises -> None:
     # Given a place and a turn but no size, it fits round its column, keeps
     # its turn from frame to frame, and turns what it places with it.
