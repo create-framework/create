@@ -342,6 +342,33 @@ def test_a_widget_with_its_own_rect_keeps_it_in_a_column() raises -> None:
     assert_equal(ui[second].rect.top(), ui[first].rect.bottom() - _GAP)
 
 
+def test_place_moves_a_widget_at_the_next_update() raises -> None:
+    var ui = UI()
+    var own = ui.add(Button("Own", Rectangle((0, 0), 80, 30)))
+    _laid_out(ui)
+    ui.place(own, Rectangle((50, 60), 100, 40))
+    assert_equal(ui[own].rect, Rectangle((0, 0), 80, 30))  # not yet
+    _laid_out(ui)
+    assert_equal(ui[own].rect, Rectangle((50, 60), 100, 40))
+    _laid_out(ui)
+    assert_equal(ui[own].rect, Rectangle((50, 60), 100, 40))  # kept there
+
+
+def test_a_widget_placed_in_a_column_takes_no_room_there() raises -> None:
+    var ui = UI()
+    var list = ui.add(Column(Rectangle((0, 0), 200, 300)))
+    var first = ui.add(Button("A"), list)
+    var aside = ui.add(Button("Aside"), list)
+    var second = ui.add(Button("B"), list)
+    _laid_out(ui)
+    assert_equal(ui[second].rect.top(), ui[aside].rect.bottom() - _GAP)
+    ui.place(aside, Rectangle((150, -100), 80, 30))
+    _laid_out(ui)
+    assert_equal(ui[aside].rect, Rectangle((150, -100), 80, 30))
+    # B closes up straight after A
+    assert_equal(ui[second].rect.top(), ui[first].rect.bottom() - _GAP)
+
+
 def test_a_column_with_its_own_rect_keeps_it_in_a_panel() raises -> None:
     var ui = UI()
     var card = ui.add(Panel(Rectangle((0, 0), 300, 200)))
