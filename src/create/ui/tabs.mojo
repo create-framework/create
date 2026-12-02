@@ -5,6 +5,7 @@ from create.geometry import Line, Rectangle
 from create.input import Key
 from create.math import Point
 from create.render import Canvas, Style, Text
+from ._frame import _frame_transform, _to_frame, _turned, _upright
 from ._pointer import _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _TabsLook, _Theme
@@ -144,7 +145,9 @@ struct Tabs(Clickable, Copyable, Movable, Widget):
             free=free,
             enabled=enabled,
         )
-        var under = self._tab_at(pointer) if self._pointer.hovered else -1
+        var under = -1
+        if self._pointer.hovered:
+            under = self._tab_at(_to_frame(self.rect, pointer))
         self._hovered_tab = under
         if self._pointer.pressed:
             self._pressed_tab = under
@@ -210,34 +213,35 @@ struct Tabs(Clickable, Copyable, Movable, Widget):
         return self.rect.width / Float64(len(self.options))
 
     def _tab_at(self, point: Point) -> Int:
-        """The tab `point` is on, by width, or -1 off them all."""
+        """The tab `point`, in the frame where its rect is upright, is on, by
+        width, or -1 off them all."""
         var width = self._tab_width()
         if width <= 0:
             return -1
-        var i = Int((point.x - self.rect.left()) / width)
+        var i = Int((point.x - _upright(self.rect).left()) / width)
         if i < 0 or i >= len(self.options):
             return -1
         return i
 
     def _tab_rect(self, tab: Int) -> Rectangle:
-        """The rectangle of the tab counted `tab` from the left."""
+        """The rectangle of the tab counted `tab` from the left, in the frame
+        where its rect is upright."""
+        var rect = _upright(self.rect)
         var width = self._tab_width()
         return Rectangle(
-            Point(
-                self.rect.left() + (Float64(tab) + 0.5) * width,
-                self.rect.position.y,
-            ),
+            Point(rect.left() + (Float64(tab) + 0.5) * width, rect.position.y),
             width,
-            self.rect.height,
+            rect.height,
             corner_radius=self._look.tab.corner_radius,
         )
 
     def _ring(self) -> Rectangle:
         """The shape its focus ring goes round: the selected tab, or the
         first when none is selected."""
+        var tab = 0
         if self.selected >= 0 and self.selected < len(self.options):
-            return self._tab_rect(self.selected)
-        return self._tab_rect(0)
+            tab = self.selected
+        return _turned(self.rect, self._tab_rect(tab))
 
     def selected_text(self) -> String:
         """The selected tab's text, or an empty string when none is."""
@@ -268,16 +272,18 @@ struct Tabs(Clickable, Copyable, Movable, Widget):
         return self._pointer.released
 
     def draw_to(self, mut canvas: Canvas):
+        with canvas.transform(_frame_transform(self.rect)):
+            self._draw_upright(canvas)
+
+    def _draw_upright(self, mut canvas: Canvas):
+        """Draw it as if its rect were upright."""
         # the divider along the foot of them all, under the indicator
+        var rect = _upright(self.rect)
         ref divider = self._look.divider
         if divider.stroke_enabled:
-            var y = self.rect.bottom() + divider.stroke_thickness / 2
+            var y = rect.bottom() + divider.stroke_thickness / 2
             with canvas._with_style(divider):
-                canvas.draw(
-                    Line(
-                        Point(self.rect.left(), y), Point(self.rect.right(), y)
-                    )
-                )
+                canvas.draw(Line(Point(rect.left(), y), Point(rect.right(), y)))
         for i in range(len(self.options)):
             var area = self._tab_rect(i)
             var selected = i == self.selected
