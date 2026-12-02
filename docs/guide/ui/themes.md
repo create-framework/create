@@ -268,7 +268,7 @@ label added inside a panel filled with `primary` turns light without being told.
 gives the colour as `panel.content_color()`, for text drawn on it.
 
 ```mojo
-# In `create`, building the `ui` field: a raised card with a column of widgets.
+# In `create`, building the `ui` field: a raised card of widgets.
 var lifted = Style(
     fill=ColorRole.SURFACE_RAISED,
     shadow=Color(0, 0, 0, 60),
@@ -276,9 +276,8 @@ var lifted = Style(
     shadow_blur=12,
 )
 var card = ui.add(Panel(Rectangle((0, 0), 320, 120), style=lifted))
-var column = ui.add(Column(), card)
-_ = ui.add(Label("Volume"), column)
-var volume = ui.add(Slider(0.5, 0, 1), column)
+_ = ui.add(Label("Volume"), card)
+var volume = ui.add(Slider(0.5, 0, 1), card)
 ```
 
 A panel stacks the widgets added inside it down its inside, as a column does, short of its edges,

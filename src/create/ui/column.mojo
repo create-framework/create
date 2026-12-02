@@ -16,12 +16,11 @@ struct Column(Copyable, Movable):
     comes after it to the bottom.
 
     ```mojo
-    # In `create`, building the `ui` field: a settings card.
-    var card = ui.add(Panel())
-    var list = ui.add(Column(), card)
-    _ = ui.add(Label("Volume"), list)
-    var volume = ui.add(Slider(0.8, 0, 1), list)
-    var done = ui.add(Button("Done"), list)
+    # In `create`, building the `ui` field: a menu down the left.
+    var menu = ui.add(Column(Rectangle((-500, 0), 200, 300)))
+    _ = ui.add(Label("Paused"), menu)
+    var resume = ui.add(Button("Resume"), menu)
+    var quit = ui.add(Button("Quit"), menu)
     ```
 
     `Column(align=Align.CENTER)` sets each widget at the width it prefers

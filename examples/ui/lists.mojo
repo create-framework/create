@@ -59,8 +59,7 @@ struct Lists(Movable):
             width=0,
             grow=3,
         )
-        var inside = ui.add(Column(), self.surface)
-        self.window = ui.add(ScrollArea(max_height=LEVELS_HEIGHT), inside)
+        self.window = ui.add(ScrollArea(max_height=LEVELS_HEIGHT), self.surface)
         var list = ui.add(Column(gap=0), self.window)
 
         self.levels = []

@@ -37,7 +37,7 @@ comptime DARKNESS = 140.0
 
 def add_setting(
     mut ui: UI,
-    column: WidgetHandle[Column],
+    panel: WidgetHandle[Panel],
     name: String,
     value: Float64,
     minimum: Float64,
@@ -45,7 +45,7 @@ def add_setting(
 ) -> WidgetHandle[Slider]:
     """A line of the panel: `name`, and a slider beside it setting one part
     of the shadow, in whole steps."""
-    var line = ui.add(Row(), column)
+    var line = ui.add(Row(), panel)
     _ = ui.add(Label(name), line, width=LABEL_WIDTH)
     return ui.add(Slider(value, minimum, maximum, step=1), line)
 
@@ -69,26 +69,25 @@ struct Shadows(Program):
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Shadows:
         # The panel of widgets on the left, each setting one part of the
-        # shadow. `update` places the panel, and its column fills it.
+        # shadow. `update` places the panel, which stacks them.
         var ui = UI()
         ui.colors(COLORS)
         var panel = ui.add(Panel())
-        var column = ui.add(Column(), panel)
-        _ = ui.add(Label("Shadows", style=Style(font_size=28)), column)
-        _ = ui.add(Space(), column)
+        _ = ui.add(Label("Shadows", style=Style(font_size=28)), panel)
+        _ = ui.add(Space(), panel)
 
-        var blur = add_setting(ui, column, "Blur", BLUR, 0, 40)
-        var spread = add_setting(ui, column, "Spread", SPREAD, 0, 20)
-        var offset_x = add_setting(ui, column, "Offset x", OFFSET.x, -20, 20)
-        var offset_y = add_setting(ui, column, "Offset y", OFFSET.y, -20, 20)
-        var darkness = add_setting(ui, column, "Darkness", DARKNESS, 0, 255)
+        var blur = add_setting(ui, panel, "Blur", BLUR, 0, 40)
+        var spread = add_setting(ui, panel, "Spread", SPREAD, 0, 20)
+        var offset_x = add_setting(ui, panel, "Offset x", OFFSET.x, -20, 20)
+        var offset_y = add_setting(ui, panel, "Offset y", OFFSET.y, -20, 20)
+        var darkness = add_setting(ui, panel, "Darkness", DARKNESS, 0, 255)
 
-        _ = ui.add(Space(), column)
-        var inset = ui.add(Checkbox("Inset"), column)
-        var follows = ui.add(Checkbox("Follows transform"), column)
+        _ = ui.add(Space(), panel)
+        var inset = ui.add(Checkbox("Inset"), panel)
+        var follows = ui.add(Checkbox("Follows transform"), panel)
 
-        _ = ui.add(Space(), column)
-        var reset = ui.add(Button("Reset", style=Button.TONAL), column)
+        _ = ui.add(Space(), panel)
+        var reset = ui.add(Button("Reset", style=Button.TONAL), panel)
 
         return Shadows(
             ui=ui^,

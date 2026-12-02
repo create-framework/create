@@ -59,21 +59,20 @@ struct Menu(Program):
     def create(mut context: Context, mut canvas: Canvas) raises -> Menu:
         var ui = UI()
         var panel = ui.add(Panel(PANEL, style=RAISED))
-        var column = ui.add(Column(), panel)
         var title = ui.add(
             Label("Widgets", alignment=Align.CENTER, style=Style(font_size=22)),
-            column,
+            panel,
         )
 
         var tabs = ui.add(
-            Tabs(["Buttons", "Toggles", "Values", "Lists"]), column
+            Tabs(["Buttons", "Toggles", "Values", "Lists"]), panel
         )
 
         # A column for each tab, all in the same place: only the selected one
         # shows.
         var pages = List[WidgetHandle[Column]]()
         for i in range(4):
-            pages.append(ui.add(Column(), column))
+            pages.append(ui.add(Column(), panel))
             ui.visible(pages[i], i == 0)
 
         var buttons = ButtonsPage(ui, pages[0])
@@ -82,10 +81,10 @@ struct Menu(Program):
         var lists = ListsPage(ui, pages[3])
 
         # What the pages report, at the foot of the panel whatever the page.
-        _ = ui.add(Space(), column, grow=1)
+        _ = ui.add(Space(), panel, grow=1)
         var message = ui.add(
             Label("", style=Style(text_color=ColorRole.ON_SURFACE_VARIANT)),
-            column,
+            panel,
         )
 
         var menu = Menu(

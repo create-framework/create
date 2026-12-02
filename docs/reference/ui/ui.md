@@ -9,10 +9,9 @@ Widgets kept together: added once, then updated and drawn each frame in one call
 ```mojo
 # In `create`, building the `ui` field and keeping a handle:
 var ui = UI()
-var card = ui.add(Panel())  # fitted round its column
-var list = ui.add(Column(), card)
-_ = ui.add(Label("Ready?"), list)
-var play = ui.add(Button("Play"), list)
+var card = ui.add(Panel())  # fitted round what is in it
+_ = ui.add(Label("Ready?"), card)
+var play = ui.add(Button("Play"), card)
 
 # In `update`:
 self.ui.update(context, canvas)
