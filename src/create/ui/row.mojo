@@ -24,9 +24,9 @@ struct Row(Copyable, Movable):
     instead, centred; `Align.TOP` and `Align.BOTTOM` set them against an
     edge. A widget added with an `align` of its own goes by that instead.
 
-    In a column or a panel it is a strip as tall as its tallest widget, or
-    the `height` it was added with. Elsewhere, with no `rect` of its own,
-    it is as big as what is inside it.
+    In a column, a panel or a scroll area it is a strip as tall as its
+    tallest widget, or the `height` it was added with. Elsewhere, with no
+    `rect` of its own, it is as big as what is inside it.
     """
 
     var rect: Rectangle

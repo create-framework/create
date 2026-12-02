@@ -133,13 +133,21 @@ frame, unless its parent places it. A column, row, panel or scroll area places o
 node added with a size of its own is placed by hand, and takes no room.
 
 **A child placed by hand is measured from its parent.** `ui.add` with a sized widget, and
-`ui.place`, keep a child's rect in `_Node.local`: an offset from its parent's centre, in the
-parent's upright frame. `_place_stack` places it every layout at `_turned(frame, local moved onto
-the upright frame)`, where the frame is the parent's rect, or, for a scroll area, its window moved
-by the offset, so it scrolls; the widget's own `rect` is overwritten with where it is on the canvas.
-A top-level widget's rect is its own, so `ui.place` keeps it in `_Node.placed` until the next layout
-puts it there, since placing needs the frame's context and canvas. Either way the node is no longer
-`sized_by_ui`.
+`ui.place`, keep a node's rect in `_Node.local`: an offset from its parent's centre, in the parent's
+upright frame, or from the origin at the top level. `_place_stack` places it every layout at
+`_from_local(frame, local)`, where the frame is the parent's rect, or, for a scroll area, its window
+moved by the offset, so it scrolls, and keeps that frame in `_Node.frame`; the roots are placed at
+their `local` as it is. Either way the widget's own `rect` is overwritten with where it is on the
+canvas, and the node is no longer `sized_by_ui`.
+
+**A rect the program sets is taken in at the next layout.** Every node keeps in `_Node.laid` the
+rect the last layout left its widget with (the one it was added with, before the first).
+`_take_moves`, first in `_lay_out`, finds each node whose widget's rect now differs, and places it
+by hand there: its `local` is the new rect measured back from `_Node.frame` with `_to_local`, or the
+rect itself at the top level and before the first layout. Widgets never set their own rect, so a
+difference is always the program's. A root the tree sizes is left alone, since its rect is already
+its own and it keeps the size it prefers. `ui.place` clears `laid`, so it wins over a rect set in
+the same frame.
 
 **A turned column, row, panel or scroll area lays out as if upright.** Placing shares out and aligns
 against `_upright(rect)`, as for an upright one, then turns each child's slot with `_turned`, so

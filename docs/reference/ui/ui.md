@@ -82,7 +82,8 @@ A widget added with a `rect` of its own is placed by hand, and its
 `parent`'s centre, as if `parent` were upright, so it moves, turns
 and scrolls with `parent`. Each layout then sets the widget's `rect`
 to where it is on the canvas, so `ui[handle].rect` reads where it
-is; move it with `place`.
+is. Move it with `place`, measured from `parent`, or by setting its
+`rect`, on the canvas.
 
 ```mojo
 # In `create`: a close button in the sign's top-right corner,
@@ -163,16 +164,18 @@ self.ui.visible(self.advanced_settings, ticked)
 def place[W: Copyable](mut self, handle: WidgetHandle[W], rect: Rectangle)
 ```
 
-Move the widget `handle` names to `rect`, at the tree's next `update`: placed by hand, as if it had been added with `rect`. Inside a column, row, panel or scroll area, `rect` is measured from it, as `add`'s is, and the widget then takes no room there, so the widgets after it close up. A `rect` whose `width` or `height` isn't more than 0 stops the program.
+Move the widget `handle` names to `rect`, at the tree's next `update`: placed by hand, as if it had been added with `rect`. Inside a column, row, panel or scroll area, `rect` is measured from it, as `add`'s is, and the widget then takes no room there, so the widgets after it close up. A widget placed by hand stays so: it doesn't go back into the stack. A `rect` whose `width` or `height` isn't more than 0 stops the program, and so does placing a `Space`, which has no `rect`.
 
 ```mojo
 # In `update`: the close button moves to the sign's top-left corner.
 self.ui.place(self.close, Rectangle((-105, 55), 24, 24))
 ```
 
-A widget inside another is moved with `place`, not by setting its
-`rect`: each layout sets the `rect` of a widget inside another to
-where it is on the canvas, replacing what was set there.
+`rect` is measured from what the widget is in, while
+`ui[handle].rect` reads where it is on the canvas, so the two differ
+inside a container. To move a widget by where it is on the canvas,
+set its `rect` instead: `ui[handle].rect.position = point`. A `place`
+overrides a `rect` set in the same frame.
 
 ### `colors`
 
@@ -459,6 +462,14 @@ other can be: `Vector(ui[x].value, ui[y].value)` doesn't compile in a
 method that changes the `UI`. Read each into a variable first, or
 read with `get`, which hands back a copy.
 
-Its `rect` is where it is on the canvas, as the last layout left it.
-Setting the `rect` of a widget at the top level moves it; one inside
-another is moved with `place`, since the next layout replaces it.
+Its `rect` is where it is on the canvas, as the last layout left it,
+or, before the tree's first `update`, the one it was added with.
+Setting it moves the widget there at the next `update`. A widget
+inside a column, row, panel or scroll area is then placed by hand,
+as `place` would place it: it moves, turns and scrolls with what it
+is in from there, and takes no room in it.
+
+```mojo
+# In `update`: the badge follows the mouse, wherever its panel is.
+self.ui[self.badge].rect.position = context.mouse.position
+```
