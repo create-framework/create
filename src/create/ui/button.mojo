@@ -14,6 +14,7 @@ from ._theme import (
     _BUTTON_OUTLINED,
     _BUTTON_TEXT,
 )
+from ._frame import _frame_transform, _upright
 from ._layout import _UNSIZED
 from .text_field import _measure
 from ._navigation import _Focus
@@ -190,13 +191,14 @@ struct Button(Clickable, Copyable, Movable, Widget):
         return shape^
 
     def draw_to(self, mut canvas: Canvas):
-        var shape = self.rect.copy()
+        var shape = _upright(self.rect)
         shape.corner_radius = self._look.corner_radius
-        if self._look.body:
-            with canvas._with_style(self._look.body.value()):
-                canvas.draw(shape)
-        if self._look.layer:
-            with canvas._with_style(self._look.layer.value()):
-                canvas.draw(shape)
-        with canvas._with_style(self._look.text):
-            canvas.draw(Text(self.text, self.rect.position))
+        with canvas.transform(_frame_transform(self.rect)):
+            if self._look.body:
+                with canvas._with_style(self._look.body.value()):
+                    canvas.draw(shape)
+            if self._look.layer:
+                with canvas._with_style(self._look.layer.value()):
+                    canvas.draw(shape)
+            with canvas._with_style(self._look.text):
+                canvas.draw(Text(self.text, shape.position))

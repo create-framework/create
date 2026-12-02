@@ -7,6 +7,7 @@ from create.render import Align, Canvas, Style, Text
 from create.render.style import _ResolvedStyle
 from create.color.color_scheme import ColorScheme
 from ._theme import _Theme
+from ._frame import _frame_transform, _upright
 from ._layout import _UNSIZED
 from .text_field import _measure
 from .widget import Widget
@@ -88,10 +89,10 @@ struct Label(Copyable, Movable, Widget):
         return (width, look.font_size * 1.5)
 
     def draw_to(self, mut canvas: Canvas):
-        with canvas._with_style(self._look):
-            canvas.draw(
-                Text(self.text, _anchor(self.rect, self._look.text_alignment))
-            )
+        var at = _anchor(_upright(self.rect), self._look.text_alignment)
+        with canvas.transform(_frame_transform(self.rect)):
+            with canvas._with_style(self._look):
+                canvas.draw(Text(self.text, at))
 
 
 def _anchor(rect: Rectangle, alignment: Align) -> Point:
