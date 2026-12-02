@@ -517,5 +517,37 @@ def test_the_arrow_along_a_turned_dropdown_marks_the_next_item() raises -> None:
     assert_equal(ui[dropdown].selected, 1)
 
 
+# Picture
+
+
+def test_a_turned_picture_in_a_ui_is_drawn_and_tipped_turned() raises -> None:
+    # A red picture 200 x 40, turned a quarter: it stands upright, and its
+    # tooltip shows where it is drawn, not where the upright one would be.
+    var ui = UI()
+    var picture = ui.add(
+        Picture(Image.solid(4, 4, Color.RED), (0, 0), 200, 40, rotation=PI / 2)
+    )
+    ui.tooltip(picture, String("Picture"))
+    var context = _away()
+    point_at(context, (0, 90))
+    var canvas = _canvas()
+    ui.update(context, canvas)
+    canvas.draw(ui)
+    assert_equal(canvas.color_at((0, 90)), Color.RED)
+    assert_equal(canvas.color_at((90, 0)), Color.WHITE)
+    next_frame(context)
+    context.time.real_elapsed = 1.0
+    ui.update(context, canvas)
+    assert_true(Bool(ui._tip))
+    next_frame(context)
+    point_at(context, (90, 0))
+    context.time.real_elapsed = 2.0
+    ui.update(context, canvas)
+    next_frame(context)
+    context.time.real_elapsed = 3.0
+    ui.update(context, canvas)
+    assert_true(not ui._tip)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
