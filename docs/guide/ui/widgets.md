@@ -203,8 +203,10 @@ with canvas.overlay():  # on the screen, whatever the camera is doing
 ## Laying out widgets
 
 **A widget given no `rect` is placed by the `UI`.** A widget added with a `rect` goes where it says,
-so a button can sit over a chest or in a corner of the screen. One added without a `rect` is placed
-for you, by what it is added inside:
+so a button can sit over a chest or in a corner of the screen. **A `rect` is measured from what the
+widget is added to:** inside a panel, column, row or scroll area, from that container's centre; at
+the top level, from the origin. One added without a `rect` is placed for you, by what it is added
+inside:
 
 - **`Column(rect)`** places the widgets in it one under the other, from the top down, each as tall
   as it prefers and stretched across the column's width: a button, checkbox, slider or text field is
@@ -341,6 +343,8 @@ into there.
 var sign = ui.add(Panel(Rectangle((300, 120), 240, 140, rotation=0.1)))
 _ = ui.add(Label("Shop", alignment=Align.CENTER), sign)
 var buy = ui.add(Button("Buy"), sign)
+# In the sign's top-right corner, wherever the sign is or turns.
+var close = ui.add(Button("x", Rectangle((105, 55), 24, 24)), sign)
 ```
 
 - **What a column, row, panel or scroll area places turns with it**, laid out as it would be
