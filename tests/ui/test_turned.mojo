@@ -666,5 +666,124 @@ def test_a_widget_with_its_own_rect_keeps_it_in_a_turned_column() raises -> (
     assert_equal(ui[button].rect, own)
 
 
+# Scroll area
+
+# 200 x 100 upright, turned a quarter: its top is at the left. Its column of
+# four buttons, 100 wide, 40 tall with 8 between, starts a ring's reach (4)
+# below its top and is 12 narrower for the bar, so the buttons' middles are
+# at (-6, 26), (-6, -22), (-6, -70) and (-6, -118) in its own frame; the
+# window shows its frame from y = 50 down to -50, so C and D start hidden.
+comptime _WINDOW = Rectangle((0, 0), 200, 100, rotation=PI / 2)
+
+
+struct _Scroller(Movable):
+    var ui: UI
+    var window: WidgetHandle[ScrollArea]
+    var buttons: List[WidgetHandle[Button]]
+
+    def __init__(out self) raises:
+        self.ui = UI()
+        self.window = self.ui.add(ScrollArea(_WINDOW))
+        var column = self.ui.add(Column(), self.window)
+        self.buttons = []
+        for name in ["A", "B", "C", "D"]:
+            self.buttons.append(
+                self.ui.add(
+                    Button(name, style=Style(fill=Color.RED)),
+                    column,
+                    width=100,
+                )
+            )
+
+
+def _in_window(x: Float64, y: Float64) -> Point:
+    """The point at (x, y) in the turned window's own frame."""
+    return _WINDOW._from_local(Vector(x, y))
+
+
+def test_a_turned_scroll_areas_column_runs_along_it() raises -> None:
+    var scroller = _Scroller()
+    _laid_out(scroller.ui)
+    for i in range(4):
+        var rect = scroller.ui[scroller.buttons[i]].rect
+        var expected = _in_window(-6, 26 - 48 * Float64(i))
+        assert_almost_equal(rect.position.x, expected.x, atol=1e-9)
+        assert_almost_equal(rect.position.y, expected.y, atol=1e-9)
+        assert_almost_equal(rect.rotation, PI / 2)
+
+
+def test_a_turned_scroll_area_shows_and_hits_only_its_window() raises -> None:
+    var scroller = _Scroller()
+    var context = _away()
+    var canvas = _canvas()
+    scroller.ui.update(context, canvas)
+    canvas.draw(scroller.ui)
+    # A shows; C, past the window's foot, is neither drawn nor hit.
+    assert_equal(canvas.color_at(_in_window(-6, 26)), Color.RED)
+    assert_equal(canvas.color_at(_in_window(-6, -70)), Color.WHITE)
+    next_frame(context)
+    point_at(context, _in_window(-6, -70))
+    scroller.ui.update(context, canvas)
+    assert_true(not scroller.ui[scroller.buttons[2]].hovered())
+    next_frame(context)
+    point_at(context, _in_window(-6, 26))
+    scroller.ui.update(context, canvas)
+    assert_true(scroller.ui[scroller.buttons[0]].hovered())
+
+
+def test_the_wheel_scrolls_a_turned_scroll_area_along_it() raises -> None:
+    var scroller = _Scroller()
+    var context = _away()
+    var canvas = _canvas()
+    scroller.ui.update(context, canvas)
+    next_frame(context)
+    point_at(context, _in_window(-6, 0))
+    context.mouse._scroll(Vector(0, -1))  # towards you: down the column
+    scroller.ui.update(context, canvas)
+    assert_true(scroller.ui[scroller.window].offset > 0)
+    # C moved up its own frame, towards the window, not across it.
+    var c = _WINDOW._to_local(scroller.ui[scroller.buttons[2]].rect.position)
+    assert_almost_equal(c.x, -6, atol=1e-9)
+    assert_true(c.y > -70)
+
+
+def test_dragging_a_turned_scroll_areas_thumb_scrolls_it() raises -> None:
+    # The thumb runs down the bar, 12 wide at the window's right edge, from
+    # its top, inset by half the bar.
+    var scroller = _Scroller()
+    var context = _away()
+    var canvas = _canvas()
+    scroller.ui.update(context, canvas)
+    var grab = _in_window(94, 40)
+    next_frame(context)
+    point_at(context, grab)
+    scroller.ui.update(context, canvas)
+    next_frame(context)
+    press(context, grab)
+    scroller.ui.update(context, canvas)
+    next_frame(context)
+    point_at(context, _in_window(94, 20))  # 20 down its own frame
+    scroller.ui.update(context, canvas)
+    assert_true(scroller.ui[scroller.window].offset > 0)
+    next_frame(context)
+    # Back to where it was taken, though beside the bar: only how far
+    # along the bar counts.
+    point_at(context, _in_window(74, 40))
+    scroller.ui.update(context, canvas)
+    assert_true(scroller.ui[scroller.window].offset == 0)
+
+
+def test_focus_brings_a_widget_into_a_turned_scroll_areas_view() raises -> None:
+    var scroller = _Scroller()
+    _laid_out(scroller.ui)
+    scroller.ui.focus(scroller.buttons[3])
+    _laid_out(scroller.ui)
+    var d = scroller.ui[scroller.buttons[3]].rect
+    var placed = _WINDOW._to_local(d.position)
+    # D's foot, and its ring's reach, sit at the window's foot.
+    assert_almost_equal(placed.y - 20 - 4, -50, atol=1e-9)
+    assert_almost_equal(placed.x, -6, atol=1e-9)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

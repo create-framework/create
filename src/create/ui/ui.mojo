@@ -14,7 +14,7 @@ from create.input import GamepadButton, Key
 from create.math import Number, OptionalNumber, Point, Vector, clamp
 from create.render import Align, Canvas, Drawable, Picture, Style, Text
 from create._stop import _stop
-from ._frame import _turned, _upright
+from ._frame import _in_frame, _turned, _upright
 from .clickable import Clickable
 from .button import Button
 from .widget_handle import WidgetHandle
@@ -31,7 +31,7 @@ from ._navigation import (
     _pad_pressed,
     _pad_push,
 )
-from ._layout import _Placement, _across, _overlap, _shares, _sized
+from ._layout import _Placement, _across, _shares, _sized
 from .column import Column
 from .row import Row
 from .space import Space
@@ -122,10 +122,11 @@ struct _Node(Copyable, Movable):
     next node added."""
     var placement: _Placement
     """How it fits in the column or row it is in: what `ui.add` was told."""
-    var clip: Optional[Rectangle]
+    var clips: List[Rectangle]
     """What of it can be seen and clicked: the windows of the `ScrollArea`s it
-    is in, overlapped, as the last layout left them. All of it when
-    `None`."""
+    is in, outermost first, as the last layout left them, each turned as its
+    area is. It shows only inside all of them, and all of it when there are
+    none."""
     var tooltip: Optional[String]
     """The text shown near it while the pointer rests on it, or while it
     has focus from the keyboard or a gamepad: `ui.tooltip` sets it."""
@@ -500,7 +501,7 @@ struct UI(Drawable, Movable):
                 generation,
                 False,
                 placement^,
-                None,
+                [],
                 None,
             )
         else:
@@ -516,7 +517,7 @@ struct UI(Drawable, Movable):
                     0,
                     False,
                     placement^,
-                    None,
+                    [],
                     None,
                 )
             )
@@ -1130,12 +1131,14 @@ struct UI(Drawable, Movable):
             var area = at.value()
             var node = self._describe(area)
             if node.kind == _SCROLL_AREA:
-                ref window = node.rect
+                # measured in the window's own frame, where it is upright
+                var window = _upright(node.rect)
+                var seen = _in_frame(node.rect, shown).bounds()
                 var offset = node.offset
-                if shown.top() > window.top():
-                    offset -= shown.top() - window.top()
-                elif shown.bottom() < window.bottom():
-                    offset += window.bottom() - shown.bottom()
+                if seen.top() > window.top():
+                    offset -= seen.top() - window.top()
+                elif seen.bottom() < window.bottom():
+                    offset += window.bottom() - seen.bottom()
                 offset = min(max(offset, 0.0), node.room)
                 if offset != node.offset:
                     _ = self._dispatch_mut(
@@ -1147,8 +1150,12 @@ struct UI(Drawable, Movable):
                         free=False,
                         content=offset,
                     )
-                    # the node moves up as far as the column does
-                    shown = shown.translate(Vector(0, offset - node.offset))
+                    # the node moves up the window as far as the column does
+                    shown = shown.translate(
+                        Vector(0, offset - node.offset).rotate(
+                            node.rect.rotation
+                        )
+                    )
                     moved = True
             at = self._nodes[area].parent
         return moved
@@ -1261,11 +1268,10 @@ struct UI(Drawable, Movable):
         var i = len(order) - 1
         while i >= 0:
             var node = self._describe(order[i])
-            ref clip = self._nodes[order[i]].clip
             if (
                 (node.takes_pointer or not takers_only)
                 and node.hit(pointer)
-                and (not clip or clip.value().contains(pointer))
+                and self._shows(order[i], pointer)
             ):
                 return order[i]
             i -= 1
@@ -1307,12 +1313,9 @@ struct UI(Drawable, Movable):
             and self._focus_visible
             and not self._hidden(self._focused.value())
         ):
-            ref clip = self._nodes[self._focused.value()].clip
-            if clip:
-                with canvas.clip(clip.value()):
-                    self._draw_ring(canvas)
-            else:
-                self._draw_ring(canvas)
+            self._draw_ring_in(
+                self._nodes[self._focused.value()].clips.copy(), 0, canvas
+            )
         # the tooltip over everything, the ring included
         if self._tip:
             ref tip = self._tip.value()
@@ -1336,6 +1339,25 @@ struct UI(Drawable, Movable):
         else:
             for child in self._nodes[index].children:
                 self._draw_from(child, canvas)
+
+    def _draw_ring_in(
+        self, clips: List[Rectangle], at: Int, mut canvas: Canvas
+    ):
+        """Draw the ring round the focused widget, clipped to each of
+        `clips` from the one counted `at`, one inside another."""
+        if at == len(clips):
+            self._draw_ring(canvas)
+            return
+        with canvas.clip(clips[at]):
+            self._draw_ring_in(clips, at + 1, canvas)
+
+    def _shows(self, index: Int, point: Point) -> Bool:
+        """Whether the node at `index` shows at `point`: inside every window
+        of the scroll areas it is in."""
+        for window in self._nodes[index].clips:
+            if not window.contains(point):
+                return False
+        return True
 
     def _draw_ring(self, mut canvas: Canvas):
         """Draw the ring round the focused widget."""
@@ -1649,7 +1671,9 @@ struct UI(Drawable, Movable):
             self._measure(order[i], context, canvas, theme, sizes)
             i -= 1
         for root in self._roots.copy():
-            self._place_from(root, None, None, context, canvas, theme, sizes)
+            self._place_from(
+                root, None, List[Rectangle](), context, canvas, theme, sizes
+            )
 
     def _measure(
         mut self,
@@ -1726,7 +1750,7 @@ struct UI(Drawable, Movable):
         mut self,
         index: Int,
         slot: Optional[Rectangle],
-        clip: Optional[Rectangle],
+        clips: List[Rectangle],
         mut context: Context,
         mut canvas: Canvas,
         theme: _Theme,
@@ -1734,12 +1758,12 @@ struct UI(Drawable, Movable):
     ) raises:
         """Place the node at `index`: in `slot` when what it is in gives it
         one, at the size it prefers when it was added with none, and where
-        it is otherwise; then what is inside it. `clip` is what of it can be
-        seen, from the scroll areas it is in. A hidden node is left where it
-        is."""
+        it is otherwise; then what is inside it. `clips` are the windows of
+        the scroll areas it is in, which it shows only inside. A hidden node
+        is left where it is."""
         if not self._nodes[index].visible:
             return
-        self._nodes[index].clip = clip
+        self._nodes[index].clips = clips.copy()
         var node = self._describe(index)
         var rect = node.rect
         if slot:
@@ -1827,7 +1851,7 @@ struct UI(Drawable, Movable):
                     )
                     next += 1
                 self._place_from(
-                    child, given, clip, context, canvas, theme, sizes
+                    child, given, clips, context, canvas, theme, sizes
                 )
         elif node.kind == _PANEL:
             # inset as if upright, then turned with the panel
@@ -1840,7 +1864,7 @@ struct UI(Drawable, Movable):
                 if self._fills(child, index):
                     given = inside
                 self._place_from(
-                    child, given, clip, context, canvas, theme, sizes
+                    child, given, clips, context, canvas, theme, sizes
                 )
         elif node.kind == _SCROLL_AREA:
             # the column, as tall as its widgets, moved up by the offset;
@@ -1851,25 +1875,31 @@ struct UI(Drawable, Movable):
             # a focus ring all round
             var bar = theme.scroll_bar_width() if described.overflows else 0.0
             var reach = theme.ring_reach()
-            var window = _overlap(clip.value(), rect) if clip else rect
+            var windows = clips.copy()
+            windows.append(rect)
+            # placed as if upright, then turned with the scroll area
+            var upright = _upright(rect)
             for child in children:
                 var given: Optional[Rectangle] = None
                 if self._fills(child, index):
-                    given = Rectangle(
-                        Point(
-                            rect.position.x - bar / 2,
-                            rect.top() + offset - content / 2,
+                    given = _turned(
+                        rect,
+                        Rectangle(
+                            Point(
+                                upright.position.x - bar / 2,
+                                upright.top() + offset - content / 2,
+                            ),
+                            upright.width - bar - 2 * reach,
+                            content - 2 * reach,
                         ),
-                        rect.width - bar - 2 * reach,
-                        content - 2 * reach,
                     )
                 self._place_from(
-                    child, given, window, context, canvas, theme, sizes
+                    child, given, windows, context, canvas, theme, sizes
                 )
         else:
             for child in children:
                 self._place_from(
-                    child, None, clip, context, canvas, theme, sizes
+                    child, None, clips, context, canvas, theme, sizes
                 )
 
     def _placed_children(self, index: Int) -> List[Int]:

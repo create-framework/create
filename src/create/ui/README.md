@@ -18,7 +18,7 @@ rules.
 | `ui.mojo` | `UI`, the widget tree: its nodes, each a `_Widget` variant of the built-in widgets and layout nodes, a parent, children, whether the tree enables and shows it, and its generation; `remove` and `visible`; `update` (layout, then the topmost widget under the pointer unless another tree holds the mouse, then focus moved for this frame's clicks, Tab, Escape and gamepad, then every widget in drawing order with its `_Focus` and whether its part of the tree is disabled, each panel passing its surface down, then the device claims) and `draw_to`, the focus ring last; `wants_mouse` and `wants_keyboard`; layout in two passes, sizes from the inside out, then places from the top level in; `_describe`, `_draw` and `_dispatch_mut`, the only code that knows which kinds of node it holds |
 | `_navigation.mojo` | `_Focus`, what the tree's focus means for a widget this frame (focused, keys act, activated, a gamepad's step); the arrows' and the gamepad's push, with `_PadRepeat` repeating a held direction, and the nearest-in-a-direction choice |
 | `widget_handle.mojo` | `WidgetHandle`, where a widget is in a `UI`: its index, its generation and which `UI` made it |
-| `_layout.mojo` | `_UNSIZED`, the size a widget leaves for the tree to choose, `_sized`, `_Placement`, how a node fits in its column or row, and the layout's sums (`_shares`, `_across`, `_overlap`) |
+| `_layout.mojo` | `_UNSIZED`, the size a widget leaves for the tree to choose, `_sized`, `_Placement`, how a node fits in its column or row, and the layout's sums (`_shares`, `_across`) |
 | `column.mojo`, `row.mojo`, `space.mojo`, `scroll_area.mojo` | `Column`, `Row`, `Space` and `ScrollArea`, the tree's layout nodes |
 | `widget.mojo` | `Widget`, the trait every widget value shares: `update`, then drawn with `canvas.draw` |
 | `hoverable.mojo`, `clickable.mojo` | `Hoverable` and `Clickable`, what can be asked of a widget after its `update` |
@@ -86,7 +86,7 @@ and a parent a kind `_Container` holds.
 
 1. lay out every node (below);
 2. find the topmost node under the pointer, walking the drawing order backwards and skipping a node
-   whose `clip` leaves the pointer out, unless another `UI` holds the mouse;
+   whose `clips` leave the pointer out, unless another `UI` holds the mouse;
 3. move focus for this frame's clicks, Tab, Escape and gamepad (below), then bring what focus moved
    onto, or `scroll_to` named, into view, laying out again if a scroll area moved;
 4. update every node in drawing order, a parent before what is inside it, each with its theme: a
@@ -120,10 +120,13 @@ own keeps its place and takes no room.
 **A `ScrollArea` places one column, at its full height, moved up by its `offset`, inset all round by
 the focus ring's reach (`_Theme.ring_reach`), so a ring is never cut at its edges.** Placing the
 scroll area clamps the offset between 0 and the column's height less the window's. Every node keeps
-a `clip`, the windows of the scroll areas it is in overlapped (`_overlap`), which placing sets from
-the top level in. Hit-testing leaves out a node where its clip leaves out the pointer, and drawing
-clips what is inside a scroll area with `canvas.clip`, which nests, so one scroll area inside
-another shows only what both show.
+its `clips`, the windows of the scroll areas it is in, outermost first and each turned as its area
+is, which placing sets from the top level in. They are kept as a list rather than overlapped into
+one window, since two windows turned differently overlap in a shape no rectangle holds. Hit-testing
+leaves out a node where any of its clips leaves out the pointer (`_shows`), and drawing clips what
+is inside a scroll area with `canvas.clip`, which nests, so one scroll area inside another shows
+only what both show; the focus ring is drawn inside each of its widget's clips the same way
+(`_draw_ring_in`).
 
 **A scroll area moves in its own update.** While its column is taller than it, it reserves a bar
 `scroll_bar_width()` wide down its right edge, and its column is placed that much narrower. Its
