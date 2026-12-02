@@ -70,6 +70,23 @@ def _turned(parent: Rectangle, child: Rectangle) -> Rectangle:
     return turned^
 
 
+def _from_local(frame: Rectangle, local: Rectangle) -> Rectangle:
+    """Where `local`, measured from `frame`'s centre as if `frame` were
+    upright, is on the canvas: moved onto `frame`'s centre, then turned with
+    it."""
+    var moved = local.copy()
+    moved.position = frame.position + Vector(local.position)
+    return _turned(frame, moved)
+
+
+def _to_local(frame: Rectangle, rect: Rectangle) -> Rectangle:
+    """`rect`, on the canvas, measured from `frame`'s centre as if `frame`
+    were upright: `_from_local` undone."""
+    var local = _in_frame(frame, rect)
+    local.position = Point(local.position - frame.position)
+    return local^
+
+
 def _visible(canvas: Canvas) -> Rectangle:
     """The part of the canvas on screen, in the current transform's frame:
     the bounds of its four corners there."""

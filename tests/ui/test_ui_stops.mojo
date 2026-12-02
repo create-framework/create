@@ -35,6 +35,11 @@ def test_place_needs_a_size_and_a_live_handle() raises:
         "removed-place",
         "UI.place: the WidgetHandle's widget was removed from the UI",
     )
+    assert_stops(
+        "stops_ui.mojo",
+        "space-place",
+        "UI.place: needs a widget with a rect: a Space has none",
+    )
 
 
 def test_a_slider_step_must_be_more_than_zero() raises:

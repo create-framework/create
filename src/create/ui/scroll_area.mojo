@@ -39,6 +39,10 @@ struct ScrollArea(Copyable, Movable):
     `max_height`. In a column or row it can `grow` to fill
     the room left over, like any other widget.
 
+    A widget placed by hand in it, with a `rect` of its own, scrolls with
+    the stack but doesn't make it any taller, so the window scrolls only as
+    far as the stack goes.
+
     The bar has two parts, each a line drawn in a style of its own:
     `track`, the length the thumb runs along, and `thumb`, whose length
     shows how much of the stack the window shows. The stroke of each is

@@ -16,8 +16,10 @@ from create.render import Align, Canvas, Drawable, Picture, Style, Text
 from create._stop import _stop
 from ._frame import (
     _frame_transform,
+    _from_local,
     _in_frame,
     _sticks_out,
+    _to_local,
     _turned,
     _upright,
     _visible,
@@ -137,13 +139,19 @@ struct _Node(Copyable, Movable):
     var tooltip: Optional[String]
     """The text shown near it while the pointer rests on it, or while it
     has focus from the keyboard or a gamepad: `ui.tooltip` sets it."""
-    var placed: Optional[Rectangle]
-    """Where `ui.place` asked for a widget at the top level to go, until
-    the next layout puts it there."""
     var local: Optional[Rectangle]
-    """Where a widget placed by hand inside another goes, measured from
-    what it is in: from its centre, in its upright frame. Every layout
-    places it there, wherever what it is in is and however it is turned."""
+    """Where a widget placed by hand goes, measured from what it is in:
+    from its centre, in its upright frame, or from the origin at the top
+    level. Every layout places it there, wherever what it is in is and
+    however it is turned."""
+    var laid: Optional[Rectangle]
+    """The rect the last layout left the widget with, or the one it was
+    added with before the first: a widget whose rect differs from it at
+    the next layout was moved by the program."""
+    var frame: Optional[Rectangle]
+    """What the last layout measured its `local` from: what it is in, or,
+    in a scroll area, its window moved by the offset. `None` at the top
+    level and before the first layout, where a rect is its own `local`."""
 
 
 comptime _UPDATE = 0
@@ -450,7 +458,8 @@ struct UI(Drawable, Movable):
         `parent`'s centre, as if `parent` were upright, so it moves, turns
         and scrolls with `parent`. Each layout then sets the widget's `rect`
         to where it is on the canvas, so `ui[handle].rect` reads where it
-        is; move it with `place`.
+        is. Move it with `place`, measured from `parent`, or by setting its
+        `rect`, on the canvas.
 
         ```mojo
         # In `create`: a close button in the sign's top-right corner,
@@ -501,11 +510,6 @@ struct UI(Drawable, Movable):
         )
         var handle = self._new_node[W](_Widget(widget^), inside, placement^)
         self._nodes[inside].children.append(handle._index)
-        if not self._nodes[handle._index].sized_by_ui:
-            # placed by hand: its rect is measured from what it is in
-            self._nodes[handle._index].local = self._describe(
-                handle._index
-            ).rect
         return handle
 
     def _new_node[
@@ -537,6 +541,7 @@ struct UI(Drawable, Movable):
                 None,
                 None,
                 None,
+                None,
             )
         else:
             index = len(self._nodes)
@@ -555,9 +560,16 @@ struct UI(Drawable, Movable):
                     None,
                     None,
                     None,
+                    None,
                 )
             )
-        self._nodes[index].sized_by_ui = not _sized(self._describe(index).rect)
+        var rect = self._describe(index).rect
+        self._nodes[index].sized_by_ui = not _sized(rect)
+        if not self._nodes[index].sized_by_ui:
+            # placed by hand: its rect is measured from what it is in, or
+            # from the origin at the top level
+            self._nodes[index].local = rect
+        self._nodes[index].laid = rect
         return WidgetHandle[W](index, generation, self._id())
 
     def _id(self) -> Int:
@@ -598,9 +610,17 @@ struct UI(Drawable, Movable):
         method that changes the `UI`. Read each into a variable first, or
         read with `get`, which hands back a copy.
 
-        Its `rect` is where it is on the canvas, as the last layout left it.
-        Setting the `rect` of a widget at the top level moves it; one inside
-        another is moved with `place`, since the next layout replaces it."""
+        Its `rect` is where it is on the canvas, as the last layout left it,
+        or, before the tree's first `update`, the one it was added with.
+        Setting it moves the widget there at the next `update`. A widget
+        inside a column, row, panel or scroll area is then placed by hand,
+        as `place` would place it: it moves, turns and scrolls with what it
+        is in from there, and takes no room in it.
+
+        ```mojo
+        # In `update`: the badge follows the mouse, wherever its panel is.
+        self.ui[self.badge].rect.position = context.mouse.position
+        ```"""
         return self._nodes[
             self._index_of(handle, "UI.__getitem__", call_location())
         ].widget[W]
@@ -689,17 +709,21 @@ struct UI(Drawable, Movable):
         `update`: placed by hand, as if it had been added with `rect`. Inside
         a column, row, panel or scroll area, `rect` is measured from it, as
         `add`'s is, and the widget then takes no room there, so the widgets
-        after it close up. A `rect` whose `width` or `height` isn't more
-        than 0 stops the program.
+        after it close up. A widget placed by hand stays so: it doesn't go
+        back into the stack. A `rect` whose `width` or `height` isn't more
+        than 0 stops the program, and so does placing a `Space`, which has
+        no `rect`.
 
         ```mojo
         # In `update`: the close button moves to the sign's top-left corner.
         self.ui.place(self.close, Rectangle((-105, 55), 24, 24))
         ```
 
-        A widget inside another is moved with `place`, not by setting its
-        `rect`: each layout sets the `rect` of a widget inside another to
-        where it is on the canvas, replacing what was set there.
+        `rect` is measured from what the widget is in, while
+        `ui[handle].rect` reads where it is on the canvas, so the two differ
+        inside a container. To move a widget by where it is on the canvas,
+        set its `rect` instead: `ui[handle].rect.position = point`. A `place`
+        overrides a `rect` set in the same frame.
         """
         if not (rect.width > 0 and rect.height > 0):
             _stop(
@@ -713,10 +737,15 @@ struct UI(Drawable, Movable):
                 call_location(),
             )
         var index = self._index_of(handle, "UI.place", call_location())
-        if self._nodes[index].parent:
-            self._nodes[index].local = rect
-        else:
-            self._nodes[index].placed = rect
+        if self._describe(index).kind == _SPACE:
+            _stop(
+                "UI.place",
+                "needs a widget with a rect: a Space has none",
+                call_location(),
+            )
+        self._nodes[index].local = rect
+        # what the program set its rect to since gives way
+        self._nodes[index].laid = None
         self._nodes[index].sized_by_ui = False
 
     def _hidden(self, index: Int) -> Bool:
@@ -1779,8 +1808,10 @@ struct UI(Drawable, Movable):
     # -------------------------------------------------------------- layout
 
     def _lay_out(mut self, mut context: Context, mut canvas: Canvas) raises:
-        """Size every widget, from what is inside it outwards, then place
-        them, from the top level inwards."""
+        """Take in the rects the program set since the last layout, size
+        every widget, from what is inside it outwards, then place them, from
+        the top level inwards."""
+        self._take_moves()
         var theme = self._theme()
         var sizes = List[Tuple[Float64, Float64]](
             length=len(self._nodes), fill=(0.0, 0.0)
@@ -1793,8 +1824,34 @@ struct UI(Drawable, Movable):
             i -= 1
         for root in self._roots.copy():
             self._place_from(
-                root, None, List[Rectangle](), context, canvas, theme, sizes
+                root,
+                self._nodes[root].local.copy(),
+                List[Rectangle](),
+                context,
+                canvas,
+                theme,
+                sizes,
             )
+
+    def _take_moves(mut self):
+        """Place by hand each widget whose rect the program set since the
+        last layout, where it set it: its `local` measured back from the
+        frame it was last placed in. A widget at the top level that the
+        tree sizes keeps its rect as its own, so is left as it is."""
+        for index in range(len(self._nodes)):
+            if self._nodes[index].removed or not self._nodes[index].laid:
+                continue
+            var rect = self._describe(index).rect
+            if rect == self._nodes[index].laid.value():
+                continue
+            self._nodes[index].laid = rect
+            if not self._nodes[index].parent and self._nodes[index].sized_by_ui:
+                continue
+            var frame = self._nodes[index].frame.copy()
+            self._nodes[index].local = _to_local(
+                frame.value(), rect
+            ) if frame else rect
+            self._nodes[index].sized_by_ui = False
 
     def _measure(
         mut self,
@@ -1891,13 +1948,8 @@ struct UI(Drawable, Movable):
         self._nodes[index].clips = clips.copy()
         var node = self._describe(index)
         var rect = node.rect
-        # where `ui.place` asked for it to go, put there once
-        var placed_by_hand = self._nodes[index].placed.copy()
-        self._nodes[index].placed = None
         if slot:
             rect = slot.value()
-        elif placed_by_hand:
-            rect = placed_by_hand.value()
         elif self._nodes[index].sized_by_ui:
             # at the size it prefers, where it is and turned as it is
             rect = Rectangle(
@@ -1918,12 +1970,7 @@ struct UI(Drawable, Movable):
                 _stack_size(placed, node.gap.or_else(theme.spacing), True)[1]
                 + 2 * theme.ring_reach()
             )
-        if (
-            slot
-            or placed_by_hand
-            or self._nodes[index].sized_by_ui
-            or node.kind == _SCROLL_AREA
-        ):
+        if slot or self._nodes[index].sized_by_ui or node.kind == _SCROLL_AREA:
             _ = self._dispatch_mut(
                 index,
                 _PLACE,
@@ -1934,6 +1981,8 @@ struct UI(Drawable, Movable):
                 rect=rect,
                 content=content,
             )
+        # what the layout left it with, to tell a rect the program sets
+        self._nodes[index].laid = self._describe(index).rect
         if node.kind == _COLUMN or node.kind == _ROW:
             self._place_stack(
                 index,
@@ -2053,11 +2102,10 @@ struct UI(Drawable, Movable):
                 given = places[next]
                 next += 1
             elif self._nodes[child].local:
-                var local = self._nodes[child].local.value().copy()
-                local.position = _upright(frame).position + Vector(
-                    local.position
-                )
-                given = _turned(frame, local)
+                given = _from_local(frame, self._nodes[child].local.value())
+            if self._nodes[child].visible:
+                # a rect the program sets is measured back from it
+                self._nodes[child].frame = frame
             self._place_from(child, given, clips, context, canvas, theme, sizes)
 
     def _placed_children(self, index: Int) -> List[Int]:

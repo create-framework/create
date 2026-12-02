@@ -707,6 +707,27 @@ def test_a_widget_placed_by_hand_turns_with_its_turned_panel() raises -> None:
     )
 
 
+def test_a_rect_set_in_a_turned_panel_stays_there_then_turns() raises -> None:
+    # Set on the canvas, it lands there, upright; turning the sign further
+    # then turns it about the sign's centre by as much.
+    var ui = UI()
+    var sign = ui.add(Panel(Rectangle((300, 120), 240, 140, rotation=0.1)))
+    var close = ui.add(Button("x", Rectangle((105, 55), 24, 24)), sign)
+    _laid_out(ui)
+    ui[close].rect = Rectangle((0, 0), 30, 30)
+    _laid_out(ui)
+    _assert_near(ui[close].rect, Rectangle((0, 0), 30, 30))
+    ui[sign].rect.rotation = 0.3
+    _laid_out(ui)
+    _assert_near(
+        ui[close].rect,
+        _turned_by(
+            Rectangle((300, 120), 240, 140, rotation=0.2),
+            Rectangle((0, 0), 30, 30),
+        ),
+    )
+
+
 def test_a_widget_placed_by_hand_turns_with_its_turned_column() raises -> None:
     # Its rect is measured from the column's centre, in its upright frame,
     # so it turns about that centre with the column.
