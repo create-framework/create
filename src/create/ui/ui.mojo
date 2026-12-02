@@ -876,8 +876,13 @@ struct UI(Drawable, Movable):
         self._lay_out(context, canvas)
         # another tree holding the mouse: this one leaves it alone
         var topmost = Optional[Int](None)
+        # the widget a tooltip is shown for: any under the pointer, a label
+        # or progress bar included, though they don't take the pointer
+        var pointed = Optional[Int](None)
         if not context.mouse._claim.held_by_other(self._claimant, frame):
-            topmost = self._topmost(canvas.to_local(context.mouse.position))
+            var pointer = canvas.to_local(context.mouse.position)
+            topmost = self._topmost(pointer)
+            pointed = self._topmost(pointer, takers_only=False)
         self._pointed_at = Bool(topmost)
         self._navigate(context, topmost)
         # what focus moved onto, or `scroll_to` named, brought into view
@@ -902,7 +907,7 @@ struct UI(Drawable, Movable):
         # it is drawn this frame
         if scrolled:
             self._lay_out(context, canvas)
-        self._place_tooltip(context, canvas, topmost)
+        self._place_tooltip(context, canvas, pointed)
         self._claim(context)
 
     def wants_mouse(self, context: Context) -> Bool:
@@ -1127,14 +1132,16 @@ struct UI(Drawable, Movable):
         mut self,
         mut context: Context,
         mut canvas: Canvas,
-        topmost: Optional[Int],
+        under: Optional[Int],
     ) raises:
         """Work out this frame's tooltip: the one the pointer has rested on
         for `_TOOLTIP_DELAY`, unless a press hid it, or else the focused
-        widget's while its focus shows from the keyboard or a gamepad."""
+        widget's while its focus shows from the keyboard or a gamepad.
+        `under` is the node drawn last under the pointer, whether it takes
+        the pointer or not."""
         self._tip = None
         var now = context.time.real_elapsed
-        var pointed = self._tooltip_of(topmost)
+        var pointed = self._tooltip_of(under)
         var same = Bool(pointed) == Bool(self._tip_node) and (
             not pointed or pointed.value() == self._tip_node.value()
         )
@@ -1201,9 +1208,13 @@ struct UI(Drawable, Movable):
             at = self._nodes[at.value()].parent
         return None
 
-    def _topmost(self, pointer: Point) -> Optional[Int]:
+    def _topmost(
+        self, pointer: Point, *, takers_only: Bool = True
+    ) -> Optional[Int]:
         """The widget drawn last of those the pointer is over, of the ones
-        that take the pointer: the one that reacts to it."""
+        that take the pointer: the one that reacts to it. With `takers_only`
+        false, of every node shown, so a label or a progress bar counts,
+        for a tooltip."""
         var order = self._drawing_order()
         # an open popup takes every pointer, so a click anywhere else only
         # closes it
@@ -1217,7 +1228,7 @@ struct UI(Drawable, Movable):
             var node = self._describe(order[i])
             ref clip = self._nodes[order[i]].clip
             if (
-                node.takes_pointer
+                (node.takes_pointer or not takers_only)
                 and node.hit(pointer)
                 and (not clip or clip.value().contains(pointer))
             ):
@@ -1315,7 +1326,8 @@ struct UI(Drawable, Movable):
     ](mut self, handle: WidgetHandle[W], text: Optional[String]):
         """Show `text` near the widget `handle` names while the pointer
         rests on it for half a second, or at once while it has focus from
-        the keyboard or a gamepad; `None` takes its tooltip away.
+        the keyboard or a gamepad; `None` takes its tooltip away. Any
+        widget can have one, a label or a progress bar included.
 
         ```mojo
         # In `create`, after adding the `difficulty` choice group:

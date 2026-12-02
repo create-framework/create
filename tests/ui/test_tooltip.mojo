@@ -103,5 +103,56 @@ def test_it_is_drawn_over_everything_outside_a_scroll_area() raises -> None:
     assert_equal(canvas.color_at((tip.left() + 2, tip.bottom() + 2)), fill)
 
 
+def test_a_label_and_a_progress_bar_show_theirs() raises -> None:
+    # Neither takes the pointer, but each still shows its tooltip.
+    var ui = UI()
+    var label = ui.add(Label("Volume", Rectangle((0, 60), 120, 30)))
+    var bar = ui.add(ProgressBar(0.5, Rectangle((0, -60), 120, 20)))
+    ui.tooltip(label, String("Label: names what is beside it"))
+    ui.tooltip(bar, String("Progress bar: a value the program sets"))
+    var context = Context()
+    point_at(context, (0, 60))
+    _frame(ui, context, 0.0)
+    _frame(ui, context, 0.6)
+    assert_true(Bool(ui._tip))
+    assert_equal(ui._tip.value().text, "Label: names what is beside it")
+    point_at(context, (0, -60))
+    _frame(ui, context, 0.7)
+    _frame(ui, context, 1.3)
+    assert_true(Bool(ui._tip))
+    assert_equal(ui._tip.value().text, "Progress bar: a value the program sets")
+
+
+def test_a_label_over_a_button_shows_its_own_and_lets_clicks_through() raises -> (
+    None
+):
+    # The label is drawn last, so its tooltip shows; the button beneath it
+    # still takes the click.
+    var ui = UI()
+    var play = ui.add(Button("", _BUTTON))
+    var label = ui.add(Label("Play", _BUTTON))
+    ui.tooltip(play, String("Button"))
+    ui.tooltip(label, String("Label"))
+    var context = Context()
+    point_at(context, (0, 0))
+    _frame(ui, context, 0.0)
+    _frame(ui, context, 0.6)
+    assert_equal(ui._tip.value().text, "Label")
+    assert_true(ui[play].hovered())
+
+
+def test_a_label_without_one_shows_its_columns() raises -> None:
+    var ui = UI()
+    var column = ui.add(Column(rect=Rectangle((0, 0), 200, 100)))
+    _ = ui.add(Label("Volume"), column)
+    ui.tooltip(column, String("Column"))
+    var context = Context()
+    point_at(context, (0, 38))  # on the label, at the column's top
+    _frame(ui, context, 0.0)
+    _frame(ui, context, 0.6)
+    assert_true(Bool(ui._tip))
+    assert_equal(ui._tip.value().text, "Column")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

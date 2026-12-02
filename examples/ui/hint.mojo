@@ -13,3 +13,11 @@ def hint[
         ui.tooltip(handle, text)
     else:
         ui.tooltip(handle, None)
+
+
+def hint_labels(
+    mut ui: UI, labels: List[WidgetHandle[Label]], shown: Bool, end: String
+):
+    """Give each of `labels` its tooltip while `shown`, ending with `end`."""
+    for label in labels:
+        hint(ui, label, "Label: text, placed in a rectangle" + end, shown)

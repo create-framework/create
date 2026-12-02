@@ -344,7 +344,7 @@ def draw_to(self, mut canvas: Canvas)
 def tooltip[W: Copyable](mut self, handle: WidgetHandle[W], text: Optional[String])
 ```
 
-Show `text` near the widget `handle` names while the pointer rests on it for half a second, or at once while it has focus from the keyboard or a gamepad; `None` takes its tooltip away.
+Show `text` near the widget `handle` names while the pointer rests on it for half a second, or at once while it has focus from the keyboard or a gamepad; `None` takes its tooltip away. Any widget can have one, a label or a progress bar included.
 
 ```mojo
 # In `create`, after adding the `difficulty` choice group:
