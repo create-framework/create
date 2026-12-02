@@ -1,4 +1,4 @@
-# AGENTS.md — Create
+# AGENTS.md: Create
 
 ## Read Always
 

@@ -31,8 +31,8 @@ def mitred_corner(
     join: StrokeJoin,
     tolerance: Float64,
 ) -> Optional[Point]:
-    """The mitre's point, where the edges `d` out from `corner` simply
-    meet, if the turn's join is drawn as one: under `MITER` within the
+    """The mitre's point, where the edges `d` out from `corner` meet,
+    if the turn's join is drawn as one: under `MITER` within the
     limit, or under another join that would lie within `tolerance` of it.
     None where the join needs points of its own (`join_corner`).
 
@@ -66,7 +66,7 @@ def join_corner(
     segments: Int,
 ) -> List[Point]:
     """The edge `d` out from `corner` on the outside of a turn, as points
-    in order round it: one point, the mitre, where the edges simply meet;
+    in order round it: one point, the mitre, where the edges meet;
     otherwise from `corner + before * d` round to `corner + after * d`.
 
     `before` and `after` are the unit normals of the segments either side,
