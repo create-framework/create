@@ -171,14 +171,15 @@ owner, which closes it; the owner reports itself `held`, so it holds the mouse a
 too.
 
 **Tooltips are the tree's.** `_Node.tooltip` holds a node's text, set with `ui.tooltip`. After the
-widgets are updated, `_place_tooltip` works out this frame's `_tip`: the tooltip of the node drawn
-last under the pointer, whether it takes the pointer or not (`_topmost` with `takers_only=False`),
-so a label or a progress bar shows its own (or the nearest node round it that has one), once the
-pointer has rested on it for `_TOOLTIP_DELAY` by the real clock and no press has hidden it, or else
-the focused node's while its focus shows. It measures the text and places the box below the node in
-the node's own frame, turned with it, or above it where that sticks out of the canvas less
-(`_sticks_out`), then moves it back inside the canvas from side to side. `draw_to` draws it last,
-over the focus ring, its text turned with the box. It never takes part in hit-testing.
+widgets are updated, `_place_tooltip` works out this frame's `_tip`: the tooltip `_tooltip_under`
+finds: going down the drawing order from the top, the first node under the pointer with a tooltip of
+its own, so a label or a progress bar shows its own, but no further than the topmost node that takes
+the pointer, which shows its own or the nearest node round it that has one; once the pointer has
+rested on it for `_TOOLTIP_DELAY` by the real clock and no press has hidden it, or else the focused
+node's while its focus shows. It measures the text and places the box below the node in the node's
+own frame, turned with it, or above it where that sticks out of the canvas less (`_sticks_out`),
+then moves it back inside the canvas from side to side. `draw_to` draws it last, over the focus
+ring, its text turned with the box. It never takes part in hit-testing.
 
 **The cursor is asked for, not set.** `_describe` gives each widget's `cursor` for this frame: the
 hand while a clickable widget or a scroll area's thumb is hovered or held, the I-beam while a text

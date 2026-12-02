@@ -141,6 +141,23 @@ def test_a_label_over_a_button_shows_its_own_and_lets_clicks_through() raises ->
     assert_true(ui[play].hovered())
 
 
+def test_a_label_without_one_over_a_button_shows_the_buttons() raises -> None:
+    # The label is drawn last but has no tooltip of its own, so the one of
+    # the button beneath it, which takes the pointer, shows.
+    var ui = UI()
+    var panel = ui.add(Panel(Rectangle((0, 0), 300, 200)))
+    var play = ui.add(Button("", _BUTTON), panel)
+    _ = ui.add(Label("Play", _BUTTON), panel)
+    ui.tooltip(panel, String("Panel"))
+    ui.tooltip(play, String("Button"))
+    var context = Context()
+    point_at(context, (0, 0))
+    _frame(ui, context, 0.0)
+    _frame(ui, context, 0.6)
+    assert_true(Bool(ui._tip))
+    assert_equal(ui._tip.value().text, "Button")
+
+
 def test_a_label_without_one_shows_its_columns() raises -> None:
     var ui = UI()
     var column = ui.add(Column(rect=Rectangle((0, 0), 200, 100)))

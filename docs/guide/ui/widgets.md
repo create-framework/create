@@ -368,7 +368,9 @@ ui.tooltip(difficulty, "How hard the enemies hit")
   frame, and the tooltip turns with it. It never takes the pointer.
 - **A press hides it** until the pointer leaves the widget and rests on it again.
 - **Any widget can have one**, a label, progress bar or picture included, though they don't take the
-  pointer: the tooltip shown is that of the widget drawn last under the pointer.
+  pointer: the tooltip shown is that of the widget drawn last under the pointer. One without a
+  tooltip of its own lets the tooltip of the widget beneath it show, such as a button's under its
+  label.
 - **A widget with no tooltip of its own** shows the one of the column, row or panel it is in, so a
   tooltip given to a column shows over every widget in it.
 - **Its look** is set with `ui.style(tooltip=...)`: a small box, in the text colour with its text in
