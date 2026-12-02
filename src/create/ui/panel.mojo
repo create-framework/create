@@ -35,7 +35,8 @@ struct Panel(Copyable, Movable, Widget):
     """
 
     var rect: Rectangle
-    """Where it is, and how big."""
+    """Where it is, and how big. A turned `rect` turns it, and in a `UI`
+    the column or row it places turns with it."""
     var style: Style
     """Its own style, over the default card."""
     var padding: OptionalNumber

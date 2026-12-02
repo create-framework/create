@@ -53,7 +53,8 @@ struct Tabs(Clickable, Copyable, Movable, Widget):
     var options: List[String]
     """The tabs' text, the first at the left."""
     var rect: Rectangle
-    """Where it is: the tabs share its width."""
+    """Where it is: the tabs share its width. A turned `rect` turns it, its
+    text included."""
     var selected: Int
     """Which tab is selected, counted from 0 at the left. Set it to select
     one from the program; outside the tabs, none is."""

@@ -68,7 +68,8 @@ struct Slider(Clickable, Copyable, Movable, Widget):
     """The value at the right end."""
     var rect: Rectangle
     """Where it is: the track runs across its middle, and a press anywhere
-    in it moves the handle."""
+    in it moves the handle. A turned `rect` turns the track, and the arrow
+    nearest its turned direction steps it."""
     var step: OptionalNumber
     """What the value is rounded to a multiple of, from `minimum`; `None`
     for any value."""

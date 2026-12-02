@@ -57,7 +57,7 @@ struct ChoiceGroup(Clickable, Copyable, Movable, Widget):
     """The options' text, the first at the top."""
     var rect: Rectangle
     """Where it is: the options share its height, their circles against
-    its left edge."""
+    its left edge. A turned `rect` turns it, its text included."""
     var selected: Int
     """Which option is chosen, counted from 0 at the top. Set it to choose
     one from the program; outside the options, none is."""

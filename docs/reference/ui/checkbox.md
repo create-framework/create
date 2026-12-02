@@ -28,7 +28,7 @@ Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Mova
 ## Fields
 
 - `text: String`: The text beside the box.
-- `rect: Rectangle`: Where it is: the box against its left edge, and the area a click ticks it in.
+- `rect: Rectangle`: Where it is: the box against its left edge, and the area a click ticks it in. A turned `rect` turns it, its text included.
 - `checked: Bool`: Whether it is ticked. Set it to tick it from the program.
 - `box: Style`: The empty box, a rectangle: an outline unless its style fills it.
 - `checked_box: Style`: The ticked box, filled, taking what it leaves unset from `box`.
