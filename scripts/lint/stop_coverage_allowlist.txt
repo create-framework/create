@@ -1,3 +1,0 @@
-# The subjects that stop the program but have no assert_stops case yet, one
-# per line. The stop-coverage rule fails when a listed subject gets a case or
-# no longer stops, so this list only shrinks; it is deleted once empty.
