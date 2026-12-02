@@ -150,11 +150,10 @@ struct Settings(Program):
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Settings:
         var ui = UI()
-        var card = ui.add(Panel())  # fits round the column inside it
-        var column = ui.add(Column(), card)
-        _ = ui.add(Label("Volume"), column)
-        var volume = ui.add(Slider(0.8, 0, 1), column)
-        var done = ui.add(Button("Done"), column)
+        var card = ui.add(Panel())  # fits round what is inside it
+        _ = ui.add(Label("Volume"), card)
+        var volume = ui.add(Slider(0.8, 0, 1), card)
+        var done = ui.add(Button("Done"), card)
         return Settings(ui^, volume, done)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
@@ -249,13 +248,12 @@ for you, by what it is added inside:
 ```mojo
 # In `create`, building the `ui` field: a card of settings.
 var card = ui.add(Panel())
-var column = ui.add(Column(), card)
-_ = ui.add(Label("Settings", style=Style(font_size=22)), column)
-var line = ui.add(Row(), column)
+_ = ui.add(Label("Settings", style=Style(font_size=22)), card)
+var line = ui.add(Row(), card)
 _ = ui.add(Label("Volume"), line, width=80)
 var volume = ui.add(Slider(0.8, 0, 1), line, grow=1)  # the rest of the line
-_ = ui.add(Space(), column)
-var buttons = ui.add(Row(), column)
+_ = ui.add(Space(), card)
+var buttons = ui.add(Row(), card)
 _ = ui.add(Space(), buttons, grow=1)  # pushes the buttons to the right
 var ok = ui.add(Button("OK"), buttons, width=100)
 var cancel = ui.add(Button("Cancel"), buttons, width=100)
@@ -333,14 +331,14 @@ into there.
 ```mojo
 # In `create`: a shop sign in the world, leaning a little, with a button on it.
 var sign = ui.add(Panel(Rectangle((300, 120), 240, 140, rotation=0.1)))
-var column = ui.add(Column(), sign)
-_ = ui.add(Label("Shop", alignment=Align.CENTER), column)
-var buy = ui.add(Button("Buy"), column)
+_ = ui.add(Label("Shop", alignment=Align.CENTER), sign)
+var buy = ui.add(Button("Buy"), sign)
 ```
 
 - **What a column, row, panel or scroll area places turns with it**, laid out as it would be
-  upright, so one turned panel turns the column inside it and every widget the column places. A
-  widget added with a `rect` of its own keeps that `rect`, upright unless it is turned itself.
+  upright, so one turned panel turns every widget it places, and every widget in a column or row it
+  places. A widget added with a `rect` of its own keeps that `rect`, upright unless it is turned
+  itself.
 - **Its parts turn with it**: a slider's track and handle, a checkbox's box, the focus ring, a
   dropdown's open list, which opens below the field in the field's own frame, and its tooltip.
 - **The arrows step it the way they point on the screen.** A slider turned a quarter

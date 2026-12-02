@@ -33,9 +33,8 @@ comptime REPS = 200
 def build(rows: Int) -> UI:
     var ui = UI()
     var panel = ui.add(Panel())
-    var column = ui.add(Column(), panel)
     for i in range(rows):
-        var row = ui.add(Row(), column)
+        var row = ui.add(Row(), panel)
         _ = ui.add(Label(String("Setting ", i), alignment=Align.LEFT), row)
         _ = ui.add(Slider(0.5, 0, 1), row)
         _ = ui.add(Checkbox("On"), row)
