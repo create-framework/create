@@ -171,11 +171,11 @@ struct _Description(Copyable, Movable):
     var padding: OptionalNumber
     """A panel's padding, when set."""
     var offset: Float64
-    """How far down its column a scroll area shows."""
+    """How far down its stack a scroll area shows."""
     var max_height: OptionalNumber
     """The tallest a scroll area grows, when set."""
     var overflows: Bool
-    """Whether a scroll area's column is taller than it, so it scrolls."""
+    """Whether what a scroll area stacks is taller than it, so it scrolls."""
     var room: Float64
     """How far a scroll area can scroll."""
     var focusable: Bool
@@ -295,8 +295,8 @@ struct UI(Drawable, Movable):
     frame, to the size it prefers, unless what it is in places it: a
     `Column` stacks what is inside it, a `Row` sets it side by side, a
     `Panel` stacks it down its inside as a column does, and a `ScrollArea`
-    shows part of a column taller than itself. A panel with no size fits
-    round what it stacks. Where widgets overlap, only the
+    stacks it the same way and shows the part that fits. A panel with no
+    size fits round what it stacks. Where widgets overlap, only the
     topmost under the pointer reacts to it, and a `Panel` covers what is
     beneath it.
 
@@ -930,7 +930,7 @@ struct UI(Drawable, Movable):
                 root, context, canvas, theme, topmost, wheel, at
             ):
                 scrolled = True
-        # a scroll area the wheel or its thumb moved: its column goes where
+        # a scroll area the wheel or its thumb moved: its stack goes where
         # it is drawn this frame
         if scrolled:
             self._lay_out(context, canvas)
@@ -1736,10 +1736,9 @@ struct UI(Drawable, Movable):
     ) raises:
         """Work out the size the node at `index` prefers, into `sizes`, from
         the sizes of what is in it, already there."""
-        var children = self._nodes[index].children.copy()
         var node = self._describe(index)
-        var width = 0.0
-        var height = 0.0
+        var width: Float64
+        var height: Float64
         if node.kind == _COLUMN or node.kind == _ROW:
             # a widget with a size of its own keeps its place, and takes no
             # room in the column or row
@@ -1759,13 +1758,17 @@ struct UI(Drawable, Movable):
                 width = node.rect.width
                 height = node.rect.height
             else:
-                # as big as the column it shows, with room round it for a
-                # focus ring, up to its `max_height`
+                # as big as what it stacks, with room round it for a focus
+                # ring, up to its `max_height`
                 var margin = 2 * theme.ring_reach()
-                for child in children:
-                    if self._fills(child, index):
-                        width = sizes[child][0] + margin
-                        height = sizes[child][1] + margin
+                var placed = List[Tuple[Float64, Float64]]()
+                for child in self._placed_children(index):
+                    placed.append(sizes[child])
+                var size = _stack_size(
+                    placed, node.gap.or_else(theme.spacing), True
+                )
+                width = size[0] + margin
+                height = size[1] + margin
                 if node.max_height:
                     height = min(height, node.max_height.value())
         elif node.kind == _PANEL:
@@ -1829,12 +1832,17 @@ struct UI(Drawable, Movable):
                 rotation=node.rect.rotation,
             )
         var children = self._nodes[index].children.copy()
-        # how far a scroll area's column runs, the room for a focus ring
+        # how far what a scroll area stacks runs, the room for a focus ring
         # above and below it included, to keep its offset within
         var content = 0.0
-        for child in children:
-            if node.kind == _SCROLL_AREA and self._fills(child, index):
-                content = sizes[child][1] + 2 * theme.ring_reach()
+        if node.kind == _SCROLL_AREA:
+            var placed = List[Tuple[Float64, Float64]]()
+            for child in self._placed_children(index):
+                placed.append(sizes[child])
+            content = (
+                _stack_size(placed, node.gap.or_else(theme.spacing), True)[1]
+                + 2 * theme.ring_reach()
+            )
         if slot or self._nodes[index].sized_by_ui or node.kind == _SCROLL_AREA:
             _ = self._dispatch_mut(
                 index,
@@ -1878,11 +1886,11 @@ struct UI(Drawable, Movable):
                 sizes,
             )
         elif node.kind == _SCROLL_AREA:
-            # the column, as tall as its widgets, moved up by the offset;
-            # what is inside sees no more than the window
+            # its widgets, stacked as tall as they are, moved up by the
+            # offset; what is inside sees no more than the window
             var described = self._describe(index)
             var offset = described.offset
-            # the column leaves room for the bar while it is taller, and for
+            # the stack leaves room for the bar while it is taller, and for
             # a focus ring all round
             var bar = theme.scroll_bar_width() if described.overflows else 0.0
             var reach = theme.ring_reach()
@@ -1890,23 +1898,29 @@ struct UI(Drawable, Movable):
             windows.append(rect)
             # placed as if upright, then turned with the scroll area
             var upright = _upright(rect)
-            for child in children:
-                var given: Optional[Rectangle] = None
-                if self._fills(child, index):
-                    given = _turned(
-                        rect,
-                        Rectangle(
-                            Point(
-                                upright.position.x - bar / 2,
-                                upright.top() + offset - content / 2,
-                            ),
-                            upright.width - bar - 2 * reach,
-                            content - 2 * reach,
-                        ),
-                    )
-                self._place_from(
-                    child, given, windows, context, canvas, theme, sizes
-                )
+            var stacked = _turned(
+                rect,
+                Rectangle(
+                    Point(
+                        upright.position.x - bar / 2,
+                        upright.top() + offset - content / 2,
+                    ),
+                    upright.width - bar - 2 * reach,
+                    content - 2 * reach,
+                ),
+            )
+            self._place_stack(
+                index,
+                stacked,
+                node.align,
+                node.gap.or_else(theme.spacing),
+                True,
+                windows,
+                context,
+                canvas,
+                theme,
+                sizes,
+            )
         else:
             for child in children:
                 self._place_from(
@@ -1946,26 +1960,15 @@ struct UI(Drawable, Movable):
             self._place_from(child, given, clips, context, canvas, theme, sizes)
 
     def _placed_children(self, index: Int) -> List[Int]:
-        """The children a column, row or panel at `index` places: those
-        shown and added with no size of their own. The rest keep their
-        place."""
+        """The children a column, row, panel or scroll area at `index`
+        places: those shown and added with no size of their own. The rest
+        keep their place."""
         var placed = List[Int]()
         for child in self._nodes[index].children:
             ref node = self._nodes[child]
             if node.sized_by_ui and node.visible:
                 placed.append(child)
         return placed^
-
-    def _fills(self, index: Int, parent: Int) -> Bool:
-        """Whether the node at `index` is the one its `parent` places: a
-        column added with no size of its own inside a scroll area."""
-        ref node = self._nodes[index]
-        if not node.sized_by_ui or not node.visible:
-            return False
-        return (
-            self._describe(parent).kind == _SCROLL_AREA
-            and self._describe(index).kind == _COLUMN
-        )
 
     # ------------------------------------------------------------ dispatch
     #
@@ -2103,6 +2106,8 @@ struct UI(Drawable, Movable):
             if area._pointer.hovered or area._pointer.held:
                 described.cursor = Cursor.HAND  # its thumb, to drag
             described.offset = area.offset
+            described.gap = area.gap
+            described.align = area.align
             described.max_height = area.max_height
             described.overflows = area._overflows()
             described.room = area._room()
@@ -2177,7 +2182,7 @@ struct UI(Drawable, Movable):
         at: SourceLocation = call_location(),
     ) raises -> _Reply:
         """Update (`_UPDATE`), measure (`_MEASURE`) or place in `rect`
-        (`_PLACE`, onto a column `content` tall for a scroll area) the node
+        (`_PLACE`, onto a stack `content` tall for a scroll area) the node
         at `index`, or scroll it to `content` (`_SCROLL_TO`, a scroll area),
         in `theme`; `free` when it is the topmost under the pointer, and
         `wheel` when it is the scroll area the wheel scrolls. Gives back the

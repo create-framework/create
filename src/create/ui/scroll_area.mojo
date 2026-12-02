@@ -1,10 +1,10 @@
-"""`ScrollArea`: a window onto a column taller than the room it has, in a
-`UI`."""
+"""`ScrollArea`: a window onto widgets stacked taller than the room it has,
+in a `UI`."""
 
 from create.app import Context
 from create.geometry import Line, Rectangle
 from create.math import OptionalNumber, Point, clamp
-from create.render import Canvas, Style
+from create.render import Align, Canvas, Style
 from ._layout import _UNSIZED
 from ._frame import _frame_transform, _to_frame, _upright
 from ._pointer import _Pointer
@@ -12,52 +12,60 @@ from ._theme import _ScrollAreaLook, _Theme
 
 
 struct ScrollArea(Copyable, Movable):
-    """A window onto a column of widgets, showing the part of it that fits.
+    """A window onto widgets stacked as a column, showing the part that
+    fits.
 
-    Add one column inside it. The column is as tall as its widgets, and
-    the window shows the part of it `offset` down from its top; what falls
-    outside the window is neither drawn nor clicked. While the column is
-    taller than the window, a scroll bar runs down the window's right edge:
-    the mouse wheel over the window scrolls it, and so does dragging the
-    bar's thumb.
+    It stacks what is added inside it as a `Column` does, one under the
+    other, `gap` apart and across by `align`, as tall as they are. The
+    window shows the part of the stack `offset` down from its top; what
+    falls outside the window is neither drawn nor clicked. While the stack
+    is taller than the window, a scroll bar runs down the window's right
+    edge: the mouse wheel over the window scrolls it, and so does dragging
+    the bar's thumb.
 
     ```mojo
     # In `create`: a list of levels, never taller than 240.
     var window = ui.add(ScrollArea(max_height=240), column)
-    var levels = ui.add(Column(), window)
     for name in ["Forest", "Caves", "Castle", "Sky", "Moon"]:
-        _ = ui.add(Button(name), levels)
+        _ = ui.add(Button(name), window)
 
     # In `update`: back to the top.
     self.ui[self.window].offset = 0
     ```
 
-    It leaves room round its column for a focused widget's ring, so the
+    It leaves room round its stack for a focused widget's ring, so the
     ring isn't cut at its edges. With no `rect` of its own it is as wide as
-    its column, and as tall as it too, that room included, up to
+    its widest widget, and as tall as the stack, that room included, up to
     `max_height`. In a column or row it can `grow` to fill
     the room left over, like any other widget.
 
     The bar has two parts, each a line drawn in a style of its own:
     `track`, the length the thumb runs along, and `thumb`, whose length
-    shows how much of the column the window shows. The stroke of each is
+    shows how much of the stack the window shows. The stroke of each is
     its colour and thickness.
     """
 
     var rect: Rectangle
     """Where the window is: given, or set by what it is in. A turned `rect`
-    turns the window, its bar and the column it shows."""
+    turns the window, its bar and the widgets it shows."""
     var offset: Float64
-    """How far down its column the window shows, from 0 at the top. Each
-    layout keeps it between 0 and as far as the column goes."""
+    """How far down its stack the window shows, from 0 at the top. Each
+    layout keeps it between 0 and as far as the stack goes."""
     var max_height: OptionalNumber
-    """The tallest it grows to fit its column, with no `rect` of its own:
-    as tall as the column when `None`."""
+    """The tallest it grows to fit its stack, with no `rect` of its own:
+    as tall as the stack when `None`."""
+    var gap: OptionalNumber
+    """What a `UI` leaves between each widget in it and the next: the
+    `UI`'s `spacing` when `None`."""
+    var align: Optional[Align]
+    """Where a `UI` sets the widgets in it across it, each as wide as it
+    prefers: at the left, centre or right. Each stretches across it when
+    `None`."""
     var track: Style
     """The line the thumb runs along: its stroke is its colour and
     thickness."""
     var thumb: Style
-    """The line whose length shows how much of the column the window
+    """The line whose length shows how much of the stack the window
     shows: its stroke is its colour and thickness."""
     var _pointer: _Pointer
     """What the mouse did to the thumb."""
@@ -65,9 +73,9 @@ struct ScrollArea(Copyable, Movable):
     """How far above the thumb's middle it was pressed, so a drag keeps it
     under the pointer where it was taken."""
     var _content: Float64
-    """The height of the column it shows, as last placed."""
+    """The height of the stack it shows, as last placed."""
     var _bar: Float64
-    """The width of its scroll bar as last placed: 0 while the column fits."""
+    """The width of its scroll bar as last placed: 0 while the stack fits."""
     var _scrolled: Bool
     """Whether its last update moved `offset`, by the wheel or the thumb."""
     var _look: _ScrollAreaLook
@@ -77,12 +85,16 @@ struct ScrollArea(Copyable, Movable):
         rect: Rectangle = _UNSIZED,
         *,
         max_height: OptionalNumber = None,
+        gap: OptionalNumber = None,
+        align: Optional[Align] = None,
         track: Style = Style(),
         thumb: Style = Style(),
     ):
         self.rect = rect
         self.offset = 0
         self.max_height = max_height._value
+        self.gap = gap._value
+        self.align = align
         self.track = track
         self.thumb = thumb
         self._pointer = _Pointer()
@@ -95,9 +107,9 @@ struct ScrollArea(Copyable, Movable):
         )
 
     def _place(mut self, rect: Rectangle, content: Float64, bar: Float64):
-        """Place the window at `rect`, onto a column `content` tall, with a
-        scroll bar `bar` wide while the column is taller, and keep `offset`
-        within the column."""
+        """Place the window at `rect`, onto a stack `content` tall, with a
+        scroll bar `bar` wide while the stack is taller, and keep `offset`
+        within the stack."""
         self.rect = rect
         self._content = content
         self._bar = bar if self._overflows() else 0.0
@@ -154,11 +166,11 @@ struct ScrollArea(Copyable, Movable):
         )
 
     def _overflows(self) -> Bool:
-        """Whether its column is taller than its window."""
+        """Whether its stack is taller than its window."""
         return self._content > self.rect.height
 
     def _room(self) -> Float64:
-        """How far it can scroll: the column's height less the window's."""
+        """How far it can scroll: the stack's height less the window's."""
         return max(self._content - self.rect.height, 0.0)
 
     def _track_ends(self) -> Tuple[Float64, Float64]:
@@ -170,8 +182,8 @@ struct ScrollArea(Copyable, Movable):
 
     def _thumb_ends(self) -> Tuple[Float64, Float64]:
         """The heights the thumb runs from and to, top first. Its length is
-        the track's in proportion to how much of the column shows, and it
-        is as far down the track as the window is down the column."""
+        the track's in proportion to how much of the stack shows, and it
+        is as far down the track as the window is down the stack."""
         var track = self._track_ends()
         var span = track[0] - track[1]
         var length = span
@@ -198,7 +210,7 @@ struct ScrollArea(Copyable, Movable):
         )
 
     def _draw_bar(self, mut canvas: Canvas):
-        """Draw its scroll bar, while its column is taller than it."""
+        """Draw its scroll bar, while its stack is taller than it."""
         if self._bar == 0:
             return
         var x = _upright(self.rect).right() - self._bar / 2

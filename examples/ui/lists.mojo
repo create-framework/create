@@ -32,7 +32,7 @@ def level_names() -> List[String]:
 
 struct Lists(Movable):
     """One of many options, in a dropdown, and a list too long to show
-    whole: a column of buttons, in a scroll area that shows a few, on a
+    whole: buttons stacked in a scroll area that shows a few, on a
     surface of its own so it stands out from the panel."""
 
     var resolution: WidgetHandle[Dropdown]
@@ -59,12 +59,15 @@ struct Lists(Movable):
             width=0,
             grow=3,
         )
-        self.window = ui.add(ScrollArea(max_height=LEVELS_HEIGHT), self.surface)
-        var list = ui.add(Column(gap=0), self.window)
+        self.window = ui.add(
+            ScrollArea(max_height=LEVELS_HEIGHT, gap=0), self.surface
+        )
 
         self.levels = []
         for level in level_names():
-            self.levels.append(ui.add(Button(level, style=Button.TEXT), list))
+            self.levels.append(
+                ui.add(Button(level, style=Button.TEXT), self.window)
+            )
 
     def hints(self, mut ui: UI, shown: Bool, enabled: Bool):
         """Give each widget its tooltip while `shown`; `enabled` is false
