@@ -219,10 +219,15 @@ for you, by what it is added inside:
   `gap` and an `align` as a column does, and `grow` and `Space` work in it the same way. A column or
   row added inside it is one widget among the others, as tall as what is in it; add it with `grow=1`
   to fill the rest of the panel's height.
-- **A widget added with a `rect` keeps it**, even inside a column, row, panel or scroll area, and
-  takes no room there, so one widget can be placed by hand among the others. `ui.place(handle,
-  rect)` moves a widget to `rect` at the tree's next `update`, as if it had been added with it: a
-  widget the `UI` placed is then placed by hand, and the widgets after it close up.
+- **A widget added with a `rect` is placed by hand.** At the top level, its `rect` is where it is.
+  Inside a column, row, panel or scroll area, its `rect` is measured from that container: its
+  position is how far it is from the container's centre, as if the container were upright. So it
+  moves, turns and scrolls with the container, and takes no room in it. `ui[handle].rect` reads
+  where it is on the canvas, as the last layout left it.
+- **`ui.place(handle, rect)` moves a widget**, at the tree's next `update`, as if it had been added
+  with `rect`: a widget the `UI` placed is then placed by hand, and the widgets after it close up.
+  Move a widget inside a container with `ui.place`, since each layout replaces a `rect` set on it
+  directly; a widget at the top level can be moved either way.
 - **A widget, panel, column or row with no `rect` and nothing to place it** takes the size it
   prefers, centred on the origin. A panel with no size fits round what it stacks, and a column round
   its widgets.
@@ -340,8 +345,8 @@ var buy = ui.add(Button("Buy"), sign)
 
 - **What a column, row, panel or scroll area places turns with it**, laid out as it would be
   upright, so one turned panel turns every widget it places, and every widget in a column or row it
-  places. A widget added with a `rect` of its own keeps that `rect`, upright unless it is turned
-  itself.
+  places. A widget added with a `rect` of its own turns with it too, about the container's centre,
+  since its `rect` is measured in the container's upright frame.
 - **Its parts turn with it**: a slider's track and handle, a checkbox's box, the focus ring, a
   dropdown's open list, which opens below the field in the field's own frame, and its tooltip.
 - **The arrows step it the way they point on the screen.** A slider turned a quarter
