@@ -695,15 +695,31 @@ def test_a_turned_panel_the_ui_sizes_stays_turned() raises -> None:
     assert_almost_equal(ui[button].rect.rotation, PI / 6, atol=1e-9)
 
 
-def test_a_widget_with_its_own_rect_keeps_it_in_a_turned_column() raises -> (
-    None
-):
+def test_a_widget_placed_by_hand_turns_with_its_turned_panel() raises -> None:
     var ui = UI()
-    var column = ui.add(Column(Rectangle((0, 0), 200, 300, rotation=PI / 2)))
+    var turned = Rectangle((300, 120), 240, 140, rotation=0.1)
+    var sign = ui.add(Panel(turned))
+    var close = ui.add(Button("x", Rectangle((105, 55), 24, 24)), sign)
+    _laid_out(ui)
+    _assert_near(
+        ui[close].rect,
+        _turned_by(turned, Rectangle((405, 175), 24, 24)),
+    )
+
+
+def test_a_widget_placed_by_hand_turns_with_its_turned_column() raises -> None:
+    # Its rect is measured from the column's centre, in its upright frame,
+    # so it turns about that centre with the column.
+    var ui = UI()
+    var turned = Rectangle((20, 10), 200, 300, rotation=PI / 2)
+    var column = ui.add(Column(turned))
     var own = Rectangle((50, 50), 80, 30)
     var button = ui.add(Button("Own", own), column)
     _laid_out(ui)
-    assert_equal(ui[button].rect, own)
+    _assert_near(
+        ui[button].rect,
+        Rectangle((20 - 50, 10 + 50), 80, 30, rotation=PI / 2),
+    )
 
 
 # Scroll area

@@ -145,6 +145,31 @@ def test_a_widget_scrolled_out_of_view_is_not_clicked() raises -> None:
     assert_false(ui.wants_mouse(context))
 
 
+def test_a_widget_placed_by_hand_in_a_scroll_area_scrolls() raises -> None:
+    # Measured from the window's centre as it is at the top, so 30 down the
+    # stack moves it up 30, out past the window's top at 50 and unclicked.
+    var ui = UI()
+    var window = ui.add(ScrollArea(Rectangle((0, 0), 200, 100)))
+    _ = _straight_list(ui, window)
+    var aside = ui.add(Button("Aside", Rectangle((0, 30), 80, 20)), window)
+    _laid_out(ui)
+    assert_equal(ui[aside].rect, Rectangle((0, 30), 80, 20))
+    ui[window].offset = 30
+    _laid_out(ui)
+    assert_equal(ui[aside].rect, Rectangle((0, 60), 80, 20))
+
+    var at = Point(0, 55)  # on it, above the window
+    var context = Context()
+    var canvas = Canvas(400, 300)
+    point_at(context, at)
+    press(context, at)
+    ui.update(context, canvas)
+    next_frame(context)
+    release(context, at)
+    ui.update(context, canvas)
+    assert_false(ui[aside].released())
+
+
 def test_a_scroll_draws_only_inside_its_window() raises -> None:
     var ui = UI()
     var window = ui.add(ScrollArea(Rectangle((0, 0), 200, 100)))

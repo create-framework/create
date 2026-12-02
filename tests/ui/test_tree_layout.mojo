@@ -369,6 +369,46 @@ def test_a_widget_placed_in_a_column_takes_no_room_there() raises -> None:
     assert_equal(ui[second].rect.top(), ui[first].rect.bottom() - _GAP)
 
 
+def test_a_child_s_rect_is_measured_from_its_parent_s_centre() raises -> None:
+    var ui = UI()
+    var sign = ui.add(Panel(Rectangle((300, 120), 240, 140)))
+    var close = ui.add(Button("x", Rectangle((105, 55), 24, 24)), sign)
+    _laid_out(ui)
+    assert_equal(ui[close].rect, Rectangle((405, 175), 24, 24))
+
+
+def test_moving_a_panel_moves_what_is_placed_by_hand_on_it() raises -> None:
+    var ui = UI()
+    var sign = ui.add(Panel(Rectangle((300, 120), 240, 140)))
+    var close = ui.add(Button("x", Rectangle((105, 55), 24, 24)), sign)
+    _laid_out(ui)
+    ui[sign].rect.position = Point(-100, 0)
+    _laid_out(ui)
+    assert_equal(ui[close].rect, Rectangle((5, 55), 24, 24))
+
+
+def test_a_child_s_rect_set_directly_is_replaced_by_the_layout() raises -> None:
+    var ui = UI()
+    var sign = ui.add(Panel(Rectangle((300, 120), 240, 140)))
+    var close = ui.add(Button("x", Rectangle((105, 55), 24, 24)), sign)
+    _laid_out(ui)
+    ui[close].rect = Rectangle((0, 0), 50, 50)
+    _laid_out(ui)
+    assert_equal(ui[close].rect, Rectangle((405, 175), 24, 24))
+
+
+def test_place_takes_a_child_s_rect_measured_from_its_parent() raises -> None:
+    var ui = UI()
+    var sign = ui.add(Panel(Rectangle((300, 120), 240, 140)))
+    var ok = ui.add(Button("OK"), sign)
+    ui.place(ok, Rectangle((-80, -40), 60, 30))
+    _laid_out(ui)
+    assert_equal(ui[ok].rect, Rectangle((220, 80), 60, 30))
+    ui[sign].rect.position = Point(0, 0)
+    _laid_out(ui)
+    assert_equal(ui[ok].rect, Rectangle((-80, -40), 60, 30))
+
+
 def test_a_column_with_its_own_rect_keeps_it_in_a_panel() raises -> None:
     var ui = UI()
     var card = ui.add(Panel(Rectangle((0, 0), 300, 200)))
