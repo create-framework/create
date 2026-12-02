@@ -86,6 +86,7 @@ pixi run native                           # build the compiled library, build/li
 pixi run build-examples                   # type-check every example, benchmark and the template; a warning fails it
 pixi run check-standalone                 # a `mojo build` program, run outside the environment
 pixi run check-package                    # the conda package from recipe/, built and tested as installed
+pixi run lint                             # check the conventions the guides describe; --list lists the rules
 pixi run format                           # Mojo at 80 columns, Markdown prose wrapped at 100
 pixi run embed-fonts                      # regenerate text/_noto.mojo after changing a face in text/fonts/
 pixi run reference                        # regenerate docs/reference from the docstrings; commit the result
@@ -140,7 +141,7 @@ Two tiers of automated checks, and a third run by hand:
 | Where | Runs |
 |---|---|
 | `pre-commit` hook (after `pixi run setup`) | Wraps staged Markdown at 100 columns and restages it, then checks the formatting of staged `.mojo` files and builds `tests/app/test_smoke.mojo`. Constant cost |
-| CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark, a `mojo build` program run outside the environment (`pixi run check-standalone`), the conda package (`pixi run check-package`), the test suite (where a GL test that skips fails the job) and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date or Markdown isn't wrapped. Linux only |
+| CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark, a `mojo build` program run outside the environment (`pixi run check-standalone`), the conda package (`pixi run check-package`), the test suite (where a GL test that skips fails the job), the lint (`pixi run lint`) and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date or Markdown isn't wrapped. Linux only |
 | macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples, the standalone build, the test suite in four shards and the conda package on Apple silicon (`macos-examples`, `macos-tests-1`…`macos-tests-4`, `macos-package`). Run it before relying on a change that could behave differently there (windowing, GL, library search, the package), and before a release |
 
 The smoke build and `mojo precompile` catch different mistakes, so neither replaces the other.
@@ -153,15 +154,15 @@ The hook and CI skip their checks when every changed path is inert: `*.md`, `LIC
 forms and the agent and editor config. The list of inert paths is in `.githooks/_inert.sh`, which
 the hook and the workflow both read. Two checks run for every change anyway, because Markdown alone
 can break them: CI builds the documentation site, and the hook wraps staged Markdown, which CI
-checks along with the site.
+checks along with the site. CI runs the lint for every change too, since it takes only seconds.
 
 ## Workflow
 
 `main` is protected by a ruleset: no direct pushes, no force pushes, no deletion, and a linear
 history. Every change lands as a pull request, merged once the required check `ci` passes. No
-approval is required. `ci` passes when `linux-docs` has passed and each of the other checks has
-either passed or been skipped because the change is inert. The other checks are `linux-format`,
-`linux-precompile`, `linux-examples`, `linux-package` and the four test shards
+approval is required. `ci` passes when `linux-docs` and `linux-lint` have passed and each of the
+other checks has either passed or been skipped because the change is inert. The other checks are
+`linux-format`, `linux-precompile`, `linux-examples`, `linux-package` and the four test shards
 `linux-tests-1`…`linux-tests-4`. **Rebase and merge** is the only merge method enabled: squash and
 merge commits are off.
 
