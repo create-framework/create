@@ -1799,8 +1799,12 @@ struct UI(Drawable, Movable):
         if slot:
             rect = slot.value()
         elif self._nodes[index].sized_by_ui:
+            # at the size it prefers, where it is and turned as it is
             rect = Rectangle(
-                node.rect.position, sizes[index][0], sizes[index][1]
+                node.rect.position,
+                sizes[index][0],
+                sizes[index][1],
+                rotation=node.rect.rotation,
             )
         var children = self._nodes[index].children.copy()
         # how far a scroll area's column runs, the room for a focus ring
