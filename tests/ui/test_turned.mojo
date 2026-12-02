@@ -381,5 +381,66 @@ def test_right_moves_a_quarter_turned_choice_group_on() raises -> None:
     assert_equal(_keyed(group.copy(), Key.DOWN).selected, 0)
 
 
+# Text field and number field
+
+
+def _caret_after_click(var field: TextField, at: Point) raises -> String:
+    """The text before `field`'s caret after a click at `at`."""
+    _click(field, at)
+    return field.before_caret()
+
+
+def test_a_click_in_a_turned_field_places_the_caret_there() raises -> None:
+    # The text starts its padding in from the upright left end, which a
+    # quarter turn puts at the bottom.
+    var start = _caret_after_click(TextField("hello", _UP), Point(0, -88))
+    assert_equal(start, "")
+    # Partway along, at 30°, the caret lands where it does in the same place
+    # on an upright field.
+    var upright = Rectangle((0, 0), 200, 40)
+    var turned = Rectangle((0, 0), 200, 40, rotation=PI / 6)
+    var expected = _caret_after_click(
+        TextField("hello", upright), Point(-70, 5)
+    )
+    assert_true(expected != "" and expected != "hello")
+    assert_equal(
+        _caret_after_click(
+            TextField("hello", turned), turned._from_local(Vector(-70, 5))
+        ),
+        expected,
+    )
+
+
+def test_a_turned_fields_text_runs_along_it() raises -> None:
+    var context = _away()
+    var canvas = _canvas()
+    var field = TextField(
+        "WWWWWWWW", _UP, text_style=Style(text_color=Color.BLACK)
+    )
+    field.update(context, canvas)
+    canvas.draw(field)
+    assert_true(_inked(canvas, Point(0, -90), Vector(0, 1), 100) > 20)
+    assert_equal(_inked(canvas, Point(21, -80), Vector(1, 0), 60), 0)
+
+
+def test_a_turned_number_fields_buttons_step_it() raises -> None:
+    # Its plus button's 40 square sits at the upright right end, now at the
+    # top, centred at (0, 80); its minus button 48 below that.
+    var number = NumberField(5, 0, 10, _UP)
+    _click(number, Point(0, 80))
+    assert_equal(number.value, 6)
+    _click(number, Point(0, 32))
+    _click(number, Point(0, 32))
+    assert_equal(number.value, 4)
+
+
+def test_up_still_steps_a_turned_number_field() raises -> None:
+    # Its keys follow its text, not the screen: left and right move the
+    # caret along the text, and up and down step the value.
+    var number = NumberField(5, 0, 10, _UP)
+    assert_equal(_keyed(number.copy(), Key.UP).value, 6)
+    assert_equal(_keyed(number.copy(), Key.DOWN).value, 4)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
