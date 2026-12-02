@@ -59,6 +59,11 @@ shows a cursor without holding it), freeing them before the window in `__deinit_
 cursors (dummy, offscreen) refuses them, which never raises. SDL's cursor belongs to the process,
 not to a window, but a run has one window, so the two are the same.
 
+**The cursor shown** is `context._shown_cursor()`: the one a `UI` asked for with `_request_cursor`
+this frame, unless the program's own is `HIDDEN` or the mouse is locked, and the program's own
+otherwise. A request is kept with the frame it was made in, so it lapses by itself when the frame
+ends, and `context.cursor()` always reads back the program's own.
+
 The loop owns one `Context` for the whole run and writes the frame's readings into it: before each
 `step`, `context._advance_frame` ticks the clock (under the time scale and pause) and counts the
 frame, and `apply_events` writes into the devices. There is no separate input state or clock in a
