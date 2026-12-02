@@ -8,6 +8,7 @@ from std.testing import (
 )
 
 from create import *
+from create.ui.dropdown import _LIST_GAP
 from _input import (
     connect_pad,
     next_frame,
@@ -440,6 +441,80 @@ def test_up_still_steps_a_turned_number_field() raises -> None:
     var number = NumberField(5, 0, 10, _UP)
     assert_equal(_keyed(number.copy(), Key.UP).value, 6)
     assert_equal(_keyed(number.copy(), Key.DOWN).value, 4)
+
+
+# Dropdown
+
+
+def test_a_turned_dropdowns_text_runs_along_it() raises -> None:
+    var context = _away()
+    var canvas = _canvas()
+    var dropdown = Dropdown(
+        ["WWWWWWWW"], _UP, field=Style(text_color=Color.BLACK)
+    )
+    dropdown.update(context, canvas)
+    canvas.draw(dropdown)
+    assert_true(_inked(canvas, Point(0, -90), Vector(0, 1), 100) > 20)
+    assert_equal(_inked(canvas, Point(21, -80), Vector(1, 0), 60), 0)
+
+
+def _item(dropdown: Dropdown, item: Int) -> Point:
+    """The middle of `item` in `dropdown`'s open list, where it is drawn."""
+    var list = dropdown._list_rect
+    var top = list.height / 2 - _LIST_GAP
+    var height = dropdown.rect.height
+    return list._from_local(Vector(0, top - (Float64(item) + 0.5) * height))
+
+
+def test_a_turned_dropdown_opens_below_in_its_own_frame() raises -> None:
+    # Turned a quarter, its own "below" is to the right.
+    var dropdown = Dropdown(
+        ["A", "B", "C"], Rectangle((-60, 0), 200, 40, rotation=PI / 2)
+    )
+    _click(dropdown, Point(-60, 0))
+    assert_true(dropdown.is_open())
+    var list = dropdown._list_rect
+    assert_true(list.position.x > -60)
+    assert_almost_equal(list.position.y, 0, atol=1e-9)
+    assert_almost_equal(list.rotation, PI / 2)
+
+
+def test_a_turned_dropdown_picks_the_item_drawn_there() raises -> None:
+    var turned = Rectangle((-60, 0), 200, 40, rotation=PI / 6)
+    var dropdown = Dropdown(["A", "B", "C"], turned)
+    _click(dropdown, turned.position)
+    assert_true(dropdown.is_open())
+    assert_almost_equal(dropdown._list_rect.rotation, PI / 6)
+    _click(dropdown, _item(dropdown, 2))
+    assert_equal(dropdown.selected, 2)
+    assert_true(not dropdown.is_open())
+
+
+def test_a_turned_dropdown_opens_above_when_below_sticks_out() raises -> None:
+    # Near the right edge, its own "below" would run off the canvas.
+    var dropdown = Dropdown(
+        ["A", "B", "C"], Rectangle((100, 0), 200, 40, rotation=PI / 2)
+    )
+    _click(dropdown, Point(100, 0))
+    assert_true(dropdown._list_rect.position.x < 100)
+
+
+def test_the_arrow_along_a_turned_dropdown_marks_the_next_item() raises -> None:
+    # Turned a quarter, its own "down" is to the right.
+    var ui = UI()
+    var dropdown = ui.add(
+        Dropdown(["A", "B", "C"], Rectangle((-60, 0), 200, 40, rotation=PI / 2))
+    )
+    ui.focus(dropdown)
+    var context = _away()
+    var canvas = _canvas()
+    ui.update(context, canvas)
+    for key in [Key.ENTER, Key.RIGHT, Key.RIGHT, Key.LEFT, Key.ENTER]:
+        next_frame(context)
+        press_key(context, key)
+        ui.update(context, canvas)
+        context.keyboard._key_up(key)
+    assert_equal(ui[dropdown].selected, 1)
 
 
 def main() raises:
