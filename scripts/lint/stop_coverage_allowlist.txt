@@ -1,0 +1,11 @@
+# The subjects that stop the program but have no assert_stops case yet, one
+# per line. The stop-coverage rule fails when a listed subject gets a case or
+# no longer stops, so this list only shrinks; it is deleted once empty.
+UI.__getitem__
+UI.enabled
+UI.focus
+UI.get
+UI.has_focus
+UI.scroll_to
+UI.tooltip
+UI.visible
