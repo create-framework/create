@@ -655,6 +655,23 @@ def test_everything_in_a_turned_panel_is_placed_turned_with_it() raises -> None:
     )
 
 
+def test_a_turned_panel_the_ui_sizes_stays_turned() raises -> None:
+    # Given a place and a turn but no size, it fits round its column, keeps
+    # its turn from frame to frame, and turns what it places with it.
+    var ui = UI()
+    var panel = ui.add(Panel(Rectangle((40, 30), 0, 0, rotation=PI / 6)))
+    var column = ui.add(Column(), panel)
+    var button = ui.add(Button("Buy"), column)
+    _laid_out(ui)
+    _laid_out(ui)
+    var rect = ui[panel].rect
+    assert_almost_equal(rect.position.x, 40.0, atol=1e-9)
+    assert_almost_equal(rect.position.y, 30.0, atol=1e-9)
+    assert_almost_equal(rect.rotation, PI / 6, atol=1e-9)
+    assert_true(rect.width > 0 and rect.height > 0)
+    assert_almost_equal(ui[button].rect.rotation, PI / 6, atol=1e-9)
+
+
 def test_a_widget_with_its_own_rect_keeps_it_in_a_turned_column() raises -> (
     None
 ):
