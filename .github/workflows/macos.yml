@@ -58,11 +58,39 @@ jobs:
           mkdir -p "$MOJO_CACHE"
           find "$MOJO_CACHE" -type f -exec touch -a -t 200001010000 {} +
           touch "$RUNNER_TEMP/cache-marker"
+      # As in ci.yml: the package and compiled library, kept by their
+      # source's key. The package job builds in rattler-build's environments
+      # instead.
+      - name: Key the build cache
+        id: build-key
+        if: ${{ matrix.name != 'macos-package' }}
+        run: echo "key=$(pixi run sh scripts/build.sh key)" >> "$GITHUB_OUTPUT"
+      - name: Restore the build cache
+        id: build-cache
+        if: ${{ matrix.name != 'macos-package' }}
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/create
+          key: build-${{ matrix.name }}-${{ steps.build-key.outputs.key }}
       - run: ${{ matrix.run }}
       - name: Drop the entries this run didn't read
+        if: ${{ steps.build-cache.outputs.cache-hit != 'true' }}
         run: find "$MOJO_CACHE" -type f ! -anewer "$RUNNER_TEMP/cache-marker" -delete
       - name: Save the Mojo compile cache
         uses: actions/cache/save@v6
         with:
           path: ${{ env.MOJO_CACHE }}
           key: mojo-${{ matrix.name }}-${{ hashFiles('pixi.lock') }}-${{ github.sha }}
+      - name: Check the build cache was filled
+        id: build-filled
+        if: ${{ !cancelled() && steps.build-key.outputs.key && steps.build-cache.outputs.cache-hit != 'true' }}
+        run: |
+          if [ -n "$(ls -A ~/.cache/create 2> /dev/null)" ]; then
+              echo "filled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save the build cache
+        if: ${{ !cancelled() && steps.build-filled.outputs.filled == 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/create
+          key: build-${{ matrix.name }}-${{ steps.build-key.outputs.key }}

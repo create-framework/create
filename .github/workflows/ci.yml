@@ -117,9 +117,29 @@ jobs:
           mkdir -p "$MOJO_CACHE"
           find "$MOJO_CACHE" -type f -exec touch -a -t 200001010000 {} +
           touch "$RUNNER_TEMP/cache-marker"
-      - run: ${{ matrix.run }}
-      - name: Drop the entries this run didn't read
+      # The package and compiled library scripts/build.sh builds, kept by a
+      # key of the source they were built from (see CONTRIBUTING.md), so a
+      # run with src/ as an earlier run had it copies them rather than
+      # building them. Only that exact source's entry is restored: another
+      # source's would never be read. The jobs with a compile cache are
+      # those that build them.
+      - name: Key the build cache
+        id: build-key
         if: ${{ !matrix.no-compile-cache }}
+        run: echo "key=$(pixi run sh scripts/build.sh key)" >> "$GITHUB_OUTPUT"
+      - name: Restore the build cache
+        id: build-cache
+        if: ${{ !matrix.no-compile-cache }}
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/create
+          key: build-${{ matrix.name }}-${{ steps.build-key.outputs.key }}
+      - run: ${{ matrix.run }}
+      # A run that copied the build skipped the compiler's entries for it,
+      # which the next change to src/ needs, so it keeps every entry. The
+      # next run that builds trims them.
+      - name: Drop the entries this run didn't read
+        if: ${{ !matrix.no-compile-cache && steps.build-cache.outputs.cache-hit != 'true' }}
         run: find "$MOJO_CACHE" -type f ! -anewer "$RUNNER_TEMP/cache-marker" -delete
       - name: Save the Mojo compile cache
         if: ${{ !matrix.no-compile-cache }}
@@ -127,6 +147,22 @@ jobs:
         with:
           path: ${{ env.MOJO_CACHE }}
           key: mojo-${{ matrix.name }}-${{ hashFiles('pixi.lock') }}-${{ github.sha }}
+      # Saved even when a test failed, since the build itself succeeded, so a
+      # rerun copies it. Not when nothing was built: an empty entry, once
+      # saved under the key, could never be replaced.
+      - name: Check the build cache was filled
+        id: build-filled
+        if: ${{ !cancelled() && steps.build-key.outputs.key && steps.build-cache.outputs.cache-hit != 'true' }}
+        run: |
+          if [ -n "$(ls -A ~/.cache/create 2> /dev/null)" ]; then
+              echo "filled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save the build cache
+        if: ${{ !cancelled() && steps.build-filled.outputs.filled == 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/create
+          key: build-${{ matrix.name }}-${{ steps.build-key.outputs.key }}
 
   # The documentation site (zensical.toml), built strict: a broken link or
   # anchor, or a public name `mojo doc` can't find, fails it. Not gated on
