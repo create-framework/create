@@ -350,5 +350,28 @@ def test_picture_is_placed_as_a_value() raises -> None:
     assert_equal(picture.position, Point(5.0, 5.0))
 
 
+def test_a_turned_picture_puts_each_pixel_where_the_turn_takes_it() raises -> (
+    None
+):
+    # The 2 x 2 image stretched to 40 x 20: upright, its top left pixel's
+    # middle is at (-10, 5). A quarter turn counter-clockwise takes that to
+    # (-5, -10), and its top right pixel's, at (10, 5), to (-5, 10).
+    var image = Image.load(_IMAGE)
+    var canvas = Canvas(80, 80, antialiasing=Antialiasing.OFF)
+    canvas.draw(Picture(image, (0.0, 0.0), 40, 20, rotation=PI / 2))
+    assert_equal(canvas.color_at((-5.0, -10.0)), image.pixel(0, 0))
+    assert_equal(canvas.color_at((-5.0, 10.0)), image.pixel(1, 0))
+    assert_equal(canvas.color_at((5.0, -10.0)), image.pixel(0, 1))
+    assert_equal(canvas.color_at((-15.0, 0.0)), Color.TRANSPARENT)  # past it
+
+
+def test_a_turned_pictures_bounds_turn_with_it() raises -> None:
+    var picture = Picture(Image.load(_IMAGE), (5.0, 5.0), 40, 20, rotation=1.0)
+    assert_equal(
+        picture.bounds(), Rectangle((5.0, 5.0), 40.0, 20.0, rotation=1.0)
+    )
+    assert_equal(picture.translate(Vector(10, 0)).rotation, 1.0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

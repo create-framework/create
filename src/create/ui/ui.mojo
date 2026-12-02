@@ -2266,6 +2266,7 @@ struct UI(Drawable, Movable):
                 picture.position = rect.position
                 picture.width = rect.width
                 picture.height = rect.height
+                picture.rotation = rect.rotation
         elif widget.isa[Column]():
             if action == _PLACE:
                 widget[Column].rect = rect
