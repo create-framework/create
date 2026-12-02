@@ -130,7 +130,9 @@ set). A node's `_Placement` is what `ui.add` was told about how it fits in its c
 `width` or `height` given there replaces the measured one, so a column or row places it from that. A
 node added with no size (`_UNSIZED`) is marked `sized_by_ui` and given its preferred size every
 frame, unless its parent places it. A column, row, panel or scroll area places only such children: a
-node added with a size of its own keeps its place and takes no room.
+node added with a size of its own keeps its place and takes no room. `ui.place` marks a node as
+placed by hand, no longer `sized_by_ui`, and keeps the rect it was given in `_Node.placed`, which
+the next layout puts the widget at, since placing needs the frame's context and canvas.
 
 **A turned column, row, panel or scroll area lays out as if upright.** Placing shares out and aligns
 against `_upright(rect)`, as for an upright one, then turns each child's slot with `_turned`, so

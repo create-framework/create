@@ -21,6 +21,22 @@ def test_a_removed_handle_stops() raises:
     )
 
 
+def test_place_needs_a_size_and_a_live_handle() raises:
+    assert_stops(
+        "stops_ui.mojo",
+        "empty-place",
+        (
+            "UI.place: width and height must be more than 0, got width=0.0,"
+            " height=30.0"
+        ),
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "removed-place",
+        "UI.place: the WidgetHandle's widget was removed from the UI",
+    )
+
+
 def test_a_slider_step_must_be_more_than_zero() raises:
     assert_stops(
         "stops_ui.mojo",

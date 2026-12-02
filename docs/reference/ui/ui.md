@@ -143,6 +143,23 @@ var ticked = self.ui[self.advanced].checked
 self.ui.visible(self.advanced_settings, ticked)
 ```
 
+### `place`
+
+```mojo
+def place[W: Copyable](mut self, handle: WidgetHandle[W], rect: Rectangle)
+```
+
+Move the widget `handle` names to `rect`, at the tree's next `update`: placed by hand, as if it had been added with `rect`. In a column, row, panel or scroll area, it then takes no room there, and the widgets after it close up. A `rect` whose `width` or `height` isn't more than 0 stops the program.
+
+```mojo
+# In `update`: the close button follows the sign as it slides in.
+var sign = self.ui[self.sign].rect
+self.ui.place(
+    self.close,
+    Rectangle(sign.position + Vector(105, 55), 24, 24),
+)
+```
+
 ### `colors`
 
 ```mojo

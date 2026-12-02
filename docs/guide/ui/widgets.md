@@ -219,8 +219,10 @@ for you, by what it is added inside:
   `gap` and an `align` as a column does, and `grow` and `Space` work in it the same way. A column or
   row added inside it is one widget among the others, as tall as what is in it; add it with `grow=1`
   to fill the rest of the panel's height.
-- **A widget added with a `rect` keeps it**, even inside a column or row, and takes no room there,
-  so one widget can be placed by hand among the others.
+- **A widget added with a `rect` keeps it**, even inside a column, row, panel or scroll area, and
+  takes no room there, so one widget can be placed by hand among the others. `ui.place(handle,
+  rect)` moves a widget to `rect` at the tree's next `update`, as if it had been added with it: a
+  widget the `UI` placed is then placed by hand, and the widgets after it close up.
 - **A widget, panel, column or row with no `rect` and nothing to place it** takes the size it
   prefers, centred on the origin. A panel with no size fits round what it stacks, and a column round
   its widgets.

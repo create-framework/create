@@ -137,6 +137,9 @@ struct _Node(Copyable, Movable):
     var tooltip: Optional[String]
     """The text shown near it while the pointer rests on it, or while it
     has focus from the keyboard or a gamepad: `ui.tooltip` sets it."""
+    var placed: Optional[Rectangle]
+    """Where `ui.place` asked for it to go, until the next layout puts it
+    there."""
 
 
 comptime _UPDATE = 0
@@ -509,6 +512,7 @@ struct UI(Drawable, Movable):
                 placement^,
                 [],
                 None,
+                None,
             )
         else:
             index = len(self._nodes)
@@ -524,6 +528,7 @@ struct UI(Drawable, Movable):
                     False,
                     placement^,
                     [],
+                    None,
                     None,
                 )
             )
@@ -648,6 +653,38 @@ struct UI(Drawable, Movable):
         self._nodes[
             self._index_of(handle, "UI.visible", call_location())
         ].visible = visible
+
+    @always_inline
+    def place[W: Copyable](mut self, handle: WidgetHandle[W], rect: Rectangle):
+        """Move the widget `handle` names to `rect`, at the tree's next
+        `update`: placed by hand, as if it had been added with `rect`. In a
+        column, row, panel or scroll area, it then takes no room there, and
+        the widgets after it close up. A `rect` whose `width` or `height`
+        isn't more than 0 stops the program.
+
+        ```mojo
+        # In `update`: the close button follows the sign as it slides in.
+        var sign = self.ui[self.sign].rect
+        self.ui.place(
+            self.close,
+            Rectangle(sign.position + Vector(105, 55), 24, 24),
+        )
+        ```
+        """
+        if not (rect.width > 0 and rect.height > 0):
+            _stop(
+                "UI.place",
+                String(
+                    "width and height must be more than 0, got width=",
+                    rect.width,
+                    ", height=",
+                    rect.height,
+                ),
+                call_location(),
+            )
+        var index = self._index_of(handle, "UI.place", call_location())
+        self._nodes[index].placed = rect
+        self._nodes[index].sized_by_ui = False
 
     def _hidden(self, index: Int) -> Bool:
         """Whether the node at `index` is in a part of the tree that is
@@ -1821,8 +1858,13 @@ struct UI(Drawable, Movable):
         self._nodes[index].clips = clips.copy()
         var node = self._describe(index)
         var rect = node.rect
+        # where `ui.place` asked for it to go, put there once
+        var placed_by_hand = self._nodes[index].placed.copy()
+        self._nodes[index].placed = None
         if slot:
             rect = slot.value()
+        elif placed_by_hand:
+            rect = placed_by_hand.value()
         elif self._nodes[index].sized_by_ui:
             # at the size it prefers, where it is and turned as it is
             rect = Rectangle(
@@ -1843,7 +1885,12 @@ struct UI(Drawable, Movable):
                 _stack_size(placed, node.gap.or_else(theme.spacing), True)[1]
                 + 2 * theme.ring_reach()
             )
-        if slot or self._nodes[index].sized_by_ui or node.kind == _SCROLL_AREA:
+        if (
+            slot
+            or placed_by_hand
+            or self._nodes[index].sized_by_ui
+            or node.kind == _SCROLL_AREA
+        ):
             _ = self._dispatch_mut(
                 index,
                 _PLACE,
