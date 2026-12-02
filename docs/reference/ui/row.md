@@ -20,9 +20,9 @@ var volume = ui.add(Slider(0.8, 0, 1), line, grow=1)  # the rest
 instead, centred; `Align.TOP` and `Align.BOTTOM` set them against an
 edge. A widget added with an `align` of its own goes by that instead.
 
-In a column or a panel it is a strip as tall as its tallest widget, or
-the `height` it was added with. Elsewhere, with no `rect` of its own,
-it is as big as what is inside it.
+In a column, a panel or a scroll area it is a strip as tall as its
+tallest widget, or the `height` it was added with. Elsewhere, with no
+`rect` of its own, it is as big as what is inside it.
 
 Implements `Copyable`, `Deinitable`, `Movable`.
 

@@ -27,12 +27,12 @@ struct Column(Copyable, Movable):
     instead, centred; `Align.LEFT` and `Align.RIGHT` set them against a
     side. A widget added with an `align` of its own goes by that instead.
 
-    It fills the slot a column, row or panel gives it: in a column or a
-    panel, a strip across it as tall as what is inside it, or all the
-    height left over when added with a `grow`. Elsewhere, with no `rect` of
-    its own, it is as big as what is inside it, centred on its `rect`'s
-    position. It draws nothing itself,
-    and the pointer passes through it.
+    It fills the slot a column, row, panel or scroll area gives it: in a
+    column, a panel or a scroll area, a strip across it as tall as what is
+    inside it, or all the height left over when added with a `grow`.
+    Elsewhere, with no `rect` of its own, it is as big as what is inside
+    it, centred on its `rect`'s position. It draws nothing itself, and the
+    pointer passes through it.
     """
 
     var rect: Rectangle

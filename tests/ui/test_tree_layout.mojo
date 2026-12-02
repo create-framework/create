@@ -387,14 +387,66 @@ def test_moving_a_panel_moves_what_is_placed_by_hand_on_it() raises -> None:
     assert_equal(ui[close].rect, Rectangle((5, 55), 24, 24))
 
 
-def test_a_child_s_rect_set_directly_is_replaced_by_the_layout() raises -> None:
+def test_a_child_s_rect_set_directly_moves_it_there() raises -> None:
     var ui = UI()
     var sign = ui.add(Panel(Rectangle((300, 120), 240, 140)))
     var close = ui.add(Button("x", Rectangle((105, 55), 24, 24)), sign)
     _laid_out(ui)
     ui[close].rect = Rectangle((0, 0), 50, 50)
     _laid_out(ui)
-    assert_equal(ui[close].rect, Rectangle((405, 175), 24, 24))
+    assert_equal(ui[close].rect, Rectangle((0, 0), 50, 50))
+    # from there, it moves with the sign
+    ui[sign].rect.position = Point(400, 120)
+    _laid_out(ui)
+    assert_equal(ui[close].rect, Rectangle((100, 0), 50, 50))
+
+
+def test_a_rect_set_on_a_stacked_widget_takes_it_out() raises -> None:
+    var ui = UI()
+    var list = ui.add(Column(Rectangle((0, 0), 200, 300)))
+    var first = ui.add(Button("A"), list)
+    var aside = ui.add(Button("Aside"), list)
+    var second = ui.add(Button("B"), list)
+    _laid_out(ui)
+    ui[aside].rect = Rectangle((150, -100), 80, 30)
+    _laid_out(ui)
+    assert_equal(ui[aside].rect, Rectangle((150, -100), 80, 30))
+    # B closes up straight after A
+    assert_equal(ui[second].rect.top(), ui[first].rect.bottom() - _GAP)
+
+
+def test_a_rect_set_before_any_update_is_from_the_parent() raises -> None:
+    var ui = UI()
+    var sign = ui.add(Panel(Rectangle((300, 120), 240, 140)))
+    var close = ui.add(Button("x", Rectangle((105, 55), 24, 24)), sign)
+    # until the first update, it reads what it was added with
+    assert_equal(ui[close].rect, Rectangle((105, 55), 24, 24))
+    ui[close].rect.position = Point(-105, 55)
+    _laid_out(ui)
+    assert_equal(ui[close].rect, Rectangle((195, 175), 24, 24))
+
+
+def test_place_overrides_a_rect_set_in_the_same_frame() raises -> None:
+    var ui = UI()
+    var sign = ui.add(Panel(Rectangle((300, 120), 240, 140)))
+    var close = ui.add(Button("x", Rectangle((105, 55), 24, 24)), sign)
+    _laid_out(ui)
+    ui[close].rect = Rectangle((0, 0), 50, 50)
+    ui.place(close, Rectangle((-105, 55), 24, 24))
+    _laid_out(ui)
+    assert_equal(ui[close].rect, Rectangle((195, 175), 24, 24))
+
+
+def test_moving_a_widget_the_ui_sizes_keeps_its_size() raises -> None:
+    var ui = UI()
+    var ok = ui.add(Button("OK"))
+    _laid_out(ui)
+    var width = ui[ok].rect.width
+    ui[ok].rect = Rectangle((100, 50), 500, 500)
+    _laid_out(ui)
+    assert_equal(ui[ok].rect.position, Point(100, 50))
+    assert_equal(ui[ok].rect.width, width)
+    assert_equal(ui[ok].rect.height, _CONTROL)
 
 
 def test_place_takes_a_child_s_rect_measured_from_its_parent() raises -> None:
