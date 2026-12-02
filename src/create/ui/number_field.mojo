@@ -220,19 +220,40 @@ struct NumberField(Clickable, Copyable, Movable, Widget):
         self._field.move_to_end()
 
     def _place_parts(mut self):
-        """Place the field and its two buttons in `rect`: the buttons square,
-        at its right end."""
+        """Place the field and its two buttons in `rect`."""
+        var parts = self._parts()
+        self._field.rect = parts[0]
+        self._minus.rect = parts[1]
+        self._plus.rect = parts[2]
+
+    def _parts(self) -> Tuple[Rectangle, Rectangle, Rectangle]:
+        """Where its field, minus button and plus button go in `rect`: the
+        buttons square, at its right end."""
         var side = self.rect.height
         var y = self.rect.position.y
         var right = self.rect.right()
-        self._plus.rect = Rectangle(Point(right - side / 2, y), side, side)
-        self._minus.rect = Rectangle(
+        var plus = Rectangle(Point(right - side / 2, y), side, side)
+        var minus = Rectangle(
             Point(right - side - _BUTTON_GAP - side / 2, y), side, side
         )
         var width = max(self.rect.width - 2 * (side + _BUTTON_GAP), 0.0)
-        self._field.rect = Rectangle(
+        var field = Rectangle(
             Point(self.rect.left() + width / 2, y), width, side
         )
+        return (field^, minus^, plus^)
+
+    def _hit_shapes(self) -> List[Rectangle]:
+        """The shapes the pointer hits it in: its field and its two buttons
+        where `rect` places them, each rounded as it was last drawn, so the
+        gaps between them miss it."""
+        var parts = self._parts()
+        var field = parts[0].copy()
+        field.corner_radius = self._field._hit_shape().corner_radius
+        var minus = parts[1].copy()
+        minus.corner_radius = self._minus._hit_shape().corner_radius
+        var plus = parts[2].copy()
+        plus.corner_radius = self._plus._hit_shape().corner_radius
+        return [field^, minus^, plus^]
 
     def _measure(
         self, mut canvas: Canvas, theme: _Theme

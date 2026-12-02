@@ -137,7 +137,7 @@ struct Button(Clickable, Copyable, Movable, Widget):
         var pointer = canvas.to_local(context.mouse.position)
         self._pointer.update(
             context.mouse,
-            self.rect.contains(pointer),
+            self._hit_shape().contains(pointer),
             free=free,
             enabled=enabled,
         )
@@ -183,6 +183,11 @@ struct Button(Clickable, Copyable, Movable, Widget):
         pressed on it, or, in a `UI`, pressed with Enter, Space or a
         gamepad's south button while it has focus."""
         return self._pointer.released or self._activated
+
+    def _hit_shape(self) -> Rectangle:
+        """The shape the pointer hits it in: its rect, rounded as it was
+        last drawn, so a rounded corner's empty space misses it."""
+        return self._ring()
 
     def _ring(self) -> Rectangle:
         """The shape its focus ring goes round."""
