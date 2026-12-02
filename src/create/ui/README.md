@@ -148,11 +148,13 @@ owner, which closes it; the owner reports itself `held`, so it holds the mouse a
 too.
 
 **Tooltips are the tree's.** `_Node.tooltip` holds a node's text, set with `ui.tooltip`. After the
-widgets are updated, `_place_tooltip` works out this frame's `_tip`: the tooltip of the topmost node
-under the pointer (or the nearest node round it that has one), once the pointer has rested on it for
-`_TOOLTIP_DELAY` by the real clock and no press has hidden it, or else the focused node's while its
-focus shows. It measures the text and places the box below the node or above it, kept inside the
-canvas. `draw_to` draws it last, over the focus ring. It never takes part in hit-testing.
+widgets are updated, `_place_tooltip` works out this frame's `_tip`: the tooltip of the node drawn
+last under the pointer, whether it takes the pointer or not (`_topmost` with `takers_only=False`),
+so a label or a progress bar shows its own (or the nearest node round it that has one), once the
+pointer has rested on it for `_TOOLTIP_DELAY` by the real clock and no press has hidden it, or else
+the focused node's while its focus shows. It measures the text and places the box below the node or
+above it, kept inside the canvas. `draw_to` draws it last, over the focus ring. It never takes part
+in hit-testing.
 
 ## Focus and the devices
 

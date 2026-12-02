@@ -3,7 +3,7 @@ bar, and the same four disabled."""
 
 from create import *
 from halves import halves, state
-from hint import hint
+from hint import hint, hint_labels
 from line import line
 
 
@@ -16,28 +16,33 @@ struct Values(Movable):
     var volume: WidgetHandle[Slider]
     var voices: WidgetHandle[NumberField]
     var level: WidgetHandle[ProgressBar]
+    var labels: List[WidgetHandle[Label]]
 
     def __init__(out self, mut ui: UI, column: WidgetHandle[Column]):
+        self.labels = []
         self.name = ui.add(
             TextField(placeholder="Your name", max_length=16),
-            line(ui, column, "Name"),
+            line(ui, column, "Name", self.labels),
             width=0,
             grow=3,
         )
         self.volume = ui.add(
             Slider(0.6, 0, 1, step=0.1),
-            line(ui, column, "Volume"),
+            line(ui, column, "Volume", self.labels),
             width=0,
             grow=3,
         )
         self.voices = ui.add(
             NumberField(80, 0, 100, step=5),
-            line(ui, column, "Voices"),
+            line(ui, column, "Voices", self.labels),
             width=0,
             grow=3,
         )
         self.level = ui.add(
-            ProgressBar(0.6), line(ui, column, "Shown"), width=0, grow=3
+            ProgressBar(0.6),
+            line(ui, column, "Shown", self.labels),
+            width=0,
+            grow=3,
         )
 
     def hints(self, mut ui: UI, shown: Bool, enabled: Bool):
@@ -68,6 +73,7 @@ struct Values(Movable):
             "Progress bar: a value the program sets" + end,
             shown,
         )
+        hint_labels(ui, self.labels, shown, end)
 
 
 struct ValuesPage(Movable):
@@ -76,16 +82,19 @@ struct ValuesPage(Movable):
 
     var top: Values
     var bottom: Values
+    var heading: WidgetHandle[Label]
 
     def __init__(out self, mut ui: UI, page: WidgetHandle[Column]):
         var columns = halves(ui, page)
         self.top = Values(ui, columns[0])
         self.bottom = Values(ui, columns[1])
+        self.heading = columns[2]
 
     def hints(self, mut ui: UI, shown: Bool):
         """Give each widget its tooltip while `shown`."""
         self.top.hints(ui, shown, True)
         self.bottom.hints(ui, shown, False)
+        hint_labels(ui, [self.heading], shown, "")
 
     def update(self, mut ui: UI) -> Optional[String]:
         """What the player did on this page this frame, to show them; the

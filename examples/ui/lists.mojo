@@ -3,7 +3,7 @@ same two disabled."""
 
 from create import *
 from halves import halves, state
-from hint import hint
+from hint import hint, hint_labels
 from line import line
 
 # How much of the list of levels shows at once: three and a half buttons,
@@ -39,11 +39,13 @@ struct Lists(Movable):
     var surface: WidgetHandle[Panel]
     var window: WidgetHandle[ScrollArea]
     var levels: List[WidgetHandle[Button]]
+    var labels: List[WidgetHandle[Label]]
 
     def __init__(out self, mut ui: UI, column: WidgetHandle[Column]):
+        self.labels = []
         self.resolution = ui.add(
             Dropdown(resolutions(), selected=2),
-            line(ui, column, "Resolution"),
+            line(ui, column, "Resolution", self.labels),
             width=0,
             grow=3,
         )
@@ -53,7 +55,7 @@ struct Lists(Movable):
                 padding=LEVELS_PADDING,
                 style=Style(fill=ColorRole.SURFACE_CONTAINER_HIGHEST),
             ),
-            line(ui, column, "Level"),
+            line(ui, column, "Level", self.labels),
             width=0,
             grow=3,
         )
@@ -94,6 +96,7 @@ struct Lists(Movable):
                 "Button: text, for the quietest action" + end,
                 shown,
             )
+        hint_labels(ui, self.labels, shown, end)
 
 
 struct ListsPage(Movable):
@@ -101,16 +104,19 @@ struct ListsPage(Movable):
 
     var top: Lists
     var bottom: Lists
+    var heading: WidgetHandle[Label]
 
     def __init__(out self, mut ui: UI, page: WidgetHandle[Column]):
         var columns = halves(ui, page)
         self.top = Lists(ui, columns[0])
         self.bottom = Lists(ui, columns[1])
+        self.heading = columns[2]
 
     def hints(self, mut ui: UI, shown: Bool):
         """Give each widget its tooltip while `shown`."""
         self.top.hints(ui, shown, True)
         self.bottom.hints(ui, shown, False)
+        hint_labels(ui, [self.heading], shown, "")
 
     def update(self, ui: UI) -> Optional[String]:
         """What the player did on this page this frame, to show them."""

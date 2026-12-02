@@ -3,7 +3,7 @@ three disabled."""
 
 from create import *
 from halves import halves, state
-from hint import hint
+from hint import hint, hint_labels
 
 
 struct Toggles(Movable):
@@ -13,8 +13,10 @@ struct Toggles(Movable):
     var hints_box: WidgetHandle[Checkbox]
     var dark: WidgetHandle[Switch]
     var difficulty: WidgetHandle[ChoiceGroup]
+    var labels: List[WidgetHandle[Label]]
 
     def __init__(out self, mut ui: UI, column: WidgetHandle[Column]):
+        self.labels = []
         # The choice on the left, and the toggles beside it on the right.
         var row = ui.add(Row(), column)
         var left = ui.add(Column(), row, width=0, grow=1)
@@ -22,13 +24,13 @@ struct Toggles(Movable):
 
         # A choice group, for one of a few options shown together, beneath
         # the name of what it chooses.
-        _ = ui.add(Label("Difficulty"), left)
+        self.labels.append(ui.add(Label("Difficulty"), left))
         self.difficulty = ui.add(
             ChoiceGroup(["Easy", "Normal", "Hard"], selected=1), left
         )
 
         # Settings beneath their name, lined up with the choice group's.
-        _ = ui.add(Label("Settings"), right)
+        self.labels.append(ui.add(Label("Settings"), right))
 
         # A switch, for a setting that applies the moment it is turned.
         self.dark = ui.add(Switch("Dark theme", on=True), right)
@@ -58,6 +60,7 @@ struct Toggles(Movable):
             "Choice group: one of a few options, by a click or arrows" + end,
             shown,
         )
+        hint_labels(ui, self.labels, shown, end)
 
 
 struct TogglesPage(Movable):
@@ -67,16 +70,19 @@ struct TogglesPage(Movable):
 
     var top: Toggles
     var bottom: Toggles
+    var heading: WidgetHandle[Label]
 
     def __init__(out self, mut ui: UI, page: WidgetHandle[Column]):
         var columns = halves(ui, page)
         self.top = Toggles(ui, columns[0])
         self.bottom = Toggles(ui, columns[1])
+        self.heading = columns[2]
 
     def hints(self, mut ui: UI, shown: Bool):
         """Give each widget its tooltip while `shown`."""
         self.top.hints(ui, shown, True)
         self.bottom.hints(ui, shown, False)
+        hint_labels(ui, [self.heading], shown, "")
 
     def update(self, ui: UI) -> Optional[String]:
         """What the player did on this page this frame, to show them."""
