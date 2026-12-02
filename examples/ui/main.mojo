@@ -26,7 +26,7 @@ from buttons import ButtonsPage
 from toggles import TogglesPage
 from values import ValuesPage
 from lists import ListsPage
-from hint import hint
+from hint import hint, hint_labels
 
 # The menu's panel, tall enough for its tallest page, both halves of it.
 comptime PANEL = Rectangle((0, 0), 500, 640)
@@ -44,6 +44,7 @@ comptime RAISED = Style(
 struct Menu(Program):
     var ui: UI
     var panel: WidgetHandle[Panel]
+    var title: WidgetHandle[Label]
     var tabs: WidgetHandle[Tabs]
     var pages: List[WidgetHandle[Column]]
     var buttons: ButtonsPage
@@ -58,7 +59,7 @@ struct Menu(Program):
         var ui = UI()
         var panel = ui.add(Panel(PANEL, style=RAISED))
         var column = ui.add(Column(), panel)
-        _ = ui.add(
+        var title = ui.add(
             Label("Widgets", alignment=Align.CENTER, style=Style(font_size=22)),
             column,
         )
@@ -89,6 +90,7 @@ struct Menu(Program):
         var menu = Menu(
             ui^,
             panel,
+            title,
             tabs,
             pages^,
             buttons^,
@@ -114,6 +116,7 @@ struct Menu(Program):
         self.toggles.hints(self.ui, shown)
         self.values.hints(self.ui, shown)
         self.lists.hints(self.ui, shown)
+        hint_labels(self.ui, [self.title, self.message], shown, "")
         self.hints_shown = shown
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
