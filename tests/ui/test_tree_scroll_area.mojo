@@ -1,5 +1,5 @@
-"""`ScrollArea` in the widget tree: a window onto a taller column, its size,
-its offset, and what it leaves undrawn and unclicked."""
+"""`ScrollArea` in the widget tree: a window onto a taller stack of widgets,
+its size, its offset, and what it leaves undrawn and unclicked."""
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
@@ -25,6 +25,16 @@ def _list(
     var buttons = List[WidgetHandle[Button]]()
     for name in ["A", "B", "C", "D"]:
         buttons.append(ui.add(Button(name), column, width=100))
+    return buttons^
+
+
+def _straight_list(
+    mut ui: UI, window: WidgetHandle[ScrollArea]
+) -> List[WidgetHandle[Button]]:
+    """Four buttons added straight into `window`."""
+    var buttons = List[WidgetHandle[Button]]()
+    for name in ["A", "B", "C", "D"]:
+        buttons.append(ui.add(Button(name), window, width=100))
     return buttons^
 
 
@@ -57,6 +67,50 @@ def test_the_offset_moves_the_column_up() raises -> None:
     _laid_out(ui)
     assert_equal(ui[buttons[0]].rect.top(), 80.0 - _REACH)
     assert_equal(ui[buttons[1]].rect.top(), 80.0 - _REACH - _CONTROL - _GAP)
+
+
+def test_widgets_added_straight_in_scroll_as_a_column_s_do() raises -> None:
+    # The same four buttons, in a column and straight in the area, land in
+    # the same places, and the area is as big, before and after scrolling.
+    var in_column = UI()
+    var column_window = in_column.add(ScrollArea(max_height=100))
+    var column_buttons = _list(in_column, column_window)
+    var straight = UI()
+    var straight_window = straight.add(ScrollArea(max_height=100))
+    var straight_buttons = _straight_list(straight, straight_window)
+    for offset in [0.0, 30.0]:
+        in_column[column_window].offset = offset
+        straight[straight_window].offset = offset
+        _laid_out(in_column)
+        _laid_out(straight)
+        assert_equal(
+            straight[straight_window].rect, in_column[column_window].rect
+        )
+        for i in range(4):
+            assert_equal(
+                straight[straight_buttons[i]].rect,
+                in_column[column_buttons[i]].rect,
+            )
+    assert_equal(straight[straight_window].offset, 30.0)
+
+
+def test_a_scroll_area_s_gap_sets_its_widgets_apart() raises -> None:
+    var ui = UI()
+    var window = ui.add(ScrollArea(Rectangle((0, 0), 200, 100), gap=20))
+    var buttons = _straight_list(ui, window)
+    _laid_out(ui)
+    assert_equal(ui[buttons[1]].rect.top(), ui[buttons[0]].rect.bottom() - 20)
+
+
+def test_scroll_to_shows_a_widget_added_straight_in() raises -> None:
+    var ui = UI()
+    var window = ui.add(ScrollArea(Rectangle((0, 0), 200, 100)))
+    var buttons = _straight_list(ui, window)
+    _laid_out(ui)
+    ui.scroll_to(buttons[3])
+    _laid_out(ui)
+    assert_true(ui[window].offset > 0)
+    assert_true(ui[buttons[3]].rect.bottom() >= -50.0)
 
 
 def test_the_offset_is_kept_within_the_column() raises -> None:
