@@ -3,16 +3,16 @@ the options over everything else."""
 
 from create.app import Context
 from create.geometry import Line, Rectangle
-from create.input import Key
 from create.math import Point, Vector, clamp
 from create.render import Canvas, Style, Text
+from ._frame import _frame_transform, _to_frame, _turned, _upright
 from ._pointer import _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _DropdownLook, _Theme
 from ._layout import _UNSIZED
 from .slider import _CONTROL_WIDTH
 from .text_field import _measure
-from ._navigation import _Focus
+from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
 
@@ -187,7 +187,9 @@ struct Dropdown(Clickable, Copyable, Movable, Widget):
         var was_hovered = self._hovered_item
         self._hovered_item = -1
         if in_list and self._pointer.hovered:
-            self._hovered_item = self._item_at(pointer)
+            self._hovered_item = self._item_at(
+                _to_frame(self._list_rect, pointer)
+            )
         if self._hovered_item >= 0 and self._hovered_item != was_hovered:
             self._highlight = self._hovered_item  # the mouse marks it
         # in a tree, focus moving away, such as by Tab, closes it
@@ -235,16 +237,10 @@ struct Dropdown(Clickable, Copyable, Movable, Widget):
                 self.selected = self._highlight
             self._open = False
             return
-        var by = 0
-        if focus.keys:
-            if context.keyboard.typed(Key.UP):
-                by = -1
-            elif context.keyboard.typed(Key.DOWN):
-                by = 1
-        if focus.push.y > 0:
-            by = -1
-        elif focus.push.y < 0:
-            by = 1
+        # down marks the item below, up the one above, turned with its rect
+        var by = _step_along(
+            _arrow_axis(self.rect, Vector.DOWN), context.keyboard, focus
+        )
         if by != 0 and self.options:
             var last = len(self.options) - 1
             if self._highlight < 0:
@@ -294,31 +290,47 @@ struct Dropdown(Clickable, Copyable, Movable, Widget):
         self._scroll = clamp(self._scroll, 0.0, self._room())
 
     def _place_list(self, mut canvas: Canvas, theme: _Theme) -> Rectangle:
-        """Where the open list goes: below the field, or above it when the
-        canvas leaves more room there, as wide as the field."""
+        """Where the open list goes: below the field in the field's own
+        frame, turned with it, or above it when that sticks out of the
+        canvas less; as wide as the field."""
+        var field = _upright(self.rect)
         var height = (
             Float64(self._shown_items()) * self._item_height() + 2 * _LIST_GAP
         )
-        var foot = canvas.to_local(Point(0, canvas.bottom())).y
-        var head = canvas.to_local(Point(0, canvas.top())).y
-        var below = self.rect.bottom() - _LIST_GAP - foot
-        var above = head - (self.rect.top() + _LIST_GAP)
-        var centre_y = self.rect.bottom() - _LIST_GAP - height / 2
-        if below < height and above > below:
-            centre_y = self.rect.top() + _LIST_GAP + height / 2
-        return Rectangle(
-            Point(self.rect.position.x, centre_y),
-            self.rect.width,
-            height,
-            corner_radius=self._look.list.corner_radius,
+        var below = _turned(
+            self.rect,
+            Rectangle(
+                Point(
+                    field.position.x, field.bottom() - _LIST_GAP - height / 2
+                ),
+                field.width,
+                height,
+                corner_radius=self._look.list.corner_radius,
+            ),
         )
+        var above = _turned(
+            self.rect,
+            Rectangle(
+                Point(field.position.x, field.top() + _LIST_GAP + height / 2),
+                field.width,
+                height,
+                corner_radius=self._look.list.corner_radius,
+            ),
+        )
+        var visible = _visible(canvas)
+        var below_out = _sticks_out(below, visible)
+        if below_out > 0 and _sticks_out(above, visible) < below_out:
+            return above^
+        return below^
 
     def _items_area(self) -> Rectangle:
-        """The part of the open list its items are drawn in."""
-        return self._list_rect.inset(_LIST_GAP)
+        """The part of the open list its items are drawn in, in the frame
+        where the list is upright."""
+        return _upright(self._list_rect).inset(_LIST_GAP)
 
     def _item_at(self, point: Point) -> Int:
-        """The item `point` is on in the open list, or -1."""
+        """The item `point`, in the frame where the open list is upright, is
+        on, or -1."""
         var area = self._items_area()
         if not area.contains(point):
             return -1
@@ -351,7 +363,8 @@ struct Dropdown(Clickable, Copyable, Movable, Widget):
 
     def _ring(self) -> Rectangle:
         """The shape its focus ring goes round, and the pointer hits its
-        field in: its rect, rounded as its field was last drawn."""
+        field in: its rect, rounded as its field was last drawn, turned
+        with it."""
         var field = self.rect.copy()
         field.corner_radius = self._look.field.corner_radius
         return field
@@ -402,32 +415,42 @@ struct Dropdown(Clickable, Copyable, Movable, Widget):
         self._draw_list(canvas)
 
     def _draw_field(self, mut canvas: Canvas):
-        """Draw the field: its box, the chosen option and the chevron."""
-        with canvas._with_style(self._look.field):
-            canvas.draw(self._ring())
-        with canvas._with_style(self._look.field_text):
-            canvas.draw(
-                Text(
-                    self.selected_text(),
-                    Point(self.rect.left() + _TEXT_INSET, self.rect.position.y),
-                )
-            )
+        """Draw the field: its box, the chosen option and the chevron, in
+        its rect's frame."""
+        var field = _upright(self.rect)
+        field.corner_radius = self._look.field.corner_radius
         # a chevron pointing down while closed, up while open
-        var tip = Point(
-            self.rect.right() - _CHEVRON_ROOM / 2, self.rect.position.y
-        )
+        var tip = Point(field.right() - _CHEVRON_ROOM / 2, field.position.y)
         var lean = 3.0 if self._open else -3.0
-        with canvas._with_style(self._look.chevron):
-            canvas.draw(Line(tip + Vector(-5, -lean), tip + Vector(0, lean)))
-            canvas.draw(Line(tip + Vector(0, lean), tip + Vector(5, -lean)))
+        with canvas.transform(_frame_transform(self.rect)):
+            with canvas._with_style(self._look.field):
+                canvas.draw(field)
+            with canvas._with_style(self._look.field_text):
+                canvas.draw(
+                    Text(
+                        self.selected_text(),
+                        Point(field.left() + _TEXT_INSET, field.position.y),
+                    )
+                )
+            with canvas._with_style(self._look.chevron):
+                canvas.draw(
+                    Line(tip + Vector(-5, -lean), tip + Vector(0, lean))
+                )
+                canvas.draw(Line(tip + Vector(0, lean), tip + Vector(5, -lean)))
 
     def _draw_list(self, mut canvas: Canvas):
         """Draw the open list, if it is open: its box, its items and, when
-        there are more than fit, a thumb showing where it is scrolled to."""
+        there are more than fit, a thumb showing where it is scrolled to,
+        in the list's own frame."""
         if not self._open:
             return
+        with canvas.transform(_frame_transform(self._list_rect)):
+            self._draw_list_upright(canvas)
+
+    def _draw_list_upright(self, mut canvas: Canvas):
+        """Draw the open list as if it were upright."""
         with canvas._with_style(self._look.list):
-            canvas.draw(self._list_rect)
+            canvas.draw(_upright(self._list_rect))
         var area = self._items_area()
         var height = self._item_height()
         with canvas.clip(area):
@@ -468,3 +491,36 @@ struct Dropdown(Clickable, Copyable, Movable, Widget):
             var x = area.right() - 3
             with canvas._with_style(self._look.thumb):
                 canvas.draw(Line(Point(x, top), Point(x, top - length)))
+
+
+def _visible(canvas: Canvas) -> Rectangle:
+    """The part of the canvas on screen, in the current transform's frame:
+    the bounds of its four corners there."""
+    var corners = [
+        canvas.to_local(Point(canvas.left(), canvas.bottom())),
+        canvas.to_local(Point(canvas.right(), canvas.bottom())),
+        canvas.to_local(Point(canvas.right(), canvas.top())),
+        canvas.to_local(Point(canvas.left(), canvas.top())),
+    ]
+    var low = corners[0]
+    var high = corners[0]
+    for corner in corners:
+        low = Point(min(low.x, corner.x), min(low.y, corner.y))
+        high = Point(max(high.x, corner.x), max(high.y, corner.y))
+    return Rectangle(
+        Point((low.x + high.x) / 2, (low.y + high.y) / 2),
+        high.x - low.x,
+        high.y - low.y,
+    )
+
+
+def _sticks_out(rect: Rectangle, visible: Rectangle) -> Float64:
+    """How far `rect`, turned or not, reaches past `visible`'s edges, summed
+    over the four: 0 when it fits inside."""
+    var b = rect.bounds()
+    return (
+        max(visible.left() - b.left(), 0.0)
+        + max(b.right() - visible.right(), 0.0)
+        + max(visible.bottom() - b.bottom(), 0.0)
+        + max(b.top() - visible.top(), 0.0)
+    )
