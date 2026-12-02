@@ -5,15 +5,16 @@ from std.reflection import SourceLocation, call_location
 from create._stop import _stop
 from create.app import Context
 from create.geometry import Line, Rectangle
-from create.input import Key, Keyboard
-from create.math import Number, Point, ceil, clamp, floor
+from create.input import Key
+from create.math import Number, Point, Vector, ceil, clamp, floor
 from create.render import Canvas, Style, StrokeCap
 from create.math import OptionalNumber
 from ._pointer import _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _SliderLook, _Theme
 from ._layout import _UNSIZED
-from ._navigation import _Focus
+from ._frame import _frame_transform, _to_frame, _turned, _upright
+from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
 
@@ -225,9 +226,11 @@ struct Slider(Clickable, Copyable, Movable, Widget):
         self._handle_size = self._handle_in(theme)
         self._changed = False
         if self._pointer.dragged:
-            var ends = _slider_ends(self.rect, self._handle_size[0] / 2)
+            var ends = _slider_ends(
+                _upright(self.rect), self._handle_size[0] / 2
+            )
             var moved = _dragged_value(
-                pointer.x,
+                _to_frame(self.rect, pointer).x,
                 ends[0],
                 ends[1],
                 self.minimum,
@@ -237,12 +240,8 @@ struct Slider(Clickable, Copyable, Movable, Widget):
             if moved and moved.value() != self.value:
                 self.value = moved.value()
                 self._changed = True
-        if enabled and (focus.keys or focus.push.x != 0):
-            var towards_max = 0
-            if focus.push.x != 0:
-                towards_max = 1 if focus.push.x > 0 else -1
-            if towards_max == 0:
-                towards_max = _arrow_direction(context.keyboard)
+        if enabled and (focus.keys or focus.push != Vector.ZERO):
+            var towards_max = _step_along(self._axis(), context.keyboard, focus)
             var keyed = _keyed_value(
                 self.value,
                 self.minimum,
@@ -284,44 +283,52 @@ struct Slider(Clickable, Copyable, Movable, Widget):
         pressed on it."""
         return self._pointer.released
 
+    def _axis(self) -> Vector:
+        """The arrow that steps it towards its maximum: right, turned with
+        its rect."""
+        return _arrow_axis(self.rect, Vector.RIGHT)
+
     def _ring(self) -> Rectangle:
         """The shape its focus ring goes round: its handle."""
-        return self._handle_rect()
+        return _turned(self.rect, self._handle_rect())
 
     def _handle_rect(self) -> Rectangle:
-        """Where the handle is drawn: a rectangle centred on the track at
-        the value."""
+        """Where the handle is drawn, in the frame where its rect is upright:
+        a rectangle centred on the track at the value."""
+        var rect = _upright(self.rect)
         var width = self._handle_size[0]
-        var ends = _slider_ends(self.rect, width / 2)
+        var ends = _slider_ends(rect, width / 2)
         var x = _handle_x(
             self.value, self.minimum, self.maximum, ends[0], ends[1]
         )
         return Rectangle(
-            Point(x, self.rect.position.y),
+            Point(x, rect.position.y),
             width,
             self._handle_size[1],
             corner_radius=self._look.handle.corner_radius,
         )
 
     def draw_to(self, mut canvas: Canvas):
-        var y = self.rect.position.y
+        var rect = _upright(self.rect)
+        var y = rect.position.y
         var handle = self._handle_rect()
         # The track spans `rect`, its caps included: a line's round or
         # square cap reaches half its thickness past its end.
-        var left = self.rect.left()
-        var right = self.rect.right()
+        var left = rect.left()
+        var right = rect.right()
         ref track = self._look.track
         if track.stroke_cap != StrokeCap.BUTT:
             left += track.stroke_thickness / 2
             right -= track.stroke_thickness / 2
-        with canvas._with_style(track):
-            canvas.draw(Line(Point(left, y), Point(right, y)))
         var handle_x = handle.position.x
-        if handle_x > left:
-            with canvas._with_style(self._look.active):
-                canvas.draw(Line(Point(left, y), Point(handle_x, y)))
-        with canvas._with_style(self._look.handle):
-            canvas.draw(handle)
+        with canvas.transform(_frame_transform(self.rect)):
+            with canvas._with_style(track):
+                canvas.draw(Line(Point(left, y), Point(right, y)))
+            if handle_x > left:
+                with canvas._with_style(self._look.active):
+                    canvas.draw(Line(Point(left, y), Point(handle_x, y)))
+            with canvas._with_style(self._look.handle):
+                canvas.draw(handle)
 
 
 def _check_step(step: OptionalNumber, at: SourceLocation):
@@ -376,17 +383,6 @@ def _dragged_value(
             # a step past `maximum` comes back inside, towards `minimum`
             value -= size if maximum > minimum else -size
     return value
-
-
-def _arrow_direction(keyboard: Keyboard) -> Int:
-    """Which way the arrow keys typed this frame step a slider: 1 towards
-    its maximum (Right), -1 towards its minimum (Left), 0 for neither. Up
-    and Down are the tree's, to move focus on."""
-    if keyboard.typed(Key.RIGHT):
-        return 1
-    if keyboard.typed(Key.LEFT):
-        return -1
-    return 0
 
 
 def _keyed_value(

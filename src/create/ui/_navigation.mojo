@@ -3,6 +3,7 @@ readings that move it, and the geometry it moves by."""
 
 from create.app import Context
 from create.input import Gamepad, GamepadButton, Key, Keyboard
+from create.geometry import Rectangle
 from create.math import Point, Vector
 
 
@@ -152,6 +153,48 @@ def _arrow_push(keyboard: Keyboard) -> Vector:
         left=keyboard.typed(Key.LEFT),
         right=keyboard.typed(Key.RIGHT),
     )
+
+
+def _arrow_axis(rect: Rectangle, forward: Vector) -> Vector:
+    """The arrow, `Vector.RIGHT`, `LEFT`, `UP` or `DOWN`, that steps a widget
+    forward: its own `forward` direction, as if `rect` were upright, turned
+    with `rect`, and rounded to the nearest arrow. So an arrow steps a
+    turned widget the way it points on the screen."""
+    var turned = forward.rotate(rect.rotation)
+    if abs(turned.x) >= abs(turned.y):
+        return Vector.RIGHT if turned.x > 0 else Vector.LEFT
+    return Vector.UP if turned.y > 0 else Vector.DOWN
+
+
+def _step_along(axis: Vector, keyboard: Keyboard, focus: _Focus) -> Int:
+    """Which way this frame steps a widget whose forward arrow is `axis`
+    (see `_arrow_axis`): 1 forward, -1 back, 0 neither. A gamepad's push
+    along the axis counts, and an arrow typed along it while keys act on
+    the widget; an arrow or push across it is the tree's, to move focus."""
+    var push = focus.push.dot(axis)
+    if push != 0:
+        return 1 if push > 0 else -1
+    if not focus.keys:
+        return 0
+    var forward: Key
+    var back: Key
+    if axis == Vector.RIGHT:
+        forward = Key.RIGHT
+        back = Key.LEFT
+    elif axis == Vector.LEFT:
+        forward = Key.LEFT
+        back = Key.RIGHT
+    elif axis == Vector.UP:
+        forward = Key.UP
+        back = Key.DOWN
+    else:
+        forward = Key.DOWN
+        back = Key.UP
+    if keyboard.typed(forward):
+        return 1
+    if keyboard.typed(back):
+        return -1
+    return 0
 
 
 def _nearest(
