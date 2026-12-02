@@ -11,10 +11,17 @@ from create.color import Color
 from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
 from create.input import GamepadButton, Key
-from create.math import Number, OptionalNumber, Point, Vector, clamp
+from create.math import Number, OptionalNumber, Point, Vector
 from create.render import Align, Canvas, Drawable, Picture, Style, Text
 from create._stop import _stop
-from ._frame import _in_frame, _turned, _upright
+from ._frame import (
+    _frame_transform,
+    _in_frame,
+    _sticks_out,
+    _turned,
+    _upright,
+    _visible,
+)
 from .clickable import Clickable
 from .button import Button
 from .widget_handle import WidgetHandle
@@ -1210,29 +1217,50 @@ struct UI(Drawable, Movable):
         var width = _measure(canvas, text, look.text) + 2 * _TOOLTIP_PADDING
         var height = look.text.font_size * 1.5 + _TOOLTIP_PADDING
         var widget = self._describe(index).rect
-        # below the widget, or above it where that leaves more room
-        var foot = canvas.to_local(Point(0, canvas.bottom())).y
-        var head = canvas.to_local(Point(0, canvas.top())).y
-        var below = widget.bottom() - _TOOLTIP_GAP - foot
-        var above = head - widget.top() - _TOOLTIP_GAP
-        var y = widget.bottom() - _TOOLTIP_GAP - height / 2
-        if below < height and above > below:
-            y = widget.top() + _TOOLTIP_GAP + height / 2
-        # kept inside the canvas from side to side
-        var left = canvas.to_local(Point(canvas.left(), 0)).x
-        var right = canvas.to_local(Point(canvas.right(), 0)).x
-        var x = clamp(
-            widget.position.x,
-            left + width / 2,
-            max(right - width / 2, left + width / 2),
-        )
-        self._tip = _Tooltip(
-            text,
+        # below the widget in its own frame, or above it where that sticks
+        # out of the canvas less, turned with it
+        var upright = _upright(widget)
+        var radius = look.box.corner_radius
+        var below = _turned(
+            widget,
             Rectangle(
-                Point(x, y), width, height, corner_radius=look.box.corner_radius
+                Point(
+                    upright.position.x,
+                    upright.bottom() - _TOOLTIP_GAP - height / 2,
+                ),
+                width,
+                height,
+                corner_radius=radius,
             ),
-            look^,
         )
+        var above = _turned(
+            widget,
+            Rectangle(
+                Point(
+                    upright.position.x,
+                    upright.top() + _TOOLTIP_GAP + height / 2,
+                ),
+                width,
+                height,
+                corner_radius=radius,
+            ),
+        )
+        var visible = _visible(canvas)
+        var box = below^
+        var below_out = _sticks_out(box, visible)
+        if below_out > 0 and _sticks_out(above, visible) < below_out:
+            box = above^
+        # kept inside the canvas from side to side
+        var bounds = box.bounds()
+        var nudge = 0.0
+        if bounds.left() < visible.left():
+            nudge = visible.left() - bounds.left()
+        elif bounds.right() > visible.right():
+            nudge = max(
+                visible.right() - bounds.right(), visible.left() - bounds.left()
+            )
+        box = box.translate(Vector(nudge, 0))
+        self._tip = _Tooltip(text, box^, look^)
 
     def _wheel_target(self, topmost: Optional[Int]) -> Optional[Int]:
         """The scroll area the mouse wheel scrolls: the innermost of those
@@ -1322,7 +1350,9 @@ struct UI(Drawable, Movable):
             with canvas._with_style(tip.look.box):
                 canvas.draw(tip.rect)
             with canvas._with_style(tip.look.text):
-                canvas.draw(Text(tip.text, tip.rect.position))
+                # upright in the box's own frame, so it turns with the box
+                with canvas.transform(_frame_transform(tip.rect)):
+                    canvas.draw(Text(tip.text, tip.rect.position))
 
     def _draw_from(self, index: Int, mut canvas: Canvas):
         """Draw the node at `index`, then what is inside it, in drawing
