@@ -52,7 +52,7 @@ def _jpeg_dimensions(data: List[UInt8]) raises -> Tuple[Int, Int]:
     var i = 2  # skip SOI marker FF D8
     while i < len(data) - 8:
         if data[i] != 0xFF:
-            raise Error("Invalid JPEG: expected marker byte")
+            raise Error("cannot decode the JPEG (expected a marker byte)")
         var marker = Int(data[i + 1])
         if marker == 0xD9:  # EOI
             break
@@ -68,7 +68,7 @@ def _jpeg_dimensions(data: List[UInt8]) raises -> Tuple[Int, Int]:
             return (w, h)
         var seg_len = (Int(data[i + 2]) << 8) | Int(data[i + 3])
         i += 2 + seg_len
-    raise Error("No SOF marker found in JPEG")
+    raise Error("cannot decode the JPEG (no SOF marker)")
 
 
 struct Image(Copyable, ImplicitlyCopyable, Movable):

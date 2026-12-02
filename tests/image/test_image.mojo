@@ -500,7 +500,7 @@ def test_jpeg_dimensions_no_sof_raises() raises -> None:
         0x00,
         0x00,
     ]
-    with assert_raises(contains="No SOF marker"):
+    with assert_raises(contains="cannot decode the JPEG (no SOF marker)"):
         _ = _jpeg_dimensions(data)
 
 
@@ -508,7 +508,9 @@ def test_jpeg_dimensions_bad_marker_raises() raises -> None:
     # Byte 2 is 0x00 instead of the required 0xFF marker-lead byte. Padded to
     # 12 bytes so the loop's `i < len(data) - 8` guard still lets it execute.
     var data: List[UInt8] = [0xFF, 0xD8, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    with assert_raises(contains="expected marker byte"):
+    with assert_raises(
+        contains="cannot decode the JPEG (expected a marker byte)"
+    ):
         _ = _jpeg_dimensions(data)
 
 
