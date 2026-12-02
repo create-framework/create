@@ -336,8 +336,9 @@ _ = ui.add(Label("Shop", alignment=Align.CENTER), column)
 var buy = ui.add(Button("Buy"), column)
 ```
 
-- **What a column, row, panel or scroll area places turns with it**, so one turned panel turns
-  everything in it, laid out as it would be upright.
+- **What a column, row, panel or scroll area places turns with it**, laid out as it would be
+  upright, so one turned panel turns the column inside it and every widget the column places. A
+  widget added with a `rect` of its own keeps that `rect`, upright unless it is turned itself.
 - **Its parts turn with it**: a slider's track and handle, a checkbox's box, the focus ring, a
   dropdown's open list, which opens below the field in the field's own frame, and its tooltip.
 - **The arrows step it the way they point on the screen.** A slider turned a quarter
