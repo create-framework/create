@@ -3,7 +3,7 @@
 import unittest
 
 from scripts.lint.core import file_from_text
-from scripts.lint.rules.coverage import ALLOWLIST, stop_coverage, stop_subjects
+from scripts.lint.rules.coverage import stop_coverage, stop_subjects
 
 LIBRARY = '''struct Random:
     @always_inline
@@ -37,14 +37,11 @@ TESTS = '''def test_stops() raises:
 '''
 
 
-def files(tests: str = TESTS, allowlist: str = "") -> list:
-    found = [
+def files(tests: str = TESTS) -> list:
+    return [
         file_from_text("src/create/math/random.mojo", LIBRARY),
         file_from_text("tests/math/test_stops.mojo", tests),
     ]
-    if allowlist:
-        found.append(file_from_text(ALLOWLIST, allowlist))
-    return found
 
 
 class StopCoverageTest(unittest.TestCase):
@@ -59,22 +56,6 @@ class StopCoverageTest(unittest.TestCase):
         self.assertEqual(len(found), 2)
         self.assertIn("Animation.resize stops the program", found[0])
         self.assertIn("Canvas.start_recording stops the program", found[1])
-
-    def test_an_allowlisted_subject_passes(self):
-        allow = "# comment\nCanvas.start_recording\nAnimation.resize\n"
-        self.assertEqual(list(stop_coverage(files(allowlist=allow))), [])
-
-    def test_an_allowlisted_subject_with_a_case_fails(self):
-        allow = "Canvas.start_recording\nAnimation.resize\nRandom.int\n"
-        found = [f for f in stop_coverage(files(allowlist=allow))]
-        self.assertEqual([(f.path, f.line) for f in found], [(ALLOWLIST, 3)])
-        self.assertIn("has an assert_stops case now", found[0].message)
-
-    def test_an_allowlisted_subject_that_no_longer_stops_fails(self):
-        allow = "Canvas.start_recording\nAnimation.resize\nRandom.float\n"
-        found = [f.message for f in stop_coverage(files(allowlist=allow))]
-        self.assertEqual(len(found), 1)
-        self.assertIn("no longer stops", found[0])
 
 
 if __name__ == "__main__":
