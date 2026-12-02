@@ -21,6 +21,7 @@ class Function:
     decorators: list
     signature: str  # from `def` to the colon that opens the body
     body: list = field(default_factory=list)  # (line number, text)
+    _body_text: str | None = field(default=None, repr=False)
 
     @property
     def parameters(self) -> list:
@@ -54,7 +55,9 @@ class Function:
 
     @property
     def body_text(self) -> str:
-        return "\n".join(text for _, text in self.body)
+        if self._body_text is None:
+            self._body_text = "\n".join(text for _, text in self.body)
+        return self._body_text
 
 
 def is_public_file(path: str) -> bool:

@@ -84,8 +84,12 @@ def _calls(file, name: str):
     """Each call of `name(` in a file's functions, as (function, line,
     arguments), the arguments as written."""
     pattern = re.compile(rf"(?<![\w.]){re.escape(name)}\(")
+    if name + "(" not in file.text:
+        return
     for function in functions_in(file):
         body = function.body_text
+        if name + "(" not in body:
+            continue
         for match in pattern.finditer(body):
             line = function.body[body.count("\n", 0, match.start())][0]
             yield function, line, _arguments(body, match.end() - 1)

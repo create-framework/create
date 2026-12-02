@@ -26,6 +26,7 @@ from scripts.lint.core import Failure, File, allows_in, git
 from scripts.lint.rules import RULES
 
 ROOT = Path(__file__).resolve().parents[2]
+TEXT_SUFFIXES = (".mojo", ".md", ".toml", ".txt", ".py", ".sh", ".yml")
 
 
 def run(files: list, rules: list, report: set | None = None) -> list:
@@ -92,17 +93,49 @@ def tree_files() -> list:
 
 
 def staged_files() -> tuple:
-    """Every file in the index, read from the index, and the paths staged."""
-    paths = git("ls-files", "-z", "--cached").split("\0")
-    files = [
-        File(path, _read=lambda path=path: git("show", f":{path}"))
-        for path in paths
-        if path
-    ]
+    """Every file in the index, read from the index, and the paths staged.
+    The files are read together, by one `git cat-file`, the first time a
+    rule asks for one: a process per file would cost seconds."""
+    blobs = {}
+    for entry in git("ls-files", "-z", "--stage").split("\0"):
+        if entry:
+            info, path = entry.split("\t", 1)
+            blobs[path] = info.split()[1]
+    texts = {}
+
+    def read(path: str) -> str:
+        if not texts:
+            # Only the kinds of file a rule reads: not the fonts and images.
+            text = {p: b for p, b in blobs.items() if p.endswith(TEXT_SUFFIXES)}
+            texts.update(_read_blobs(text))
+        return texts.get(path, "")
+
+    files = [File(path, _read=lambda path=path: read(path)) for path in blobs]
     staged = git(
         "diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR"
     ).split("\0")
     return files, {path for path in staged if path}
+
+
+def _read_blobs(blobs: dict) -> dict:
+    """Each path's text, from its blob in the object store."""
+    import subprocess
+
+    order = list(blobs)
+    output = subprocess.run(
+        ["git", "cat-file", "--batch"],
+        input="".join(f"{blobs[path]}\n" for path in order).encode(),
+        capture_output=True,
+        check=True,
+    ).stdout
+    texts, offset = {}, 0
+    for path in order:
+        header_end = output.index(b"\n", offset)
+        size = int(output[offset:header_end].split()[2])
+        start = header_end + 1
+        texts[path] = output[start : start + size].decode(errors="replace")
+        offset = start + size + 1  # the blob is followed by a newline
+    return texts
 
 
 def _read_disk(path: str) -> str:
