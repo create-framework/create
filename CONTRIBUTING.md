@@ -106,18 +106,23 @@ change. `example`, `benchmark` and `test` rebuild it themselves.
 `example` and `benchmark` run against the precompiled library, `build/create.mojoc` (`-I build`),
 not against the source, and call into the compiled library, `build/libcreate.so`, for the loops, the
 window and both replays (see [The compiled library](ARCHITECTURE.md#the-compiled-library)). They
-depend on the `precompile` and `native` tasks. Pixi's task cache skips `precompile` while no
-`src/create/**/*.mojo` file and nothing in the environment has changed, and `native` skips the build
-itself while the source and the compiler are those it was last built from (a hash of both is in
-`build/libcreate.so.stamp`). So while the library is unchanged, a run starts in about 2 s rather
-than 8, and the first run after a library edit pays for the rebuild, about 10 s for the package and
-25 s for the compiled library.
+depend on the `precompile` and `native` tasks, which build them into `build/`.
 
-`test`, `build-examples` and `check-standalone` work differently. Each one precompiles `src` afresh
-into a temporary package of its own (and `test` and `check-standalone` build the compiled library
-beside it), then builds every file against that package. So their results are never stale, and the
-library is parsed once rather than once for every file. `test` also builds with every `debug_assert`
-on (`-D ASSERT=all`), so the tests check Create's internal invariants, which a normal build doesn't.
+`test`, `build-examples` and `check-standalone` each build a package of their own into a temporary
+folder (and `test` and `check-standalone` build the compiled library beside it), then build every
+file against that package. So the library is parsed once rather than once for every file. `test`
+also builds the compiled library with every `debug_assert` on (`-D ASSERT=all`), and the test files
+too, so the tests check Create's internal invariants, which a normal build doesn't.
+
+**Both are cached by their source.** `scripts/build.sh` builds the package and the compiled library
+for all of these, and keeps each result in a cache, `~/.cache/create`, under a hash of what it was
+built from: every `.mojo` file under `src/`, the compiler's version, the checkout's path and the
+build's flags. A build whose hash is already there copies the result instead, in under a second. So
+only a change to the source costs a build, about 20 s for the package and 15–30 s for the compiled
+library, and a test run, a switch back to a branch or an edit undone costs a copy. A result is only
+ever served for the source it was built from, so it is never stale. The cache keeps the 20 entries
+used last, about 200 MB; set `CREATE_BUILD_CACHE` to another folder to move it, or to nothing to
+build without it.
 
 `mojo format`'s grammar is narrower than the compiler's and will abort a commit: `where` is reserved
 (not usable as a name), and `;` statement separators don't parse.

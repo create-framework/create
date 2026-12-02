@@ -264,9 +264,9 @@ recording calls, is compiled into the program itself and inlined there.
   `@rpath/libcreate.dylib`; then by its bare name.
 - **A stale library is refused.** Where the source a program was compiled from is still on disk (a
   checkout), a library older than any `.mojo` file in it would run the code from before the edit, so
-  `_native` refuses it and names the file. `scripts/build_native.sh` rebuilds only when a hash of
-  the source and the compiler changed, and otherwise touches the library, so a checkout that only
-  changes the files' times is cleared by `pixi run native`.
+  `_native` refuses it and names the file. `scripts/build.sh` copies a library from its cache when
+  one was built from the same source and compiler, and the copy is newer than the source, so a
+  checkout that only changes the files' times is cleared by `pixi run native`.
 
 A new call from source into the machinery (a canvas method that replays, say) goes through an entry
 point the same way, so that a program doesn't compile the machinery behind it. The test that it

@@ -10,9 +10,11 @@
 # the binaries were never used, and skipping optimisation and linking saves
 # about a third.
 #
-# The library is precompiled once and every entrypoint imports the result,
-# as the tests do: against src each build would parse and elaborate the whole
-# package again, most of its time.
+# The library is precompiled once, or copied from the build cache, and every
+# entrypoint imports the result, as the tests do: against src each build would
+# parse and elaborate the whole package again, most of its time. The cache
+# keeps the compiler's warnings with the package, so they are checked either
+# way.
 #
 # A warning fails the build too: an unused result is how a discarded
 # `shape.move_to(...)` (a verb returning a new value) shows, and nothing else
@@ -28,7 +30,7 @@ if [ -z "$entrypoints" ]; then
     echo "No example or benchmark entrypoints found." >&2
     exit 1
 fi
-if ! mojo precompile src/create -o "$out/create.mojoc" > "$out/precompile.log" 2>&1
+if ! sh scripts/build.sh package "$out" > /dev/null 2> "$out/precompile.log"
 then
     cat "$out/precompile.log"
     echo "The library does not compile; no examples were built."
