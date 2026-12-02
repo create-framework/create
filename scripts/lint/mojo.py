@@ -77,6 +77,19 @@ def is_public(function: Function) -> bool:
     return function.owner is None or not function.owner.startswith("_")
 
 
+def _header_end(lines: list, start: int) -> int:
+    """The index of the line that ends a `def` or `struct` header begun at
+    `start`: where its brackets close on a line ending in a colon."""
+    depth, end = 0, start
+    while end < len(lines):
+        depth += lines[end].count("(") + lines[end].count("[")
+        depth -= lines[end].count(")") + lines[end].count("]")
+        if depth <= 0 and lines[end].rstrip().endswith(":"):
+            return end
+        end += 1
+    return len(lines) - 1
+
+
 def functions_in(file) -> list:
     """Every function in a `File`, parsed once however many rules ask."""
     cached = getattr(file, "_functions", None)
@@ -91,16 +104,27 @@ def functions(text: str) -> list:
     lines = text.splitlines()
     found = []
     owners = []  # (indent, name) of the structs and traits around a line
+    in_string = False  # inside a triple-quoted string, such as a docstring
     index = 0
     while index < len(lines):
         line = lines[index]
+        # A docstring's lines can start in any column, so they say nothing
+        # about which struct a line is in.
+        quotes = line.count('"""')
+        if in_string or quotes:
+            if quotes % 2:
+                in_string = not in_string
+            index += 1
+            continue
         if line.strip():
             indent = len(line) - len(line.lstrip())
             owners = [(i, n) for i, n in owners if i < indent]
         declared = _TYPE.match(line)
         if declared:
             owners.append((len(declared["indent"]), declared["name"]))
-            index += 1
+            # A header split over lines ends in a `):` in column 0, which
+            # mustn't close the struct it opens.
+            index = _header_end(lines, index) + 1
             continue
         match = _DEF.match(line)
         if not match:
@@ -114,16 +138,8 @@ def functions(text: str) -> list:
             decorators.insert(0, lines[above].strip())
             above -= 1
 
-        # The signature runs until its brackets close on a line ending in
-        # the colon that opens the body.
-        signature, depth, end = "", 0, index
-        while end < len(lines):
-            signature += lines[end].strip() + " "
-            depth += lines[end].count("(") + lines[end].count("[")
-            depth -= lines[end].count(")") + lines[end].count("]")
-            if depth <= 0 and lines[end].rstrip().endswith(":"):
-                break
-            end += 1
+        end = _header_end(lines, index)
+        signature = " ".join(line.strip() for line in lines[index : end + 1])
 
         body = []
         after = end + 1

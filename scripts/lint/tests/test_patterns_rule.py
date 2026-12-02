@@ -41,6 +41,18 @@ class MojoTest(unittest.TestCase):
         self.assertNotIn("_load(path: String)", load.body_text)
         self.assertEqual(twin.name, "_load")
 
+    def test_a_header_split_over_lines_keeps_its_methods(self):
+        (function,) = functions(
+            "struct Matrix[rows: Int](\n    Copyable,\n):\n    def __init__(out self):\n        pass\n"
+        )
+        self.assertEqual(function.owner, "Matrix")
+
+    def test_a_docstring_in_column_0_keeps_its_methods(self):
+        (function,) = functions(
+            'struct A:\n    """Example:\n\ndef no():\n    pass\n"""\n\n    def yes(self):\n        pass\n'
+        )
+        self.assertEqual((function.name, function.owner), ("yes", "A"))
+
     def test_parameters_skip_self_and_markers(self):
         (function,) = functions(
             "def f(mut self, a: Int, b: List[Int] = [1, 2], *, c: Optional[String] = None):\n    pass\n"
