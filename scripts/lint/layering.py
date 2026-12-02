@@ -1,0 +1,46 @@
+"""Which package may import which: the layering ARCHITECTURE.md#layering
+describes, as data. The `layering` rule checks the imports against it, and
+`layering-doc` checks that ARCHITECTURE.md's table says the same.
+
+To change the layering, change it here and in the table together.
+"""
+
+# Each layer, from the outside in, and its packages.
+LAYERS = [
+    ("UI", ["ui"]),
+    ("Application", ["app", "input"]),
+    ("Rendering", ["render"]),
+    ("Media and data", ["image", "text", "audio", "animation", "data"]),
+    ("Core", ["math", "color", "time", "geometry"]),
+    ("Leaves", ["_bytes", "_library", "_path", "_native", "_stop"]),
+]
+
+# What each package may import from `create`, besides itself.
+ALLOWED = {
+    "ui": {"app", "render", "input", "geometry", "color", "text", "math", "_stop"},
+    "app": {"input", "render", "image", "math", "time", "_path", "_native", "_stop"},
+    "input": {"math"},
+    "render": {
+        "geometry", "color", "image", "animation", "text", "math",
+        "_bytes", "_library", "_path", "_native", "_stop",
+    },
+    "animation": {"image", "math", "time", "_path", "_stop"},
+    "image": {"color", "_bytes", "_library", "_path", "_stop"},
+    "audio": {"math", "_bytes", "_library", "_path", "_stop"},
+    "text": {"_bytes", "_library", "_path"},
+    "data": {"_path", "_stop"},
+    "math": {"_stop"},
+    "time": set(),
+    "color": {"math"},
+    "geometry": {"math"},
+    "_bytes": set(),
+    "_library": set(),
+    "_path": set(),
+    "_native": set(),
+    "_stop": set(),
+}
+
+# `app`'s platform layer, app/_window: it imports only `_library`, and only
+# `app` imports it.
+WINDOW = "_window"
+WINDOW_ALLOWED = {"_library"}
