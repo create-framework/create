@@ -1,0 +1,101 @@
+"""Checks commit messages against CONTRIBUTING.md#commit-messages:
+`<type>(<package>)!: <Summary>`, the scope one of the subpackages under
+src/create/, and the summary capitalised, without a full stop.
+
+    python -m scripts.lint.commit_message FILE         -> the commit-msg hook
+    python -m scripts.lint.commit_message --range A..B -> every commit in a range
+
+A `fixup!`, `squash!` or `amend!` commit passes the hook, since it is how a
+branch is tidied, but fails a range: it must be squashed before it merges,
+because each commit lands on main as it is.
+"""
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+from scripts.lint.core import git
+
+ROOT = Path(__file__).resolve().parents[2]
+DOC = "CONTRIBUTING.md#commit-messages"
+TYPES = ("feat", "fix", "perf", "refactor", "docs", "test", "build", "ci", "chore")
+_SUBJECT = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[^)]*)\))?(?P<bang>!)?: (?P<summary>.*)$")
+_AUTOSQUASH = ("fixup! ", "squash! ", "amend! ")
+
+
+def packages() -> set:
+    """The scopes a commit may name: the subpackages under src/create/."""
+    return {
+        path.name
+        for path in (ROOT / "src" / "create").iterdir()
+        if path.is_dir() and not path.name.startswith(("_", "."))
+    }
+
+
+def subject_of(message: str) -> str:
+    """The first line that isn't a comment, as git would keep it."""
+    for line in message.splitlines():
+        if line.strip() and not line.startswith("#"):
+            return line.rstrip()
+    return ""
+
+
+def problems(subject: str, scopes: set, allow_autosquash: bool) -> list:
+    """What is wrong with a commit's subject line, as messages to print."""
+    if subject.startswith(_AUTOSQUASH):
+        if allow_autosquash:
+            return []
+        return ["squash this fixup into the commit it fixes before merging"]
+
+    match = _SUBJECT.match(subject)
+    if not match:
+        return [
+            "write the subject as <type>(<package>): <Summary>, such as "
+            "feat(geometry): Add Capsule"
+        ]
+    found = []
+    if match["type"] not in TYPES:
+        found.append(f"the type must be one of {', '.join(TYPES)}, got {match['type']}")
+    scope = match["scope"]
+    if scope is not None and scope not in scopes:
+        found.append(
+            f"the scope must be a package ({', '.join(sorted(scopes))}), or "
+            f"left out when the change spans several, got {scope}"
+        )
+    summary = match["summary"]
+    if not summary or not summary[0].isupper():
+        found.append("start the summary with a capital letter, in the imperative")
+    if summary.endswith("."):
+        found.append("end the summary without a full stop")
+    return found
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="commit_message")
+    parser.add_argument("file", nargs="?", help="the message file, from the commit-msg hook")
+    parser.add_argument("--range", help="check every commit in BASE..HEAD")
+    arguments = parser.parse_args()
+    scopes = packages()
+
+    if arguments.range:
+        hashes = git("rev-list", "--reverse", arguments.range).split()
+        subjects = [(h[:8], git("log", "-1", "--format=%s", h).strip()) for h in hashes]
+        allow_autosquash = False
+    elif arguments.file:
+        subjects = [("", subject_of(Path(arguments.file).read_text()))]
+        allow_autosquash = True
+    else:
+        parser.error("give a message file or --range")
+
+    failed = False
+    for commit, subject in subjects:
+        for problem in problems(subject, scopes, allow_autosquash):
+            failed = True
+            where = f"{commit} " if commit else ""
+            print(f"{where}{subject!r}: {problem} (see {DOC})")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

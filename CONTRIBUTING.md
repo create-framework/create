@@ -141,7 +141,8 @@ Two tiers of automated checks, and a third run by hand:
 | Where | Runs |
 |---|---|
 | `pre-commit` hook (after `pixi run setup`) | Wraps staged Markdown at 100 columns and restages it, lints the staged files (`pixi run lint --staged`), then checks the formatting of staged `.mojo` files and builds `tests/app/test_smoke.mojo`. Constant cost |
-| CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark, a `mojo build` program run outside the environment (`pixi run check-standalone`), the conda package (`pixi run check-package`), the test suite (where a GL test that skips fails the job), the lint (`pixi run lint`) and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date or Markdown isn't wrapped. Linux only |
+| `commit-msg` hook (after `pixi run setup`) | Checks the commit message (see [Commit messages](#commit-messages)) |
+| CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark, a `mojo build` program run outside the environment (`pixi run check-standalone`), the conda package (`pixi run check-package`), the test suite (where a GL test that skips fails the job), the lint (`pixi run lint`), every commit message of a pull request and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date or Markdown isn't wrapped. Linux only |
 | macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples, the standalone build, the test suite in four shards and the conda package on Apple silicon (`macos-examples`, `macos-tests-1`…`macos-tests-4`, `macos-package`). Run it before relying on a change that could behave differently there (windowing, GL, library search, the package), and before a release |
 
 The smoke build and `mojo precompile` catch different mistakes, so neither replaces the other.
@@ -193,6 +194,10 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 - The types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build` (pixi, the recipe,
   dependencies), `ci`, `chore`.
 - A breaking change of the public API adds `!` before the colon.
+
+The `commit-msg` hook checks each message as you commit, and CI checks every commit of a pull
+request the same way. A `fixup!` commit passes the hook, so you can tidy a branch with `git commit
+--fixup`, but CI refuses it until it is squashed into the commit it fixes.
 
 ```text
 feat(geometry): Add Capsule
