@@ -6,6 +6,7 @@ from create.geometry import Circle, Line, Rectangle
 from create.input import Key
 from create.math import Point
 from create.render import Canvas, Style, Text
+from ._frame import _frame_transform, _from_frame, _to_frame, _upright
 from ._pointer import _Pointer
 from .checkbox import _TEXT_GAP
 from create.color.color_scheme import ColorScheme
@@ -148,7 +149,9 @@ struct ChoiceGroup(Clickable, Copyable, Movable, Widget):
             free=free,
             enabled=enabled,
         )
-        var under = self._option_at(pointer) if self._pointer.hovered else -1
+        var under = -1
+        if self._pointer.hovered:
+            under = self._option_at(_to_frame(self.rect, pointer))
         self._hovered_option = under
         if self._pointer.pressed:
             self._pressed_option = under
@@ -213,30 +216,31 @@ struct ChoiceGroup(Clickable, Copyable, Movable, Widget):
         return self.rect.height / Float64(len(self.options))
 
     def _option_at(self, point: Point) -> Int:
-        """The option `point` is on, by height, or -1 off them all."""
+        """The option `point`, in the frame where its rect is upright, is on,
+        by height, or -1 off them all."""
         var height = self._option_height()
         if height <= 0:
             return -1
-        var i = Int((self.rect.top() - point.y) / height)
+        var i = Int((_upright(self.rect).top() - point.y) / height)
         if i < 0 or i >= len(self.options):
             return -1
         return i
 
     def _circle_at(self, option: Int) -> Circle:
-        """The circle of the option counted `option` from the top."""
-        var y = (
-            self.rect.top() - (Float64(option) + 0.5) * self._option_height()
-        )
-        return Circle(
-            Point(self.rect.left() + _CIRCLE_RADIUS, y), _CIRCLE_RADIUS
-        )
+        """The circle of the option counted `option` from the top, in the
+        frame where its rect is upright."""
+        var rect = _upright(self.rect)
+        var y = rect.top() - (Float64(option) + 0.5) * self._option_height()
+        return Circle(Point(rect.left() + _CIRCLE_RADIUS, y), _CIRCLE_RADIUS)
 
     def _ring(self) -> Circle:
         """The shape its focus ring goes round: the chosen option's circle,
         or the first's when none is chosen."""
+        var option = 0
         if self.selected >= 0 and self.selected < len(self.options):
-            return self._circle_at(self.selected)
-        return self._circle_at(0)
+            option = self.selected
+        var circle = self._circle_at(option)
+        return Circle(_from_frame(self.rect, circle.position), circle.radius)
 
     def selected_text(self) -> String:
         """The chosen option's text, or an empty string when none is."""
@@ -267,6 +271,12 @@ struct ChoiceGroup(Clickable, Copyable, Movable, Widget):
         return self._pointer.released
 
     def draw_to(self, mut canvas: Canvas):
+        with canvas.transform(_frame_transform(self.rect)):
+            self._draw_upright(canvas)
+
+    def _draw_upright(self, mut canvas: Canvas):
+        """Draw it as if its rect were upright."""
+        var text_x = _upright(self.rect).left() + 2 * _CIRCLE_RADIUS + _TEXT_GAP
         for i in range(len(self.options)):
             var circle = self._circle_at(i)
             if i == self._hovered_option:
@@ -285,9 +295,6 @@ struct ChoiceGroup(Clickable, Copyable, Movable, Widget):
                 canvas.draw(
                     Text(
                         self.options[i],
-                        Point(
-                            self.rect.left() + 2 * _CIRCLE_RADIUS + _TEXT_GAP,
-                            circle.position.y,
-                        ),
+                        Point(text_x, circle.position.y),
                     )
                 )

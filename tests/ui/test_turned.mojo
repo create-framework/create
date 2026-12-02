@@ -24,6 +24,34 @@ def _away() -> Context:
     return context^
 
 
+def _click[W: Widget](mut widget: W, at: Point) raises:
+    """Point at `at`, press and let go there, updating `widget` each frame."""
+    var context = _away()
+    var canvas = _canvas()
+    widget.update(context, canvas)
+    next_frame(context)
+    point_at(context, at)
+    widget.update(context, canvas)
+    next_frame(context)
+    press(context, at)
+    widget.update(context, canvas)
+    next_frame(context)
+    release(context, at)
+    widget.update(context, canvas)
+
+
+def _ringed[W: Copyable](var widget: W) raises -> Canvas:
+    """`widget` alone in a `UI` that gives it focus, its ring shown."""
+    var ui = UI()
+    var handle = ui.add(widget^)
+    ui.focus(handle)
+    var context = _away()
+    var canvas = _canvas()
+    ui.update(context, canvas)
+    canvas.draw(ui)
+    return canvas^
+
+
 def _inked(
     mut canvas: Canvas, start: Point, step: Vector, count: Int
 ) raises -> Int:
@@ -132,6 +160,94 @@ def test_a_turned_progress_bar_fills_from_its_turned_left_end() raises -> None:
     assert_equal(canvas.color_at((0, -80)), colors.primary)
     assert_equal(canvas.color_at((0, 80)), colors.outline_variant)
     assert_equal(canvas.color_at((-80, 0)), Color.WHITE)
+
+
+# Checkbox and switch
+
+
+def test_a_turned_checkboxs_box_sits_at_its_turned_left_end() raises -> None:
+    var context = _away()
+    var canvas = _canvas()
+    var box = Checkbox(
+        "Box", _UP, checked=True, checked_box=Style(fill=Color.RED)
+    )
+    box.update(context, canvas)
+    canvas.draw(box)
+    # 18 wide, against the upright left end, which is now at the bottom
+    assert_equal(canvas.color_at((0, -91)), Color.RED)
+    assert_equal(canvas.color_at((-91, 0)), Color.WHITE)
+
+
+def test_a_turned_checkboxs_ring_runs_round_its_box() raises -> None:
+    var canvas = _ringed(Checkbox("Box", _UP))
+    var ring = ColorScheme.light().primary
+    assert_equal(canvas.color_at((12, -91)), ring)
+    assert_equal(canvas.color_at((-91, 12)), Color.WHITE)
+
+
+def test_a_turned_switchs_track_and_ring_turn_with_it() raises -> None:
+    var context = _away()
+    var canvas = _canvas()
+    var switch = Switch("On", _UP, track=Style(fill=Color.RED))
+    switch.update(context, canvas)
+    canvas.draw(switch)
+    # 44 long, against the upright left end, and clear of its handle there
+    assert_equal(canvas.color_at((0, -62)), Color.RED)
+    assert_equal(canvas.color_at((-62, 0)), Color.WHITE)
+    var ringed = _ringed(Switch("On", _UP))
+    var ring = ColorScheme.light().primary
+    assert_equal(ringed.color_at((15, -78)), ring)  # 12 across, then out
+    assert_equal(ringed.color_at((-78, 15)), Color.WHITE)
+
+
+# Choice group and tabs
+
+# 120 wide and 150 tall upright, its three options 50 tall each from the
+# top. A quarter turn puts the top at the left, so the options run from left
+# to right.
+comptime _CHOICES = Rectangle((0, 0), 120, 150, rotation=PI / 2)
+
+
+def test_a_turned_choice_group_picks_the_option_drawn_there() raises -> None:
+    var group = ChoiceGroup(["A", "B", "C"], _CHOICES)
+    _click(group, Point(50, 0))  # the third option, turned to the right
+    assert_equal(group.selected, 2)
+    _click(group, Point(-50, 0))
+    assert_equal(group.selected, 0)
+
+
+def test_a_turned_choice_groups_ring_runs_round_its_circle() raises -> None:
+    var canvas = _ringed(ChoiceGroup(["A", "B", "C"], _CHOICES))
+    var ring = ColorScheme.light().primary
+    # The first option's circle, upright at (-50, 50), turns to (-50, -50).
+    assert_equal(canvas.color_at((-37, -50)), ring)
+    assert_equal(canvas.color_at((-37, 50)), Color.WHITE)
+
+
+def test_tabs_turned_at_an_angle_select_the_tab_drawn_there() raises -> None:
+    # Three tabs 80 wide, turned a twelfth of a turn. Each click is off a
+    # tab's centre, where measuring the pointer upright would pick its
+    # neighbour.
+    var turn = Rectangle((0, 0), 240, 40, rotation=PI / 6)
+    var tabs = Tabs(["One", "Two", "Three"], turn)
+    _click(tabs, turn._from_local(Vector(45, 15)))  # in the third tab
+    assert_equal(tabs.selected, 2)
+    _click(tabs, Point(80, 0))  # where the upright third tab was: off them
+    assert_equal(tabs.selected, 2)
+    _click(tabs, turn._from_local(Vector(-45, -15)))  # in the first
+    assert_equal(tabs.selected, 0)
+
+
+def test_turned_tabs_ring_runs_round_the_selected_tab() raises -> None:
+    var canvas = _ringed(
+        Tabs(
+            ["One", "Two", "Three"], Rectangle((0, 0), 240, 40, rotation=PI / 2)
+        )
+    )
+    var ring = ColorScheme.light().primary
+    # The first tab, upright at (-80, 0), turns to (0, -80), 40 across.
+    assert_equal(canvas.color_at((23, -80)), ring)
+    assert_equal(canvas.color_at((-80, 23)), Color.WHITE)
 
 
 def main() raises:
