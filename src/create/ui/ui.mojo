@@ -14,6 +14,7 @@ from create.input import GamepadButton, Key
 from create.math import Number, OptionalNumber, Point, Vector, clamp
 from create.render import Align, Canvas, Drawable, Picture, Style, Text
 from create._stop import _stop
+from ._frame import _turned, _upright
 from .clickable import Clickable
 from .button import Button
 from .widget_handle import WidgetHandle
@@ -1766,6 +1767,10 @@ struct UI(Drawable, Movable):
                 content=content,
             )
         if node.kind == _COLUMN or node.kind == _ROW:
+            # Laid out as if upright, each child's place then turned with
+            # the column or row.
+            var turned = rect.copy()
+            rect = _upright(turned)
             var placed = self._placed_children(index)
             var slots = List[Rectangle]()
             var gap = node.gap.or_else(theme.spacing)
@@ -1808,21 +1813,28 @@ struct UI(Drawable, Movable):
                     # across: stretched, or set by its own or the
                     # column's or row's `align`
                     ref placement = child_node.placement
-                    given = _across(
-                        slots[next],
-                        sizes[child][0] if column else sizes[child][1],
-                        placement.align if placement.align else node.align,
-                        Bool(placement.width) if column else Bool(
-                            placement.height
+                    given = _turned(
+                        turned,
+                        _across(
+                            slots[next],
+                            sizes[child][0] if column else sizes[child][1],
+                            placement.align if placement.align else node.align,
+                            Bool(placement.width) if column else Bool(
+                                placement.height
+                            ),
+                            column,
                         ),
-                        column,
                     )
                     next += 1
                 self._place_from(
                     child, given, clip, context, canvas, theme, sizes
                 )
         elif node.kind == _PANEL:
-            var inside = rect.inset(node.padding.or_else(2 * theme.spacing))
+            # inset as if upright, then turned with the panel
+            var inside = _turned(
+                rect,
+                _upright(rect).inset(node.padding.or_else(2 * theme.spacing)),
+            )
             for child in children:
                 var given: Optional[Rectangle] = None
                 if self._fills(child, index):

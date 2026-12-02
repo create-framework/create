@@ -549,5 +549,122 @@ def test_a_turned_picture_in_a_ui_is_drawn_and_tipped_turned() raises -> None:
     assert_true(not ui._tip)
 
 
+# Layout
+
+
+def _laid_out(mut ui: UI) raises:
+    var context = _away()
+    var canvas = _canvas()
+    ui.update(context, canvas)
+
+
+def _assert_near(got: Rectangle, expected: Rectangle) raises:
+    assert_almost_equal(got.position.x, expected.position.x, atol=1e-9)
+    assert_almost_equal(got.position.y, expected.position.y, atol=1e-9)
+    assert_almost_equal(got.width, expected.width, atol=1e-9)
+    assert_almost_equal(got.height, expected.height, atol=1e-9)
+    assert_almost_equal(got.rotation, expected.rotation, atol=1e-9)
+
+
+def test_a_turned_column_stacks_down_its_own_length() raises -> None:
+    # 200 wide and 300 long upright, turned a quarter: its top is at the
+    # left, so its buttons, 40 tall with 8 between, run from left to right.
+    var ui = UI()
+    var column = ui.add(Column(Rectangle((0, 0), 200, 300, rotation=PI / 2)))
+    var first = ui.add(Button("One"), column)
+    var second = ui.add(Button("Two"), column)
+    _laid_out(ui)
+    _assert_near(ui[first].rect, Rectangle((-130, 0), 200, 40, rotation=PI / 2))
+    _assert_near(ui[second].rect, Rectangle((-82, 0), 200, 40, rotation=PI / 2))
+
+
+def test_a_button_in_a_turned_column_is_clicked_where_it_is_drawn() raises -> (
+    None
+):
+    var ui = UI()
+    var column = ui.add(Column(Rectangle((0, 0), 200, 300, rotation=PI / 2)))
+    _ = ui.add(Button("One"), column)
+    var second = ui.add(Button("Two"), column)
+    var context = _away()
+    var canvas = _canvas()
+    ui.update(context, canvas)
+    next_frame(context)
+    point_at(context, (-82, 60))  # along the second button, off its middle
+    ui.update(context, canvas)
+    assert_true(ui[second].hovered())
+
+
+def _turned_by(panel: Rectangle, rect: Rectangle) -> Rectangle:
+    """`rect`, laid out in the upright `panel`, turned with the turned one
+    about its centre."""
+    var moved = rect.copy()
+    moved.position = panel._from_local(rect.position - panel.position)
+    moved.rotation = rect.rotation + panel.rotation
+    return moved^
+
+
+struct _Board(Movable):
+    """A panel holding a column, which holds a label and a row of two
+    buttons and a picture: built upright or turned at the panel."""
+
+    var ui: UI
+    var label: WidgetHandle[Label]
+    var buttons: List[WidgetHandle[Button]]
+    var picture: WidgetHandle[Picture]
+
+    def __init__(out self, panel: Rectangle) raises:
+        self.ui = UI()
+        var surface = self.ui.add(Panel(panel, padding=10))
+        var column = self.ui.add(Column(), surface)
+        self.label = self.ui.add(Label("Volume"), column)
+        var row = self.ui.add(Row(), column)
+        self.buttons = [
+            self.ui.add(Button("Less"), row, width=0, grow=1),
+            self.ui.add(Button("More"), row, width=0, grow=2),
+        ]
+        # with no size of its own, so the row places it
+        self.picture = self.ui.add(
+            Picture(Image.solid(4, 4, Color.RED), (0, 0), 0, 0),
+            row,
+            width=0,
+            grow=1,
+        )
+        _laid_out(self.ui)
+
+
+def test_everything_in_a_turned_panel_is_placed_turned_with_it() raises -> None:
+    # Each widget lands where turning the upright layout about the panel's
+    # centre puts it, however deep it is.
+    var upright_panel = Rectangle((30, -20), 320, 160)
+    var turned_panel = Rectangle((30, -20), 320, 160, rotation=PI / 6)
+    var upright = _Board(upright_panel)
+    var turned = _Board(turned_panel)
+
+    _assert_near(
+        turned.ui[turned.label].rect,
+        _turned_by(turned_panel, upright.ui[upright.label].rect),
+    )
+    for i in range(2):
+        _assert_near(
+            turned.ui[turned.buttons[i]].rect,
+            _turned_by(turned_panel, upright.ui[upright.buttons[i]].rect),
+        )
+    _assert_near(
+        turned.ui[turned.picture].bounds(),
+        _turned_by(turned_panel, upright.ui[upright.picture].bounds()),
+    )
+
+
+def test_a_widget_with_its_own_rect_keeps_it_in_a_turned_column() raises -> (
+    None
+):
+    var ui = UI()
+    var column = ui.add(Column(Rectangle((0, 0), 200, 300, rotation=PI / 2)))
+    var own = Rectangle((50, 50), 80, 30)
+    var button = ui.add(Button("Own", own), column)
+    _laid_out(ui)
+    assert_equal(ui[button].rect, own)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
