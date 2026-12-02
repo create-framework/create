@@ -65,8 +65,8 @@ environment the first time it is used.
    written is in [tests/README.md](tests/README.md).
 
 5. **Commit** with a [Conventional Commits](#commit-messages) message. The pre-commit hook wraps
-   staged Markdown, checks the formatting of staged Mojo (`pixi run format` fixes it) and builds a
-   smoke test.
+   staged Markdown, lints the staged files, checks the formatting of staged Mojo (`pixi run format`
+   fixes it) and builds a smoke test.
 
 6. **Push and open a pull request.** CI runs the whole suite on it, and it merges once CI passes
    (see [Workflow](#workflow)).
@@ -140,7 +140,7 @@ Two tiers of automated checks, and a third run by hand:
 
 | Where | Runs |
 |---|---|
-| `pre-commit` hook (after `pixi run setup`) | Wraps staged Markdown at 100 columns and restages it, then checks the formatting of staged `.mojo` files and builds `tests/app/test_smoke.mojo`. Constant cost |
+| `pre-commit` hook (after `pixi run setup`) | Wraps staged Markdown at 100 columns and restages it, lints the staged files (`pixi run lint --staged`), then checks the formatting of staged `.mojo` files and builds `tests/app/test_smoke.mojo`. Constant cost |
 | CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark, a `mojo build` program run outside the environment (`pixi run check-standalone`), the conda package (`pixi run check-package`), the test suite (where a GL test that skips fails the job), the lint (`pixi run lint`) and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date or Markdown isn't wrapped. Linux only |
 | macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples, the standalone build, the test suite in four shards and the conda package on Apple silicon (`macos-examples`, `macos-tests-1`…`macos-tests-4`, `macos-package`). Run it before relying on a change that could behave differently there (windowing, GL, library search, the package), and before a release |
 
