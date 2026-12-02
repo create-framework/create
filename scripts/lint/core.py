@@ -39,6 +39,18 @@ class File:
     def under(self, folder: str) -> bool:
         return self.path.startswith(folder.rstrip("/") + "/")
 
+    def code_lines(self):
+        """Each line of a Mojo file that is code, as (number, line): lines
+        inside a triple-quoted string, such as a docstring, are left out."""
+        inside = False
+        for number, line in enumerate(self.lines, 1):
+            quotes = line.count('"""')
+            if inside or quotes:
+                if quotes % 2:
+                    inside = not inside
+                continue
+            yield number, line
+
 
 def file_from_text(path: str, text: str) -> File:
     """A file with the text given, for the self-tests."""

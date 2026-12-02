@@ -17,4 +17,4 @@ def rule(name: str, summary: str, doc: str):
     return register
 
 
-from scripts.lint.rules import tests  # noqa: E402,F401
+from scripts.lint.rules import layering, tests  # noqa: E402,F401
