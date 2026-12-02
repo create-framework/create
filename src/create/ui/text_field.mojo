@@ -8,6 +8,7 @@ from create.math import Point
 from create.render import Align, Canvas, Style, Text
 from create.render.style import _ResolvedStyle
 from create.math import OptionalNumber
+from ._frame import _frame_transform, _to_frame, _upright
 from ._pointer import _Pointer
 from ._text_buffer import _TextBuffer
 from create.color.color_scheme import ColorScheme
@@ -214,7 +215,7 @@ struct TextField(Clickable, Copyable, Movable, Widget):
             disabled=not enabled,
         )
         var look = _text_look(self._look.typed, Align.LEFT)
-        var left = self.rect.position.x - self.rect.width / 2 + self.padding
+        var left = _upright(self.rect).left() + self.padding
         var inner = self.rect.width - 2 * self.padding
         # the real clock, so the caret blinks in a paused game's menu too
         var now = context.time.real_elapsed
@@ -222,7 +223,7 @@ struct TextField(Clickable, Copyable, Movable, Widget):
         # a press places the caret under the pointer
         if self._pointer.pressed:
             var typed = self._buffer.text
-            var x = pointer.x - left + self._buffer.scroll
+            var x = _to_frame(self.rect, pointer).x - left + self._buffer.scroll
             self._buffer._place(
                 _offset_at(canvas, typed, x, look), select=False
             )
@@ -431,9 +432,14 @@ struct TextField(Clickable, Copyable, Movable, Widget):
     # ------------------------------------------------------------ drawing
 
     def draw_to(self, mut canvas: Canvas):
+        with canvas.transform(_frame_transform(self.rect)):
+            self._draw_upright(canvas)
+
+    def _draw_upright(self, mut canvas: Canvas):
+        """Draw it as if its rect were upright."""
         ref look = self._look
         ref field = look.container
-        var rect = self.rect
+        var rect = _upright(self.rect)
         if _fills(field) or (
             field.stroke_enabled and field.stroke_thickness > 0
         ):
