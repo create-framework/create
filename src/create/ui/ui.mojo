@@ -193,6 +193,9 @@ struct _Description(Copyable, Movable):
     var focus_request: Optional[Bool]
     """Whether the program asked the widget itself for focus (`True`) or
     for it to let go (`False`) since its last update."""
+    var hit_shapes: List[Rectangle]
+    """The shapes the pointer hits it in, when not its whole `rect`: a
+    rounded button's rounded rect, or each part of a number field."""
 
     def __init__(out self, kind: Int, rect: Rectangle, takes_pointer: Bool):
         self.kind = kind
@@ -216,6 +219,17 @@ struct _Description(Copyable, Movable):
         self.captures_keys = False
         self.popup = None
         self.focus_request = None
+        self.hit_shapes = []
+
+    def hit(self, point: Point) -> Bool:
+        """Whether `point` hits it: inside one of its `hit_shapes`, or its
+        `rect` when it has none."""
+        if not self.hit_shapes:
+            return self.rect.contains(point)
+        for shape in self.hit_shapes:
+            if shape.contains(point):
+                return True
+        return False
 
 
 @fieldwise_init
@@ -1204,7 +1218,7 @@ struct UI(Drawable, Movable):
             ref clip = self._nodes[order[i]].clip
             if (
                 node.takes_pointer
-                and node.rect.contains(pointer)
+                and node.hit(pointer)
                 and (not clip or clip.value().contains(pointer))
             ):
                 return order[i]
@@ -1840,6 +1854,7 @@ struct UI(Drawable, Movable):
             var described = _Description(_WIDGET, button.rect, True)
             described.focusable = button.enabled
             described.ring = button._ring()
+            described.hit_shapes = [button._hit_shape()]
             described.held = button.down()
             return described^
         if widget.isa[Checkbox]():
@@ -1869,6 +1884,7 @@ struct UI(Drawable, Movable):
             ref tabs = widget[Tabs]
             var described = _Description(_WIDGET, tabs.rect, True)
             described.focusable = tabs.enabled
+            described.hit_shapes = tabs._hit_shapes()
             described.adjusts_x = tabs._axis().x != 0
             described.adjusts_y = tabs._axis().y != 0
             described.ring = tabs._ring()
@@ -1888,6 +1904,7 @@ struct UI(Drawable, Movable):
             var described = _Description(_WIDGET, field.rect, True)
             described.focusable = field.enabled
             described.takes_typing = True
+            described.hit_shapes = [field._hit_shape()]
             described.held = field.down()
             described.focus_request = field._focus_request
             return described^
@@ -1896,6 +1913,7 @@ struct UI(Drawable, Movable):
             var described = _Description(_WIDGET, number.rect, True)
             described.focusable = number.enabled
             described.takes_typing = True
+            described.hit_shapes = number._hit_shapes()
             described.adjusts_y = True
             described.held = number.down()
             return described^
@@ -1904,6 +1922,7 @@ struct UI(Drawable, Movable):
             var described = _Description(_WIDGET, dropdown.rect, True)
             described.focusable = dropdown.enabled
             described.ring = dropdown._ring()
+            described.hit_shapes = [dropdown._ring()]
             # an open list holds the mouse, so another tree leaves it alone
             described.held = dropdown.down() or dropdown.is_open()
             described.popup = dropdown._popup()

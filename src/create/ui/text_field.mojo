@@ -180,7 +180,7 @@ struct TextField(Clickable, Copyable, Movable, Widget):
         var enabled = self.enabled and not disabled
         ref mouse = context.mouse
         var pointer = canvas.to_local(mouse.position)
-        var inside = self.rect.contains(pointer)
+        var inside = self._hit_shape().contains(pointer)
         self._pointer.update(mouse, inside, free=free, enabled=enabled)
         self._focus_request = None  # the tree has acted on it, if in one
         if focus.in_tree:
@@ -419,6 +419,14 @@ struct TextField(Clickable, Copyable, Movable, Widget):
     def paste(mut self, context: Context):
         """Insert the clipboard's text, as if typed."""
         self._buffer.paste(context)
+
+    def _hit_shape(self) -> Rectangle:
+        """The shape the pointer hits it in: its rect, rounded as its
+        container was last drawn, so a rounded corner's empty space misses
+        it."""
+        var shape = self.rect.copy()
+        shape.corner_radius = self._look.container.corner_radius
+        return shape^
 
     # ------------------------------------------------------------ drawing
 

@@ -140,7 +140,7 @@ struct Tabs(Clickable, Copyable, Movable, Widget):
         var pointer = canvas.to_local(context.mouse.position)
         self._pointer.update(
             context.mouse,
-            self.rect.contains(pointer),
+            self._hits(pointer),
             free=free,
             enabled=enabled,
         )
@@ -201,6 +201,21 @@ struct Tabs(Clickable, Copyable, Movable, Widget):
         """The arrow that selects the next tab: right, turned with its
         rect."""
         return _arrow_axis(self.rect, Vector.RIGHT)
+
+    def _hit_shapes(self) -> List[Rectangle]:
+        """The shapes the pointer hits it in: each tab, rounded as it is
+        drawn and turned with its rect."""
+        var shapes = List[Rectangle](capacity=len(self.options))
+        for i in range(len(self.options)):
+            shapes.append(_turned(self.rect, self._tab_rect(i)))
+        return shapes^
+
+    def _hits(self, point: Point) -> Bool:
+        """Whether `point` is on one of its tabs."""
+        for shape in self._hit_shapes():
+            if shape.contains(point):
+                return True
+        return False
 
     def _tab_width(self) -> Float64:
         """How wide each tab is: an equal share of its width."""
