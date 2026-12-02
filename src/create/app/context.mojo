@@ -74,6 +74,10 @@ struct Context(Copyable, Movable):
     var _title: String
     var _resizable: Bool
     var _cursor: Cursor
+    var _cursor_request: Cursor
+    """The cursor a `UI` asked for over its widgets, for the frame
+    `_cursor_request_frame` only; see `_shown_cursor`."""
+    var _cursor_request_frame: Int
     var _lock_mouse: Bool
     var _text_input: Bool
     var _clipboard: String
@@ -107,6 +111,8 @@ struct Context(Copyable, Movable):
         self._title = ""
         self._resizable = True
         self._cursor = Cursor.ARROW
+        self._cursor_request = Cursor.ARROW
+        self._cursor_request_frame = -1
         self._lock_mouse = False
         self._text_input = True
         self._clipboard = ""
@@ -197,10 +203,33 @@ struct Context(Copyable, Movable):
 
         Shows with the frame it is set in, like `title`, and only when it
         changed, so setting it every frame from a hover test costs nothing.
+        A `UI` shows the hand or the I-beam over its widgets in its place,
+        frame by frame, unless it is `HIDDEN` or the mouse is locked; this
+        still reads back the program's own.
         Set it in `create` to have it from the first frame. A headless run
         ignores it, and so does a video driver without cursors.
         """
         self._cursor = cursor
+
+    def _request_cursor(mut self, cursor: Cursor):
+        """Ask for `cursor` for this frame only, over the program's own: a
+        `UI` asks for the hand or the I-beam over the widget under the
+        pointer. It lapses when the frame ends, so the program's cursor
+        comes back by itself, and `cursor()` keeps reading the program's."""
+        self._cursor_request = cursor
+        self._cursor_request_frame = self._frame_count
+
+    def _shown_cursor(self) -> Cursor:
+        """The cursor the window shows this frame: what a `UI` asked for this
+        frame, unless the program hid the cursor or locked the mouse, and
+        otherwise the program's own."""
+        if (
+            self._cursor_request_frame == self._frame_count
+            and self._cursor != Cursor.HIDDEN
+            and not self._lock_mouse
+        ):
+            return self._cursor_request
+        return self._cursor
 
     def lock_mouse(self) -> Bool:
         """Whether the pointer is locked to the window: `False` unless set."""

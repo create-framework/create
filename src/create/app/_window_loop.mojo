@@ -64,7 +64,8 @@ def _apply_window_dials[
     if context._resizable != applied.resizable:
         win.set_resizable(context._resizable)
         applied.resizable = context._resizable
-    var cursor = context._cursor
+    # the program's cursor, or the one a `UI` asked for this frame
+    var cursor = context._shown_cursor()
     if cursor != applied.cursor:
         if cursor == Cursor.HIDDEN:
             win.show_cursor(False)

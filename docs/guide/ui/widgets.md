@@ -3,8 +3,8 @@
 A widget is a button, a slider, a checkbox, a switch, a choice group, tabs, a dropdown, a text or
 number field, a progress bar, a label or a panel: something drawn on the screen that the player can
 point at, click, drag or type into, or that shows them something. This page explains what a widget
-is, how a program updates and draws one, how a `UI` keeps many together, lays them out and gives
-them tooltips, and how to draw things of your own among them.
+is, how a program updates and draws one, how a `UI` keeps many together, lays them out, gives them
+tooltips and changes the cursor over them, and how to draw things of your own among them.
 
 ## A widget is a value
 
@@ -342,6 +342,20 @@ ui.tooltip(difficulty, "How hard the enemies hit")
   tooltip given to a column shows over every widget in it.
 - **Its look** is set with `ui.style(tooltip=...)`: a small box, in the text colour with its text in
   the surface colour unless styled, so it stands out from what it covers.
+
+## The cursor
+
+**A `UI` changes the cursor over its widgets**, so the pointer shows what it can do there: the hand
+(`Cursor.HAND`) over a widget that can be clicked or dragged, and the I-beam (`Cursor.TEXT`) over a
+text field and a number field's field. It shows while the widget is hovered, and while it is held,
+so a slider dragged past its end keeps the hand.
+
+- **The program's own cursor shows everywhere else**: over labels, panels, disabled widgets and
+  empty space. `context.cursor(...)` keeps reading back the program's own, and the `UI` never
+  changes it, so a crosshair set for a game comes back as soon as the pointer leaves the menu.
+- **A hidden cursor or a locked mouse wins**: while the program sets `Cursor.HIDDEN` or locks the
+  mouse, the `UI` changes nothing.
+- **`ui.cursors(False)` turns it off**, for a game that draws a cursor of its own.
 
 ## Drawing your own things
 

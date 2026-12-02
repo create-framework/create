@@ -95,4 +95,8 @@ window when it changes, so it costs nothing to set it every frame from a hover t
 context.cursor(Cursor.HAND if self.button.contains(pointer) else Cursor.ARROW)
 ```
 
+A `UI` shows the hand over its buttons and the I-beam over its text fields by itself, over the
+program's own cursor, which comes back as the pointer leaves them (see [The
+cursor](../ui/widgets.md#the-cursor)).
+
 Cursors made from an image are not supported.

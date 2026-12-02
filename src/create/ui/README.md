@@ -156,6 +156,13 @@ the focused node's while its focus shows. It measures the text and places the bo
 above it, kept inside the canvas. `draw_to` draws it last, over the focus ring. It never takes part
 in hit-testing.
 
+**The cursor is asked for, not set.** `_describe` gives each widget's `cursor` for this frame: the
+hand while a clickable widget or a scroll area's thumb is hovered or held, the I-beam while a text
+field is, and for a number field whichever part is. After the widgets are updated, `_ask_for_cursor`
+takes the last in drawing order that wants one, which is the one hovered or held, and asks for it
+with `context._request_cursor`, unless `ui.cursors(False)`. The request lasts the frame, so the
+program's own `context.cursor` returns as soon as no `UI` asks.
+
 ## Focus and the devices
 
 The `UI` keeps one focused node and how focus got there: `_focus_visible` (from the keyboard, a
