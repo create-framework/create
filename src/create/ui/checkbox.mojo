@@ -4,6 +4,7 @@ from create.app import Context
 from create.geometry import Circle, Line, Rectangle
 from create.math import Point, Vector
 from create.render import Align, Canvas, Style, Text
+from ._frame import _frame_transform, _turned, _upright
 from ._pointer import _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _CheckboxLook, _Theme
@@ -171,7 +172,10 @@ struct Checkbox(Clickable, Copyable, Movable, Widget):
 
     def _ring(self) -> Rectangle:
         """The shape its focus ring goes round: its box."""
-        return _checkbox_box(self.rect, self._look.box.corner_radius)
+        return _turned(
+            self.rect,
+            _checkbox_box(_upright(self.rect), self._look.box.corner_radius),
+        )
 
     def changed(self) -> Bool:
         """Whether its last `update` ticked or unticked it."""
@@ -197,19 +201,21 @@ struct Checkbox(Clickable, Copyable, Movable, Widget):
         return self._pointer.released or self._activated
 
     def draw_to(self, mut canvas: Canvas):
-        var box = _checkbox_box(self.rect, self._look.box.corner_radius)
-        if self._look.halo.fill_color.a > 0:
-            with canvas._with_style(self._look.halo):
-                canvas.draw(Circle(box.position, _HALO_RADIUS))
-        with canvas._with_style(self._look.box):
-            canvas.draw(box)
-        if self.checked:
-            var lines = _tick_lines(box.position)
-            with canvas._with_style(self._look.tick):
-                canvas.draw(lines[0])
-                canvas.draw(lines[1])
-        with canvas._with_style(self._look.text):
-            canvas.draw(Text(self.text, _checkbox_text_at(self.rect)))
+        var rect = _upright(self.rect)
+        var box = _checkbox_box(rect, self._look.box.corner_radius)
+        with canvas.transform(_frame_transform(self.rect)):
+            if self._look.halo.fill_color.a > 0:
+                with canvas._with_style(self._look.halo):
+                    canvas.draw(Circle(box.position, _HALO_RADIUS))
+            with canvas._with_style(self._look.box):
+                canvas.draw(box)
+            if self.checked:
+                var lines = _tick_lines(box.position)
+                with canvas._with_style(self._look.tick):
+                    canvas.draw(lines[0])
+                    canvas.draw(lines[1])
+            with canvas._with_style(self._look.text):
+                canvas.draw(Text(self.text, _checkbox_text_at(rect)))
 
 
 def _checkbox_box(rect: Rectangle, corner_radius: Float64) -> Rectangle:

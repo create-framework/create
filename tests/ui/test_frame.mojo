@@ -3,7 +3,13 @@ it, points turned back into it, and rects laid out in it turned with it."""
 from std.testing import TestSuite, assert_almost_equal, assert_equal
 
 from create import *
-from create.ui._frame import _frame_transform, _to_frame, _turned, _upright
+from create.ui._frame import (
+    _frame_transform,
+    _from_frame,
+    _to_frame,
+    _turned,
+    _upright,
+)
 
 # A quarter turn about (50, 20): the 200 x 40 bar stands upright, its
 # upright right end at the top.
@@ -43,6 +49,13 @@ def test_to_frame_undoes_the_transform() raises -> None:
     var t = _frame_transform(_ODD)
     for p in [Point(0, 0), Point(40, -25), Point(-100, 70)]:
         _assert_near(_to_frame(_ODD, t.apply(p)), p)
+
+
+def test_from_frame_is_the_transform_and_undoes_to_frame() raises -> None:
+    var t = _frame_transform(_ODD)
+    for p in [Point(0, 0), Point(40, -25), Point(-100, 70)]:
+        _assert_near(_from_frame(_ODD, p), t.apply(p))
+        _assert_near(_from_frame(_ODD, _to_frame(_ODD, p)), p)
 
 
 def test_to_frame_measures_against_the_upright_rect() raises -> None:
