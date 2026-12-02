@@ -7,10 +7,11 @@ struct Picture
 An `Image` placed in the world, to draw with `canvas.draw`.
 
 An `Image` is an asset: the pixels, loaded once and shared, with no place
-of its own. A `Picture` is one place to draw it, centred on `position`
-and stretched to `width` by `height`, so `canvas.draw(picture)` draws
-what `canvas.image(image, position, width, height)` draws, tinted and
-faded by the style's `tint` and `opacity`. As a value it can be kept in a
+of its own. A `Picture` is one place to draw it, centred on `position`,
+stretched to `width` by `height` and turned by `rotation`, so
+`canvas.draw(picture)` draws what `canvas.image(image, position, width,
+height)` draws, turned about its centre, tinted and faded by the
+style's `tint` and `opacity`. As a value it can be kept in a
 field and be one part of a `Drawable` of your own:
 
 ```mojo
@@ -35,22 +36,37 @@ Implements `Copyable`, `Deinitable`, `Drawable`, `Movable`.
 - `position: Point`: Where its centre is.
 - `width: Float64`: How wide it is drawn, in units.
 - `height: Float64`: How tall it is drawn, in units.
+- `rotation: Float64`: How far it is turned about `position`, in radians counter-clockwise; 0 is upright.
 
 ## Constructors
 
 ```mojo
 @staticmethod
-def __init__(out self, image: Image, position: Point)
+def __init__(
+    out self,
+    image: Image,
+    position: Point,
+    *,
+    rotation: OptionalNumber = SIMD(0),
+)
 ```
 
-The image at its own size: one unit per image pixel, as `canvas.image(image, position)` draws it.
+The image at its own size: one unit per image pixel, as `canvas.image(image, position)` draws it, turned by `rotation`.
 
 ```mojo
 @staticmethod
-def __init__(out self, image: Image, position: Point, width: Number, height: Number)
+def __init__(
+    out self,
+    image: Image,
+    position: Point,
+    width: Number,
+    height: Number,
+    *,
+    rotation: OptionalNumber = SIMD(0),
+)
 ```
 
-The image stretched to `width` by `height`.
+The image stretched to `width` by `height`, turned by `rotation`.
 
 ## Methods
 
@@ -60,7 +76,7 @@ The image stretched to `width` by `height`.
 def bounds(self) -> Rectangle
 ```
 
-The rectangle it covers: `width` by `height`, centred on `position`.
+The rectangle it covers: `width` by `height`, centred on `position` and turned by `rotation`, as `Rectangle` turns.
 
 ### `move_to`
 
