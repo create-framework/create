@@ -8,6 +8,7 @@ from create.math import Number, OptionalNumber, Point
 from create.render import Canvas, Style
 from .button import Button
 from create.color.color_scheme import ColorScheme
+from ._frame import _turned, _upright
 from ._theme import _Theme
 from ._layout import _UNSIZED
 from ._navigation import _Focus
@@ -228,19 +229,22 @@ struct NumberField(Clickable, Copyable, Movable, Widget):
 
     def _parts(self) -> Tuple[Rectangle, Rectangle, Rectangle]:
         """Where its field, minus button and plus button go in `rect`: the
-        buttons square, at its right end."""
-        var side = self.rect.height
-        var y = self.rect.position.y
-        var right = self.rect.right()
+        buttons square, at its right end, all turned with `rect`."""
+        var rect = _upright(self.rect)
+        var side = rect.height
+        var y = rect.position.y
+        var right = rect.right()
         var plus = Rectangle(Point(right - side / 2, y), side, side)
         var minus = Rectangle(
             Point(right - side - _BUTTON_GAP - side / 2, y), side, side
         )
-        var width = max(self.rect.width - 2 * (side + _BUTTON_GAP), 0.0)
-        var field = Rectangle(
-            Point(self.rect.left() + width / 2, y), width, side
+        var width = max(rect.width - 2 * (side + _BUTTON_GAP), 0.0)
+        var field = Rectangle(Point(rect.left() + width / 2, y), width, side)
+        return (
+            _turned(self.rect, field),
+            _turned(self.rect, minus),
+            _turned(self.rect, plus),
         )
-        return (field^, minus^, plus^)
 
     def _hit_shapes(self) -> List[Rectangle]:
         """The shapes the pointer hits it in: its field and its two buttons
