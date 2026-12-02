@@ -136,9 +136,12 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
                 call_location(),
             )
         _check_fps("Animation.from_sheet", Float64(fps), call_location())
-        return Animation._from_sheet(
-            sheet, frame_width, frame_height, start, count, Float64(fps)
-        )
+        try:
+            return Animation._from_sheet(
+                sheet, frame_width, frame_height, start, count, Float64(fps)
+            )
+        except e:
+            raise Error("Animation.from_sheet: ", e)
 
     @staticmethod
     def _from_sheet(
@@ -156,10 +159,7 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
         ):
             raise Error(
                 String(
-                    (
-                        "Animation.from_sheet: the sheet must be a whole number"
-                        " of frames, got a "
-                    ),
+                    "the sheet must be a whole number of frames, got a ",
                     sheet.width(),
                     " by ",
                     sheet.height(),
@@ -176,10 +176,7 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
         if start >= total or take > total - start:
             raise Error(
                 String(
-                    (
-                        "Animation.from_sheet: the frames must be on the sheet,"
-                        " got start="
-                    ),
+                    "the frames must be on the sheet, got start=",
                     start,
                     ", count=",
                     count,
