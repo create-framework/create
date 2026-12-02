@@ -294,10 +294,10 @@ struct UI(Drawable, Movable):
 
     A widget added with no `rect` of its own is sized by the tree every
     frame, to the size it prefers, unless what it is in places it: a
-    `Column` stacks what is inside it, a `Row` sets it side by side, and a
-    `Panel` places a column or row inside it in its inside, and a `ScrollArea`
+    `Column` stacks what is inside it, a `Row` sets it side by side, a
+    `Panel` stacks it down its inside as a column does, and a `ScrollArea`
     shows part of a column taller than itself. A panel with no size fits
-    the column or row inside it. Where widgets overlap, only the
+    round what it stacks. Where widgets overlap, only the
     topmost under the pointer reacts to it, and a `Panel` covers what is
     beneath it.
 
@@ -1774,11 +1774,15 @@ struct UI(Drawable, Movable):
                 width = node.rect.width
                 height = node.rect.height
             else:
-                # fitted round the column or row it places
-                for child in children:
-                    if self._fills(child, index):
-                        width = max(width, sizes[child][0])
-                        height = max(height, sizes[child][1])
+                # fitted round what it places, stacked as in a column
+                var placed = List[Tuple[Float64, Float64]]()
+                for child in self._placed_children(index):
+                    placed.append(sizes[child])
+                var size = _stack_size(
+                    placed, node.gap.or_else(theme.spacing), True
+                )
+                width = size[0]
+                height = size[1]
                 var padding = node.padding.or_else(2 * theme.spacing)
                 width += 2 * padding
                 height += 2 * padding
@@ -1862,13 +1866,18 @@ struct UI(Drawable, Movable):
                 rect,
                 _upright(rect).inset(node.padding.or_else(2 * theme.spacing)),
             )
-            for child in children:
-                var given: Optional[Rectangle] = None
-                if self._fills(child, index):
-                    given = inside
-                self._place_from(
-                    child, given, clips, context, canvas, theme, sizes
-                )
+            self._place_stack(
+                index,
+                inside,
+                node.align,
+                node.gap.or_else(theme.spacing),
+                True,
+                clips,
+                context,
+                canvas,
+                theme,
+                sizes,
+            )
         elif node.kind == _SCROLL_AREA:
             # the column, as tall as its widgets, moved up by the offset;
             # what is inside sees no more than the window
@@ -1938,8 +1947,9 @@ struct UI(Drawable, Movable):
             self._place_from(child, given, clips, context, canvas, theme, sizes)
 
     def _placed_children(self, index: Int) -> List[Int]:
-        """The children a column or row at `index` places: those shown and
-        added with no size of their own. The rest keep their place."""
+        """The children a column, row or panel at `index` places: those
+        shown and added with no size of their own. The rest keep their
+        place."""
         var placed = List[Int]()
         for child in self._nodes[index].children:
             ref node = self._nodes[child]
@@ -1949,15 +1959,14 @@ struct UI(Drawable, Movable):
 
     def _fills(self, index: Int, parent: Int) -> Bool:
         """Whether the node at `index` is the one its `parent` places: a
-        column or row added with no size of its own inside a panel, or such
-        a column inside a scroll area."""
-        var kind = self._describe(index).kind
+        column added with no size of its own inside a scroll area."""
         ref node = self._nodes[index]
         if not node.sized_by_ui or not node.visible:
             return False
-        if self._describe(parent).kind == _SCROLL_AREA:
-            return kind == _COLUMN
-        return kind == _COLUMN or kind == _ROW
+        return (
+            self._describe(parent).kind == _SCROLL_AREA
+            and self._describe(index).kind == _COLUMN
+        )
 
     # ------------------------------------------------------------ dispatch
     #
@@ -2065,6 +2074,8 @@ struct UI(Drawable, Movable):
             ref panel = widget[Panel]
             var described = _Description(_PANEL, panel.rect, True)
             described.padding = panel.padding
+            described.gap = panel.gap
+            described.align = panel.align
             return described^
         if widget.isa[ProgressBar]():
             # the pointer passes through it, as through text

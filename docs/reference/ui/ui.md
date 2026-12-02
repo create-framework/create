@@ -28,10 +28,10 @@ content colour.
 
 A widget added with no `rect` of its own is sized by the tree every
 frame, to the size it prefers, unless what it is in places it: a
-`Column` stacks what is inside it, a `Row` sets it side by side, and a
-`Panel` places a column or row inside it in its inside, and a `ScrollArea`
+`Column` stacks what is inside it, a `Row` sets it side by side, a
+`Panel` stacks it down its inside as a column does, and a `ScrollArea`
 shows part of a column taller than itself. A panel with no size fits
-the column or row inside it. Where widgets overlap, only the
+round what it stacks. Where widgets overlap, only the
 topmost under the pointer reacts to it, and a `Panel` covers what is
 beneath it.
 
