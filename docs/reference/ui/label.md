@@ -24,7 +24,7 @@ Implements `Copyable`, `Deinitable`, `Drawable`, `Movable`, `Widget`.
 ## Fields
 
 - `text: String`: The text drawn.
-- `rect: Rectangle`: Where the text is placed.
+- `rect: Rectangle`: Where the text is placed. A turned `rect` turns the text with it.
 - `alignment: Optional[Align]`: Which point of `rect` the text is anchored to: the style's `text_alignment` when `None`, and its left edge when that is unset too.
 - `style: Style`: Its own style, over the default text style.
 

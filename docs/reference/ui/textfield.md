@@ -42,7 +42,7 @@ Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Mova
 
 ## Fields
 
-- `rect: Rectangle`: Where it is, and how big.
+- `rect: Rectangle`: Where it is, and how big. A turned `rect` turns it, its text and caret included; the arrows still move the caret along the text.
 - `placeholder: String`: Shown in a fainter colour while the field is empty.
 - `padding: Float64`: The gap between the field's sides and its text.
 - `container: Style`: The field, a rectangle.

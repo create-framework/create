@@ -36,7 +36,7 @@ Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Mova
 ## Fields
 
 - `options: List[String]`: The tabs' text, the first at the left.
-- `rect: Rectangle`: Where it is: the tabs share its width.
+- `rect: Rectangle`: Where it is: the tabs share its width. A turned `rect` turns it, its text included.
 - `selected: Int`: Which tab is selected, counted from 0 at the left. Set it to select one from the program; outside the tabs, none is.
 - `tab: Style`: Each tab, a rectangle with its text: no fill or outline unless given one.
 - `selected_tab: Style`: The selected tab, taking what it leaves unset from `tab`.

@@ -77,8 +77,8 @@ struct Button(Clickable, Copyable, Movable, Widget):
     var text: String
     """The text on it."""
     var rect: Rectangle
-    """Where it is, and how big. To turn a button, update and draw it
-    inside a `canvas.transform` block, which turns its text with it."""
+    """Where it is, and how big. A turned `rect` turns the button, its text
+    included."""
     var style: Style
     """Its own style, over its default look."""
     var enabled: Bool

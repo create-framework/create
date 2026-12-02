@@ -31,7 +31,7 @@ Implements `Copyable`, `Deinitable`, `Drawable`, `Movable`, `Widget`.
 - `value: Float64`: How far it has got. Set it as what it shows moves on.
 - `minimum: Float64`: The value at the left end: empty.
 - `maximum: Float64`: The value at the right end: full.
-- `rect: Rectangle`: Where it is: the bar runs across its middle.
+- `rect: Rectangle`: Where it is: the bar runs across its middle. A turned `rect` turns the bar.
 - `track: Style`: The line along its whole length: its stroke is its colour and thickness.
 - `indicator: Style`: The line from the start to `value`, over `track`, taking what it leaves unset from it.
 - `enabled: Bool`: Whether it is shown as active. A disabled bar is faded.

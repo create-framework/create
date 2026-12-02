@@ -19,6 +19,7 @@ rules.
 | `_navigation.mojo` | `_Focus`, what the tree's focus means for a widget this frame (focused, keys act, activated, a gamepad's step); the arrows' and the gamepad's push, with `_PadRepeat` repeating a held direction, and the nearest-in-a-direction choice |
 | `widget_handle.mojo` | `WidgetHandle`, where a widget is in a `UI`: its index, its generation and which `UI` made it |
 | `_layout.mojo` | `_UNSIZED`, the size a widget leaves for the tree to choose, `_sized`, `_Placement`, how a node fits in its column or row, and the layout's sums (`_shares`, `_across`) |
+| `_frame.mojo` | A turned rect's own frame, where a widget draws and measures as if upright: `_upright`, `_frame_transform`, `_to_frame` and `_from_frame`, `_turned` and `_in_frame` for a child placed in a turned parent; `_visible` and `_sticks_out`, which keep a popup on the canvas |
 | `column.mojo`, `row.mojo`, `space.mojo`, `scroll_area.mojo` | `Column`, `Row`, `Space` and `ScrollArea`, the tree's layout nodes |
 | `widget.mojo` | `Widget`, the trait every widget value shares: `update`, then drawn with `canvas.draw` |
 | `hoverable.mojo`, `clickable.mojo` | `Hoverable` and `Clickable`, what can be asked of a widget after its `update` |
@@ -52,6 +53,20 @@ widget is the topmost under the pointer (`free`), what its focus means for it (`
 its part of the tree is disabled. A widget's own `enabled` field is left as the program set it: the
 tree's `disabled` is a separate argument, so enabling a part of the tree again restores each widget
 as it was.
+
+**A widget given a turned `rect` works in its rect's frame.** `draw_to` lays its parts out against
+`_upright(rect)` and draws them inside `canvas.transform(_frame_transform(rect))`, so its text,
+clips and shadows turn with it; the transform is the identity when the rect is upright. `_update`
+turns the pointer back with `_to_frame` before measuring it, as a slider's drag, a text field's
+caret and an option or a tab under the pointer do. `_ring()` builds its part upright and turns it
+with `_turned`. A dropdown's list is placed below the upright field and turned with it.
+
+**A widget is hit in the shape it last drew.** A button, a text field and a dropdown's field are hit
+in their rect rounded by the corner radius they were last drawn with (`_hit_shape`), so a rounded
+corner's empty space misses them; tabs in each tab, and a number field in its field and its two
+buttons, so the gaps between them miss it (`_hit_shapes`). The rest are hit in their whole rect, so
+a checkbox is ticked by a click on its text. `_describe` passes these on as `hit_shapes`, which
+`_topmost` tests.
 
 ## The tree
 
@@ -116,6 +131,11 @@ so a column or row places it from that. A node added with no size (`_UNSIZED`) i
 `sized_by_ui` and given its preferred size every frame, unless its parent places it. A column or row
 places only such children, and a panel only such a column or row: a node added with a size of its
 own keeps its place and takes no room.
+
+**A turned column, row, panel or scroll area lays out as if upright.** Placing shares out and aligns
+against `_upright(rect)`, as for an upright one, then turns each child's slot with `_turned`, so
+nested containers turn together and measuring never sees a turn. A `Picture` placed this way takes
+the slot's rotation as its own.
 
 **A `ScrollArea` places one column, at its full height, moved up by its `offset`, inset all round by
 the focus ring's reach (`_Theme.ring_reach`), so a ring is never cut at its edges.** Placing the
@@ -186,6 +206,13 @@ push and has keys act on it however it got focus; Escape and the east button the
 in a tree, it takes the tree's. What its `focus` method asked for is kept as `_focus_request` until
 its next update, and `_navigate` first acts on it (`_take_focus_requests`), so `ui[field].focus()`
 works as `ui.focus(field)` does.
+
+**The arrows follow a turned widget.** A widget that steps with the arrows has its own forward
+direction, right for a slider or tabs and down for a choice group or a dropdown's open list;
+`_arrow_axis` turns it with the widget's rect and rounds it to the nearest arrow, and `_step_along`
+reads that arrow and the gamepad's push along it. `_describe` sets `adjusts_x` or `adjusts_y` from
+the same axis, so the arrows across it still move focus. A text field's and a number field's keys
+follow their text instead, since Left and Right move the caret.
 
 **Several `UI`s take turns at the keyboard and mouse** through an opaque claim on each device
 (`input`'s `_Claim`). A `UI` gets a claimant number from `Context._new_claimant()` on its first

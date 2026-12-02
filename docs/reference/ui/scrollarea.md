@@ -39,7 +39,7 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 
 ## Fields
 
-- `rect: Rectangle`: Where the window is: given, or set by what it is in.
+- `rect: Rectangle`: Where the window is: given, or set by what it is in. A turned `rect` turns the window, its bar and the column it shows.
 - `offset: Float64`: How far down its column the window shows, from 0 at the top. Each layout keeps it between 0 and as far as the column goes.
 - `max_height: OptionalNumber`: The tallest it grows to fit its column, with no `rect` of its own: as tall as the column when `None`.
 - `track: Style`: The line the thumb runs along: its stroke is its colour and thickness.

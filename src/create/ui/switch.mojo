@@ -61,7 +61,7 @@ struct Switch(Clickable, Copyable, Movable, Widget):
     """The text beside the track."""
     var rect: Rectangle
     """Where it is: the track against its left edge, and the area a click
-    turns it over in."""
+    turns it over in. A turned `rect` turns it, its text included."""
     var on: Bool
     """Whether it is on. Set it to turn it from the program."""
     var track: Style
