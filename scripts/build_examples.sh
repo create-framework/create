@@ -12,13 +12,12 @@
 #
 # The library is precompiled once, or copied from the build cache, and every
 # entrypoint imports the result, as the tests do: against src each build would
-# parse and elaborate the whole package again, most of its time. The cache
-# keeps the compiler's warnings with the package, so they are checked either
-# way.
+# parse and elaborate the whole package again, most of its time. A warning in
+# the library fails its build (see scripts/build.sh).
 #
-# A warning fails the build too: an unused result is how a discarded
-# `shape.move_to(...)` (a verb returning a new value) shows, and nothing else
-# would catch it.
+# A warning in an entrypoint fails it too: an unused result is how a
+# discarded `shape.move_to(...)` (a verb returning a new value) shows, and
+# nothing else would catch it.
 set -u
 
 out=$(mktemp -d)
@@ -34,10 +33,6 @@ if ! sh scripts/build.sh package "$out" > /dev/null 2> "$out/precompile.log"
 then
     cat "$out/precompile.log"
     echo "The library does not compile; no examples were built."
-    exit 1
-elif grep -q "warning:" "$out/precompile.log"; then
-    cat "$out/precompile.log"
-    echo "FAIL the library (warnings)"
     exit 1
 fi
 

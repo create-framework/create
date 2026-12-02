@@ -6,8 +6,11 @@
 #   sh scripts/build.sh library [DIR]   -> DIR/libcreate.so (.dylib on macOS)
 #   sh scripts/build.sh key             -> the source's key, which CI caches by
 #
-# The compiler's output goes to stderr, warnings included, whether the result
-# was built or fetched from the cache.
+# A warning fails either build (--Werror), so none in src/ goes unnoticed:
+# the package's covers every function under src/create, and the library's
+# covers src/native/libcreate.mojo, which nothing else compiles. The
+# compiler's output goes to stderr, whether the result was built or fetched
+# from the cache.
 #
 # A program built against the precompiled package calls into the compiled
 # library (src/native/libcreate.mojo) for the run loops, the window, both
@@ -78,12 +81,12 @@ key=$(printf '%s\n%s\n%s\n' "$kind" "$flags" "$source_key" | hash)
 
 build() {
     case "$kind" in
-        package) mojo precompile "$root/src/create" -o "$1" ;;
+        package) mojo precompile --Werror "$root/src/create" -o "$1" ;;
         # Debug line tables, so a crash inside the library shows the file
         # and line: its machine code is the same as without them (full debug
         # info changes it, so it isn't used), for about 6 MB more.
         # shellcheck disable=SC2086 # $flags is a list of words
-        library) mojo build --emit shared-lib -D CREATE_LIBRARY_BUILD $flags \
+        library) mojo build --Werror --emit shared-lib -D CREATE_LIBRARY_BUILD $flags \
             --debug-level=line-tables -I "$root/src" \
             "$root/src/native/libcreate.mojo" -o "$1" ;;
     esac

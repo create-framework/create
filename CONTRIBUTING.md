@@ -81,8 +81,8 @@ pixi run test                             # whole suite, concurrent
 pixi run test render                      # subpackage, file name sans test_, or path; several allowed
 pixi run test -j 4 canvas tween           # pin worker count (default nproc, max 8)
 pixi run test --shard 2/4                 # every 4th file from the 2nd; CI runs 4 shards
-pixi run precompile                       # type-check the library into build/create.mojoc
-pixi run native                           # build the compiled library, build/libcreate.so
+pixi run precompile                       # type-check the library into build/create.mojoc; a warning fails it
+pixi run native                           # build the compiled library, build/libcreate.so; a warning fails it
 pixi run build-examples                   # type-check every example, benchmark and the template; a warning fails it
 pixi run check-standalone                 # a `mojo build` program, run outside the environment
 pixi run check-package                    # the conda package from recipe/, built and tested as installed
@@ -125,6 +125,11 @@ used last, about 200 MB; set `CREATE_BUILD_CACHE` to another folder to move it, 
 build without it. CI keeps the cache between runs, so a push that leaves `src/` alone, or a rerun,
 copies them too.
 
+**A warning in the library fails its build.** Both builds pass the compiler `--Werror`, so a warning
+anywhere under `src/` stops every task that builds the library, `precompile`, `native` and `test`
+included, as it would stop CI. The package's build covers every function under `src/create`, and the
+compiled library's covers `src/native/libcreate.mojo`, which nothing else compiles.
+
 `mojo format`'s grammar is narrower than the compiler's and will abort a commit: `where` is reserved
 (not usable as a name), and `;` statement separators don't parse.
 
@@ -135,7 +140,7 @@ Two tiers of automated checks, and a third run by hand:
 | Where | Runs |
 |---|---|
 | `pre-commit` hook (after `pixi run setup`) | Wraps staged Markdown at 100 columns and restages it, then checks the formatting of staged `.mojo` files and builds `tests/app/test_smoke.mojo`. Constant cost |
-| CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile`, every example and benchmark, a `mojo build` program run outside the environment (`pixi run check-standalone`), the conda package (`pixi run check-package`), the test suite (where a GL test that skips fails the job) and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date or Markdown isn't wrapped. Linux only |
+| CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark, a `mojo build` program run outside the environment (`pixi run check-standalone`), the conda package (`pixi run check-package`), the test suite (where a GL test that skips fails the job) and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date or Markdown isn't wrapped. Linux only |
 | macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples, the standalone build, the test suite in four shards and the conda package on Apple silicon (`macos-examples`, `macos-tests-1`…`macos-tests-4`, `macos-package`). Run it before relying on a change that could behave differently there (windowing, GL, library search, the package), and before a release |
 
 The smoke build and `mojo precompile` catch different mistakes, so neither replaces the other.
