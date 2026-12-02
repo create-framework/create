@@ -42,6 +42,49 @@ def test_place_needs_a_size_and_a_live_handle() raises:
     )
 
 
+def test_every_handle_method_stops_on_a_removed_widget() raises:
+    assert_stops(
+        "stops_ui.mojo",
+        "stale-getitem",
+        "UI.__getitem__: the WidgetHandle's widget was removed from the UI",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "stale-get",
+        "UI.get: the WidgetHandle's widget was removed from the UI",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "stale-visible",
+        "UI.visible: the WidgetHandle's widget was removed from the UI",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "stale-enabled",
+        "UI.enabled: the WidgetHandle's widget was removed from the UI",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "stale-tooltip",
+        "UI.tooltip: the WidgetHandle's widget was removed from the UI",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "stale-scroll-to",
+        "UI.scroll_to: the WidgetHandle's widget was removed from the UI",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "stale-focus",
+        "UI.focus: the WidgetHandle's widget was removed from the UI",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "stale-has-focus",
+        "UI.has_focus: the WidgetHandle's widget was removed from the UI",
+    )
+
+
 def test_a_slider_step_must_be_more_than_zero() raises:
     assert_stops(
         "stops_ui.mojo",
