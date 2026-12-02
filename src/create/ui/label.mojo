@@ -35,7 +35,7 @@ struct Label(Copyable, Movable, Widget):
     var text: String
     """The text drawn."""
     var rect: Rectangle
-    """Where the text is placed."""
+    """Where the text is placed. A turned `rect` turns the text with it."""
     var alignment: Optional[Align]
     """Which point of `rect` the text is anchored to: the style's
     `text_alignment` when `None`, and its left edge when that is unset

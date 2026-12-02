@@ -35,7 +35,7 @@ Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Mova
 - `value: Float64`: The number. Set it to change it from the program; the field shows it while it doesn't have focus.
 - `minimum: Float64`: The smallest value it takes.
 - `maximum: Float64`: The largest value it takes.
-- `rect: Rectangle`: Where it is: the field, then the − and + buttons at its right end.
+- `rect: Rectangle`: Where it is: the field, then the − and + buttons at its right end. A turned `rect` turns all three, their text included.
 - `step: Float64`: How far the buttons, the arrows and a gamepad step the value.
 - `decimals: Int`: How many places after the point the value is rounded to and shown with: whole numbers at 0.
 - `container: Style`: Its field, as a text field's `container` is.

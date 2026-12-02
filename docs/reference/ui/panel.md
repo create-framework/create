@@ -26,7 +26,7 @@ Implements `Copyable`, `Deinitable`, `Drawable`, `Movable`, `Widget`.
 
 ## Fields
 
-- `rect: Rectangle`: Where it is, and how big.
+- `rect: Rectangle`: Where it is, and how big. A turned `rect` turns it, and in a `UI` the column or row it places turns with it.
 - `style: Style`: Its own style, over the default card.
 - `padding: OptionalNumber`: How far inside its edges a `UI` places the column or row in it: twice the `UI`'s `spacing` when `None`.
 

@@ -43,7 +43,8 @@ struct ProgressBar(Copyable, Movable, Widget):
     var maximum: Float64
     """The value at the right end: full."""
     var rect: Rectangle
-    """Where it is: the bar runs across its middle."""
+    """Where it is: the bar runs across its middle. A turned `rect` turns
+    the bar."""
     var track: Style
     """The line along its whole length: its stroke is its colour and
     thickness."""

@@ -45,7 +45,7 @@ Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Mova
 - `value: Float64`: The value it sets. Set it to move the handle from the program.
 - `minimum: Float64`: The value at the left end.
 - `maximum: Float64`: The value at the right end.
-- `rect: Rectangle`: Where it is: the track runs across its middle, and a press anywhere in it moves the handle.
+- `rect: Rectangle`: Where it is: the track runs across its middle, and a press anywhere in it moves the handle. A turned `rect` turns the track, and the arrow nearest its turned direction steps it.
 - `step: OptionalNumber`: What the value is rounded to a multiple of, from `minimum`; `None` for any value.
 - `track: Style`: The line across `rect`: its stroke is the track's colour and thickness.
 - `active_track: Style`: The line from the start to the handle, over `track`, taking what it leaves unset from it.

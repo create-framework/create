@@ -82,7 +82,8 @@ struct Dropdown(Clickable, Copyable, Movable, Widget):
     var options: List[String]
     """The options' text, in the order they are listed."""
     var rect: Rectangle
-    """Where its field is."""
+    """Where its field is. A turned `rect` turns the field, and the list
+    opens below it in its own frame, turned with it."""
     var selected: Int
     """Which option is chosen, counted from 0. Set it to choose one from
     the program; outside the options, the field is empty."""

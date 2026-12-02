@@ -37,7 +37,7 @@ Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Mova
 ## Fields
 
 - `options: List[String]`: The options' text, the first at the top.
-- `rect: Rectangle`: Where it is: the options share its height, their circles against its left edge.
+- `rect: Rectangle`: Where it is: the options share its height, their circles against its left edge. A turned `rect` turns it, its text included.
 - `selected: Int`: Which option is chosen, counted from 0 at the top. Set it to choose one from the program; outside the options, none is.
 - `circle: Style`: Each option's circle: an outline unless its style fills it.
 - `selected_circle: Style`: The chosen option's circle, taking what it leaves unset from `circle`.

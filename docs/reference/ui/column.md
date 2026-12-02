@@ -28,7 +28,7 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 
 ## Fields
 
-- `rect: Rectangle`: Where it is: given, or set by what it is in.
+- `rect: Rectangle`: Where it is: given, or set by what it is in. A turned `rect` turns everything it places with it.
 - `align: Optional[Align]`: Where its widgets sit across it, each as wide as it prefers: at the left, centre or right. Each stretches across it when `None`.
 - `gap: OptionalNumber`: What is left between each widget and the next: the `UI`'s `spacing` when `None`.
 

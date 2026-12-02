@@ -61,7 +61,8 @@ struct NumberField(Clickable, Copyable, Movable, Widget):
     var maximum: Float64
     """The largest value it takes."""
     var rect: Rectangle
-    """Where it is: the field, then the − and + buttons at its right end."""
+    """Where it is: the field, then the − and + buttons at its right end. A
+    turned `rect` turns all three, their text included."""
     var step: Float64
     """How far the buttons, the arrows and a gamepad step the value."""
     var decimals: Int

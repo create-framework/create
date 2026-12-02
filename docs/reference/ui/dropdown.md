@@ -48,7 +48,7 @@ Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Mova
 ## Fields
 
 - `options: List[String]`: The options' text, in the order they are listed.
-- `rect: Rectangle`: Where its field is.
+- `rect: Rectangle`: Where its field is. A turned `rect` turns the field, and the list opens below it in its own frame, turned with it.
 - `selected: Int`: Which option is chosen, counted from 0. Set it to choose one from the program; outside the options, the field is empty.
 - `max_items: Int`: The most items the open list shows at once.
 - `field: Style`: The field, a rectangle with the chosen option's text.

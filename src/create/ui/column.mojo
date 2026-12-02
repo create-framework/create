@@ -35,7 +35,8 @@ struct Column(Copyable, Movable):
     """
 
     var rect: Rectangle
-    """Where it is: given, or set by what it is in."""
+    """Where it is: given, or set by what it is in. A turned `rect` turns
+    everything it places with it."""
     var align: Optional[Align]
     """Where its widgets sit across it, each as wide as it prefers: at
     the left, centre or right. Each stretches across it when `None`."""

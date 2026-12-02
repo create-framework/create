@@ -61,7 +61,8 @@ struct TextField(Clickable, Copyable, Movable, Widget):
     """
 
     var rect: Rectangle
-    """Where it is, and how big."""
+    """Where it is, and how big. A turned `rect` turns it, its text and
+    caret included; the arrows still move the caret along the text."""
     var placeholder: String
     """Shown in a fainter colour while the field is empty."""
     var padding: Float64

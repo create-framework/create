@@ -3,8 +3,8 @@
 A widget is a button, a slider, a checkbox, a switch, a choice group, tabs, a dropdown, a text or
 number field, a progress bar, a label or a panel: something drawn on the screen that the player can
 point at, click, drag or type into, or that shows them something. This page explains what a widget
-is, how a program updates and draws one, how a `UI` keeps many together, lays them out, gives them
-tooltips and changes the cursor over them, and how to draw things of your own among them.
+is, how a program updates and draws one, how a `UI` keeps many together, lays them out, turns them,
+gives them tooltips and changes the cursor over them, and how to draw things of your own among them.
 
 ## A widget is a value
 
@@ -321,6 +321,36 @@ if self.ui[self.tabs].changed():
     self.ui.visible(self.audio, selected == 1)
 ```
 
+## Turning widgets
+
+**A widget given a turned `rect` turns with it.** A `Rectangle`'s `rotation` turns it about its
+centre (see [Shapes](../geometry/shapes.md)), and a widget given one is drawn as if the whole widget
+were turned with it, its text included. It works where it is drawn: it is clicked, dragged and typed
+into there.
+
+```mojo
+# In `create`: a shop sign in the world, leaning a little, with a button on it.
+var sign = ui.add(Panel(Rectangle((300, 120), 240, 140, rotation=0.1)))
+var column = ui.add(Column(), sign)
+_ = ui.add(Label("Shop", alignment=Align.CENTER), column)
+var buy = ui.add(Button("Buy"), column)
+```
+
+- **What a column, row, panel or scroll area places turns with it**, so one turned panel turns
+  everything in it, laid out as it would be upright.
+- **Its parts turn with it**: a slider's track and handle, a checkbox's box, the focus ring, a
+  dropdown's open list, which opens below the field in the field's own frame, and its tooltip.
+- **The arrows step it the way they point on the screen.** A slider turned a quarter
+  counter-clockwise stands upright, so Up and Down step it, and Left and Right move focus. Text is
+  the exception: in a text field, and a number field, Left and Right move the caret along the text,
+  and Up and Down step a number field, however they are turned.
+- **A `Picture` turns by its own `rotation`.** A `UI` places a picture only when it has no size of
+  its own, `Picture(image, position, 0, 0)`; one made at its image's size keeps its place and its
+  turn.
+
+To turn a whole `UI` at once, as for a menu that tilts in, update and draw it inside a
+`canvas.transform` block instead (see [A widget is a value](#a-widget-is-a-value)).
+
 ## Tooltips
 
 **`ui.tooltip(handle, text)` shows `text` near a widget** while the pointer rests on it for half a
@@ -334,7 +364,8 @@ ui.tooltip(difficulty, "How hard the enemies hit")
 ```
 
 - **It is drawn over everything**, below the widget or above it where that leaves more room, and
-  kept inside the screen from side to side. It never takes the pointer.
+  kept inside the screen from side to side. Below a turned widget means below in the widget's own
+  frame, and the tooltip turns with it. It never takes the pointer.
 - **A press hides it** until the pointer leaves the widget and rests on it again.
 - **Any widget can have one**, a label, progress bar or picture included, though they don't take the
   pointer: the tooltip shown is that of the widget drawn last under the pointer.

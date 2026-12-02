@@ -53,7 +53,7 @@ struct Checkbox(Clickable, Copyable, Movable, Widget):
     """The text beside the box."""
     var rect: Rectangle
     """Where it is: the box against its left edge, and the area a click
-    ticks it in."""
+    ticks it in. A turned `rect` turns it, its text included."""
     var checked: Bool
     """Whether it is ticked. Set it to tick it from the program."""
     var box: Style

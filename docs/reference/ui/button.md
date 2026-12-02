@@ -48,7 +48,7 @@ Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Mova
 ## Fields
 
 - `text: String`: The text on it.
-- `rect: Rectangle`: Where it is, and how big. To turn a button, update and draw it inside a `canvas.transform` block, which turns its text with it.
+- `rect: Rectangle`: Where it is, and how big. A turned `rect` turns the button, its text included.
 - `style: Style`: Its own style, over its default look.
 - `enabled: Bool`: Whether it reacts to the mouse. A disabled button is faded.
 

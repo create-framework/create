@@ -35,7 +35,7 @@ Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Mova
 ## Fields
 
 - `text: String`: The text beside the track.
-- `rect: Rectangle`: Where it is: the track against its left edge, and the area a click turns it over in.
+- `rect: Rectangle`: Where it is: the track against its left edge, and the area a click turns it over in. A turned `rect` turns it, its text included.
 - `on: Bool`: Whether it is on. Set it to turn it from the program.
 - `track: Style`: The track while off, a rectangle rounded as the controls are.
 - `on_track: Style`: The track while on, taking what it leaves unset from `track`.

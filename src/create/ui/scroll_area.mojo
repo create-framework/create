@@ -45,7 +45,8 @@ struct ScrollArea(Copyable, Movable):
     """
 
     var rect: Rectangle
-    """Where the window is: given, or set by what it is in."""
+    """Where the window is: given, or set by what it is in. A turned `rect`
+    turns the window, its bar and the column it shows."""
     var offset: Float64
     """How far down its column the window shows, from 0 at the top. Each
     layout keeps it between 0 and as far as the column goes."""
