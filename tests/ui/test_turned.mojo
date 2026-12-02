@@ -1,9 +1,22 @@
 """Widgets given a turned `rect`: drawn, hit and ringed in the rect's own
 frame, text included, as if the whole widget were turned about its centre."""
-from std.testing import TestSuite, assert_equal, assert_true
+from std.testing import (
+    TestSuite,
+    assert_almost_equal,
+    assert_equal,
+    assert_true,
+)
 
 from create import *
-from _input import next_frame, point_at, press, release
+from _input import (
+    connect_pad,
+    next_frame,
+    point_at,
+    press,
+    press_key,
+    press_pad,
+    release,
+)
 
 # A quarter turn: the 200 x 40 bar stands upright, 40 wide and 200 tall, its
 # upright left end at the bottom.
@@ -50,6 +63,21 @@ def _ringed[W: Copyable](var widget: W) raises -> Canvas:
     ui.update(context, canvas)
     canvas.draw(ui)
     return canvas^
+
+
+def _keyed[W: Copyable](var widget: W, key: Key) raises -> W:
+    """`widget` alone in a `UI` that gives it focus, after `key` is pressed
+    once."""
+    var ui = UI()
+    var handle = ui.add(widget^)
+    ui.focus(handle)
+    var context = _away()
+    var canvas = _canvas()
+    ui.update(context, canvas)
+    next_frame(context)
+    press_key(context, key)
+    ui.update(context, canvas)
+    return ui[handle].copy()
 
 
 def _inked(
@@ -248,6 +276,109 @@ def test_turned_tabs_ring_runs_round_the_selected_tab() raises -> None:
     # The first tab, upright at (-80, 0), turns to (0, -80), 40 across.
     assert_equal(canvas.color_at((23, -80)), ring)
     assert_equal(canvas.color_at((-80, 23)), Color.WHITE)
+
+
+# Slider
+
+# 220 long and 32 across, turned a quarter: the handle's centre runs from
+# y = -100 at 0 up to 100 at 1, the track inset by the handle's half width.
+comptime _TRACK = Rectangle((0, 0), 220, 32, rotation=PI / 2)
+
+
+def _dragged(var slider: Slider, to: Point) raises -> Float64:
+    """`slider`'s value after it is pressed at its centre and dragged to
+    `to`."""
+    var context = _away()
+    var canvas = _canvas()
+    slider.update(context, canvas)
+    next_frame(context)
+    point_at(context, slider.rect.position)
+    press(context, slider.rect.position)
+    slider.update(context, canvas)
+    next_frame(context)
+    point_at(context, to)
+    slider.update(context, canvas)
+    return slider.value
+
+
+def test_a_turned_slider_is_dragged_along_its_turned_track() raises -> None:
+    assert_almost_equal(_dragged(Slider(0, 0, 1, _TRACK), Point(0, 50)), 0.75)
+    # Across the track, the handle stays at the middle.
+    assert_almost_equal(_dragged(Slider(0, 0, 1, _TRACK), Point(50, 0)), 0.5)
+
+
+def test_a_slider_turned_at_an_angle_measures_along_its_track() raises -> None:
+    var upright = Rectangle((0, 0), 220, 32)
+    var turned = Rectangle((0, 0), 220, 32, rotation=PI / 6)
+    var expected = _dragged(Slider(0, 0, 1, upright), Point(40, 10))
+    assert_almost_equal(
+        _dragged(Slider(0, 0, 1, turned), turned._from_local(Vector(40, 10))),
+        expected,
+    )
+
+
+def test_a_turned_slider_draws_and_rings_its_handle_on_its_track() raises -> (
+    None
+):
+    var canvas = _ringed(Slider(0, 0, 1, _TRACK))
+    var ring = ColorScheme.light().primary
+    # The handle, 20 wide, at 0: the bottom of the turned track.
+    assert_equal(canvas.color_at((13, -100)), ring)
+    assert_equal(canvas.color_at((-100, 13)), Color.WHITE)
+    assert_equal(canvas.color_at((0, -100)), ColorScheme.light().primary)
+
+
+def test_up_steps_a_slider_turned_a_quarter() raises -> None:
+    var turned = Slider(0.5, 0, 1, _TRACK, step=0.1)
+    assert_almost_equal(_keyed(turned.copy(), Key.UP).value, 0.6)
+    assert_almost_equal(_keyed(turned.copy(), Key.DOWN).value, 0.4)
+    # Right and left are across it now, so they leave it be.
+    assert_almost_equal(_keyed(turned.copy(), Key.RIGHT).value, 0.5)
+
+
+def test_right_steps_a_slider_turned_upside_down_towards_its_minimum() raises -> (
+    None
+):
+    # Turned a half, its maximum is at the left, so the handle moves the
+    # way the arrow points.
+    var turned = Slider(
+        0.5, 0, 1, Rectangle((0, 0), 220, 32, rotation=PI), step=0.1
+    )
+    assert_almost_equal(_keyed(turned.copy(), Key.RIGHT).value, 0.4)
+    assert_almost_equal(_keyed(turned.copy(), Key.LEFT).value, 0.6)
+
+
+def test_a_gamepad_steps_a_turned_slider_along_its_axis() raises -> None:
+    var ui = UI()
+    var slider = ui.add(Slider(0.5, 0, 1, _TRACK, step=0.1))
+    var context = _away()
+    connect_pad(context)
+    var canvas = _canvas()
+    ui.focus(slider)
+    ui.update(context, canvas)
+    next_frame(context)
+    press_pad(context, GamepadButton.DPAD_UP)
+    ui.update(context, canvas)
+    assert_almost_equal(ui[slider].value, 0.6)
+    assert_true(ui.has_focus(slider))
+
+
+# Keys for turned tabs and choice groups
+
+
+def test_up_selects_the_next_tab_of_tabs_turned_a_quarter() raises -> None:
+    var tabs = Tabs(
+        ["One", "Two", "Three"], Rectangle((0, 0), 240, 40, rotation=PI / 2)
+    )
+    assert_equal(_keyed(tabs.copy(), Key.UP).selected, 1)
+    assert_equal(_keyed(tabs.copy(), Key.RIGHT).selected, 0)
+
+
+def test_right_moves_a_quarter_turned_choice_group_on() raises -> None:
+    # The options, top to bottom upright, run left to right turned.
+    var group = ChoiceGroup(["A", "B", "C"], _CHOICES)
+    assert_equal(_keyed(group.copy(), Key.RIGHT).selected, 1)
+    assert_equal(_keyed(group.copy(), Key.DOWN).selected, 0)
 
 
 def main() raises:

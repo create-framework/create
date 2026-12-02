@@ -2,8 +2,7 @@
 
 from create.app import Context
 from create.geometry import Line, Rectangle
-from create.input import Key
-from create.math import Point
+from create.math import Point, Vector
 from create.render import Canvas, Style, Text
 from ._frame import _frame_transform, _to_frame, _turned, _upright
 from ._pointer import _Pointer
@@ -11,7 +10,7 @@ from create.color.color_scheme import ColorScheme
 from ._theme import _TabsLook, _Theme
 from ._layout import _UNSIZED
 from .text_field import _measure
-from ._navigation import _Focus
+from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
 
@@ -155,17 +154,9 @@ struct Tabs(Clickable, Copyable, Movable, Widget):
         if self._pointer.released and under == self._pressed_tab:
             self.selected = under
         if enabled and self.options:
-            # left selects the tab before, right the one after
-            var by = 0
-            if focus.keys:
-                if context.keyboard.typed(Key.LEFT):
-                    by = -1
-                elif context.keyboard.typed(Key.RIGHT):
-                    by = 1
-            if focus.push.x < 0:
-                by = -1
-            elif focus.push.x > 0:
-                by = 1
+            # right selects the tab after, left the one before, turned
+            # with its rect
+            var by = _step_along(self._axis(), context.keyboard, focus)
             if by != 0:
                 var last = len(self.options) - 1
                 if self.selected < 0 or self.selected > last:
@@ -205,6 +196,11 @@ struct Tabs(Clickable, Copyable, Movable, Widget):
             (widest + 2 * _TAB_PADDING) * Float64(len(self.options)),
             theme.control_height,
         )
+
+    def _axis(self) -> Vector:
+        """The arrow that selects the next tab: right, turned with its
+        rect."""
+        return _arrow_axis(self.rect, Vector.RIGHT)
 
     def _tab_width(self) -> Float64:
         """How wide each tab is: an equal share of its width."""

@@ -1860,7 +1860,8 @@ struct UI(Drawable, Movable):
             ref group = widget[ChoiceGroup]
             var described = _Description(_WIDGET, group.rect, True)
             described.focusable = group.enabled
-            described.adjusts_y = True
+            described.adjusts_x = group._axis().x != 0
+            described.adjusts_y = group._axis().y != 0
             described.ring_circle = group._ring()
             described.held = group.down()
             return described^
@@ -1868,7 +1869,8 @@ struct UI(Drawable, Movable):
             ref tabs = widget[Tabs]
             var described = _Description(_WIDGET, tabs.rect, True)
             described.focusable = tabs.enabled
-            described.adjusts_x = True
+            described.adjusts_x = tabs._axis().x != 0
+            described.adjusts_y = tabs._axis().y != 0
             described.ring = tabs._ring()
             described.held = tabs.down()
             return described^
@@ -1876,7 +1878,8 @@ struct UI(Drawable, Movable):
             ref slider = widget[Slider]
             var described = _Description(_WIDGET, slider.rect, True)
             described.focusable = slider.enabled
-            described.adjusts_x = True
+            described.adjusts_x = slider._axis().x != 0
+            described.adjusts_y = slider._axis().y != 0
             described.ring = slider._ring()
             described.held = slider.down()
             return described^

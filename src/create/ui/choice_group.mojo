@@ -3,8 +3,7 @@ text."""
 
 from create.app import Context
 from create.geometry import Circle, Line, Rectangle
-from create.input import Key
-from create.math import Point
+from create.math import Point, Vector
 from create.render import Canvas, Style, Text
 from ._frame import _frame_transform, _from_frame, _to_frame, _upright
 from ._pointer import _Pointer
@@ -13,7 +12,7 @@ from create.color.color_scheme import ColorScheme
 from ._theme import _ChoiceGroupLook, _Theme
 from ._layout import _UNSIZED
 from .text_field import _measure
-from ._navigation import _Focus
+from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
 
@@ -159,17 +158,9 @@ struct ChoiceGroup(Clickable, Copyable, Movable, Widget):
         if self._pointer.released and under == self._pressed_option:
             self.selected = under
         if enabled and self.options:
-            # up moves the choice to the option above, down to the one below
-            var by = 0
-            if focus.keys:
-                if context.keyboard.typed(Key.UP):
-                    by = -1
-                elif context.keyboard.typed(Key.DOWN):
-                    by = 1
-            if focus.push.y > 0:
-                by = -1
-            elif focus.push.y < 0:
-                by = 1
+            # down moves the choice to the option below, up to the one
+            # above, turned with its rect
+            var by = _step_along(self._axis(), context.keyboard, focus)
             if by != 0:
                 var last = len(self.options) - 1
                 if self.selected < 0 or self.selected > last:
@@ -208,6 +199,11 @@ struct ChoiceGroup(Clickable, Copyable, Movable, Widget):
             2 * _CIRCLE_RADIUS + _TEXT_GAP + widest,
             theme.control_height * Float64(len(self.options)),
         )
+
+    def _axis(self) -> Vector:
+        """The arrow that moves the choice to the next option: down, turned
+        with its rect."""
+        return _arrow_axis(self.rect, Vector.DOWN)
 
     def _option_height(self) -> Float64:
         """How tall each option is: an equal share of its height."""
