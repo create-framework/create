@@ -90,8 +90,9 @@ Pick the gates from what the phase touches; leave out what doesn't apply:
 | Changes the guide or other docs | `pixi run docs` builds |
 | Touches the window, GL, library loading or the package | Note it in the plan; ask the user once, before the pull request, to run the macOS workflow on the branch |
 
-**Each `pixi run test` call precompiles the library and builds the compiled library afresh**, so
-calls are slow. While fixing, run only the phase's own test file (such as `pixi run test turned`).
+**Each `pixi run test` call after a change to `src/` precompiles the library and builds the compiled
+library**, so those calls are slow; a call with `src/` as it was at an earlier call copies both from
+the build cache. While fixing, run only the phase's own test file (such as `pixi run test turned`).
 Then run the gate once, with every target in one call, which includes that file.
 
 **A test of a fix fails against the unfixed code.** Check it on the test's own file: `git stash push
