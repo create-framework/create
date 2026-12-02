@@ -1,16 +1,11 @@
 """Rules tying the library to its tests (tests/README.md)."""
 
 import re
-from pathlib import Path
 
 from scripts.lint.core import Failure
 from scripts.lint.mojo import functions_in
 from scripts.lint.rules import rule
 from scripts.lint.rules.failures import _arguments, _is_diagnostic, _literals, _split
-
-ALLOWLIST = "scripts/lint/stop_coverage_allowlist.txt"
-_ROOT = Path(__file__).resolve().parents[3]
-_SUBJECT = re.compile(r"^(?:[A-Z]\w*(?:\.\w+)?|[a-z_]\w*)$")
 
 
 def _calls(text: str, name: str):
@@ -105,19 +100,6 @@ def tested_subjects(files) -> set:
     return found
 
 
-def allowlist(files) -> dict:
-    """The subjects allowed to have no test yet, each with its line in the
-    allowlist."""
-    listed = {}
-    for file in files:
-        if file.path == ALLOWLIST:
-            for number, line in enumerate(file.lines, 1):
-                line = line.split("#", 1)[0].strip()
-                if line:
-                    listed[line] = number
-    return listed
-
-
 @rule(
     "stop-coverage",
     "Every subject the library stops the program with has an assert_stops "
@@ -129,25 +111,11 @@ def stop_coverage(files):
     if not subjects:
         return
     tested = tested_subjects(files)
-    listed = allowlist(files)
     for subject, (path, line) in sorted(subjects.items()):
-        if subject in tested or subject in listed:
+        if subject in tested:
             continue
         yield Failure(
             path, line, "stop-coverage",
             f"{subject} stops the program, but no assert_stops case expects "
             f"it: add a case to the package's stops_<package>.mojo",
         )
-    for subject, number in sorted(listed.items()):
-        if subject in tested:
-            yield Failure(
-                ALLOWLIST, number, "stop-coverage",
-                f"{subject} has an assert_stops case now: remove it from the "
-                "allowlist",
-            )
-        elif subject not in subjects:
-            yield Failure(
-                ALLOWLIST, number, "stop-coverage",
-                f"{subject} no longer stops the program: remove it from the "
-                "allowlist",
-            )
