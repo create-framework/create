@@ -19,16 +19,21 @@ canvas.draw(self.card)
 `text_color`, or the partner of its fill, so text on a dark panel can be
 drawn light.
 
-In a `UI`, it places a column or row added inside it across its inside,
-`padding` short of each edge.
+In a `UI`, it lays out what is added inside it as a `Column` does: one
+under the other from the top of its inside, `padding` short of each
+edge, `gap` apart, and across by `align`. A column or row added inside
+it is one of those widgets; give it `grow=1` to fill the panel's
+height. With no `rect` of its own, it fits round them.
 
 Implements `Copyable`, `Deinitable`, `Drawable`, `Movable`, `Widget`.
 
 ## Fields
 
-- `rect: Rectangle`: Where it is, and how big. A turned `rect` turns it, and in a `UI` the column or row it places turns with it.
+- `rect: Rectangle`: Where it is, and how big. A turned `rect` turns it, and in a `UI` the widgets it places turn with it.
 - `style: Style`: Its own style, over the default card.
-- `padding: OptionalNumber`: How far inside its edges a `UI` places the column or row in it: twice the `UI`'s `spacing` when `None`.
+- `padding: OptionalNumber`: How far inside its edges a `UI` places the widgets in it: twice the `UI`'s `spacing` when `None`.
+- `gap: OptionalNumber`: What a `UI` leaves between each widget in it and the next: the `UI`'s `spacing` when `None`.
+- `align: Optional[Align]`: Where a `UI` sets the widgets in it across it, each as wide as it prefers: at the left, centre or right. Each stretches across it when `None`.
 
 ## Constructors
 
@@ -40,6 +45,8 @@ def __init__(
     *,
     style: Style = Style(fill=OptionalFill(None), fill_enabled=Optional(None), stroke=OptionalColor(None), stroke_thickness=OptionalNumber(None), stroke_enabled=Optional(None), stroke_alignment=Optional(None), stroke_cap=Optional(None), stroke_join=Optional(None), stroke_dash=Optional(None), corner_radius=OptionalNumber(None), text_color=OptionalColor(None), font=Optional(None), font_size=OptionalNumber(None), font_weight=Optional(None), font_italic=Optional(None), text_alignment=Optional(None), tint=OptionalColor(None), opacity=OptionalNumber(None), blend_mode=Optional(None), shadow=OptionalColor(None), shadow_offset=Optional(None), shadow_blur=OptionalNumber(None), shadow_spread=OptionalNumber(None), shadow_inset=Optional(None), shadow_follows_transform=Optional(None), shadow_enabled=Optional(None)),
     padding: OptionalNumber = None,
+    gap: OptionalNumber = None,
+    align: Optional[Align] = None,
 )
 ```
 

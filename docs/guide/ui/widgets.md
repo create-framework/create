@@ -215,14 +215,16 @@ for you, by what it is added inside:
   across the row's height. In a column, a row is as tall as its tallest widget.
 - **`Space(amount)`** leaves room in a column, twice the `UI`'s `spacing` unless given, such as to
   set the buttons apart from the settings above them.
-- **A panel places a column or row added inside it with no `rect`** across its inside, short of its
-  edges by its `padding`: twice the `UI`'s `spacing` unless given, as in `Panel(padding=8)`. Other
-  widgets added straight onto a panel keep their own `rect`.
+- **A panel stacks what is added inside it as a column does**, down its inside, short of its edges
+  by its `padding`: twice the `UI`'s `spacing` unless given, as in `Panel(padding=8)`. It takes a
+  `gap` and an `align` as a column does, and `grow` and `Space` work in it the same way. A column or
+  row added inside it is one widget among the others, as tall as what is in it; add it with `grow=1`
+  to fill the rest of the panel's height.
 - **A widget added with a `rect` keeps it**, even inside a column or row, and takes no room there,
   so one widget can be placed by hand among the others.
 - **A widget, panel, column or row with no `rect` and nothing to place it** takes the size it
-  prefers, centred on the origin. A panel with no size fits round the column or row inside it, and a
-  column round its widgets.
+  prefers, centred on the origin. A panel with no size fits round what it stacks, and a column round
+  its widgets.
 
 **How a widget fits in its column or row is set when it is added**, with keywords on `ui.add`:
 

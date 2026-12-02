@@ -281,8 +281,9 @@ _ = ui.add(Label("Volume"), column)
 var volume = ui.add(Slider(0.5, 0, 1), column)
 ```
 
-A panel places a column or row added inside it across its inside, short of its edges, and with no
-size of its own it fits round them (see [Laying out widgets](widgets.md#laying-out-widgets)).
+A panel stacks the widgets added inside it down its inside, as a column does, short of its edges,
+and with no size of its own it fits round them (see [Laying out
+widgets](widgets.md#laying-out-widgets)).
 
 ## Hovered, pressed and disabled
 
