@@ -95,6 +95,7 @@ struct _Library(Movable):
                 self.error = String(candidate, " does not exist")
                 continue
             try:
+                # lint: allow load-library: libcreate is Create's own library
                 self.handle = _DLHandle(candidate)
             except e:
                 self.error = String(e)
