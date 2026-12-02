@@ -122,7 +122,8 @@ only a change to the source costs a build, about 20 s for the package and 15–3
 library, and a test run, a switch back to a branch or an edit undone costs a copy. A result is only
 ever served for the source it was built from, so it is never stale. The cache keeps the 20 entries
 used last, about 200 MB; set `CREATE_BUILD_CACHE` to another folder to move it, or to nothing to
-build without it.
+build without it. CI keeps the cache between runs, so a push that leaves `src/` alone, or a rerun,
+copies them too.
 
 `mojo format`'s grammar is narrower than the compiler's and will abort a commit: `where` is reserved
 (not usable as a name), and `;` statement separators don't parse.
