@@ -142,9 +142,9 @@ def stale_source(library: String, source: String) -> String:
     the code from before the edit, with nothing to say so. So where that
     source is found, every `.mojo` file of the library's is compared with
     the library's own time, and a newer one makes the library unusable.
-    `scripts/build_native.sh` touches a library it finds already built from
-    the same source, so a checkout that only changes the files' times is
-    cleared by running it. An installed package keeps no source, and is not
+    `scripts/build.sh` copies a library already built from the same source
+    out of its cache, newer than the source, so a checkout that only changes
+    the files' times is cleared by running it. An installed package keeps no source, and is not
     checked.
     """
     var create_dir = String(source[byte = : source.rfind("/")])
