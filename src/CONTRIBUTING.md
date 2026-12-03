@@ -2,7 +2,10 @@
 
 The conventions Create's code follows, for anyone changing the library itself. Where a change
 belongs, and what each package may import, is in [ARCHITECTURE.md](../ARCHITECTURE.md); a package
-whose internals need explaining has a README beside its code.
+whose internals need explaining has a README beside its code. `pixi run lint` checks the conventions
+here that can be decided from the source, such as how a call stops and words its error, one public
+type per file, what a package exports, numbers, verbs and printing; `pixi run lint --list` names
+each rule and the section it checks (see [Lint](../CONTRIBUTING.md#lint)).
 
 ## One public type per file
 

@@ -1,7 +1,9 @@
 # Tests
 
 How Create's tests are written and run, and how the GPU backend is covered. Run them with `pixi run
-test` (see [CONTRIBUTING.md](../CONTRIBUTING.md#building-and-testing)).
+test` (see [CONTRIBUTING.md](../CONTRIBUTING.md#building-and-testing)). `pixi run lint` checks that
+every test file is named as below, and that every stop in the library has an `assert_stops` case
+(see [Lint](../CONTRIBUTING.md#lint)).
 
 Tests use `std.testing.TestSuite`; each `tests/**/test_*.mojo` is a program:
 

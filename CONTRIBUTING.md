@@ -60,9 +60,10 @@ environment the first time it is used.
    next](#read-next)).
 
 4. **Test what the change can reach**: `pixi run test render` runs one subpackage's tests (see
-   [Building and testing](#building-and-testing)), and `pixi run build-examples` type-checks every
-   example, which catches a change of the public API. New behaviour gets a test; how tests are
-   written is in [tests/README.md](tests/README.md).
+   [Building and testing](#building-and-testing)), `pixi run build-examples` type-checks every
+   example, which catches a change of the public API, and `pixi run lint` checks the conventions
+   (see [Lint](#lint)). New behaviour gets a test; how tests are written is in
+   [tests/README.md](tests/README.md).
 
 5. **Commit** with a [Conventional Commits](#commit-messages) message. The pre-commit hook wraps
    staged Markdown, lints the staged files, checks the formatting of staged Mojo (`pixi run format`
@@ -157,7 +158,37 @@ The hook and CI skip their checks when every changed path is inert: `*.md`, `LIC
 forms and the agent and editor config. The list of inert paths is in `.githooks/_inert.sh`, which
 the hook and the workflow both read. Two checks run for every change anyway, because Markdown alone
 can break them: CI builds the documentation site, and the hook wraps staged Markdown, which CI
-checks along with the site. CI runs the lint for every change too, since it takes only seconds.
+checks along with the site. The hook and CI lint every change too, since the lint takes only a
+second.
+
+### Lint
+
+`pixi run lint` checks the conventions in these guides that can be decided from the source as it is
+written: which package imports which, what each package exports, how a call stops and words its
+error, that every stop has a test, how files and tests are named, what the examples may use, the
+guide's navigation and the words the prose style rules out. Each failure names the line, the rule
+and the section of the guide that states it, so the message is enough to fix it:
+
+```text
+src/create/render/camera.mojo:1: layering: render may not import app; it may import: _bytes, _library, _native, _path, _stop, animation, color, geometry, image, math, text (see ARCHITECTURE.md#layering)
+```
+
+- **`pixi run lint --list`** lists every rule, what it checks and where the convention is written.
+- **`pixi run lint --staged`**, which the pre-commit hook runs, checks the files as they are staged.
+- **`pixi run lint --api build/docs/api.json`** runs the rules that need the public API's types and
+  signatures, read from the JSON `pixi run docs` writes: `-> Self` on a factory, `Point`s rather
+  than `x, y`, `Number` parameters, verbs on values and printing. CI runs it after building the
+  site.
+- **An escape allows one failure on purpose.** Write `# lint: allow <rule>: <reason>` on the line or
+  the line above it (`<!-- lint: allow <rule>: <reason> -->` in Markdown). Use one only where the
+  convention doesn't fit the case, and say why in the reason, so a reviewer can judge it. An escape
+  without a reason, naming no rule, or excusing nothing fails too.
+- **Rules that need judgement are left to review:** when to raise rather than stop, checking once,
+  writing plainly, and the examples' style. Read the guides for those.
+
+A rule lives in `scripts/lint/rules/`, registered with `@rule` (or `@api_rule`), and has a passing
+and a failing self-test in `scripts/lint/tests/`, run by `pixi run lint-tests`. A change that adds a
+rule fixes what the rule finds in the same change, so the tree always passes.
 
 ## Workflow
 

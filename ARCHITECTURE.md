@@ -85,6 +85,9 @@ further in and from the leaves; within a layer, `app` imports `input` and `anima
 | Core | `math`, `color`, `time`, `geometry` | `math`: `_stop`; `time`: nothing; `color` and `geometry`: `math` |
 | Leaves | `_bytes`, `_library`, `_path`, `_native`, `_stop` | Nothing |
 
+`scripts/lint/layering.py` holds the same table as data, and `pixi run lint` checks every import
+against it. Its `layering-doc` rule fails when the two disagree, so change them together.
+
 Core is a layer's name, not a package: its four packages sit at the top level like the others. Each
 layer encloses the layers it may import from; the leaves sit outside, and every layer may use them:
 
