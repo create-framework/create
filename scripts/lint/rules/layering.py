@@ -132,8 +132,8 @@ def table_imports(text: str) -> dict:
 
 @rule(
     "layering-doc",
-    "ARCHITECTURE.md's layering table lists what each package may import, "
-    "as scripts/lint/layering.py does",
+    "ARCHITECTURE.md's layering table and import graph show what each "
+    "package may import, as scripts/lint/layering.py does",
     DOC,
 )
 def layering_doc(files):
@@ -164,3 +164,65 @@ def layering_doc(files):
                     file.path, number, "layering-doc",
                     f"the row for {package} {said}, unlike scripts/lint/layering.py",
                 )
+
+    for file in files:
+        if file.path == "ARCHITECTURE.md":
+            yield from _graph_failures(file)
+
+
+# The graph of each package's imports leaves out the leaves and `data`, as
+# the sentence above it says.
+GRAPH_INTRO = "Each package's imports, as a graph"
+GRAPH_LEFT_OUT = {"data"}
+_EDGE = re.compile(r"^\s*(\w+)\s*-->\s*(\w+)\s*$")
+
+
+def _graph_failures(file):
+    lines = file.lines
+    start = next(
+        (number for number, line in enumerate(lines) if GRAPH_INTRO in line), None
+    )
+    if start is None:
+        yield Failure(
+            file.path, 1, "layering-doc",
+            f'no graph of the imports: it follows "{GRAPH_INTRO}"',
+        )
+        return
+    opening = next(
+        (n for n in range(start, len(lines)) if lines[n].strip() == "```mermaid"),
+        None,
+    )
+    if opening is None:
+        yield Failure(
+            file.path, start + 1, "layering-doc",
+            "no mermaid block follows the graph's sentence",
+        )
+        return
+    drawn = {}
+    for number in range(opening + 1, len(lines)):
+        if lines[number].strip() == "```":
+            break
+        match = _EDGE.match(lines[number])
+        if match:
+            drawn[match.groups()] = number + 1
+    expected = {
+        (package, imported)
+        for package, allowed in ALLOWED.items()
+        for imported in allowed
+        if not package.startswith("_")
+        and not imported.startswith("_")
+        and GRAPH_LEFT_OUT.isdisjoint((package, imported))
+    }
+    for package, imported in sorted(expected - set(drawn)):
+        yield Failure(
+            file.path, opening + 1, "layering-doc",
+            f"the import graph leaves out {package} --> {imported}, which "
+            "scripts/lint/layering.py allows",
+        )
+    for (package, imported), number in sorted(drawn.items()):
+        if (package, imported) not in expected:
+            yield Failure(
+                file.path, number, "layering-doc",
+                f"the import graph draws {package} --> {imported}, which "
+                "scripts/lint/layering.py doesn't allow",
+            )

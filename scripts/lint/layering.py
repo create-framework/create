@@ -1,8 +1,10 @@
 """Which package may import which: the layering ARCHITECTURE.md#layering
 describes, as data. The `layering` rule checks the imports against it, and
-`layering-doc` checks that ARCHITECTURE.md's table says the same.
+`layering-doc` checks that ARCHITECTURE.md's table and import graph say the
+same.
 
-To change the layering, change it here and in the table together.
+To change the layering, change it here, in the table and in the graph
+together.
 """
 
 # Each layer, from the outside in, and its packages.
