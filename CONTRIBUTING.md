@@ -232,7 +232,10 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 
 The `commit-msg` hook checks each message as you commit, and CI checks every commit of a pull
 request the same way. A `fixup!` commit passes the hook, so you can tidy a branch with `git commit
---fixup`, but CI refuses it until it is squashed into the commit it fixes.
+--fixup`, but CI refuses it until it is squashed into the commit it fixes. The same goes for the
+merge commit a `git pull` writes: rebase the branch onto `main` instead (`git pull --rebase`). Keep
+the subject `git revert` writes, `Revert "feat(geometry): Add Capsule"`; it passes when the subject
+it quotes does.
 
 ```text
 feat(geometry): Add Capsule
