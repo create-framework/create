@@ -179,7 +179,7 @@ def test_with_the_autoclear_off_clear_returns_to_the_last_frame() raises -> (
     canvas = _present(context, canvas^, mem)
     _square(canvas, (0, 0), Color.BLUE)
     canvas.clear()
-    canvas = _present(context, canvas^, mem)
+    _ = _present(context, canvas^, mem)
     assert_equal(mem.pixel(100, 50), Color.RED)
 
 

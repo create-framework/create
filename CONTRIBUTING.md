@@ -78,7 +78,7 @@ environment the first time it is used.
 mojo run -I src examples/hello/main.mojo       # -I src is required, see below
 pixi run example hello                    # by name; no argument lists them
 pixi run benchmark frame                  # benchmarks/, same form; frame cpu for the CPU backend
-pixi run test                             # whole suite, concurrent
+pixi run test                             # whole suite, concurrent; a warning in a test fails it
 pixi run test render                      # subpackage, file name sans test_, or path; several allowed
 pixi run test -j 4 canvas tween           # pin worker count (default nproc, max 8)
 pixi run test --shard 2/4                 # every 4th file from the 2nd; CI runs 4 shards
@@ -132,7 +132,9 @@ copies them too.
 **A warning in the library fails its build.** Both builds pass the compiler `--Werror`, so a warning
 anywhere under `src/` stops every task that builds the library, `precompile`, `native` and `test`
 included, as it would stop CI. The package's build covers every function under `src/create`, and the
-compiled library's covers `src/native/libcreate.mojo`, which nothing else compiles.
+compiled library's covers `src/native/libcreate.mojo`, which nothing else compiles. A warning in a
+test fails it too: `pixi run test` compiles each test file, and each stop-cases file, with
+`--Werror`.
 
 `mojo format`'s grammar is narrower than the compiler's and will abort a commit: `where` is reserved
 (not usable as a name), and `;` statement separators don't parse.

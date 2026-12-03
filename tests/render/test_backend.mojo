@@ -927,7 +927,7 @@ def _blurred_image_frame(
     cmds.append(clear_command(Color.BLACK))
     var s = _blurred(Color.GREEN, 8.0)
     s.shadow_offset = Vector(40, 0)
-    cmds.append(image_command(_base(), s^, -10.0, 0.0, 20.0, 20.0, image, 2, 2))
+    cmds.append(image_command(_base(), s, -10.0, 0.0, 20.0, 20.0, image, 2, 2))
     backend.replay(mem.surface(), cmds, 1.0)
 
 
@@ -964,7 +964,7 @@ def test_a_blurred_shadow_turns_with_its_image() raises -> None:
     cmds.append(
         image_command(
             _base() @ Transform(rotation=PI / 4.0),
-            s^,
+            s,
             0.0,
             0.0,
             20.0,
@@ -993,10 +993,10 @@ def test_a_blurred_text_shadow_is_softer_than_a_hard_one() raises -> None:
     soft.shadow_blur = 8.0
     var a = List[RenderCommand]()
     a.append(clear_command(Color.BLACK))
-    a.append(text_command(_base(), hard^, 0.0, 0.0, "l"))
+    a.append(text_command(_base(), hard, 0.0, 0.0, "l"))
     var b = List[RenderCommand]()
     b.append(clear_command(Color.BLACK))
-    b.append(text_command(_base(), soft^, 0.0, 0.0, "l"))
+    b.append(text_command(_base(), soft, 0.0, 0.0, "l"))
     var ma = _replay(a)
     var mb = _replay(b)
     # The hard shadow sits exactly under the glyph; the blurred one spills
@@ -1025,10 +1025,10 @@ def test_a_blurred_bezier_shadow_fades_past_the_stroke() raises -> None:
     soft.shadow_blur = 8.0
     var a = List[RenderCommand]()
     a.append(clear_command(Color.BLACK))
-    a.append(bezier_command(_base(), hard^, _s_curve()))
+    a.append(bezier_command(_base(), hard, _s_curve()))
     var b = List[RenderCommand]()
     b.append(clear_command(Color.BLACK))
-    b.append(bezier_command(_base(), soft^, _s_curve()))
+    b.append(bezier_command(_base(), soft, _s_curve()))
     var ma = _replay(a)
     var mb = _replay(b)
     var spill_hard = 0
@@ -1290,8 +1290,8 @@ def test_a_bezier_takes_an_inset_shadow_inside_its_stroke() raises -> None:
     var plain = s.copy()
     plain.shadow_enabled = False
     _inset_on_its_ink(
-        bezier_command(_base(), s^, _s_curve()),
-        bezier_command(_base(), plain^, _s_curve()),
+        bezier_command(_base(), s, _s_curve()),
+        bezier_command(_base(), plain, _s_curve()),
     )
 
 
