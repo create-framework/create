@@ -103,5 +103,19 @@ class LayeringDocTest(unittest.TestCase):
         self.assertIn("lists render, which it may not import", found[0])
 
 
+    def test_an_arrow_left_out_of_the_graph_fails(self):
+        text = self.architecture().replace("    input --> math\n", "", 1)
+        found = self.doc_failures(text)
+        self.assertEqual(len(found), 1)
+        self.assertIn("leaves out input --> math", found[0])
+
+    def test_an_arrow_the_layering_does_not_allow_fails(self):
+        text = self.architecture().replace(
+            "    input --> math\n", "    input --> math\n    math --> render\n", 1
+        )
+        found = self.doc_failures(text)
+        self.assertEqual(len(found), 1)
+        self.assertIn("draws math --> render", found[0])
+
 if __name__ == "__main__":
     unittest.main()
