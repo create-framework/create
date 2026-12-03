@@ -176,7 +176,8 @@ src/create/render/camera.mojo:1: layering: render may not import app; it may imp
 ```
 
 - **`pixi run lint --list`** lists every rule, what it checks and where the convention is written.
-- **`pixi run lint --staged`**, which the pre-commit hook runs, checks the files as they are staged.
+- **`pixi run lint --staged`**, which the pre-commit hook runs, checks the tree as it is staged, so
+  it reports what CI's lint would report for the commit, in staged files or not.
 - **`pixi run lint --api build/docs/api.json`** runs the rules that need the public API's types and
   signatures, read from the JSON `pixi run docs` writes: `-> Self` on a factory, `Point`s rather
   than `x, y`, `Number` parameters, verbs on values and printing. CI runs it after building the
