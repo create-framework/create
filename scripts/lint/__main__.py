@@ -4,6 +4,9 @@
     pixi run lint --staged   -> every rule over the tree as it is staged,
                                 reporting only what is wrong in staged files
     pixi run lint --list     -> each rule, what it checks, and its guide section
+    pixi run lint --api FILE -> the rules over the public API, read from
+                                `mojo doc`'s JSON (build/docs/api.json,
+                                which `pixi run docs` writes)
 
 A failure prints as `path:line: rule: what is wrong (see guide#section)`.
 
@@ -18,12 +21,13 @@ so escapes can't pile up unexplained or outlive the code they excused.
 """
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
 
-from scripts.lint.core import Failure, File, allows_in, git
-from scripts.lint.rules import RULES
+from scripts.lint.core import Failure, File, Rule, allows_in, git
+from scripts.lint.rules import API_RULES, RULES
 
 ROOT = Path(__file__).resolve().parents[2]
 TEXT_SUFFIXES = (".mojo", ".md", ".toml", ".txt", ".py", ".sh", ".yml")
@@ -61,7 +65,7 @@ def run(files: list, rules: list, report: set | None = None) -> list:
         else:
             allow.used = True
 
-    names = {rule.name for rule in RULES}
+    names = {rule.name for rule in RULES + API_RULES}
     ran = {rule.name for rule in rules}
     for file_allows in allows.values():
         for allow in file_allows:
@@ -143,7 +147,7 @@ def _read_disk(path: str) -> str:
 
 
 def doc_of(rule_name: str) -> str:
-    for rule in RULES:
+    for rule in RULES + API_RULES:
         if rule.name == rule_name:
             return rule.doc
     return "scripts/lint/__main__.py"
@@ -157,21 +161,36 @@ def main() -> int:
     parser.add_argument(
         "--list", action="store_true", help="list the rules and exit"
     )
+    parser.add_argument(
+        "--api",
+        metavar="FILE",
+        help="check the public API in mojo doc's JSON",
+    )
     arguments = parser.parse_args()
 
     if arguments.list:
-        for rule in RULES:
+        for rule in RULES + API_RULES:
             print(f"{rule.name}\n    {rule.summary}\n    see {rule.doc}")
         return 0
 
-    if arguments.staged:
+    rules = RULES
+    if arguments.api:
+        from scripts.lint.api import Api
+
+        files, report = tree_files(), None
+        api = Api(json.loads(Path(arguments.api).read_text()), files)
+        rules = [
+            Rule(rule.name, rule.summary, rule.doc, lambda _, rule=rule: rule.check(api))
+            for rule in API_RULES
+        ]
+    elif arguments.staged:
         files, report = staged_files()
         if not report:
             return 0
     else:
         files, report = tree_files(), None
 
-    failures = run(files, RULES, report)
+    failures = run(files, rules, report)
     for failure in failures:
         print(
             f"{failure.path}:{failure.line}: {failure.rule}: "
