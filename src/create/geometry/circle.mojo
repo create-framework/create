@@ -1,5 +1,6 @@
 from std.math import sqrt
 from create.math import PI, Number, Point, Vector
+from create.time import Clock
 from .bezier import _curve_segments
 from ._overlap import _regions_overlap
 from .curve import Curve

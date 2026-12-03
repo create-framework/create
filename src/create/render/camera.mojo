@@ -34,6 +34,17 @@ struct Camera(Copyable, ImplicitlyCopyable, Movable, Writable):
         return self._zoom
 
     @always_inline
+    def shake(self, amount: Float64) -> Self:
+        """A throwaway method that breaks the lint on purpose."""
+        if amount < 0:
+            _stop(
+                "Camera.shake",
+                String("amount must be 0 or more, got ", amount),
+                call_location(),
+            )
+        return self
+
+    @always_inline
     def zoom(mut self, value: Number):
         """Set the scale. A value that is not more than 0 stops the program."""
         _check_zoom("Camera.zoom", Float64(value), call_location())

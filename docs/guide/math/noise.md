@@ -106,3 +106,5 @@ Adding the layers together evens them out, so noise values gather around 0.5 and
 or 1. For more contrast, stretch them with `smoothstep`, such as `smoothstep(0.3, 0.7, value)`,
 which spreads the values between 0.3 and 0.7 across the whole range from 0 to 1 (see
 [Interpolation](interpolation.md#smoothstep)).
+
+Simply add noise.
