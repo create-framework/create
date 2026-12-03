@@ -9,8 +9,8 @@ version = "0.5.0"
 scripts = ["scripts/activate.sh"]
 
 [tasks]
-example = { cmd = "bash scripts/example.sh", depends-on = ["precompile", "native"] }
-benchmark = { cmd = "bash scripts/benchmark.sh", depends-on = ["precompile", "native"] }
+example = { cmd = "bash scripts/example.sh", depends-on = ["build"] }
+benchmark = { cmd = "bash scripts/benchmark.sh", depends-on = ["build"] }
 test = "bash scripts/test.sh"
 build-examples = "bash scripts/build_examples.sh"
 check-standalone = "bash scripts/check_standalone.sh"
@@ -19,9 +19,10 @@ check-program-size = "bash scripts/check_program_size.sh"
 # compiled library a program calls into (see src/create/_native.mojo), which
 # the activation script points CREATE_LIBRARY at. Each is copied from the
 # build cache when it was built from the same source before (see
-# scripts/build.sh).
+# scripts/build.sh). `build` builds both at once.
 precompile = "sh scripts/build.sh package > /dev/null"
 native = "sh scripts/build.sh library > /dev/null"
+build = "sh scripts/build.sh both > /dev/null"
 embed-fonts = "sh scripts/embed_fonts.sh"
 format = "mojo format src examples benchmarks tests template && python scripts/wrap_markdown.py"
 # Checks the conventions the contributing guides describe (scripts/lint/):
