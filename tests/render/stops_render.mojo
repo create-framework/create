@@ -17,8 +17,12 @@ def main() raises:
         _ = Canvas(0, 10)
     elif which == "canvas-height":
         _ = Canvas(10, -1)
+    elif which == "canvas-nan":
+        _ = Canvas(Float64(0.0) / 0.0, 10)
     elif which == "canvas-scale":
         _ = Canvas(10, 10, pixel_scale=0)
+    elif which == "canvas-nan-scale":
+        _ = Canvas(10, 10, pixel_scale=Float64(0.0) / 0.0)
     elif which == "image-scale":
         canvas.save_image(pixel_scale=0)
     elif which == "snapshot-scale":
@@ -36,6 +40,8 @@ def main() raises:
         canvas.start_recording(seconds=1, frames=10)
     elif which == "record-seconds":
         canvas.start_recording(seconds=0)
+    elif which == "record-nan-seconds":
+        canvas.start_recording(seconds=Float64(0.0) / 0.0)
     elif which == "record-frames":
         canvas.start_recording(frames=0)
     elif which == "record-fps":
@@ -53,3 +59,6 @@ def main() raises:
     elif which == "camera-set-zoom":
         var camera = Camera()
         camera.zoom(-2)
+    elif which == "camera-nan-zoom":
+        var camera = Camera()
+        camera.zoom(Float64(0.0) / 0.0)

@@ -21,8 +21,12 @@ def main() raises:
         _ = Noise(1, octaves=0)
     elif which == "noise-falloff":
         _ = Noise(falloff=-0.5)
+    elif which == "noise-nan-falloff":
+        _ = Noise(falloff=Float64(0.0) / 0.0)
     elif which == "noise-feature-size":
         _ = Noise(1, feature_size=0)
+    elif which == "noise-nan-feature-size":
+        _ = Noise(1, feature_size=Float64(0.0) / 0.0)
     elif which == "matrix-count":
         _ = Matrix[2, 2](1.0, 2.0)
     elif which == "transform-perspective":

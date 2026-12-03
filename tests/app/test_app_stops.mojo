@@ -73,5 +73,13 @@ def test_run_headless_needs_sizes_and_frames() raises:
     )
 
 
+def test_a_nan_that_would_be_kept_stops() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "time-scale-nan",
+        "Context.time_scale: scale must be 0 or more, got nan",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
