@@ -3,8 +3,11 @@
 from std.os import remove
 from std.testing import TestSuite, assert_equal, assert_true
 
-from create.app import source_path
-from create.data import JSON
+from std.os.path import exists
+
+from create import *
+
+import _loads
 
 
 def test_a_relative_path_resolves_against_this_file() raises -> None:
@@ -37,6 +40,48 @@ def test_a_saver_resolves_against_its_caller() raises -> None:
     var back = JSON.load(source_path(path))
     remove(source_path(path))
     assert_equal(String(back), '{"a":1}')
+
+
+# The helpers in tests/_loads.mojo name their files relative to tests/, and
+# these load the same files relative to tests/app, so each pair agrees only
+# when a path resolves against the file that makes the call.
+
+
+def test_each_loader_resolves_against_the_file_that_calls_it() raises -> None:
+    var image = Image.load(source_path("../fixtures/test_2x2.png"))
+    assert_equal(_loads.image().width(), image.width())
+    var animation = Animation.from_folder(source_path("../fixtures/anim"))
+    assert_equal(_loads.animation().frame_count(), animation.frame_count())
+    # A font prints the path it opened: absolute, from tests/.
+    var here = source_path("")  # tests/app/
+    var tests = String(here[byte = : here.rfind("/app/") + 1])
+    var face = tests + "fixtures/fonts/RobotoFlex-slnt.ttf"
+    assert_equal(
+        String(_loads.font()), String(Font.load(face, italic_path=face))
+    )
+    var sound = Sound.load(source_path("../fixtures/tone.wav"))
+    assert_equal(_loads.sound().frame_count(), sound.frame_count())
+    var table = Table.load(source_path("../fixtures/data/scores.csv"))
+    assert_equal(_loads.table().row_count(), table.row_count())
+    var json = JSON.load(source_path("../fixtures/data/config.json"))
+    assert_equal(String(_loads.json()), String(json))
+
+
+def test_each_saver_resolves_against_the_file_that_calls_it() raises -> None:
+    var table = Table.load(source_path("../fixtures/data/scores.csv"))
+    _loads.save_table(table, "test_path_saved.csv")
+    var json = JSON.parse('{"a": 1}')
+    _loads.save_json(json, "test_path_saved.json")
+    var canvas = Canvas(4, 4)
+    _loads.save_image(canvas, "test_path_saved.png")
+    for name in [
+        "test_path_saved.csv",
+        "test_path_saved.json",
+        "test_path_saved.png",
+    ]:
+        var path = source_path(String("../", name))
+        assert_true(exists(path), path)
+        remove(path)
 
 
 def main() raises:
