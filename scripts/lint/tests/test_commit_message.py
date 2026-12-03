@@ -7,8 +7,8 @@ from scripts.lint.commit_message import packages, problems, subject_of
 SCOPES = {"app", "geometry", "render", "ui"}
 
 
-def check(subject: str, allow_autosquash: bool = False) -> list:
-    return problems(subject, SCOPES, allow_autosquash)
+def check(subject: str, in_hook: bool = False) -> list:
+    return problems(subject, SCOPES, in_hook)
 
 
 class CommitMessageTest(unittest.TestCase):
@@ -39,8 +39,18 @@ class CommitMessageTest(unittest.TestCase):
 
     def test_a_fixup_passes_the_hook_but_not_a_range(self):
         subject = "fixup! feat(ui): Add a thing"
-        self.assertEqual(check(subject, allow_autosquash=True), [])
+        self.assertEqual(check(subject, in_hook=True), [])
         self.assertIn("squash", check(subject)[0])
+
+    def test_a_merge_passes_the_hook_but_not_a_range(self):
+        subject = "Merge branch 'main' into some-change"
+        self.assertEqual(check(subject, in_hook=True), [])
+        self.assertIn("rebase", check(subject)[0])
+
+    def test_gits_revert_subject_passes_when_what_it_quotes_does(self):
+        self.assertEqual(check('Revert "feat(geometry): Add Capsule"'), [])
+        self.assertEqual(check('Revert "Revert "feat(geometry): Add Capsule""'), [])
+        self.assertIn("capital", check('Revert "fix(ui): fix a thing"')[0])
 
     def test_the_subject_skips_comments_and_blank_lines(self):
         self.assertEqual(

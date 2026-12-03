@@ -7,7 +7,10 @@ src/create/, and the summary capitalised, without a full stop.
 
 A `fixup!`, `squash!` or `amend!` commit passes the hook, since it is how a
 branch is tidied, but fails a range: it must be squashed before it merges,
-because each commit lands on main as it is.
+because each commit lands on main as it is. So does the merge commit a `git
+pull` writes: main keeps a linear history, so a branch is rebased instead.
+`git revert`'s own subject, `Revert "<subject>"`, passes both when the subject
+it quotes does.
 """
 
 import argparse
@@ -22,6 +25,8 @@ DOC = "CONTRIBUTING.md#commit-messages"
 TYPES = ("feat", "fix", "perf", "refactor", "docs", "test", "build", "ci", "chore")
 _SUBJECT = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[^)]*)\))?(?P<bang>!)?: (?P<summary>.*)$")
 _AUTOSQUASH = ("fixup! ", "squash! ", "amend! ")
+_REVERT = re.compile(r'^Revert "(?P<reverted>.*)"$')
+_MERGE = "Merge "
 
 
 def packages() -> set:
@@ -41,12 +46,21 @@ def subject_of(message: str) -> str:
     return ""
 
 
-def problems(subject: str, scopes: set, allow_autosquash: bool) -> list:
-    """What is wrong with a commit's subject line, as messages to print."""
+def problems(subject: str, scopes: set, in_hook: bool) -> list:
+    """What is wrong with a commit's subject line, as messages to print.
+    `in_hook` is True for a commit being made, which may still be tidied,
+    and False for one in a pull request, which lands on main as it is."""
     if subject.startswith(_AUTOSQUASH):
-        if allow_autosquash:
+        if in_hook:
             return []
         return ["squash this fixup into the commit it fixes before merging"]
+    if subject.startswith(_MERGE):
+        if in_hook:
+            return []
+        return ["rebase the branch onto main instead of merging main into it"]
+    revert = _REVERT.match(subject)
+    if revert:
+        return problems(revert["reverted"], scopes, in_hook)
 
     match = _SUBJECT.match(subject)
     if not match:
@@ -81,16 +95,16 @@ def main() -> int:
     if arguments.range:
         hashes = git("rev-list", "--reverse", arguments.range).split()
         subjects = [(h[:8], git("log", "-1", "--format=%s", h).strip()) for h in hashes]
-        allow_autosquash = False
+        in_hook = False
     elif arguments.file:
         subjects = [("", subject_of(Path(arguments.file).read_text()))]
-        allow_autosquash = True
+        in_hook = True
     else:
         parser.error("give a message file or --range")
 
     failed = False
     for commit, subject in subjects:
-        for problem in problems(subject, scopes, allow_autosquash):
+        for problem in problems(subject, scopes, in_hook):
             failed = True
             where = f"{commit} " if commit else ""
             print(f"{where}{subject!r}: {problem} (see {DOC})")
