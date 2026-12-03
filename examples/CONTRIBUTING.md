@@ -1,7 +1,9 @@
 # Contributing to the examples
 
 The examples are small, complete programs, each showing one part of Create. They are also learning
-material: the user guide links to them, so a reader meets them while learning the library.
+material: the user guide links to them, so a reader meets them while learning the library. `pixi run
+lint` checks the parts of the style below that can be decided from the source: the import, the
+names, the opening docstring and the paths (see [Lint](../CONTRIBUTING.md#lint)).
 
 ## Layout
 
