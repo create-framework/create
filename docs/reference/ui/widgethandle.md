@@ -11,7 +11,7 @@ once `ui.remove` has removed its widget, stops the program with a
 message saying so, even after a new widget has taken the old one's
 place.
 
-Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`.
+Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
 ## Special methods
 

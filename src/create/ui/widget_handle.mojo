@@ -3,7 +3,7 @@
 
 @fieldwise_init
 struct WidgetHandle[W: Copyable](
-    Copyable, Equatable, ImplicitlyCopyable, Movable
+    Copyable, Equatable, ImplicitlyCopyable, Movable, Writable
 ):
     """Where a widget of type `W` is in a `UI`: what `ui.add` returns, and
     how the program reaches the widget again, as `ui[handle]`.
@@ -19,6 +19,18 @@ struct WidgetHandle[W: Copyable](
     one of them is told apart from a handle to the widget there now."""
     var _tree: Int
     """Which `UI` made it, by that `UI`'s identity."""
+
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes where the widget is, such as `WidgetHandle(index=3,
+        generation=0)`: its place in the `UI`, and how many widgets had been
+        there before it, which tells a handle to a removed widget apart."""
+        writer.write(
+            "WidgetHandle(index=",
+            self._index,
+            ", generation=",
+            self._generation,
+            ")",
+        )
 
     def __eq__(self, other: Self) -> Bool:
         return (

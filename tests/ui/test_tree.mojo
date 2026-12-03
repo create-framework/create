@@ -22,6 +22,16 @@ def test_a_handle_reaches_its_widget() raises -> None:
     assert_equal(ui[volume].value, 0.25)
 
 
+def test_a_handle_prints_where_its_widget_is() raises -> None:
+    var ui = UI()
+    var first = ui.add(Button("Play"))
+    assert_equal(String(first), "WidgetHandle(index=0, generation=0)")
+    # A widget added where a removed one was prints another generation.
+    ui.remove(first)
+    var second = ui.add(Button("Quit"))
+    assert_equal(String(second), "WidgetHandle(index=0, generation=1)")
+
+
 def test_a_click_reaches_a_button_in_the_tree() raises -> None:
     var ui = UI()
     var play = ui.add(Button("Play", Rectangle((0, 0), 100, 40)))
