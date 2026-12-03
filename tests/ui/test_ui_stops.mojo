@@ -24,6 +24,34 @@ def test_a_nan_width_stops() raises:
     )
 
 
+def test_the_settings_stop_on_a_value_they_cannot_use() raises:
+    assert_stops(
+        "stops_ui.mojo",
+        "corner-radius",
+        "UI.corner_radius: radius must be 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "nan-spacing",
+        "UI.spacing: spacing must be 0 or more, got nan",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "control-height",
+        "UI.control_height: height must be more than 0, got 0.0",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "focus-ring",
+        "UI.focus_ring: gap must be 0 or more, got nan",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "state-layers",
+        "UI.state_layers: pressed must be a number, got nan",
+    )
+
+
 def test_a_removed_handle_stops() raises:
     assert_stops(
         "stops_ui.mojo",

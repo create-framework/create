@@ -12,6 +12,18 @@ def main() raises:
     var column = ui.add(Column())
     if which == "negative-grow":
         _ = ui.add(Button("OK"), column, grow=-1)
+    elif which == "corner-radius":
+        ui.corner_radius(-1)
+    elif which == "nan-spacing":
+        ui.spacing(Float64(0.0) / 0.0)
+    elif which == "control-height":
+        ui.control_height(0)
+    elif which == "focus-ring":
+        ui.focus_ring(FocusRing(2, Float64(0.0) / 0.0, None))
+    elif which == "state-layers":
+        var layers = StateLayers()
+        layers.pressed = Float64(0.0) / 0.0
+        ui.state_layers(layers)
     elif which == "nan-width":
         _ = ui.add(Button("OK"), column, width=Float64(0.0) / 0.0)
     elif which == "removed-handle":

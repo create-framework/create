@@ -203,6 +203,8 @@ How round its controls' corners are: 4 unless set. A panel and a popup are round
 def corner_radius(mut self, radius: Number)
 ```
 
+Round its controls' corners by `radius`. A negative or NaN radius stops the program.
+
 ### `spacing`
 
 ```mojo
@@ -214,6 +216,8 @@ The gap a `Column` or `Row` leaves between its widgets unless given one, and hal
 ```mojo
 def spacing(mut self, spacing: Number)
 ```
+
+Leave `spacing` between widgets unless a column or row is given its own gap. A negative or NaN spacing stops the program.
 
 ### `control_height`
 
@@ -227,6 +231,8 @@ How tall a button, checkbox, slider or text field is when the `UI` sizes it: 40 
 def control_height(mut self, height: Number)
 ```
 
+Size its controls `height` tall. A height that isn't more than 0 stops the program.
+
 ### `focus_ring`
 
 ```mojo
@@ -238,6 +244,8 @@ How the ring round a widget focused from the keyboard, a gamepad or code is draw
 ```mojo
 def focus_ring(mut self, ring: FocusRing)
 ```
+
+Draw the focus ring as `ring` says. A negative or NaN thickness or gap stops the program.
 
 ### `cursors`
 
@@ -262,6 +270,8 @@ How far a hovered, pressed or dragged widget's colour steps.
 ```mojo
 def state_layers(mut self, layers: StateLayers)
 ```
+
+Show widgets' states as `layers` says. A NaN step or fade stops the program; one past 0 or 1 is held there.
 
 ### `style`
 
