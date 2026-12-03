@@ -7,6 +7,7 @@ from std.testing import (
 )
 from create.color.color import Color
 from create.render.gradient import Gradient
+from create.render.optional_fill import OptionalFill
 from create.math.point import Point
 from create.math.vector import Vector
 from create.math.transform import Transform
@@ -271,6 +272,15 @@ def test_sample_dithers_between_levels() raises -> None:
             if c.r == 101:
                 high += 1
     assert_equal(high, 8)
+
+
+def test_an_optional_fill_prints_what_it_holds() raises -> None:
+    var color: OptionalFill = Color.RED
+    var gradient: OptionalFill = Gradient.linear(Color.RED, Color.BLUE)
+    assert_equal(String(color), "Color(255, 0, 0, 255)")
+    assert_equal(
+        String(gradient), String(Gradient.linear(Color.RED, Color.BLUE))
+    )
 
 
 def main() raises:

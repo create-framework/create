@@ -372,5 +372,12 @@ def test_escape_is_an_ordinary_key() raises -> None:
     assert_true(context.keyboard.pressed(Key.ESCAPE))
 
 
+def test_a_keyboard_prints_in_keyword_form() raises -> None:
+    var keyboard = Keyboard()
+    keyboard.key = Key.A
+    keyboard.text = "a"
+    assert_equal(String(keyboard), "Keyboard(key=Key.A, text='a')")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
