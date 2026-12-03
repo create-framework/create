@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        For an improvement to code or API that already exists: a type in the wrong package, a duplicated helper, an API that could be simpler or more consistent. Something Create can't do yet is a feature request instead. Create is in early development, so breaking changes are fine if they make the library better (see [What we value](https://github.com/create-framework/create/blob/main/CONTRIBUTING.md#what-we-value)).
+        For an improvement to code or API that already exists: a type in the wrong package, a duplicated helper, an API that could be simpler or more consistent. Something Create can't do yet is a feature request instead. Create is in early development, so breaking changes are fine if they make the library better (see [What Create values](https://github.com/create-framework/create/blob/main/CONTRIBUTING.md#what-create-values)).
 
   - type: textarea
     id: problem
