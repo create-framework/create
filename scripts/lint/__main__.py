@@ -2,7 +2,7 @@
 
     pixi run lint            -> every rule over the tree as it is on disk
     pixi run lint --staged   -> every rule over the tree as it is staged,
-                                reporting only what is wrong in staged files
+                                which is the tree the commit will hold
     pixi run lint --list     -> each rule, what it checks, and its guide section
     pixi run lint --api FILE -> the rules over the public API, read from
                                 `mojo doc`'s JSON (build/docs/api.json,
@@ -33,20 +33,11 @@ ROOT = Path(__file__).resolve().parents[2]
 TEXT_SUFFIXES = (".mojo", ".md", ".toml", ".txt", ".py", ".sh", ".yml")
 
 
-def run(files: list, rules: list, report: set | None = None) -> list:
+def run(files: list, rules: list) -> list:
     """The failures the rules find in `files`, less those an escape allows,
-    plus the escapes that are wrong. With `report`, only the failures in
-    those paths."""
-    by_path = {file.path: file for file in files}
+    plus the escapes that are wrong."""
     found = [failure for rule in rules for failure in rule.check(files)]
-
-    # Only the files a failure is in, or that are reported, are read for
-    # escapes: a staged run reads each file from the index, one at a time.
-    scanned = {failure.path for failure in found}
-    scanned |= report if report is not None else set(by_path)
-    allows = {
-        path: allows_in(by_path[path]) for path in scanned if path in by_path
-    }
+    allows = {file.path: allows_in(file) for file in files}
 
     kept = []
     for failure in found:
@@ -79,8 +70,6 @@ def run(files: list, rules: list, report: set | None = None) -> list:
                 continue
             kept.append(Failure(allow.path, allow.line, "lint-allow", message))
 
-    if report is not None:
-        kept = [failure for failure in kept if failure.path in report]
     return sorted(set(kept))
 
 
@@ -96,9 +85,11 @@ def tree_files() -> list:
     ]
 
 
-def staged_files() -> tuple:
-    """Every file in the index, read from the index, and the paths staged.
-    The files are read together, by one `git cat-file`, the first time a
+def staged_files() -> list:
+    """Every file in the index, read from the index. A failure is reported
+    wherever it is, not only in the staged files: a change to one file can
+    break a rule in another, such as a guide page dropped from the nav. The
+    files are read together, by one `git cat-file`, the first time a
     rule asks for one: a process per file would cost seconds."""
     blobs = {}
     for entry in git("ls-files", "-z", "--stage").split("\0"):
@@ -114,11 +105,7 @@ def staged_files() -> tuple:
             texts.update(_read_blobs(text))
         return texts.get(path, "")
 
-    files = [File(path, _read=lambda path=path: read(path)) for path in blobs]
-    staged = git(
-        "diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR"
-    ).split("\0")
-    return files, {path for path in staged if path}
+    return [File(path, _read=lambda path=path: read(path)) for path in blobs]
 
 
 def _read_blobs(blobs: dict) -> dict:
@@ -177,20 +164,18 @@ def main() -> int:
     if arguments.api:
         from scripts.lint.api import Api
 
-        files, report = tree_files(), None
+        files = tree_files()
         api = Api(json.loads(Path(arguments.api).read_text()), files)
         rules = [
             Rule(rule.name, rule.summary, rule.doc, lambda _, rule=rule: rule.check(api))
             for rule in API_RULES
         ]
     elif arguments.staged:
-        files, report = staged_files()
-        if not report:
-            return 0
+        files = staged_files()
     else:
-        files, report = tree_files(), None
+        files = tree_files()
 
-    failures = run(files, rules, report)
+    failures = run(files, rules)
     for failure in failures:
         print(
             f"{failure.path}:{failure.line}: {failure.rule}: "

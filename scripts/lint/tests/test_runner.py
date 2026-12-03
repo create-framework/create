@@ -1,4 +1,4 @@
-"""The runner: escapes, reporting staged paths only, and ordering."""
+"""The runner: escapes and ordering."""
 
 import unittest
 
@@ -90,16 +90,6 @@ class RunnerTest(unittest.TestCase):
         )
         self.assertEqual(
             [failure.rule for failure in run([file], rules())], ["no-bad"]
-        )
-
-    def test_a_report_keeps_only_its_paths(self):
-        files = [
-            file_from_text("src/a.mojo", "BAD\n"),
-            file_from_text("src/b.mojo", "BAD\n"),
-        ]
-        self.assertEqual(
-            [failure.path for failure in run(files, rules(), {"src/b.mojo"})],
-            ["src/b.mojo"],
         )
 
 

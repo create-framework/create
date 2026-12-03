@@ -16,8 +16,8 @@ if [ -n "$(git diff --cached --name-only --diff-filter=ACMR -- '*.md')" ]; then
         || { echo "Wrapping the staged Markdown failed — commit aborted."; exit 1; }
 fi
 
-# The lint (scripts/lint/) checks the tree as staged and reports what is wrong
-# in the staged files, after the wrap so it sees the wrapped Markdown. It runs
+# The lint (scripts/lint/) checks the tree as staged, which is the tree the
+# commit holds, after the wrap so it sees the wrapped Markdown. It runs
 # before the inert skip, as CI runs it for every change.
 pixi run lint --staged \
     || { echo "Lint failed — commit aborted."; exit 1; }
