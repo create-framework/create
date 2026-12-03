@@ -202,5 +202,18 @@ def test_mouse_button_from_name() raises -> None:
     assert_false(MouseButton.from_name("x1"))
 
 
+def test_a_mouse_prints_in_keyword_form() raises -> None:
+    var mouse = Mouse()
+    mouse.position = Point(1, 2)
+    assert_equal(
+        String(mouse),
+        (
+            "Mouse(position=Point(1.0, 2.0), button=MouseButton.NONE,"
+            " movement=Vector(0.0, 0.0), wheel=Vector(0.0, 0.0),"
+            " press_position=Point(0.0, 0.0))"
+        ),
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

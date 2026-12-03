@@ -57,5 +57,21 @@ def test_an_optional_colour_takes_a_colour_a_role_or_nothing() raises -> None:
     assert_equal(String(role), "ColorRole.SECONDARY")
 
 
+def test_an_optional_colour_prints_what_it_holds() raises -> None:
+    var color: OptionalColor = Color.RED
+    var role: OptionalColor = ColorRole.SECONDARY
+    var nothing: OptionalColor = None
+    assert_equal(String(color), "Color(255, 0, 0, 255)")
+    assert_equal(String(role), "ColorRole.SECONDARY")
+    assert_equal(String(nothing), "None")
+
+
+def test_a_scheme_prints_in_keyword_form() raises -> None:
+    var printed = String(ColorScheme.light())
+    assert_true(printed.startswith("ColorScheme(primary=Color("))
+    assert_true(", on_primary=Color(" in printed)
+    assert_true(printed.endswith(")"))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
