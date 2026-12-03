@@ -63,6 +63,11 @@ class ExampleRulesTest(unittest.TestCase):
                 text = GOOD.replace('"assets/ball.png"', path)
                 self.assertEqual(len(found(example_paths, text)), 1)
 
+    def test_a_slash_that_is_not_a_path_passes(self):
+        for line in ('var s = String(a) + "/" + String(b)', 'var s = "/ 10"', 'var s = "/s"'):
+            with self.subTest(line):
+                self.assertEqual(found(example_paths, GOOD + "    " + line + "\n"), [])
+
     def test_files_outside_examples_are_not_checked(self):
         text = "from create.ui.theme import _Theme\nvar _x = 1\n"
         self.assertEqual(found(example_imports, text, "tests/ui/test_theme.mojo"), [])
