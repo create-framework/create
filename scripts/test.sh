@@ -55,6 +55,9 @@ export SDL_AUDIO_DRIVER=dummy
 # exercise this thoroughly.
 export ASSERTS="-D ASSERT=all"
 export CREATE_NATIVE_FLAGS="$ASSERTS"
+# A test file is compiled with --Werror, as the library is (scripts/build.sh),
+# and so is a stop-cases file, which tests/_stops.mojo builds: a warning in a
+# test is as likely a mistake as one in the library.
 
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
@@ -123,7 +126,7 @@ export CREATE_LIBRARY
 # caps a command assembled by -I at 255 bytes, and this one is longer.
 if ! echo "$files" | xargs -n 1 -P "$jobs" sh -c '
     log="$LOGS/$(echo "$1" | tr / _).log"
-    if mojo run $ASSERTS -I "$LOGS" -I tests "$1" > "$log" 2>&1; then
+    if mojo run $ASSERTS --Werror -I "$LOGS" -I tests "$1" > "$log" 2>&1; then
         skips=$(grep "SKIP" "$log" | sed "s/^/    /")
         # One write, so a concurrent worker cannot land between the lines.
         printf "PASS %s%s\n" "$1" "${skips:+
