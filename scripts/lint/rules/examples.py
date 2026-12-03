@@ -15,7 +15,10 @@ _STAR = re.compile(r"^\s*from\s+create\s+import\s+\*\s*$")
 _UNDERSCORE_NAME = re.compile(
     r"\b(?:def|var|struct|trait|comptime|alias|ref)\s+(_[A-Za-z0-9]\w*)"
 )
-_ABSOLUTE_PATH = re.compile(r"[\"'](?:/|~/)")
+# A string that starts at the root or the home folder and looks like a path:
+# a folder after the root, or a file with an extension. A lone "/", such as a
+# score's separator, isn't one.
+_ABSOLUTE_PATH = re.compile(r"[\"'](?:~/|/[^\"'\s/]+(?:/|\.\w+[\"']))")
 
 
 def _program_files(files):
