@@ -12,6 +12,8 @@ def main() raises:
     var column = ui.add(Column())
     if which == "negative-grow":
         _ = ui.add(Button("OK"), column, grow=-1)
+    elif which == "nan-width":
+        _ = ui.add(Button("OK"), column, width=Float64(0.0) / 0.0)
     elif which == "removed-handle":
         var button = ui.add(Button("OK"), column)
         ui.remove(button)

@@ -13,6 +13,17 @@ def test_a_negative_grow_stops() raises:
     )
 
 
+def test_a_nan_width_stops() raises:
+    assert_stops(
+        "stops_ui.mojo",
+        "nan-width",
+        (
+            "UI.add: grow, width and height must be 0 or more, got grow=0.0,"
+            " width=nan"
+        ),
+    )
+
+
 def test_a_removed_handle_stops() raises:
     assert_stops(
         "stops_ui.mojo",
