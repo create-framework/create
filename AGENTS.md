@@ -100,6 +100,10 @@ The release procedure is described in [RELEASING.md](RELEASING.md).
   that don't apply deleted. `gh pr create --fill` skips the template, so pass the body with
   `--body`.
 - Run only the tests a change can reach (`pixi run test render`); CI runs the whole suite.
+- **Run `pixi run lint` before committing**, and fix what it finds rather than working around it.
+  Never add a `lint: allow` escape without the user's agreement: an escape says a convention doesn't
+  fit, which is the user's call. The lint covers only what can be checked mechanically, so a change
+  that passes it still has to follow the guides' rules that need judgement.
 - Write Mojo with the `mojo-syntax` skill
   ([.agents/skills/mojo-syntax/](.agents/skills/mojo-syntax/SKILL.md)): Create is on Mojo 1.2, and
   much of what you know about Mojo is older.
