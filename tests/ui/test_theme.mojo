@@ -118,5 +118,23 @@ def test_a_slider_and_a_progress_bar_have_the_same_track() raises -> None:
     assert_equal(bar.track.stroke_color, theme.colors.outline_variant)
 
 
+def test_the_settings_print_in_keyword_form() raises -> None:
+    assert_equal(
+        String(StateLayers(0.08, 0.12, 0.16, 0.38, 0.12)),
+        (
+            "StateLayers(hovered=0.08, pressed=0.12, dragged=0.16,"
+            " disabled_content=0.38, disabled_container=0.12)"
+        ),
+    )
+    assert_equal(
+        String(FocusRing(2, 3, Color.RED)),
+        "FocusRing(thickness=2.0, gap=3.0, color=Color(255, 0, 0, 255))",
+    )
+    assert_equal(
+        String(FocusRing(2, 3, None)),
+        "FocusRing(thickness=2.0, gap=3.0, color=None)",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
