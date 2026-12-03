@@ -486,12 +486,16 @@ struct UI(Drawable, Movable):
         sets where it sits across the column or row, in place of the
         column's or row's own `align`, and a widget given a `width` in a
         column, or a `height` in a row, is centred across it unless aligned.
-        A negative `grow`, `width` or
-        `height` stops the program.
+        A negative or NaN `grow`, `width`
+        or `height` stops the program.
         """
         comptime assert _Widget.is_type_supported[W](), _NOT_A_NODE
         comptime assert _Container.is_type_supported[P](), _NOT_A_CONTAINER
-        if grow.or_else(0) < 0 or width.or_else(0) < 0 or height.or_else(0) < 0:
+        if not (  # NaN included
+            grow.or_else(0) >= 0
+            and width.or_else(0) >= 0
+            and height.or_else(0) >= 0
+        ):
             _stop(
                 "UI.add",
                 String(
