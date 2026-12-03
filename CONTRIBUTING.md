@@ -141,7 +141,7 @@ test fails it too: `pixi run test` compiles each test file, and each stop-cases 
 
 ### Checks
 
-Two tiers of automated checks, and a third run by hand:
+The two hooks and CI check every change automatically, and the macOS checks run by hand:
 
 | Where | Runs |
 |---|---|
