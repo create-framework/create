@@ -71,7 +71,7 @@ def _render_with(
 ) raises -> MemorySurface:
     """Render "Hi" through an existing renderer, so its cache carries over."""
     var m = MemorySurface(200, 120)
-    t.render(m.surface(), "Hi", 40.0, 30.0, style^, 1.0)
+    t.render(m.surface(), "Hi", 40.0, 30.0, style, 1.0)
     return m^
 
 
@@ -378,7 +378,7 @@ def test_a_blurred_glyph_peaks_under_its_stem() raises -> None:
     var blurred = MemorySurface(120, 120)
     var t = TextRenderer()
     t.render(plain.surface(), "l", 60.0, 60.0, style, 1.0)
-    t.render(blurred.surface(), "l", 60.0, 60.0, style^, 1.0, 6)
+    t.render(blurred.surface(), "l", 60.0, 60.0, style, 1.0, 6)
     var box = _ink_box(plain)
     var wide = _ink_box(blurred)
     var mid = (box[1] + box[3]) // 2

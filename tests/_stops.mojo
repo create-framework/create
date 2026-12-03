@@ -96,7 +96,7 @@ def _built(cases: String) raises -> String:
         binary = String("/tmp/create-stops-", name)
     var output = run(
         String(
-            "mojo build -I '",
+            "mojo build --Werror -I '",
             include,
             "' '",
             cases,
