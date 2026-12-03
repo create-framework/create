@@ -24,11 +24,17 @@
 #
 # Every result is kept in a cache, under a key that hashes everything the
 # result is built from: the checkout's path (the package records its source
-# paths), the compiler's version, this script, every .mojo file under src/,
-# and the kind and flags of the build. A later build with the same key copies
-# the result instead of compiling it, so a test run, a switch back to a branch
-# or an edit undone costs a copy rather than a build. Since the key covers the
-# whole source, a result can only be served for the source it was built from.
+# paths), the compiler's version, this script, the .mojo files it is compiled
+# from, and the kind and flags of the build. A later build with the same key
+# copies the result instead of compiling it, so a test run, a switch back to a
+# branch or an edit undone costs a copy rather than a build. Since the key
+# covers all of that source, a result can only be served for the source it
+# was built from.
+#
+# The package is compiled from every file under src/create. The library is
+# compiled from src/native and the packages it reaches through their imports,
+# found by following every `from create.<package>` from src/native on, so a
+# change to a package it doesn't reach, such as ui, leaves its key alone.
 #
 # The cache is CREATE_BUILD_CACHE, ~/.cache/create by default; set it empty to
 # build without one. It keeps the 20 entries used last, about 200 MB.
@@ -62,35 +68,70 @@ else
     sha256="shasum -a 256"
 fi
 hash() { $sha256 | cut -d ' ' -f 1; }
-# Taken apart from the pipe below, so that a missing compiler or a file that
-# can't be read stops the script rather than changing the key: each source
-# file's path and the hash of its contents.
-version=$(mojo --version)
-sources=$(find "$root/src/create" "$root/src/native" -name '*.mojo' \
-    | LC_ALL=C sort | xargs $sha256)
-source_key=$(printf '%s\n%s\n%s\n' "$root" "$version" "$sources" \
-    | cat - "$0" | hash)
+# Each source file's path and the hash of its contents, for the files and
+# folders given. Taken apart from the pipes below, so that a missing compiler
+# or a file that can't be read stops the script rather than changing the key.
+sources() {
+    find "$@" -name '*.mojo' | LC_ALL=C sort | xargs $sha256
+}
+# The key of a build from the files and folders given.
+source_key() {
+    _sources=$(sources "$@")
+    printf '%s\n%s\n%s\n' "$root" "$version" "$_sources" | cat - "$0" | hash
+}
+# The packages the files and folders given import, by name.
+imports() {
+    { grep -rhoE '(from|import) create\.[a-z_]+' "$@" || true; } \
+        | sed 's/.*create\.//' | LC_ALL=C sort -u
+}
+# A package's source: a folder, or a leaf's single file.
+package_path() {
+    if [ -d "$root/src/create/$1" ]; then
+        echo "$root/src/create/$1"
+    else
+        echo "$root/src/create/$1.mojo"
+    fi
+}
 
+version=$(mojo --version)
 kind=${1:-}
+out=${2:-build}
 case "$kind" in
     key)
-        echo "$source_key"
+        source_key "$root/src/create" "$root/src/native"
         exit 0
         ;;
     package)
         name=create.mojoc
         flags=
+        sources_key=$(source_key "$root/src/create")
         ;;
     library)
         name=$library_name
         flags=${CREATE_NATIVE_FLAGS:-}
+        reached=
+        queue=$(imports "$root/src/native")
+        while [ -n "$queue" ]; do
+            next=
+            for package in $queue; do
+                case " $reached " in *" $package "*) continue ;; esac
+                reached="$reached $package"
+                next="$next $(imports "$(package_path "$package")")"
+            done
+            queue=$next
+        done
+        set -- "$root/src/native" "$root/src/create/__init__.mojo"
+        for package in $reached; do
+            set -- "$@" "$(package_path "$package")"
+        done
+        sources_key=$(source_key "$@")
         ;;
     *)
         echo "usage: sh scripts/build.sh package|library|both [DIR], or key" >&2
         exit 2
         ;;
 esac
-key=$(printf '%s\n%s\n%s\n' "$kind" "$flags" "$source_key" | hash)
+key=$(printf '%s\n%s\n%s\n' "$kind" "$flags" "$sources_key" | hash)
 
 build() {
     case "$kind" in
@@ -105,7 +146,6 @@ build() {
     esac
 }
 
-out=${2:-build}
 mkdir -p "$out"
 # Built or fetched apart, then moved into place, so a failed build leaves the
 # file before it alone. On macOS a build also writes a debug bundle beside
