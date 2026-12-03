@@ -1,0 +1,206 @@
+"""The rules over the public API, on trimmed `mojo doc` JSON."""
+
+import unittest
+
+from scripts.lint.api import Api
+from scripts.lint.core import file_from_text
+from scripts.lint.rules.api import (
+    factory_self,
+    implicit_pair,
+    internal_field_names,
+    no_xy_params,
+    number_params,
+    point_add,
+    value_verbs,
+    writable,
+)
+
+SOURCE = '''struct Ring(Writable):
+    var radius: Float64
+
+    def __init__(out self, radius: Number):
+        pass
+
+    @staticmethod
+    def unit() -> Self:
+        return Self(1)
+
+    def grow(self, amount: Number) -> Self:
+        return self
+'''
+
+
+def argument(name: str, kind: str, convention: str = "imm") -> dict:
+    return {"name": name, "type": kind, "convention": convention}
+
+
+def overload(*arguments, static=False, implicit=False, returns="Self", self_="imm") -> dict:
+    found = list(arguments)
+    if not static:
+        found.append(argument("self", "Self", self_))
+    return {
+        "args": found,
+        "isStatic": static,
+        "isImplicitConversion": implicit,
+        "returns": {"type": returns},
+    }
+
+
+def method(name: str, *overloads) -> dict:
+    return {"name": name, "overloads": list(overloads)}
+
+
+def ring(*functions, traits=("Writable",), fields=None, name="Ring") -> dict:
+    """A struct with a constructor and a factory that pass every rule, and
+    the functions given."""
+    return {
+        "name": name,
+        "parentTraits": [{"name": trait} for trait in traits],
+        "fields": fields or [{"name": "radius", "type": "Float64"}],
+        "functions": [
+            method(
+                "__init__",
+                overload(argument("radius", "Number"), argument("self", "Self", "out"), static=True),
+            ),
+            method("unit", overload(static=True)),
+            method("grow", overload(argument("amount", "Number"))),
+            *functions,
+        ],
+    }
+
+
+def api(*structs, functions=()) -> Api:
+    document = {
+        "decl": {
+            "packages": [
+                {
+                    "name": "geometry",
+                    "modules": [
+                        {"name": "ring", "structs": list(structs), "functions": list(functions)}
+                    ],
+                }
+            ]
+        }
+    }
+    exported = ", ".join([s["name"] for s in structs] + [f["name"] for f in functions])
+    files = [
+        file_from_text("src/create/geometry/__init__.mojo", f"from .ring import {exported}\n"),
+        file_from_text("src/create/geometry/ring.mojo", SOURCE),
+    ]
+    return Api(document, files)
+
+
+def messages(check, found: Api) -> list:
+    return [failure.message for failure in check(found)]
+
+
+ALL = (
+    factory_self, no_xy_params, implicit_pair, point_add, number_params,
+    value_verbs, writable, internal_field_names,
+)
+
+
+class ApiRulesTest(unittest.TestCase):
+    def test_a_good_type_passes_every_rule(self):
+        for check in ALL:
+            with self.subTest(check.__name__):
+                self.assertEqual(messages(check, api(ring())), [])
+
+    def test_a_failure_names_the_line_of_its_def(self):
+        bad = method("grow", overload(argument("amount", "Float64")))
+        found = list(number_params(api(ring(bad))))
+        line = SOURCE.splitlines().index("    def grow(self, amount: Number) -> Self:")
+        self.assertEqual(found[0].line, line + 1)
+
+    def test_an_unexported_type_is_not_checked(self):
+        private = Api(
+            {
+                "decl": {
+                    "packages": [
+                        {"name": "geometry", "modules": [{"name": "ring", "structs": [ring(traits=())]}]}
+                    ]
+                }
+            },
+            [file_from_text("src/create/geometry/__init__.mojo", "")],
+        )
+        self.assertEqual(messages(writable, private), [])
+
+    def test_a_factory_returning_its_type_by_name_fails(self):
+        bad = method("of", overload(static=True, returns="Ring"))
+        self.assertEqual(len(messages(factory_self, api(ring(bad)))), 1)
+
+    def test_x_and_y_numbers_fail_but_pixel_indices_pass(self):
+        bad = method("at", overload(argument("x", "Number"), argument("y", "Number")))
+        self.assertEqual(len(messages(no_xy_params, api(ring(bad)))), 1)
+        pixel = method("at", overload(argument("x", "Int"), argument("y", "Int")))
+        self.assertEqual(messages(no_xy_params, api(ring(pixel))), [])
+
+    def test_an_implicit_pair_of_numbers_fails_on_any_type_but_point(self):
+        init = method(
+            "__init__",
+            overload(argument("t", "Tuple[Int, Int]"), static=True, implicit=True),
+        )
+        self.assertEqual(len(messages(implicit_pair, api(ring(init)))), 1)
+        self.assertEqual(messages(implicit_pair, api(ring(init, name="Point"))), [])
+        stop = method(
+            "__init__",
+            overload(argument("t", "Tuple[Float64, Color]"), static=True, implicit=True),
+        )
+        self.assertEqual(messages(implicit_pair, api(ring(stop))), [])
+
+    def test_adding_two_points_fails(self):
+        add = method("__add__", overload(argument("other", "Point")))
+        self.assertEqual(len(messages(point_add, api(ring(add, name="Point")))), 1)
+        move = method("__add__", overload(argument("v", "Vector")))
+        self.assertEqual(messages(point_add, api(ring(move, name="Point"))), [])
+
+    def test_a_float_fails(self):
+        for kind in ("Float64", "Float32"):
+            with self.subTest(kind):
+                bad = method("scale", overload(argument("amount", kind)))
+                self.assertEqual(len(messages(number_params, api(ring(bad)))), 1)
+
+    def test_ints_paired_overloads_and_library_keywords_pass(self):
+        functions = [
+            method("rows", overload(argument("count", "Int"))),
+            method(
+                "set",
+                overload(argument("value", "Int")),
+                overload(argument("value", "Float64")),
+            ),
+            method("__init__", overload(argument("_scale", "Float64"), static=True)),
+        ]
+        self.assertEqual(messages(number_params, api(ring(*functions))), [])
+
+    def test_a_value_changed_in_place_fails(self):
+        bad = method("grow", overload(argument("amount", "Number"), self_="mut"))
+        self.assertEqual(len(messages(value_verbs, api(ring(bad)))), 1)
+
+    def test_setters_stateful_types_and_widgets_change_in_place(self):
+        zoom = method(
+            "zoom",
+            overload(),
+            overload(argument("value", "Number"), self_="mut"),
+        )
+        self.assertEqual(messages(value_verbs, api(ring(zoom))), [])
+        play = method("play", overload(self_="mut"))
+        self.assertEqual(messages(value_verbs, api(ring(play, name="Tween"))), [])
+        widget = ring(play, traits=("Widget",))
+        self.assertEqual(messages(value_verbs, api(widget)), [])
+
+    def test_a_type_that_does_not_print_fails_unless_its_kind_is_named(self):
+        self.assertEqual(len(messages(writable, api(ring(traits=())))), 1)
+        self.assertEqual(messages(writable, api(ring(traits=(), name="Image"))), [])
+        self.assertEqual(messages(writable, api(ring(traits=("Widget",)))), [])
+
+    def test_a_public_field_of_an_internal_type_fails(self):
+        fields = [{"name": "theme", "type": "_Theme"}]
+        found = messages(internal_field_names, api(ring(fields=fields)))
+        self.assertEqual(len(found), 1)
+        self.assertIn("_theme", found[0])
+        fields = [{"name": "items", "type": "List[_Entry]"}]
+        self.assertEqual(len(messages(internal_field_names, api(ring(fields=fields)))), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -193,6 +193,10 @@ jobs:
       - name: Markdown is wrapped
         if: ${{ !cancelled() }}
         run: pixi run -e docs python scripts/wrap_markdown.py --check
+      # The rules over the public API read the JSON `pixi run docs` wrote.
+      - name: The public API keeps its conventions
+        if: ${{ !cancelled() }}
+        run: pixi run -e docs lint --api build/docs/api.json
 
   # The conventions the contributing guides describe (scripts/lint/), and
   # the lint's own tests. Not gated on `changes`: it takes seconds, so it

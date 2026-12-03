@@ -21,8 +21,8 @@ A value type's verb method returns a new value and leaves the receiver as it was
 rect.translate(delta)`, `v.normalize()`, `line.split(t)`, `color.with_alpha(a)`. A shape, vector,
 point, colour or matrix is never changed in place by a method; assign a field to change one. The
 types that change in place are those that hold state over time, and their methods act on that state
-(`tween.play()`, `table.sort(...)`): `Tween`, `Animator`, `Audio`, `UI`, `Random`, `Table`,
-`PixelBuffer`, `Canvas` and `Context`.
+(`tween.play()`, `table.sort(...)`): `Tween`, `Animator`, `Audio`, `UI` and its widgets, `Random`,
+`Table` and its `TableRow`, `PixelBuffer`, `Canvas` and `Context`.
 
 ## Locations, displacements and extents
 
@@ -45,12 +45,13 @@ rules keep them working:
 
 ## Numbers
 
-A public function takes a number as a `Number`, which accepts an `Int` as well as a `Float64`, so a
-program never has to convert an `Int` variable to pass it. Read it with `Float64(n)`, once into a
-local where the body uses it more than once. A number that may be left out is an `OptionalNumber`.
-Return values and fields stay `Float64`, so what comes out of the library is an ordinary number. Two
-kinds of parameter keep their own types: a count or an index is an `Int`, and a value whose kind of
-number matters, such as `JSON`'s and `TableRow.set`'s, keeps its `Int` and `Float64` overloads.
+A public function that takes a fractional number, such as a position, a size or an angle, takes it
+as a `Number`, which accepts an `Int` as well as a `Float64` and converts it, so a program never has
+to convert an `Int` variable to pass it. Read it with `Float64(n)`, once into a local where the body
+uses it more than once. A number that may be left out is an `OptionalNumber`. Return values and
+fields stay `Float64`, so what comes out of the library is an ordinary number. A whole number, such
+as a count or an index, stays an `Int`. A value whose kind of number matters, such as `JSON`'s and
+`TableRow.set`'s, keeps its `Int` and `Float64` overloads.
 
 ## Printing
 
@@ -63,10 +64,13 @@ A public value type implements `Writable` and prints as it would be written in s
   (`Circle(position=Point(0.0, 0.0), radius=5.0)`) and by public field names where it doesn't
   (`Time`, `Tween`). Private fields are left out.
 
-Resource handles (`Image`, `PixelBuffer`, `Sound`, `Audio`, `Playback`) and shared assets
-(`Animation`) are not printable. A `Font` prints as it is loaded, `Font.load("path")` (with `,
-italic_path="..."` when it has one). `JSON` prints as compact JSON text, its own source form;
-`Table` and `TableRow` are containers and not printable.
+Resource handles (`Image`, `PixelBuffer`, `Sound`, `Audio`, `Playback`), shared assets (`Animation`)
+and a `Picture`, which holds an `Image`, are not printable. Neither are the run's state and its
+drawing (`Context`, `Canvas`, `Random`), nor a `UI` with its widgets and the layout pieces that hold
+them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where its widget is,
+`WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font` prints as it
+is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON` prints as
+compact JSON text, its own source form; `Table` and `TableRow` are containers and not printable.
 
 ## Failures and error messages
 
