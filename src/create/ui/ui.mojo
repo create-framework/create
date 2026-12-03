@@ -12,7 +12,7 @@ from create.color import Color
 from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
 from create.input import GamepadButton, Key
-from create.math import Number, OptionalNumber, Point, Vector
+from create.math import Number, OptionalNumber, Point, Vector, clamp
 from create.render import Align, Canvas, Drawable, Picture, Style, Text
 from create._stop import _stop
 from ._frame import (
@@ -857,7 +857,7 @@ struct UI(Drawable, Movable):
     @always_inline
     def state_layers(mut self, layers: StateLayers):
         """Show widgets' states as `layers` says. A NaN step or fade stops
-        the program; one past 0 or 1 is held there."""
+        the program; one past 0 or 1 is held there, and reads back so."""
         var at = call_location()
         _check_number("UI.state_layers", "hovered", layers.hovered, at)
         _check_number("UI.state_layers", "pressed", layers.pressed, at)
@@ -871,7 +871,13 @@ struct UI(Drawable, Movable):
             layers.disabled_container,
             at,
         )
-        self._state_layers = layers
+        var kept = layers
+        kept.hovered = clamp(layers.hovered, 0.0, 1.0)
+        kept.pressed = clamp(layers.pressed, 0.0, 1.0)
+        kept.dragged = clamp(layers.dragged, 0.0, 1.0)
+        kept.disabled_content = clamp(layers.disabled_content, 0.0, 1.0)
+        kept.disabled_container = clamp(layers.disabled_container, 0.0, 1.0)
+        self._state_layers = kept
 
     def style(
         mut self,
