@@ -269,8 +269,10 @@ recording calls, is compiled into the program itself and inlined there.
   checkout that only changes the files' times is cleared by `pixi run native`.
 
 A new call from source into the machinery (a canvas method that replays, say) goes through an entry
-point the same way, so that a program doesn't compile the machinery behind it. The test that it
-doesn't is the function count of hello's IR: `mojo build --emit llvm` and count the `define`s.
+point the same way, so that a program doesn't compile the machinery behind it. `pixi run
+check-program-size`, run in CI, checks that it doesn't: it counts the functions hello's IR defines
+(`mojo build --emit llvm`, then its `define`s), which a call reaching the machinery directly
+multiplies.
 
 ## Imports and public surface
 
