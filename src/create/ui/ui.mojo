@@ -3,6 +3,7 @@ call each, in a shared look, with only the topmost under the pointer
 reacting to it.
 """
 
+from std.math import isnan
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from std.utils import Variant
@@ -783,7 +784,13 @@ struct UI(Drawable, Movable):
         4.5, so `corner_radius(0)` squares everything."""
         return self._corner_radius
 
+    @always_inline
     def corner_radius(mut self, radius: Number):
+        """Round its controls' corners by `radius`. A negative or NaN radius
+        stops the program."""
+        _check_setting(
+            "UI.corner_radius", "radius", Float64(radius), call_location()
+        )
         self._corner_radius = Float64(radius)
 
     def spacing(self) -> Float64:
@@ -791,7 +798,13 @@ struct UI(Drawable, Movable):
         given one, and half the inset of a panel's inside: 8 unless set."""
         return self._spacing
 
+    @always_inline
     def spacing(mut self, spacing: Number):
+        """Leave `spacing` between widgets unless a column or row is given
+        its own gap. A negative or NaN spacing stops the program."""
+        _check_setting(
+            "UI.spacing", "spacing", Float64(spacing), call_location()
+        )
         self._spacing = Float64(spacing)
 
     def control_height(self) -> Float64:
@@ -799,7 +812,16 @@ struct UI(Drawable, Movable):
         `UI` sizes it: 40 unless set."""
         return self._control_height
 
+    @always_inline
     def control_height(mut self, height: Number):
+        """Size its controls `height` tall. A height that isn't more than 0
+        stops the program."""
+        if not Float64(height) > 0:  # NaN included
+            _stop(
+                "UI.control_height",
+                String("height must be more than 0, got ", Float64(height)),
+                call_location(),
+            )
         self._control_height = Float64(height)
 
     def focus_ring(self) -> FocusRing:
@@ -807,7 +829,13 @@ struct UI(Drawable, Movable):
         or code is drawn."""
         return self._focus_ring
 
+    @always_inline
     def focus_ring(mut self, ring: FocusRing):
+        """Draw the focus ring as `ring` says. A negative or NaN thickness
+        or gap stops the program."""
+        var at = call_location()
+        _check_setting("UI.focus_ring", "thickness", ring.thickness, at)
+        _check_setting("UI.focus_ring", "gap", ring.gap, at)
         self._focus_ring = ring
 
     def cursors(self) -> Bool:
@@ -826,7 +854,23 @@ struct UI(Drawable, Movable):
         """How far a hovered, pressed or dragged widget's colour steps."""
         return self._state_layers
 
+    @always_inline
     def state_layers(mut self, layers: StateLayers):
+        """Show widgets' states as `layers` says. A NaN step or fade stops
+        the program; one past 0 or 1 is held there."""
+        var at = call_location()
+        _check_number("UI.state_layers", "hovered", layers.hovered, at)
+        _check_number("UI.state_layers", "pressed", layers.pressed, at)
+        _check_number("UI.state_layers", "dragged", layers.dragged, at)
+        _check_number(
+            "UI.state_layers", "disabled_content", layers.disabled_content, at
+        )
+        _check_number(
+            "UI.state_layers",
+            "disabled_container",
+            layers.disabled_container,
+            at,
+        )
         self._state_layers = layers
 
     def style(
@@ -2535,6 +2579,28 @@ struct UI(Drawable, Movable):
             elif action == _SCROLL_TO:
                 area.offset = content
         return reply^
+
+
+def _check_setting(
+    subject: StaticString,
+    name: StaticString,
+    value: Float64,
+    at: SourceLocation,
+):
+    """Stops on a setting below 0, or NaN."""
+    if not value >= 0:  # NaN included
+        _stop(subject, String(name, " must be 0 or more, got ", value), at)
+
+
+def _check_number(
+    subject: StaticString,
+    name: StaticString,
+    value: Float64,
+    at: SourceLocation,
+):
+    """Stops on NaN."""
+    if isnan(value):
+        _stop(subject, String(name, " must be a number, got ", value), at)
 
 
 def _drop(mut indices: List[Int], index: Int):
