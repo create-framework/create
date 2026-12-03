@@ -1,5 +1,6 @@
 """Internal leaf: resolving a path a program passes against its source file."""
 
+from std.pathlib import cwd
 from std.reflection import call_location
 
 
@@ -17,12 +18,23 @@ def _caller_relative(path: String) -> String:
 
     The compiler bakes the caller's path in as an absolute path, so `mojo run`
     and `mojo build` agree, and a built binary finds its files from any
-    directory while they stay where they were at build time.
+    directory while they stay where they were at build time. A module found
+    through a relative `-I` is the exception: the compiler names it relative
+    to the directory it compiled in, so the name is taken from the working
+    directory, which `mojo run` compiles in.
     """
     if path.startswith("/"):
         return path
     var file = String(call_location[inline_count=2]().file_name())
-    return String(file[byte = : file.rfind("/") + 1]) + path
+    var folder = String(file[byte = : file.rfind("/") + 1])
+    if not folder.startswith("/"):
+        try:
+            folder = String(cwd() / folder)
+            if not folder.endswith("/"):
+                folder += "/"
+        except:
+            pass  # without the working directory, the name stays relative
+    return folder + path
 
 
 def _file_open_error(path: String, error: Error) -> Error:
