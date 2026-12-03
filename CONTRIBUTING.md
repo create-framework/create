@@ -84,6 +84,7 @@ pixi run test -j 4 canvas tween           # pin worker count (default nproc, max
 pixi run test --shard 2/4                 # every 4th file from the 2nd; CI runs 4 shards
 pixi run precompile                       # type-check the library into build/create.mojoc; a warning fails it
 pixi run native                           # build the compiled library, build/libcreate.so; a warning fails it
+pixi run build                            # both of the above, at once
 pixi run build-examples                   # type-check every example, benchmark and the template; a warning fails it
 pixi run check-standalone                 # a `mojo build` program, run outside the environment
 pixi run check-program-size               # hello compiles none of the machinery (ARCHITECTURE.md)
@@ -110,7 +111,9 @@ change. `example`, `benchmark` and `test` rebuild it themselves.
 `example` and `benchmark` run against the precompiled library, `build/create.mojoc` (`-I build`),
 not against the source, and call into the compiled library, `build/libcreate.so`, for the loops, the
 window and both replays (see [The compiled library](ARCHITECTURE.md#the-compiled-library)). They
-depend on the `precompile` and `native` tasks, which build them into `build/`.
+depend on the `build` task, which builds both into `build/` at once, as `precompile` and `native` do
+one at a time. `test` builds its two at once too: the compiler works mostly on one core, so the pair
+takes about as long as the slower of them.
 
 `test`, `build-examples` and `check-standalone` each build a package of their own into a temporary
 folder (and `test` and `check-standalone` build the compiled library beside it), then build every

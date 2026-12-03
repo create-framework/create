@@ -4,6 +4,7 @@
 #
 #   sh scripts/build.sh package [DIR]   -> DIR/create.mojoc, the precompiled package
 #   sh scripts/build.sh library [DIR]   -> DIR/libcreate.so (.dylib on macOS)
+#   sh scripts/build.sh both [DIR]      -> both of the above, built at once
 #   sh scripts/build.sh key             -> the source's key, which CI caches by
 #
 # A warning fails either build (--Werror), so none in src/ goes unnoticed:
@@ -36,6 +37,18 @@
 # requires of the library. It replaces the file before it by a rename, so a
 # program still running from that file keeps it.
 set -eu
+
+# The compiler spends most of a build on one core, so the two halves build
+# side by side in about the time of the slower one. Each keeps its output
+# until it is done, so their messages don't interleave.
+if [ "${1:-}" = both ]; then
+    sh "$0" package "${2:-build}" & package=$!
+    sh "$0" library "${2:-build}" & library=$!
+    status=0
+    wait "$package" || status=1
+    wait "$library" || status=1
+    exit "$status"
+fi
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 case "$(uname)" in
@@ -73,7 +86,7 @@ case "$kind" in
         flags=${CREATE_NATIVE_FLAGS:-}
         ;;
     *)
-        echo "usage: sh scripts/build.sh package|library [DIR], or key" >&2
+        echo "usage: sh scripts/build.sh package|library|both [DIR], or key" >&2
         exit 2
         ;;
 esac

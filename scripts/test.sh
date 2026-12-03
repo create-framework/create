@@ -101,25 +101,30 @@ if [ -n "$shard" ]; then
 fi
 
 # The library is compiled once, here, and every test file imports the
-# result; the machinery the package calls into is built once too, below.
+# result; the machinery the package calls into is built once too, beside it.
 # Against src each file would parse and elaborate the whole package again,
 # most of a render test's build time. Both come from the build cache when the
 # source is one they were built from before, and are built otherwise, so
-# neither is ever stale (see scripts/build.sh).
-if ! sh scripts/build.sh package "$logs" > /dev/null 2> "$logs/precompile"
-then
+# neither is ever stale (see scripts/build.sh). The two build at once, since
+# the compiler keeps mostly to one core.
+sh scripts/build.sh package "$logs" > /dev/null 2> "$logs/precompile" &
+package=$!
+# The compiled library the tests call into, built from the same source as the
+# package, so neither can be stale against the other.
+sh scripts/build.sh library "$logs" > "$logs/library" 2> "$logs/native" &
+library=$!
+if ! wait "$package"; then
+    wait "$library"
     cat "$logs/precompile"
     echo "The library does not compile; no tests were run."
     exit 1
 fi
-# The compiled library the tests call into, built from the same source as the
-# package above, so neither can be stale against the other.
-if ! CREATE_LIBRARY=$(sh scripts/build.sh library "$logs" 2> "$logs/native")
-then
+if ! wait "$library"; then
     cat "$logs/native"
     echo "The compiled library does not build; no tests were run."
     exit 1
 fi
+CREATE_LIBRARY=$(cat "$logs/library")
 export CREATE_LIBRARY
 
 # Each path reaches the worker as $1 rather than through -I: BSD xargs (macOS)
