@@ -4,7 +4,7 @@ it opens shared libraries, holds the canvas and resolves file paths."""
 import re
 
 from scripts.lint.core import Failure
-from scripts.lint.mojo import functions_in, is_public, is_public_file
+from scripts.lint.mojo import code_only, functions_in, is_public, is_public_file
 from scripts.lint.rules import rule
 
 SOURCE = "src/"
@@ -12,14 +12,6 @@ LIBRARY_LEAF = "src/create/_library.mojo"
 GUARDS = "src/create/render/canvas.mojo"
 _CANVAS_POINTER = re.compile(r"\bPointer\[\s*(?:mut\s*=\s*\w+\s*,\s*)?Canvas\b")
 _PATH_PARAMETER = re.compile(r"^(?:path|[a-z]\w*_path)$")
-
-
-_STRING = re.compile(r'"(?:[^"\\]|\\.)*"' + r"|'(?:[^'\\]|\\.)*'")
-
-
-def _code(line: str) -> str:
-    """A line without its string literals and its comment."""
-    return _STRING.sub('""', line).split("#", 1)[0]
 
 
 @rule(
@@ -33,7 +25,7 @@ def load_library(files):
         if not file.under("src") or file.suffix != ".mojo" or file.path == LIBRARY_LEAF:
             continue
         for number, line in file.code_lines():
-            if "_DLHandle(" in line and "_DLHandle(" in _code(line):
+            if "_DLHandle(" in line and "_DLHandle(" in code_only(line):
                 yield Failure(
                     file.path, number, "load-library",
                     'open the library with load_library("libname", version) '
@@ -52,7 +44,7 @@ def canvas_pointer(files):
         if not file.under("src") or file.suffix != ".mojo" or file.path == GUARDS:
             continue
         for number, line in file.code_lines():
-            if "Canvas" in line and _CANVAS_POINTER.search(_code(line)):
+            if "Canvas" in line and _CANVAS_POINTER.search(code_only(line)):
                 yield Failure(
                     file.path, number, "canvas-pointer",
                     "don't hold a Pointer to the Canvas: take it as a `mut` "
@@ -131,7 +123,7 @@ def library_calls_twin(files):
         for number, line in file.code_lines():
             if not any(call in line for call in calls):
                 continue
-            code = _code(line)
+            code = code_only(line)
             for pattern, name in patterns:
                 if pattern.search(code):
                     yield Failure(
