@@ -10,6 +10,13 @@ from dataclasses import dataclass, field
 
 _DEF = re.compile(r"^(?P<indent>\s*)def\s+(?P<name>\w+)")
 _TYPE = re.compile(r"^(?P<indent>\s*)(?:struct|trait)\s+(?P<name>\w+)")
+_STRING = re.compile(r'"(?:[^"\\]|\\.)*"' + r"|'(?:[^'\\]|\\.)*'")
+
+
+def code_only(line: str) -> str:
+    """A line without its string literals and its comment, so that a bracket
+    or a `#` inside a string doesn't count."""
+    return _STRING.sub('""', line).split("#", 1)[0]
 
 
 @dataclass
@@ -26,10 +33,11 @@ class Function:
     @property
     def parameters(self) -> list:
         """The parameters' names, `self` and markers such as `*` left out."""
-        start = self.signature.find("(")
-        depth, end = 0, len(self.signature)
-        for index in range(start, len(self.signature)):
-            character = self.signature[index]
+        signature = code_only(self.signature)
+        start = signature.find("(")
+        depth, end = 0, len(signature)
+        for index in range(start, len(signature)):
+            character = signature[index]
             if character in "([":
                 depth += 1
             elif character in ")]":
@@ -38,7 +46,7 @@ class Function:
                     end = index
                     break
         names, depth, current = [], 0, ""
-        for character in self.signature[start + 1 : end] + ",":
+        for character in signature[start + 1 : end] + ",":
             if character in "([":
                 depth += 1
             elif character in ")]":
@@ -85,9 +93,10 @@ def _header_end(lines: list, start: int) -> int:
     `start`: where its brackets close on a line ending in a colon."""
     depth, end = 0, start
     while end < len(lines):
-        depth += lines[end].count("(") + lines[end].count("[")
-        depth -= lines[end].count(")") + lines[end].count("]")
-        if depth <= 0 and lines[end].rstrip().endswith(":"):
+        line = code_only(lines[end])
+        depth += line.count("(") + line.count("[")
+        depth -= line.count(")") + line.count("]")
+        if depth <= 0 and line.rstrip().endswith(":"):
             return end
         end += 1
     return len(lines) - 1
