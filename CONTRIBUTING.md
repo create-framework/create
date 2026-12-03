@@ -85,6 +85,7 @@ pixi run precompile                       # type-check the library into build/cr
 pixi run native                           # build the compiled library, build/libcreate.so; a warning fails it
 pixi run build-examples                   # type-check every example, benchmark and the template; a warning fails it
 pixi run check-standalone                 # a `mojo build` program, run outside the environment
+pixi run check-program-size               # hello compiles none of the machinery (ARCHITECTURE.md)
 pixi run check-package                    # the conda package from recipe/, built and tested as installed
 pixi run lint                             # check the conventions the guides describe; --list lists the rules
 pixi run lint --api build/docs/api.json   # the rules over the public API, after pixi run docs
@@ -143,7 +144,7 @@ Two tiers of automated checks, and a third run by hand:
 |---|---|
 | `pre-commit` hook (after `pixi run setup`) | Wraps staged Markdown at 100 columns and restages it, lints the staged files (`pixi run lint --staged`), then checks the formatting of staged `.mojo` files and builds `tests/app/test_smoke.mojo`. Constant cost |
 | `commit-msg` hook (after `pixi run setup`) | Checks the commit message (see [Commit messages](#commit-messages)) |
-| CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark, a `mojo build` program run outside the environment (`pixi run check-standalone`), the conda package (`pixi run check-package`), the test suite (where a GL test that skips fails the job), the lint (`pixi run lint`), every commit message of a pull request and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date, Markdown isn't wrapped or the public API breaks a convention (`pixi run lint --api build/docs/api.json`, from the JSON the site is built from). Linux only |
+| CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark, a `mojo build` program run outside the environment (`pixi run check-standalone`), the number of functions hello compiles (`pixi run check-program-size`), the conda package (`pixi run check-package`), the test suite (where a GL test that skips fails the job), the lint (`pixi run lint`), every commit message of a pull request and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date, Markdown isn't wrapped or the public API breaks a convention (`pixi run lint --api build/docs/api.json`, from the JSON the site is built from). Linux only |
 | macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples, the standalone build, the test suite in four shards and the conda package on Apple silicon (`macos-examples`, `macos-tests-1`…`macos-tests-4`, `macos-package`). Run it before relying on a change that could behave differently there (windowing, GL, library search, the package), and before a release |
 
 The smoke build and `mojo precompile` catch different mistakes, so neither replaces the other.

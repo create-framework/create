@@ -65,9 +65,10 @@ jobs:
             no-compile-cache: true
           - name: linux-precompile
             run: pixi run precompile
-          # Examples, then a built program run outside the environment.
+          # Examples, a built program run outside the environment, and the
+          # size of a program, which tells whether it compiles the machinery.
           - name: linux-examples
-            run: pixi run build-examples && pixi run check-standalone
+            run: pixi run build-examples && pixi run check-standalone && pixi run check-program-size
           # The conda package built and tested as installed. rattler-build
           # compiles in environments of its own, so no compile cache.
           - name: linux-package
