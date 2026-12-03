@@ -84,6 +84,19 @@ def test_a_fade_past_either_end_stays_in_range() raises -> None:
     assert_equal(_faded(Color(10, 20, 30, 200), 0.5).a, 100)
 
 
+def test_a_step_past_either_end_is_held_there() raises -> None:
+    var layers = StateLayers()
+    layers.hovered = -0.2
+    layers.pressed = 1.5
+    layers.disabled_container = -1
+    var ui = UI()
+    ui.state_layers(layers)
+    assert_equal(ui.state_layers().hovered, 0.0)
+    assert_equal(ui.state_layers().pressed, 1.0)
+    assert_equal(ui.state_layers().dragged, 0.1)
+    assert_equal(ui.state_layers().disabled_container, 0.0)
+
+
 def test_panels_and_popups_are_rounder_than_controls() raises -> None:
     var theme = _Theme.default()
     theme.corner_radius = 6

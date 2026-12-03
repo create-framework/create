@@ -271,7 +271,7 @@ How far a hovered, pressed or dragged widget's colour steps.
 def state_layers(mut self, layers: StateLayers)
 ```
 
-Show widgets' states as `layers` says. A NaN step or fade stops the program; one past 0 or 1 is held there.
+Show widgets' states as `layers` says. A NaN step or fade stops the program; one past 0 or 1 is held there, and reads back so.
 
 ### `style`
 
