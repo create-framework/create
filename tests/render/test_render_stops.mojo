@@ -147,5 +147,28 @@ def test_camera_arguments() raises:
     )
 
 
+def test_a_nan_that_would_be_kept_stops() raises:
+    assert_stops(
+        "stops_render.mojo",
+        "canvas-nan",
+        "Canvas: width and height must be more than 0, got width=nan",
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "canvas-nan-scale",
+        "Canvas: pixel_scale must be more than 0, got nan",
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "record-nan-seconds",
+        "Canvas.start_recording: seconds must be more than 0, got nan",
+    )
+    assert_stops(
+        "stops_render.mojo",
+        "camera-nan-zoom",
+        "Camera.zoom: zoom must be more than 0, got nan",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

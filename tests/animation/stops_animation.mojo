@@ -17,8 +17,13 @@ def main() raises:
     elif which == "tween-set-duration":
         var tween = Tween(0, 1, 1)
         tween.duration(0)
+    elif which == "tween-nan-duration":
+        var tween = Tween(1)
+        tween.duration(Float64(0.0) / 0.0)
     elif which == "with-fps":
         _ = Animation([frame]).with_fps(-1)
+    elif which == "nan-fps":
+        _ = Animation([frame]).with_fps(Float64(0.0) / 0.0)
     elif which == "no-frames":
         _ = Animation(List[Image]())
     elif which == "fps":

@@ -80,5 +80,18 @@ def test_a_sheet_needs_a_start_of_0_or_more() raises:
     )
 
 
+def test_a_nan_that_would_be_kept_stops() raises:
+    assert_stops(
+        "stops_animation.mojo",
+        "tween-nan-duration",
+        "Tween: duration must be more than 0, got nan",
+    )
+    assert_stops(
+        "stops_animation.mojo",
+        "nan-fps",
+        "Animation.with_fps: fps must be more than 0, got nan",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

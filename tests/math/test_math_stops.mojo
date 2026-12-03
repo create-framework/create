@@ -69,5 +69,18 @@ def test_transform_needs_an_affine_matrix() raises:
     )
 
 
+def test_a_nan_that_would_be_kept_stops() raises:
+    assert_stops(
+        "stops_math.mojo",
+        "noise-nan-falloff",
+        "Noise: falloff must be more than 0, got nan",
+    )
+    assert_stops(
+        "stops_math.mojo",
+        "noise-nan-feature-size",
+        "Noise: feature_size must be more than 0, got nan",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
