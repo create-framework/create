@@ -53,6 +53,15 @@ class MojoTest(unittest.TestCase):
         )
         self.assertEqual((function.name, function.owner), ("yes", "A"))
 
+    def test_a_bracket_in_a_default_string_keeps_the_functions_after_it(self):
+        found = functions(
+            'struct A:\n    def f(self, sep: String = "(") -> Int:\n        return 0\n\n'
+            '    def g(self, path: String):\n        pass\n\n\n'
+            "def h(path: String):\n    pass\n"
+        )
+        self.assertEqual([function.name for function in found], ["f", "g", "h"])
+        self.assertEqual(found[0].parameters, ["sep"])
+
     def test_parameters_skip_self_and_markers(self):
         (function,) = functions(
             "def f(mut self, a: Int, b: List[Int] = [1, 2], *, c: Optional[String] = None):\n    pass\n"
