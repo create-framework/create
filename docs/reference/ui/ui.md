@@ -462,7 +462,7 @@ Whether the widget `handle` names has focus.
 def __getitem__[W: Copyable](
     ref self,
     handle: WidgetHandle[W],
-) -> ref[self._nodes["element"].widget["value"]] W
+) -> ref[self._nodes["element"].widget["value"]["value"]] W
 ```
 
 The widget `handle` names, to read or change: `ui[play].text = "Go"`, or `if ui[play].released():`.
