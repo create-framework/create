@@ -57,138 +57,68 @@ comptime _PRESSED_SHADOW = Color(0, 0, 0, 45)
 """The inset shadow a pressed filled or tonal button is drawn with."""
 
 
-@fieldwise_init
-struct _Styles(Copyable, ImplicitlyCopyable, Movable):
+struct _Styles(Copyable, Movable):
     """What `ui.style` sets for every widget of a kind: each widget's own style
-    sits over these."""
+    sits over these. One for each kind of part, read by its constant:
+    `styles[_Styles.SLIDER_TRACK]`.
 
-    var button: Style
-    var label: Style
-    var panel: Style
-    var slider_track: Style
-    var slider_active_track: Style
-    var slider_handle: Style
-    var checkbox_box: Style
-    var checkbox_checked_box: Style
-    var checkbox_tick: Style
-    var checkbox_label_style: Style
-    var text_field_container: Style
-    var text_field_focused: Style
-    var text_field_text_style: Style
-    var text_field_placeholder_style: Style
-    var text_field_caret: Style
-    var text_field_selection: Style
-    var scroll_area_track: Style
-    var scroll_area_thumb: Style
-    var progress_bar_track: Style
-    var progress_bar_indicator: Style
-    var switch_track: Style
-    var switch_on_track: Style
-    var switch_handle: Style
-    var switch_text_style: Style
-    var choice_group_circle: Style
-    var choice_group_selected_circle: Style
-    var choice_group_dot: Style
-    var choice_group_text_style: Style
-    var tabs_tab: Style
-    var tabs_selected_tab: Style
-    var tabs_indicator: Style
-    var tabs_divider: Style
-    var number_field_container: Style
-    var number_field_text_style: Style
-    var number_field_buttons: Style
-    var dropdown_field: Style
-    var dropdown_list: Style
-    var dropdown_item: Style
-    var tooltip: Style
+    The styles are kept in a list so that a program compiles a `Style`'s
+    construction and destruction once. A field for each part would compile
+    them once for every part, which adds about four seconds to the build of
+    every program that uses a widget."""
+
+    comptime BUTTON = 0
+    comptime LABEL = 1
+    comptime PANEL = 2
+    comptime SLIDER_TRACK = 3
+    comptime SLIDER_ACTIVE_TRACK = 4
+    comptime SLIDER_HANDLE = 5
+    comptime CHECKBOX_BOX = 6
+    comptime CHECKBOX_CHECKED_BOX = 7
+    comptime CHECKBOX_TICK = 8
+    comptime CHECKBOX_LABEL_STYLE = 9
+    comptime TEXT_FIELD_CONTAINER = 10
+    comptime TEXT_FIELD_FOCUSED = 11
+    comptime TEXT_FIELD_TEXT_STYLE = 12
+    comptime TEXT_FIELD_PLACEHOLDER_STYLE = 13
+    comptime TEXT_FIELD_CARET = 14
+    comptime TEXT_FIELD_SELECTION = 15
+    comptime SCROLL_AREA_TRACK = 16
+    comptime SCROLL_AREA_THUMB = 17
+    comptime PROGRESS_BAR_TRACK = 18
+    comptime PROGRESS_BAR_INDICATOR = 19
+    comptime SWITCH_TRACK = 20
+    comptime SWITCH_ON_TRACK = 21
+    comptime SWITCH_HANDLE = 22
+    comptime SWITCH_TEXT_STYLE = 23
+    comptime CHOICE_GROUP_CIRCLE = 24
+    comptime CHOICE_GROUP_SELECTED_CIRCLE = 25
+    comptime CHOICE_GROUP_DOT = 26
+    comptime CHOICE_GROUP_TEXT_STYLE = 27
+    comptime TABS_TAB = 28
+    comptime TABS_SELECTED_TAB = 29
+    comptime TABS_INDICATOR = 30
+    comptime TABS_DIVIDER = 31
+    comptime NUMBER_FIELD_CONTAINER = 32
+    comptime NUMBER_FIELD_TEXT_STYLE = 33
+    comptime NUMBER_FIELD_BUTTONS = 34
+    comptime DROPDOWN_FIELD = 35
+    comptime DROPDOWN_LIST = 36
+    comptime DROPDOWN_ITEM = 37
+    comptime TOOLTIP = 38
+    comptime COUNT = 39
+    """How many parts there are."""
+
+    var _all: List[Style]
 
     def __init__(out self):
-        self.button = Style()
-        self.label = Style()
-        self.panel = Style()
-        self.slider_track = Style()
-        self.slider_active_track = Style()
-        self.slider_handle = Style()
-        self.checkbox_box = Style()
-        self.checkbox_checked_box = Style()
-        self.checkbox_tick = Style()
-        self.checkbox_label_style = Style()
-        self.text_field_container = Style()
-        self.text_field_focused = Style()
-        self.text_field_text_style = Style()
-        self.text_field_placeholder_style = Style()
-        self.text_field_caret = Style()
-        self.text_field_selection = Style()
-        self.scroll_area_track = Style()
-        self.scroll_area_thumb = Style()
-        self.progress_bar_track = Style()
-        self.progress_bar_indicator = Style()
-        self.switch_track = Style()
-        self.switch_on_track = Style()
-        self.switch_handle = Style()
-        self.switch_text_style = Style()
-        self.choice_group_circle = Style()
-        self.choice_group_selected_circle = Style()
-        self.choice_group_dot = Style()
-        self.choice_group_text_style = Style()
-        self.tabs_tab = Style()
-        self.tabs_selected_tab = Style()
-        self.tabs_indicator = Style()
-        self.tabs_divider = Style()
-        self.number_field_container = Style()
-        self.number_field_text_style = Style()
-        self.number_field_buttons = Style()
-        self.dropdown_field = Style()
-        self.dropdown_list = Style()
-        self.dropdown_item = Style()
-        self.tooltip = Style()
+        self._all = List[Style](length=Self.COUNT, fill=Style())
 
-    def _over(self, under: Self) -> Self:
-        return _Styles(
-            self.button.over(under.button),
-            self.label.over(under.label),
-            self.panel.over(under.panel),
-            self.slider_track.over(under.slider_track),
-            self.slider_active_track.over(under.slider_active_track),
-            self.slider_handle.over(under.slider_handle),
-            self.checkbox_box.over(under.checkbox_box),
-            self.checkbox_checked_box.over(under.checkbox_checked_box),
-            self.checkbox_tick.over(under.checkbox_tick),
-            self.checkbox_label_style.over(under.checkbox_label_style),
-            self.text_field_container.over(under.text_field_container),
-            self.text_field_focused.over(under.text_field_focused),
-            self.text_field_text_style.over(under.text_field_text_style),
-            self.text_field_placeholder_style.over(
-                under.text_field_placeholder_style
-            ),
-            self.text_field_caret.over(under.text_field_caret),
-            self.text_field_selection.over(under.text_field_selection),
-            self.scroll_area_track.over(under.scroll_area_track),
-            self.scroll_area_thumb.over(under.scroll_area_thumb),
-            self.progress_bar_track.over(under.progress_bar_track),
-            self.progress_bar_indicator.over(under.progress_bar_indicator),
-            self.switch_track.over(under.switch_track),
-            self.switch_on_track.over(under.switch_on_track),
-            self.switch_handle.over(under.switch_handle),
-            self.switch_text_style.over(under.switch_text_style),
-            self.choice_group_circle.over(under.choice_group_circle),
-            self.choice_group_selected_circle.over(
-                under.choice_group_selected_circle
-            ),
-            self.choice_group_dot.over(under.choice_group_dot),
-            self.choice_group_text_style.over(under.choice_group_text_style),
-            self.tabs_tab.over(under.tabs_tab),
-            self.tabs_selected_tab.over(under.tabs_selected_tab),
-            self.tabs_indicator.over(under.tabs_indicator),
-            self.tabs_divider.over(under.tabs_divider),
-            self.number_field_container.over(under.number_field_container),
-            self.number_field_text_style.over(under.number_field_text_style),
-            self.number_field_buttons.over(under.number_field_buttons),
-            self.dropdown_field.over(under.dropdown_field),
-            self.dropdown_list.over(under.dropdown_list),
-            self.dropdown_item.over(under.dropdown_item),
-            self.tooltip.over(under.tooltip),
-        )
+    def __init__(out self, *, var _all: List[Style]):
+        self._all = _all^
+
+    def __getitem__(ref self, part: Int) -> ref[self._all[0]] Style:
+        return self._all[part]
 
 
 @fieldwise_init
@@ -402,7 +332,7 @@ struct _Theme(Copyable, Movable):
     ) -> _ButtonLook:
         """A button `height` tall, styled `call`, in its state."""
         var colors = self.colors
-        var look = call.over(self.styles[].button).over(
+        var look = call.over(self.styles[][_Styles.BUTTON]).over(
             _BUTTON_FILLED.over(_label_text())
         )
         var resolved = _ResolvedStyle()
@@ -461,7 +391,7 @@ struct _Theme(Copyable, Movable):
 
     def panel(self, call: Style) -> _PanelLook:
         """A panel styled `call`."""
-        var look = call.over(self.styles[].panel).over(
+        var look = call.over(self.styles[][_Styles.PANEL]).over(
             Style(
                 fill=self.colors.surface_container,
                 stroke_enabled=False,
@@ -484,7 +414,7 @@ struct _Theme(Copyable, Movable):
     ) -> _ResolvedStyle:
         """A label's text styled `call`, aligned by `alignment`, else by its
         style's `text_alignment`, else against its left edge."""
-        var look = call.over(self.styles[].label).over(
+        var look = call.over(self.styles[][_Styles.LABEL]).over(
             Style(text_color=self.content).over(_body_text())
         )
         var resolved = _ResolvedStyle()
@@ -512,7 +442,7 @@ struct _Theme(Copyable, Movable):
         and a filled rectangle, rounded as the controls are."""
         var colors = self.colors
         ref block = self.styles[]
-        var track_look = call_track.over(block.slider_track).over(
+        var track_look = call_track.over(block[_Styles.SLIDER_TRACK]).over(
             Style(
                 stroke=colors.outline_variant,
                 stroke_thickness=_TRACK_THICKNESS,
@@ -523,14 +453,14 @@ struct _Theme(Copyable, Movable):
         track.apply(track_look, self.colors)
         var active = _ResolvedStyle()
         active.apply(
-            call_active_track.over(block.slider_active_track).over(
+            call_active_track.over(block[_Styles.SLIDER_ACTIVE_TRACK]).over(
                 Style(stroke=colors.primary).over(track_look)
             ),
             self.colors,
         )
         var handle = _ResolvedStyle()
         handle.apply(
-            call_handle.over(block.slider_handle).over(
+            call_handle.over(block[_Styles.SLIDER_HANDLE]).over(
                 Style(
                     fill=colors.primary,
                     stroke_enabled=False,
@@ -572,7 +502,9 @@ struct _Theme(Copyable, Movable):
         slider's track, and its active track as the indicator."""
         var colors = self.colors
         ref block = self.styles[]
-        var track_look = call_track.over(block.progress_bar_track).over(
+        var track_look = call_track.over(
+            block[_Styles.PROGRESS_BAR_TRACK]
+        ).over(
             Style(
                 stroke=colors.outline_variant,
                 stroke_thickness=_TRACK_THICKNESS,
@@ -583,7 +515,7 @@ struct _Theme(Copyable, Movable):
         track.apply(track_look, self.colors)
         var indicator = _ResolvedStyle()
         indicator.apply(
-            call_indicator.over(block.progress_bar_indicator).over(
+            call_indicator.over(block[_Styles.PROGRESS_BAR_INDICATOR]).over(
                 Style(stroke=colors.primary).over(track_look)
             ),
             self.colors,
@@ -617,7 +549,7 @@ struct _Theme(Copyable, Movable):
         inside it, so the two curves run side by side."""
         var colors = self.colors
         ref block = self.styles[]
-        var track_look = call_track.over(block.switch_track).over(
+        var track_look = call_track.over(block[_Styles.SWITCH_TRACK]).over(
             Style(
                 fill=colors.surface_container_highest,
                 stroke=colors.outline,
@@ -628,7 +560,7 @@ struct _Theme(Copyable, Movable):
         var track = _ResolvedStyle()
         if on:
             track.apply(
-                call_on_track.over(block.switch_on_track).over(
+                call_on_track.over(block[_Styles.SWITCH_ON_TRACK]).over(
                     Style(fill=colors.primary, stroke_enabled=False).over(
                         track_look
                     )
@@ -642,7 +574,7 @@ struct _Theme(Copyable, Movable):
         var track_radius = min(track.corner_radius, _SWITCH_TRACK_HEIGHT / 2)
         var handle = _ResolvedStyle()
         handle.apply(
-            call_handle.over(block.switch_handle).over(
+            call_handle.over(block[_Styles.SWITCH_HANDLE]).over(
                 Style(
                     fill=colors.on_primary if on else colors.outline,
                     stroke_enabled=False,
@@ -653,7 +585,7 @@ struct _Theme(Copyable, Movable):
         )
         var text = _ResolvedStyle()
         text.apply(
-            call_text.over(block.switch_text_style).over(
+            call_text.over(block[_Styles.SWITCH_TEXT_STYLE]).over(
                 Style(text_color=self.content).over(_body_text())
             ),
             self.colors,
@@ -697,7 +629,9 @@ struct _Theme(Copyable, Movable):
         state layer."""
         var colors = self.colors
         ref block = self.styles[]
-        var circle_look = call_circle.over(block.choice_group_circle).over(
+        var circle_look = call_circle.over(
+            block[_Styles.CHOICE_GROUP_CIRCLE]
+        ).over(
             Style(
                 fill_enabled=False,
                 stroke=colors.on_surface_variant,
@@ -708,21 +642,21 @@ struct _Theme(Copyable, Movable):
         circle.apply(circle_look, self.colors)
         var selected = _ResolvedStyle()
         selected.apply(
-            call_selected_circle.over(block.choice_group_selected_circle).over(
-                Style(stroke=colors.primary).over(circle_look)
-            ),
+            call_selected_circle.over(
+                block[_Styles.CHOICE_GROUP_SELECTED_CIRCLE]
+            ).over(Style(stroke=colors.primary).over(circle_look)),
             self.colors,
         )
         var dot = _ResolvedStyle()
         dot.apply(
-            call_dot.over(block.choice_group_dot).over(
+            call_dot.over(block[_Styles.CHOICE_GROUP_DOT]).over(
                 Style(stroke=colors.primary, stroke_thickness=10)
             ),
             self.colors,
         )
         var text = _ResolvedStyle()
         text.apply(
-            call_text.over(block.choice_group_text_style).over(
+            call_text.over(block[_Styles.CHOICE_GROUP_TEXT_STYLE]).over(
                 Style(text_color=self.content).over(_body_text())
             ),
             self.colors,
@@ -770,7 +704,7 @@ struct _Theme(Copyable, Movable):
         and a state layer over the tab under the pointer."""
         var colors = self.colors
         ref block = self.styles[]
-        var tab_look = call_tab.over(block.tabs_tab).over(
+        var tab_look = call_tab.over(block[_Styles.TABS_TAB]).over(
             Style(
                 fill_enabled=False,
                 stroke_enabled=False,
@@ -782,21 +716,21 @@ struct _Theme(Copyable, Movable):
         tab.apply(tab_look, self.colors)
         var selected = _ResolvedStyle()
         selected.apply(
-            call_selected_tab.over(block.tabs_selected_tab).over(
+            call_selected_tab.over(block[_Styles.TABS_SELECTED_TAB]).over(
                 Style(text_color=colors.primary).over(tab_look)
             ),
             self.colors,
         )
         var indicator = _ResolvedStyle()
         indicator.apply(
-            call_indicator.over(block.tabs_indicator).over(
+            call_indicator.over(block[_Styles.TABS_INDICATOR]).over(
                 Style(stroke=colors.primary, stroke_thickness=3)
             ),
             self.colors,
         )
         var divider = _ResolvedStyle()
         divider.apply(
-            call_divider.over(block.tabs_divider).over(
+            call_divider.over(block[_Styles.TABS_DIVIDER]).over(
                 Style(stroke=colors.outline_variant, stroke_thickness=1)
             ),
             self.colors,
@@ -846,7 +780,7 @@ struct _Theme(Copyable, Movable):
         item's text in `primary`."""
         var colors = self.colors
         ref block = self.styles[]
-        var field_look = call_field.over(block.dropdown_field).over(
+        var field_look = call_field.over(block[_Styles.DROPDOWN_FIELD]).over(
             Style(
                 fill_enabled=False,
                 stroke=colors.outline,
@@ -859,7 +793,7 @@ struct _Theme(Copyable, Movable):
         field.apply(field_look, self.colors)
         var list = _ResolvedStyle()
         list.apply(
-            call_list.over(block.dropdown_list).over(
+            call_list.over(block[_Styles.DROPDOWN_LIST]).over(
                 Style(
                     # raised above the surface it opens from
                     fill=colors.surface_raised,
@@ -872,7 +806,7 @@ struct _Theme(Copyable, Movable):
             ),
             self.colors,
         )
-        var item_look = call_item.over(block.dropdown_item).over(
+        var item_look = call_item.over(block[_Styles.DROPDOWN_ITEM]).over(
             Style(text_color=colors.on_surface).over(_body_text())
         )
         var item = _ResolvedStyle()
@@ -937,7 +871,7 @@ struct _Theme(Copyable, Movable):
         small box in the text colour, with its text in the surface colour,
         so it stands out from whatever it covers."""
         var colors = self.colors
-        var look = self.styles[].tooltip.over(
+        var look = self.styles[][_Styles.TOOLTIP].over(
             Style(
                 fill=colors.on_surface,
                 stroke_enabled=False,
@@ -978,7 +912,7 @@ struct _Theme(Copyable, Movable):
         var thickness = self.scroll_bar_width() / 2
         var track = _ResolvedStyle()
         track.apply(
-            call_track.over(block.scroll_area_track).over(
+            call_track.over(block[_Styles.SCROLL_AREA_TRACK]).over(
                 Style(
                     # translucent, so it shows on any surface
                     stroke=_faded(colors.on_surface, 0.12),
@@ -990,7 +924,7 @@ struct _Theme(Copyable, Movable):
         )
         var thumb = _ResolvedStyle()
         thumb.apply(
-            call_thumb.over(block.scroll_area_thumb).over(
+            call_thumb.over(block[_Styles.SCROLL_AREA_THUMB]).over(
                 Style(
                     stroke=colors.outline,
                     stroke_thickness=thickness,
@@ -1034,7 +968,7 @@ struct _Theme(Copyable, Movable):
         """A checkbox's parts, styled by the call's styles for each."""
         var colors = self.colors
         ref block = self.styles[]
-        var box_look = call_box.over(block.checkbox_box).over(
+        var box_look = call_box.over(block[_Styles.CHECKBOX_BOX]).over(
             Style(
                 fill_enabled=False,
                 stroke=colors.on_surface_variant,
@@ -1045,7 +979,7 @@ struct _Theme(Copyable, Movable):
         var box = _ResolvedStyle()
         if checked:
             box.apply(
-                call_checked_box.over(block.checkbox_checked_box).over(
+                call_checked_box.over(block[_Styles.CHECKBOX_CHECKED_BOX]).over(
                     Style(fill=colors.primary, stroke_enabled=False).over(
                         box_look
                     )
@@ -1056,7 +990,7 @@ struct _Theme(Copyable, Movable):
             box.apply(box_look, self.colors)
         var tick = _ResolvedStyle()
         tick.apply(
-            call_tick.over(block.checkbox_tick).over(
+            call_tick.over(block[_Styles.CHECKBOX_TICK]).over(
                 Style(
                     stroke=colors.on_primary,
                     stroke_thickness=2,
@@ -1067,7 +1001,7 @@ struct _Theme(Copyable, Movable):
         )
         var text = _ResolvedStyle()
         text.apply(
-            call_label.over(block.checkbox_label_style).over(
+            call_label.over(block[_Styles.CHECKBOX_LABEL_STYLE]).over(
                 Style(text_color=self.content).over(_body_text())
             ),
             self.colors,
@@ -1109,20 +1043,20 @@ struct _Theme(Copyable, Movable):
         """A text field's parts, styled by the call's styles for each."""
         var colors = self.colors
         ref block = self.styles[]
-        var text_look = call_text.over(block.text_field_text_style).over(
-            Style(text_color=colors.on_surface).over(_body_text())
-        )
+        var text_look = call_text.over(
+            block[_Styles.TEXT_FIELD_TEXT_STYLE]
+        ).over(Style(text_color=colors.on_surface).over(_body_text()))
         var typed = _ResolvedStyle()
         typed.apply(text_look, self.colors)
         var hint = _ResolvedStyle()
         hint.apply(
-            call_placeholder.over(block.text_field_placeholder_style).over(
-                Style(text_color=colors.on_surface_variant).over(text_look)
-            ),
+            call_placeholder.over(
+                block[_Styles.TEXT_FIELD_PLACEHOLDER_STYLE]
+            ).over(Style(text_color=colors.on_surface_variant).over(text_look)),
             self.colors,
         )
         var container_look = call_container.over(
-            block.text_field_container
+            block[_Styles.TEXT_FIELD_CONTAINER]
         ).over(
             Style(
                 fill_enabled=False,
@@ -1144,7 +1078,7 @@ struct _Theme(Copyable, Movable):
                 )
             field = _ResolvedStyle()
             field.apply(
-                call_focused.over(block.text_field_focused)
+                call_focused.over(block[_Styles.TEXT_FIELD_FOCUSED])
                 .over(outlined)
                 .over(container_look),
                 self.colors,
@@ -1176,14 +1110,14 @@ struct _Theme(Copyable, Movable):
                 field.stroke_color = colors.on_surface
         var selection = _ResolvedStyle()
         selection.apply(
-            call_selection.over(block.text_field_selection).over(
+            call_selection.over(block[_Styles.TEXT_FIELD_SELECTION]).over(
                 Style(fill=colors.primary.with_alpha(70), stroke_enabled=False)
             ),
             self.colors,
         )
         var caret = _ResolvedStyle()
         caret.apply(
-            call_caret.over(block.text_field_caret).over(
+            call_caret.over(block[_Styles.TEXT_FIELD_CARET]).over(
                 Style(stroke=colors.primary, stroke_thickness=2)
             ),
             self.colors,
