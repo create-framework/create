@@ -13,6 +13,7 @@ from ._theme import _Theme
 from ._layout import _UNSIZED
 from ._navigation import _Focus
 from .text_field import TextField
+from ._pointer import _Clickable, _Pointer
 from .clickable import Clickable
 from .widget import Widget
 
@@ -25,7 +26,7 @@ comptime _BUTTON_GAP = 8.0
 the buttons."""
 
 
-struct NumberField(Clickable, Copyable, Movable, Widget):
+struct NumberField(Clickable, Copyable, Movable, Widget, _Clickable):
     """A number between `minimum` and `maximum`, typed into a field or
     stepped with the − and + buttons beside it, such as a count of players
     or a volume in whole percent.
@@ -46,7 +47,8 @@ struct NumberField(Clickable, Copyable, Movable, Widget):
     to `decimals` places. Text that isn't a number puts the value back as
     it was. The − and + buttons step the value by `step`, and so do the up
     and down arrows while the field has focus, and a gamepad's push in a
-    `UI`.
+    `UI`. `hovered()`, `pressed()`, `down()` and `released()` answer for
+    the field and both buttons together.
 
     Its parts: `container` and `text_style` are the field's, as a text
     field's are, and `buttons` is the style of both buttons, as a button's
@@ -292,36 +294,18 @@ struct NumberField(Clickable, Copyable, Movable, Widget):
             return Cursor.HAND
         return None
 
-    def hovered(self) -> Bool:
-        """Whether the pointer is over its field or one of its buttons, as
-        of its last `update`."""
-        return (
-            self._field.hovered()
-            or self._minus.hovered()
-            or self._plus.hovered()
-        )
-
-    def pressed(self) -> Bool:
-        """Whether the left button went down over its field or one of its
-        buttons this frame."""
-        return (
-            self._field.pressed()
-            or self._minus.pressed()
-            or self._plus.pressed()
-        )
-
-    def down(self) -> Bool:
-        """Whether its field or one of its buttons is held: pressed on, and
-        the button not let go since."""
-        return self._field.down() or self._minus.down() or self._plus.down()
-
-    def released(self) -> Bool:
-        """Whether its field or one of its buttons was clicked this frame."""
-        return (
-            self._field.released()
-            or self._minus.released()
-            or self._plus.released()
-        )
+    def _pointer_state(self) -> _Pointer:
+        """Its field's and buttons' together: over, pressed, held or
+        clicked when any of them is."""
+        var field = self._field._pointer
+        var minus = self._minus._pointer
+        var plus = self._plus._pointer
+        var state = _Pointer()
+        state.hovered = field.hovered or minus.hovered or plus.hovered
+        state.pressed = field.pressed or minus.pressed or plus.pressed
+        state.held = field.held or minus.held or plus.held
+        state.released = field.clicked() or minus.clicked() or plus.clicked()
+        return state
 
     def draw_to(self, mut canvas: Canvas):
         canvas.draw(self._field)

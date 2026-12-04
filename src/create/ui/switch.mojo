@@ -6,7 +6,7 @@ from create.geometry import Rectangle
 from create.math import Point
 from create.render import Canvas, Style, Text
 from ._frame import _frame_transform, _turned, _upright
-from ._pointer import _Pointer
+from ._pointer import _Clickable, _Pointer
 from .checkbox import _TEXT_GAP
 from create.color.color_scheme import ColorScheme
 from ._theme import (
@@ -26,7 +26,7 @@ comptime _TRACK_WIDTH = _SWITCH_TRACK_WIDTH
 comptime _TRACK_HEIGHT = _SWITCH_TRACK_HEIGHT
 
 
-struct Switch(Clickable, Copyable, Movable, Widget):
+struct Switch(Clickable, Copyable, Movable, Widget, _Clickable):
     """A setting that is on or off and applies at once, such as music or
     full screen: a track against the left edge of a rectangle, its handle
     at the right end while `on`, with text beside it. A click anywhere in
@@ -76,7 +76,6 @@ struct Switch(Clickable, Copyable, Movable, Widget):
     var enabled: Bool
     """Whether it reacts to the mouse. A disabled switch is faded."""
     var _pointer: _Pointer
-    var _activated: Bool
     var _changed: Bool
     var _look: _SwitchLook
 
@@ -101,7 +100,6 @@ struct Switch(Clickable, Copyable, Movable, Widget):
         self.text_style = text_style
         self.enabled = enabled
         self._pointer = _Pointer()
-        self._activated = False
         self._changed = False
         self._look = _Theme.default().switch(
             track,
@@ -139,15 +137,15 @@ struct Switch(Clickable, Copyable, Movable, Widget):
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
-        var pointer = canvas.to_local(context.mouse.position)
-        self._pointer.update(
-            context.mouse,
-            self.rect.contains(pointer),
+        self._pointer.update_over(
+            self.rect,
+            context,
+            canvas,
             free=free,
             enabled=enabled,
+            activated=focus.activated,
         )
-        self._activated = focus.activated and enabled
-        self._changed = self._pointer.released or self._activated
+        self._changed = self._pointer.clicked()
         if self._changed:
             self.on = not self.on
         self._look = theme.switch(
@@ -190,24 +188,8 @@ struct Switch(Clickable, Copyable, Movable, Widget):
         """Whether its last `update` turned it over."""
         return self._changed
 
-    def hovered(self) -> Bool:
-        """Whether the pointer is over it, as of its last `update`."""
-        return self._pointer.hovered
-
-    def pressed(self) -> Bool:
-        """Whether the left button went down over it this frame."""
-        return self._pointer.pressed
-
-    def down(self) -> Bool:
-        """Whether it is held: pressed on it, and the button not let go
-        since, wherever the pointer has moved."""
-        return self._pointer.held
-
-    def released(self) -> Bool:
-        """Whether it was clicked this frame: let go over it after being
-        pressed on it, or, in a `UI`, pressed with Enter, Space or a
-        gamepad's south button while it has focus."""
-        return self._pointer.released or self._activated
+    def _pointer_state(self) -> _Pointer:
+        return self._pointer
 
     def draw_to(self, mut canvas: Canvas):
         var rect = _upright(self.rect)

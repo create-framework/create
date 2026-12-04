@@ -23,7 +23,7 @@ rules.
 | `column.mojo`, `row.mojo`, `space.mojo`, `scroll_area.mojo` | `Column`, `Row`, `Space` and `ScrollArea`, the tree's layout nodes |
 | `widget.mojo` | `Widget`, the trait every widget value shares: `update`, then drawn with `canvas.draw` |
 | `hoverable.mojo`, `clickable.mojo` | `Hoverable` and `Clickable`, what can be asked of a widget after its `update` |
-| `_pointer.mojo` | `_Pointer`, what the mouse did to a widget value: hovered, held, dragged this frame, and this frame's press and click, kept between its `update`s |
+| `_pointer.mojo` | `_Pointer`, what the mouse did to a widget value: hovered, held, dragged this frame, and this frame's press and click, mouse or keyboard, kept between its `update`s; `_Clickable`, which answers `Clickable`'s queries from a widget's `_Pointer`, so each widget writes them only as `_pointer_state` |
 | `checkbox.mojo` | `Checkbox`, a widget value that owns whether it is ticked; its box, tick and text placement |
 | `switch.mojo` | `Switch`, a widget value that owns whether it is on; its track and handle, its text placed as a checkbox's is |
 | `choice_group.mojo` | `ChoiceGroup`, a widget value that owns which option is chosen; its options' rows, circles and the halo behind the one under the pointer |
@@ -42,10 +42,14 @@ rules.
 **`update` reads the input; `draw_to` only draws.** A widget's `update(context, canvas)` finds the
 pointer with `canvas.to_local`, so a widget under a camera or a transform is hit where it is drawn,
 and feeds it to the widget's `_Pointer`, which keeps whether it is hovered and held and this frame's
-press and click. It then resolves the widget's look for that state from a `_Theme` and keeps it, so
-`draw_to` only places the parts and draws each in its resolved style through `canvas._with_style`.
-Hover shows in the frame it happens. Anything that can fail, such as measuring text, happens in
-`update`, since `draw_to` can't raise.
+press and click. A widget that hit-tests one shape does both with `_pointer.update_over`; one that
+counts Enter, Space or a gamepad's south button as a click passes `activated`, so `released()`
+reports it. The queries `Clickable` declares, `hovered`, `pressed`, `down` and `released`, are
+written once, in `_Clickable`, from the `_Pointer` a widget's `_pointer_state` gives: a number field
+gives its field's and buttons' together. It then resolves the widget's look for that state from a
+`_Theme` and keeps it, so `draw_to` only places the parts and draws each in its resolved style
+through `canvas._with_style`. Hover shows in the frame it happens. Anything that can fail, such as
+measuring text, happens in `update`, since `draw_to` can't raise.
 
 **Each widget's public `update` calls a private `_update`** with `_Theme.default(canvas.colors())`,
 in the canvas's colours, and no tree. A `UI` calls `_update` itself, with its own theme, whether the

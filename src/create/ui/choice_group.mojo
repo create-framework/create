@@ -6,7 +6,7 @@ from create.geometry import Circle, Line, Rectangle
 from create.math import Point, Vector
 from create.render import Canvas, Style, Text
 from ._frame import _frame_transform, _from_frame, _to_frame, _upright
-from ._pointer import _Pointer
+from ._pointer import _Clickable, _Pointer
 from .checkbox import _TEXT_GAP
 from create.color.color_scheme import ColorScheme
 from ._theme import _ChoiceGroupLook, _Theme
@@ -21,7 +21,7 @@ comptime _CIRCLE_RADIUS = 10.0
 """How big an option's circle is."""
 
 
-struct ChoiceGroup(Clickable, Copyable, Movable, Widget):
+struct ChoiceGroup(Clickable, Copyable, Movable, Widget, _Clickable):
     """A few options, one under the other, of which one is chosen: each a
     circle with its text, the chosen one's circle with a dot in it. Other
     toolkits call these radio buttons.
@@ -248,23 +248,8 @@ struct ChoiceGroup(Clickable, Copyable, Movable, Widget):
         """Whether its last `update` chose another option."""
         return self._changed
 
-    def hovered(self) -> Bool:
-        """Whether the pointer is over it, as of its last `update`."""
-        return self._pointer.hovered
-
-    def pressed(self) -> Bool:
-        """Whether the left button went down over it this frame."""
-        return self._pointer.pressed
-
-    def down(self) -> Bool:
-        """Whether it is held: pressed on it, and the button not let go
-        since, wherever the pointer has moved."""
-        return self._pointer.held
-
-    def released(self) -> Bool:
-        """Whether it was clicked this frame: let go over it, after being
-        pressed on it."""
-        return self._pointer.released
+    def _pointer_state(self) -> _Pointer:
+        return self._pointer
 
     def draw_to(self, mut canvas: Canvas):
         with canvas.transform(_frame_transform(self.rect)):

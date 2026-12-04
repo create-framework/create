@@ -13,7 +13,7 @@ from ._frame import (
     _upright,
     _visible,
 )
-from ._pointer import _Pointer
+from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _DropdownLook, _Theme
 from ._layout import _UNSIZED
@@ -35,7 +35,7 @@ comptime _LIST_GAP = 4.0
 inside the list."""
 
 
-struct Dropdown(Clickable, Copyable, Movable, Widget):
+struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable):
     """A field showing the chosen one of its options, which opens a list of
     them all when clicked, drawn over everything else. Use it to choose one
     of many options, such as a screen resolution, where a `ChoiceGroup`
@@ -59,7 +59,9 @@ struct Dropdown(Clickable, Copyable, Movable, Widget):
     closes the list, and a click anywhere else closes it without choosing.
     The list opens below the field, or above it where that leaves more
     room, and shows at most `max_items` at once: the mouse wheel scrolls
-    the rest into view.
+    the rest into view. While the list is open, it counts as part of the
+    dropdown: `hovered()`, `pressed()`, `down()` and `released()` answer
+    for the field and the list together.
 
     In a `UI`, it works without a mouse too. While it has focus, Enter,
     Space or a gamepad's south button opens its list; then the up and down
@@ -111,8 +113,6 @@ struct Dropdown(Clickable, Copyable, Movable, Widget):
     """How far down the items the open list shows."""
     var _list_rect: Rectangle
     """Where the open list is, as last worked out."""
-    var _activated: Bool
-    """Whether Enter, Space or the south button pressed it this frame."""
     var _changed: Bool
     var _look: _DropdownLook
 
@@ -143,7 +143,6 @@ struct Dropdown(Clickable, Copyable, Movable, Widget):
         self._highlight = -1
         self._scroll = 0
         self._list_rect = _UNSIZED
-        self._activated = False
         self._changed = False
         self._look = _Theme.default().dropdown(
             field,
@@ -180,7 +179,6 @@ struct Dropdown(Clickable, Copyable, Movable, Widget):
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
         var before = self.selected
-        self._activated = focus.activated and enabled
         ref mouse = context.mouse
         var pointer = canvas.to_local(mouse.position)
         if not enabled:
@@ -190,7 +188,11 @@ struct Dropdown(Clickable, Copyable, Movable, Widget):
         var in_field = self._ring().contains(pointer)
         var in_list = self._open and self._list_rect.contains(pointer)
         self._pointer.update(
-            mouse, in_field or in_list, free=free, enabled=enabled
+            mouse,
+            in_field or in_list,
+            free=free,
+            enabled=enabled,
+            activated=focus.activated,
         )
         var was_hovered = self._hovered_item
         self._hovered_item = -1
@@ -397,26 +399,8 @@ struct Dropdown(Clickable, Copyable, Movable, Widget):
         """Whether its last `update` chose another option."""
         return self._changed
 
-    def hovered(self) -> Bool:
-        """Whether the pointer is over its field, or its list while open,
-        as of its last `update`."""
-        return self._pointer.hovered
-
-    def pressed(self) -> Bool:
-        """Whether the left button went down over its field, or its list
-        while open, this frame."""
-        return self._pointer.pressed
-
-    def down(self) -> Bool:
-        """Whether it is held: pressed on it, and the button not let go
-        since, wherever the pointer has moved."""
-        return self._pointer.held
-
-    def released(self) -> Bool:
-        """Whether it was clicked this frame: let go over its field or its
-        open list after being pressed on it, or, in a `UI`, pressed with
-        Enter, Space or a gamepad's south button while it has focus."""
-        return self._pointer.released or self._activated
+    def _pointer_state(self) -> _Pointer:
+        return self._pointer
 
     def draw_to(self, mut canvas: Canvas):
         self._draw_field(canvas)

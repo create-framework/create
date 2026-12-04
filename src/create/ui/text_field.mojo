@@ -9,7 +9,7 @@ from create.render import Align, Canvas, Style, Text
 from create.render.style import _ResolvedStyle
 from create.math import OptionalNumber
 from ._frame import _frame_transform, _to_frame, _upright
-from ._pointer import _Pointer
+from ._pointer import _Clickable, _Pointer
 from ._text_buffer import _TextBuffer
 from create.color.color_scheme import ColorScheme
 from ._theme import _TextFieldLook, _Theme, _fills, _text_look
@@ -24,7 +24,7 @@ comptime _PADDING = 12.0
 """The gap between a text field's sides and its text, unless given."""
 
 
-struct TextField(Clickable, Copyable, Movable, Widget):
+struct TextField(Clickable, Copyable, Movable, Widget, _Clickable):
     """A field to type a line of text into.
 
     A click gives it focus and places the caret under the pointer; while it
@@ -324,23 +324,8 @@ struct TextField(Clickable, Copyable, Movable, Widget):
         """Whether Enter was pressed in it at its last `update`."""
         return self._submitted
 
-    def hovered(self) -> Bool:
-        """Whether the pointer is over it, as of its last `update`."""
-        return self._pointer.hovered
-
-    def pressed(self) -> Bool:
-        """Whether the left button went down over it this frame."""
-        return self._pointer.pressed
-
-    def down(self) -> Bool:
-        """Whether it is held: pressed on it, and the button not let go
-        since, wherever the pointer has moved."""
-        return self._pointer.held
-
-    def released(self) -> Bool:
-        """Whether it was clicked this frame: let go over it, after being
-        pressed on it."""
-        return self._pointer.released
+    def _pointer_state(self) -> _Pointer:
+        return self._pointer
 
     def before_caret(self) -> String:
         """The text left of the caret: what to measure to place it."""
