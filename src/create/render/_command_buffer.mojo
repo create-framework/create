@@ -36,7 +36,9 @@ struct CommandBuffer(Movable):
     var autoclear_head: Bool
     """Whether the frame's first command is still the clear the frame opened
     with, so `set_autoclear` can take it back out. Cleared when a
-    `background()` replaces it, which then stays."""
+    `background()` replaces it, which then stays, and never set when the
+    clear lands after commands already recorded, as it does when a canvas
+    is built over a frame that wasn't presented."""
     var autoclear: Bool
     """Whether frames open with the clear, as `set_autoclear` last set it:
     whether a frame starts from its own commands or from the last frame's
@@ -94,9 +96,10 @@ struct CommandBuffer(Movable):
         self.commands.append(c^)
 
     def open_with_clear(mut self, var clear: RenderCommand):
-        """Record the clear a frame opens with, as its first command."""
+        """Record the clear a frame opens with, as its first command if
+        nothing is recorded yet."""
         self.record_clear(clear^)
-        self.autoclear_head = True
+        self.autoclear_head = len(self.commands) == 1
 
     def set_autoclear(mut self, enabled: Bool, var clear: RenderCommand):
         """Take the frame's opening clear back out, or put `clear` in as
@@ -110,6 +113,12 @@ struct CommandBuffer(Movable):
         self.autoclear = enabled
         if not enabled:
             if self.autoclear_head:
+                debug_assert(
+                    len(self.commands) > 0
+                    and self.commands[0].payload.isa[ClearPayload](),
+                    "autoclear_head is set, but the frame doesn't open with",
+                    " a clear",
+                )
                 _ = self.commands.pop(0)
                 self.autoclear_head = False
                 self.recorded += 1
