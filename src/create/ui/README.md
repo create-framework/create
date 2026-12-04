@@ -15,10 +15,12 @@ rules.
 | `_text_buffer.mojo` | `_TextBuffer`, the editing behind a text field: the text, the caret, the selection, and what each key does to them |
 | `state_layers.mojo` | `StateLayers`, how strongly a widget shows its state |
 | `focus_ring.mojo` | `FocusRing`, the ring around a focused widget |
-| `ui.mojo` | `UI`, the widget tree: its nodes, each a `_Widget` variant of the built-in widgets and layout nodes, a parent, children, whether the tree enables and shows it, and its generation; `remove` and `visible`; `update` (layout, then the topmost widget under the pointer unless another tree holds the mouse, then focus moved for this frame's clicks, Tab, Escape and gamepad, then every widget in drawing order with its `_Focus` and whether its part of the tree is disabled, each panel passing its surface down, then the device claims) and `draw_to`, the focus ring last; `wants_mouse` and `wants_keyboard`; layout in two passes, sizes from the inside out, then places from the top level in; `_describe`, `_draw`, `_update_node`, `_measure_node` and `_place_node`, the only code that knows which kinds of node it holds |
+| `ui.mojo` | `UI`, the widget tree: its `_Node`s, `add`, `remove` and `visible`; `update` (layout, then the topmost widget under the pointer unless another tree holds the mouse, then focus moved for this frame's clicks, Tab, Escape and gamepad, then every widget in drawing order with its `_Focus` and whether its part of the tree is disabled, each panel passing its surface down, then the device claims) and `draw_to`, the focus ring last; `wants_mouse` and `wants_keyboard`; focus and its navigation; tooltips |
+| `_node.mojo` | `_Node`, a node of the tree: a `_Widget` variant of the built-in widgets and layout nodes, a parent, children, whether the tree enables and shows it, and its generation; `_Description`; `_describe_widget`, `_draw_widget`, `_update_widget`, `_measure_widget` and `_place_widget`, the only code that knows which kinds of node a tree holds |
+| `_tree_layout.mojo` | The tree's layout in two passes over its nodes, sizes from the inside out (`_measure_from`), then places from the top level in (`_place_from`, `_place_stack`), after taking in the rects the program set (`_take_moves`) |
 | `_navigation.mojo` | `_Focus`, what the tree's focus means for a widget this frame (focused, keys act, activated, a gamepad's step); the arrows' and the gamepad's push, with `_PadRepeat` repeating a held direction, and the nearest-in-a-direction choice |
 | `widget_handle.mojo` | `WidgetHandle`, where a widget is in a `UI`: its index, its generation and which `UI` made it |
-| `_layout.mojo` | `_UNSIZED`, the size a widget leaves for the tree to choose, `_sized`, `_Placement`, how a node fits in its column or row, the layout's sums (`_shares`, `_across`), and `_stack_size` and `_stack`, which measure and place what a column, row, panel or scroll area stacks |
+| `_layout.mojo` | The sums of layout, on sizes and rects rather than the tree: `_UNSIZED`, the size a widget leaves for the tree to choose, `_sized`, `_Placement`, how a node fits in its column or row, the layout's sums (`_shares`, `_across`), and `_stack_size` and `_stack`, which measure and place what a column, row, panel or scroll area stacks |
 | `_frame.mojo` | A turned rect's own frame, where a widget draws and measures as if upright: `_upright`, `_frame_transform`, `_to_frame` and `_from_frame`, `_turned` and `_in_frame` for a child placed in a turned parent; `_visible` and `_sticks_out`, which keep a popup on the canvas |
 | `column.mojo`, `row.mojo`, `space.mojo`, `scroll_area.mojo` | `Column`, `Row`, `Space` and `ScrollArea`, the tree's layout nodes |
 | `widget.mojo` | `Widget`, the trait every widget value shares: `update`, then drawn with `canvas.draw` |
@@ -81,16 +83,17 @@ a checkbox is ticked by a click on its text. `_describe` passes these on as `hit
 the layout nodes, with a parent and children. The node keeps its widget behind an `OwnedPointer`, so
 moving a node, as the list of nodes does when it grows, moves a pointer rather than the widget: a
 move of the `Variant` itself is a move of every kind it holds, which a program would compile at each
-place a node moves. The `Variant` is storage only. Five methods are the only code that knows which
-kinds it holds, each matching a node's kind and handing it to that kind's own fields and methods:
-`_describe` (what layout, hit-testing and focus need to know about a node: its kind, rect, whether
-it takes the pointer or focus, its ring), `_draw`, `_update_node`, `_measure_node` and
-`_place_node`. Each of the last four has one branch for every widget that conforms to a trait,
+place a node moves. The `Variant` is storage only. Five functions in `_node.mojo` are the only code
+that knows which kinds it holds, each taking a node's widget, matching its kind and handing it to
+that kind's own fields and methods: `_describe_widget` (what layout, hit-testing and focus need to
+know about a node: its kind, rect, whether it takes the pointer or focus, its ring), which `UI`
+reaches through `_describe(index)`, `_draw_widget`, `_update_widget`, `_measure_widget` and
+`_place_widget`. Each of the last four has one branch for every widget that conforms to a trait,
 `_TreeWidget` or `Drawable`, written as a `comptime for` over the `Variant`'s types, and branches of
 its own only for the layout nodes and the widgets that differ, such as a panel, which passes its
 surface down, or a dropdown, whose list is drawn later. So a new widget needs an arm in `_Widget`,
-the conformance and a branch in `_describe`, whose answers differ for every kind. The public API
-never shows the `Variant`: `ui.add` returns a typed `WidgetHandle[W]`, and `ui[handle]` is a
+the conformance and a branch in `_describe_widget`, whose answers differ for every kind. The public
+API never shows the `Variant`: `ui.add` returns a typed `WidgetHandle[W]`, and `ui[handle]` is a
 reference to the `W` inside it.
 
 **A hidden node is skipped, and a removed one frees its place.** `ui.visible` sets a node's
@@ -130,23 +133,25 @@ inside a scroll area to its window, then the focus ring, so nothing covers it.
 
 ## Layout
 
-**Layout is two passes, every frame, before hit-testing.** First every node is measured, from what
-is inside it outwards: walking the drawing order backwards reaches every child before its parent. A
-widget's `_measure` gives the size it prefers in the theme (a control `control_height` tall, a label
-one and a half times its text size); a column sums its children's heights with its gaps, a row their
-widths, and a panel with no size sums its children as a column does, with its padding round them.
-Then every node is placed, from the top level in. A column and a row follow one rule along their
-length (`_shares`): each child starts from its measured size, and the room left over goes to the
-children with a `grow`, in proportion to it; a column then hands strips down its width from the top,
-and a row slots across its height from the left. Across, each child is stretched, or, with an
-`align` of its own or its column's or row's, set at its measured size against the side it names
-(`_across`); a child given a cross size and no `align` is centred. A panel stacks its children as a
-column does (`_place_stack`), in its inside, inset by its `padding` (twice the `spacing` unless
-set). A node's `_Placement` is what `ui.add` was told about how it fits in its column or row: a
-`width` or `height` given there replaces the measured one, so a column or row places it from that. A
-node added with no size (`_UNSIZED`) is marked `sized_by_ui` and given its preferred size every
-frame, unless its parent places it. A column, row, panel or scroll area places only such children: a
-node added with a size of its own is placed by hand, and takes no room.
+**Layout is two passes, every frame, before hit-testing.** `UI._lay_out` checks the tree and hands
+its nodes, roots, drawing order and theme to `_lay_out_tree` (`_tree_layout.mojo`), which changes
+nothing but the nodes and their widgets. First every node is measured, from what is inside it
+outwards: walking the drawing order backwards reaches every child before its parent. A widget's
+`_measure` (through `_measure_widget`) gives the size it prefers in the theme (a control
+`control_height` tall, a label one and a half times its text size); a column sums its children's
+heights with its gaps, a row their widths, and a panel with no size sums its children as a column
+does, with its padding round them. Then every node is placed, from the top level in. A column and a
+row follow one rule along their length (`_shares`): each child starts from its measured size, and
+the room left over goes to the children with a `grow`, in proportion to it; a column then hands
+strips down its width from the top, and a row slots across its height from the left. Across, each
+child is stretched, or, with an `align` of its own or its column's or row's, set at its measured
+size against the side it names (`_across`); a child given a cross size and no `align` is centred. A
+panel stacks its children as a column does (`_place_stack`), in its inside, inset by its `padding`
+(twice the `spacing` unless set). A node's `_Placement` is what `ui.add` was told about how it fits
+in its column or row: a `width` or `height` given there replaces the measured one, so a column or
+row places it from that. A node added with no size (`_UNSIZED`) is marked `sized_by_ui` and given
+its preferred size every frame, unless its parent places it. A column, row, panel or scroll area
+places only such children: a node added with a size of its own is placed by hand, and takes no room.
 
 **A child placed by hand is measured from its parent.** `ui.add` with a sized widget, and
 `ui.place`, keep a node's rect in `_Node.local`: an offset from its parent's centre, in the parent's
@@ -158,9 +163,9 @@ canvas, and the node is no longer `sized_by_ui`.
 
 **A rect the program sets is taken in at the next layout.** Every node keeps in `_Node.laid` the
 rect the last layout left its widget with (the one it was added with, before the first).
-`_take_moves`, first in `_lay_out`, finds each node whose widget's rect now differs, and places it
-by hand there: its `local` is the new rect measured back from `_Node.frame` with `_to_local`, or the
-rect itself at the top level and before the first layout. Widgets never set their own rect, so a
+`_take_moves`, first in `_lay_out_tree`, finds each node whose widget's rect now differs, and places
+it by hand there: its `local` is the new rect measured back from `_Node.frame` with `_to_local`, or
+the rect itself at the top level and before the first layout. Widgets never set their own rect, so a
 difference is always the program's. A root the tree sizes is left alone, since its rect is already
 its own and it keeps the size it prefers. `ui.place` clears `laid`, so it wins over a rect set in
 the same frame.
