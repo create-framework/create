@@ -1,5 +1,6 @@
 """`Tabs`: a row of tabs, one selected, for switching between pages."""
 
+from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Line, Rectangle
 from create.math import Point, Vector
@@ -13,13 +14,14 @@ from .text_field import _measure
 from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
+from ._tree_widget import _TreeWidget
 
 
 comptime _TAB_PADDING = 24.0
 """The room a tab leaves either side of its text."""
 
 
-struct Tabs(Clickable, Copyable, Movable, Widget, _Clickable):
+struct Tabs(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
     """A row of tabs, one of them selected, for switching between pages of
     a menu: the selected one's text in the accent colour, with a line
     beneath it.
@@ -120,7 +122,11 @@ struct Tabs(Clickable, Copyable, Movable, Widget, _Clickable):
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
         self._update(
-            context, canvas, _Theme.default(canvas.colors()), free=True
+            context,
+            canvas,
+            _Theme.default(canvas.colors()),
+            free=True,
+            at=call_location(),
         )
 
     def _update(
@@ -132,6 +138,7 @@ struct Tabs(Clickable, Copyable, Movable, Widget, _Clickable):
         free: Bool,
         focus: _Focus = _Focus.standalone(),
         disabled: Bool = False,
+        at: SourceLocation,
     ) raises:
         """`update` in `theme`, as a `UI` updates it; `free` is false when
         another widget is over it at the pointer, and `focus` is what the
@@ -174,6 +181,9 @@ struct Tabs(Clickable, Copyable, Movable, Widget, _Clickable):
             pressed=self._pointer.looks_pressed(),
             disabled=not enabled,
         )
+
+    def _place(mut self, rect: Rectangle):
+        self.rect = rect
 
     def _measure(
         self, mut canvas: Canvas, theme: _Theme

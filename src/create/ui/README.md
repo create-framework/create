@@ -15,7 +15,7 @@ rules.
 | `_text_buffer.mojo` | `_TextBuffer`, the editing behind a text field: the text, the caret, the selection, and what each key does to them |
 | `state_layers.mojo` | `StateLayers`, how strongly a widget shows its state |
 | `focus_ring.mojo` | `FocusRing`, the ring around a focused widget |
-| `ui.mojo` | `UI`, the widget tree: its nodes, each a `_Widget` variant of the built-in widgets and layout nodes, a parent, children, whether the tree enables and shows it, and its generation; `remove` and `visible`; `update` (layout, then the topmost widget under the pointer unless another tree holds the mouse, then focus moved for this frame's clicks, Tab, Escape and gamepad, then every widget in drawing order with its `_Focus` and whether its part of the tree is disabled, each panel passing its surface down, then the device claims) and `draw_to`, the focus ring last; `wants_mouse` and `wants_keyboard`; layout in two passes, sizes from the inside out, then places from the top level in; `_describe`, `_draw` and `_dispatch_mut`, the only code that knows which kinds of node it holds |
+| `ui.mojo` | `UI`, the widget tree: its nodes, each a `_Widget` variant of the built-in widgets and layout nodes, a parent, children, whether the tree enables and shows it, and its generation; `remove` and `visible`; `update` (layout, then the topmost widget under the pointer unless another tree holds the mouse, then focus moved for this frame's clicks, Tab, Escape and gamepad, then every widget in drawing order with its `_Focus` and whether its part of the tree is disabled, each panel passing its surface down, then the device claims) and `draw_to`, the focus ring last; `wants_mouse` and `wants_keyboard`; layout in two passes, sizes from the inside out, then places from the top level in; `_describe`, `_draw`, `_update_node`, `_measure_node` and `_place_node`, the only code that knows which kinds of node it holds |
 | `_navigation.mojo` | `_Focus`, what the tree's focus means for a widget this frame (focused, keys act, activated, a gamepad's step); the arrows' and the gamepad's push, with `_PadRepeat` repeating a held direction, and the nearest-in-a-direction choice |
 | `widget_handle.mojo` | `WidgetHandle`, where a widget is in a `UI`: its index, its generation and which `UI` made it |
 | `_layout.mojo` | `_UNSIZED`, the size a widget leaves for the tree to choose, `_sized`, `_Placement`, how a node fits in its column or row, the layout's sums (`_shares`, `_across`), and `_stack_size` and `_stack`, which measure and place what a column, row, panel or scroll area stacks |
@@ -24,6 +24,7 @@ rules.
 | `widget.mojo` | `Widget`, the trait every widget value shares: `update`, then drawn with `canvas.draw` |
 | `hoverable.mojo`, `clickable.mojo` | `Hoverable` and `Clickable`, what can be asked of a widget after its `update` |
 | `_pointer.mojo` | `_Pointer`, what the mouse did to a widget value: hovered, held, dragged this frame, and this frame's press and click, mouse or keyboard, kept between its `update`s; `_Clickable`, which answers `Clickable`'s queries from a widget's `_Pointer`, so each widget writes them only as `_pointer_state` |
+| `_tree_widget.mojo` | `_TreeWidget`, what a `UI` asks of each widget it updates, measures and places through one branch: `_update`, `_measure` and `_place`, with the same signature in every widget |
 | `checkbox.mojo` | `Checkbox`, a widget value that owns whether it is ticked; its box, tick and text placement |
 | `switch.mojo` | `Switch`, a widget value that owns whether it is on; its track and handle, its text placed as a checkbox's is |
 | `choice_group.mojo` | `ChoiceGroup`, a widget value that owns which option is chosen; its options' rows, circles and the halo behind the one under the pointer |
@@ -54,7 +55,9 @@ measuring text, happens in `update`, since `draw_to` can't raise.
 **Each widget's public `update` calls a private `_update`** with `_Theme.default(canvas.colors())`,
 in the canvas's colours, and no tree. A `UI` calls `_update` itself, with its own theme, whether the
 widget is the topmost under the pointer (`free`), what its focus means for it (`_Focus`) and whether
-its part of the tree is disabled. A widget's own `enabled` field is left as the program set it: the
+its part of the tree is disabled, and the program's line a mistake names (`at`), which only a slider
+uses. Every widget's `_update` has the same signature, the one `_TreeWidget` requires, so the tree
+calls them all through one branch. A widget's own `enabled` field is left as the program set it: the
 tree's `disabled` is a separate argument, so enabling a part of the tree again restores each widget
 as it was.
 
@@ -78,13 +81,17 @@ a checkbox is ticked by a click on its text. `_describe` passes these on as `hit
 the layout nodes, with a parent and children. The node keeps its widget behind an `OwnedPointer`, so
 moving a node, as the list of nodes does when it grows, moves a pointer rather than the widget: a
 move of the `Variant` itself is a move of every kind it holds, which a program would compile at each
-place a node moves. The `Variant` is storage only. Three methods are the only code that knows which
+place a node moves. The `Variant` is storage only. Five methods are the only code that knows which
 kinds it holds, each matching a node's kind and handing it to that kind's own fields and methods:
 `_describe` (what layout, hit-testing and focus need to know about a node: its kind, rect, whether
-it takes the pointer or focus, its ring), `_draw`, and `_dispatch_mut` (update, measure, place). A
-new kind needs a branch in each and nothing else. Reading and changing are separate methods because
-each needs the tree and the canvas differently. The public API never shows the `Variant`: `ui.add`
-returns a typed `WidgetHandle[W]`, and `ui[handle]` is a reference to the `W` inside it.
+it takes the pointer or focus, its ring), `_draw`, `_update_node`, `_measure_node` and
+`_place_node`. Each of the last four has one branch for every widget that conforms to a trait,
+`_TreeWidget` or `Drawable`, written as a `comptime for` over the `Variant`'s types, and branches of
+its own only for the layout nodes and the widgets that differ, such as a panel, which passes its
+surface down, or a dropdown, whose list is drawn later. So a new widget needs an arm in `_Widget`,
+the conformance and a branch in `_describe`, whose answers differ for every kind. The public API
+never shows the `Variant`: `ui.add` returns a typed `WidgetHandle[W]`, and `ui[handle]` is a
+reference to the `W` inside it.
 
 **A hidden node is skipped, and a removed one frees its place.** `ui.visible` sets a node's
 `visible`, and every walk of the tree leaves a hidden node out along with what is inside it:

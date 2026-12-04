@@ -1,6 +1,7 @@
 """`TextField`, a field the keyboard types into, and the text measuring it
 places its caret by."""
 
+from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Line, Rectangle
 from create.input import Key
@@ -18,13 +19,14 @@ from .slider import _CONTROL_WIDTH
 from ._navigation import _Focus
 from .clickable import Clickable
 from .widget import Widget
+from ._tree_widget import _TreeWidget
 
 
 comptime _PADDING = 12.0
 """The gap between a text field's sides and its text, unless given."""
 
 
-struct TextField(Clickable, Copyable, Movable, Widget, _Clickable):
+struct TextField(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
     """A field to type a line of text into.
 
     A click gives it focus and places the caret under the pointer; while it
@@ -162,7 +164,11 @@ struct TextField(Clickable, Copyable, Movable, Widget, _Clickable):
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
         self._update(
-            context, canvas, _Theme.default(canvas.colors()), free=True
+            context,
+            canvas,
+            _Theme.default(canvas.colors()),
+            free=True,
+            at=call_location(),
         )
 
     def _update(
@@ -174,6 +180,7 @@ struct TextField(Clickable, Copyable, Movable, Widget, _Clickable):
         free: Bool,
         focus: _Focus = _Focus.standalone(),
         disabled: Bool = False,
+        at: SourceLocation,
     ) raises:
         """`update` in `theme`, as a `UI` updates it; `free` is false when
         another widget is over it at the pointer, and `focus` is what the
@@ -271,6 +278,9 @@ struct TextField(Clickable, Copyable, Movable, Widget, _Clickable):
             and enabled
             and (since < 0.5 or Int(since * 2) % 2 == 1)
         )
+
+    def _place(mut self, rect: Rectangle):
+        self.rect = rect
 
     def _measure(
         self, mut canvas: Canvas, theme: _Theme

@@ -17,13 +17,14 @@ from ._frame import _frame_transform, _to_frame, _turned, _upright
 from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
+from ._tree_widget import _TreeWidget
 
 
 comptime _CONTROL_WIDTH = 200.0
 """How wide a slider or a text field prefers to be."""
 
 
-struct Slider(Clickable, Copyable, Movable, Widget, _Clickable):
+struct Slider(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
     """A handle on a track, dragged to set `value` between `minimum` and
     `maximum`.
 
@@ -188,8 +189,8 @@ struct Slider(Clickable, Copyable, Movable, Widget, _Clickable):
             context,
             canvas,
             _Theme.default(canvas.colors()),
-            at=call_location(),
             free=True,
+            at=call_location(),
         )
 
     def _update(
@@ -198,10 +199,10 @@ struct Slider(Clickable, Copyable, Movable, Widget, _Clickable):
         mut canvas: Canvas,
         theme: _Theme,
         *,
-        at: SourceLocation,
         free: Bool,
         focus: _Focus = _Focus.standalone(),
         disabled: Bool = False,
+        at: SourceLocation,
     ):
         """`update` in `theme`, as a `UI` updates it; `free` is false when
         another widget is over it at the pointer, and `focus` is what the
@@ -255,6 +256,9 @@ struct Slider(Clickable, Copyable, Movable, Widget, _Clickable):
             if keyed[1] != self.value:
                 self.value = keyed[1]
                 self._changed = True
+
+    def _place(mut self, rect: Rectangle):
+        self.rect = rect
 
     def _measure(
         self, mut canvas: Canvas, theme: _Theme

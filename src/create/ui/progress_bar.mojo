@@ -1,5 +1,6 @@
 """`ProgressBar`: a bar showing how far something has got."""
 
+from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Line, Rectangle
 from create.math import Number, OptionalNumber, Point, clamp
@@ -10,9 +11,11 @@ from ._frame import _frame_transform, _upright
 from ._layout import _UNSIZED
 from .slider import _CONTROL_WIDTH
 from .widget import Widget
+from ._tree_widget import _TreeWidget
+from ._navigation import _Focus
 
 
-struct ProgressBar(Copyable, Movable, Widget):
+struct ProgressBar(Copyable, Movable, Widget, _TreeWidget):
     """A bar filled as far as `value` has got from `minimum` to `maximum`,
     such as a level loading, a health bar or a cooldown. It reacts to
     nothing.
@@ -82,7 +85,13 @@ struct ProgressBar(Copyable, Movable, Widget):
 
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
-        self._update(context, canvas, _Theme.default(canvas.colors()))
+        self._update(
+            context,
+            canvas,
+            _Theme.default(canvas.colors()),
+            free=True,
+            at=call_location(),
+        )
 
     def _update(
         mut self,
@@ -90,15 +99,22 @@ struct ProgressBar(Copyable, Movable, Widget):
         mut canvas: Canvas,
         theme: _Theme,
         *,
+        free: Bool,
+        focus: _Focus = _Focus.standalone(),
         disabled: Bool = False,
+        at: SourceLocation,
     ) raises:
         """`update` in `theme`, as a `UI` updates it; `disabled` fades it as
-        part of a disabled part of the `UI`, whatever its own `enabled`."""
+        part of a disabled part of the `UI`, whatever its own `enabled`.
+        It takes no input, so `free`, `focus` and `at` go unused."""
         self._look = theme.progress_bar(
             self.track,
             self.indicator,
             disabled=disabled or not self.enabled,
         )
+
+    def _place(mut self, rect: Rectangle):
+        self.rect = rect
 
     def _measure(
         self, mut canvas: Canvas, theme: _Theme

@@ -1,5 +1,6 @@
 """`Label`: text placed in a rectangle."""
 
+from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Rectangle
 from create.math import Point
@@ -11,9 +12,11 @@ from ._frame import _frame_transform, _upright
 from ._layout import _UNSIZED
 from .text_field import _measure
 from .widget import Widget
+from ._tree_widget import _TreeWidget
+from ._navigation import _Focus
 
 
-struct Label(Copyable, Movable, Widget):
+struct Label(Copyable, Movable, Widget, _TreeWidget):
     """Text placed in a rectangle, by an alignment: against its left edge
     unless told otherwise, as text in a form reads, in its centre with
     `Align.CENTER`, and so on. It reacts to nothing.
@@ -64,7 +67,11 @@ struct Label(Copyable, Movable, Widget):
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
         self._update(
-            context, canvas, _Theme.default(canvas.colors()), disabled=False
+            context,
+            canvas,
+            _Theme.default(canvas.colors()),
+            free=True,
+            at=call_location(),
         )
 
     def _update(
@@ -73,11 +80,18 @@ struct Label(Copyable, Movable, Widget):
         mut canvas: Canvas,
         theme: _Theme,
         *,
-        disabled: Bool,
+        free: Bool,
+        focus: _Focus = _Focus.standalone(),
+        disabled: Bool = False,
+        at: SourceLocation,
     ) raises:
         """`update` in `theme`, as a `UI` updates it; `disabled` fades it, as
-        a disabled part of a `UI` does."""
+        a disabled part of a `UI` does. It takes no input, so `free`,
+        `focus` and `at` go unused."""
         self._look = theme.label(self.style, self.alignment, disabled=disabled)
+
+    def _place(mut self, rect: Rectangle):
+        self.rect = rect
 
     def _measure(
         self, mut canvas: Canvas, theme: _Theme
