@@ -1,0 +1,513 @@
+"""Internal: the nodes a `UI` keeps, and the only code that knows which
+kinds of widget a node holds."""
+
+from std.memory import OwnedPointer
+from std.reflection import SourceLocation
+from std.utils import Variant
+
+from create.app import Context, Cursor
+from create.geometry import Circle, Rectangle
+from create.math import OptionalNumber, Point
+from create.render import Align, Canvas, Drawable, Picture, Style
+from .clickable import Clickable
+from .button import Button
+from .checkbox import Checkbox
+from .label import Label
+from ._navigation import _Focus
+from ._layout import _Placement
+from ._tree_widget import _TreeWidget
+from .column import Column
+from .row import Row
+from .space import Space
+from .scroll_area import ScrollArea
+from .panel import Panel
+from .progress_bar import ProgressBar
+from .slider import Slider
+from .switch import Switch
+from .choice_group import ChoiceGroup
+from .tabs import Tabs
+from .number_field import NumberField
+from .dropdown import Dropdown
+from .text_field import TextField
+from ._theme import _Theme
+
+
+comptime _Widget = Variant[
+    Button,
+    Checkbox,
+    Switch,
+    ChoiceGroup,
+    Tabs,
+    Label,
+    Panel,
+    Slider,
+    TextField,
+    NumberField,
+    Dropdown,
+    Picture,
+    ProgressBar,
+    Column,
+    Row,
+    Space,
+    ScrollArea,
+]
+"""The kinds of node a tree holds. Storage only: what each does is its own,
+reached through `_describe_widget`, `_draw_widget`, `_update_widget`,
+`_measure_widget` and `_place_widget`."""
+
+
+comptime _Container = Variant[Panel, Column, Row, ScrollArea]
+"""The kinds of node another can be added inside."""
+
+
+@fieldwise_init
+struct _Node(Movable):
+    var widget: OwnedPointer[_Widget]
+    """The widget, on the heap so that moving a node moves only a pointer.
+    Kept in place, a node's every move would be a move of every kind the
+    `Variant` holds, which a program compiles wherever a node moves, such
+    as each time the list of nodes grows: it made a program that uses a
+    `UI` take a third longer to build."""
+    var parent: Optional[Int]
+    var children: List[Int]
+    var sized_by_ui: Bool
+    """Added with no size of its own: the tree gives it the size it prefers
+    every frame, unless what it is in places it."""
+    var enabled: Bool
+    """Whether the tree lets it and what is inside it react: `ui.enabled`
+    sets it, apart from each widget's own `enabled`."""
+    var visible: Bool
+    """Whether it and what is inside it are shown: `ui.visible` sets it."""
+    var generation: Int
+    """How many nodes had been at its place in the list before it."""
+    var removed: Bool
+    """Whether `ui.remove` has removed it, leaving its place free for the
+    next node added."""
+    var placement: _Placement
+    """How it fits in the column or row it is in: what `ui.add` was told."""
+    var clips: List[Rectangle]
+    """What of it can be seen and clicked: the windows of the `ScrollArea`s it
+    is in, outermost first, as the last layout left them, each turned as its
+    area is. It shows only inside all of them, and all of it when there are
+    none."""
+    var tooltip: Optional[String]
+    """The text shown near it while the pointer rests on it, or while it
+    has focus from the keyboard or a gamepad: `ui.tooltip` sets it."""
+    var local: Optional[Rectangle]
+    """Where a widget placed by hand goes, measured from what it is in:
+    from its centre, in its upright frame, or from the origin at the top
+    level. Every layout places it there, wherever what it is in is and
+    however it is turned."""
+    var laid: Optional[Rectangle]
+    """The rect the last layout left the widget with, or the one it was
+    added with before the first: a widget whose rect differs from it at
+    the next layout was moved by the program."""
+    var frame: Optional[Rectangle]
+    """What the last layout measured its `local` from: what it is in, or,
+    in a scroll area, its window moved by the offset. `None` at the top
+    level and before the first layout, where a rect is its own `local`."""
+
+
+comptime _WIDGET = 0
+comptime _PANEL = 1
+comptime _COLUMN = 2
+comptime _ROW = 3
+comptime _SPACE = 4
+comptime _SCROLL_AREA = 5
+
+
+@fieldwise_init
+struct _Description(Copyable, Movable):
+    """What layout and hit-testing need to know about a node."""
+
+    var kind: Int
+    var rect: Rectangle
+    """Where it is now; a `Space` has none, and no size."""
+    var takes_pointer: Bool
+    """Whether it is hit where it is, rather than letting the pointer
+    through."""
+    var gap: OptionalNumber
+    var align: Optional[Align]
+    """Where a column or row sets its children across it: stretched when
+    `None`."""
+    var amount: OptionalNumber
+    """A space's size, when set."""
+    var padding: OptionalNumber
+    """A panel's padding, when set."""
+    var offset: Float64
+    """How far down its stack a scroll area shows."""
+    var max_height: OptionalNumber
+    """The tallest a scroll area grows, when set."""
+    var overflows: Bool
+    """Whether what a scroll area stacks is taller than it, so it scrolls."""
+    var room: Float64
+    """How far a scroll area can scroll."""
+    var focusable: Bool
+    """Whether it can take focus: a widget that reacts, while enabled."""
+    var takes_typing: Bool
+    var adjusts_x: Bool
+    """Whether the left and right arrows and a gamepad's push change it, as
+    they step a slider, rather than move focus away."""
+    var adjusts_y: Bool
+    """Whether the up and down arrows and a gamepad's push change it,
+    rather than move focus away."""
+    var ring: Optional[Rectangle]
+    """The shape its focus ring goes round, when it is a rectangle."""
+    var ring_circle: Optional[Circle]
+    """The shape its focus ring goes round, when it is a circle."""
+    var held: Bool
+    """Whether the mouse holds it: pressed on it and not let go."""
+    var captures_keys: Bool
+    """Whether it takes every key and push itself while focused, such as a
+    dropdown with its list open: the arrows, Enter, Space, Escape and the
+    gamepad's buttons, which then move and clear no focus."""
+    var popup: Optional[Rectangle]
+    """What it draws over everything else, such as a dropdown's open list,
+    while it does."""
+    var focus_request: Optional[Bool]
+    """Whether the program asked the widget itself for focus (`True`) or
+    for it to let go (`False`) since its last update."""
+    var hit_shapes: List[Rectangle]
+    """The shapes the pointer hits it in, when not its whole `rect`: a
+    rounded button's rounded rect, or each part of a number field."""
+    var cursor: Optional[Cursor]
+    """The cursor it asks for this frame: the hand or the I-beam while it is
+    hovered or held, and nothing otherwise."""
+
+    def __init__(out self, kind: Int, rect: Rectangle, takes_pointer: Bool):
+        self.kind = kind
+        self.rect = rect
+        self.takes_pointer = takes_pointer
+        self.gap = None
+        self.align = None
+        self.amount = None
+        self.padding = None
+        self.offset = 0
+        self.max_height = None
+        self.overflows = False
+        self.room = 0
+        self.focusable = False
+        self.takes_typing = False
+        self.adjusts_x = False
+        self.adjusts_y = False
+        self.ring = None
+        self.ring_circle = None
+        self.held = False
+        self.captures_keys = False
+        self.popup = None
+        self.focus_request = None
+        self.hit_shapes = []
+        self.cursor = None
+
+    def hit(self, point: Point) -> Bool:
+        """Whether `point` hits it: inside one of its `hit_shapes`, or its
+        `rect` when it has none."""
+        if not self.hit_shapes:
+            return self.rect.contains(point)
+        for shape in self.hit_shapes:
+            if shape.contains(point):
+                return True
+        return False
+
+
+@fieldwise_init
+struct _Reply(Copyable, Movable):
+    """What `_update_widget` gives back: the look of what sits on the node,
+    and whether it was a scroll area that moved."""
+
+    var theme: _Theme
+    var scrolled: Bool
+
+
+# The only functions that know which kinds of node a tree holds: each
+# matches a node's kind and hands it to that kind's own fields and methods.
+# A widget that is a `_TreeWidget` is updated, measured and placed through
+# one branch shared by every such kind, and drawn through one shared by
+# every `Drawable`, so a new widget needs an arm in `_Widget`, the
+# conformance and a branch in `_describe_widget`, which differs for each.
+# The layout nodes, and the widgets that are updated, placed or drawn their
+# own way, keep branches of their own.
+
+
+def _describe_widget(widget: _Widget) -> _Description:
+    """What layout and hit-testing need to know about a node that holds
+    `widget`."""
+    if widget.isa[Button]():
+        ref button = widget[Button]
+        var described = _Description(_WIDGET, button.rect, True)
+        described.cursor = _hand_over(button)
+        described.focusable = button.enabled
+        described.ring = button._ring()
+        described.hit_shapes = [button._hit_shape()]
+        described.held = button.down()
+        return described^
+    if widget.isa[Checkbox]():
+        ref checkbox = widget[Checkbox]
+        var described = _Description(_WIDGET, checkbox.rect, True)
+        described.cursor = _hand_over(checkbox)
+        described.focusable = checkbox.enabled
+        described.ring = checkbox._ring()
+        described.held = checkbox.down()
+        return described^
+    if widget.isa[Switch]():
+        ref switch = widget[Switch]
+        var described = _Description(_WIDGET, switch.rect, True)
+        described.cursor = _hand_over(switch)
+        described.focusable = switch.enabled
+        described.ring = switch._ring()
+        described.held = switch.down()
+        return described^
+    if widget.isa[ChoiceGroup]():
+        ref group = widget[ChoiceGroup]
+        var described = _Description(_WIDGET, group.rect, True)
+        described.cursor = _hand_over(group)
+        described.focusable = group.enabled
+        described.adjusts_x = group._axis().x != 0
+        described.adjusts_y = group._axis().y != 0
+        described.ring_circle = group._ring()
+        described.held = group.down()
+        return described^
+    if widget.isa[Tabs]():
+        ref tabs = widget[Tabs]
+        var described = _Description(_WIDGET, tabs.rect, True)
+        described.cursor = _hand_over(tabs)
+        described.focusable = tabs.enabled
+        described.hit_shapes = tabs._hit_shapes()
+        described.adjusts_x = tabs._axis().x != 0
+        described.adjusts_y = tabs._axis().y != 0
+        described.ring = tabs._ring()
+        described.held = tabs.down()
+        return described^
+    if widget.isa[Slider]():
+        ref slider = widget[Slider]
+        var described = _Description(_WIDGET, slider.rect, True)
+        described.cursor = _hand_over(slider)
+        described.focusable = slider.enabled
+        described.adjusts_x = slider._axis().x != 0
+        described.adjusts_y = slider._axis().y != 0
+        described.ring = slider._ring()
+        described.held = slider.down()
+        return described^
+    if widget.isa[TextField]():
+        ref field = widget[TextField]
+        var described = _Description(_WIDGET, field.rect, True)
+        described.cursor = _text_over(field)
+        described.focusable = field.enabled
+        described.takes_typing = True
+        described.hit_shapes = [field._hit_shape()]
+        described.held = field.down()
+        described.focus_request = field._focus_request
+        return described^
+    if widget.isa[NumberField]():
+        ref number = widget[NumberField]
+        var described = _Description(_WIDGET, number.rect, True)
+        described.cursor = number._cursor()
+        described.focusable = number.enabled
+        described.takes_typing = True
+        described.hit_shapes = number._hit_shapes()
+        described.adjusts_y = True
+        described.held = number.down()
+        return described^
+    if widget.isa[Dropdown]():
+        ref dropdown = widget[Dropdown]
+        var described = _Description(_WIDGET, dropdown.rect, True)
+        described.cursor = _hand_over(dropdown)
+        described.focusable = dropdown.enabled
+        described.ring = dropdown._ring()
+        described.hit_shapes = [dropdown._ring()]
+        # an open list holds the mouse, so another tree leaves it alone
+        described.held = dropdown.down() or dropdown.is_open()
+        described.popup = dropdown._popup()
+        described.captures_keys = dropdown.is_open()
+        return described^
+    if widget.isa[Panel]():
+        # covers what is beneath it
+        ref panel = widget[Panel]
+        var described = _Description(_PANEL, panel.rect, True)
+        described.padding = panel.padding
+        described.gap = panel.gap
+        described.align = panel.align
+        return described^
+    if widget.isa[ProgressBar]():
+        # the pointer passes through it, as through text
+        return _Description(_WIDGET, widget[ProgressBar].rect, False)
+    if widget.isa[Label]():
+        # the pointer passes through text
+        return _Description(_WIDGET, widget[Label].rect, False)
+    if widget.isa[Picture]():
+        return _Description(_WIDGET, widget[Picture].bounds(), False)
+    if widget.isa[Column]():
+        ref column = widget[Column]
+        var described = _Description(_COLUMN, column.rect, False)
+        described.gap = column.gap
+        described.align = column.align
+        return described^
+    if widget.isa[Row]():
+        ref row = widget[Row]
+        var described = _Description(_ROW, row.rect, False)
+        described.gap = row.gap
+        described.align = row.align
+        return described^
+    if widget.isa[ScrollArea]():
+        ref area = widget[ScrollArea]
+        # covers what is beneath it, so the wheel scrolls it anywhere
+        var described = _Description(_SCROLL_AREA, area.rect, True)
+        if area._pointer.hovered or area._pointer.held:
+            described.cursor = Cursor.HAND  # its thumb, to drag
+        described.offset = area.offset
+        described.gap = area.gap
+        described.align = area.align
+        described.max_height = area.max_height
+        described.overflows = area._overflows()
+        described.room = area._room()
+        described.held = area._pointer.held
+        return described^
+    # no size of its own: the column or row it is in sizes it
+    var described = _Description(
+        _SPACE, Rectangle(Point(0.0, 0.0), 0.0, 0.0), False
+    )
+    described.amount = widget[Space].amount
+    return described^
+
+
+def _draw_popup(widget: _Widget, mut canvas: Canvas):
+    """Draw what `widget` draws over everything else."""
+    if widget.isa[Dropdown]():
+        widget[Dropdown]._draw_list(canvas)
+
+
+def _draw_widget(
+    widget: _Widget,
+    mut canvas: Canvas,
+    *,
+    disabled: Bool,
+    disabled_content: Float64,
+):
+    """Draw `widget`: a scroll area its bar; a column, row or space nothing.
+    `disabled` when it is in a disabled part of the tree, where a picture,
+    which has no `_update` to fade it, is drawn at `disabled_content`."""
+    if widget.isa[Dropdown]():
+        widget[Dropdown]._draw_field(canvas)  # its list comes later
+    elif widget.isa[ScrollArea]():
+        widget[ScrollArea]._draw_bar(canvas)
+    elif widget.isa[Picture]():
+        if disabled:
+            canvas.draw(widget[Picture], style=Style(opacity=disabled_content))
+        else:
+            canvas.draw(widget[Picture])
+    else:
+        comptime for i in range(len(_Widget.Ts)):
+            comptime T = _Widget.Ts[i]
+            comptime if conforms_to(T, Drawable):
+                if widget.isa[T]():
+                    canvas.draw(widget[T])
+                    return
+
+
+def _update_widget(
+    mut widget: _Widget,
+    mut context: Context,
+    mut canvas: Canvas,
+    theme: _Theme,
+    *,
+    free: Bool,
+    focus: _Focus,
+    disabled: Bool,
+    wheel: Bool,
+    at: SourceLocation,
+) raises -> _Reply:
+    """Update `widget` in `theme`; `free` when it is the topmost under the
+    pointer, and `wheel` when it is the scroll area the wheel scrolls.
+    Gives back the look of what sits on it, and whether it was a scroll
+    area that moved."""
+    var reply = _Reply(theme.copy(), False)
+    if widget.isa[Panel]():
+        ref panel = widget[Panel]
+        panel._update(context, canvas, theme)
+        reply.theme.surface = panel.surface_color()
+        reply.theme.content = panel.content_color()
+    elif widget.isa[ScrollArea]():
+        ref area = widget[ScrollArea]
+        area._update(
+            context,
+            canvas,
+            theme,
+            free=free,
+            wheel=wheel,
+            disabled=disabled,
+        )
+        reply.scrolled = area._scrolled
+    else:
+        comptime for i in range(len(_Widget.Ts)):
+            comptime T = _Widget.Ts[i]
+            comptime if conforms_to(T, _TreeWidget):
+                if widget.isa[T]():
+                    widget[T]._update(
+                        context,
+                        canvas,
+                        theme,
+                        free=free,
+                        focus=focus,
+                        disabled=disabled,
+                        at=at,
+                    )
+                    return reply^
+    return reply^
+
+
+def _measure_widget(
+    widget: _Widget, mut canvas: Canvas, theme: _Theme
+) raises -> Tuple[Float64, Float64]:
+    """The size `widget` prefers in `theme`."""
+    if widget.isa[Picture]():
+        return (widget[Picture].width, widget[Picture].height)
+    comptime for i in range(len(_Widget.Ts)):
+        comptime T = _Widget.Ts[i]
+        comptime if conforms_to(T, _TreeWidget):
+            if widget.isa[T]():
+                return widget[T]._measure(canvas, theme)
+    return (0.0, 0.0)
+
+
+def _place_widget(
+    mut widget: _Widget, rect: Rectangle, content: Float64, theme: _Theme
+):
+    """Place `widget` in `rect`: for a scroll area, onto a stack `content`
+    tall."""
+    if widget.isa[Panel]():
+        widget[Panel].rect = rect
+    elif widget.isa[Column]():
+        widget[Column].rect = rect
+    elif widget.isa[Row]():
+        widget[Row].rect = rect
+    elif widget.isa[ScrollArea]():
+        widget[ScrollArea]._place(rect, content, theme.scroll_bar_width())
+    elif widget.isa[Picture]():
+        ref picture = widget[Picture]
+        picture.position = rect.position
+        picture.width = rect.width
+        picture.height = rect.height
+        picture.rotation = rect.rotation
+    else:
+        comptime for i in range(len(_Widget.Ts)):
+            comptime T = _Widget.Ts[i]
+            comptime if conforms_to(T, _TreeWidget):
+                if widget.isa[T]():
+                    widget[T]._place(rect)
+                    return
+
+
+def _hand_over[W: Clickable](widget: W) -> Optional[Cursor]:
+    """The hand while `widget` is hovered or held, as something to click or
+    drag; nothing otherwise."""
+    if widget.hovered() or widget.down():
+        return Cursor.HAND
+    return None
+
+
+def _text_over(field: TextField) -> Optional[Cursor]:
+    """The I-beam while `field` is hovered or held, as somewhere to type;
+    nothing otherwise."""
+    if field.hovered() or field.down():
+        return Cursor.TEXT
+    return None

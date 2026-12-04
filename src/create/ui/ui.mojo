@@ -6,33 +6,25 @@ reacting to it.
 from std.math import isnan
 from std.memory import ArcPointer, OwnedPointer
 from std.reflection import SourceLocation, call_location
-from std.utils import Variant
 
-from create.color import Color
 from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
 from create.input import GamepadButton, Key
 from create.math import Number, OptionalNumber, Point, Vector, clamp
-from create.render import Align, Canvas, Drawable, Picture, Style, Text
+from create.render import Align, Canvas, Drawable, Style, Text
 from create._stop import _stop
 from ._frame import (
     _frame_transform,
-    _from_local,
     _in_frame,
     _sticks_out,
-    _to_local,
     _turned,
     _upright,
     _visible,
 )
-from .clickable import Clickable
-from .button import Button
 from .widget_handle import WidgetHandle
-from .checkbox import Checkbox
 from create.color.color_scheme import ColorScheme
 from .focus_ring import FocusRing
 from .state_layers import StateLayers
-from .label import Label
 from ._navigation import (
     _Focus,
     _PadRepeat,
@@ -41,21 +33,23 @@ from ._navigation import (
     _pad_pressed,
     _pad_push,
 )
-from ._layout import _Placement, _sized, _stack, _stack_size
-from ._tree_widget import _TreeWidget
-from .column import Column
-from .row import Row
+from ._layout import _Placement, _sized
+from ._tree_layout import _lay_out_tree
+from ._node import (
+    _Container,
+    _Description,
+    _Node,
+    _SCROLL_AREA,
+    _SPACE,
+    _Widget,
+    _describe_widget,
+    _draw_popup,
+    _draw_widget,
+    _update_widget,
+)
 from .space import Space
 from .scroll_area import ScrollArea
-from .panel import Panel
-from .progress_bar import ProgressBar
-from .slider import Slider
-from .switch import Switch
-from .choice_group import ChoiceGroup
-from .tabs import Tabs
-from .number_field import NumberField
-from .dropdown import Dropdown
-from .text_field import TextField, _measure
+from .text_field import _measure
 from ._theme import (
     _CONTROL_HEIGHT,
     _CORNER_RADIUS,
@@ -77,33 +71,6 @@ comptime _TOOLTIP_GAP = 6.0
 """The gap between a widget and its tooltip."""
 
 
-comptime _Widget = Variant[
-    Button,
-    Checkbox,
-    Switch,
-    ChoiceGroup,
-    Tabs,
-    Label,
-    Panel,
-    Slider,
-    TextField,
-    NumberField,
-    Dropdown,
-    Picture,
-    ProgressBar,
-    Column,
-    Row,
-    Space,
-    ScrollArea,
-]
-"""The kinds of node a tree holds. Storage only: what each does is its own,
-reached through `_describe`, `_draw`, `_update_node`, `_measure_node` and
-`_place_node`."""
-
-
-comptime _Container = Variant[Panel, Column, Row, ScrollArea]
-"""The kinds of node another can be added inside."""
-
 comptime _NOT_A_NODE = (
     "ui.add takes a Button, Checkbox, Switch, ChoiceGroup, Tabs, Label,"
     " Panel, Slider, TextField, NumberField, Dropdown, Picture, ProgressBar,"
@@ -115,156 +82,6 @@ comptime _NOT_A_CONTAINER = (
 
 
 @fieldwise_init
-struct _Node(Movable):
-    var widget: OwnedPointer[_Widget]
-    """The widget, on the heap so that moving a node moves only a pointer.
-    Kept in place, a node's every move would be a move of every kind the
-    `Variant` holds, which a program compiles wherever a node moves, such
-    as each time the list of nodes grows: it made a program that uses a
-    `UI` take a third longer to build."""
-    var parent: Optional[Int]
-    var children: List[Int]
-    var sized_by_ui: Bool
-    """Added with no size of its own: the tree gives it the size it prefers
-    every frame, unless what it is in places it."""
-    var enabled: Bool
-    """Whether the tree lets it and what is inside it react: `ui.enabled`
-    sets it, apart from each widget's own `enabled`."""
-    var visible: Bool
-    """Whether it and what is inside it are shown: `ui.visible` sets it."""
-    var generation: Int
-    """How many nodes had been at its place in the list before it."""
-    var removed: Bool
-    """Whether `ui.remove` has removed it, leaving its place free for the
-    next node added."""
-    var placement: _Placement
-    """How it fits in the column or row it is in: what `ui.add` was told."""
-    var clips: List[Rectangle]
-    """What of it can be seen and clicked: the windows of the `ScrollArea`s it
-    is in, outermost first, as the last layout left them, each turned as its
-    area is. It shows only inside all of them, and all of it when there are
-    none."""
-    var tooltip: Optional[String]
-    """The text shown near it while the pointer rests on it, or while it
-    has focus from the keyboard or a gamepad: `ui.tooltip` sets it."""
-    var local: Optional[Rectangle]
-    """Where a widget placed by hand goes, measured from what it is in:
-    from its centre, in its upright frame, or from the origin at the top
-    level. Every layout places it there, wherever what it is in is and
-    however it is turned."""
-    var laid: Optional[Rectangle]
-    """The rect the last layout left the widget with, or the one it was
-    added with before the first: a widget whose rect differs from it at
-    the next layout was moved by the program."""
-    var frame: Optional[Rectangle]
-    """What the last layout measured its `local` from: what it is in, or,
-    in a scroll area, its window moved by the offset. `None` at the top
-    level and before the first layout, where a rect is its own `local`."""
-
-
-comptime _WIDGET = 0
-comptime _PANEL = 1
-comptime _COLUMN = 2
-comptime _ROW = 3
-comptime _SPACE = 4
-comptime _SCROLL_AREA = 5
-
-
-@fieldwise_init
-struct _Description(Copyable, Movable):
-    """What layout and hit-testing need to know about a node."""
-
-    var kind: Int
-    var rect: Rectangle
-    """Where it is now; a `Space` has none, and no size."""
-    var takes_pointer: Bool
-    """Whether it is hit where it is, rather than letting the pointer
-    through."""
-    var gap: OptionalNumber
-    var align: Optional[Align]
-    """Where a column or row sets its children across it: stretched when
-    `None`."""
-    var amount: OptionalNumber
-    """A space's size, when set."""
-    var padding: OptionalNumber
-    """A panel's padding, when set."""
-    var offset: Float64
-    """How far down its stack a scroll area shows."""
-    var max_height: OptionalNumber
-    """The tallest a scroll area grows, when set."""
-    var overflows: Bool
-    """Whether what a scroll area stacks is taller than it, so it scrolls."""
-    var room: Float64
-    """How far a scroll area can scroll."""
-    var focusable: Bool
-    """Whether it can take focus: a widget that reacts, while enabled."""
-    var takes_typing: Bool
-    var adjusts_x: Bool
-    """Whether the left and right arrows and a gamepad's push change it, as
-    they step a slider, rather than move focus away."""
-    var adjusts_y: Bool
-    """Whether the up and down arrows and a gamepad's push change it,
-    rather than move focus away."""
-    var ring: Optional[Rectangle]
-    """The shape its focus ring goes round, when it is a rectangle."""
-    var ring_circle: Optional[Circle]
-    """The shape its focus ring goes round, when it is a circle."""
-    var held: Bool
-    """Whether the mouse holds it: pressed on it and not let go."""
-    var captures_keys: Bool
-    """Whether it takes every key and push itself while focused, such as a
-    dropdown with its list open: the arrows, Enter, Space, Escape and the
-    gamepad's buttons, which then move and clear no focus."""
-    var popup: Optional[Rectangle]
-    """What it draws over everything else, such as a dropdown's open list,
-    while it does."""
-    var focus_request: Optional[Bool]
-    """Whether the program asked the widget itself for focus (`True`) or
-    for it to let go (`False`) since its last update."""
-    var hit_shapes: List[Rectangle]
-    """The shapes the pointer hits it in, when not its whole `rect`: a
-    rounded button's rounded rect, or each part of a number field."""
-    var cursor: Optional[Cursor]
-    """The cursor it asks for this frame: the hand or the I-beam while it is
-    hovered or held, and nothing otherwise."""
-
-    def __init__(out self, kind: Int, rect: Rectangle, takes_pointer: Bool):
-        self.kind = kind
-        self.rect = rect
-        self.takes_pointer = takes_pointer
-        self.gap = None
-        self.align = None
-        self.amount = None
-        self.padding = None
-        self.offset = 0
-        self.max_height = None
-        self.overflows = False
-        self.room = 0
-        self.focusable = False
-        self.takes_typing = False
-        self.adjusts_x = False
-        self.adjusts_y = False
-        self.ring = None
-        self.ring_circle = None
-        self.held = False
-        self.captures_keys = False
-        self.popup = None
-        self.focus_request = None
-        self.hit_shapes = []
-        self.cursor = None
-
-    def hit(self, point: Point) -> Bool:
-        """Whether `point` hits it: inside one of its `hit_shapes`, or its
-        `rect` when it has none."""
-        if not self.hit_shapes:
-            return self.rect.contains(point)
-        for shape in self.hit_shapes:
-            if shape.contains(point):
-                return True
-        return False
-
-
-@fieldwise_init
 struct _Tooltip(Copyable, Movable):
     """A tooltip as this frame shows it: its text, where its box is, and
     the look it is drawn in."""
@@ -272,15 +89,6 @@ struct _Tooltip(Copyable, Movable):
     var text: String
     var rect: Rectangle
     var look: _TooltipLook
-
-
-@fieldwise_init
-struct _Reply(Copyable, Movable):
-    """What `_update_node` gives back: the look of what sits on the node,
-    and whether it was a scroll area that moved."""
-
-    var theme: _Theme
-    var scrolled: Bool
 
 
 struct UI(Drawable, Movable):
@@ -1146,7 +954,7 @@ struct UI(Drawable, Movable):
         self._canvas_colors = canvas.colors()
         var frame = context.frame_count()
         self._frame = frame
-        self._lay_out(context, canvas)
+        self._lay_out(canvas)
         # another tree holding the mouse: this one leaves it alone
         var topmost = Optional[Int](None)
         # the node whose tooltip the pointer is on: a label or progress bar
@@ -1165,7 +973,7 @@ struct UI(Drawable, Movable):
             self._reveal = None
             if not self._nodes[reveal].removed and not self._hidden(reveal):
                 if self._scroll_into_view(reveal, context, canvas):
-                    self._lay_out(context, canvas)
+                    self._lay_out(canvas)
         var wheel = Optional[Int](None)
         if context.mouse.wheel.y != 0:
             wheel = self._wheel_target(topmost)
@@ -1179,7 +987,7 @@ struct UI(Drawable, Movable):
         # a scroll area the wheel or its thumb moved: its stack goes where
         # it is drawn this frame
         if scrolled:
-            self._lay_out(context, canvas)
+            self._lay_out(canvas)
         self._place_tooltip(context, canvas, pointed)
         self._ask_for_cursor(context)
         self._claim(context)
@@ -1348,8 +1156,8 @@ struct UI(Drawable, Movable):
         )
         if not hidden:
             focus = self._focus_for(index, context)
-        var reply = self._update_node(
-            index,
+        var reply = _update_widget(
+            self._nodes[index].widget[],
             context,
             canvas,
             theme,
@@ -1591,7 +1399,7 @@ struct UI(Drawable, Movable):
         # list, outside any scroll area's window
         for index in self._drawing_order():
             if self._describe(index).popup:
-                self._draw_popup(index, canvas)
+                _draw_popup(self._nodes[index].widget[], canvas)
         # the focus ring last, so nothing covers it, and no further than
         # the scroll areas it is in show
         if (
@@ -1612,21 +1420,30 @@ struct UI(Drawable, Movable):
                 with canvas.transform(_frame_transform(tip.rect)):
                     canvas.draw(Text(tip.text, tip.rect.position))
 
-    def _draw_from(self, index: Int, mut canvas: Canvas):
+    def _draw_from(
+        self, index: Int, mut canvas: Canvas, *, in_disabled: Bool = False
+    ):
         """Draw the node at `index`, then what is inside it, in drawing
-        order; what is inside a scroll area only in its window. A hidden node is
-        left out, with what is inside it."""
+        order; what is inside a scroll area only in its window. A hidden
+        node is left out, with what is inside it. `in_disabled` when what
+        it is inside is disabled."""
         if not self._nodes[index].visible:
             return
-        self._draw(index, canvas)
+        var disabled = in_disabled or not self._nodes[index].enabled
+        _draw_widget(
+            self._nodes[index].widget[],
+            canvas,
+            disabled=disabled,
+            disabled_content=self._state_layers.disabled_content,
+        )
         var node = self._describe(index)
         if node.kind == _SCROLL_AREA:
             with canvas.clip(node.rect):
                 for child in self._nodes[index].children:
-                    self._draw_from(child, canvas)
+                    self._draw_from(child, canvas, in_disabled=disabled)
         else:
             for child in self._nodes[index].children:
-                self._draw_from(child, canvas)
+                self._draw_from(child, canvas, in_disabled=disabled)
 
     def _draw_ring_in(
         self, clips: List[Rectangle], at: Int, mut canvas: Canvas
@@ -1943,583 +1760,25 @@ struct UI(Drawable, Movable):
             back=focused and self._back,
         )
 
+    def _describe(self, index: Int) -> _Description:
+        """What layout and hit-testing need to know about the node at
+        `index`."""
+        return _describe_widget(self._nodes[index].widget[])
+
     # -------------------------------------------------------------- layout
 
-    def _lay_out(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def _lay_out(mut self, mut canvas: Canvas) raises:
         """Take in the rects the program set since the last layout, size
         every widget, from what is inside it outwards, then place them, from
         the top level inwards."""
         self._check_tree()
-        self._take_moves()
-        var theme = self._theme()
-        var sizes = List[Tuple[Float64, Float64]](
-            length=len(self._nodes), fill=(0.0, 0.0)
+        _lay_out_tree(
+            self._nodes,
+            self._roots,
+            self._drawing_order(),
+            canvas,
+            self._theme(),
         )
-        # backwards through the drawing order: every node after what is in it
-        var order = self._drawing_order()
-        var i = len(order) - 1
-        while i >= 0:
-            self._measure(order[i], context, canvas, theme, sizes)
-            i -= 1
-        for root in self._roots.copy():
-            self._place_from(
-                root,
-                self._nodes[root].local.copy(),
-                List[Rectangle](),
-                context,
-                canvas,
-                theme,
-                sizes,
-            )
-
-    def _take_moves(mut self):
-        """Place by hand each widget whose rect the program set since the
-        last layout, where it set it: its `local` measured back from the
-        frame it was last placed in. A widget at the top level that the
-        tree sizes keeps its rect as its own, so is left as it is."""
-        for index in range(len(self._nodes)):
-            if self._nodes[index].removed or not self._nodes[index].laid:
-                continue
-            var rect = self._describe(index).rect
-            if rect == self._nodes[index].laid.value():
-                continue
-            self._nodes[index].laid = rect
-            if not self._nodes[index].parent and self._nodes[index].sized_by_ui:
-                continue
-            var frame = self._nodes[index].frame.copy()
-            self._nodes[index].local = _to_local(
-                frame.value(), rect
-            ) if frame else rect
-            self._nodes[index].sized_by_ui = False
-
-    def _measure(
-        mut self,
-        index: Int,
-        mut context: Context,
-        mut canvas: Canvas,
-        theme: _Theme,
-        mut sizes: List[Tuple[Float64, Float64]],
-    ) raises:
-        """Work out the size the node at `index` prefers, into `sizes`, from
-        the sizes of what is in it, already there."""
-        var node = self._describe(index)
-        var width: Float64
-        var height: Float64
-        if node.kind == _COLUMN or node.kind == _ROW:
-            # a widget with a size of its own keeps its place, and takes no
-            # room in the column or row
-            var placed = List[Tuple[Float64, Float64]]()
-            for child in self._placed_children(index):
-                placed.append(sizes[child])
-            var size = _stack_size(
-                placed, node.gap.or_else(theme.spacing), node.kind == _COLUMN
-            )
-            width = size[0]
-            height = size[1]
-        elif node.kind == _SPACE:
-            width = node.amount.or_else(2 * theme.spacing)
-            height = width
-        elif node.kind == _SCROLL_AREA:
-            if _sized(node.rect):
-                width = node.rect.width
-                height = node.rect.height
-            else:
-                # as big as what it stacks, with room round it for a focus
-                # ring, up to its `max_height`
-                var margin = 2 * theme.ring_reach()
-                var placed = List[Tuple[Float64, Float64]]()
-                for child in self._placed_children(index):
-                    placed.append(sizes[child])
-                var size = _stack_size(
-                    placed, node.gap.or_else(theme.spacing), True
-                )
-                width = size[0] + margin
-                height = size[1] + margin
-                if node.max_height:
-                    height = min(height, node.max_height.value())
-        elif node.kind == _PANEL:
-            if _sized(node.rect):
-                width = node.rect.width
-                height = node.rect.height
-            else:
-                # fitted round what it places, stacked as in a column
-                var placed = List[Tuple[Float64, Float64]]()
-                for child in self._placed_children(index):
-                    placed.append(sizes[child])
-                var size = _stack_size(
-                    placed, node.gap.or_else(theme.spacing), True
-                )
-                width = size[0]
-                height = size[1]
-                var padding = node.padding.or_else(2 * theme.spacing)
-                width += 2 * padding
-                height += 2 * padding
-        else:
-            width, height = self._measure_node(index, canvas, theme)
-        # the size `ui.add` was given wins over the one it prefers
-        ref placement = self._nodes[index].placement
-        sizes[index] = (
-            placement.width.or_else(width),
-            placement.height.or_else(height),
-        )
-
-    def _place_from(
-        mut self,
-        index: Int,
-        slot: Optional[Rectangle],
-        clips: List[Rectangle],
-        mut context: Context,
-        mut canvas: Canvas,
-        theme: _Theme,
-        sizes: List[Tuple[Float64, Float64]],
-    ) raises:
-        """Place the node at `index`: in `slot` when what it is in gives it
-        one, at the size it prefers when it was added with none, and where
-        it is otherwise; then what is inside it. `clips` are the windows of
-        the scroll areas it is in, which it shows only inside. A hidden node
-        is left where it is."""
-        if not self._nodes[index].visible:
-            return
-        self._nodes[index].clips = clips.copy()
-        var node = self._describe(index)
-        var rect = node.rect
-        if slot:
-            rect = slot.value()
-        elif self._nodes[index].sized_by_ui:
-            # at the size it prefers, where it is and turned as it is
-            rect = Rectangle(
-                node.rect.position,
-                sizes[index][0],
-                sizes[index][1],
-                rotation=node.rect.rotation,
-            )
-        var children = self._nodes[index].children.copy()
-        # how far what a scroll area stacks runs, the room for a focus ring
-        # above and below it included, to keep its offset within
-        var content = 0.0
-        if node.kind == _SCROLL_AREA:
-            var placed = List[Tuple[Float64, Float64]]()
-            for child in self._placed_children(index):
-                placed.append(sizes[child])
-            content = (
-                _stack_size(placed, node.gap.or_else(theme.spacing), True)[1]
-                + 2 * theme.ring_reach()
-            )
-        if slot or self._nodes[index].sized_by_ui or node.kind == _SCROLL_AREA:
-            self._place_node(index, rect, content, theme)
-        # what the layout left it with, to tell a rect the program sets
-        self._nodes[index].laid = self._describe(index).rect
-        if node.kind == _COLUMN or node.kind == _ROW:
-            self._place_stack(
-                index,
-                rect,
-                rect,
-                node.align,
-                node.gap.or_else(theme.spacing),
-                node.kind == _COLUMN,
-                clips,
-                context,
-                canvas,
-                theme,
-                sizes,
-            )
-        elif node.kind == _PANEL:
-            # inset as if upright, then turned with the panel
-            var inside = _turned(
-                rect,
-                _upright(rect).inset(node.padding.or_else(2 * theme.spacing)),
-            )
-            self._place_stack(
-                index,
-                inside,
-                rect,
-                node.align,
-                node.gap.or_else(theme.spacing),
-                True,
-                clips,
-                context,
-                canvas,
-                theme,
-                sizes,
-            )
-        elif node.kind == _SCROLL_AREA:
-            # its widgets, stacked as tall as they are, moved up by the
-            # offset; what is inside sees no more than the window
-            var described = self._describe(index)
-            var offset = described.offset
-            # the stack leaves room for the bar while it is taller, and for
-            # a focus ring all round
-            var bar = theme.scroll_bar_width() if described.overflows else 0.0
-            var reach = theme.ring_reach()
-            var windows = clips.copy()
-            windows.append(rect)
-            # placed as if upright, then turned with the scroll area
-            var upright = _upright(rect)
-            var stacked = _turned(
-                rect,
-                Rectangle(
-                    Point(
-                        upright.position.x - bar / 2,
-                        upright.top() + offset - content / 2,
-                    ),
-                    upright.width - bar - 2 * reach,
-                    content - 2 * reach,
-                ),
-            )
-            # what is placed by hand, measured from the window's centre as
-            # it is at the top, so it scrolls with the stack
-            var scrolled = _turned(
-                rect,
-                Rectangle(
-                    Point(upright.position.x, upright.position.y + offset),
-                    upright.width,
-                    upright.height,
-                ),
-            )
-            self._place_stack(
-                index,
-                stacked,
-                scrolled,
-                node.align,
-                node.gap.or_else(theme.spacing),
-                True,
-                windows,
-                context,
-                canvas,
-                theme,
-                sizes,
-            )
-        else:
-            for child in children:
-                self._place_from(
-                    child, None, clips, context, canvas, theme, sizes
-                )
-
-    def _place_stack(
-        mut self,
-        index: Int,
-        rect: Rectangle,
-        frame: Rectangle,
-        align: Optional[Align],
-        gap: Float64,
-        column: Bool,
-        clips: List[Rectangle],
-        mut context: Context,
-        mut canvas: Canvas,
-        theme: _Theme,
-        sizes: List[Tuple[Float64, Float64]],
-    ) raises:
-        """Place what is inside the node at `index` as a stack filling
-        `rect` (`_stack`): those it places one under the other for a
-        `column`, side by side otherwise, `gap` apart and across by `align`;
-        those placed by hand at their `local` rect, measured from `frame`'s
-        centre and turned with it."""
-        var placed = self._placed_children(index)
-        var placed_sizes = List[Tuple[Float64, Float64]]()
-        var placements = List[_Placement]()
-        for child in placed:
-            placed_sizes.append(sizes[child])
-            placements.append(self._nodes[child].placement.copy())
-        var places = _stack(rect, placed_sizes, placements, align, gap, column)
-        var next = 0
-        for child in self._nodes[index].children.copy():
-            var given: Optional[Rectangle] = None
-            if next < len(placed) and placed[next] == child:
-                given = places[next]
-                next += 1
-            elif self._nodes[child].local:
-                given = _from_local(frame, self._nodes[child].local.value())
-            if self._nodes[child].visible:
-                # a rect the program sets is measured back from it
-                self._nodes[child].frame = frame
-            self._place_from(child, given, clips, context, canvas, theme, sizes)
-
-    def _placed_children(self, index: Int) -> List[Int]:
-        """The children a column, row, panel or scroll area at `index`
-        places: those shown and added with no size of their own. The rest
-        keep their place."""
-        var placed = List[Int]()
-        for child in self._nodes[index].children:
-            ref node = self._nodes[child]
-            if node.sized_by_ui and node.visible:
-                placed.append(child)
-        return placed^
-
-    # ------------------------------------------------------------ dispatch
-    #
-    # The only methods that know which kinds of node a tree holds: each
-    # matches the node's kind and hands it to that kind's own fields and
-    # methods. A widget that is a `_TreeWidget` is updated, measured and
-    # placed through one branch shared by every such kind, and drawn through
-    # one shared by every `Drawable`, so a new widget needs an arm in
-    # `_Widget`, the conformance and a branch in `_describe`, which differs
-    # for each. The layout nodes, and the widgets that are updated, placed
-    # or drawn their own way, keep branches of their own.
-
-    def _describe(self, index: Int) -> _Description:
-        """What layout and hit-testing need to know about the node at
-        `index`."""
-        ref widget = self._nodes[index].widget[]
-        if widget.isa[Button]():
-            ref button = widget[Button]
-            var described = _Description(_WIDGET, button.rect, True)
-            described.cursor = _hand_over(button)
-            described.focusable = button.enabled
-            described.ring = button._ring()
-            described.hit_shapes = [button._hit_shape()]
-            described.held = button.down()
-            return described^
-        if widget.isa[Checkbox]():
-            ref checkbox = widget[Checkbox]
-            var described = _Description(_WIDGET, checkbox.rect, True)
-            described.cursor = _hand_over(checkbox)
-            described.focusable = checkbox.enabled
-            described.ring = checkbox._ring()
-            described.held = checkbox.down()
-            return described^
-        if widget.isa[Switch]():
-            ref switch = widget[Switch]
-            var described = _Description(_WIDGET, switch.rect, True)
-            described.cursor = _hand_over(switch)
-            described.focusable = switch.enabled
-            described.ring = switch._ring()
-            described.held = switch.down()
-            return described^
-        if widget.isa[ChoiceGroup]():
-            ref group = widget[ChoiceGroup]
-            var described = _Description(_WIDGET, group.rect, True)
-            described.cursor = _hand_over(group)
-            described.focusable = group.enabled
-            described.adjusts_x = group._axis().x != 0
-            described.adjusts_y = group._axis().y != 0
-            described.ring_circle = group._ring()
-            described.held = group.down()
-            return described^
-        if widget.isa[Tabs]():
-            ref tabs = widget[Tabs]
-            var described = _Description(_WIDGET, tabs.rect, True)
-            described.cursor = _hand_over(tabs)
-            described.focusable = tabs.enabled
-            described.hit_shapes = tabs._hit_shapes()
-            described.adjusts_x = tabs._axis().x != 0
-            described.adjusts_y = tabs._axis().y != 0
-            described.ring = tabs._ring()
-            described.held = tabs.down()
-            return described^
-        if widget.isa[Slider]():
-            ref slider = widget[Slider]
-            var described = _Description(_WIDGET, slider.rect, True)
-            described.cursor = _hand_over(slider)
-            described.focusable = slider.enabled
-            described.adjusts_x = slider._axis().x != 0
-            described.adjusts_y = slider._axis().y != 0
-            described.ring = slider._ring()
-            described.held = slider.down()
-            return described^
-        if widget.isa[TextField]():
-            ref field = widget[TextField]
-            var described = _Description(_WIDGET, field.rect, True)
-            described.cursor = _text_over(field)
-            described.focusable = field.enabled
-            described.takes_typing = True
-            described.hit_shapes = [field._hit_shape()]
-            described.held = field.down()
-            described.focus_request = field._focus_request
-            return described^
-        if widget.isa[NumberField]():
-            ref number = widget[NumberField]
-            var described = _Description(_WIDGET, number.rect, True)
-            described.cursor = number._cursor()
-            described.focusable = number.enabled
-            described.takes_typing = True
-            described.hit_shapes = number._hit_shapes()
-            described.adjusts_y = True
-            described.held = number.down()
-            return described^
-        if widget.isa[Dropdown]():
-            ref dropdown = widget[Dropdown]
-            var described = _Description(_WIDGET, dropdown.rect, True)
-            described.cursor = _hand_over(dropdown)
-            described.focusable = dropdown.enabled
-            described.ring = dropdown._ring()
-            described.hit_shapes = [dropdown._ring()]
-            # an open list holds the mouse, so another tree leaves it alone
-            described.held = dropdown.down() or dropdown.is_open()
-            described.popup = dropdown._popup()
-            described.captures_keys = dropdown.is_open()
-            return described^
-        if widget.isa[Panel]():
-            # covers what is beneath it
-            ref panel = widget[Panel]
-            var described = _Description(_PANEL, panel.rect, True)
-            described.padding = panel.padding
-            described.gap = panel.gap
-            described.align = panel.align
-            return described^
-        if widget.isa[ProgressBar]():
-            # the pointer passes through it, as through text
-            return _Description(_WIDGET, widget[ProgressBar].rect, False)
-        if widget.isa[Label]():
-            # the pointer passes through text
-            return _Description(_WIDGET, widget[Label].rect, False)
-        if widget.isa[Picture]():
-            return _Description(_WIDGET, widget[Picture].bounds(), False)
-        if widget.isa[Column]():
-            ref column = widget[Column]
-            var described = _Description(_COLUMN, column.rect, False)
-            described.gap = column.gap
-            described.align = column.align
-            return described^
-        if widget.isa[Row]():
-            ref row = widget[Row]
-            var described = _Description(_ROW, row.rect, False)
-            described.gap = row.gap
-            described.align = row.align
-            return described^
-        if widget.isa[ScrollArea]():
-            ref area = widget[ScrollArea]
-            # covers what is beneath it, so the wheel scrolls it anywhere
-            var described = _Description(_SCROLL_AREA, area.rect, True)
-            if area._pointer.hovered or area._pointer.held:
-                described.cursor = Cursor.HAND  # its thumb, to drag
-            described.offset = area.offset
-            described.gap = area.gap
-            described.align = area.align
-            described.max_height = area.max_height
-            described.overflows = area._overflows()
-            described.room = area._room()
-            described.held = area._pointer.held
-            return described^
-        # no size of its own: the column or row it is in sizes it
-        var described = _Description(
-            _SPACE, Rectangle(Point(0.0, 0.0), 0.0, 0.0), False
-        )
-        described.amount = widget[Space].amount
-        return described^
-
-    def _draw_popup(self, index: Int, mut canvas: Canvas):
-        """Draw what the node at `index` draws over everything else."""
-        ref widget = self._nodes[index].widget[]
-        if widget.isa[Dropdown]():
-            widget[Dropdown]._draw_list(canvas)
-
-    def _draw(self, index: Int, mut canvas: Canvas):
-        """Draw the node at `index`: a scroll area its bar; a column, row or
-        space nothing."""
-        ref widget = self._nodes[index].widget[]
-        if widget.isa[Dropdown]():
-            widget[Dropdown]._draw_field(canvas)  # its list comes later
-        elif widget.isa[ScrollArea]():
-            widget[ScrollArea]._draw_bar(canvas)
-        elif widget.isa[Picture]():
-            if self._disabled(index):
-                canvas.draw(
-                    widget[Picture],
-                    style=Style(opacity=self._state_layers.disabled_content),
-                )
-            else:
-                canvas.draw(widget[Picture])
-        else:
-            comptime for i in range(len(_Widget.Ts)):
-                comptime T = _Widget.Ts[i]
-                comptime if conforms_to(T, Drawable):
-                    if widget.isa[T]():
-                        canvas.draw(widget[T])
-                        return
-
-    def _update_node(
-        mut self,
-        index: Int,
-        mut context: Context,
-        mut canvas: Canvas,
-        theme: _Theme,
-        *,
-        free: Bool,
-        focus: _Focus,
-        disabled: Bool,
-        wheel: Bool,
-        at: SourceLocation,
-    ) raises -> _Reply:
-        """Update the node at `index` in `theme`; `free` when it is the
-        topmost under the pointer, and `wheel` when it is the scroll area
-        the wheel scrolls. Gives back the look of what sits on it, and
-        whether it was a scroll area that moved."""
-        var reply = _Reply(theme.copy(), False)
-        ref widget = self._nodes[index].widget[]
-        if widget.isa[Panel]():
-            ref panel = widget[Panel]
-            panel._update(context, canvas, theme)
-            reply.theme.surface = panel.surface_color()
-            reply.theme.content = panel.content_color()
-        elif widget.isa[ScrollArea]():
-            ref area = widget[ScrollArea]
-            area._update(
-                context,
-                canvas,
-                theme,
-                free=free,
-                wheel=wheel,
-                disabled=disabled,
-            )
-            reply.scrolled = area._scrolled
-        else:
-            comptime for i in range(len(_Widget.Ts)):
-                comptime T = _Widget.Ts[i]
-                comptime if conforms_to(T, _TreeWidget):
-                    if widget.isa[T]():
-                        widget[T]._update(
-                            context,
-                            canvas,
-                            theme,
-                            free=free,
-                            focus=focus,
-                            disabled=disabled,
-                            at=at,
-                        )
-                        return reply^
-        return reply^
-
-    def _measure_node(
-        self, index: Int, mut canvas: Canvas, theme: _Theme
-    ) raises -> Tuple[Float64, Float64]:
-        """The size the widget at `index` prefers in `theme`."""
-        ref widget = self._nodes[index].widget[]
-        if widget.isa[Picture]():
-            return (widget[Picture].width, widget[Picture].height)
-        comptime for i in range(len(_Widget.Ts)):
-            comptime T = _Widget.Ts[i]
-            comptime if conforms_to(T, _TreeWidget):
-                if widget.isa[T]():
-                    return widget[T]._measure(canvas, theme)
-        return (0.0, 0.0)
-
-    def _place_node(
-        mut self, index: Int, rect: Rectangle, content: Float64, theme: _Theme
-    ):
-        """Place the node at `index` in `rect`: for a scroll area, onto a
-        stack `content` tall."""
-        ref widget = self._nodes[index].widget[]
-        if widget.isa[Panel]():
-            widget[Panel].rect = rect
-        elif widget.isa[Column]():
-            widget[Column].rect = rect
-        elif widget.isa[Row]():
-            widget[Row].rect = rect
-        elif widget.isa[ScrollArea]():
-            widget[ScrollArea]._place(rect, content, theme.scroll_bar_width())
-        elif widget.isa[Picture]():
-            ref picture = widget[Picture]
-            picture.position = rect.position
-            picture.width = rect.width
-            picture.height = rect.height
-            picture.rotation = rect.rotation
-        else:
-            comptime for i in range(len(_Widget.Ts)):
-                comptime T = _Widget.Ts[i]
-                comptime if conforms_to(T, _TreeWidget):
-                    if widget.isa[T]():
-                        widget[T]._place(rect)
-                        return
 
 
 def _check_setting(
@@ -2562,19 +1821,3 @@ def _drop(mut indices: List[Int], index: Int):
         if indices[i] == index:
             _ = indices.pop(i)
             return
-
-
-def _hand_over[W: Clickable](widget: W) -> Optional[Cursor]:
-    """The hand while `widget` is hovered or held, as something to click or
-    drag; nothing otherwise."""
-    if widget.hovered() or widget.down():
-        return Cursor.HAND
-    return None
-
-
-def _text_over(field: TextField) -> Optional[Cursor]:
-    """The I-beam while `field` is hovered or held, as somewhere to type;
-    nothing otherwise."""
-    if field.hovered() or field.down():
-        return Cursor.TEXT
-    return None

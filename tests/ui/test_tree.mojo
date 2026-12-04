@@ -216,5 +216,23 @@ def test_a_handle_belongs_to_the_ui_that_made_it() raises -> None:
     assert_equal(moved[a].text, "A")
 
 
+def test_a_picture_in_a_disabled_part_of_the_tree_is_faded() raises -> None:
+    # The picture is in a row in a disabled column: the fade reaches it
+    # through both.
+    var ui = UI()
+    var column = ui.add(Column(Rectangle((-60, 0), 100, 100)))
+    var row = ui.add(Row(Rectangle((0, 0), 100, 100)), column)
+    _ = ui.add(Picture(Image.solid(4, 4, Color.RED), (0, 0), 40, 40), row)
+    _ = ui.add(Picture(Image.solid(4, 4, Color.RED), (60, 0), 40, 40))
+    ui.enabled(column, False)
+    var context = Context()
+    var canvas = _canvas()
+    ui.update(context, canvas)
+    canvas.draw(ui)
+    var faded = canvas.color_at((-60, 0))
+    assert_true(faded.a > 0 and faded.a < 255)  # drawn, but see-through
+    assert_equal(canvas.color_at((60, 0)), Color.RED)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
