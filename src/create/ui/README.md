@@ -94,7 +94,10 @@ stops the program when a handle outlives its widget rather than reaching the nod
 place. A handle also carries its `UI`'s identity, the address of the heap cell `_identity`, which
 stays put when the `UI` is moved, so a handle used on another `UI` stops the program too. What
 `ui.add` takes is checked when the program is compiled: the widget must be a kind `_Widget` holds,
-and a parent a kind `_Container` holds.
+and a parent a kind `_Container` holds. `_check_tree` asserts that the links agree, at every layout
+and around every removal: walking down from the roots reaches each node in use exactly once, each
+child names its parent, a root has none, and a removed node is free and linked to nothing. Its
+message names the first link that disagrees (`_tree_fault`), worked out only when the assert fails.
 
 `Slider.step` is a public field. An invalid step stops the program when the slider is updated. Both
 `Slider.update` and `UI.update` pass the program's call location to the check.
