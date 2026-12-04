@@ -1,5 +1,6 @@
 """`Checkbox`: a box the mouse ticks and unticks, with text beside it."""
 
+from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Circle, Line, Rectangle
 from create.math import Point, Vector
@@ -13,6 +14,7 @@ from .text_field import _measure
 from ._navigation import _Focus
 from .clickable import Clickable
 from .widget import Widget
+from ._tree_widget import _TreeWidget
 
 
 comptime _BOX_SIZE = 18.0
@@ -26,7 +28,7 @@ comptime _TEXT_GAP = 12.0
 """The gap between a checkbox's box and its text."""
 
 
-struct Checkbox(Clickable, Copyable, Movable, Widget, _Clickable):
+struct Checkbox(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
     """A box against the left edge of a rectangle, ticked while `checked`,
     with text beside it. A click anywhere in the rectangle ticks or unticks
     it.
@@ -110,7 +112,11 @@ struct Checkbox(Clickable, Copyable, Movable, Widget, _Clickable):
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
         self._update(
-            context, canvas, _Theme.default(canvas.colors()), free=True
+            context,
+            canvas,
+            _Theme.default(canvas.colors()),
+            free=True,
+            at=call_location(),
         )
 
     def _update(
@@ -122,6 +128,7 @@ struct Checkbox(Clickable, Copyable, Movable, Widget, _Clickable):
         free: Bool,
         focus: _Focus = _Focus.standalone(),
         disabled: Bool = False,
+        at: SourceLocation,
     ) raises:
         """`update` in `theme`, as a `UI` updates it; `free` is false when
         another widget is over it at the pointer, and `focus` is what the
@@ -149,6 +156,9 @@ struct Checkbox(Clickable, Copyable, Movable, Widget, _Clickable):
             pressed=self._pointer.looks_pressed(),
             disabled=not enabled,
         )
+
+    def _place(mut self, rect: Rectangle):
+        self.rect = rect
 
     def _measure(
         self, mut canvas: Canvas, theme: _Theme
