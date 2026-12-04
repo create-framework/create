@@ -71,14 +71,16 @@ a checkbox is ticked by a click on its text. `_describe` passes these on as `hit
 ## The tree
 
 `UI` (`ui.mojo`) keeps its widgets as `_Node`s: a `_Widget`, a `Variant` of every built-in kind and
-the layout nodes, with a parent and children. The `Variant` is storage only. Three methods are the
-only code that knows which kinds it holds, each matching a node's kind and handing it to that kind's
-own fields and methods: `_describe` (what layout, hit-testing and focus need to know about a node:
-its kind, rect, whether it takes the pointer or focus, its ring), `_draw`, and `_dispatch_mut`
-(update, measure, place). A new kind needs a branch in each and nothing else. Reading and changing
-are separate methods because each needs the tree and the canvas differently. The public API never
-shows the `Variant`: `ui.add` returns a typed `WidgetHandle[W]`, and `ui[handle]` is a reference to
-the `W` inside it.
+the layout nodes, with a parent and children. The node keeps its widget behind an `OwnedPointer`, so
+moving a node, as the list of nodes does when it grows, moves a pointer rather than the widget: a
+move of the `Variant` itself is a move of every kind it holds, which a program would compile at each
+place a node moves. The `Variant` is storage only. Three methods are the only code that knows which
+kinds it holds, each matching a node's kind and handing it to that kind's own fields and methods:
+`_describe` (what layout, hit-testing and focus need to know about a node: its kind, rect, whether
+it takes the pointer or focus, its ring), `_draw`, and `_dispatch_mut` (update, measure, place). A
+new kind needs a branch in each and nothing else. Reading and changing are separate methods because
+each needs the tree and the canvas differently. The public API never shows the `Variant`: `ui.add`
+returns a typed `WidgetHandle[W]`, and `ui[handle]` is a reference to the `W` inside it.
 
 **A hidden node is skipped, and a removed one frees its place.** `ui.visible` sets a node's
 `visible`, and every walk of the tree leaves a hidden node out along with what is inside it:

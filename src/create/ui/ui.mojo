@@ -4,7 +4,7 @@ reacting to it.
 """
 
 from std.math import isnan
-from std.memory import ArcPointer
+from std.memory import ArcPointer, OwnedPointer
 from std.reflection import SourceLocation, call_location
 from std.utils import Variant
 
@@ -113,8 +113,13 @@ comptime _NOT_A_CONTAINER = (
 
 
 @fieldwise_init
-struct _Node(Copyable, Movable):
-    var widget: _Widget
+struct _Node(Movable):
+    var widget: OwnedPointer[_Widget]
+    """The widget, on the heap so that moving a node moves only a pointer.
+    Kept in place, a node's every move would be a move of every kind the
+    `Variant` holds, which a program compiles wherever a node moves, such
+    as each time the list of nodes grows: it made a program that uses a
+    `UI` take a third longer to build."""
     var parent: Optional[Int]
     var children: List[Int]
     var sized_by_ui: Bool
@@ -533,7 +538,7 @@ struct UI(Drawable, Movable):
             index = self._free.pop()
             generation = self._nodes[index].generation + 1
             self._nodes[index] = _Node(
-                widget^,
+                OwnedPointer(widget^),
                 parent,
                 [],
                 False,
@@ -552,7 +557,7 @@ struct UI(Drawable, Movable):
             index = len(self._nodes)
             self._nodes.append(
                 _Node(
-                    widget^,
+                    OwnedPointer(widget^),
                     parent,
                     [],
                     False,
@@ -605,7 +610,7 @@ struct UI(Drawable, Movable):
     def __getitem__[
         W: Copyable
     ](ref self, handle: WidgetHandle[W]) -> ref[
-        self._nodes[handle._index].widget[W]
+        self._nodes[handle._index].widget[][W]
     ] W:
         """The widget `handle` names, to read or change:
         `ui[play].text = "Go"`, or `if ui[play].released():`.
@@ -628,7 +633,7 @@ struct UI(Drawable, Movable):
         ```"""
         return self._nodes[
             self._index_of(handle, "UI.__getitem__", call_location())
-        ].widget[W]
+        ].widget[][W]
 
     @always_inline
     def get[W: Copyable](self, handle: WidgetHandle[W]) -> W:
@@ -639,7 +644,7 @@ struct UI(Drawable, Movable):
         """
         return (
             self._nodes[self._index_of(handle, "UI.get", call_location())]
-            .widget[W]
+            .widget[][W]
             .copy()
         )
 
@@ -677,7 +682,9 @@ struct UI(Drawable, Movable):
             ref node = self._nodes[at]
             pending.extend(node.children.copy())
             node.children = []
-            node.widget = _Widget(Space())  # lets go of what it held
+            node.widget = OwnedPointer(
+                _Widget(Space())
+            )  # lets go of what it held
             node.parent = None
             node.removed = True
             self._free.append(at)
@@ -2185,7 +2192,7 @@ struct UI(Drawable, Movable):
     def _describe(self, index: Int) -> _Description:
         """What layout and hit-testing need to know about the node at
         `index`."""
-        ref widget = self._nodes[index].widget
+        ref widget = self._nodes[index].widget[]
         if widget.isa[Button]():
             ref button = widget[Button]
             var described = _Description(_WIDGET, button.rect, True)
@@ -2325,14 +2332,14 @@ struct UI(Drawable, Movable):
 
     def _draw_popup(self, index: Int, mut canvas: Canvas):
         """Draw what the node at `index` draws over everything else."""
-        ref widget = self._nodes[index].widget
+        ref widget = self._nodes[index].widget[]
         if widget.isa[Dropdown]():
             widget[Dropdown]._draw_list(canvas)
 
     def _draw(self, index: Int, mut canvas: Canvas):
         """Draw the node at `index`: a scroll area its bar; a column, row or
         space nothing."""
-        ref widget = self._nodes[index].widget
+        ref widget = self._nodes[index].widget[]
         if widget.isa[Button]():
             canvas.draw(widget[Button])
         elif widget.isa[Checkbox]():
@@ -2391,7 +2398,7 @@ struct UI(Drawable, Movable):
         `wheel` when it is the scroll area the wheel scrolls. Gives back the
         look of what sits on it and, when measuring, the size it prefers."""
         var reply = _Reply(theme.copy(), 0.0, 0.0, False)
-        ref widget = self._nodes[index].widget
+        ref widget = self._nodes[index].widget[]
         if widget.isa[Button]():
             ref button = widget[Button]
             if action == _UPDATE:
