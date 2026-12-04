@@ -40,7 +40,7 @@ def _run_clock() -> Pointer[_RunClock, MutUntrackedOrigin]:
         return _RUN_CLOCK.get_or_create_ptr()
     except e:
         # Only fails if the runtime cannot allocate the global at all.
-        abort(String("create: the run clock is unavailable: ", e))
+        abort(String("create: cannot allocate the run clock (", e, ")"))
 
 
 def _scaled_now() -> Float64:

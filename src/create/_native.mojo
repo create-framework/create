@@ -210,7 +210,7 @@ def _library() raises -> _DLHandle:
     try:
         library = _LIBRARY.get_or_create_ptr()
     except e:
-        abort(String("create: no memory for the library handle: ", e))
+        abort(String("create: cannot allocate the library handle (", e, ")"))
     if library[].handle and library[].error:
         raise Error(library[].error)
     if not library[].handle:

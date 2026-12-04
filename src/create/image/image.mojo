@@ -32,7 +32,11 @@ def _next_image_id() -> Int:
         return Int(_IMAGE_IDS.get_or_create_ptr()[].fetch_add(1)) + 1
     except e:
         # The runtime could not allocate the process-wide counter.
-        abort(String("cannot allocate the image identity counter (", e, ")"))
+        abort(
+            String(
+                "create: cannot allocate the image identity counter (", e, ")"
+            )
+        )
 
 
 def _read_u16(data: List[UInt8], off: Int) -> Int:

@@ -151,4 +151,4 @@ def _chosen_backend() -> Pointer[_ChosenBackend, MutUntrackedOrigin]:
         return _CHOSEN_BACKEND.get_or_create_ptr()
     except e:
         # Only fails if the runtime cannot allocate the global at all.
-        abort(String("create: the chosen backend is unavailable: ", e))
+        abort(String("create: cannot allocate the chosen backend (", e, ")"))

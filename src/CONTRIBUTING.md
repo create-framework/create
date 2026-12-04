@@ -129,10 +129,18 @@ operation, driver error, or shader log used to diagnose the failure. Failures to
 compiled library also raise, naming Create and giving the information needed to rebuild or select
 the library.
 
-If the runtime cannot allocate a process-wide global needed to keep running, Create aborts with the
-allocation failure. This applies to the native library handle, selected render backend, run clock,
-image identity counter and numbered capture paths. The PNG and GIF encoders also reject inconsistent
-internal buffer or frame dimensions before writing the file.
+If the runtime cannot allocate a process-wide global needed to keep running, Create aborts. This
+applies to the native library handle, the chosen render backend, the run clock, the image identity
+counter and the numbered capture paths' file numbers. No call of the program caused the failure, so
+there is no `Type.method` to name: the message names Create and the global, and gives the allocation
+failure in parentheses:
+
+```text
+create: cannot allocate the run clock (out of memory)
+```
+
+The PNG and GIF encoders reject inconsistent internal buffer or frame dimensions before writing the
+file.
 
 ### When a call may accept a bad value
 
@@ -163,7 +171,8 @@ Type.method: what is wrong, got value
   `Canvas.start_recording`, `Context.time_scale`. A constructor is named by its type, `StrokeDash`,
   and a free function by its own name, `lerp`. The subject appears exactly once: an internal `_`
   function raises only what is wrong, and the public function that calls it adds the subject, with
-  `except e: raise Error("Image.load: ", e)`. Don't add a `create:` prefix.
+  `except e: raise Error("Image.load: ", e)`. Don't add a `create:` prefix: it is only for messages
+  no call caused (see [Runtime diagnostics](#runtime-diagnostics)).
 - **What is wrong** is the rule the call broke, not the symptom: `width must be 0 or more`, not `bad
   width`. Write it in lower case, in plain words and without a full stop, using the same phrases
   every time: `must be more than 0`, `must be 0 or more`, `must be at most 50`, `must not be empty`,
