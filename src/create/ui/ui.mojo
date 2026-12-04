@@ -837,89 +837,101 @@ struct UI(Drawable, Movable):
         ui.style(button=Style())  # the buttons' defaults again
         ```
         """
-        var styles = self._styles[]
+        var styles = self._styles[].copy()
         if button:
-            styles.button = button.value()
+            styles[_Styles.BUTTON] = button.value()
         if label:
-            styles.label = label.value()
+            styles[_Styles.LABEL] = label.value()
         if panel:
-            styles.panel = panel.value()
+            styles[_Styles.PANEL] = panel.value()
         if slider_track:
-            styles.slider_track = slider_track.value()
+            styles[_Styles.SLIDER_TRACK] = slider_track.value()
         if slider_active_track:
-            styles.slider_active_track = slider_active_track.value()
+            styles[_Styles.SLIDER_ACTIVE_TRACK] = slider_active_track.value()
         if slider_handle:
-            styles.slider_handle = slider_handle.value()
+            styles[_Styles.SLIDER_HANDLE] = slider_handle.value()
         if checkbox_box:
-            styles.checkbox_box = checkbox_box.value()
+            styles[_Styles.CHECKBOX_BOX] = checkbox_box.value()
         if checkbox_checked_box:
-            styles.checkbox_checked_box = checkbox_checked_box.value()
+            styles[_Styles.CHECKBOX_CHECKED_BOX] = checkbox_checked_box.value()
         if checkbox_tick:
-            styles.checkbox_tick = checkbox_tick.value()
+            styles[_Styles.CHECKBOX_TICK] = checkbox_tick.value()
         if checkbox_text_style:
-            styles.checkbox_label_style = checkbox_text_style.value()
+            styles[_Styles.CHECKBOX_LABEL_STYLE] = checkbox_text_style.value()
         if text_field_container:
-            styles.text_field_container = text_field_container.value()
+            styles[_Styles.TEXT_FIELD_CONTAINER] = text_field_container.value()
         if text_field_focused_container:
-            styles.text_field_focused = text_field_focused_container.value()
+            styles[
+                _Styles.TEXT_FIELD_FOCUSED
+            ] = text_field_focused_container.value()
         if text_field_text_style:
-            styles.text_field_text_style = text_field_text_style.value()
+            styles[
+                _Styles.TEXT_FIELD_TEXT_STYLE
+            ] = text_field_text_style.value()
         if text_field_placeholder_style:
-            styles.text_field_placeholder_style = (
-                text_field_placeholder_style.value()
-            )
+            styles[
+                _Styles.TEXT_FIELD_PLACEHOLDER_STYLE
+            ] = text_field_placeholder_style.value()
         if text_field_caret:
-            styles.text_field_caret = text_field_caret.value()
+            styles[_Styles.TEXT_FIELD_CARET] = text_field_caret.value()
         if text_field_selection:
-            styles.text_field_selection = text_field_selection.value()
+            styles[_Styles.TEXT_FIELD_SELECTION] = text_field_selection.value()
         if scroll_area_track:
-            styles.scroll_area_track = scroll_area_track.value()
+            styles[_Styles.SCROLL_AREA_TRACK] = scroll_area_track.value()
         if scroll_area_thumb:
-            styles.scroll_area_thumb = scroll_area_thumb.value()
+            styles[_Styles.SCROLL_AREA_THUMB] = scroll_area_thumb.value()
         if progress_bar_track:
-            styles.progress_bar_track = progress_bar_track.value()
+            styles[_Styles.PROGRESS_BAR_TRACK] = progress_bar_track.value()
         if progress_bar_indicator:
-            styles.progress_bar_indicator = progress_bar_indicator.value()
+            styles[
+                _Styles.PROGRESS_BAR_INDICATOR
+            ] = progress_bar_indicator.value()
         if switch_track:
-            styles.switch_track = switch_track.value()
+            styles[_Styles.SWITCH_TRACK] = switch_track.value()
         if switch_on_track:
-            styles.switch_on_track = switch_on_track.value()
+            styles[_Styles.SWITCH_ON_TRACK] = switch_on_track.value()
         if switch_handle:
-            styles.switch_handle = switch_handle.value()
+            styles[_Styles.SWITCH_HANDLE] = switch_handle.value()
         if switch_text_style:
-            styles.switch_text_style = switch_text_style.value()
+            styles[_Styles.SWITCH_TEXT_STYLE] = switch_text_style.value()
         if choice_group_circle:
-            styles.choice_group_circle = choice_group_circle.value()
+            styles[_Styles.CHOICE_GROUP_CIRCLE] = choice_group_circle.value()
         if choice_group_selected_circle:
-            styles.choice_group_selected_circle = (
-                choice_group_selected_circle.value()
-            )
+            styles[
+                _Styles.CHOICE_GROUP_SELECTED_CIRCLE
+            ] = choice_group_selected_circle.value()
         if choice_group_dot:
-            styles.choice_group_dot = choice_group_dot.value()
+            styles[_Styles.CHOICE_GROUP_DOT] = choice_group_dot.value()
         if choice_group_text_style:
-            styles.choice_group_text_style = choice_group_text_style.value()
+            styles[
+                _Styles.CHOICE_GROUP_TEXT_STYLE
+            ] = choice_group_text_style.value()
         if tabs_tab:
-            styles.tabs_tab = tabs_tab.value()
+            styles[_Styles.TABS_TAB] = tabs_tab.value()
         if tabs_selected_tab:
-            styles.tabs_selected_tab = tabs_selected_tab.value()
+            styles[_Styles.TABS_SELECTED_TAB] = tabs_selected_tab.value()
         if tabs_indicator:
-            styles.tabs_indicator = tabs_indicator.value()
+            styles[_Styles.TABS_INDICATOR] = tabs_indicator.value()
         if tabs_divider:
-            styles.tabs_divider = tabs_divider.value()
+            styles[_Styles.TABS_DIVIDER] = tabs_divider.value()
         if number_field_container:
-            styles.number_field_container = number_field_container.value()
+            styles[
+                _Styles.NUMBER_FIELD_CONTAINER
+            ] = number_field_container.value()
         if number_field_text_style:
-            styles.number_field_text_style = number_field_text_style.value()
+            styles[
+                _Styles.NUMBER_FIELD_TEXT_STYLE
+            ] = number_field_text_style.value()
         if number_field_buttons:
-            styles.number_field_buttons = number_field_buttons.value()
+            styles[_Styles.NUMBER_FIELD_BUTTONS] = number_field_buttons.value()
         if dropdown_field:
-            styles.dropdown_field = dropdown_field.value()
+            styles[_Styles.DROPDOWN_FIELD] = dropdown_field.value()
         if dropdown_list:
-            styles.dropdown_list = dropdown_list.value()
+            styles[_Styles.DROPDOWN_LIST] = dropdown_list.value()
         if dropdown_item:
-            styles.dropdown_item = dropdown_item.value()
+            styles[_Styles.DROPDOWN_ITEM] = dropdown_item.value()
         if tooltip:
-            styles.tooltip = tooltip.value()
+            styles[_Styles.TOOLTIP] = tooltip.value()
         self._styles = ArcPointer(styles^)
 
     def _theme(self) -> _Theme:
