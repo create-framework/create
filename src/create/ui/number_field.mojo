@@ -10,7 +10,7 @@ from create.render import Canvas, Style
 from .button import Button
 from create.color.color_scheme import ColorScheme
 from ._frame import _turned, _upright
-from ._theme import _Theme
+from ._theme import _Theme, _Styles
 from ._layout import _UNSIZED
 from ._navigation import _Focus
 from .text_field import TextField
@@ -156,13 +156,15 @@ struct NumberField(
         # its own styles, over the `UI`'s for number fields; the text
         # field's and buttons' kinds then sit beneath those
         ref kind = theme.styles[]
-        self._field.container = self.container.over(kind.number_field_container)
+        self._field.container = self.container.over(
+            kind[_Styles.NUMBER_FIELD_CONTAINER]
+        )
         self._field.text_style = self.text_style.over(
-            kind.number_field_text_style
+            kind[_Styles.NUMBER_FIELD_TEXT_STYLE]
         )
-        self._minus.style = self.buttons.over(kind.number_field_buttons).over(
-            Button.TONAL
-        )
+        self._minus.style = self.buttons.over(
+            kind[_Styles.NUMBER_FIELD_BUTTONS]
+        ).over(Button.TONAL)
         self._plus.style = self._minus.style
         self._field._update(
             context,

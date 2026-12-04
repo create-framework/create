@@ -4,6 +4,7 @@ the look is shared and passed down from a panel to what sits on it."""
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
+from create.ui._theme import _Styles
 from _input import next_frame, point_at, press, release
 
 
@@ -198,11 +199,11 @@ def test_each_style_call_keeps_the_kinds_it_leaves_out() raises -> None:
     var ui = UI()
     ui.style(button=Style(fill=Color.RED))
     ui.style(label=Style(font_size=30))
-    assert_true(ui._styles[].button.fill == Color.RED)
-    assert_equal(ui._styles[].label.font_size.value(), 30.0)
+    assert_true(ui._styles[][_Styles.BUTTON].fill == Color.RED)
+    assert_equal(ui._styles[][_Styles.LABEL].font_size.value(), 30.0)
     ui.style(button=Style())
-    assert_false(Bool(ui._styles[].button.fill))
-    assert_equal(ui._styles[].label.font_size.value(), 30.0)
+    assert_false(Bool(ui._styles[][_Styles.BUTTON].fill))
+    assert_equal(ui._styles[][_Styles.LABEL].font_size.value(), 30.0)
 
 
 def test_a_handle_belongs_to_the_ui_that_made_it() raises -> None:
