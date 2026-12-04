@@ -120,7 +120,7 @@ def _numbered_path_here(path: String) raises -> String:
         numbers = _FILE_NUMBERS.get_or_create_ptr()
     except e:
         # Only fails if the runtime cannot allocate the global at all.
-        abort(String("create: the file numbers are unavailable: ", e))
+        abort(String("create: cannot allocate the file numbers (", e, ")"))
     var last: Int
     if path in numbers[].last:
         last = numbers[].last[path]
