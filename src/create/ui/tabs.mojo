@@ -5,7 +5,7 @@ from create.geometry import Line, Rectangle
 from create.math import Point, Vector
 from create.render import Canvas, Style, Text
 from ._frame import _frame_transform, _to_frame, _turned, _upright
-from ._pointer import _Pointer
+from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _TabsLook, _Theme
 from ._layout import _UNSIZED
@@ -19,7 +19,7 @@ comptime _TAB_PADDING = 24.0
 """The room a tab leaves either side of its text."""
 
 
-struct Tabs(Clickable, Copyable, Movable, Widget):
+struct Tabs(Clickable, Copyable, Movable, Widget, _Clickable):
     """A row of tabs, one of them selected, for switching between pages of
     a menu: the selected one's text in the accent colour, with a line
     beneath it.
@@ -265,23 +265,8 @@ struct Tabs(Clickable, Copyable, Movable, Widget):
         """Whether its last `update` selected another tab."""
         return self._changed
 
-    def hovered(self) -> Bool:
-        """Whether the pointer is over it, as of its last `update`."""
-        return self._pointer.hovered
-
-    def pressed(self) -> Bool:
-        """Whether the left button went down over it this frame."""
-        return self._pointer.pressed
-
-    def down(self) -> Bool:
-        """Whether it is held: pressed on it, and the button not let go
-        since, wherever the pointer has moved."""
-        return self._pointer.held
-
-    def released(self) -> Bool:
-        """Whether it was clicked this frame: let go over it, after being
-        pressed on it."""
-        return self._pointer.released
+    def _pointer_state(self) -> _Pointer:
+        return self._pointer
 
     def draw_to(self, mut canvas: Canvas):
         with canvas.transform(_frame_transform(self.rect)):

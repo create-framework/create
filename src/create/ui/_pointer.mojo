@@ -1,7 +1,11 @@
 """Internal: `_Pointer`, what the mouse did to a widget, kept between its
-`update`s."""
+`update`s, and `_Clickable`, which answers `Clickable`'s queries from it."""
 
+from create.app import Context
+from create.geometry import Shape
 from create.input import Mouse
+from create.render import Canvas
+from .clickable import Clickable
 
 
 @fieldwise_init
@@ -21,6 +25,9 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
     """Held at some point this frame, the frame it is let go in included,
     wherever the pointer is: a slider follows the pointer while this is
     true."""
+    var activated: Bool
+    """Pressed as a click this frame from the keyboard or a gamepad, while
+    it has focus in a `UI`: only for a widget that takes that as a click."""
 
     def __init__(out self):
         self.hovered = False
@@ -28,18 +35,27 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
         self.pressed = False
         self.released = False
         self.dragged = False
+        self.activated = False
 
     def update(
-        mut self, mouse: Mouse, inside: Bool, *, free: Bool, enabled: Bool
+        mut self,
+        mouse: Mouse,
+        inside: Bool,
+        *,
+        free: Bool,
+        enabled: Bool,
+        activated: Bool = False,
     ):
         """Work out this frame's state from `mouse`, given whether the
         pointer is `inside` the widget. `free` is false when another widget
         is over it at the pointer, which keeps it from being hovered; a held
-        widget stays held until the button comes up. A disabled widget lets
-        go and reacts to nothing."""
+        widget stays held until the button comes up. `activated` is whether
+        the keyboard or a gamepad pressed it as a click. A disabled widget
+        lets go and reacts to nothing."""
         self.pressed = False
         self.released = False
         self.dragged = False
+        self.activated = activated and enabled
         if not enabled:
             self.hovered = False
             self.held = False
@@ -55,7 +71,58 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
         elif self.held and not mouse.down():
             self.held = False  # let go where its release wasn't seen
 
+    def update_over[
+        S: Shape
+    ](
+        mut self,
+        shape: S,
+        context: Context,
+        canvas: Canvas,
+        *,
+        free: Bool,
+        enabled: Bool,
+        activated: Bool = False,
+    ):
+        """`update` for a widget the pointer is over when it is inside
+        `shape`, measured where the widget is drawn on `canvas`."""
+        var pointer = canvas.to_local(context.mouse.position)
+        self.update(
+            context.mouse,
+            shape.contains(pointer),
+            free=free,
+            enabled=enabled,
+            activated=activated,
+        )
+
+    def clicked(self) -> Bool:
+        """Whether it was clicked this frame: let go over it after being
+        pressed on it, or pressed as a click from the keyboard or a
+        gamepad."""
+        return self.released or self.activated
+
     def looks_pressed(self) -> Bool:
         """Whether it is drawn pressed in: held with the pointer still over
         it."""
         return self.held and self.hovered
+
+
+trait _Clickable(Clickable):
+    """A widget that keeps what the mouse did to it in a `_Pointer`, which
+    answers `Clickable`'s queries, written once here rather than in every
+    widget."""
+
+    def _pointer_state(self) -> _Pointer:
+        """What the mouse did to it, as of its last `update`."""
+        ...
+
+    def hovered(self) -> Bool:
+        return self._pointer_state().hovered
+
+    def pressed(self) -> Bool:
+        return self._pointer_state().pressed
+
+    def down(self) -> Bool:
+        return self._pointer_state().held
+
+    def released(self) -> Bool:
+        return self._pointer_state().clicked()
