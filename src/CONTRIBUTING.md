@@ -15,8 +15,19 @@ type's name finds its file, and the source matches the API reference, which has 
 type. Free functions and constants that belong to a type live in its file.
 
 Internal types are exempt. One that serves a single public type lives in that type's file, such as
-`JSON`'s `_Parser` in `json.mojo`; one shared by several lives in an `_`-prefixed file, such as the
-render commands in `render/_command.mojo`.
+`JSON`'s `_Parser` in `json.mojo`, unless it belongs to a part of that type's internals moved into a
+file of its own, as described below; one shared by several lives in an `_`-prefixed file, such as
+the render commands in `render/_command.mojo`.
+
+**A type whose internals grow large moves whole parts of them into files beside it.** Its public
+methods stay in its own file. A part that can be understood apart from the rest moves into an
+`_`-prefixed file in the same package, with the internal types it uses: `UI`'s nodes, with `_Node`,
+are in `ui/_node.mojo`, and how it lays them out in `ui/_tree_layout.mojo`. Mojo can't split a
+struct's methods across files, so a part moves as free functions, or as a helper struct with methods
+of its own. Have them take only what the part reads, such as the list of nodes rather than the whole
+`UI`: the signatures then show what the part depends on, and its file doesn't import the type's. A
+part that reads much of the type's own state, such as `UI`'s focus or `Canvas`'s captures, stays in
+the type's file, since functions taking the whole type would move the code without separating it.
 
 ## Verbs on values
 
