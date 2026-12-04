@@ -24,10 +24,13 @@
 #
 # Every result is kept in a cache, under a key that hashes everything the
 # result is built from: the checkout's path (the package records its source
-# paths), the compiler's version, this script, the .mojo files it is compiled
-# from, and the kind and flags of the build. A later build with the same key
-# copies the result instead of compiling it, so a test run, a switch back to a
-# branch or an edit undone costs a copy rather than a build. Since the key
+# paths), the compiler's version, the CPU, this script, the .mojo files it is
+# compiled from, and the kind and flags of the build. The compiler targets the
+# CPU it runs on, so a result built on one machine can stop with an illegal
+# instruction on another, such as CI's runners, which differ from run to run.
+# A later build with the same key copies the result instead of compiling it,
+# so a test run, a switch back to a branch or an edit undone costs a copy
+# rather than a build. Since the key
 # covers all of that source, a result can only be served for the source it
 # was built from.
 #
@@ -77,7 +80,8 @@ sources() {
 # The key of a build from the files and folders given.
 source_key() {
     _sources=$(sources "$@")
-    printf '%s\n%s\n%s\n' "$root" "$version" "$_sources" | cat - "$0" | hash
+    printf '%s\n%s\n%s\n%s\n' "$root" "$version" "$cpu" "$_sources" \
+        | cat - "$0" | hash
 }
 # The packages the files and folders given import, by name.
 imports() {
@@ -94,6 +98,12 @@ package_path() {
 }
 
 version=$(mojo --version)
+# The CPU's model and features, which the compiler builds for.
+case "$(uname)" in
+    Darwin) cpu=$(sysctl -n machdep.cpu.brand_string) ;;
+    *) cpu=$(grep -E '^(model name|flags|Features|CPU implementer|CPU part)' \
+        /proc/cpuinfo | LC_ALL=C sort -u) ;;
+esac
 kind=${1:-}
 out=${2:-build}
 case "$kind" in
