@@ -1,5 +1,6 @@
 """`Button`: a widget with a line of text on it, which the mouse clicks."""
 
+from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Rectangle
 from create.render import Canvas, Style, Text
@@ -20,6 +21,7 @@ from .text_field import _measure
 from ._navigation import _Focus
 from .clickable import Clickable
 from .widget import Widget
+from ._tree_widget import _TreeWidget
 
 
 comptime _BUTTON_PADDING = 24.0
@@ -27,7 +29,7 @@ comptime _BUTTON_PADDING = 24.0
 prefers."""
 
 
-struct Button(Clickable, Copyable, Movable, Widget, _Clickable):
+struct Button(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
     """A button with a line of text on it, which the mouse clicks.
 
     Keep it in a field, so it remembers being pressed from one frame to the
@@ -114,7 +116,11 @@ struct Button(Clickable, Copyable, Movable, Widget, _Clickable):
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
         self._update(
-            context, canvas, _Theme.default(canvas.colors()), free=True
+            context,
+            canvas,
+            _Theme.default(canvas.colors()),
+            free=True,
+            at=call_location(),
         )
 
     def _update(
@@ -126,6 +132,7 @@ struct Button(Clickable, Copyable, Movable, Widget, _Clickable):
         free: Bool,
         focus: _Focus = _Focus.standalone(),
         disabled: Bool = False,
+        at: SourceLocation,
     ) raises:
         """`update` in `theme`, as a `UI` updates it; `free` is false when
         another widget is over it at the pointer, and `focus` is what the
@@ -147,6 +154,9 @@ struct Button(Clickable, Copyable, Movable, Widget, _Clickable):
             pressed=self._pointer.looks_pressed(),
             disabled=not enabled,
         )
+
+    def _place(mut self, rect: Rectangle):
+        self.rect = rect
 
     def _measure(
         self, mut canvas: Canvas, theme: _Theme

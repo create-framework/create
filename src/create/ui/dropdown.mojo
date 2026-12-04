@@ -1,6 +1,7 @@
 """`Dropdown`: a field showing the chosen option, which opens a list of
 the options over everything else."""
 
+from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Line, Rectangle
 from create.math import Point, Vector, clamp
@@ -22,6 +23,7 @@ from .text_field import _measure
 from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
+from ._tree_widget import _TreeWidget
 
 
 comptime _TEXT_INSET = 12.0
@@ -35,7 +37,7 @@ comptime _LIST_GAP = 4.0
 inside the list."""
 
 
-struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable):
+struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
     """A field showing the chosen one of its options, which opens a list of
     them all when clicked, drawn over everything else. Use it to choose one
     of many options, such as a screen resolution, where a `ChoiceGroup`
@@ -160,7 +162,11 @@ struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable):
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
         self._update(
-            context, canvas, _Theme.default(canvas.colors()), free=True
+            context,
+            canvas,
+            _Theme.default(canvas.colors()),
+            free=True,
+            at=call_location(),
         )
 
     def _update(
@@ -172,6 +178,7 @@ struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable):
         free: Bool,
         focus: _Focus = _Focus.standalone(),
         disabled: Bool = False,
+        at: SourceLocation,
     ) raises:
         """`update` in `theme`, as a `UI` updates it; `free` is false when
         another widget is over it at the pointer, and `focus` is what the
@@ -348,6 +355,9 @@ struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable):
         if i < 0 or i >= len(self.options):
             return -1
         return i
+
+    def _place(mut self, rect: Rectangle):
+        self.rect = rect
 
     def _measure(
         self, mut canvas: Canvas, theme: _Theme

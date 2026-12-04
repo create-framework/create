@@ -42,6 +42,7 @@ from ._navigation import (
     _pad_push,
 )
 from ._layout import _Placement, _sized, _stack, _stack_size
+from ._tree_widget import _TreeWidget
 from .column import Column
 from .row import Row
 from .space import Space
@@ -96,7 +97,8 @@ comptime _Widget = Variant[
     ScrollArea,
 ]
 """The kinds of node a tree holds. Storage only: what each does is its own,
-reached through `_describe`, `_draw` and `_dispatch_mut`."""
+reached through `_describe`, `_draw`, `_update_node`, `_measure_node` and
+`_place_node`."""
 
 
 comptime _Container = Variant[Panel, Column, Row, ScrollArea]
@@ -159,11 +161,6 @@ struct _Node(Movable):
     in a scroll area, its window moved by the offset. `None` at the top
     level and before the first layout, where a rect is its own `local`."""
 
-
-comptime _UPDATE = 0
-comptime _MEASURE = 1
-comptime _PLACE = 2
-comptime _SCROLL_TO = 3
 
 comptime _WIDGET = 0
 comptime _PANEL = 1
@@ -279,13 +276,10 @@ struct _Tooltip(Copyable, Movable):
 
 @fieldwise_init
 struct _Reply(Copyable, Movable):
-    """What `_dispatch_mut` gives back: the look of what sits on the node,
-    when measuring, the size it prefers, and, when updating, whether it was
-    a scroll area that moved."""
+    """What `_update_node` gives back: the look of what sits on the node,
+    and whether it was a scroll area that moved."""
 
     var theme: _Theme
-    var width: Float64
-    var height: Float64
     var scrolled: Bool
 
 
@@ -1262,9 +1256,8 @@ struct UI(Drawable, Movable):
         )
         if not hidden:
             focus = self._focus_for(index, context)
-        var reply = self._dispatch_mut(
+        var reply = self._update_node(
             index,
-            _UPDATE,
             context,
             canvas,
             theme,
@@ -1307,15 +1300,7 @@ struct UI(Drawable, Movable):
                     offset += window.bottom() - seen.bottom()
                 offset = min(max(offset, 0.0), node.room)
                 if offset != node.offset:
-                    _ = self._dispatch_mut(
-                        area,
-                        _SCROLL_TO,
-                        context,
-                        canvas,
-                        theme,
-                        free=False,
-                        content=offset,
-                    )
+                    self._nodes[area].widget[][ScrollArea].offset = offset
                     # the node moves up the window as far as the column does
                     shown = shown.translate(
                         Vector(0, offset - node.offset).rotate(
@@ -1977,11 +1962,7 @@ struct UI(Drawable, Movable):
                 width += 2 * padding
                 height += 2 * padding
         else:
-            var reply = self._dispatch_mut(
-                index, _MEASURE, context, canvas, theme, free=False
-            )
-            width = reply.width
-            height = reply.height
+            width, height = self._measure_node(index, canvas, theme)
         # the size `ui.add` was given wins over the one it prefers
         ref placement = self._nodes[index].placement
         sizes[index] = (
@@ -2032,16 +2013,7 @@ struct UI(Drawable, Movable):
                 + 2 * theme.ring_reach()
             )
         if slot or self._nodes[index].sized_by_ui or node.kind == _SCROLL_AREA:
-            _ = self._dispatch_mut(
-                index,
-                _PLACE,
-                context,
-                canvas,
-                theme,
-                free=False,
-                rect=rect,
-                content=content,
-            )
+            self._place_node(index, rect, content, theme)
         # what the layout left it with, to tell a rect the program sets
         self._nodes[index].laid = self._describe(index).rect
         if node.kind == _COLUMN or node.kind == _ROW:
@@ -2182,12 +2154,14 @@ struct UI(Drawable, Movable):
 
     # ------------------------------------------------------------ dispatch
     #
-    # The only three methods that know which kinds of node a tree holds:
-    # each matches the node's kind and hands it to that kind's own fields
-    # and methods, so a new kind needs a branch in each and nothing else.
-    # Reading, drawing and changing a node are three because each needs the
-    # tree and the canvas differently: `_describe` neither, `_draw` the
-    # canvas to draw on, `_dispatch_mut` the tree to change.
+    # The only methods that know which kinds of node a tree holds: each
+    # matches the node's kind and hands it to that kind's own fields and
+    # methods. A widget that is a `_TreeWidget` is updated, measured and
+    # placed through one branch shared by every such kind, and drawn through
+    # one shared by every `Drawable`, so a new widget needs an arm in
+    # `_Widget`, the conformance and a branch in `_describe`, which differs
+    # for each. The layout nodes, and the widgets that are updated, placed
+    # or drawn their own way, keep branches of their own.
 
     def _describe(self, index: Int) -> _Description:
         """What layout and hit-testing need to know about the node at
@@ -2340,30 +2314,8 @@ struct UI(Drawable, Movable):
         """Draw the node at `index`: a scroll area its bar; a column, row or
         space nothing."""
         ref widget = self._nodes[index].widget[]
-        if widget.isa[Button]():
-            canvas.draw(widget[Button])
-        elif widget.isa[Checkbox]():
-            canvas.draw(widget[Checkbox])
-        elif widget.isa[Switch]():
-            canvas.draw(widget[Switch])
-        elif widget.isa[ChoiceGroup]():
-            canvas.draw(widget[ChoiceGroup])
-        elif widget.isa[Tabs]():
-            canvas.draw(widget[Tabs])
-        elif widget.isa[Slider]():
-            canvas.draw(widget[Slider])
-        elif widget.isa[TextField]():
-            canvas.draw(widget[TextField])
-        elif widget.isa[NumberField]():
-            canvas.draw(widget[NumberField])
-        elif widget.isa[Dropdown]():
+        if widget.isa[Dropdown]():
             widget[Dropdown]._draw_field(canvas)  # its list comes later
-        elif widget.isa[Panel]():
-            canvas.draw(widget[Panel])
-        elif widget.isa[Label]():
-            canvas.draw(widget[Label])
-        elif widget.isa[ProgressBar]():
-            canvas.draw(widget[ProgressBar])
         elif widget.isa[ScrollArea]():
             widget[ScrollArea]._draw_bar(canvas)
         elif widget.isa[Picture]():
@@ -2374,224 +2326,107 @@ struct UI(Drawable, Movable):
                 )
             else:
                 canvas.draw(widget[Picture])
+        else:
+            comptime for i in range(len(_Widget.Ts)):
+                comptime T = _Widget.Ts[i]
+                comptime if conforms_to(T, Drawable):
+                    if widget.isa[T]():
+                        canvas.draw(widget[T])
+                        return
 
-    def _dispatch_mut(
+    def _update_node(
         mut self,
         index: Int,
-        action: Int,
         mut context: Context,
         mut canvas: Canvas,
         theme: _Theme,
         *,
         free: Bool,
-        focus: _Focus = _Focus.standalone(),
-        disabled: Bool = False,
-        rect: Rectangle = Rectangle(Point(0.0, 0.0), 0.0, 0.0),
-        content: Float64 = 0,
-        wheel: Bool = False,
-        at: SourceLocation = call_location(),
+        focus: _Focus,
+        disabled: Bool,
+        wheel: Bool,
+        at: SourceLocation,
     ) raises -> _Reply:
-        """Update (`_UPDATE`), measure (`_MEASURE`) or place in `rect`
-        (`_PLACE`, onto a stack `content` tall for a scroll area) the node
-        at `index`, or scroll it to `content` (`_SCROLL_TO`, a scroll area),
-        in `theme`; `free` when it is the topmost under the pointer, and
-        `wheel` when it is the scroll area the wheel scrolls. Gives back the
-        look of what sits on it and, when measuring, the size it prefers."""
-        var reply = _Reply(theme.copy(), 0.0, 0.0, False)
+        """Update the node at `index` in `theme`; `free` when it is the
+        topmost under the pointer, and `wheel` when it is the scroll area
+        the wheel scrolls. Gives back the look of what sits on it, and
+        whether it was a scroll area that moved."""
+        var reply = _Reply(theme.copy(), False)
         ref widget = self._nodes[index].widget[]
-        if widget.isa[Button]():
-            ref button = widget[Button]
-            if action == _UPDATE:
-                button._update(
-                    context,
-                    canvas,
-                    theme,
-                    free=free,
-                    focus=focus,
-                    disabled=disabled,
-                )
-            elif action == _MEASURE:
-                reply.width, reply.height = button._measure(canvas, theme)
-            else:
-                button.rect = rect
-        elif widget.isa[Checkbox]():
-            ref checkbox = widget[Checkbox]
-            if action == _UPDATE:
-                checkbox._update(
-                    context,
-                    canvas,
-                    theme,
-                    free=free,
-                    focus=focus,
-                    disabled=disabled,
-                )
-            elif action == _MEASURE:
-                reply.width, reply.height = checkbox._measure(canvas, theme)
-            else:
-                checkbox.rect = rect
-        elif widget.isa[Switch]():
-            ref switch = widget[Switch]
-            if action == _UPDATE:
-                switch._update(
-                    context,
-                    canvas,
-                    theme,
-                    free=free,
-                    focus=focus,
-                    disabled=disabled,
-                )
-            elif action == _MEASURE:
-                reply.width, reply.height = switch._measure(canvas, theme)
-            else:
-                switch.rect = rect
-        elif widget.isa[ChoiceGroup]():
-            ref group = widget[ChoiceGroup]
-            if action == _UPDATE:
-                group._update(
-                    context,
-                    canvas,
-                    theme,
-                    free=free,
-                    focus=focus,
-                    disabled=disabled,
-                )
-            elif action == _MEASURE:
-                reply.width, reply.height = group._measure(canvas, theme)
-            else:
-                group.rect = rect
-        elif widget.isa[Tabs]():
-            ref tabs = widget[Tabs]
-            if action == _UPDATE:
-                tabs._update(
-                    context,
-                    canvas,
-                    theme,
-                    free=free,
-                    focus=focus,
-                    disabled=disabled,
-                )
-            elif action == _MEASURE:
-                reply.width, reply.height = tabs._measure(canvas, theme)
-            else:
-                tabs.rect = rect
-        elif widget.isa[NumberField]():
-            ref number = widget[NumberField]
-            if action == _UPDATE:
-                number._update(
-                    context,
-                    canvas,
-                    theme,
-                    free=free,
-                    focus=focus,
-                    disabled=disabled,
-                )
-            elif action == _MEASURE:
-                reply.width, reply.height = number._measure(canvas, theme)
-            else:
-                number.rect = rect
-        elif widget.isa[Dropdown]():
-            ref dropdown = widget[Dropdown]
-            if action == _UPDATE:
-                dropdown._update(
-                    context,
-                    canvas,
-                    theme,
-                    free=free,
-                    focus=focus,
-                    disabled=disabled,
-                )
-            elif action == _MEASURE:
-                reply.width, reply.height = dropdown._measure(canvas, theme)
-            else:
-                dropdown.rect = rect
-        elif widget.isa[Slider]():
-            ref slider = widget[Slider]
-            if action == _UPDATE:
-                slider._update(
-                    context,
-                    canvas,
-                    theme,
-                    at=at,
-                    free=free,
-                    focus=focus,
-                    disabled=disabled,
-                )
-            elif action == _MEASURE:
-                reply.width, reply.height = slider._measure(canvas, theme)
-            else:
-                slider.rect = rect
-        elif widget.isa[TextField]():
-            ref field = widget[TextField]
-            if action == _UPDATE:
-                field._update(
-                    context,
-                    canvas,
-                    theme,
-                    free=free,
-                    focus=focus,
-                    disabled=disabled,
-                )
-            elif action == _MEASURE:
-                reply.width, reply.height = field._measure(canvas, theme)
-            else:
-                field.rect = rect
-        elif widget.isa[Label]():
-            ref label = widget[Label]
-            if action == _UPDATE:
-                label._update(context, canvas, theme, disabled=disabled)
-            elif action == _MEASURE:
-                reply.width, reply.height = label._measure(canvas, theme)
-            else:
-                label.rect = rect
-        elif widget.isa[ProgressBar]():
-            ref bar = widget[ProgressBar]
-            if action == _UPDATE:
-                bar._update(context, canvas, theme, disabled=disabled)
-            elif action == _MEASURE:
-                reply.width, reply.height = bar._measure(canvas, theme)
-            else:
-                bar.rect = rect
-        elif widget.isa[Panel]():
+        if widget.isa[Panel]():
             ref panel = widget[Panel]
-            if action == _UPDATE:
-                panel._update(context, canvas, theme)
-                reply.theme.surface = panel.surface_color()
-                reply.theme.content = panel.content_color()
-            elif action == _PLACE:
-                panel.rect = rect
-        elif widget.isa[Picture]():
-            ref picture = widget[Picture]
-            if action == _MEASURE:
-                reply.width = picture.width
-                reply.height = picture.height
-            elif action == _PLACE:
-                picture.position = rect.position
-                picture.width = rect.width
-                picture.height = rect.height
-                picture.rotation = rect.rotation
-        elif widget.isa[Column]():
-            if action == _PLACE:
-                widget[Column].rect = rect
-        elif widget.isa[Row]():
-            if action == _PLACE:
-                widget[Row].rect = rect
+            panel._update(context, canvas, theme)
+            reply.theme.surface = panel.surface_color()
+            reply.theme.content = panel.content_color()
         elif widget.isa[ScrollArea]():
             ref area = widget[ScrollArea]
-            if action == _UPDATE:
-                area._update(
-                    context,
-                    canvas,
-                    theme,
-                    free=free,
-                    wheel=wheel,
-                    disabled=disabled,
-                )
-                reply.scrolled = area._scrolled
-            elif action == _PLACE:
-                area._place(rect, content, theme.scroll_bar_width())
-            elif action == _SCROLL_TO:
-                area.offset = content
+            area._update(
+                context,
+                canvas,
+                theme,
+                free=free,
+                wheel=wheel,
+                disabled=disabled,
+            )
+            reply.scrolled = area._scrolled
+        else:
+            comptime for i in range(len(_Widget.Ts)):
+                comptime T = _Widget.Ts[i]
+                comptime if conforms_to(T, _TreeWidget):
+                    if widget.isa[T]():
+                        widget[T]._update(
+                            context,
+                            canvas,
+                            theme,
+                            free=free,
+                            focus=focus,
+                            disabled=disabled,
+                            at=at,
+                        )
+                        return reply^
         return reply^
+
+    def _measure_node(
+        self, index: Int, mut canvas: Canvas, theme: _Theme
+    ) raises -> Tuple[Float64, Float64]:
+        """The size the widget at `index` prefers in `theme`."""
+        ref widget = self._nodes[index].widget[]
+        if widget.isa[Picture]():
+            return (widget[Picture].width, widget[Picture].height)
+        comptime for i in range(len(_Widget.Ts)):
+            comptime T = _Widget.Ts[i]
+            comptime if conforms_to(T, _TreeWidget):
+                if widget.isa[T]():
+                    return widget[T]._measure(canvas, theme)
+        return (0.0, 0.0)
+
+    def _place_node(
+        mut self, index: Int, rect: Rectangle, content: Float64, theme: _Theme
+    ):
+        """Place the node at `index` in `rect`: for a scroll area, onto a
+        stack `content` tall."""
+        ref widget = self._nodes[index].widget[]
+        if widget.isa[Panel]():
+            widget[Panel].rect = rect
+        elif widget.isa[Column]():
+            widget[Column].rect = rect
+        elif widget.isa[Row]():
+            widget[Row].rect = rect
+        elif widget.isa[ScrollArea]():
+            widget[ScrollArea]._place(rect, content, theme.scroll_bar_width())
+        elif widget.isa[Picture]():
+            ref picture = widget[Picture]
+            picture.position = rect.position
+            picture.width = rect.width
+            picture.height = rect.height
+            picture.rotation = rect.rotation
+        else:
+            comptime for i in range(len(_Widget.Ts)):
+                comptime T = _Widget.Ts[i]
+                comptime if conforms_to(T, _TreeWidget):
+                    if widget.isa[T]():
+                        widget[T]._place(rect)
+                        return
 
 
 def _check_setting(

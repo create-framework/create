@@ -1,6 +1,7 @@
 """`ChoiceGroup`: one of a few options, all shown, each a circle with its
 text."""
 
+from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Circle, Line, Rectangle
 from create.math import Point, Vector
@@ -15,13 +16,16 @@ from .text_field import _measure
 from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
+from ._tree_widget import _TreeWidget
 
 
 comptime _CIRCLE_RADIUS = 10.0
 """How big an option's circle is."""
 
 
-struct ChoiceGroup(Clickable, Copyable, Movable, Widget, _Clickable):
+struct ChoiceGroup(
+    Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget
+):
     """A few options, one under the other, of which one is chosen: each a
     circle with its text, the chosen one's circle with a dot in it. Other
     toolkits call these radio buttons.
@@ -123,7 +127,11 @@ struct ChoiceGroup(Clickable, Copyable, Movable, Widget, _Clickable):
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
         self._update(
-            context, canvas, _Theme.default(canvas.colors()), free=True
+            context,
+            canvas,
+            _Theme.default(canvas.colors()),
+            free=True,
+            at=call_location(),
         )
 
     def _update(
@@ -135,6 +143,7 @@ struct ChoiceGroup(Clickable, Copyable, Movable, Widget, _Clickable):
         free: Bool,
         focus: _Focus = _Focus.standalone(),
         disabled: Bool = False,
+        at: SourceLocation,
     ) raises:
         """`update` in `theme`, as a `UI` updates it; `free` is false when
         another widget is over it at the pointer, and `focus` is what the
@@ -177,6 +186,9 @@ struct ChoiceGroup(Clickable, Copyable, Movable, Widget, _Clickable):
             pressed=self._pointer.looks_pressed(),
             disabled=not enabled,
         )
+
+    def _place(mut self, rect: Rectangle):
+        self.rect = rect
 
     def _measure(
         self, mut canvas: Canvas, theme: _Theme

@@ -1,6 +1,7 @@
 """`Switch`: a setting turned on or off, drawn as a handle in a track, with
 text beside it."""
 
+from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Rectangle
 from create.math import Point
@@ -20,13 +21,14 @@ from .text_field import _measure
 from ._navigation import _Focus
 from .clickable import Clickable
 from .widget import Widget
+from ._tree_widget import _TreeWidget
 
 
 comptime _TRACK_WIDTH = _SWITCH_TRACK_WIDTH
 comptime _TRACK_HEIGHT = _SWITCH_TRACK_HEIGHT
 
 
-struct Switch(Clickable, Copyable, Movable, Widget, _Clickable):
+struct Switch(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
     """A setting that is on or off and applies at once, such as music or
     full screen: a track against the left edge of a rectangle, its handle
     at the right end while `on`, with text beside it. A click anywhere in
@@ -119,7 +121,11 @@ struct Switch(Clickable, Copyable, Movable, Widget, _Clickable):
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
         self._update(
-            context, canvas, _Theme.default(canvas.colors()), free=True
+            context,
+            canvas,
+            _Theme.default(canvas.colors()),
+            free=True,
+            at=call_location(),
         )
 
     def _update(
@@ -131,6 +137,7 @@ struct Switch(Clickable, Copyable, Movable, Widget, _Clickable):
         free: Bool,
         focus: _Focus = _Focus.standalone(),
         disabled: Bool = False,
+        at: SourceLocation,
     ) raises:
         """`update` in `theme`, as a `UI` updates it; `free` is false when
         another widget is over it at the pointer, and `focus` is what the
@@ -158,6 +165,9 @@ struct Switch(Clickable, Copyable, Movable, Widget, _Clickable):
             pressed=self._pointer.looks_pressed(),
             disabled=not enabled,
         )
+
+    def _place(mut self, rect: Rectangle):
+        self.rect = rect
 
     def _measure(
         self, mut canvas: Canvas, theme: _Theme

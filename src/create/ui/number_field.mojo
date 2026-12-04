@@ -1,6 +1,7 @@
 """`NumberField`: a number, typed or stepped with − and + buttons, kept
 within a range."""
 
+from std.reflection import SourceLocation, call_location
 from create.app import Context, Cursor
 from create.geometry import Rectangle
 from create.input import Key
@@ -16,6 +17,7 @@ from .text_field import TextField
 from ._pointer import _Clickable, _Pointer
 from .clickable import Clickable
 from .widget import Widget
+from ._tree_widget import _TreeWidget
 
 
 comptime _FIELD_WIDTH = 120.0
@@ -26,7 +28,9 @@ comptime _BUTTON_GAP = 8.0
 the buttons."""
 
 
-struct NumberField(Clickable, Copyable, Movable, Widget, _Clickable):
+struct NumberField(
+    Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget
+):
     """A number between `minimum` and `maximum`, typed into a field or
     stepped with the − and + buttons beside it, such as a count of players
     or a volume in whole percent.
@@ -124,7 +128,11 @@ struct NumberField(Clickable, Copyable, Movable, Widget, _Clickable):
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
         self._update(
-            context, canvas, _Theme.default(canvas.colors()), free=True
+            context,
+            canvas,
+            _Theme.default(canvas.colors()),
+            free=True,
+            at=call_location(),
         )
 
     def _update(
@@ -136,6 +144,7 @@ struct NumberField(Clickable, Copyable, Movable, Widget, _Clickable):
         free: Bool,
         focus: _Focus = _Focus.standalone(),
         disabled: Bool = False,
+        at: SourceLocation,
     ) raises:
         """`update` in `theme`, as a `UI` updates it; `free` is false when
         another widget is over it at the pointer, and `focus` is what the
@@ -156,7 +165,13 @@ struct NumberField(Clickable, Copyable, Movable, Widget, _Clickable):
         )
         self._plus.style = self._minus.style
         self._field._update(
-            context, canvas, theme, free=free, focus=focus, disabled=not enabled
+            context,
+            canvas,
+            theme,
+            free=free,
+            focus=focus,
+            disabled=not enabled,
+            at=at,
         )
         var standalone = _Focus.standalone()
         self._minus._update(
@@ -166,6 +181,7 @@ struct NumberField(Clickable, Copyable, Movable, Widget, _Clickable):
             free=free,
             focus=standalone,
             disabled=not enabled,
+            at=at,
         )
         self._plus._update(
             context,
@@ -174,6 +190,7 @@ struct NumberField(Clickable, Copyable, Movable, Widget, _Clickable):
             free=free,
             focus=standalone,
             disabled=not enabled,
+            at=at,
         )
         var focused = self._field.focused()
         # what was typed counts on Enter, or as focus leaves
@@ -261,6 +278,9 @@ struct NumberField(Clickable, Copyable, Movable, Widget, _Clickable):
         var plus = parts[2].copy()
         plus.corner_radius = self._plus._hit_shape().corner_radius
         return [field^, minus^, plus^]
+
+    def _place(mut self, rect: Rectangle):
+        self.rect = rect
 
     def _measure(
         self, mut canvas: Canvas, theme: _Theme
