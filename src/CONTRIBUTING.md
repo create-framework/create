@@ -226,6 +226,44 @@ A check shared by several public functions, such as `UI._index_of`, which every 
 through, takes the subject and the location as arguments, and each public function passes its own:
 the location is the program's line however deep the check sits.
 
+### Asserting an invariant
+
+An invariant a comment or a README states, and the code relies on, is checked with `debug_assert`
+where the code relies on it. A normal build leaves every `debug_assert` out, and `pixi run test`
+builds with them on (`-D ASSERT=all`), so the tests catch a broken invariant where it breaks rather
+than where it shows. The message says what disagrees, in the same plain words as an error message,
+without a subject: no program's call caused it.
+
+```mojo
+debug_assert(
+    len(self.commands) > 0
+    and self.commands[0].payload.isa[ClearPayload](),
+    "autoclear_head is set, but the frame doesn't open with",
+    " a clear",
+)
+```
+
+A check that walks a list or a tree goes in a closure, which a normal build never calls, so it costs
+nothing there; a plain condition is evaluated even when the assertion is off. Such a check can say
+which part disagrees: a message is written only when the assert fails, so a `Writable` that works
+out the details as it is written costs nothing either. `UI._check_tree` is the example, its message
+a `_TreeFault` that writes what `_tree_fault` finds:
+
+```mojo
+def holds() {imm self} -> Bool:
+    return not self._tree_fault()
+
+debug_assert(
+    holds,
+    "the UI tree's links disagree: ",
+    _TreeFault(Pointer(to=self)),
+)
+```
+
+Each check gets a test of its own, which breaks the invariant by hand and checks that the check
+finds it, since no test that keeps the invariant can tell a working check from one that finds
+nothing. `tests/ui/test_tree_fault.mojo` does this for `_tree_fault`.
+
 ## File paths
 
 A relative path given to Create resolves against the source file that makes the call, as [File

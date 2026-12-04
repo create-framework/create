@@ -156,11 +156,14 @@ captures. Reads and captures replay on the CPU either way.
 The autoclear is a recorded `ClearPayload`, so every path handles it: the GPU turns it into
 `glClear`, an opaque `canvas.background()` replaces it via `CommandBuffer.record_clear`
 (`_clear_is_opaque`), and a transparent `save_image` masks it out. `Canvas`'s constructor records it
-through `CommandBuffer.open_with_clear`, which sets `autoclear_head`: the frame's first command is
-still that clear. `canvas.autoclear(...)` calls `CommandBuffer.set_autoclear`. Switching the
-autoclear off takes the clear back out, but only while `autoclear_head` holds: a `background()` that
-replaced the clear stays. Switching it on inserts the clear at index 0. Either way, it bumps
-`recorded`.
+through `CommandBuffer.open_with_clear`, which sets `autoclear_head` when the clear is the frame's
+first command: the flag then says the first command is still that clear. It is left unset when
+commands were recorded before it, as when a canvas is built over a frame that wasn't presented.
+`canvas.autoclear(...)` calls `CommandBuffer.set_autoclear`. Switching the autoclear off takes the
+clear back out, but only while `autoclear_head` holds: a `background()` that replaced the clear
+stays. Switching it on inserts the clear at index 0. Either way, it bumps `recorded`.
+`set_autoclear` asserts that the frame still opens with a clear while `autoclear_head` holds, before
+taking it out.
 
 ## Gradients
 

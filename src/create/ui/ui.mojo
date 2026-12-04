@@ -669,6 +669,7 @@ struct UI(Drawable, Movable):
 
     def _remove(mut self, index: Int):
         """`remove`, given the node's index."""
+        self._check_tree()
         var parent = self._nodes[index].parent
         if parent:
             _drop(self._nodes[parent.value()].children, index)
@@ -688,6 +689,97 @@ struct UI(Drawable, Movable):
             node.parent = None
             node.removed = True
             self._free.append(at)
+        self._check_tree()
+
+    def _check_tree(self):
+        """Fail a `debug_assert` when the tree's links disagree, naming the
+        first link that does: see `_tree_fault`. Walks every node, so only a
+        build with assertions on pays for it."""
+
+        def holds() {imm self} -> Bool:
+            return not self._tree_fault()
+
+        debug_assert(
+            holds,
+            "the UI tree's links disagree: ",
+            _TreeFault(Pointer(to=self)),
+        )
+
+    def _tree_fault(self) -> Optional[String]:
+        """The first link in the tree that disagrees with the others, in
+        words, or `None` when they all agree: each node in use is reached
+        exactly once by walking down from the roots, each child names the
+        node that lists it as its parent, a root has no parent, and a removed
+        node is listed once among the free places, with no parent and no
+        children."""
+        var count = len(self._nodes)
+        var free = List[Int](length=count, fill=0)
+        for index in self._free:
+            free[index] += 1
+        for index in range(count):
+            ref node = self._nodes[index]
+            if node.removed:
+                if node.parent or node.children:
+                    return String(
+                        "removed node ", index, " is still linked to the tree"
+                    )
+                if free[index] != 1:
+                    return String(
+                        "removed node ",
+                        index,
+                        " is listed ",
+                        free[index],
+                        " times among the free places, not once",
+                    )
+                continue
+            if free[index] != 0:
+                return String(
+                    "node ",
+                    index,
+                    " is in use but listed among the free places",
+                )
+            for child in node.children:
+                ref parent = self._nodes[child].parent
+                if not parent or parent.value() != index:
+                    return String(
+                        "node ",
+                        index,
+                        " lists node ",
+                        child,
+                        " among its children, but node ",
+                        child,
+                        " doesn't name it as its parent",
+                    )
+        for root in self._roots:
+            ref parent = self._nodes[root].parent
+            if parent:
+                return String(
+                    "node ",
+                    root,
+                    " is listed among the roots, but names node ",
+                    parent.value(),
+                    " as its parent",
+                )
+        # A removed node has no children and no parent, so walking down can
+        # reach one only as a root.
+        var reached = List[Bool](length=count, fill=False)
+        var pending = self._roots.copy()
+        while pending:
+            var at = pending.pop()
+            if reached[at]:
+                return String("node ", at, " is reached twice from the roots")
+            reached[at] = True
+            if self._nodes[at].removed:
+                return String("removed node ", at, " is listed among the roots")
+            pending.extend(self._nodes[at].children.copy())
+        for index in range(count):
+            if not self._nodes[index].removed and not reached[index]:
+                return String(
+                    "node ",
+                    index,
+                    " is in use but can't be reached from the roots",
+                )
+        return None
 
     @always_inline
     def visible[W: Copyable](self, handle: WidgetHandle[W]) -> Bool:
@@ -1872,6 +1964,7 @@ struct UI(Drawable, Movable):
         """Take in the rects the program set since the last layout, size
         every widget, from what is inside it outwards, then place them, from
         the top level inwards."""
+        self._check_tree()
         self._take_moves()
         var theme = self._theme()
         var sizes = List[Tuple[Float64, Float64]](
@@ -2614,6 +2707,18 @@ def _check_number(
     """Stops on NaN."""
     if isnan(value):
         _stop(subject, String(name, " must be a number, got ", value), at)
+
+
+@fieldwise_init
+struct _TreeFault[origin: Origin[mut=False]](Writable):
+    """What disagrees in a `UI` tree's links, worked out only when written:
+    `_check_tree`'s message, which a `debug_assert` writes only when it
+    fails."""
+
+    var _ui: Pointer[UI, Self.origin]
+
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write(self._ui[]._tree_fault().or_else(String("none found")))
 
 
 def _drop(mut indices: List[Int], index: Int):
