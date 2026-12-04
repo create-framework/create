@@ -9,7 +9,7 @@ from create.input import Key
 from create.math import Number, Point, Vector, ceil, clamp, floor
 from create.render import Canvas, Style, StrokeCap
 from create.math import OptionalNumber
-from ._pointer import _Pointer
+from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _SliderLook, _Theme
 from ._layout import _UNSIZED
@@ -23,7 +23,7 @@ comptime _CONTROL_WIDTH = 200.0
 """How wide a slider or a text field prefers to be."""
 
 
-struct Slider(Clickable, Copyable, Movable, Widget):
+struct Slider(Clickable, Copyable, Movable, Widget, _Clickable):
     """A handle on a track, dragged to set `value` between `minimum` and
     `maximum`.
 
@@ -267,22 +267,8 @@ struct Slider(Clickable, Copyable, Movable, Widget):
         """Whether its last `update` changed `value`."""
         return self._changed
 
-    def hovered(self) -> Bool:
-        """Whether the pointer is over it, as of its last `update`."""
-        return self._pointer.hovered
-
-    def pressed(self) -> Bool:
-        """Whether the left button went down over it this frame."""
-        return self._pointer.pressed
-
-    def down(self) -> Bool:
-        """Whether it is being dragged."""
-        return self._pointer.held
-
-    def released(self) -> Bool:
-        """Whether it was clicked this frame: let go over it, after being
-        pressed on it."""
-        return self._pointer.released
+    def _pointer_state(self) -> _Pointer:
+        return self._pointer
 
     def _axis(self) -> Vector:
         """The arrow that steps it towards its maximum: right, turned with

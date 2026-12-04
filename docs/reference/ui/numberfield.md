@@ -22,7 +22,8 @@ Enter, or when the field loses focus: kept within the range and rounded
 to `decimals` places. Text that isn't a number puts the value back as
 it was. The − and + buttons step the value by `step`, and so do the up
 and down arrows while the field has focus, and a gamepad's push in a
-`UI`.
+`UI`. `hovered()`, `pressed()`, `down()` and `released()` answer for
+the field and both buttons together.
 
 Its parts: `container` and `text_style` are the field's, as a text
 field's are, and `buttons` is the style of both buttons, as a button's
@@ -92,13 +93,19 @@ def changed(self) -> Bool
 
 Whether its last `update` changed `value`, by typing, a button, an arrow or a gamepad.
 
+### `draw_to`
+
+```mojo
+def draw_to(self, mut canvas: Canvas)
+```
+
 ### `hovered`
 
 ```mojo
 def hovered(self) -> Bool
 ```
 
-Whether the pointer is over its field or one of its buttons, as of its last `update`.
+Whether the pointer is over it, as of its last `update`.
 
 ### `pressed`
 
@@ -106,7 +113,7 @@ Whether the pointer is over its field or one of its buttons, as of its last `upd
 def pressed(self) -> Bool
 ```
 
-Whether the left button went down over its field or one of its buttons this frame.
+Whether the left button went down over it this frame.
 
 ### `down`
 
@@ -114,7 +121,7 @@ Whether the left button went down over its field or one of its buttons this fram
 def down(self) -> Bool
 ```
 
-Whether its field or one of its buttons is held: pressed on, and the button not let go since.
+Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved.
 
 ### `released`
 
@@ -122,10 +129,4 @@ Whether its field or one of its buttons is held: pressed on, and the button not 
 def released(self) -> Bool
 ```
 
-Whether its field or one of its buttons was clicked this frame.
-
-### `draw_to`
-
-```mojo
-def draw_to(self, mut canvas: Canvas)
-```
+Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space or a gamepad's south button press as a click does (a button, checkbox, switch or dropdown) reports that too.

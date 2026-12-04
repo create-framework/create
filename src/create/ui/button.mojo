@@ -4,7 +4,7 @@ from create.app import Context
 from create.geometry import Rectangle
 from create.render import Canvas, Style, Text
 from create.render.style import _ResolvedStyle
-from ._pointer import _Pointer
+from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import (
     _ButtonLook,
@@ -27,7 +27,7 @@ comptime _BUTTON_PADDING = 24.0
 prefers."""
 
 
-struct Button(Clickable, Copyable, Movable, Widget):
+struct Button(Clickable, Copyable, Movable, Widget, _Clickable):
     """A button with a line of text on it, which the mouse clicks.
 
     Keep it in a field, so it remembers being pressed from one frame to the
@@ -84,7 +84,6 @@ struct Button(Clickable, Copyable, Movable, Widget):
     var enabled: Bool
     """Whether it reacts to the mouse. A disabled button is faded."""
     var _pointer: _Pointer
-    var _activated: Bool
     var _look: _ButtonLook
 
     def __init__(
@@ -100,7 +99,6 @@ struct Button(Clickable, Copyable, Movable, Widget):
         self.style = style
         self.enabled = enabled
         self._pointer = _Pointer()
-        self._activated = False
         self._look = _Theme.default().button(
             style,
             rect.height,
@@ -134,14 +132,14 @@ struct Button(Clickable, Copyable, Movable, Widget):
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
-        var pointer = canvas.to_local(context.mouse.position)
-        self._pointer.update(
-            context.mouse,
-            self._hit_shape().contains(pointer),
+        self._pointer.update_over(
+            self._hit_shape(),
+            context,
+            canvas,
             free=free,
             enabled=enabled,
+            activated=focus.activated,
         )
-        self._activated = focus.activated and enabled
         self._look = theme.button(
             self.style,
             self.rect.height,
@@ -165,24 +163,8 @@ struct Button(Clickable, Copyable, Movable, Widget):
         var width = _measure(canvas, self.text, look.text)
         return (width + 2 * _BUTTON_PADDING, theme.control_height)
 
-    def hovered(self) -> Bool:
-        """Whether the pointer is over it, as of its last `update`."""
-        return self._pointer.hovered
-
-    def pressed(self) -> Bool:
-        """Whether the left button went down over it this frame."""
-        return self._pointer.pressed
-
-    def down(self) -> Bool:
-        """Whether it is held: pressed on it, and the button not let go
-        since, wherever the pointer has moved."""
-        return self._pointer.held
-
-    def released(self) -> Bool:
-        """Whether it was clicked this frame: let go over it after being
-        pressed on it, or, in a `UI`, pressed with Enter, Space or a
-        gamepad's south button while it has focus."""
-        return self._pointer.released or self._activated
+    def _pointer_state(self) -> _Pointer:
+        return self._pointer
 
     def _hit_shape(self) -> Rectangle:
         """The shape the pointer hits it in: its rect, rounded as it was

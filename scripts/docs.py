@@ -112,8 +112,15 @@ def write_reference() -> list:
     shutil.rmtree(REFERENCE, ignore_errors=True)
     index = ["# API reference\n", summary_and_description(doc["decl"])]
     written = []
+    traits = {
+        trait["name"]: trait
+        for package in packages.values()
+        for module in package["modules"]
+        for trait in module.get("traits", [])
+        if not trait["name"].startswith("_")
+    }
     for name in order:
-        package = Package(name, packages[name])
+        package = Package(name, packages[name], traits)
         pages = package.render()
         for path, text in pages.items():
             write(REFERENCE / path, text)
@@ -242,9 +249,10 @@ def public_names(init: str) -> tuple:
 
 
 class Package:
-    def __init__(self, name: str, decl: dict):
+    def __init__(self, name: str, decl: dict, traits: dict):
         self.name = name
         self.decl = decl
+        self.traits = traits
         init = (ROOT / "src/create" / name / "__init__.mojo").read_text()
         self.names, self.reexports = public_names(init)
         self.declarations = {}
@@ -302,7 +310,7 @@ class Package:
                 item = self.declarations[name]
                 link = os.path.relpath(self.page(name), self.name)
                 out.append(f"| [`{name}`]({link}) | {table_cell(summary(item))} |")
-                pages[self.page(name)] = render_declaration(item)
+                pages[self.page(name)] = render_declaration(item, self.traits)
             out.append("")
         if self.reexports:
             names = ", ".join(f"`{n}`" for n in self.reexports)
@@ -360,8 +368,10 @@ def render_constant(item: dict) -> str:
     )
 
 
-def render_declaration(item: dict) -> str:
+def render_declaration(item: dict, traits: dict) -> str:
     """A type's, trait's or function's own page."""
+    if item["kind"] == "struct":
+        item = dict(item, functions=item.get("functions", []) + inherited(item, traits))
     kind = item["kind"]
     name = item["name"]
     out = [f"# {name}\n"]
@@ -371,14 +381,14 @@ def render_declaration(item: dict) -> str:
 
     out.append(code(item.get("signature") or f"{kind} {name}"))
     out.append(summary_and_description(item))
-    traits = [
+    implements = [
         t["name"]
         for t in item.get("parentTraits", [])
         if t["name"] not in ("AnyType", "UnknownDestructibility")
         and not t["name"].startswith("_")
     ]
-    if traits:
-        out.append("Implements " + ", ".join(f"`{t}`" for t in traits) + ".\n")
+    if implements:
+        out.append("Implements " + ", ".join(f"`{t}`" for t in implements) + ".\n")
 
     constants = item.get("aliases", [])
     if constants:
@@ -405,6 +415,31 @@ def render_declaration(item: dict) -> str:
                 out.append(f"### `{method}`\n")
             out.append(render_overloads(function["overloads"]))
     return "\n".join(out)
+
+
+def inherited(item: dict, traits: dict) -> list:
+    """The methods a type takes from a public trait's default bodies rather
+    than declaring them itself, such as `Button.hovered`, documented as the
+    trait documents them: a trait's own parents' first."""
+    declared = {f["name"] for f in item.get("functions", [])}
+    found = []
+
+    def visit(name: str) -> None:
+        trait = traits.get(name)
+        if trait is None or name in seen:
+            return
+        seen.add(name)
+        for parent in trait.get("parentTraits", []):
+            visit(parent["name"])
+        for function in trait.get("functions", []):
+            if function["name"] not in declared:
+                declared.add(function["name"])
+                found.append(function)
+
+    seen: set = set()
+    for parent in item.get("parentTraits", []):
+        visit(parent["name"])
+    return found
 
 
 def member_groups(item: dict) -> dict:

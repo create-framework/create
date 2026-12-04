@@ -24,7 +24,9 @@ A click on the field opens the list; a click on an item chooses it and
 closes the list, and a click anywhere else closes it without choosing.
 The list opens below the field, or above it where that leaves more
 room, and shows at most `max_items` at once: the mouse wheel scrolls
-the rest into view.
+the rest into view. While the list is open, it counts as part of the
+dropdown: `hovered()`, `pressed()`, `down()` and `released()` answer
+for the field and the list together.
 
 In a `UI`, it works without a mouse too. While it has focus, Enter,
 Space or a gamepad's south button opens its list; then the up and down
@@ -111,13 +113,19 @@ def changed(self) -> Bool
 
 Whether its last `update` chose another option.
 
+### `draw_to`
+
+```mojo
+def draw_to(self, mut canvas: Canvas)
+```
+
 ### `hovered`
 
 ```mojo
 def hovered(self) -> Bool
 ```
 
-Whether the pointer is over its field, or its list while open, as of its last `update`.
+Whether the pointer is over it, as of its last `update`.
 
 ### `pressed`
 
@@ -125,7 +133,7 @@ Whether the pointer is over its field, or its list while open, as of its last `u
 def pressed(self) -> Bool
 ```
 
-Whether the left button went down over its field, or its list while open, this frame.
+Whether the left button went down over it this frame.
 
 ### `down`
 
@@ -141,10 +149,4 @@ Whether it is held: pressed on it, and the button not let go since, wherever the
 def released(self) -> Bool
 ```
 
-Whether it was clicked this frame: let go over its field or its open list after being pressed on it, or, in a `UI`, pressed with Enter, Space or a gamepad's south button while it has focus.
-
-### `draw_to`
-
-```mojo
-def draw_to(self, mut canvas: Canvas)
-```
+Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space or a gamepad's south button press as a click does (a button, checkbox, switch or dropdown) reports that too.
