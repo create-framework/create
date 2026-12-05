@@ -232,8 +232,7 @@ def _corner_fan(
     every vertex mapped individually so a sheared corner still comes out as
     a genuine ellipse arc. The rect's corners always sweep a fixed quarter
     turn (`span = PI/2`); the triangle's sweep `PI - theta` per vertex, so
-    `span` is a parameter here rather than the quarter turn this used to
-    hardcode."""
+    `span` is a parameter rather than a fixed quarter turn."""
     var step = span / Float64(n)
     var centre = m._apply_xy(ccx, ccy)
     for i in range(n):

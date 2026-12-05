@@ -80,10 +80,10 @@ def _blend_pixel[
 def blend[
     o: Origin[mut=True], //, clipped: Bool = True
 ](s: Surface[o], off: Int, c: Color):
-    """Composite one color into the framebuffer at `off`, by the surface's
+    """Composite one colour into the framebuffer at `off`, by the surface's
     blend mode, as much as the surface's clip keeps of it.
 
-    Under `NORMAL`, fully opaque and fully transparent colors skip the
+    Under `NORMAL`, fully opaque and fully transparent colours skip the
     read-back, so the common case costs no more than a raw store;
     `Color.over` owns the mixing. Any other mode goes through `_blend_lanes`.
 

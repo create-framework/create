@@ -30,14 +30,12 @@ transparent, and has no frames to present: each read replays what has
 been drawn since the last one onto its own pixels, so drawing after a
 read lands on what is already there.
 
-**It takes no parameters, and holds no `Surface`.** It used to need one
-origin parameter for the framebuffer it borrowed, which constrained the
-whole API: a second parameter would have broken every
-`Program.update` signature at once, and pointing an existing `Canvas` at a
-new framebuffer could not compile at all. Both
-limits are gone because a `Canvas` no longer touches pixels: it records,
-and the backend replays onto a `Surface` the canvas never sees. Don't
-reintroduce a `Surface` field or a parameter to hold one.
+**It takes no parameters, and holds no `Surface`.** A `Canvas` touches no
+pixels: it records, and the backend replays onto a `Surface` the canvas
+never sees. So no origin parameter ties it to a framebuffer, which would
+appear in every `Program.update` signature and stop an existing `Canvas`
+from being pointed at a new framebuffer. Don't add a `Surface` field or a
+parameter to hold one.
 
 Its extent comes from the `Viewport` rather than from a framebuffer. The
 two can disagree for one frame after a resize, which is harmless here: the
@@ -397,7 +395,7 @@ def fill(mut self, gradient: Gradient)
 Paint the inside of shapes with `gradient`, switching the fill on. It spans each shape's own bounding box, so it moves and turns with the shape; see `Gradient`. Only fills take one: strokes, text and shadows keep their colours.
 
 Holds until a `fill(color)` replaces it or the frame ends. The fill
-color is kept meanwhile, so `fill(color)` alone brings a solid back.
+colour is kept meanwhile, so `fill(color)` alone brings a solid back.
 
 ### `stroke`
 
@@ -417,7 +415,7 @@ thickness rounds to whole pixels once scaled, with a minimum of one.
 def fill_enabled(mut self, enabled: Bool)
 ```
 
-Switch the fill off or back on. The fill color and any gradient are kept while off, so `fill_enabled(True)` brings back the same fill; `fill(...)` switches it on too.
+Switch the fill off or back on. The fill colour and any gradient are kept while off, so `fill_enabled(True)` brings back the same fill; `fill(...)` switches it on too.
 
 ### `stroke_enabled`
 
@@ -491,13 +489,13 @@ def background(mut self, color: Color)
 
 Paint the whole framebuffer: the usual first call in `update`.
 
-A translucent color blends instead of clearing, which is how motion
+A translucent colour blends instead of clearing, which is how motion
 trails are rendered: `canvas.background(Color(0x11, 0x11, 0x11, 24))`
 fades the previous frame a little further each time. Trails need
 `canvas.autoclear(False)` set in `create`, or the frame's own clear wipes
 what they were fading.
 
-An opaque color replaces the autoclear rather than
+An opaque colour replaces the autoclear rather than
 stacking on it, so opening `update` with this costs one clear, not two.
 
 ```mojo

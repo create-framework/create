@@ -1,10 +1,11 @@
 """Byte decoding shared by the file and FFI readers: little-endian integers,
 C strings and base64.
 
-A leaf module: it imports nothing and nothing re-exports it. Both the image
-decoders in `image` and the freetype struct readers in `render` need to
-assemble bytes into an `Int`, and neither may depend on the other, so the one
-copy of that loop lives here.
+A leaf module: it imports nothing and nothing re-exports it. The image
+decoders in `image`, the FreeType struct readers in `text`, the PNG and GIF
+writers in `render` and the sound bindings in `audio` all assemble bytes into
+an `Int`, and none of them may depend on another for it, so the one copy of
+that loop lives here.
 
 Deliberately absent from every `__init__.mojo`: this is internal, not part of
 the public surface.
@@ -15,7 +16,7 @@ def le_uint[o: Origin](p: Pointer[UInt8, o], off: Int, count: Int) -> Int:
     """Read `count` little-endian bytes at `off` as an unsigned integer.
 
     Takes a bare pixel-style pointer rather than a buffer type, for the same
-    reason `raster` does: the caller may hold a `List`, an `Array`, or
+    reason `_raster` does: the caller may hold a `List`, an `Array`, or
     memory copied out of a C struct, and none of that matters here.
     """
     var v = 0
