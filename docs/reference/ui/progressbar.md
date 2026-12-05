@@ -79,3 +79,5 @@ How far along it is, from 0 when empty to 1 when full.
 ```mojo
 def draw_to(self, mut canvas: Canvas)
 ```
+
+Draw this onto `canvas`.

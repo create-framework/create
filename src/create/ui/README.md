@@ -21,7 +21,7 @@ rules.
 | `_navigation.mojo` | `_Focus`, what the tree's focus means for a widget this frame (focused, keys act, activated, a gamepad's step); the arrows' and the gamepad's push, with `_PadRepeat` repeating a held direction, and the nearest-in-a-direction choice |
 | `widget_handle.mojo` | `WidgetHandle`, where a widget is in a `UI`: its index, its generation and which `UI` made it |
 | `_layout.mojo` | The sums of layout, on sizes and rects rather than the tree: `_UNSIZED`, the size a widget leaves for the tree to choose, `_sized`, `_Placement`, how a node fits in its column or row, the layout's sums (`_shares`, `_across`), and `_stack_size` and `_stack`, which measure and place what a column, row, panel or scroll area stacks |
-| `_frame.mojo` | A turned rect's own frame, where a widget draws and measures as if upright: `_upright`, `_frame_transform`, `_to_frame` and `_from_frame`, `_turned` and `_in_frame` for a child placed in a turned parent; `_visible` and `_sticks_out`, which keep a popup on the canvas |
+| `_frame.mojo` | A turned rect's own frame, where a widget draws and measures as if upright: `_Framed`, which draws a widget turned, `_upright`, `_frame_transform`, `_to_frame` and `_from_frame`, `_turned` and `_in_frame` for a child placed in a turned parent; `_visible` and `_sticks_out`, which keep a popup on the canvas |
 | `column.mojo`, `row.mojo`, `space.mojo`, `scroll_area.mojo` | `Column`, `Row`, `Space` and `ScrollArea`, the tree's layout nodes |
 | `widget.mojo` | `Widget`, the trait every widget value shares: `update`, then drawn with `canvas.draw` |
 | `hoverable.mojo`, `clickable.mojo` | `Hoverable` and `Clickable`, what can be asked of a widget after its `update` |
@@ -63,12 +63,14 @@ calls them all through one branch. A widget's own `enabled` field is left as the
 tree's `disabled` is a separate argument, so enabling a part of the tree again restores each widget
 as it was.
 
-**A widget given a turned `rect` works in its rect's frame.** `draw_to` lays its parts out against
-`_upright(rect)` and draws them inside `canvas.transform(_frame_transform(rect))`, so its text,
-clips and shadows turn with it; the transform is the identity when the rect is upright. `_update`
-turns the pointer back with `_to_frame` before measuring it, as a slider's drag, a text field's
-caret and an option or a tab under the pointer do. `_ring()` builds its part upright and turns it
-with `_turned`. A dropdown's list is placed below the upright field and turned with it.
+**A widget given a turned `rect` works in its rect's frame.** A widget conforms to `_Framed` and
+draws its parts upright, against the rect `_draw_upright` is given; `_Framed`'s `draw_to` draws them
+inside `canvas.transform(_frame_transform(rect))`, so its text, clips and shadows turn with it, and
+the transform is the identity when the rect is upright. A number field, whose parts are widgets of
+their own, and a dropdown, whose list has a frame of its own, draw themselves. `_update` turns the
+pointer back with `_to_frame` before measuring it, as a slider's drag, a text field's caret and an
+option or a tab under the pointer do. `_ring()` builds its part upright and turns it with `_turned`.
+A dropdown's list is placed below the upright field and turned with it.
 
 **A widget is hit in the shape it last drew.** A button, a text field and a dropdown's field are hit
 in their rect rounded by the corner radius they were last drawn with (`_hit_shape`), so a rounded
