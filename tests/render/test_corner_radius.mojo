@@ -47,16 +47,18 @@ def test_a_rounded_rectangle_paints_what_it_contains() raises -> None:
     assert_true(checked > 9000)
 
 
-def test_a_rounded_triangle_paints_what_it_contains() raises -> None:
-    var t = Triangle(
-        (-40.0, -35.0), (45.0, -30.0), (-5.0, 40.0), corner_radius=8.0
-    )
+def _assert_paints_what_it_contains[
+    S: Shape & Writable
+](shape: S, least_checked: Int) raises:
+    """Every other pixel each way is painted exactly where `shape` holds its
+    centre, but for centres within half a pixel of its boundary: fillets and
+    curves are flattened, finer in the geometry than on screen, and a
+    triangle's chords sit inside the true arc by up to about a quarter
+    pixel, so those may fall either way. Every other pixel is plenty, and
+    the check is slow unoptimised."""
     var canvas = _canvas()
-    canvas.draw(t)
+    canvas.draw(shape)
     var shot = canvas.snapshot()
-    # The triangle's fillets are drawn as chords, which sit inside the true
-    # arc by up to about a quarter pixel at this radius, so centres within
-    # half a pixel of the edge may fall either way.
     var offsets: List[Vector] = [
         Vector(0.5, 0.0),
         Vector(-0.5, 0.0),
@@ -67,102 +69,50 @@ def test_a_rounded_triangle_paints_what_it_contains() raises -> None:
         Vector(0.35, -0.35),
         Vector(-0.35, -0.35),
     ]
-    # Every other pixel each way is plenty, and the check is slow unoptimised.
     var checked = 0
     for j in range(0, 100, 2):
         for i in range(0, 100, 2):
             var p = _pixel_centre(i, j)
-            # Skip centres within half a pixel of the rounded boundary.
-            var inside = t.contains(p)
+            var inside = shape.contains(p)
             var near = False
             for d in offsets:
-                if t.contains(p + d) != inside:
+                if shape.contains(p + d) != inside:
                     near = True
             if near:
                 continue
             var painted = shot.pixel(i, 99 - j) == Color.RED
             if painted != inside:
-                assert_equal(painted, inside, String(p))
+                assert_equal(
+                    painted, inside, String(shape) + " at " + String(p)
+                )
             checked += 1
-    assert_true(checked > 2200)
+    assert_true(checked > least_checked)
+
+
+def test_a_rounded_triangle_paints_what_it_contains() raises -> None:
+    _assert_paints_what_it_contains(
+        Triangle(
+            (-40.0, -35.0), (45.0, -30.0), (-5.0, 40.0), corner_radius=8.0
+        ),
+        2200,
+    )
 
 
 def test_a_rounded_star_paints_what_it_contains() raises -> None:
-    var star = Polygon.star((0.0, 0.0), 48.0, 20.0, 5, corner_radius=6.0)
-    var canvas = _canvas()
-    canvas.draw(star)
-    var shot = canvas.snapshot()
-    # Fillets are flattened, finer in the geometry than on screen.
-    var offsets: List[Vector] = [
-        Vector(0.5, 0.0),
-        Vector(-0.5, 0.0),
-        Vector(0.0, 0.5),
-        Vector(0.0, -0.5),
-        Vector(0.35, 0.35),
-        Vector(-0.35, 0.35),
-        Vector(0.35, -0.35),
-        Vector(-0.35, -0.35),
-    ]
-    var checked = 0
-    for j in range(0, 100, 2):
-        for i in range(0, 100, 2):
-            var p = _pixel_centre(i, j)
-            var inside = star.contains(p)
-            var near = False
-            for d in offsets:
-                if star.contains(p + d) != inside:
-                    near = True
-            if near:
-                continue
-            var painted = shot.pixel(i, 99 - j) == Color.RED
-            if painted != inside:
-                assert_equal(painted, inside, String(p))
-            checked += 1
-    assert_true(checked > 2000)
-
-
-def _assert_sector_paints_what_it_contains(s: Sector) raises:
-    var canvas = _canvas()
-    canvas.draw(s)
-    var shot = canvas.snapshot()
-    # Curves are flattened, finer in the geometry than on screen.
-    var offsets: List[Vector] = [
-        Vector(0.5, 0.0),
-        Vector(-0.5, 0.0),
-        Vector(0.0, 0.5),
-        Vector(0.0, -0.5),
-        Vector(0.35, 0.35),
-        Vector(-0.35, 0.35),
-        Vector(0.35, -0.35),
-        Vector(-0.35, -0.35),
-    ]
-    var checked = 0
-    for j in range(0, 100, 2):
-        for i in range(0, 100, 2):
-            var p = _pixel_centre(i, j)
-            var inside = s.contains(p)
-            var near = False
-            for d in offsets:
-                if s.contains(p + d) != inside:
-                    near = True
-            if near:
-                continue
-            var painted = shot.pixel(i, 99 - j) == Color.RED
-            if painted != inside:
-                assert_equal(painted, inside, String(s) + " at " + String(p))
-            checked += 1
-    assert_true(checked > 2000)
+    _assert_paints_what_it_contains(
+        Polygon.star((0.0, 0.0), 48.0, 20.0, 5, corner_radius=6.0), 2000
+    )
 
 
 def test_rounded_sectors_paint_what_they_contain() raises -> None:
-    _assert_sector_paints_what_it_contains(
-        Sector((-10.0, -15.0), 55.0, 0.3, PI / 3.0, corner_radius=7.0)
+    _assert_paints_what_it_contains(
+        Sector((-10.0, -15.0), 55.0, 0.3, PI / 3.0, corner_radius=7.0), 2000
     )
-    _assert_sector_paints_what_it_contains(
-        Sector((0.0, -10.0), 45.0, 0.0, PI, corner_radius=9.0)
+    _assert_paints_what_it_contains(
+        Sector((0.0, -10.0), 45.0, 0.0, PI, corner_radius=9.0), 2000
     )
-    _assert_sector_paints_what_it_contains(
-        Sector((0.0, 0.0), 45.0, 0.5, -3.0 * PI / 2.0, corner_radius=10.0)
+    _assert_paints_what_it_contains(
+        Sector((0.0, 0.0), 45.0, 0.5, -3.0 * PI / 2.0, corner_radius=10.0), 2000
     )
 
 
