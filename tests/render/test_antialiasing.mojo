@@ -268,7 +268,7 @@ struct SwitchedOffLate[backend: Int](Program):
             # Column 40, a quarter uncovered: read at MEDIUM, then again.
             assert_equal(canvas.color_at((-9.6, 0.0)), Color(191, 0, 0, 255))
         canvas.antialiasing(Antialiasing.OFF)
-        assert_true(canvas.antialiasing() == Antialiasing.OFF)
+        assert_equal(canvas.antialiasing(), Antialiasing.OFF)
         comptime if Self.backend == 0:
             assert_equal(canvas.color_at((-9.6, 0.0)), Color.RED, "read again")
 

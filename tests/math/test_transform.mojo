@@ -130,7 +130,7 @@ def test_from_matrix_round_trips() raises:
 
 
 def test_equality() raises:
-    assert_true(Transform(scale=2) == Transform(scale_x=2, scale_y=2))
+    assert_equal(Transform(scale=2), Transform(scale_x=2, scale_y=2))
     assert_true(Transform(scale=2) != Transform(scale=3))
 
 

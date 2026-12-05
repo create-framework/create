@@ -17,9 +17,9 @@ def test_zero_init() raises -> None:
 
 
 def test_compares_by_elements() raises -> None:
-    assert_true(Matrix[2, 2](1, 2, 3, 4) == Matrix[2, 2](1, 2, 3, 4))
+    assert_equal(Matrix[2, 2](1, 2, 3, 4), Matrix[2, 2](1, 2, 3, 4))
     assert_true(Matrix[2, 2](1, 2, 3, 4) != Matrix[2, 2](1, 2, 3, 5))
-    assert_true(identity[2]() == Matrix[2, 2](1, 0, 0, 1))
+    assert_equal(identity[2](), Matrix[2, 2](1, 0, 0, 1))
 
 
 def test_get_set() raises -> None:
@@ -84,8 +84,8 @@ def test_matmul_above_the_unroll_limit() raises -> None:
     for r in range(5):
         for c in range(5):
             m[r, c] = Float64(r * 5 + c)
-    assert_true(m @ identity[5]() == m)
-    assert_true(identity[5]() @ m == m)
+    assert_equal(m @ identity[5](), m)
+    assert_equal(identity[5]() @ m, m)
     var twice = m @ m
     assert_equal(twice[0, 0], 150.0)  # 0*0 + 1*5 + 2*10 + 3*15 + 4*20
     assert_equal(twice[4, 4], 1590.0)  # 20*4 + 21*9 + 22*14 + 23*19 + 24*24
@@ -261,7 +261,7 @@ def test_values_fill_row_by_row() raises -> None:
     var m = Matrix[2, 2](1.0, 2.0, 3.0, 4.0)
     assert_equal(m[0, 1], 2.0)
     assert_equal(m[1, 0], 3.0)
-    assert_true(m == Matrix[2, 2](1.0, 2.0, 3.0, 4.0))
+    assert_equal(m, Matrix[2, 2](1.0, 2.0, 3.0, 4.0))
 
 
 def main() raises:

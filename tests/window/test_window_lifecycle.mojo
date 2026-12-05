@@ -3,7 +3,7 @@
 """
 
 from std.os import setenv
-from std.testing import TestSuite, assert_true, assert_false
+from std.testing import TestSuite, assert_true, assert_false, assert_equal
 from create.app._window import (
     Window,
     SYSTEM_CURSOR_ARROW,
@@ -102,7 +102,7 @@ def test_ticks_monotonic() raises -> None:
 def test_events_empty_when_none_pending() raises -> None:
     var w = Window("t", 64, 64)
     var events = events_without_focus(w)
-    assert_true(len(events) == 0)
+    assert_equal(len(events), 0)
 
 
 def main() raises:

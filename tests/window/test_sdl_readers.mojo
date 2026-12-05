@@ -100,7 +100,7 @@ def test_linked_sdl3_is_major_version_3() raises -> None:
     """
     var sdl = SDL()
     var major = sdl.get_version() // 1000000
-    assert_true(major == 3)
+    assert_equal(major, 3)
 
 
 def main() raises:
