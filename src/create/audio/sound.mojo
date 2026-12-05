@@ -2,7 +2,7 @@ from std.math import clamp
 from std.memory import ArcPointer
 from std.reflection import call_location
 
-from create._path import _caller_relative, _file_open_error
+from create._path import _caller_relative, _file_read_error, _open_file
 from create._stop import _stop
 
 from ._sdl_audio import SDLAudio
@@ -81,17 +81,12 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
     @staticmethod
     def _load(path: String) raises -> Sound:
         """`load`, from a path already resolved."""
-        var file: FileHandle
-        try:
-            file = open(path, "r")
-        except e:
-            raise _file_open_error(path, e)
         var header: List[UInt8]
-        try:
-            header = file.read_bytes(4)
-            file.close()
-        except:
-            raise Error("cannot read the file: ", path)
+        with _open_file(path, "r") as file:
+            try:
+                header = file.read_bytes(4)
+            except e:
+                raise _file_read_error(path, e)
 
         var sound: Sound
         try:
@@ -117,8 +112,11 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
             decoded = SDLAudio().load_wav(path)
         else:
             decoded = SndFile().load(path)
+        # Swapped out, since a tuple's element can't be moved out of it.
+        var samples = List[Int16]()
+        swap(samples, decoded[0])
         return Sound(
-            _samples=decoded[0].copy(),
+            _samples=samples^,
             _channels=Int(decoded[1]),
             _sample_rate=Int(decoded[2]),
         )

@@ -459,6 +459,17 @@ def test_save_writes_only_the_value_and_what_it_reaches() raises -> None:
     assert_equal(_read(path), '{"speed":2.5,"lives":9,"name":null}\n')
 
 
+def test_a_file_that_cant_be_read_names_the_reason() raises -> None:
+    makedirs(SCRATCH, exist_ok=True)
+    with assert_raises(
+        contains=(
+            "JSON.load: cannot read the file (is a directory):"
+            " /tmp/create_test_json/"
+        )
+    ):
+        _ = JSON.load(SCRATCH)
+
+
 def test_save_refuses_a_non_finite_number() raises -> None:
     var doc = JSON.object()
     doc["list"] = JSON.array()
