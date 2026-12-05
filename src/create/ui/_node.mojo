@@ -14,6 +14,7 @@ from .button import Button
 from .checkbox import Checkbox
 from .label import Label
 from ._navigation import _Focus
+from ._frame import _from_frame, _turned
 from ._layout import _Placement
 from ._tree_widget import _TreeWidget
 from .column import Column
@@ -52,7 +53,7 @@ comptime _Widget = Variant[
     ScrollArea,
 ]
 """The kinds of node a tree holds. Storage only: what each does is its own,
-reached through `_describe_widget`, `_draw_widget`, `_update_widget`,
+reached through `_describe_kind`, `_draw_widget`, `_update_widget`,
 `_measure_widget` and `_place_widget`."""
 
 
@@ -224,14 +225,32 @@ struct _Reply(Copyable, Movable):
 # A widget that is a `_TreeWidget` is updated, measured and placed through
 # one branch shared by every such kind, and drawn through one shared by
 # every `Drawable`, so a new widget needs an arm in `_Widget`, the
-# conformance and a branch in `_describe_widget`, which differs for each.
+# conformance and a branch in `_describe_kind`, which differs for each.
 # The layout nodes, and the widgets that are updated, placed or drawn their
 # own way, keep branches of their own.
 
 
 def _describe_widget(widget: _Widget) -> _Description:
     """What layout and hit-testing need to know about a node that holds
-    `widget`."""
+    `widget`. A widget gives its ring and the shapes the pointer hits it in
+    upright, in the frame where its rect is; they are turned with its rect
+    here, onto the canvas, so no widget turns them itself."""
+    var described = _describe_kind(widget)
+    var rect = described.rect.copy()
+    if described.ring:
+        described.ring = _turned(rect, described.ring.value())
+    if described.ring_circle:
+        var circle = described.ring_circle.value()
+        described.ring_circle = Circle(
+            _from_frame(rect, circle.position), circle.radius
+        )
+    for ref shape in described.hit_shapes:
+        shape = _turned(rect, shape)
+    return described^
+
+
+def _describe_kind(widget: _Widget) -> _Description:
+    """`_describe_widget` for each kind of widget, its shapes upright."""
     if widget.isa[Button]():
         ref button = widget[Button]
         var described = _Description(_WIDGET, button.rect, True)

@@ -5,7 +5,7 @@ from create.app import Context
 from create.geometry import Line, Rectangle
 from create.math import Point, Vector
 from create.render import Canvas, Style, Text
-from ._frame import _Framed, _to_frame, _turned, _upright
+from ._frame import _Framed, _pointer_in, _upright
 from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _TabsLook, _Theme
@@ -147,7 +147,7 @@ struct Tabs(
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
-        var pointer = canvas.to_local(context.mouse.position)
+        var pointer = _pointer_in(self.rect, context, canvas)
         self._pointer.update(
             context.mouse,
             self._hits(pointer),
@@ -156,7 +156,7 @@ struct Tabs(
         )
         var under = -1
         if self._pointer.hovered:
-            under = self._tab_at(_to_frame(self.rect, pointer))
+            under = self._tab_at(pointer)
         self._hovered_tab = under
         if self._pointer.pressed:
             self._pressed_tab = under
@@ -217,10 +217,10 @@ struct Tabs(
 
     def _hit_shapes(self) -> List[Rectangle]:
         """The shapes the pointer hits it in: each tab, rounded as it is
-        drawn and turned with its rect."""
+        drawn, in the frame where its rect is upright."""
         var shapes = List[Rectangle](capacity=len(self.options))
         for i in range(len(self.options)):
-            shapes.append(_turned(self.rect, self._tab_rect(i)))
+            shapes.append(self._tab_rect(i))
         return shapes^
 
     def _hits(self, point: Point) -> Bool:
@@ -265,7 +265,7 @@ struct Tabs(
         var tab = 0
         if self.selected >= 0 and self.selected < len(self.options):
             tab = self.selected
-        return _turned(self.rect, self._tab_rect(tab))
+        return self._tab_rect(tab)
 
     def selected_text(self) -> String:
         """The selected tab's text, or an empty string when none is."""

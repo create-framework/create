@@ -5,7 +5,7 @@ from create.app import Context
 from create.geometry import Circle, Line, Rectangle
 from create.math import Point, Vector
 from create.render import Align, Canvas, Style, Text
-from ._frame import _Framed, _turned, _upright
+from ._frame import _Framed, _upright
 from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _CheckboxLook, _Theme
@@ -139,6 +139,7 @@ struct Checkbox(
         var enabled = self.enabled and not disabled
         self._pointer.update_over(
             self.rect,
+            _upright(self.rect),
             context,
             canvas,
             free=free,
@@ -182,10 +183,7 @@ struct Checkbox(
 
     def _ring(self) -> Rectangle:
         """The shape its focus ring goes round: its box."""
-        return _turned(
-            self.rect,
-            _checkbox_box(_upright(self.rect), self._look.box.corner_radius),
-        )
+        return _checkbox_box(_upright(self.rect), self._look.box.corner_radius)
 
     def changed(self) -> Bool:
         """Whether its last `update` ticked or unticked it."""

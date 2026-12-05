@@ -6,7 +6,7 @@ from create.geometry import Line, Rectangle
 from create.math import OptionalNumber, Point, clamp
 from create.render import Align, Canvas, Style
 from ._layout import _UNSIZED
-from ._frame import _frame_transform, _to_frame, _upright
+from ._frame import _frame_transform, _pointer_in, _upright
 from ._pointer import _Pointer
 from ._theme import _ScrollAreaLook, _Theme
 
@@ -136,9 +136,7 @@ struct ScrollArea(Copyable, Movable):
         var enabled = not disabled
         var before = self.offset
         # the pointer in the window's own frame, where its bar is upright
-        var pointer = _to_frame(
-            self.rect, canvas.to_local(context.mouse.position)
-        )
+        var pointer = _pointer_in(self.rect, context, canvas)
         var ends = self._thumb_ends()
         var over = self._bar > 0 and self._thumb_area(ends).contains(pointer)
         self._pointer.update(context.mouse, over, free=free, enabled=enabled)

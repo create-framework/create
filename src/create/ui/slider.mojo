@@ -13,7 +13,7 @@ from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _SliderLook, _Theme
 from ._layout import _UNSIZED
-from ._frame import _Framed, _to_frame, _turned, _upright
+from ._frame import _Framed, _pointer_in, _upright
 from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
@@ -212,10 +212,10 @@ struct Slider(
         disabled part of the `UI`, whatever its own `enabled`."""
         _check_step(self.step, at)
         var enabled = self.enabled and not disabled
-        var pointer = canvas.to_local(context.mouse.position)
+        var pointer = _pointer_in(self.rect, context, canvas)
         self._pointer.update(
             context.mouse,
-            self.rect.contains(pointer),
+            _upright(self.rect).contains(pointer),
             free=free,
             enabled=enabled,
         )
@@ -234,7 +234,7 @@ struct Slider(
                 _upright(self.rect), self._handle_size[0] / 2
             )
             var moved = _dragged_value(
-                _to_frame(self.rect, pointer).x,
+                pointer.x,
                 ends[0],
                 ends[1],
                 self.minimum,
@@ -283,7 +283,7 @@ struct Slider(
 
     def _ring(self) -> Rectangle:
         """The shape its focus ring goes round: its handle."""
-        return _turned(self.rect, self._handle_rect())
+        return self._handle_rect()
 
     def _handle_rect(self) -> Rectangle:
         """Where the handle is drawn, in the frame where its rect is upright:

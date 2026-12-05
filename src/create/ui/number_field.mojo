@@ -245,13 +245,14 @@ struct NumberField(
     def _place_parts(mut self):
         """Place the field and its two buttons in `rect`."""
         var parts = self._parts()
-        self._field.rect = parts[0]
-        self._minus.rect = parts[1]
-        self._plus.rect = parts[2]
+        self._field.rect = _turned(self.rect, parts[0])
+        self._minus.rect = _turned(self.rect, parts[1])
+        self._plus.rect = _turned(self.rect, parts[2])
 
     def _parts(self) -> Tuple[Rectangle, Rectangle, Rectangle]:
         """Where its field, minus button and plus button go in `rect`: the
-        buttons square, at its right end, all turned with `rect`."""
+        buttons square, at its right end, in the frame where `rect` is
+        upright."""
         var rect = _upright(self.rect)
         var side = rect.height
         var y = rect.position.y
@@ -262,16 +263,12 @@ struct NumberField(
         )
         var width = max(rect.width - 2 * (side + _BUTTON_GAP), 0.0)
         var field = Rectangle(Point(rect.left() + width / 2, y), width, side)
-        return (
-            _turned(self.rect, field),
-            _turned(self.rect, minus),
-            _turned(self.rect, plus),
-        )
+        return (field^, minus^, plus^)
 
     def _hit_shapes(self) -> List[Rectangle]:
         """The shapes the pointer hits it in: its field and its two buttons
-        where `rect` places them, each rounded as it was last drawn, so the
-        gaps between them miss it."""
+        where `rect` places them, in the frame where `rect` is upright, each
+        rounded as it was last drawn, so the gaps between them miss it."""
         var parts = self._parts()
         var field = parts[0].copy()
         field.corner_radius = self._field._hit_shape().corner_radius

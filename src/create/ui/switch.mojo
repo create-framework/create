@@ -6,7 +6,7 @@ from create.app import Context
 from create.geometry import Rectangle
 from create.math import Point
 from create.render import Canvas, Style, Text
-from ._frame import _Framed, _turned, _upright
+from ._frame import _Framed, _upright
 from ._pointer import _Clickable, _Pointer
 from .checkbox import _TEXT_GAP
 from create.color.color_scheme import ColorScheme
@@ -148,6 +148,7 @@ struct Switch(
         var enabled = self.enabled and not disabled
         self._pointer.update_over(
             self.rect,
+            _upright(self.rect),
             context,
             canvas,
             free=free,
@@ -191,9 +192,8 @@ struct Switch(
 
     def _ring(self) -> Rectangle:
         """The shape its focus ring goes round: its track."""
-        return _turned(
-            self.rect,
-            _switch_track(_upright(self.rect), self._look.track.corner_radius),
+        return _switch_track(
+            _upright(self.rect), self._look.track.corner_radius
         )
 
     def changed(self) -> Bool:

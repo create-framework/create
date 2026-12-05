@@ -6,7 +6,7 @@ from create.app import Context
 from create.geometry import Circle, Line, Rectangle
 from create.math import Point, Vector
 from create.render import Canvas, Style, Text
-from ._frame import _Framed, _from_frame, _to_frame, _upright
+from ._frame import _Framed, _pointer_in, _upright
 from ._pointer import _Clickable, _Pointer
 from .checkbox import _TEXT_GAP
 from create.color.color_scheme import ColorScheme
@@ -150,16 +150,16 @@ struct ChoiceGroup(
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
-        var pointer = canvas.to_local(context.mouse.position)
+        var pointer = _pointer_in(self.rect, context, canvas)
         self._pointer.update(
             context.mouse,
-            self.rect.contains(pointer),
+            _upright(self.rect).contains(pointer),
             free=free,
             enabled=enabled,
         )
         var under = -1
         if self._pointer.hovered:
-            under = self._option_at(_to_frame(self.rect, pointer))
+            under = self._option_at(pointer)
         self._hovered_option = under
         if self._pointer.pressed:
             self._pressed_option = under
@@ -247,8 +247,7 @@ struct ChoiceGroup(
         var option = 0
         if self.selected >= 0 and self.selected < len(self.options):
             option = self.selected
-        var circle = self._circle_at(option)
-        return Circle(_from_frame(self.rect, circle.position), circle.radius)
+        return self._circle_at(option)
 
     def selected_text(self) -> String:
         """The chosen option's text, or an empty string when none is."""
