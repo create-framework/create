@@ -156,14 +156,6 @@ def overlaps[S: Shape](self, other: S) -> Bool
 
 Whether this and `other`, any shape, share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.
 
-### `move_to`
-
-```mojo
-def move_to(self, position: Point) -> Self
-```
-
-It moved so its `center()` is at `position`; this one is unchanged.
-
 ### `translate`
 
 ```mojo
@@ -171,6 +163,14 @@ def translate(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.
+
+### `move_to`
+
+```mojo
+def move_to(self, position: Point) -> Self
+```
+
+The shape moved so its `position` (or, without one, its `center()`) is at `position`; this one is unchanged.
 
 ## Special methods
 
