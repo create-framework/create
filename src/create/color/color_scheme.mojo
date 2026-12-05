@@ -337,7 +337,9 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     def __getitem__(self, role: ColorRole) -> Color:
         """The colour this scheme gives `role`: `scheme[ColorRole.PRIMARY]`
-        is `scheme.primary`."""
+        is `scheme.primary`. A role none of the scheme's colours is named
+        after, such as `ColorRole(99)`, gets `on_surface`, the colour of
+        ordinary text."""
         if role == ColorRole.PRIMARY:
             return self.primary
         elif role == ColorRole.ON_PRIMARY:

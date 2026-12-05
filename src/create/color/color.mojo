@@ -8,15 +8,17 @@ def _channel(v: Float64) -> UInt8:
 
 
 def _linear(v: UInt8) -> Float64:
-    """Undo the sRGB transfer curve for one channel."""
+    """Undo the sRGB transfer curve for one channel; `_encode` applies it."""
     var c = Float64(Int(v)) / 255.0
-    if c <= 0.03928:
+    if c <= 0.04045:
         return c / 12.92
     return ((c + 0.055) / 1.055) ** 2.4
 
 
 def _encode(c: Float64) -> Float64:
-    """Apply the sRGB transfer curve to one linear channel."""
+    """Apply the sRGB transfer curve to one linear channel; `_linear` undoes
+    it. The two thresholds are the standard's, 0.0031308 * 12.92 = 0.04045.
+    """
     if c <= 0.0031308:
         return 12.92 * c
     return 1.055 * c ** (1.0 / 2.4) - 0.055
