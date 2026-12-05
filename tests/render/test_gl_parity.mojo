@@ -1640,6 +1640,9 @@ def test_the_gl_backend_matches_the_cpu_backend() raises -> None:
         print("SKIP — no GL context:", e)
         return
 
+    # Each case's failure is kept rather than raised, so a run reports every
+    # shape that strays, not only the first.
+    var failures = List[String]()
     for antialiasing in [Antialiasing.OFF, Antialiasing.MEDIUM]:
         for shape in range(_SHAPE_COUNT):
             var name = String(_shape_name(shape), " at ", antialiasing)
@@ -1648,17 +1651,22 @@ def test_the_gl_backend_matches_the_cpu_backend() raises -> None:
 
             var cpu_mask = _mask(cpu.data)
             var gpu_mask = _mask(gpu)
-            _assert_structural_match(name, cpu_mask, gpu_mask)
-            _assert_interior_colour_matches(
-                name,
-                cpu.data,
-                gpu,
-                cpu_mask,
-                gpu_mask,
-                antialiasing != Antialiasing.OFF,
-            )
+            try:
+                _assert_structural_match(name, cpu_mask, gpu_mask)
+                _assert_interior_colour_matches(
+                    name,
+                    cpu.data,
+                    gpu,
+                    cpu_mask,
+                    gpu_mask,
+                    antialiasing != Antialiasing.OFF,
+                )
+            except e:
+                failures.append(String(e))
 
     _ = win^
+    if failures:
+        raise Error(len(failures), " cases failed:\n", "\n".join(failures))
 
 
 def main() raises:
