@@ -168,16 +168,16 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         return (h, s, mx)
 
     def over(self, dst: Color) -> Color:
-        """Composite this color over `dst`, source-over.
+        """Composite this colour over `dst`, source-over.
 
         `self.a` decides how much of `self` shows through. Compositing over an
-        opaque color yields an opaque color, so this is what a background fill does
-        against the framebuffer.
+        opaque colour yields an opaque colour, so this is what a background
+        fill does against the framebuffer.
 
-        Over a translucent `dst`, each color counts by how much of it shows:
+        Over a translucent `dst`, each colour counts by how much of it shows:
         `self` by its alpha, `dst` by its own alpha times what `self` leaves
-        uncovered. So a translucent color over a transparent one is itself,
-        not darkened towards the transparent color's channels.
+        uncovered. So a translucent colour over a transparent one is itself,
+        not darkened towards the transparent colour's channels.
         """
         if self.a == 255 or dst.a == 0:
             return self
@@ -207,7 +207,7 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         )
 
     def with_alpha(self, a: UInt8) -> Color:
-        """This color at a different opacity, 0 (invisible) to 255 (opaque).
+        """This colour at a different opacity, 0 (invisible) to 255 (opaque).
 
         The RGB channels are carried over untouched, so a named constant or a
         computed color stays spelled once: `Color.RED.with_alpha(128)` rather
@@ -284,7 +284,8 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     @staticmethod
     def hsv(h: Number, s: Number, v: Number) -> Color:
-        """Build a color from hue in degrees (wraps) and saturation/value in 0..1.
+        """Build a colour from hue in degrees (wraps) and saturation and value
+        in 0..1.
 
         Hue cycling is the point: `Color.hsv(context.frame_count() % 360, 1, 1)`
         sweeps the spectrum without hand-mixing channels.

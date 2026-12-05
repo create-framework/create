@@ -175,7 +175,7 @@ struct _GlyphInfo(Movable):
     one and forgets it.
     """
 
-    var pixels: List[UInt8]  # 8-bit grayscale alpha, row-major
+    var pixels: List[UInt8]  # 8-bit greyscale alpha, row-major
     var width: Int
     var height: Int
     var bearing_x: Int  # horizontal offset from pen to glyph left edge

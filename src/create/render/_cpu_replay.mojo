@@ -169,13 +169,12 @@ def _circle_row_span(
     pcx: Float64, dy: Float64, rad2: Float64, lo_bound: Int, hi_bound: Int
 ) -> Tuple[Int, Int]:
     """Integer columns in `[lo_bound, hi_bound)` where `(col - pcx)**2 + dy**2
-    <= rad2`: the same per-column test `_circle`'s uniform branch used to
-    make one column at a time. `sqrt` only seeds the bounds; each side is
-    then walked outward while the exact same expression still passes and
-    inward while it fails, which is what keeps this bit-exact with the
-    per-pixel loop it replaces despite `sqrt` rounding differently than
-    repeated multiplication. Returns an empty range (`lo > hi`) rather than
-    raising when no column qualifies.
+    <= rad2`, the test that decides a pixel of a uniform circle. `sqrt` only
+    seeds the bounds; each side is then walked outward while the exact same
+    expression still passes and inward while it fails, which keeps the
+    result bit-exact with testing every column, although `sqrt` rounds
+    differently from repeated multiplication. Returns an empty range
+    (`lo > hi`) rather than raising when no column qualifies.
     """
     if lo_bound >= hi_bound:
         return (lo_bound, lo_bound - 1)
@@ -628,8 +627,8 @@ struct CpuReplay(Movable):
         because a capture replays a frame whose commands were recorded against
         a *different* mapping: `Canvas` bakes the window's base matrix into
         each one, so writing that same frame into a design-sized buffer needs
-        `capture_base @ window_base_inverse` in front of it. Identity on the
-        live path, which is therefore unchanged.
+        `capture_base @ window_base_inverse` in front of it. On the live path
+        it is the identity.
 
         `skip_letterbox` drops the bars, for a capture that is bar-free by
         contract; `skip_clear` drops every clear too, for one with a

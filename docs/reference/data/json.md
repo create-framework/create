@@ -243,8 +243,9 @@ Write the value to a JSON file, keys in their order.
 
 Indented `indent` spaces a level, one item per line; 0 writes it
 compact, as it prints. A negative `indent` stops the program.
-Raises for an infinite or NaN number, which JSON has no way to write. A relative `path` is resolved against the
-directory of the calling source file, as `load`'s is.
+Raises for an infinite or NaN number, which JSON has no way to write.
+A relative `path` is resolved against the directory of the calling
+source file, as `load`'s is.
 
 ## Special methods
 

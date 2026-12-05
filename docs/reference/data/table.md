@@ -40,10 +40,10 @@ def load(
 
 Load a CSV or TSV file.
 
-The separator is a tab for a `.tsv` file and a comma otherwise,
-unless `separator` names one. Quoted fields may hold separators,
-newlines and doubled quotes, as RFC 4180 has it. The program stops
-if the separator is longer or shorter than one byte.
+The separator is a tab for a `.tsv` or `.tab` file and a comma
+otherwise, unless `separator` names one. Quoted fields may hold
+separators, newlines and doubled quotes, as RFC 4180 has it. The
+program stops if the separator is longer or shorter than one byte.
 
 A relative `path` is resolved against the directory of the calling
 source file, not the working directory, as `Image.load`'s is.
@@ -219,7 +219,8 @@ def save(self, path: String, separator: Optional[String] = None) raises
 
 Write the table as CSV or TSV, the header line first.
 
-The separator follows `load`'s rule, including its one-byte limit. A field is quoted only when it
-holds the separator, a quote or a line break, so a file `load` read
-is written back as it was. A relative `path` is resolved against the
-directory of the calling source file, as `load`'s is.
+The separator follows `load`'s rule, including its one-byte limit. A
+field is quoted only when it holds the separator, a quote or a line
+break, so a file `load` read is written back as it was. A relative
+`path` is resolved against the directory of the calling source file,
+as `load`'s is.
