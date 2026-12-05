@@ -9,7 +9,7 @@ from create.math import Point
 from create.render import Align, Canvas, Style, Text
 from create.render.style import _ResolvedStyle
 from create.math import OptionalNumber
-from ._frame import _Framed, _to_frame, _upright
+from ._frame import _Framed, _pointer_in, _upright
 from ._pointer import _Clickable, _Pointer
 from ._text_buffer import _TextBuffer
 from create.color.color_scheme import ColorScheme
@@ -190,7 +190,7 @@ struct TextField(
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
         ref mouse = context.mouse
-        var pointer = canvas.to_local(mouse.position)
+        var pointer = _pointer_in(self.rect, context, canvas)
         var inside = self._hit_shape().contains(pointer)
         self._pointer.update(mouse, inside, free=free, enabled=enabled)
         self._focus_request = None  # the tree has acted on it, if in one
@@ -233,7 +233,7 @@ struct TextField(
         # a press places the caret under the pointer
         if self._pointer.pressed:
             var typed = self._buffer.text
-            var x = _to_frame(self.rect, pointer).x - left + self._buffer.scroll
+            var x = pointer.x - left + self._buffer.scroll
             self._buffer._place(
                 _offset_at(canvas, typed, x, look), select=False
             )
@@ -423,7 +423,7 @@ struct TextField(
         """The shape the pointer hits it in: its rect, rounded as its
         container was last drawn, so a rounded corner's empty space misses
         it."""
-        var shape = self.rect.copy()
+        var shape = _upright(self.rect)
         shape.corner_radius = self._look.container.corner_radius
         return shape^
 

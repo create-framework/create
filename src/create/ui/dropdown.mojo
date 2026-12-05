@@ -192,7 +192,7 @@ struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
             self._open = False
         if self._open:
             self._list_rect = self._place_list(canvas, theme)
-        var in_field = self._ring().contains(pointer)
+        var in_field = self._ring().contains(_to_frame(self.rect, pointer))
         var in_list = self._open and self._list_rect.contains(pointer)
         self._pointer.update(
             mouse,
@@ -383,9 +383,8 @@ struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
 
     def _ring(self) -> Rectangle:
         """The shape its focus ring goes round, and the pointer hits its
-        field in: its rect, rounded as its field was last drawn, turned
-        with it."""
-        var field = self.rect.copy()
+        field in: its rect, rounded as its field was last drawn."""
+        var field = _upright(self.rect)
         field.corner_radius = self._look.field.corner_radius
         return field
 
