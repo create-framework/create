@@ -78,6 +78,7 @@ from ._gl import (
     GL_FUNC_ADD,
     GL_FUNC_REVERSE_SUBTRACT,
     GL_INCR,
+    GL_INVERT,
     GL_INFO_LOG_LENGTH,
     GL_KEEP,
     GL_LINEAR,
@@ -128,10 +129,12 @@ from ._clip import _Clip
 from ._lower import (
     is_lowered,
     is_plain_triangle,
+    strokes_over_itself,
     shape_pieces,
     shape_shadow_mask,
 )
 from ._inset import inset_layer, inset_uncovered, interior_pieces
+from ._pieces import Pieces
 from ._surface import PlacedSurface
 from ._image_mapping import upright, upright_rect
 from ._interned_image import _InternedImage
@@ -174,6 +177,9 @@ from create.color.blend_mode import BlendMode
 from create.color.color import Color
 from create.render.gradient import Gradient, _RAMP_SIZE
 
+comptime _PAINTED = 0x80
+"""The stencil bit `GLRenderer._once` marks a painted sample with: the top
+of the 8 every target has, so the clip's levels keep the 7 below it."""
 comptime _VERTEX_FLOATS = 13
 """Mirrors `_tessellate._VERTEX_FLOATS`, which the attribute layout below
 unpacks into five attributes."""
@@ -647,6 +653,9 @@ struct GLRenderer(Movable):
     """The clip id the stencil holds and tests now, or 0 with the test
     off. Reset to 0 at the end of every `render`, since the next frame's
     ids name different clips."""
+    var clip_depth: Int
+    """How many levels of clips the stencil holds for `clip`: the value a
+    pixel inside it holds, 0 with no clip."""
     var draw_calls: Int
     """Batches flushed by the last `render`. Read by the bench example and the
     Phase 8 performance work; it costs one increment a batch."""
@@ -669,6 +678,7 @@ struct GLRenderer(Movable):
         self.viewport_w = 0
         self.viewport_h = 0
         self.clip = 0
+        self.clip_depth = 0
         self.atlas = _gen_object(self.gl.gen_textures)
         self.glyphs = Dict[Int, _AtlasRect]()
         self.shelf_x = _ATLAS_PAD
@@ -1103,7 +1113,10 @@ struct GLRenderer(Movable):
             # claimed only for a fill there is.
             var pieces = shape_pieces(c, c.transform, scale)
             var row = self._ramp_row(c) if pieces.has_fill() else -1
-            emit_pieces(self.vertices, c, pieces, row)
+            if strokes_over_itself(c):
+                self._once(c, pieces, row)
+            else:
+                emit_pieces(self.vertices, c, pieces, row)
         elif c.payload.isa[ImagePayload]():
             self._image(c, images, scale)
         elif c.payload.isa[TextPayload]():
@@ -1585,6 +1598,7 @@ struct GLRenderer(Movable):
         """
         self._flush()
         self.clip = id
+        self.clip_depth = 0
         if id == 0:
             self.gl.disable(GL_STENCIL_TEST)
             return
@@ -1610,8 +1624,36 @@ struct GLRenderer(Movable):
             self._one(level.region, images, text, width, height, scale)
             self._flush()
         self.gl.color_mask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE)
-        self.gl.stencil_func(GL_EQUAL, Int32(len(chain)), 0xFF)
+        self.clip_depth = len(chain)
+        self.gl.stencil_func(GL_EQUAL, Int32(self.clip_depth), 0xFF)
         self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_KEEP)
+
+    def _once(mut self, c: RenderCommand, pieces: Pieces, row: Int) raises:
+        """Emit `c`'s pieces so that each sample is painted once, however
+        they overlap: a stroke that overlaps itself (`strokes_over_itself`).
+
+        The stencil's top bit marks what the command has painted: drawn in
+        a batch of its own, a piece paints only samples inside the clip and
+        not yet marked, and marks them. The marks are cleared after, leaving
+        the clip's levels in the low bits as they were.
+        """
+        debug_assert(
+            self.clip_depth < _PAINTED,
+            "the clip is nested too deeply to leave the stencil's top bit",
+            " free",
+        )
+        self._flush()
+        self.gl.enable(GL_STENCIL_TEST)
+        self.gl.stencil_func(GL_EQUAL, Int32(self.clip_depth), 0xFF)
+        self.gl.stencil_mask(UInt32(_PAINTED))
+        self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_INVERT)
+        emit_pieces(self.vertices, c, pieces, row)
+        self._flush()
+        self.gl.clear(GL_STENCIL_BUFFER_BIT)
+        self.gl.stencil_mask(0xFF)
+        self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_KEEP)
+        if self.clip == 0:
+            self.gl.disable(GL_STENCIL_TEST)
 
     def _blend_mode(mut self, mode: BlendMode) raises:
         """Set the GL blend state for `mode`, flushing first if that changes

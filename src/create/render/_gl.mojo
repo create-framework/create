@@ -101,6 +101,7 @@ comptime GL_EQUAL: UInt32 = 0x0202
 comptime GL_KEEP: UInt32 = 0x1E00
 comptime GL_INCR: UInt32 = 0x1E02
 comptime GL_DECR: UInt32 = 0x1E03
+comptime GL_INVERT: UInt32 = 0x150A
 comptime GL_RENDERBUFFER: UInt32 = 0x8D41
 comptime GL_DEPTH24_STENCIL8: UInt32 = 0x88F0
 comptime GL_DEPTH_STENCIL_ATTACHMENT: UInt32 = 0x821A
@@ -150,6 +151,7 @@ comptime _BlendEquationSeparate = def(UInt32, UInt32) thin abi("C") -> None
 comptime _ColorMask = def(UInt8, UInt8, UInt8, UInt8) thin abi("C") -> None
 comptime _StencilFunc = def(UInt32, Int32, UInt32) thin abi("C") -> None
 comptime _StencilOp = def(UInt32, UInt32, UInt32) thin abi("C") -> None
+comptime _StencilMask = def(UInt32) thin abi("C") -> None
 
 comptime _GenObjects = def(Int32, _UInts) thin abi("C") -> None
 comptime _DeleteObjects = def(Int32, _UInts) thin abi("C") -> None
@@ -289,8 +291,10 @@ struct GL(Movable):
     var color_mask: _ColorMask
     var stencil_func: _StencilFunc
     var stencil_op: _StencilOp
-    """The stencil buffer holds `canvas.clip`; see
-    `GLRenderer._apply_clip`."""
+    var stencil_mask: _StencilMask
+    """The stencil buffer holds `canvas.clip`, and marks what a stroke that
+    overlaps itself has painted; see `GLRenderer._apply_clip` and
+    `GLRenderer._once`."""
 
     var gen_buffers: _GenObjects
     var bind_buffer: _BindBuffer
@@ -375,6 +379,7 @@ struct GL(Movable):
         self.color_mask = _bind[_ColorMask](lib, "glColorMask")
         self.stencil_func = _bind[_StencilFunc](lib, "glStencilFunc")
         self.stencil_op = _bind[_StencilOp](lib, "glStencilOp")
+        self.stencil_mask = _bind[_StencilMask](lib, "glStencilMask")
 
         self.gen_buffers = _bind[_GenObjects](lib, "glGenBuffers")
         self.bind_buffer = _bind[_BindBuffer](lib, "glBindBuffer")

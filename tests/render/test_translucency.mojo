@@ -16,8 +16,19 @@ from create import *
 from create.app.headless import run_headless
 from create.render.render_backend import RenderBackend
 
-comptime _KINDS = 49
+comptime _KINDS = 52
 comptime _SHARP_BEND = 46
+comptime _CROSSING = 47
+"""The first of three strokes that cross themselves: plain, dashed, and
+plain under a clip."""
+comptime _OVERLAPPING: List[Int] = [
+    _SHARP_BEND,
+    _CROSSING,
+    _CROSSING + 1,
+    _CROSSING + 2,
+]
+"""The kinds whose stroke pieces overlap, or would without the fold being
+removed."""
 
 
 def _name(kind: Int) -> String:
@@ -69,6 +80,9 @@ def _name(kind: Int) -> String:
         "wide sector, mitred inside its notch",
         "round-joined dashed rectangle",
         "sharply bent bezier",
+        "self-crossing bezier",
+        "dashed self-crossing bezier",
+        "clipped self-crossing bezier",
         "text",
         "image",
     ]
@@ -230,7 +244,19 @@ def _draw(mut canvas: Canvas, kind: Int) raises:
         # than half the stroke, which would fold the stroke over itself.
         canvas.stroke(Color.RED, 20)
         canvas.bezier((-70, -40), (70, 0), (70, 0), (-70, 40))
-    elif kind == 47:
+    elif kind >= _CROSSING and kind < _CROSSING + 3:
+        # A figure 8, crossing itself in the middle and in a tight loop at
+        # its right end.
+        canvas.stroke(Color.RED, 12)
+        if kind == _CROSSING + 1:
+            canvas.stroke_dash(StrokeDash(20, 6))
+        var curve = Bezier((-80, -40), (80, 60), (80, -60), (-80, 40))
+        if kind == _CROSSING + 2:
+            with canvas.clip(Rectangle((40, 0), 100, 100)):
+                canvas.draw(curve)
+        else:
+            canvas.draw(curve)
+    elif kind == 50:
         canvas.font_size(40)
         canvas.text("WM", (0, 0))
     else:
@@ -308,29 +334,38 @@ def test_every_kind_composites_once_on_the_gpu() raises -> None:
     _all(RenderBackend.GPU, "GPU")
 
 
-def test_a_sharp_bend_composites_once_without_antialiasing() raises -> None:
-    """At `MEDIUM` the CPU merges every piece's coverage before it blends,
-    so a fold in the stroke's pieces shows only on the GPU there; without
-    antialiasing, each backend paints every piece it is given."""
-    _check(
-        _SHARP_BEND,
-        "CPU without antialiasing",
-        run_headless[HalfRed[_SHARP_BEND]](
-            200, 100, antialiasing=Antialiasing.OFF
-        ),
-    )
+def test_overlapping_strokes_composite_once_without_antialiasing() raises -> (
+    None
+):
+    """The strokes whose pieces overlap, again with antialiasing off, where
+    the CPU paints a shape by pixel centres rather than merging coverage
+    on a grid of samples, and the GPU doesn't multisample."""
+    comptime for i in range(len(_OVERLAPPING)):
+        comptime kind = _OVERLAPPING[i]
+        _check(
+            kind,
+            "CPU without antialiasing",
+            run_headless[HalfRed[kind]](
+                200, 100, antialiasing=Antialiasing.OFF
+            ),
+        )
     try:
         _ = run_headless[HalfRed[0]](8, 8, backend=RenderBackend.GPU)
     except e:
         print("SKIP — no GL context:", e)
         return
-    _check(
-        _SHARP_BEND,
-        "GPU without antialiasing",
-        run_headless[HalfRed[_SHARP_BEND]](
-            200, 100, backend=RenderBackend.GPU, antialiasing=Antialiasing.OFF
-        ),
-    )
+    comptime for i in range(len(_OVERLAPPING)):
+        comptime kind = _OVERLAPPING[i]
+        _check(
+            kind,
+            "GPU without antialiasing",
+            run_headless[HalfRed[kind]](
+                200,
+                100,
+                backend=RenderBackend.GPU,
+                antialiasing=Antialiasing.OFF,
+            ),
+        )
 
 
 @fieldwise_init

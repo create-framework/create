@@ -15,6 +15,7 @@ rectangle's and a circle's too: its dashes are pieces (`_dash.mojo`), and
 its fill the pieces the solid stroke would leave.
 """
 
+from create.color.blend_mode import BlendMode
 from create.geometry._fillet import rect_corner_radius, rounded_vertices
 from create.math import TAU
 from create.math.transform import Transform
@@ -61,6 +62,24 @@ def is_lowered(c: RenderCommand) -> Bool:
         or c.payload.isa[SectorPayload]()
         or c.payload.isa[PolygonPayload]()
         or c.payload.isa[TrianglePayload]()
+    )
+
+
+def strokes_over_itself(c: RenderCommand) -> Bool:
+    """Whether `c`'s stroke pieces may overlap, and painting a pixel twice
+    would show there, so a replay has to paint each pixel of `c` once.
+
+    A curve's stroke overlaps itself where the curve crosses itself or
+    comes closer to itself than the stroke is wide, and a dashed stroke
+    where its path does; no other kind's pieces overlap. Painting twice
+    shows unless the stroke is opaque and blends `NORMAL`.
+    """
+    if not c.paint._stroke_visible():
+        return False
+    if not (c.payload.isa[CurvesPayload]() or c.paint._stroke_dashed()):
+        return False
+    return (
+        c.paint.stroke_color.a < 255 or c.paint.blend_mode != BlendMode.NORMAL
     )
 
 

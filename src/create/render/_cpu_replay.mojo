@@ -28,6 +28,7 @@ from ._command import (
 from ._lower import (
     is_lowered,
     is_plain_triangle,
+    strokes_over_itself,
     shape_pieces,
     shape_shadow_mask,
 )
@@ -872,12 +873,16 @@ struct CpuReplay(Movable):
         Antialiased, the shape is drawn by its own rasteriser onto a
         recording surface `grid` times finer, its device mapping and pixel
         scale both multiplied by `grid`, and the runs it records composited
-        as coverage (`_coverage.mojo`). A recording surface is a clip region
+        as coverage (`_coverage.mojo`). So each pixel is painted once, however
+        the shape's pieces overlap. Without antialiasing, a shape is painted
+        straight onto `s`, unless its stroke may overlap itself where that
+        would show (`strokes_over_itself`): that one is composited as
+        coverage too, on a grid of 1. A recording surface is a clip region
         being rasterised, already on the grid by `_clip_rows`, so it records
         the shape's runs as they are.
         """
         var grid = self.antialiasing._cpu_grid()
-        if grid == 1 or s._recording:
+        if (grid == 1 and not strokes_over_itself(c)) or s._recording:
             self._shape_pixels(s, c, scale, m)
             return
         var runs = self._coverage_runs^
