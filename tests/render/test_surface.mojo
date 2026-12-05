@@ -25,16 +25,6 @@ def _loaded(
     return back^
 
 
-def _pixel(s: Image, x: Int, y: Int) -> Color:
-    var off = (y * s.width() + x) * 4
-    return Color(
-        s._pixels[][off],
-        s._pixels[][off + 1],
-        s._pixels[][off + 2],
-        s._pixels[][off + 3],
-    )
-
-
 def _write(mut s: Surface, x: Int, y: Int, c: Color):
     var off = s.offset(x, y)
     s.px[unsafe_offset=off] = c.r
@@ -94,10 +84,10 @@ def test_a_saved_surface_reloads_with_the_same_pixels() raises -> None:
     var back = _loaded(mem, "roundtrip.png")
     assert_equal(back.width(), 4)
     assert_equal(back.height(), 3)
-    assert_equal(_pixel(back, 0, 0), Color(10, 20, 30))
-    assert_equal(_pixel(back, 3, 0), Color(200, 0, 0))
-    assert_equal(_pixel(back, 1, 2), Color(0, 200, 0))
-    assert_equal(_pixel(back, 3, 2), Color(0, 0, 200))
+    assert_equal(back.pixel(0, 0), Color(10, 20, 30))
+    assert_equal(back.pixel(3, 0), Color(200, 0, 0))
+    assert_equal(back.pixel(1, 2), Color(0, 200, 0))
+    assert_equal(back.pixel(3, 2), Color(0, 0, 200))
 
 
 def test_saving_forces_alpha_opaque_by_default() raises -> None:
@@ -107,7 +97,7 @@ def test_saving_forces_alpha_opaque_by_default() raises -> None:
     var s = mem.surface()
     _write(s, 0, 0, Color(90, 90, 90, 0))
     var back = _loaded(mem, "opaque.png")
-    assert_equal(_pixel(back, 0, 0), Color(90, 90, 90, 255))
+    assert_equal(back.pixel(0, 0), Color(90, 90, 90, 255))
 
 
 def test_saving_keeps_alpha_when_opacity_is_not_forced() raises -> None:
@@ -115,8 +105,8 @@ def test_saving_keeps_alpha_when_opacity_is_not_forced() raises -> None:
     var s = mem.surface()
     _write(s, 1, 1, Color(90, 90, 90, 128))
     var back = _loaded(mem, "alpha.png", opaque=False)
-    assert_equal(_pixel(back, 1, 1), Color(90, 90, 90, 128))
-    assert_equal(_pixel(back, 0, 0), Color(0, 0, 0, 0))
+    assert_equal(back.pixel(1, 1), Color(90, 90, 90, 128))
+    assert_equal(back.pixel(0, 0), Color(0, 0, 0, 0))
 
 
 def test_saving_to_a_missing_directory_raises() raises -> None:

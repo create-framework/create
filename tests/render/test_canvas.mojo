@@ -2555,16 +2555,6 @@ def _saved(path: String) raises -> Image:
     return back^
 
 
-def _px(s: Image, x: Int, y: Int) -> Color:
-    var off = (y * s.width() + x) * 4
-    return Color(
-        s._pixels[][off],
-        s._pixels[][off + 1],
-        s._pixels[][off + 2],
-        s._pixels[][off + 3],
-    )
-
-
 def _scene(mut canvas: Canvas):
     """A black ground with a 20x20 red square on the origin.
 
@@ -2631,10 +2621,10 @@ def test_save_image_writes_the_design_size() raises -> None:
 def test_save_image_lays_out_in_design_coordinates() raises -> None:
     _ = run_headless[SaveImage](200, 100, 1, window_size=(640, 480))
     var img = _saved(_IMG_1X)
-    assert_equal(_px(img, 100, 50), Color.RED)
-    assert_equal(_px(img, 91, 41), Color.RED)
-    assert_equal(_px(img, 108, 58), Color.RED)
-    assert_equal(_px(img, 50, 50), Color.BLACK)
+    assert_equal(img.pixel(100, 50), Color.RED)
+    assert_equal(img.pixel(91, 41), Color.RED)
+    assert_equal(img.pixel(108, 58), Color.RED)
+    assert_equal(img.pixel(50, 50), Color.BLACK)
 
 
 def test_save_image_has_no_letterbox_bars() raises -> None:
@@ -2642,10 +2632,10 @@ def test_save_image_has_no_letterbox_bars() raises -> None:
     var img = _saved(_IMG_1X)
     # Every corner is the program's own background, not the bar colour the
     # live frame carries at the same relative position.
-    assert_equal(_px(img, 0, 0), Color.BLACK)
-    assert_equal(_px(img, 199, 0), Color.BLACK)
-    assert_equal(_px(img, 0, 99), Color.BLACK)
-    assert_equal(_px(img, 199, 99), Color.BLACK)
+    assert_equal(img.pixel(0, 0), Color.BLACK)
+    assert_equal(img.pixel(199, 0), Color.BLACK)
+    assert_equal(img.pixel(0, 99), Color.BLACK)
+    assert_equal(img.pixel(199, 99), Color.BLACK)
 
 
 def test_save_image_scales_the_whole_export() raises -> None:
@@ -2655,18 +2645,18 @@ def test_save_image_scales_the_whole_export() raises -> None:
     assert_equal(img.height(), 200)
     # The identical layout at twice the resolution: the square now covers
     # [180, 220) x [80, 120).
-    assert_equal(_px(img, 200, 100), Color.RED)
-    assert_equal(_px(img, 182, 82), Color.RED)
-    assert_equal(_px(img, 100, 100), Color.BLACK)
+    assert_equal(img.pixel(200, 100), Color.RED)
+    assert_equal(img.pixel(182, 82), Color.RED)
+    assert_equal(img.pixel(100, 100), Color.BLACK)
 
 
 def test_save_image_can_keep_the_background_clear() raises -> None:
     _ = run_headless[SaveImageTransparent](200, 100, 1, window_size=(640, 480))
     var img = _saved(_IMG_ALPHA)
-    assert_equal(_px(img, 100, 50), Color.RED)
+    assert_equal(img.pixel(100, 50), Color.RED)
     # Nothing was rendered here and the clear was dropped, so the buffer's own
     # alpha 0 survives all the way to the file.
-    assert_equal(_px(img, 10, 10), Color(0, 0, 0, 0))
+    assert_equal(img.pixel(10, 10), Color(0, 0, 0, 0))
 
 
 comptime _SHOT = "/tmp/mojo_create_test_save_screenshot.png"
@@ -2715,10 +2705,10 @@ def test_save_screenshot_keeps_the_letterbox_bars() raises -> None:
     # corner that is the program's background there is bar here.
     _ = run_headless[SaveScreenshot](200, 100, 1, window_size=(640, 480))
     var shot = _saved(_SHOT)
-    assert_equal(_px(shot, 320, 5), Color.BLACK)
-    assert_equal(_px(shot, 320, 474), Color.BLACK)
+    assert_equal(shot.pixel(320, 5), Color.BLACK)
+    assert_equal(shot.pixel(320, 474), Color.BLACK)
     # The design area sits in the middle, scaled by 3.2 rather than 1:1.
-    assert_equal(_px(shot, 320, 240), Color.RED)
+    assert_equal(shot.pixel(320, 240), Color.RED)
 
 
 def test_both_captures_can_be_pending_in_one_frame() raises -> None:
