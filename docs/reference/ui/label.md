@@ -60,3 +60,5 @@ It is drawn in the canvas's colours,
 ```mojo
 def draw_to(self, mut canvas: Canvas)
 ```
+
+Draw this onto `canvas`.

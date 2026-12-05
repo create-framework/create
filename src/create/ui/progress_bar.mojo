@@ -7,7 +7,7 @@ from create.math import Number, OptionalNumber, Point, clamp
 from create.render import Canvas, Style
 from create.color.color_scheme import ColorScheme
 from ._theme import _ProgressBarLook, _Theme
-from ._frame import _frame_transform, _upright
+from ._frame import _Framed
 from ._layout import _UNSIZED
 from .slider import _CONTROL_WIDTH
 from .widget import Widget
@@ -15,7 +15,7 @@ from ._tree_widget import _TreeWidget
 from ._navigation import _Focus
 
 
-struct ProgressBar(Copyable, Movable, Widget, _TreeWidget):
+struct ProgressBar(Copyable, Movable, Widget, _Framed, _TreeWidget):
     """A bar filled as far as `value` has got from `minimum` to `maximum`,
     such as a level loading, a health bar or a cooldown. It reacts to
     nothing.
@@ -133,18 +133,19 @@ struct ProgressBar(Copyable, Movable, Widget, _TreeWidget):
             1.0,
         )
 
-    def draw_to(self, mut canvas: Canvas):
+    def _frame(self) -> Rectangle:
+        return self.rect
+
+    def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
         # the ends inset by half the thickness, so round ends stay inside
         var inset = self._look.track.stroke_thickness / 2
-        var rect = _upright(self.rect)
         var left = rect.left() + inset
         var right = rect.right() - inset
         var y = rect.position.y
-        with canvas.transform(_frame_transform(self.rect)):
-            with canvas._with_style(self._look.track):
-                canvas.draw(Line(Point(left, y), Point(right, y)))
-            var fraction = self.fraction()
-            if fraction > 0:
-                var end = left + fraction * (right - left)
-                with canvas._with_style(self._look.indicator):
-                    canvas.draw(Line(Point(left, y), Point(end, y)))
+        with canvas._with_style(self._look.track):
+            canvas.draw(Line(Point(left, y), Point(right, y)))
+        var fraction = self.fraction()
+        if fraction > 0:
+            var end = left + fraction * (right - left)
+            with canvas._with_style(self._look.indicator):
+                canvas.draw(Line(Point(left, y), Point(end, y)))

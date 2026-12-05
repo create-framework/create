@@ -15,7 +15,7 @@ from ._theme import (
     _BUTTON_OUTLINED,
     _BUTTON_TEXT,
 )
-from ._frame import _frame_transform, _upright
+from ._frame import _Framed
 from ._layout import _UNSIZED
 from .text_field import _measure
 from ._navigation import _Focus
@@ -29,7 +29,9 @@ comptime _BUTTON_PADDING = 24.0
 prefers."""
 
 
-struct Button(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
+struct Button(
+    Clickable, Copyable, Movable, Widget, _Clickable, _Framed, _TreeWidget
+):
     """A button with a line of text on it, which the mouse clicks.
 
     Keep it in a field, so it remembers being pressed from one frame to the
@@ -187,15 +189,17 @@ struct Button(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
         shape.corner_radius = self._look.corner_radius
         return shape^
 
-    def draw_to(self, mut canvas: Canvas):
-        var shape = _upright(self.rect)
+    def _frame(self) -> Rectangle:
+        return self.rect
+
+    def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
+        var shape = rect.copy()
         shape.corner_radius = self._look.corner_radius
-        with canvas.transform(_frame_transform(self.rect)):
-            if self._look.body:
-                with canvas._with_style(self._look.body.value()):
-                    canvas.draw(shape)
-            if self._look.layer:
-                with canvas._with_style(self._look.layer.value()):
-                    canvas.draw(shape)
-            with canvas._with_style(self._look.text):
-                canvas.draw(Text(self.text, shape.position))
+        if self._look.body:
+            with canvas._with_style(self._look.body.value()):
+                canvas.draw(shape)
+        if self._look.layer:
+            with canvas._with_style(self._look.layer.value()):
+                canvas.draw(shape)
+        with canvas._with_style(self._look.text):
+            canvas.draw(Text(self.text, shape.position))

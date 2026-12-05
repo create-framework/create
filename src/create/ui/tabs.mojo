@@ -5,7 +5,7 @@ from create.app import Context
 from create.geometry import Line, Rectangle
 from create.math import Point, Vector
 from create.render import Canvas, Style, Text
-from ._frame import _frame_transform, _to_frame, _turned, _upright
+from ._frame import _Framed, _to_frame, _turned, _upright
 from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _TabsLook, _Theme
@@ -21,7 +21,9 @@ comptime _TAB_PADDING = 24.0
 """The room a tab leaves either side of its text."""
 
 
-struct Tabs(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
+struct Tabs(
+    Clickable, Copyable, Movable, Widget, _Clickable, _Framed, _TreeWidget
+):
     """A row of tabs, one of them selected, for switching between pages of
     a menu: the selected one's text in the accent colour, with a line
     beneath it.
@@ -278,14 +280,11 @@ struct Tabs(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
     def _pointer_state(self) -> _Pointer:
         return self._pointer
 
-    def draw_to(self, mut canvas: Canvas):
-        with canvas.transform(_frame_transform(self.rect)):
-            self._draw_upright(canvas)
+    def _frame(self) -> Rectangle:
+        return self.rect
 
-    def _draw_upright(self, mut canvas: Canvas):
-        """Draw it as if its rect were upright."""
+    def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
         # the divider along the foot of them all, under the indicator
-        var rect = _upright(self.rect)
         ref divider = self._look.divider
         if divider.stroke_enabled:
             var y = rect.bottom() + divider.stroke_thickness / 2

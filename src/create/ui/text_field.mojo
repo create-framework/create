@@ -9,7 +9,7 @@ from create.math import Point
 from create.render import Align, Canvas, Style, Text
 from create.render.style import _ResolvedStyle
 from create.math import OptionalNumber
-from ._frame import _frame_transform, _to_frame, _upright
+from ._frame import _Framed, _to_frame, _upright
 from ._pointer import _Clickable, _Pointer
 from ._text_buffer import _TextBuffer
 from create.color.color_scheme import ColorScheme
@@ -26,7 +26,9 @@ comptime _PADDING = 12.0
 """The gap between a text field's sides and its text, unless given."""
 
 
-struct TextField(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
+struct TextField(
+    Clickable, Copyable, Movable, Widget, _Clickable, _Framed, _TreeWidget
+):
     """A field to type a line of text into.
 
     A click gives it focus and places the caret under the pointer; while it
@@ -427,15 +429,12 @@ struct TextField(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
 
     # ------------------------------------------------------------ drawing
 
-    def draw_to(self, mut canvas: Canvas):
-        with canvas.transform(_frame_transform(self.rect)):
-            self._draw_upright(canvas)
+    def _frame(self) -> Rectangle:
+        return self.rect
 
-    def _draw_upright(self, mut canvas: Canvas):
-        """Draw it as if its rect were upright."""
+    def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
         ref look = self._look
         ref field = look.container
-        var rect = _upright(self.rect)
         if _fills(field) or (
             field.stroke_enabled and field.stroke_thickness > 0
         ):

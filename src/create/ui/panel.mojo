@@ -7,12 +7,12 @@ from create.math import OptionalNumber
 from create.render import Align, Canvas, Style
 from create.color.color_scheme import ColorScheme
 from ._theme import _PanelLook, _Theme
-from ._frame import _frame_transform, _upright
+from ._frame import _Framed
 from ._layout import _UNSIZED
 from .widget import Widget
 
 
-struct Panel(Copyable, Movable, Widget):
+struct Panel(Copyable, Movable, Widget, _Framed):
     """A surface filling a rectangle, for widgets to sit on: a rounded card
     in its colours' `surface_container`, unless its `style` says
     otherwise. It reacts to nothing.
@@ -92,9 +92,11 @@ struct Panel(Copyable, Movable, Widget):
         """The colour for text on it."""
         return self._look.content
 
-    def draw_to(self, mut canvas: Canvas):
-        var shape = _upright(self.rect)
+    def _frame(self) -> Rectangle:
+        return self.rect
+
+    def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
+        var shape = rect.copy()
         shape.corner_radius = self._look.style.corner_radius
-        with canvas.transform(_frame_transform(self.rect)):
-            with canvas._with_style(self._look.style):
-                canvas.draw(shape)
+        with canvas._with_style(self._look.style):
+            canvas.draw(shape)
