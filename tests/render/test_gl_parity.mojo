@@ -18,21 +18,28 @@ forever — an antialiased GPU edge is not a one-pixel dilation of a hard one,
 so that tolerance would have had to widen until it caught nothing.
 
 So this test asserts what a real divergence breaks and a fill-rule
-disagreement — or, in the future, antialiasing — cannot: each shape's
-bounding box, centroid and pixel coverage, each within a tolerance sized for
-rasteriser disagreement, plus the interior colour away from every edge. One
-frame per shape kind, rather than everything at once, because a failure then
-names the shape instead of a pixel count.
+disagreement or antialiasing cannot: each shape's bounding box, centroid and
+pixel coverage, each within a tolerance sized for rasteriser disagreement,
+plus the interior colour away from every edge. One frame per shape kind,
+rather than everything at once, because a failure then names the shape
+instead of a pixel count.
 
 Both directions were verified by breaking an emitter on purpose before this
 was committed: shifting `_mapped_quad` down two pixels on the rect case fails
 the bounding-box assertion, and changing the tessellator's fill colour fails
 the interior colour assertion.
 
-MSAA is deliberately off: the CPU path antialiases nothing, so multisampling
-would compare a smooth edge against a hard one and prove nothing about
-geometry. Turning it on is a separate change, one this rewrite exists to
-unblock rather than to make.
+**Every shape is compared twice**: with antialiasing off, and at `MEDIUM`,
+the level `run` and `run_headless` draw at, where the CPU samples each
+pixel on a grid and the GPU multisamples. The same tolerances hold at both:
+an antialiased edge moves a shape's ink mask by no more than a fill rule
+does. At `MEDIUM` the interior colour also skips pixels near an edge
+between two colours inside the ink, such as a stroke against its shadow,
+which the two backends smooth differently, just as they do the shape's
+outer edge. The second pass sees what the first can't: a translucent
+shape whose pieces overlap is painted twice there by both backends with
+antialiasing off, so they agree, but at `MEDIUM` the CPU merges every
+piece's coverage before blending and the GPU doesn't.
 
 **It skips with no GL context at all.** SDL3's offscreen video driver gives a
 working GL 3.3 context with no display, so `pixi run test` falls back to it
@@ -86,6 +93,10 @@ comptime _COVERAGE_TOLERANCE = 0.10
 comptime _INTERIOR_ERROR_LIMIT = 2.0
 """Mean absolute channel error, out of 255, at pixels at least one pixel
 inside both backends' ink — i.e. nowhere near an edge disagreement."""
+comptime _FLAT_LIMIT = 24
+"""How far, out of 255, a channel may vary across an antialiased frame's
+interior pixel's neighbourhood: more than a gradient changes over
+`_INTERIOR_MARGIN` pixels, less than an edge between two colours."""
 comptime _INTERIOR_MARGIN = 3
 """Pixels a candidate must stay clear of any ink/background disagreement.
 1 was enough while every shape's edges were straight, but a rounded
@@ -615,9 +626,11 @@ def _bezier(mut canvas: Canvas):
 
 def _spline(mut canvas: Canvas, closed: Bool):
     """A wave through five unevenly spaced points; closed, a lopsided loop
-    that turns sharply where it closes."""
+    that turns sharply where it closes. The loop doesn't cross itself:
+    where a translucent stroke does, only the CPU's antialiased replay
+    paints it once."""
     canvas.spline(
-        [(-90, -40), (-50, 50), (0, -20), (20, 30), (80, 40)], closed=closed
+        [(-90, -40), (-50, 50), (0, 10), (20, 30), (80, 40)], closed=closed
     )
 
 
@@ -1468,11 +1481,17 @@ def _assert_interior_colour_matches(
     gpu: List[UInt8],
     cpu_mask: List[Bool],
     gpu_mask: List[Bool],
+    smooth_edges: Bool,
 ) raises:
     """Compares channels only at pixels that are ink in both masks and whose
-    full `_INTERIOR_MARGIN`-radius neighbourhood is too — i.e. nowhere near
-    an edge, where the two fill rules (or, later, antialiasing) are entitled
-    to disagree.
+    full `_INTERIOR_MARGIN`-radius neighbourhood is too, so nowhere near an
+    edge, where the two fill rules are entitled to disagree.
+
+    With `smooth_edges`, the frame is antialiased, and the backends smooth
+    an edge between two colours inside the ink, such as a stroke against
+    its shadow, as differently as the shape's outer edge. So a pixel whose
+    neighbourhood on the CPU isn't flat, any pixel in it more than
+    `_FLAT_LIMIT` from the pixel's own colour, is skipped too.
     """
     var total = 0
     var count = 0
@@ -1488,6 +1507,8 @@ def _assert_interior_colour_matches(
                     if not (cpu_mask[j] and gpu_mask[j]):
                         interior = False
             if not interior:
+                continue
+            if smooth_edges and not _flat(cpu, x, y):
                 continue
             for ch in range(3):
                 var a = Int(cpu[i * 4 + ch])
@@ -1506,6 +1527,21 @@ def _assert_interior_colour_matches(
         + String(mean)
         + " exceeds the tolerance",
     )
+
+
+def _flat(pixels: List[UInt8], x: Int, y: Int) -> Bool:
+    """Whether every pixel within `_INTERIOR_MARGIN` of `(x, y)` is within
+    `_FLAT_LIMIT` of its colour in every channel."""
+    var i = y * _PIXEL_W + x
+    for dy in range(-_INTERIOR_MARGIN, _INTERIOR_MARGIN + 1):
+        for dx in range(-_INTERIOR_MARGIN, _INTERIOR_MARGIN + 1):
+            var j = (y + dy) * _PIXEL_W + (x + dx)
+            for ch in range(3):
+                if abs(Int(pixels[i * 4 + ch]) - Int(pixels[j * 4 + ch])) > (
+                    _FLAT_LIMIT
+                ):
+                    return False
+    return True
 
 
 def _create(
@@ -1539,7 +1575,7 @@ def _step(
     return stepped^
 
 
-def _cpu_frame(shape: Int) raises -> MemorySurface:
+def _cpu_frame(shape: Int, antialiasing: Antialiasing) raises -> MemorySurface:
     """One shape's frame through the CPU backend, onto an owned buffer.
 
     Not `run_headless`: that drives `Program.create`'s trait method, and `_Parity` needs the extra `shape` argument to pick
@@ -1547,6 +1583,7 @@ def _cpu_frame(shape: Int) raises -> MemorySurface:
     """
     var mem = MemorySurface(_PIXEL_W, _PIXEL_H)
     var state = _PersistentCanvasState()
+    state._backend[].antialiasing = antialiasing
     var context = Context()
     var program = _create(context, state, shape)
     context.time._start(0)
@@ -1556,7 +1593,9 @@ def _cpu_frame(shape: Int) raises -> MemorySurface:
     return mem^
 
 
-def _gpu_frame(mut win: GLWindow, shape: Int) raises -> List[UInt8]:
+def _gpu_frame(
+    mut win: GLWindow, shape: Int, antialiasing: Antialiasing
+) raises -> List[UInt8]:
     """One shape's frame through the GL backend, into an offscreen RGBA
     target.
 
@@ -1571,6 +1610,7 @@ def _gpu_frame(mut win: GLWindow, shape: Int) raises -> List[UInt8]:
 
     var gl = GLRenderer()
     var state = _PersistentCanvasState()
+    state._backend[].antialiasing = antialiasing
     var context = Context()
     var program = _create(context, state, shape)
     context.time._start(0)
@@ -1600,15 +1640,23 @@ def test_the_gl_backend_matches_the_cpu_backend() raises -> None:
         print("SKIP — no GL context:", e)
         return
 
-    for shape in range(_SHAPE_COUNT):
-        var name = _shape_name(shape)
-        var gpu = _gpu_frame(win, shape)
-        var cpu = _cpu_frame(shape)
+    for antialiasing in [Antialiasing.OFF, Antialiasing.MEDIUM]:
+        for shape in range(_SHAPE_COUNT):
+            var name = String(_shape_name(shape), " at ", antialiasing)
+            var gpu = _gpu_frame(win, shape, antialiasing)
+            var cpu = _cpu_frame(shape, antialiasing)
 
-        var cpu_mask = _mask(cpu.data)
-        var gpu_mask = _mask(gpu)
-        _assert_structural_match(name, cpu_mask, gpu_mask)
-        _assert_interior_colour_matches(name, cpu.data, gpu, cpu_mask, gpu_mask)
+            var cpu_mask = _mask(cpu.data)
+            var gpu_mask = _mask(gpu)
+            _assert_structural_match(name, cpu_mask, gpu_mask)
+            _assert_interior_colour_matches(
+                name,
+                cpu.data,
+                gpu,
+                cpu_mask,
+                gpu_mask,
+                antialiasing != Antialiasing.OFF,
+            )
 
     _ = win^
 
