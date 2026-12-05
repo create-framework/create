@@ -56,10 +56,10 @@ any package imports `_stops`.
 directly for input-driven behaviour.
 
 **GPU coverage, three tiers:**
-- `render/test_gl_parity.mojo` renders one shape kind per frame through both backends and compares
-  structurally (bounding box, centroid, ink coverage within tolerance, interior colour), not pixel
-  by pixel. The rasterisers may legitimately differ at edges, and demanding exactness would rule out
-  GPU antialiasing.
+- `render/test_gl_parity.mojo` renders one shape kind per frame through both backends, with
+  antialiasing off and again at `MEDIUM`, and compares structurally (bounding box, centroid, ink
+  coverage within tolerance, interior colour), not pixel by pixel. The rasterisers may legitimately
+  differ at edges, and demanding exactness would rule out GPU antialiasing.
 - `run_headless(..., backend=RenderBackend.GPU)` for what parity can't see across several commands
   in one frame: batch breaks, buffer growth and per-frame texture cleanup
   (`render/test_gl_batching.mojo`), and the GPU capture paths (`render/test_gl_capture.mojo`).
