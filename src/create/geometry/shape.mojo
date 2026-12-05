@@ -6,8 +6,8 @@ from create.math import Point
 
 trait Shape(Geometry):
     """Geometry with an inside: `Rectangle`, `Circle`, `Ellipse`, `Capsule`,
-    `Triangle`, `Sector` and `Polygon`, the types of `overlaps` and
-    `contains`, and what `canvas.clip` takes. A curve has no inside, so it is
+    `Triangle`, `Sector` and `Polygon`: what `overlaps` and `contains`
+    take, and what `canvas.clip` takes. A curve has no inside, so it is
     not one."""
 
     def center(self) -> Point:
@@ -22,6 +22,11 @@ trait Shape(Geometry):
 
     def contains(self, p: Point) -> Bool:
         """Whether `p` is inside, its boundary included."""
+        ...
+
+    def overlaps[S: Shape](self, other: S) -> Bool:
+        """Whether this and `other`, any shape, share any point, their
+        boundaries included."""
         ...
 
     def move_to(self, position: Point) -> Self:
