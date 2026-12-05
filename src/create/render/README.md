@@ -767,7 +767,7 @@ only ever hold quantities affine across a triangle, so interpolation evaluates t
 | Mode | Value | Fragment |
 |---|---|---|
 | `MODE_SOLID` | 0 | Vertex colour, no sampling |
-| `MODE_MASK` | 1 | Glyph: atlas red scales alpha |
+| `MODE_MASK` | 1 | Glyph: atlas red scales alpha; `s0` 1 for an upright glyph, read texel by texel |
 | `MODE_TEXTURE` | 2 | Image: sampled RGBA × colour |
 | `MODE_SILHOUETTE` | 3 | Image shadow: sampled alpha scales colour alpha |
 | `MODE_SHADOW_BOX` | 4 | Blurred rect/rounded rect/circle/butt or square line shadow; `s3` a ring |
