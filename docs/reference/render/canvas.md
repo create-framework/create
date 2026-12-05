@@ -351,6 +351,11 @@ def to_local(self, screen: Point) -> Point
 
 A screen-space point (`context.mouse.position`, say) in the current transform's frame: back through the camera (none inside `overlay`), then the transform. So `canvas.to_local(context.mouse.position)` picks in the frame a shape is drawn in, with or without a camera.
 
+A transform that can't be undone, such as `canvas.scale(0)`, squashes
+every local point onto a line or a point, so no local point answers
+for `screen`: the result is then `Point(nan, nan)`, which no shape
+contains.
+
 ### `camera`
 
 ```mojo

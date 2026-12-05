@@ -24,6 +24,7 @@ from ._command import (
     TrianglePayload,
     RenderCommand,
     _fill_box,
+    covers_pixels,
 )
 from ._lower import (
     is_lowered,
@@ -715,7 +716,13 @@ struct CpuReplay(Movable):
     ) raises:
         """Replay `c` onto `s`, its stroke aligned first: the one place, so
         its shadows and the shape itself see the same geometry. Copies `c`
-        only when there is something to align."""
+        only when there is something to align.
+
+        A region, text or an image whose transform can't be undone, such as
+        after `canvas.scale(0)`, covers nothing, shadows included, and is
+        skipped here, so no rasteriser inverts it (see `covers_pixels`)."""
+        if not covers_pixels(c):
+            return
         var offset = stroke_offset(c, pre @ c.transform, scale)
         if offset > 0.0:
             self._replay(res, s, aligned_stroke(c, offset), scale, pre)

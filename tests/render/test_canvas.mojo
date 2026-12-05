@@ -2,6 +2,7 @@
 # assert on the pixels that come out. Everything here runs headless, so the
 # geometry conventions the library promises — centred origin, y up, centred
 # shapes, source-over alpha — are checked rather than eyeballed.
+from std.math import isnan
 from std.os import remove
 from std.testing import (
     TestSuite,
@@ -2009,6 +2010,110 @@ def test_to_local_and_to_screen_round_trip_through_camera_and_transform() raises
     # Asserted inline in `update` — `run_headless` hands the buffer back, not
     # the program, so there is no field the test function could read after.
     _ = run_headless[ToWorldRoundTrip](100, 100)
+
+
+@fieldwise_init
+struct ScaledToNothing(Program):
+    """Everything drawn under `scale=0`, which can't be undone: a gradient
+    fill, an inset shadow and a turned rectangle among them."""
+
+    @staticmethod
+    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+        return Self()
+
+    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        with canvas.transform(Transform(scale=0)):
+            var local = canvas.to_local((10.0, 20.0))
+            assert_true(isnan(local.x) and isnan(local.y))
+            canvas.fill(Gradient.linear(Color.BLUE, Color.ORANGE))
+            canvas.stroke(Color.WHITE, 4)
+            canvas.shadow(Color.RED, offset=Vector(3, 3), blur=6)
+            canvas.shadow(inset=True)
+            canvas.rectangle((0, 0), 40, 30)
+            canvas.circle((0, 0), 20)
+            canvas.shadow(Color.RED, offset=Vector(3, 3), blur=6)
+            with canvas.transform(Transform(rotation=0.5)):
+                canvas.rectangle((0, 0), 40, 30)
+                canvas.circle((0, 0), 20)
+
+
+def _is_black(frame: Image) -> Bool:
+    for y in range(frame.height()):
+        for x in range(frame.width()):
+            if frame.pixel(x, y) != Color.BLACK:
+                return False
+    return True
+
+
+def test_nothing_drawn_under_a_transform_that_cant_be_undone_shows() raises -> (
+    None
+):
+    assert_true(_is_black(run_headless[ScaledToNothing](100, 100)))
+    var gpu: Image
+    try:
+        gpu = run_headless[ScaledToNothing](100, 100, backend=RenderBackend.GPU)
+    except e:
+        print("SKIP — no GL context:", e)
+        return
+    assert_true(_is_black(gpu))
+
+
+@fieldwise_init
+struct StrokesSquashedFlat(Program):
+    """Lines and a curve under transforms that can't be undone, each with a
+    blurred shadow 10 units below: a stroke keeps its thickness in pixels,
+    so it still shows. A line and a curve flattened onto rows 50 and 20,
+    and a round-capped line squashed to a dot on row 79: one pixel, the
+    thinnest stroke, so drawn with antialiasing off, where a pixel is the
+    sample."""
+
+    @staticmethod
+    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+        return Self()
+
+    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        canvas.stroke(Color.WHITE, 4)
+        canvas.stroke_cap(StrokeCap.ROUND)
+        canvas.shadow(Color.RED, offset=Vector(0, -10), blur=6)
+        var flat = Transform(scale_x=1, scale_y=0)
+        with canvas.transform(flat):
+            canvas.line((-30, 0), (30, 0))
+        with canvas.transform(Transform(translation=Vector(0, 30))):
+            with canvas.transform(flat):
+                canvas.bezier((-30, 0), (-10, 40), (10, -40), (30, 0))
+        with canvas.transform(Transform(translation=Vector(0.5, -29.5))):
+            with canvas.transform(Transform(scale=0)):
+                canvas.line((-30, 0), (30, 0))
+
+
+def _assert_strokes_squashed_flat(frame: Image) raises:
+    for row in [19, 20, 49, 50]:
+        assert_equal(frame.pixel(50, row), Color.WHITE, "row " + String(row))
+    var shadow = frame.pixel(50, 60)
+    assert_true(shadow.r > 0 and shadow.g == 0, "the line's shadow")
+    assert_true(frame.pixel(50, 79) != Color.BLACK, "the dot")
+
+
+def test_strokes_under_a_transform_that_cant_be_undone_still_show() raises:
+    _assert_strokes_squashed_flat(
+        run_headless[StrokesSquashedFlat](
+            100, 100, antialiasing=Antialiasing.OFF
+        )
+    )
+    var gpu: Image
+    try:
+        gpu = run_headless[StrokesSquashedFlat](
+            100,
+            100,
+            backend=RenderBackend.GPU,
+            antialiasing=Antialiasing.OFF,
+        )
+    except e:
+        print("SKIP — no GL context:", e)
+        return
+    _assert_strokes_squashed_flat(gpu)
 
 
 @fieldwise_init

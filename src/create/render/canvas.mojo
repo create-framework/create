@@ -1,5 +1,5 @@
 from std.collections import Optional
-from std.math import ceil, floor
+from std.math import ceil, floor, nan
 from std.reflection import SourceLocation, call_location
 
 from create._stop import _stop
@@ -847,7 +847,14 @@ struct Canvas(Movable, _GeometryTarget):
         transform's frame: back through the camera (none inside `overlay`),
         then the transform. So `canvas.to_local(context.mouse.position)` picks
         in the frame a shape is drawn in, with or without a camera.
+
+        A transform that can't be undone, such as `canvas.scale(0)`, squashes
+        every local point onto a line or a point, so no local point answers
+        for `screen`: the result is then `Point(nan, nan)`, which no shape
+        contains.
         """
+        if not self._user._invertible():
+            return Point(nan[DType.float64](), nan[DType.float64]())
         return self._user_inv.apply(self._camera.to_world(screen))
 
     def camera(mut self, camera: Camera):

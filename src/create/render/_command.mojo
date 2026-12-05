@@ -317,6 +317,20 @@ def _grow_triangle(mut g: Array[Float64, _GEOM_SLOTS], d: Float64):
         g[i] = out[i]
 
 
+def covers_pixels(c: RenderCommand) -> Bool:
+    """Whether `c` can cover any pixels. A transform that can't be undone,
+    such as `canvas.scale(0)`, squashes everything onto a line or a point,
+    so a region, text or an image under it covers nothing, and has no
+    inverse to sample through: the replays skip it. A line's or a curve's
+    stroke is still as thick in device pixels as `stroke_thickness_px`
+    makes it, and is lowered in device space, so it is drawn."""
+    return (
+        c.payload.isa[LinePayload]()
+        or c.payload.isa[CurvesPayload]()
+        or c.transform._invertible()
+    )
+
+
 def grow_region(mut c: RenderCommand, d: Float64, grow_triangle: Bool = True):
     """Grow the region `c` by `d` local units all round (shrink it for a
     negative `d`), never below nothing, its corners turned by its stroke
