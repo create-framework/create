@@ -222,6 +222,23 @@ def test_code_gives_focus_with_its_ring() raises -> None:
     assert_equal(canvas.color_at((right + 3.5, 60)), ring)
 
 
+def test_code_takes_focus_away_with_its_ring() raises -> None:
+    var panel = _Panel()
+    panel.ui.focus(panel.buttons[2])
+    _ = panel.frame()
+    panel.key(Key.ENTER)
+    assert_true(panel.ui[panel.buttons[2]].released())  # Enter reaches it
+    panel.ui.clear_focus()
+    next_frame(panel.context)
+    var canvas = panel.frame()
+    assert_false(panel.ui.has_focus(panel.buttons[2]))
+    assert_equal(panel.focused(), -1)
+    var right = panel.ui[panel.buttons[2]].rect.right()
+    assert_equal(canvas.color_at((right + 3.5, 60)), Color.WHITE)
+    panel.key(Key.ENTER)
+    assert_false(panel.ui[panel.buttons[2]].released())  # the game's Enter
+
+
 def test_a_field_asked_for_focus_itself_takes_the_trees() raises -> None:
     var panel = _Panel()
     panel.ui[panel.field].focus()
