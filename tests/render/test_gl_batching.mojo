@@ -467,18 +467,9 @@ struct SweptTextBlur(Program):
             canvas.text("Text casts its letters", (0, 0))
 
 
-def test_gl_batching_behaviours() raises -> None:
-    var win: GLWindow
-    try:
-        # Tiny and never rendered into: every frame lands in an FBO, and this
-        # exists only because a GL context needs a window to belong to.
-        win = GLWindow("gl_batching", 64, 64, offscreen=True)
-    except e:
-        print("SKIP — no GL context:", e)
-        return
-
-    # Case 1: an opaque clear mid-frame must flush the batch queued before
-    # it, not let it survive alongside — or behind — what follows the clear.
+def _a_clear_mid_frame_flushes_the_batch(mut win: GLWindow) raises:
+    # An opaque clear mid-frame must flush the batch queued before it, not let
+    # it survive alongside — or behind — what follows the clear.
     var clear_mid_frame = _gpu_frame[ClearMidFrame](win, 64, 64)
     assert_equal(
         clear_mid_frame.pixel(32, 32),
@@ -491,8 +482,10 @@ def test_gl_batching_behaviours() raises -> None:
         "clear mid-frame: later render missing",
     )
 
-    # Case 2: a second distinct image texture in one frame forces a batch
-    # break on the bind — both images must still blit correctly.
+
+def _two_images_both_blit(mut win: GLWindow) raises:
+    # A second distinct image texture in one frame forces a batch break on the
+    # bind — both images must still blit correctly.
     var two_images = _gpu_frame[TwoImages](win, 64, 64)
     assert_equal(
         two_images.pixel(12, 32), Color(255, 0, 255), "two images: first"
@@ -501,8 +494,10 @@ def test_gl_batching_behaviours() raises -> None:
         two_images.pixel(52, 32), Color(0, 255, 255), "two images: second"
     )
 
-    # Case 3: text (glyph atlas, unit 0) and an image (unit 1) in one frame
-    # must not displace each other.
+
+def _text_and_an_image_keep_their_units(mut win: GLWindow) raises:
+    # Text (glyph atlas, unit 0) and an image (unit 1) in one frame must not
+    # displace each other.
     var text_and_image = _gpu_frame[TextAndImage](win, 100, 100)
     assert_equal(
         text_and_image.pixel(20, 50),
@@ -514,16 +509,20 @@ def test_gl_batching_behaviours() raises -> None:
         "text and image: text missing",
     )
 
-    # Case 4: several hundred shapes over two frames — the vertex buffer
-    # reaches its capacity in frame 1 and must not corrupt anything when
-    # it's reused, not reallocated, in frame 2.
+
+def _a_full_vertex_buffer_is_reused(mut win: GLWindow) raises:
+    # Several hundred shapes over two frames — the vertex buffer reaches its
+    # capacity in frame 1 and must not corrupt anything when it's reused, not
+    # reallocated, in frame 2.
     var many_shapes = _gpu_frame[ManyShapes](win, 200, 200, frames=2)
     assert_equal(many_shapes.pixel(5, 195), Color.RED, "many shapes: (0, 0)")
     assert_equal(many_shapes.pixel(15, 195), Color.BLUE, "many shapes: (1, 0)")
     assert_equal(many_shapes.pixel(195, 5), Color.BLUE, "many shapes: (19, 19)")
 
-    # Case 5: each blend mode change breaks the batch and sets blend state
-    # matching the CPU formulas, and the last square is back to `NORMAL`.
+
+def _blend_modes_match_the_cpu(mut win: GLWindow) raises:
+    # Each blend mode change breaks the batch and sets blend state matching the
+    # CPU formulas, and the last square is back to `NORMAL`.
     var blend_modes = _gpu_frame[BlendModes](win, 100, 40)
     var expected = [
         Color(255, 250, 250),
@@ -539,41 +538,51 @@ def test_gl_batching_behaviours() raises -> None:
             String("blend modes: square ", i, " is ", got),
         )
 
-    # Case 6: blurred shape shadows ride in the shapes' own batch — one quad
-    # each, same texture units, same blend mode — so they add no draw calls.
+
+def _blurred_shapes_add_no_draw_calls(mut win: GLWindow) raises:
+    # Blurred shape shadows ride in the shapes' own batch — one quad each, same
+    # texture units, same blend mode — so they add no draw calls.
     assert_equal(
         _gpu_draw_calls[BlurredShapes[True]](win),
         _gpu_draw_calls[BlurredShapes[False]](win),
         "blurred shadows: extra draw calls",
     )
 
-    # Case 7: blurred glyphs are packed into the atlas beside the sharp ones,
-    # so a blurred text shadow adds no draw call either.
+
+def _blurred_text_adds_no_draw_calls(mut win: GLWindow) raises:
+    # Blurred glyphs are packed into the atlas beside the sharp ones, so a
+    # blurred text shadow adds no draw call either.
     assert_equal(
         _gpu_draw_calls[BlurredText[True]](win),
         _gpu_draw_calls[BlurredText[False]](win),
         "blurred text shadow: extra draw calls",
     )
 
-    # Case 8: a blurred image shadow samples a mask texture of its own, so
-    # switching from it to the image breaks the batch exactly once.
+
+def _a_blurred_image_breaks_the_batch_once(mut win: GLWindow) raises:
+    # A blurred image shadow samples a mask texture of its own, so switching
+    # from it to the image breaks the batch exactly once.
     assert_equal(
         _gpu_draw_calls[BlurredImage[True]](win),
         _gpu_draw_calls[BlurredImage[False]](win) + 1,
         "blurred image shadow: expected one extra draw call",
     )
 
-    # Case 9: a Bézier stroke is solid quads like any shape's, so it rides
-    # in the batch it lands in.
+
+def _a_bezier_rides_in_the_batch(mut win: GLWindow) raises:
+    # A Bézier stroke is solid quads like any shape's, so it rides in the batch
+    # it lands in.
     assert_equal(
         _gpu_draw_calls[RectsAround[True]](win),
         _gpu_draw_calls[RectsAround[False]](win),
         "bezier between rects: extra draw calls",
     )
 
-    # Case 10: a blurred Bézier shadow samples a mask texture made for the
-    # frame, so it breaks the batch once — and that texture is freed with
-    # the frame, not left behind by each one.
+
+def _a_blurred_bezier_breaks_the_batch_once(mut win: GLWindow) raises:
+    # A blurred Bézier shadow samples a mask texture made for the frame, so it
+    # breaks the batch once — and that texture is freed with the frame, not left
+    # behind by each one.
     assert_equal(
         _gpu_draw_calls[BlurredBezier[True]](win),
         _gpu_draw_calls[BlurredBezier[False]](win) + 1,
@@ -585,17 +594,21 @@ def test_gl_batching_behaviours() raises -> None:
         "blurred bezier shadow: textures leak across frames",
     )
 
-    # Case 11: gradient fills sample a ramp texture that stays bound on its
-    # own unit, so they ride in the batch with solid fills.
+
+def _gradients_ride_in_the_batch(mut win: GLWindow) raises:
+    # Gradient fills sample a ramp texture that stays bound on its own unit, so
+    # they ride in the batch with solid fills.
     assert_equal(
         _gpu_draw_calls[GradientsAmongSolids[True]](win),
         _gpu_draw_calls[GradientsAmongSolids[False]](win),
         "gradient fills: extra draw calls",
     )
 
-    # Case 12: more distinct gradients than the ramp texture has rows. The
-    # texture starts over once full, after drawing what still reads the old
-    # rows, so every rect keeps its own colour.
+
+def _a_full_ramp_texture_starts_over(mut win: GLWindow) raises:
+    # More distinct gradients than the ramp texture has rows. The texture starts
+    # over once full, after drawing what still reads the old rows, so every rect
+    # keeps its own colour.
     var many_gradients = _gpu_frame[ManyGradients](win, 200, 150)
     for index in [0, 1, 255, 256, 299]:
         var gx = index % _RAMP_CELLS_X
@@ -606,9 +619,11 @@ def test_gl_batching_behaviours() raises -> None:
             String("many gradients: rect ", index),
         )
 
-    # Case 13: blurred text shadows at more blurs than the glyph atlas holds.
-    # The atlas starts over once full, after drawing what still reads it, so
-    # the last frame is the CPU's.
+
+def _a_full_glyph_atlas_starts_over(mut win: GLWindow) raises:
+    # Blurred text shadows at more blurs than the glyph atlas holds. The atlas
+    # starts over once full, after drawing what still reads it, so the last
+    # frame is the CPU's.
     var swept = _gpu_frame[SweptTextBlur](win, 600, 200, frames=80)
     var cpu = run_headless[SweptTextBlur](600, 200, frames=80)
     var error = 0
@@ -624,7 +639,45 @@ def test_gl_batching_behaviours() raises -> None:
         "swept text blur: no text drawn",
     )
 
+
+def _check[
+    behaviour: def(mut GLWindow) raises thin -> None
+](mut win: GLWindow, mut failures: List[String]):
+    """Run one case, keeping its failure rather than raising it, so a run
+    reports every case that fails."""
+    try:
+        behaviour(win)
+    except e:
+        failures.append(String(e))
+
+
+def test_gl_batching_behaviours() raises -> None:
+    var win: GLWindow
+    try:
+        # Tiny and never rendered into: every frame lands in an FBO, and this
+        # exists only because a GL context needs a window to belong to.
+        win = GLWindow("gl_batching", 64, 64, offscreen=True)
+    except e:
+        print("SKIP — no GL context:", e)
+        return
+
+    var failures = List[String]()
+    _check[_a_clear_mid_frame_flushes_the_batch](win, failures)
+    _check[_two_images_both_blit](win, failures)
+    _check[_text_and_an_image_keep_their_units](win, failures)
+    _check[_a_full_vertex_buffer_is_reused](win, failures)
+    _check[_blend_modes_match_the_cpu](win, failures)
+    _check[_blurred_shapes_add_no_draw_calls](win, failures)
+    _check[_blurred_text_adds_no_draw_calls](win, failures)
+    _check[_a_blurred_image_breaks_the_batch_once](win, failures)
+    _check[_a_bezier_rides_in_the_batch](win, failures)
+    _check[_a_blurred_bezier_breaks_the_batch_once](win, failures)
+    _check[_gradients_ride_in_the_batch](win, failures)
+    _check[_a_full_ramp_texture_starts_over](win, failures)
+    _check[_a_full_glyph_atlas_starts_over](win, failures)
     _ = win^
+    if failures:
+        raise Error(len(failures), " cases failed:\n", "\n".join(failures))
 
 
 def main() raises:
