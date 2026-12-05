@@ -2,9 +2,10 @@
 `update`s, and `_Clickable`, which answers `Clickable`'s queries from it."""
 
 from create.app import Context
-from create.geometry import Shape
+from create.geometry import Rectangle, Shape
 from create.input import Mouse
 from create.render import Canvas
+from ._frame import _pointer_in
 from .clickable import Clickable
 
 
@@ -75,6 +76,7 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
         S: Shape
     ](
         mut self,
+        frame: Rectangle,
         shape: S,
         context: Context,
         canvas: Canvas,
@@ -84,11 +86,11 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
         activated: Bool = False,
     ):
         """`update` for a widget the pointer is over when it is inside
-        `shape`, measured where the widget is drawn on `canvas`."""
-        var pointer = canvas.to_local(context.mouse.position)
+        `shape`, given in the frame where the widget's rect, `frame`, is
+        upright."""
         self.update(
             context.mouse,
-            shape.contains(pointer),
+            shape.contains(_pointer_in(frame, context, canvas)),
             free=free,
             enabled=enabled,
             activated=activated,

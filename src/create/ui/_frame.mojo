@@ -3,11 +3,13 @@ measures, as if the rect were upright.
 
 A widget draws its upright self inside `_frame_transform(rect)`, which turns
 it about the rect's centre: `_Framed` does that once for every widget. It
-turns the pointer back with `_to_frame` before measuring it against
-`_upright(rect)`. A column, row or panel turned
-the same way lays out against its upright rect, and hands each child the
-rect `_turned` gives, so what is inside it turns with it."""
+measures the pointer turned back into that frame, `_pointer_in(rect, …)`,
+against upright shapes, and gives its ring and hit shapes upright too. A
+column, row or panel turned the same way lays out against its upright rect,
+and hands each child the rect `_turned` gives, so what is inside it turns
+with it."""
 
+from create.app import Context
 from create.geometry import Rectangle
 from create.math import Point, Transform, Vector
 from create.render import Canvas, Drawable
@@ -60,6 +62,12 @@ def _to_frame(rect: Rectangle, point: Point) -> Point:
     var back = rect.copy()
     back.rotation = -rect.rotation
     return _frame_transform(back).apply(point)
+
+
+def _pointer_in(rect: Rectangle, context: Context, canvas: Canvas) -> Point:
+    """The pointer, where `canvas` draws, turned into the frame where `rect`
+    is upright: what a widget measures it against."""
+    return _to_frame(rect, canvas.to_local(context.mouse.position))
 
 
 def _from_frame(rect: Rectangle, point: Point) -> Point:

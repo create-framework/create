@@ -15,7 +15,7 @@ from ._theme import (
     _BUTTON_OUTLINED,
     _BUTTON_TEXT,
 )
-from ._frame import _Framed
+from ._frame import _Framed, _upright
 from ._layout import _UNSIZED
 from .text_field import _measure
 from ._navigation import _Focus
@@ -142,6 +142,7 @@ struct Button(
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
         self._pointer.update_over(
+            self.rect,
             self._hit_shape(),
             context,
             canvas,
@@ -185,7 +186,7 @@ struct Button(
 
     def _ring(self) -> Rectangle:
         """The shape its focus ring goes round."""
-        var shape = self.rect.copy()
+        var shape = _upright(self.rect)
         shape.corner_radius = self._look.corner_radius
         return shape^
 
