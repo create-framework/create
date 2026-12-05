@@ -39,15 +39,15 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 
 ## Fields
 
-- `connected: Bool`
-- `connected_this_frame: Bool`
-- `disconnected_this_frame: Bool`
-- `name: String`
-- `left_stick: Vector`
-- `right_stick: Vector`
-- `left_trigger: Float64`
-- `right_trigger: Float64`
-- `button: GamepadButton`
+- `connected: Bool`: Whether a gamepad is in this slot.
+- `connected_this_frame: Bool`: Whether the gamepad arrived in this slot this frame.
+- `disconnected_this_frame: Bool`: Whether the gamepad left this slot this frame. Its `name` stays for the frame, so a message can say which pad left.
+- `name: String`: The product name, such as "Xbox Series X Controller": for showing, not for telling layouts apart. Empty when the pad reports none.
+- `left_stick: Vector`: Where the left stick points, y up, inside the unit circle, with the dead zone applied; `Vector.ZERO` at rest.
+- `right_stick: Vector`: Where the right stick points, as `left_stick` does.
+- `left_trigger: Float64`: How far the left trigger is pulled, from 0 (released) to 1.
+- `right_trigger: Float64`: How far the right trigger is pulled, from 0 (released) to 1.
+- `button: GamepadButton`: The most recent button pressed (`GamepadButton.NONE` before any). Kept until the next press.
 
 ## Constructors
 
