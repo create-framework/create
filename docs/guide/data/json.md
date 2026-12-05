@@ -29,15 +29,15 @@ config.save("config.json")
   nothing, so a change made through what they give changes the document:
   `config["player"]["speed"] = 3.0` does, and so does `enemy["hp"] = ...` in a loop over `values()`.
   In the same way, **`var p = config["player"]` doesn't copy**: a change made through `p` changes
-  `config` too, as in Processing, JavaScript and Python. `.copy()` makes a separate copy, with
-  everything inside it copied too.
+  `config` too, as in Processing, JavaScript and Python. Copying a value, or a list of values,
+  copies only that link to the document. `detach()` makes a separate copy, with everything inside it
+  copied too, which changes apart from the document.
 - **Setting a value stores a copy of it**, so the same value set under two names becomes two
   separate values.
 - `int()` reads a whole number exactly, as long as it fits in a 64-bit `Int`, and raises an error
   for a number with a fractional part.
-- Replacing a value keeps the old one in memory until the document is copied or saved, so a document
-  that is changed every frame for a long time should be tidied up now and then with `doc =
-  doc.copy()`.
+- Replacing a value keeps the old one in memory until the document is detached, so a document that
+  is changed every frame for a long time should be tidied up now and then with `doc = doc.detach()`.
 - **Saving:** `save(path, indent=2)` writes the document to a file, indented by 2 spaces per level,
   and `indent=0` writes it all on one line, as `print` shows it. A negative indent stops the
   program. An infinite or NaN number raises when saved and prints as `null`.
