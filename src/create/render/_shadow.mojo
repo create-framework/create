@@ -481,8 +481,11 @@ a capsule, which blurs through `capsule_coverage`."""
 def blurs_analytically(c: RenderCommand) -> Bool:
     """Whether `c`'s shadow blurs through `BlurredSilhouette` rather than
     as an image: the shapes and lines, whose edges are known exactly. A
-    dashed stroke's are not: it is masked like any lowered shape."""
-    if c.paint._stroke_dashed():
+    dashed stroke's are not: it is masked like any lowered shape. Nor is a
+    line's under a transform that can't be undone, such as `canvas.scale(0)`:
+    the silhouette is sampled in its own frame, which such a transform
+    leaves no way back to, so it is masked from its device pieces."""
+    if c.paint._stroke_dashed() or not c.transform._invertible():
         return False
     return (
         c.payload.isa[RectPayload]()

@@ -153,6 +153,11 @@ struct Transform(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             self._yx * x + self._yy * y + self._y0,
         )
 
+    def _invertible(self) -> Bool:
+        """Whether `inverse` undoes this transform: false for one that
+        squashes everything onto a line or a point."""
+        return self._xx * self._yy - self._xy * self._yx != 0.0
+
     def inverse(self) -> Self:
         """The transform that undoes this one: it moves every point back to
         where it started.
