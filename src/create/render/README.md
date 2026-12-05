@@ -220,10 +220,18 @@ ring instead, its closing joint turned like any other.
 backwards and overlap its neighbours: the band's inner edge is a loop that crosses itself. `_unfold`
 finds where the loop starts, the first point where the edge before the bend meets the edge after it,
 and moves the inner corners of every vertex in between there, so those quads become triangles fanned
-from it. Known limitation: where two parts of a stroke overlap without such a loop (the path coming
-back on itself, or a stroke wider than its curve is tight right up to an open end), the pieces
-overlap, so a translucent stroke is deeper there on the GPU and on the CPU without antialiasing. The
-CPU's antialiased replay merges every piece's coverage before blending, so it stays one layer.
+from it.
+
+**A stroke that overlaps itself is painted once.** Where two parts of a stroke overlap without such
+a loop, such as where the path crosses itself or comes back on itself, its pieces overlap, and no
+change to their shape can help. So each replay paints such a command's pixels once, when painting
+twice would show (`strokes_over_itself`: a curve's or a dashed stroke that is translucent or doesn't
+blend `NORMAL`). The CPU's antialiased replay always merges a shape's coverage before blending; the
+CPU merges such a command's coverage on a grid of 1 without antialiasing too, rather than filling
+its pieces straight onto the frame. The GPU draws its pieces in a batch of their own through the
+stencil's top bit (`GLRenderer._once`): a sample is painted only if it isn't marked yet, and marks
+it, and the marks are cleared after. An opaque `NORMAL` stroke painted twice looks the same, so it
+batches with everything else.
 
 **Joins.** At each joint the neighbouring quads meet on the inside of the turn in the one point
 where their edges cross, and the outside is turned by `stroke_join` through `join_corner`
@@ -423,9 +431,10 @@ the same shape cover the same pixels:
   `EQUAL` to the depth. `glClear` ignores the stencil, so a clipped opaque clear is a quad. The
   window requests 8 stencil bits; `_GLTarget` and the multisampled target attach a depth-stencil
   renderbuffer. Under multisampling the stencil is per sample, so a GPU clip's edge is antialiased
-  like a shape's, as the CPU's is by coverage. Disabling `GL_MULTISAMPLE` while writing the stencil
-  would make it hard by the spec, but Mesa's llvmpipe then leaves part of each interior pixel's
-  samples unmarked, so don't retry it without checking on that driver.
+  like a shape's, as the CPU's is by coverage. The levels use the stencil's low 7 bits: its top bit
+  marks what a stroke that overlaps itself has painted (see Curves). Disabling `GL_MULTISAMPLE`
+  while writing the stencil would make it hard by the spec, but Mesa's llvmpipe then leaves part of
+  each interior pixel's samples unmarked, so don't retry it without checking on that driver.
 - Cost: on the GPU, a clip change is a flush plus one draw per level of its chain. On the CPU, each
   clip is one rasterisation of its region per frame (per capture too), plus an index lookup per
   span.
