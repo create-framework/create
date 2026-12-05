@@ -170,11 +170,6 @@ struct Capsule(
         answer."""
         return _shapes_overlap(self, other)
 
-    def move_to(self, position: Point) -> Self:
-        """It moved so its `center()` is at `position`; this one is
-        unchanged."""
-        return self.translate(position - self.center())
-
     def translate(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""
         var moved = self.copy()
