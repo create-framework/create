@@ -32,18 +32,21 @@ def _frame_transform(rect: Rectangle) -> Transform:
 
 def _to_frame(rect: Rectangle, point: Point) -> Point:
     """`point` turned back about `rect`'s centre, into the frame where `rect`
-    is upright: where it falls on `_upright(rect)`."""
+    is upright: where it falls on `_upright(rect)`. `_frame_transform(rect)`
+    undone, as the same turn the other way, so no matrix is inverted."""
     if rect.rotation == 0.0:
         return point
-    return rect.position + (point - rect.position).rotate(-rect.rotation)
+    var back = rect.copy()
+    back.rotation = -rect.rotation
+    return _frame_transform(back).apply(point)
 
 
 def _from_frame(rect: Rectangle, point: Point) -> Point:
     """`point`, placed against `_upright(rect)`, turned with `rect` about its
-    centre: `_to_frame` undone."""
+    centre, as `_frame_transform(rect)` turns it: `_to_frame` undone."""
     if rect.rotation == 0.0:
         return point
-    return rect.position + (point - rect.position).rotate(rect.rotation)
+    return _frame_transform(rect).apply(point)
 
 
 def _in_frame(rect: Rectangle, other: Rectangle) -> Rectangle:
