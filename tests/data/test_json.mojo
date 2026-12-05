@@ -308,17 +308,44 @@ def test_a_value_read_from_a_document_aliases_it() raises -> None:
     assert_equal(config["player"]["speed"].float(), 4.0)
 
 
-def test_copy_is_independent() raises -> None:
+def test_a_detached_value_is_independent() raises -> None:
     var config = JSON.load(FIXTURES + "config.json")
-    var copied = config.copy()
+    var copied = config.detach()
     copied["x"] = 1
     copied["player"]["lives"] = 0
     assert_false("x" in config)
     assert_equal(config["player"]["lives"].int(), 3)
     assert_equal(copied["player"]["lives"].int(), 0)
-    var player = config["player"].copy()
+    var player = config["player"].detach()
     player["lives"] = 7
     assert_equal(config["player"]["lives"].int(), 3)
+
+
+def test_a_copy_shares_the_document() raises -> None:
+    var config = JSON.load(FIXTURES + "config.json")
+    var copied = config.copy()
+    copied["player"]["lives"] = 0
+    assert_equal(config["player"]["lives"].int(), 0)
+    var enemies = config["enemies"].values().copy()
+    enemies[0]["hp"] = 99
+    assert_equal(config["enemies"][0]["hp"].int(), 99)
+
+
+def test_a_document_nested_deeper_than_parse_allows_writes() raises -> None:
+    # Built by code, 2000 levels deep: past `parse`'s limit of 512.
+    var doc = JSON.array()
+    var inner = doc
+    for _ in range(2000):
+        inner.append(JSON.array())
+        inner = inner[0]
+    inner.append(1.5)
+    assert_equal(String(doc), "[" * 2001 + "1.5" + "]" * 2001)
+    var path = _scratch("deep.json")
+    doc.save(path, indent=0)
+    assert_equal(_read(path), "[" * 2001 + "1.5" + "]" * 2001 + "\n")
+    inner[0] = Float64.MAX * 2
+    with assert_raises(contains="[0]" * 2001 + " must be a finite number"):
+        doc.save(path)
 
 
 def test_a_value_set_twice_is_two_values() raises -> None:
@@ -409,12 +436,12 @@ def test_edits_check_the_kind_and_range() raises -> None:
         config.append(1)
 
 
-def test_copy_drops_what_edits_left_behind() raises -> None:
+def test_detach_drops_what_edits_left_behind() raises -> None:
     var doc = JSON.object()
     for i in range(100):
         doc["value"] = i
     assert_equal(len(doc._document[].nodes), 101)
-    var copied = doc.copy()
+    var copied = doc.detach()
     assert_equal(len(copied._document[].nodes), 2)
     assert_equal(copied["value"].int(), 99)
 
