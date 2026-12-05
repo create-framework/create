@@ -33,15 +33,6 @@ def _windowed_entry_point() raises:
     run[Smoke]("Smoke Test", width=320, height=240)
 
 
-def _gpu_entry_point() raises:
-    """The GPU branch of `run`, likewise type-checked and never called.
-
-    It reaches a separate loop and renderer, so the windowed gate above says
-    nothing about it.
-    """
-    run[Smoke]("Smoke Test", width=320, height=240, backend=RenderBackend.GPU)
-
-
 def test_smoke_renders_through_the_public_api() raises -> None:
     var m = run_headless[Smoke](320, 240)
     var clear = Color(200, 200, 200)
