@@ -32,4 +32,4 @@ trait Shape(Geometry):
     def move_to(self, position: Point) -> Self:
         """The shape moved so its `position` (or, without one, its
         `center()`) is at `position`; this one is unchanged."""
-        ...
+        return self.translate(position - self.center())
