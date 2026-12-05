@@ -68,7 +68,9 @@ comptime MODE_SOLID: Float32 = 0.0
 """Colour only: the fragment shader takes this branch without sampling, so a
 solid's UVs are never read and solids batch with anything."""
 comptime MODE_MASK: Float32 = 1.0
-"""Glyph: the sampled red channel scales the vertex colour's alpha."""
+"""Glyph: the sampled red channel scales the vertex colour's alpha. `s0` is
+1 for an upright glyph, which reads its texel whole (see `emit_glyph`), and
+0 for a turned one, which reads the atlas bilinearly."""
 comptime MODE_TEXTURE: Float32 = 2.0
 """Image: the sampled RGBA multiplies the vertex colour."""
 comptime MODE_SILHOUETTE: Float32 = 3.0
@@ -750,13 +752,19 @@ def emit_glyph(
     The rect is already placed: `TextRenderer.layout` decided where, which is
     why nothing about alignment or pen advance appears here. `MODE_MASK` makes
     the sampled coverage scale the colour's alpha, matching `blit_glyph`.
+
+    The glyph lies texel on pixel, so `s0 = 1` has the shader read the texel
+    under the fragment whole rather than filter the atlas. A driver may
+    shade a multisampled pixel at each sample, as macOS's does, and a
+    bilinear read there would blend in the next texel, spreading faint ink
+    into pixels `blit_glyph` leaves blank.
     """
-    vb.push(x, y, u0, v0, color, MODE_MASK)
-    vb.push(x + w, y, u1, v0, color, MODE_MASK)
-    vb.push(x + w, y + h, u1, v1, color, MODE_MASK)
-    vb.push(x, y, u0, v0, color, MODE_MASK)
-    vb.push(x + w, y + h, u1, v1, color, MODE_MASK)
-    vb.push(x, y + h, u0, v1, color, MODE_MASK)
+    vb.push(x, y, u0, v0, color, MODE_MASK, 1.0)
+    vb.push(x + w, y, u1, v0, color, MODE_MASK, 1.0)
+    vb.push(x + w, y + h, u1, v1, color, MODE_MASK, 1.0)
+    vb.push(x, y, u0, v0, color, MODE_MASK, 1.0)
+    vb.push(x + w, y + h, u1, v1, color, MODE_MASK, 1.0)
+    vb.push(x, y + h, u0, v1, color, MODE_MASK, 1.0)
 
 
 def emit_mapped_glyph(

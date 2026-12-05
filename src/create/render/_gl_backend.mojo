@@ -340,7 +340,14 @@ void main() {
     if (v_mode < 0.5) {
         frag_color = v_color;
     } else if (v_mode < 1.5) {
-        frag_color = vec4(v_color.rgb, v_color.a * texture(u_atlas, v_uv).r);
+        // An upright glyph (`v_shape.x` 1) reads its texel whole, wherever
+        // in the pixel the driver shades; a turned one reads bilinearly.
+        float coverage = v_shape.x > 0.5
+            ? texelFetch(
+                u_atlas, ivec2(v_uv * vec2(textureSize(u_atlas, 0))), 0
+            ).r
+            : texture(u_atlas, v_uv).r;
+        frag_color = vec4(v_color.rgb, v_color.a * coverage);
     } else if (v_mode < 2.5) {
         frag_color = v_color * texture(u_image, v_uv);
     } else if (v_mode < 3.5) {
