@@ -214,8 +214,16 @@ under any zoom, and joins the pieces into one polyline. `stroke_pieces` turns th
 quads meeting at each joint, which the CPU fills with `fill_quad` and the GPU pushes as vertices.
 The quads leave no gap and don't overlap, so a translucent stroke composites once, across the joints
 between curves too. Ends follow `stroke_cap` (below); a polyline whose last point is its first is a
-ring instead, its closing joint turned like any other. Known limitation: at a cusp the inside of the
-turn is clamped (`_MITER_LIMIT`) and the quads either side overlap slightly.
+ring instead, its closing joint turned like any other.
+
+**Folds.** On the inside of a bend tighter than half the width, each quad's inner edge would run
+backwards and overlap its neighbours: the band's inner edge is a loop that crosses itself. `_unfold`
+finds where the loop starts, the first point where the edge before the bend meets the edge after it,
+and moves the inner corners of every vertex in between there, so those quads become triangles fanned
+from it. Known limitation: where two parts of a stroke overlap without such a loop (the path coming
+back on itself, or a stroke wider than its curve is tight right up to an open end), the pieces
+overlap, so a translucent stroke is deeper there on the GPU and on the CPU without antialiasing. The
+CPU's antialiased replay merges every piece's coverage before blending, so it stays one layer.
 
 **Joins.** At each joint the neighbouring quads meet on the inside of the turn in the one point
 where their edges cross, and the outside is turned by `stroke_join` through `join_corner`
