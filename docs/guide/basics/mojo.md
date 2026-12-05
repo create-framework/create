@@ -173,10 +173,12 @@ Most of Create's values are copied freely: assigning a point, a colour, a shape 
 variable gives a copy, and copying an asset such as an image or a font is cheap, since the copies
 share their data (see [Assets and playheads](programs.md#assets-and-playheads)).
 
-A few types aren't copied silently, because copying them could be costly or wrong: a `List`, a
-`Table` and a `JSON` document can be large, and a `Random` must never be copied at all (see [One
-`Random`, kept](../math/random-numbers.md#one-random-kept)). To hand one of these to a function or a
-constructor, **move** it, by writing `^` after its name:
+A few types aren't copied silently, because copying them could be costly or wrong: a `List` and a
+`Table` can be large, and a `Random` must never be copied at all (see [One `Random`,
+kept](../math/random-numbers.md#one-random-kept)). (A `JSON` value is copied freely, but a copy
+points into the same document, so a change made through it changes the original: see
+[JSON](../data/json.md).) To hand one of these to a function or a constructor, **move** it, by
+writing `^` after its name:
 
 ```mojo
 # In `create`:

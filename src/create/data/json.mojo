@@ -44,7 +44,7 @@ struct _Document(Movable):
         self.nodes = nodes^
 
 
-struct JSON(Copyable, Movable, Sized, Writable):
+struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
     """A JSON value: an object, array, string, number, bool or null.
 
     Loaded or parsed, a document is read through `[]` by key or index, and
@@ -60,20 +60,21 @@ struct JSON(Copyable, Movable, Sized, Writable):
 
     A handle edits the document it points into, nested assignment and
     loops included, so a value read from a document **aliases** it, as in
-    Processing, JavaScript and Python. `copy()` gives an independent one:
+    Processing, JavaScript and Python. Copying a handle, or a list of them,
+    copies the handle, not the value. `detach()` gives an independent one:
 
     ```mojo
     config["player"]["speed"] = 3.0
     for enemy in config["enemies"].values():
         enemy["hp"] = enemy["hp"].int() - 1
     var player = config["player"]          # still part of config
-    var snapshot = config.copy()           # a document of its own
+    var snapshot = config.detach()         # a document of its own
     ```
 
     Assigning a value copies it in, so a value set under two keys is two
     values. Replacing a value leaves the old one in the document, unread,
-    until `copy()` or `save` drops it: a document rewritten every frame for
-    a long run stays small with `doc = doc.copy()` now and then. Prints as
+    until `detach()` drops it: a document rewritten every frame for a long
+    run stays small with `doc = doc.detach()` now and then. Prints as
     compact JSON text.
     """
 
@@ -119,11 +120,17 @@ struct JSON(Copyable, Movable, Sized, Writable):
         self = JSON(_node=node^)
 
     def __init__(out self, *, copy: Self):
-        """A deep copy: a document of its own holding only this value."""
+        """Another handle to the same value in the same document."""
+        self._document = copy._document
+        self._index = copy._index
+
+    def detach(self) -> JSON:
+        """A copy of this value as a document of its own, which changes
+        apart from this one. Only what the value holds is copied, so the
+        values an edit replaced are left behind."""
         var nodes = List[_Node]()
-        _ = _extract(copy._document[].nodes, copy._index, nodes)
-        self._document = ArcPointer(_Document(nodes^))
-        self._index = 0
+        _ = _extract(self._document[].nodes, self._index, nodes)
+        return JSON(_document=ArcPointer(_Document(nodes^)), _index=0)
 
     @staticmethod
     def object() -> JSON:
@@ -224,12 +231,16 @@ struct JSON(Copyable, Movable, Sized, Writable):
         self._node().children[index] = child
 
     def get(self, key: String, default: JSON) raises -> JSON:
-        """The value under `key` in an object, or `default` if it has none."""
+        """The value under `key` in an object, or `default` if it has none.
+
+        Either way the result is a handle, as every copy of a `JSON` is:
+        changing it changes the document the value is in, or `default`
+        itself. Call `detach()` on it for a document of its own."""
         ref node = self._expect(JSONKind.OBJECT, "JSON.get")
         for i in range(len(node.keys)):
             if node.keys[i] == key:
                 return self._at(node.children[i])
-        return default.copy()
+        return default
 
     def append(self, value: JSON) raises:
         """Add a copy of `value` to the end of an array."""
@@ -345,7 +356,7 @@ struct JSON(Copyable, Movable, Sized, Writable):
 
     def _save(self, path: String, indent: Int) raises:
         """`save`, to a path already resolved."""
-        var bad = _non_finite_path(self._document[].nodes, self._index, "")
+        var bad = _non_finite_path(self._document[].nodes, self._index)
         if bad:
             raise Error(
                 bad.value() if bad.value() != "" else "the value",
@@ -811,19 +822,48 @@ def _parse(text: String, source: String) raises -> JSON:
 
 def _write_value[
     W: Writer
-](
-    mut writer: W,
-    nodes: List[_Node],
-    index: Int,
-    indent: Int = 0,
-    depth: Int = 0,
-):
+](mut writer: W, nodes: List[_Node], index: Int, indent: Int = 0):
     """Write a value as JSON text: compact with `indent` 0, else one item
     per line, nested `indent` spaces a level.
 
-    A number with no JSON form (infinite or NaN) is written as `null`.
+    A number with no JSON form (infinite or NaN) is written as `null`. A
+    stack of the arrays and objects being written, each with the child it
+    writes next, takes the place of recursion, so a document nested by code,
+    deeper than `parse` allows, writes too.
     """
-    ref node = nodes[index]
+    var containers = List[Int]()
+    var next = List[Int]()
+    if _write_start(writer, nodes[index]):
+        containers.append(index)
+        next.append(0)
+    while len(containers) > 0:
+        var top = len(containers) - 1
+        ref node = nodes[containers[top]]
+        var is_object = node.kind == JSONKind.OBJECT
+        var i = next[top]
+        if i == len(node.children):
+            _ = containers.pop()
+            _ = next.pop()
+            if i > 0:
+                _write_break(writer, indent, len(containers))
+            writer.write("}" if is_object else "]")
+            continue
+        next[top] = i + 1
+        if i > 0:
+            writer.write(",")
+        _write_break(writer, indent, len(containers))
+        if is_object:
+            _write_string(writer, node.keys[i])
+            writer.write(": " if indent > 0 else ":")
+        var child = node.children[i]
+        if _write_start(writer, nodes[child]):
+            containers.append(child)
+            next.append(0)
+
+
+def _write_start[W: Writer](mut writer: W, node: _Node) -> Bool:
+    """Write a scalar whole, or an array's or object's opening bracket;
+    return whether it was an array or an object, whose items come next."""
     if node.kind == JSONKind.NULL:
         writer.write("null")
     elif node.kind == JSONKind.BOOL:
@@ -838,19 +878,9 @@ def _write_value[
     elif node.kind == JSONKind.STRING:
         _write_string(writer, node.text)
     else:
-        var is_object = node.kind == JSONKind.OBJECT
-        writer.write("{" if is_object else "[")
-        for i in range(len(node.children)):
-            if i > 0:
-                writer.write(",")
-            _write_break(writer, indent, depth + 1)
-            if is_object:
-                _write_string(writer, node.keys[i])
-                writer.write(": " if indent > 0 else ":")
-            _write_value(writer, nodes, node.children[i], indent, depth + 1)
-        if len(node.children) > 0:
-            _write_break(writer, indent, depth)
-        writer.write("}" if is_object else "]")
+        writer.write("{" if node.kind == JSONKind.OBJECT else "[")
+        return True
+    return False
 
 
 def _write_break[W: Writer](mut writer: W, indent: Int, depth: Int):
@@ -859,24 +889,29 @@ def _write_break[W: Writer](mut writer: W, indent: Int, depth: Int):
         writer.write("\n", " " * (indent * depth))
 
 
-def _non_finite_path(
-    nodes: List[_Node], index: Int, path: String
-) -> Optional[String]:
-    """The path to the first infinite or NaN number under `index`, if any."""
-    ref node = nodes[index]
-    if node.kind == JSONKind.NUMBER:
-        if not node.integral and (isnan(node.number) or isinf(node.number)):
-            return path
-        return None
-    for i in range(len(node.children)):
-        var step: String
-        if node.kind == JSONKind.OBJECT:
-            step = path + '["' + node.keys[i] + '"]'
-        else:
-            step = path + "[" + String(i) + "]"
-        var found = _non_finite_path(nodes, node.children[i], step)
-        if found:
-            return found
+def _non_finite_path(nodes: List[_Node], index: Int) -> Optional[String]:
+    """The path to the first infinite or NaN number under `index`, if any,
+    `""` for `index` itself.
+
+    A worklist rather than recursion, as in `_extract`. Children go on in
+    reverse, so they come off in order and the first such number is found.
+    """
+    var indices: List[Int] = [index]
+    var paths: List[String] = [""]
+    while len(indices) > 0:
+        var at = indices.pop()
+        var path = paths.pop()
+        ref node = nodes[at]
+        if node.kind == JSONKind.NUMBER:
+            if not node.integral and (isnan(node.number) or isinf(node.number)):
+                return path
+            continue
+        for i in reversed(range(len(node.children))):
+            indices.append(node.children[i])
+            if node.kind == JSONKind.OBJECT:
+                paths.append(path + '["' + node.keys[i] + '"]')
+            else:
+                paths.append(path + "[" + String(i) + "]")
     return None
 
 

@@ -19,23 +19,24 @@ for enemy in config["enemies"].values():
 
 A handle edits the document it points into, nested assignment and
 loops included, so a value read from a document **aliases** it, as in
-Processing, JavaScript and Python. `copy()` gives an independent one:
+Processing, JavaScript and Python. Copying a handle, or a list of them,
+copies the handle, not the value. `detach()` gives an independent one:
 
 ```mojo
 config["player"]["speed"] = 3.0
 for enemy in config["enemies"].values():
     enemy["hp"] = enemy["hp"].int() - 1
 var player = config["player"]          # still part of config
-var snapshot = config.copy()           # a document of its own
+var snapshot = config.detach()         # a document of its own
 ```
 
 Assigning a value copies it in, so a value set under two keys is two
 values. Replacing a value leaves the old one in the document, unread,
-until `copy()` or `save` drops it: a document rewritten every frame for
-a long run stays small with `doc = doc.copy()` now and then. Prints as
+until `detach()` drops it: a document rewritten every frame for a long
+run stays small with `doc = doc.detach()` now and then. Prints as
 compact JSON text.
 
-Implements `Copyable`, `Deinitable`, `Movable`, `Sized`, `Writable`.
+Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Sized`, `Writable`.
 
 ## Constructors
 
@@ -72,7 +73,7 @@ A bool.
 def __init__(out self, *, copy: Self)
 ```
 
-A deep copy: a document of its own holding only this value.
+Another handle to the same value in the same document.
 
 ### `object`
 
@@ -124,6 +125,14 @@ Parse JSON text already in memory.
 
 ## Methods
 
+### `detach`
+
+```mojo
+def detach(self) -> Self
+```
+
+A copy of this value as a document of its own, which changes apart from this one. Only what the value holds is copied, so the values an edit replaced are left behind.
+
 ### `kind`
 
 ```mojo
@@ -147,6 +156,10 @@ def get(self, key: String, default: Self) raises -> Self
 ```
 
 The value under `key` in an object, or `default` if it has none.
+
+Either way the result is a handle, as every copy of a `JSON` is:
+changing it changes the document the value is in, or `default`
+itself. Call `detach()` on it for a document of its own.
 
 ### `append`
 
