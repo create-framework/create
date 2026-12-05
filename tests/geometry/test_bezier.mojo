@@ -411,7 +411,7 @@ def test_translate_moves_every_point() raises -> None:
 
 
 def test_equality() raises -> None:
-    assert_true(_s_curve() == _s_curve())
+    assert_equal(_s_curve(), _s_curve())
     var other = _s_curve()
     other.control2 = Point(1.0, 1.0)
     assert_true(_s_curve() != other)

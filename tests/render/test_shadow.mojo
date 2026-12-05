@@ -354,7 +354,7 @@ def test_a_polygon_casts_its_grown_silhouette() raises -> None:
     ref cast = sh.payload[PolygonPayload]
     assert_equal(len(cast.vertices), 4)
     for i in range(4):
-        assert_true(cast.vertices[i] == c.payload[PolygonPayload].vertices[i])
+        assert_equal(cast.vertices[i], c.payload[PolygonPayload].vertices[i])
     assert_equal(cast.grow, 2.0)
 
 

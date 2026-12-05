@@ -2743,7 +2743,7 @@ def test_fill_gradient_switches_the_fill_on() raises -> None:
     var canvas = _fresh_canvas()
     canvas.fill(_SKY)
     assert_true(canvas._style.fill_enabled)
-    assert_true(canvas._style.fill_gradient.value() == _SKY)
+    assert_equal(canvas._style.fill_gradient.value(), _SKY)
 
 
 def test_fill_color_clears_the_gradient() raises -> None:
@@ -2761,7 +2761,7 @@ def test_bare_fill_and_fill_enabled_keep_the_gradient() raises -> None:
     canvas.fill_enabled(False)
     canvas.fill_enabled(True)
     canvas.fill()
-    assert_true(canvas._style.fill_gradient.value() == _SKY)
+    assert_equal(canvas._style.fill_gradient.value(), _SKY)
     assert_equal(canvas._style.fill_color, Color.RED)
 
 
@@ -2769,7 +2769,7 @@ def test_fill_keyword_paints_a_gradient() raises -> None:
     var canvas = _fresh_canvas()
     canvas.fill(Color.RED)
     with canvas.style(fill=_SKY):
-        assert_true(canvas._style.fill_gradient.value() == _SKY)
+        assert_equal(canvas._style.fill_gradient.value(), _SKY)
         assert_equal(canvas._style.fill_color, Color.RED)
         assert_true(canvas._style.fill_enabled)
     assert_false(Bool(canvas._style.fill_gradient))
@@ -2821,36 +2821,36 @@ def test_float_size_keywords_take_integer_literals() raises -> None:
 
 def test_stroke_alignment_is_set_and_scoped() raises -> None:
     var canvas = Canvas(10, 10)
-    assert_true(canvas._style.stroke_alignment == StrokeAlign.INSIDE)
+    assert_equal(canvas._style.stroke_alignment, StrokeAlign.INSIDE)
     canvas.stroke_alignment(StrokeAlign.OUTSIDE)
-    assert_true(canvas._style.stroke_alignment == StrokeAlign.OUTSIDE)
+    assert_equal(canvas._style.stroke_alignment, StrokeAlign.OUTSIDE)
     with canvas.style(stroke_alignment=StrokeAlign.CENTER):
-        assert_true(canvas._style.stroke_alignment == StrokeAlign.CENTER)
-    assert_true(canvas._style.stroke_alignment == StrokeAlign.OUTSIDE)
+        assert_equal(canvas._style.stroke_alignment, StrokeAlign.CENTER)
+    assert_equal(canvas._style.stroke_alignment, StrokeAlign.OUTSIDE)
     with canvas.style(stroke_thickness=2):
-        assert_true(canvas._style.stroke_alignment == StrokeAlign.OUTSIDE)
+        assert_equal(canvas._style.stroke_alignment, StrokeAlign.OUTSIDE)
 
 
 def test_stroke_join_is_set_and_scoped() raises -> None:
     var canvas = Canvas(10, 10)
-    assert_true(canvas._style.stroke_join == StrokeJoin.MITER)
+    assert_equal(canvas._style.stroke_join, StrokeJoin.MITER)
     canvas.stroke_join(StrokeJoin.ROUND)
-    assert_true(canvas._style.stroke_join == StrokeJoin.ROUND)
+    assert_equal(canvas._style.stroke_join, StrokeJoin.ROUND)
     with canvas.style(stroke_join=StrokeJoin.BEVEL):
-        assert_true(canvas._style.stroke_join == StrokeJoin.BEVEL)
-    assert_true(canvas._style.stroke_join == StrokeJoin.ROUND)
+        assert_equal(canvas._style.stroke_join, StrokeJoin.BEVEL)
+    assert_equal(canvas._style.stroke_join, StrokeJoin.ROUND)
 
 
 def test_stroke_cap_is_set_and_scoped() raises -> None:
     var canvas = Canvas(10, 10)
-    assert_true(canvas._style.stroke_cap == StrokeCap.BUTT)
+    assert_equal(canvas._style.stroke_cap, StrokeCap.BUTT)
     canvas.stroke_cap(StrokeCap.ROUND)
-    assert_true(canvas._style.stroke_cap == StrokeCap.ROUND)
+    assert_equal(canvas._style.stroke_cap, StrokeCap.ROUND)
     with canvas.style(stroke_cap=StrokeCap.SQUARE):
-        assert_true(canvas._style.stroke_cap == StrokeCap.SQUARE)
-    assert_true(canvas._style.stroke_cap == StrokeCap.ROUND)
+        assert_equal(canvas._style.stroke_cap, StrokeCap.SQUARE)
+    assert_equal(canvas._style.stroke_cap, StrokeCap.ROUND)
     with canvas.style(stroke_thickness=2):
-        assert_true(canvas._style.stroke_cap == StrokeCap.ROUND)
+        assert_equal(canvas._style.stroke_cap, StrokeCap.ROUND)
 
 
 def _capped_line(cap: StrokeCap) raises -> Canvas:
@@ -2920,8 +2920,8 @@ def test_a_point_is_square_under_a_square_cap() raises -> None:
 
 def test_a_point_keeps_the_cap_and_dash_it_was_drawn_with() raises -> None:
     var canvas = _dotted(StrokeCap.BUTT)
-    assert_true(canvas._style.stroke_cap == StrokeCap.BUTT)
-    assert_true(canvas._style.stroke_dash == StrokeDash.DASHED)
+    assert_equal(canvas._style.stroke_cap, StrokeCap.BUTT)
+    assert_equal(canvas._style.stroke_dash, StrokeDash.DASHED)
 
 
 def test_a_point_draws_nothing_without_a_stroke() raises -> None:

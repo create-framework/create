@@ -355,12 +355,12 @@ def test_intersects_regions_on_any_stretch() raises -> None:
 def test_translate_moves_every_point() raises -> None:
     var s = Spline([(0.0, 0.0), (1.0, 2.0)], alpha=0.0, closed=True)
     s = s.translate(Vector(3.0, -1.0))
-    assert_true(s == Spline([(3.0, -1.0), (4.0, 1.0)], alpha=0.0, closed=True))
+    assert_equal(s, Spline([(3.0, -1.0), (4.0, 1.0)], alpha=0.0, closed=True))
 
 
 def test_equality() raises -> None:
     var a = Spline([(0.0, 0.0), (1.0, 1.0)])
-    assert_true(a == Spline([(0.0, 0.0), (1.0, 1.0)]))
+    assert_equal(a, Spline([(0.0, 0.0), (1.0, 1.0)]))
     assert_true(a != Spline([(0.0, 0.0), (1.0, 2.0)]))
     assert_true(a != Spline([(0.0, 0.0), (1.0, 1.0)], alpha=1.0))
     assert_true(a != Spline([(0.0, 0.0), (1.0, 1.0)], closed=True))

@@ -29,7 +29,7 @@ def test_prints_in_keyword_form() raises -> None:
 def test_equality_keeps_the_sweep_as_given() raises -> None:
     # Two spellings of the same points are still two different arcs: the
     # fields are what was written, not a normal form.
-    assert_true(Arc((0, 0), 5, 0.0, 1.0) == Arc((0, 0), 5, 0.0, 1.0))
+    assert_equal(Arc((0, 0), 5, 0.0, 1.0), Arc((0, 0), 5, 0.0, 1.0))
     assert_true(Arc((0, 0), 5, 0.0, 1.0) != Arc((0, 0), 5, 1.0, -1.0))
 
 

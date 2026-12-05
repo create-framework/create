@@ -150,7 +150,7 @@ def test_ease_unknown_curve_passes_the_fraction_through() raises -> None:
 
 
 def test_easing_equality() raises -> None:
-    assert_true(Easing.OUT_CUBIC == Easing.OUT_CUBIC)
+    assert_equal(Easing.OUT_CUBIC, Easing.OUT_CUBIC)
     assert_true(Easing.OUT_CUBIC != Easing.IN_CUBIC)
 
 

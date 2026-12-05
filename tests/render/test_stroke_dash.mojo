@@ -44,11 +44,11 @@ def test_the_presets_and_patterns_print_as_written() raises -> None:
 
 
 def test_equal_patterns_compare_equal() raises -> None:
-    assert_true(StrokeDash(12, 6) == StrokeDash(12, 6))
+    assert_equal(StrokeDash(12, 6), StrokeDash(12, 6))
     assert_true(StrokeDash(12, 6) != StrokeDash(12, 6, offset=1))
     assert_true(StrokeDash(12, 6) != StrokeDash(12, 6, 12, 6))
     assert_true(StrokeDash.DASHED != StrokeDash.DOTTED)
-    assert_true(StrokeDash.SOLID == StrokeDash.SOLID)
+    assert_equal(StrokeDash.SOLID, StrokeDash.SOLID)
 
 
 def test_with_offset_returns_a_new_value() raises -> None:
