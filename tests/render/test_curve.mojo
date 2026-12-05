@@ -25,7 +25,7 @@ from create.render._curve import (
 )
 from create.render.stroke_cap import StrokeCap
 from create.render.stroke_join import StrokeJoin, _MITER_LIMIT
-from create.render._raster import fill_all, fill_quad
+from create.render._raster import fill_all, fill_convex, fill_quad
 from create.render.style import _ResolvedStyle
 
 
@@ -231,10 +231,19 @@ def test_an_unblurred_mask_is_the_stroke_itself() raises -> None:
     )
     var placed = shape_shadow_mask(c, c.transform, 1.0, 0)
     assert_equal(placed.mask.pad, 0)
-    # The same quads filled straight onto a device-sized surface.
+    # The same pieces filled straight onto a device-sized surface: the quads,
+    # and the joins, such as the bevel at the curve's cusp.
     var device = MemorySurface(120, 120)
     var s = device.surface()
-    var corners = stroke_quads(bezier_device_points(c, c.transform), 5.0)
+    var pieces = stroke_pieces(
+        bezier_device_points(c, c.transform),
+        5.0,
+        c.paint.stroke_cap,
+        c.paint.stroke_join,
+    )
+    for polygon in pieces.polygons:
+        fill_convex(s, polygon, Color.WHITE)
+    var corners = pieces^.take_quads()
     for q in range(0, len(corners), 4):
         var qx: Array[Float64, 4] = [
             corners[q].x,

@@ -16,7 +16,8 @@ from create import *
 from create.app.headless import run_headless
 from create.render.render_backend import RenderBackend
 
-comptime _KINDS = 48
+comptime _KINDS = 49
+comptime _SHARP_BEND = 46
 
 
 def _name(kind: Int) -> String:
@@ -67,6 +68,7 @@ def _name(kind: Int) -> String:
         "bevelled centred star",
         "wide sector, mitred inside its notch",
         "round-joined dashed rectangle",
+        "sharply bent bezier",
         "text",
         "image",
     ]
@@ -223,7 +225,12 @@ def _draw(mut canvas: Canvas, kind: Int) raises:
         canvas.stroke_alignment(StrokeAlign.CENTER)
         canvas.stroke_dash(StrokeDash(25, 10))
         canvas.rectangle((0, 0), 40, 40)
-    elif kind == 46:
+    elif kind == _SHARP_BEND:
+        # Both controls on the tip, so the curve turns there more tightly
+        # than half the stroke, which would fold the stroke over itself.
+        canvas.stroke(Color.RED, 20)
+        canvas.bezier((-70, -40), (70, 0), (70, 0), (-70, 40))
+    elif kind == 47:
         canvas.font_size(40)
         canvas.text("WM", (0, 0))
     else:
@@ -299,6 +306,31 @@ def test_every_kind_composites_once_on_the_gpu() raises -> None:
         print("SKIP — no GL context:", e)
         return
     _all(RenderBackend.GPU, "GPU")
+
+
+def test_a_sharp_bend_composites_once_without_antialiasing() raises -> None:
+    """At `MEDIUM` the CPU merges every piece's coverage before it blends,
+    so a fold in the stroke's pieces shows only on the GPU there; without
+    antialiasing, each backend paints every piece it is given."""
+    _check(
+        _SHARP_BEND,
+        "CPU without antialiasing",
+        run_headless[HalfRed[_SHARP_BEND]](
+            200, 100, antialiasing=Antialiasing.OFF
+        ),
+    )
+    try:
+        _ = run_headless[HalfRed[0]](8, 8, backend=RenderBackend.GPU)
+    except e:
+        print("SKIP — no GL context:", e)
+        return
+    _check(
+        _SHARP_BEND,
+        "GPU without antialiasing",
+        run_headless[HalfRed[_SHARP_BEND]](
+            200, 100, backend=RenderBackend.GPU, antialiasing=Antialiasing.OFF
+        ),
+    )
 
 
 @fieldwise_init
