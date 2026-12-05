@@ -196,7 +196,7 @@ them (`def f[S: Shape](shape: S)`):
 - **`Geometry`**, which every shape and curve conforms to: `bounds` (the smallest upright rectangle
   round it), `closest_point` (its point nearest a given point) and `translate`.
 - **`Shape`**, which the seven shapes conform to, and which `canvas.clip` takes: `center`, `area`,
-  `contains(point)` and `move_to`.
+  `contains(point)`, `overlaps` and `move_to`.
 
-The tests between two shapes (`overlaps`, `contains(shape)` and `intersects`) are not trait methods,
-but methods written separately for each pair of shapes (see [Collisions](collisions.md)).
+The other tests between two pieces of geometry (`contains(shape)` and `intersects`) are not trait
+methods, but methods written separately for each pair (see [Collisions](collisions.md)).

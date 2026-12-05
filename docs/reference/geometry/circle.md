@@ -82,20 +82,10 @@ def contains(self, p: Point) -> Bool
 Whether `p` is inside, its boundary included.
 
 ```mojo
-def contains(self, other: Self) -> Bool
-def contains(self, r: Rectangle) -> Bool
-def contains(self, t: Triangle) -> Bool
-def contains(self, l: Line) -> Bool
-def contains(self, c: Capsule) -> Bool
+def contains[G: Geometry](self, other: G) -> Bool
 ```
 
-Whether the whole of the other shape, or the line, lies inside, its boundary included. Rounded corners count, on both.
-
-```mojo
-def contains[C: Curve](self, curve: C) -> Bool
-```
-
-Whether the whole of `curve` (an `Arc`, `Bezier` or `Spline`) is inside: every segment of it flattened to within 1e-4 of its size, as `intersects` follows it, so a curve grazing the edge from inside is decided only that closely.
+Whether the whole of `other`, any shape or curve, lies inside, its boundary included. Rounded corners count, on both. A curve (an `Arc`, `Bezier` or `Spline`) is followed as `intersects` follows it, every segment of it flattened to within 1e-4 of its size, so a curve grazing the edge from inside is decided only that closely.
 
 ```mojo
 def contains(self, s: Sector) -> Bool
@@ -108,16 +98,10 @@ Whether the whole of the other shape, or the line, lies inside, its boundary inc
 ### `overlaps`
 
 ```mojo
-def overlaps(self, other: Rectangle) -> Bool
-def overlaps(self, other: Self) -> Bool
-def overlaps(self, other: Ellipse) -> Bool
-def overlaps(self, other: Capsule) -> Bool
-def overlaps(self, other: Triangle) -> Bool
-def overlaps(self, other: Sector) -> Bool
-def overlaps(self, other: Polygon) -> Bool
+def overlaps[S: Shape](self, other: S) -> Bool
 ```
 
-Whether this and `other` share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.
+Whether this and `other`, any shape, share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.
 
 ### `move_to`
 

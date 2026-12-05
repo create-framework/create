@@ -137,16 +137,10 @@ Whether the whole of the other shape, or the line, lies inside, its boundary inc
 ### `overlaps`
 
 ```mojo
-def overlaps(self, other: Rectangle) -> Bool
-def overlaps(self, other: Circle) -> Bool
-def overlaps(self, other: Ellipse) -> Bool
-def overlaps(self, other: Capsule) -> Bool
-def overlaps(self, other: Triangle) -> Bool
-def overlaps(self, other: Self) -> Bool
-def overlaps(self, other: Polygon) -> Bool
+def overlaps[S: Shape](self, other: S) -> Bool
 ```
 
-Whether this and `other` share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.
+Whether this and `other`, any shape, share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.
 
 ### `move_to`
 
