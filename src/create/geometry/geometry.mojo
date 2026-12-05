@@ -12,9 +12,9 @@ from create.math import Vector
 trait Geometry(Copyable, Deinitable):
     """A piece of geometry: a `Shape` or a `Curve`. What every one of them
     answers, whichever it is, and a plain value generic code can keep, copy
-    and drop. Tests between two of them (`contains`, `intersects`,
-    `overlaps`) are methods overloaded per type they take, not part of
-    this."""
+    and drop. `contains` and `intersects` between two of them are methods
+    overloaded per type they take, not part of this; `overlaps` is
+    `Shape`'s."""
 
     def bounds(self) -> Rectangle:
         """The tightest axis-aligned rectangle around it."""

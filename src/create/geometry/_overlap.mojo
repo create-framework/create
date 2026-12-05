@@ -1,4 +1,6 @@
 from create.math import Point
+from ._collider import _Collider, _overlaps
+from .shape import Shape
 from .capsule import Capsule, _spine_distance
 from .circle import Circle
 from .ellipse import Ellipse, _UNIT_CIRCLE
@@ -9,14 +11,15 @@ from .sector import Sector
 from .triangle import Triangle
 
 
-# The pair tests behind each region's `overlaps` method. A `Circle`,
-# `Capsule`, `Rectangle` or `Triangle`, rounded or not, is a convex core
-# grown by a radius, so any two of them overlap exactly when their cores
-# come within the two radii: those sixteen pairs call `_overlaps` from
-# `_collider.mojo` and need nothing here. Every other pair has one
-# `_regions_overlap` overload, taking the pair in one order; the method
-# for the other order swaps its arguments, so `a.overlaps(b)` and
-# `b.overlaps(a)` always agree. `Line` and `Arc` have no interior and are
+# The pair tests behind every shape's `overlaps` method, which calls
+# `_shapes_overlap`. A `Circle`, `Capsule`, `Rectangle` or `Triangle`,
+# rounded or not, is a convex core grown by a radius, so any two of them
+# overlap exactly when their cores come within the two radii: those sixteen
+# pairs call `_overlaps` from `_collider.mojo` and need nothing here. Every
+# other pair has one `_regions_overlap` overload, taking the pair in one
+# order, the shape that ranks higher first (`_overlap_rank`); the other
+# order swaps its arguments, so `a.overlaps(b)` and `b.overlaps(a)` always
+# agree. `Line` and `Arc` have no interior and are
 # deliberately excluded; see the comment above `Line.intersects`.
 #
 # A `Sector` is curved, and past a half turn not even convex, so against a
@@ -207,3 +210,98 @@ def _regions_overlap(a: Capsule, b: Sector) -> Bool:
 
 def _regions_overlap(a: Capsule, b: Polygon) -> Bool:
     return _spine_distance(a._spine(), b) <= a.radius
+
+
+def _overlap_rank[S: Shape]() -> Int:
+    """Which of a pair `_regions_overlap` takes first: the higher rank."""
+    comptime if S == Capsule:
+        return 4
+    elif S == Ellipse:
+        return 3
+    elif S == Polygon:
+        return 2
+    elif S == Sector:
+        return 1
+    else:
+        return 0
+
+
+def _shapes_overlap[A: Shape, B: Shape](a: A, b: B) -> Bool:
+    """Whether `a` and `b` share any point, boundaries included: the pair's
+    test, picked when the program is compiled."""
+    comptime if A == Rectangle and B == Rectangle:
+        return _rectangles_overlap(rebind[Rectangle](a), rebind[Rectangle](b))
+    elif conforms_to(A, _Collider) and conforms_to(B, _Collider):
+        return _overlaps(a, b)
+    elif _overlap_rank[A]() < _overlap_rank[B]():
+        return _shapes_overlap(b, a)
+    elif A == Capsule:
+        return _capsule_overlaps(rebind[Capsule](a), b)
+    elif A == Ellipse:
+        return _ellipse_overlaps(rebind[Ellipse](a), b)
+    elif A == Polygon:
+        return _polygon_overlaps(rebind[Polygon](a), b)
+    else:
+        return _sector_overlaps(rebind[Sector](a), b)
+
+
+def _rectangles_overlap(a: Rectangle, b: Rectangle) -> Bool:
+    # The commonest test in a game: two sharp, upright rectangles overlap
+    # when their spans do along both axes, four comparisons and no polygon
+    # test.
+    if a._is_plain() and b._is_plain():
+        return (
+            a.left() <= b.right()
+            and b.left() <= a.right()
+            and a.bottom() <= b.top()
+            and b.bottom() <= a.top()
+        )
+    return _overlaps(a, b)
+
+
+def _capsule_overlaps[B: Shape](a: Capsule, b: B) -> Bool:
+    comptime if B == Ellipse:
+        return _regions_overlap(a, rebind[Ellipse](b))
+    elif B == Polygon:
+        return _regions_overlap(a, rebind[Polygon](b))
+    else:
+        return _regions_overlap(a, rebind[Sector](b))
+
+
+def _ellipse_overlaps[B: Shape](a: Ellipse, b: B) -> Bool:
+    comptime if B == Ellipse:
+        return _regions_overlap(a, rebind[Ellipse](b))
+    elif B == Polygon:
+        return _regions_overlap(a, rebind[Polygon](b))
+    elif B == Sector:
+        return _regions_overlap(a, rebind[Sector](b))
+    elif B == Circle:
+        return _regions_overlap(a, rebind[Circle](b))
+    elif B == Rectangle:
+        return _regions_overlap(a, rebind[Rectangle](b))
+    else:
+        return _regions_overlap(a, rebind[Triangle](b))
+
+
+def _polygon_overlaps[B: Shape](a: Polygon, b: B) -> Bool:
+    comptime if B == Polygon:
+        return _regions_overlap(a, rebind[Polygon](b))
+    elif B == Sector:
+        return _regions_overlap(a, rebind[Sector](b))
+    elif B == Circle:
+        return _regions_overlap(a, rebind[Circle](b))
+    elif B == Rectangle:
+        return _regions_overlap(a, rebind[Rectangle](b))
+    else:
+        return _regions_overlap(a, rebind[Triangle](b))
+
+
+def _sector_overlaps[B: Shape](a: Sector, b: B) -> Bool:
+    comptime if B == Sector:
+        return _regions_overlap(a, rebind[Sector](b))
+    elif B == Circle:
+        return _regions_overlap(a, rebind[Circle](b))
+    elif B == Rectangle:
+        return _regions_overlap(a, rebind[Rectangle](b))
+    else:
+        return _regions_overlap(a, rebind[Triangle](b))
