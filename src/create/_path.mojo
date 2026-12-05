@@ -48,28 +48,54 @@ def _file_open_error(path: String, error: Error) -> Error:
     return Error("cannot open the file: ", path)
 
 
-def _read_text_file(path: String) raises -> String:
-    var file: FileHandle
+def _file_read_error(path: String, error: Error) -> Error:
+    """A read failure with the system's reason and the path at the end."""
+    return _file_io_error("read", "Failed to read from file: ", path, error)
+
+
+def _file_write_error(path: String, error: Error) -> Error:
+    """A write failure with the system's reason and the path at the end."""
+    return _file_io_error("write", "Failed to write to file: ", path, error)
+
+
+def _file_io_error(
+    verb: String, prefix: String, path: String, error: Error
+) -> Error:
+    # The standard library puts the OS reason after a fixed prefix.
+    var message = String(error)
+    if message.startswith(prefix):
+        var reason = String(message[byte = prefix.byte_length() :]).lower()
+        return Error("cannot ", verb, " the file (", reason, "): ", path)
+    return Error("cannot ", verb, " the file: ", path)
+
+
+def _open_file(path: String, mode: String) raises -> FileHandle:
+    """`path` opened in `mode`, raising `_file_open_error`'s message.
+
+    Open it in a `with` block, `with _open_file(path, "r") as file:`, so the
+    file is closed on every path, a failed read or write included. The
+    block closes it as it drops the handle, which can't raise, so a failed
+    close passes unseen: a writer, whose data a failed close can lose,
+    calls `file.close()` itself, inside the `try` that names the file.
+    """
     try:
-        file = open(path, "r")
+        return open(path, mode)
     except e:
         raise _file_open_error(path, e)
-    try:
-        var text = file.read()
-        file.close()
-        return text^
-    except:
-        raise Error("cannot read the file: ", path)
+
+
+def _read_text_file(path: String) raises -> String:
+    with _open_file(path, "r") as file:
+        try:
+            return file.read()
+        except e:
+            raise _file_read_error(path, e)
 
 
 def _write_text_file(path: String, text: String) raises:
-    var file: FileHandle
-    try:
-        file = open(path, "w")
-    except e:
-        raise _file_open_error(path, e)
-    try:
-        file.write_all(text.as_bytes())
-        file.close()
-    except:
-        raise Error("cannot write the file: ", path)
+    with _open_file(path, "w") as file:
+        try:
+            file.write_all(text.as_bytes())
+            file.close()
+        except e:
+            raise _file_write_error(path, e)

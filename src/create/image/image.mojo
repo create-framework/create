@@ -6,7 +6,7 @@ from std.reflection import call_location
 
 from create._bytes import le_uint, sign_extend_32
 from create._library import load_library
-from create._path import _caller_relative, _file_open_error
+from create._path import _caller_relative, _file_read_error, _open_file
 from create._stop import _stop
 from create.color.color import Color
 from .pixel_buffer import PixelBuffer, _check_dimensions, _fits_rgba
@@ -350,18 +350,12 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
     @staticmethod
     def _load(path: String) raises -> Image:
         """`load`, from a path already resolved, without the call's subject."""
-        var file: FileHandle
-        try:
-            file = open(path, "r")
-        except e:
-            raise _file_open_error(path, e)
-
         var data: List[UInt8]
-        try:
-            data = file.read_bytes()
-            file.close()
-        except:
-            raise Error("cannot read the file: ", path)
+        with _open_file(path, "r") as file:
+            try:
+                data = file.read_bytes()
+            except e:
+                raise _file_read_error(path, e)
 
         var ext = Image._extension(path)
         try:
