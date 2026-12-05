@@ -148,10 +148,10 @@ compiled library also raise, naming Create and giving the information needed to 
 the library.
 
 If the runtime cannot allocate a process-wide global needed to keep running, Create aborts. This
-applies to the native library handle, the chosen render backend, the run clock, the image identity
-counter and the numbered capture paths' file numbers. No call of the program caused the failure, so
-there is no `Type.method` to name: the message names Create and the global, and gives the allocation
-failure in parentheses:
+applies to the native library handle, the shared libraries' table, the chosen render backend, the
+run clock, the image identity counter and the numbered capture paths' file numbers. No call of the
+program caused the failure, so there is no `Type.method` to name: the message names Create and the
+global, and gives the allocation failure in parentheses:
 
 ```text
 create: cannot allocate the run clock (out of memory)

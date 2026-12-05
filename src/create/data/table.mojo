@@ -151,15 +151,16 @@ struct Table(Copyable, Movable):
         A table with a header takes exactly one cell per column; one without
         grows to fit a longer row.
         """
-        var header = self._header[].copy()
-        if header.named and len(cells) != len(header.names):
+        var columns = len(self._header[].names)
+        if self._header[].named and len(cells) != columns:
             raise Error(
                 "Table.add_row: the row must hold ",
-                len(header.names),
+                columns,
                 " cells, got ",
                 len(cells),
             )
-        if len(cells) > len(header.names):
+        if len(cells) > columns:
+            var header = self._header[].copy()
             header.names.resize(len(cells), "")
             self._replace_header(header^)
         self._rows.append(TableRow(_cells=cells^, _header=self._header))
@@ -308,10 +309,19 @@ struct Table(Copyable, Movable):
         var order = _stable_order(
             numbers, descending
         ) if numeric else _stable_order(texts, descending)
-        var sorted = List[TableRow](capacity=len(self._rows))
-        for i in order:
-            sorted.append(self._rows[i].copy())
-        self._rows = sorted^
+        # `order[k]` is the row that belongs at `k`. Each cycle of the
+        # permutation is followed, swapping a row into place at each step, so
+        # no row is copied.
+        var placed = List[Bool](length=len(order), fill=False)
+        for start in range(len(order)):
+            var k = start
+            while not placed[k]:
+                placed[k] = True
+                var source = order[k]
+                if source == start:
+                    break
+                self._rows.swap_elements(k, source)
+                k = source
 
     @always_inline
     def save(self, path: String, separator: Optional[String] = None) raises:
