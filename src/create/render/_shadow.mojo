@@ -54,7 +54,7 @@ from ._blur import BlurredMask, PlacedMask
 from ._image_mapping import image_mapping, upright, upright_rect
 from ._raster import blit_image, blit_image_mapped
 from ._surface import MemorySurface, PlacedSurface
-from ._transform import stroke_thickness_px, pixel_scale
+from ._transform import stroke_thickness_px, pixel_scale, text_pixel_scale
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
 
@@ -126,6 +126,18 @@ def shadow_transform(c: RenderCommand, scale: Float64) -> Transform:
         return c.transform @ Transform(translation=Vector(o.x, o.y))
     var sf = pixel_scale(c.transform, scale)
     return Transform(translation=Vector(o.x * sf, -o.y * sf)) @ c.transform
+
+
+def shadow_blur_px(c: RenderCommand, m: Transform, scale: Float64) -> Int:
+    """`c`'s shadow blur in whole device pixels under `m`, the shadow
+    command's full transform: 0 for a hard shadow. Both replays round it
+    here, so they agree on when a shadow is hard and which cached mask a
+    soft one uses. Text is blurred where it is laid out, at its own scale
+    (see `_ensure_glyph`)."""
+    var sf = text_pixel_scale(m, scale) if c.payload.isa[
+        TextPayload
+    ]() else pixel_scale(m, scale)
+    return Int(c.paint.shadow_blur * sf + 0.5)
 
 
 def shadow_command(c: RenderCommand, scale: Float64) -> RenderCommand:

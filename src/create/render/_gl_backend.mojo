@@ -163,6 +163,7 @@ from ._shadow import (
     casts_outer_shadow,
     image_shadow_mask,
     insets_analytically,
+    shadow_blur_px,
     shadow_command,
     shadow_transform,
 )
@@ -1019,12 +1020,7 @@ struct GLRenderer(Movable):
         # same batch; an image's samples the image's own texture.
         if casts_outer_shadow(c):
             var sh = shadow_command(c, scale)
-            # Quantised as the CPU replay does, so both agree on when a
-            # shadow is hard and which cached mask a soft one uses.
-            var sf = text_pixel_scale(sh.transform, scale) if c.payload.isa[
-                TextPayload
-            ]() else pixel_scale(sh.transform, scale)
-            var blur = Int(c.paint.shadow_blur * sf + 0.5)
+            var blur = shadow_blur_px(c, sh.transform, scale)
             if blur == 0:
                 self._one(sh, images, text, width, height, scale)
             elif blurs_analytically(sh):
