@@ -5,7 +5,7 @@ from ._overlap import _regions_overlap
 from .curve import Curve
 from .shape import Shape
 from ._collider import _Collider, _Core, _contains, _overlaps
-from ._shared import _RADIUS_EPSILON, _distance_squared
+from ._shared import _RADIUS_EPSILON
 from .capsule import Capsule
 from .ellipse import Ellipse
 from .line import Line
@@ -77,7 +77,7 @@ struct Circle(
         """Its point nearest `p`: `p` itself when inside, otherwise the
         nearest point on its edge."""
         var d = p - self.position
-        var distance_squared = d.dot(d)
+        var distance_squared = d.magnitude_squared()
         if (
             distance_squared == 0.0
             or distance_squared <= self.radius * self.radius
@@ -87,7 +87,7 @@ struct Circle(
 
     def contains(self, p: Point) -> Bool:
         """Whether `p` is inside, its boundary included."""
-        return _distance_squared(p, self.position) <= self.radius * self.radius
+        return p.distance_squared(self.position) <= self.radius * self.radius
 
     # A `Circle`, `Capsule`, `Rectangle` or `Triangle`, rounded or not, or
     # a `Line`, is a convex core grown by a radius, and is held exactly when
@@ -140,7 +140,7 @@ struct Circle(
             return False
         var far = s.arc()._furthest_along(s.position - self.position)
         var reach = self.radius * (1.0 + _RADIUS_EPSILON)
-        return _distance_squared(far, self.position) <= reach * reach
+        return far.distance_squared(self.position) <= reach * reach
 
     def contains(self, p: Polygon) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside, its

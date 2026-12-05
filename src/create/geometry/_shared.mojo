@@ -1,4 +1,4 @@
-from std.math import atan2, ceil, cos, floor, min, max, sin, sqrt
+from std.math import atan2, ceil, floor, min, max, sqrt
 from create.math import PI, TAU, Point, Vector
 from .arc import Arc
 from .line import Line
@@ -78,16 +78,11 @@ def _segments_meet(a: Point, b: Point, c: Point, d: Point) -> Bool:
     return False
 
 
-def _distance_squared(p: Point, q: Point) -> Float64:
-    var d = p - q
-    return d.dot(d)
-
-
 def _rounded_closest(q: Point, p: Point, r: Float64) -> Point:
     """The closest point to `p` on a shape rounded by `r`, given `q`, the
     closest point to `p` on the sharp shape it rounds out from."""
     var d = p - q
-    var distance_squared = d.dot(d)
+    var distance_squared = d.magnitude_squared()
     if distance_squared <= r * r:
         return p
     return q + d * (r / sqrt(distance_squared))
@@ -105,10 +100,6 @@ def _cross(a: Vector, b: Vector) -> Float64:
     if left == right:
         return 0.0
     return left - right
-
-
-def _unit(angle: Float64) -> Vector:
-    return Vector(cos(angle), sin(angle))
 
 
 def _normalized_sweep(
@@ -139,13 +130,14 @@ def _in_sweep(v: Vector, start_angle: Float64, sweep_angle: Float64) -> Bool:
     if magnitude == 0.0:
         return True
     var slack = _ANGLE_EPSILON * magnitude
-    var u0 = _unit(start_angle)
-    var u1 = _unit(start_angle + sweep_angle)
+    var u0 = Vector.from_angle(start_angle)
+    var u1 = Vector.from_angle(start_angle + sweep_angle)
     if sweep_angle <= PI:
         return (
             _cross(u0, v) >= -slack
             and _cross(v, u1) >= -slack
-            and v.dot(_unit(start_angle + sweep_angle / 2.0)) >= -slack
+            and v.dot(Vector.from_angle(start_angle + sweep_angle / 2.0))
+            >= -slack
         )
     return not (_cross(u1, v) > slack and _cross(v, u0) > slack)
 
@@ -212,7 +204,7 @@ def _circle_crossings(
         return
     var u = d * (1.0 / length)
     var foot = l.start + u * (position - l.start).dot(u)
-    var h_sq = _distance_squared(position, foot)
+    var h_sq = position.distance_squared(foot)
     if h_sq <= r * r:
         var half = sqrt(r * r - h_sq)
         crossings.append(foot + u * half)
@@ -235,7 +227,7 @@ def _arc_middles(a: Arc, crossings: List[Point]) -> List[Point]:
     var middles = List[Point]()
     for i in range(len(cuts) - 1):
         var middle = s[0] + (cuts[i] + cuts[i + 1]) / 2.0
-        middles.append(a.position + _unit(middle) * a.radius)
+        middles.append(a.position + Vector.from_angle(middle, a.radius))
     return middles^
 
 
@@ -269,7 +261,7 @@ def _rounded_outline[
         var steps = max(Int(ceil(sweep / _FILLET_STEP)), 1)
         for j in range(steps + 1):
             var angle = a0 + sweep * Float64(j) / Float64(steps)
-            points.append(inner[i] + _unit(angle) * r)
+            points.append(inner[i] + Vector.from_angle(angle, r))
     return Polygon(points^)
 
 
