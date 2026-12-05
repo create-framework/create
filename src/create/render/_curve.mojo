@@ -16,7 +16,7 @@ through `shape_pieces`, so a curve is drawn and casts a blurred shadow as
 every other lowered shape does.
 """
 
-from std.math import ceil, cos, sin, sqrt
+from std.math import atan2, ceil, cos, sin, sqrt
 
 from create.math import PI
 
@@ -117,7 +117,8 @@ struct StrokePieces(Movable):
     `fill_quad` takes them, and `polygons`, each a convex polygon in order
     around its edge: the caps on its open ends and the joins at its
     corners. No two pieces overlap, so a translucent stroke composites
-    once."""
+    once, except where two parts of the stroke itself overlap (see
+    `_unfold`)."""
 
     var quads: List[Point]
     var polygons: List[List[Point]]
@@ -170,8 +171,10 @@ def stroke_pieces(
     disc), a square turned to `axis` (the local x axis in device space)
     under `SQUARE`, and nothing under `BUTT`.
 
-    At a cusp the inside of the turn is clamped to `_MITER_LIMIT`, which
-    lets the two quads either side overlap slightly there.
+    Where the path bends more tightly than half the width, the inside of
+    the bend would fold: each quad's inner edge would run backwards and
+    overlap its neighbours. `_unfold` meets those quads' inner corners in
+    the one point where the band's inner edge crosses itself instead.
     """
     var path = List[Point](capacity=len(points))
     for p in points:
@@ -209,6 +212,10 @@ def stroke_pieces(
     var left_out = List[Point](capacity=n)
     var right_in = List[Point](capacity=n)
     var right_out = List[Point](capacity=n)
+    # Which edge each vertex's turn has on its inside: 1.0 the left, -1.0
+    # the right, 0.0 an open end. And the join piece at each vertex, if any.
+    var inside = List[Float64](capacity=n)
+    var join_piece = List[Int](length=n, fill=-1)
     var arc_segments = circle_segments(half)
     for j in range(n):
         var p = path[j]
@@ -218,6 +225,7 @@ def stroke_pieces(
             left_out.append(p + offset)
             right_in.append(p - offset)
             right_out.append(p - offset)
+            inside.append(0.0)
             continue
         var before = normals[(j - 1 + n) % n]
         var after = normals[j]
@@ -225,6 +233,7 @@ def stroke_pieces(
         # The outside of the turn is on the left when the path turns right.
         var turn = incoming.x * directions[j].y - incoming.y * directions[j].x
         var side = 1.0 if turn < 0.0 else -1.0
+        inside.append(-side)
         var inner = p - _miter(before, after, half) * side
         var mitre = mitred_corner(
             p,
@@ -260,6 +269,7 @@ def stroke_pieces(
             piece.append(inner)
             for q in edge:
                 piece.append(q)
+            join_piece[j] = len(out.polygons)
             out.polygons.append(piece^)
         if side > 0.0:
             left_in.append(first)
@@ -271,6 +281,33 @@ def stroke_pieces(
             left_out.append(inner)
             right_in.append(first)
             right_out.append(last)
+
+    _unfold(
+        left_in,
+        left_out,
+        path,
+        directions,
+        normals,
+        inside,
+        join_piece,
+        out.polygons,
+        half,
+        1.0,
+        closed,
+    )
+    _unfold(
+        right_in,
+        right_out,
+        path,
+        directions,
+        normals,
+        inside,
+        join_piece,
+        out.polygons,
+        half,
+        -1.0,
+        closed,
+    )
 
     out.quads.reserve(4 * segments)
     for i in range(segments):
@@ -286,6 +323,203 @@ def stroke_pieces(
             _half_disc(path[n - 1], -normals[segments - 1] * half, half)
         )
     return out^
+
+
+comptime _MAX_UNFOLD_SEGMENTS = 64
+"""How far `_unfold` looks either side of a fold, in segments, for where the
+band's edge crosses itself."""
+
+
+def _unfold(
+    mut corners_in: List[Point],
+    mut corners_out: List[Point],
+    path: List[Point],
+    directions: List[Vector],
+    normals: List[Vector],
+    inside: List[Float64],
+    join_piece: List[Int],
+    mut polygons: List[List[Point]],
+    half: Float64,
+    edge: Float64,
+    closed: Bool,
+):
+    """Removes the folds from one edge of `stroke_pieces`'s band: the left
+    when `edge` is 1.0, the right when it is -1.0.
+
+    Segment `i`'s quad runs along that edge from `corners_out[i]` to
+    `corners_in[i + 1]`. On the inside of a bend tighter than half the
+    width, that edge points backwards, and the quad overlaps its
+    neighbours: the band's edge there is a loop that crosses itself. For
+    each run of such segments, this finds where the loop starts: walking
+    along the edge towards the run, the first point where it meets the edge
+    of a segment after the run. That is on the earliest segment, `first`,
+    that meets one, `last`, nearest `first`'s start. The corners of every
+    vertex between them move to that crossing, so the quads between become
+    triangles fanned from it, and the join pieces on the other edge start
+    from it. Then no two pieces overlap.
+
+    A fold is left as it is where the only crossings are past an open end,
+    would cover a join on this edge, or are reached by turning half a turn
+    or more. Then the inside of the bend isn't a loop but two parts of the
+    stroke overlapping, such as where a stroke is wider than its curve is
+    tight or the path comes back on itself, and the pieces overlap there.
+    """
+    var n = len(path)
+    var segments = len(directions)
+    if segments < 3:
+        return
+    var offset = half * edge
+    var reach = min(_MAX_UNFOLD_SEGMENTS, segments)
+
+    for start in range(segments):
+        if not _folded(corners_in, corners_out, directions, start):
+            continue
+        var stop = start
+        while (
+            stop + 1 - start < segments
+            and (closed or stop + 1 < segments)
+            and _folded(corners_in, corners_out, directions, stop + 1)
+        ):
+            stop += 1
+        if not closed and stop + 1 >= segments:
+            continue
+        # How far the path turns, and whether a join on this edge would be
+        # covered, from `first` through the run to `stop + 1`, and from
+        # there on to `last`.
+        var turned_run = 0.0
+        var joined_run = False
+        for k in range(start, stop + 2):
+            turned_run += _turn(directions, k)
+            joined_run = joined_run or _joined(inside, join_piece, edge, k)
+        var found = False
+        var best_first = 0
+        var best_last = 0
+        var best_along = 0.0
+        var turned_before = 0.0
+        var joined_before = False
+        for back in range(reach):
+            var first = start - 1 - back
+            if not closed and first < 0:
+                break
+            if back > 0:
+                turned_before += _turn(directions, first + 1)
+                joined_before = joined_before or _joined(
+                    inside, join_piece, edge, first + 1
+                )
+            if abs(turned_before + turned_run) >= PI:
+                break
+            var turned_after = 0.0
+            var joined_after = False
+            for ahead in range(reach - back):
+                var last = stop + 1 + ahead
+                if last - first >= segments:
+                    break
+                if not closed and last >= segments:
+                    break
+                if ahead > 0:
+                    turned_after += _turn(directions, last)
+                    joined_after = joined_after or _joined(
+                        inside, join_piece, edge, last
+                    )
+                var turned = turned_before + turned_run + turned_after
+                if abs(turned) >= PI:
+                    break
+                if joined_before or joined_run or joined_after:
+                    continue
+                var along = _offset_crossing(
+                    path, directions, normals, offset, first, last
+                )
+                if not along:
+                    continue
+                if (
+                    not found
+                    or first < best_first
+                    or (first == best_first and along.value() < best_along)
+                ):
+                    found = True
+                    best_first = first
+                    best_last = last
+                    best_along = along.value()
+        if not found:
+            continue
+        var a = _wrap(best_first, n)
+        var x = path[a] + normals[a] * offset + directions[a] * best_along
+        for k in range(best_first + 1, best_last + 1):
+            var v = _wrap(k, n)
+            corners_in[v] = x
+            corners_out[v] = x
+            # A join on the other edge starts from this one.
+            if inside[v] == edge and join_piece[v] >= 0:
+                polygons[join_piece[v]][0] = x
+
+
+def _turn(directions: List[Vector], vertex: Int) -> Float64:
+    """How far the path turns at `vertex`, counter-clockwise, in radians,
+    from the segment arriving there to the one leaving. It wraps round a
+    ring."""
+    var n = len(directions)
+    var before = directions[_wrap(vertex - 1, n)]
+    var after = directions[_wrap(vertex, n)]
+    return atan2(before.x * after.y - before.y * after.x, before.dot(after))
+
+
+def _joined(
+    inside: List[Float64], join_piece: List[Int], edge: Float64, vertex: Int
+) -> Bool:
+    """Whether `vertex` has a join piece on `edge`, the outside of its turn,
+    which moving its corners would cover."""
+    var v = _wrap(vertex, len(inside))
+    return inside[v] != edge and join_piece[v] >= 0
+
+
+def _offset_crossing(
+    path: List[Point],
+    directions: List[Vector],
+    normals: List[Vector],
+    offset: Float64,
+    first: Int,
+    last: Int,
+) -> Optional[Float64]:
+    """Where segments `first` and `last`, each moved `offset` along its
+    left normal, cross, if they do, as segments rather than lines: how far
+    along `first` it is. They wrap round a ring."""
+    var n = len(path)
+    var a = _wrap(first, n)
+    var b = _wrap(last, n)
+    var da = directions[a]
+    var db = directions[b]
+    var cross = da.x * db.y - da.y * db.x
+    if abs(cross) <= 1e-12:
+        return None
+    var gap = (path[b] + normals[b] * offset) - (path[a] + normals[a] * offset)
+    var along_a = (gap.x * db.y - gap.y * db.x) / cross
+    var along_b = (gap.x * da.y - gap.y * da.x) / cross
+    var length_a = (path[_wrap(a + 1, n)] - path[a]).magnitude()
+    var length_b = (path[_wrap(b + 1, n)] - path[b]).magnitude()
+    if along_a < 0.0 or along_a > length_a:
+        return None
+    if along_b < 0.0 or along_b > length_b:
+        return None
+    return along_a
+
+
+def _wrap(i: Int, n: Int) -> Int:
+    """`i` wrapped into `0..n`, from either side."""
+    return ((i % n) + n) % n
+
+
+def _folded(
+    corners_in: List[Point],
+    corners_out: List[Point],
+    directions: List[Vector],
+    segment: Int,
+) -> Bool:
+    """Whether `segment`'s quad, along one edge of the band, runs backwards
+    there: the sign of a fold. `segment` wraps round a ring."""
+    var n = len(corners_in)
+    var k = _wrap(segment, n)
+    var edge = corners_in[_wrap(k + 1, n)] - corners_out[k]
+    return edge.dot(directions[k]) < 0.0
 
 
 def _pushed_out(end: Point, inner: Point, half: Float64) -> Point:
