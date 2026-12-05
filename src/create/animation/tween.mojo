@@ -88,17 +88,13 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         """A tween from `start` to `end` over `duration` seconds, timed by
         `clock`. A `duration` that isn't more than 0 stops the program."""
         _check_duration(Float64(duration), call_location())
-        self.start = Float64(start)
-        self.end = Float64(end)
-        self._duration = Float64(duration)
-        self.curve = curve
-        self.clock = clock
-        self._started = False
-        self._paused = False
-        self._looping = False
-        self._ping_pong = False
-        self._began = 0.0
-        self._held = 0.0
+        self = Self(
+            _start=Float64(start),
+            _end=Float64(end),
+            _duration=Float64(duration),
+            _curve=curve,
+            _clock=clock,
+        )
 
     @always_inline
     def __init__(
@@ -111,7 +107,35 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         take, and the form to reach for when animating anything that is not a
         plain number. A `duration` that isn't more than 0 stops the program."""
         _check_duration(Float64(duration), call_location())
-        self = Self(0.0, 1.0, duration, curve, clock)
+        self = Self(
+            _start=0.0,
+            _end=1.0,
+            _duration=Float64(duration),
+            _curve=curve,
+            _clock=clock,
+        )
+
+    def __init__(
+        out self,
+        *,
+        _start: Float64,
+        _end: Float64,
+        _duration: Float64,
+        _curve: Easing,
+        _clock: Clock,
+    ):
+        """A stopped tween, for the library: `_duration` is already checked."""
+        self.start = _start
+        self.end = _end
+        self._duration = _duration
+        self.curve = _curve
+        self.clock = _clock
+        self._started = False
+        self._paused = False
+        self._looping = False
+        self._ping_pong = False
+        self._began = 0.0
+        self._held = 0.0
 
     def duration(self) -> Float64:
         """Seconds for a full run, start to end."""
