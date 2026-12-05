@@ -116,9 +116,8 @@ struct StrokePieces(Movable):
     """A stroke as convex device pieces: `quads`, four corners each as
     `fill_quad` takes them, and `polygons`, each a convex polygon in order
     around its edge: the caps on its open ends and the joins at its
-    corners. No two pieces overlap, so a translucent stroke composites
-    once, except where two parts of the stroke itself overlap (see
-    `_unfold`)."""
+    corners. No two pieces overlap, except where two parts of the stroke
+    itself overlap, which the replays paint once (`strokes_over_itself`)."""
 
     var quads: List[Point]
     var polygons: List[List[Point]]
@@ -362,7 +361,8 @@ def _unfold(
     would cover a join on this edge, or are reached by turning half a turn
     or more. Then the inside of the bend isn't a loop but two parts of the
     stroke overlapping, such as where a stroke is wider than its curve is
-    tight or the path comes back on itself, and the pieces overlap there.
+    tight or the path comes back on itself, and the pieces overlap there,
+    for the replays to paint once (`strokes_over_itself`).
     """
     var n = len(path)
     var segments = len(directions)
