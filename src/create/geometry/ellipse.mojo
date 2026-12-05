@@ -4,7 +4,7 @@ from .bezier import _curve_segments
 from ._overlap import _regions_overlap
 from .curve import Curve
 from .shape import Shape
-from ._shared import _distance_squared, _swapped
+from ._shared import _swapped
 from .capsule import Capsule
 from .circle import Circle
 from .line import Line
@@ -206,7 +206,7 @@ struct Ellipse(
         if not self.contains(c.position):
             return False
         var edge = self._closest_on_boundary(c.position)
-        return _distance_squared(edge, c.position) >= c.radius * c.radius
+        return edge.distance_squared(c.position) >= c.radius * c.radius
 
     def contains(self, t: Triangle) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside, its

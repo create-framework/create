@@ -14,7 +14,6 @@ from ._shared import (
     _closest_on_segment,
     _cut_at_circle,
     _cut_at_line,
-    _distance_squared,
     _in_sweep,
     _normalized_sweep,
     _segment_middles,
@@ -156,7 +155,7 @@ struct Sector(
         var ends: Array[Point, 2] = [a.at(0.0), a.at(1.0)]
         for end in ends:
             var q = _closest_on_segment(p, self.position, end)
-            if _distance_squared(p, q) < _distance_squared(p, best):
+            if p.distance_squared(q) < p.distance_squared(best):
                 best = q
         return best
 
@@ -167,7 +166,7 @@ struct Sector(
         if self._is_rounded():
             return self._outline().contains(p)
         var reach = self.radius * (1.0 + _RADIUS_EPSILON)
-        if _distance_squared(p, self.position) > reach * reach:
+        if p.distance_squared(self.position) > reach * reach:
             return False
         return self.arc()._spans(p)
 
@@ -418,7 +417,7 @@ struct Sector(
         """Whether everything close round `p` is inside: inside, and off the
         boundary, which gets its usual slack, taken inward."""
         var reach = self.radius * (1.0 - _RADIUS_EPSILON)
-        if _distance_squared(p, self.position) >= reach * reach:
+        if p.distance_squared(self.position) >= reach * reach:
             return False
         var sweep = _normalized_sweep(self.start_angle, self.sweep_angle)
         if sweep[1] >= TAU:

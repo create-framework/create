@@ -2,7 +2,6 @@ from std.math import min, max
 from create.math import Point
 from ._shared import (
     _cross,
-    _distance_squared,
     _orientation,
     _segments_meet,
 )
@@ -83,7 +82,7 @@ struct _Core[count: Int](Copyable, Movable):
     def _distance_squared_to(self, p: Point) -> Float64:
         """The squared distance from `p` to the polygon: 0 inside it."""
         comptime if Self.count == 1:
-            return _distance_squared(p, self.corners[0])
+            return p.distance_squared(self.corners[0])
         if self._has_area() and self._holds(p):
             return 0.0
         return self._edge_distance_squared(p)
@@ -115,7 +114,7 @@ def _segment_distance_squared(p: Point, a: Point, b: Point) -> Float64:
     if length_squared == 0.0 or t <= 0.0:
         return offset.dot(offset)
     if t >= length_squared:
-        return _distance_squared(p, b)
+        return p.distance_squared(b)
     var across = _cross(along, offset)
     return across * across / length_squared
 
@@ -127,7 +126,7 @@ def _cores_overlap[N: Int, M: Int](a: _Core[N], b: _Core[M]) -> Bool:
     other, where two disjoint convex polygons are nearest."""
     var reach = a.radius + b.radius
     comptime if N == 1 and M == 1:
-        return _distance_squared(a.corners[0], b.corners[0]) <= reach * reach
+        return a.corners[0].distance_squared(b.corners[0]) <= reach * reach
     # Bounds further apart than that along either axis: the common miss.
     var low_a = a._low()
     var high_a = a._high()

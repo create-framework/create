@@ -1,4 +1,4 @@
-from std.math import min, max, sqrt
+from std.math import min, max
 from create.math import PI, Point, Vector
 from create.math import OptionalNumber
 from ._fillet import triangle_corner_radius
@@ -10,7 +10,6 @@ from ._collider import _Collider, _Core, _contains, _overlaps
 from ._shared import (
     _cross,
     _closest_on_segment,
-    _distance_squared,
     _orientation,
     _point_on_segment,
     _rounded_closest,
@@ -111,9 +110,9 @@ struct Triangle(
             # whole circle's worth of corners.
             var inner = self._inner()
             var perimeter = (
-                sqrt(_distance_squared(inner.a, inner.b))
-                + sqrt(_distance_squared(inner.b, inner.c))
-                + sqrt(_distance_squared(inner.c, inner.a))
+                inner.a.distance(inner.b)
+                + inner.b.distance(inner.c)
+                + inner.c.distance(inner.a)
             )
             return inner.area() + perimeter * r + PI * r * r
         return abs(self._signed_area2()) / 2.0
@@ -145,9 +144,9 @@ struct Triangle(
         var p1 = _closest_on_segment(p, self.a, self.b)
         var p2 = _closest_on_segment(p, self.b, self.c)
         var p3 = _closest_on_segment(p, self.c, self.a)
-        var d1 = _distance_squared(p1, p)
-        var d2 = _distance_squared(p2, p)
-        var d3 = _distance_squared(p3, p)
+        var d1 = p1.distance_squared(p)
+        var d2 = p2.distance_squared(p)
+        var d3 = p3.distance_squared(p)
         if d1 <= d2 and d1 <= d3:
             return p1
         if d2 <= d3:
@@ -158,13 +157,13 @@ struct Triangle(
         """Whether `p` is inside, its boundary included."""
         var r = self._radius()
         if r > 0.0:
-            return _distance_squared(self._inner().closest_point(p), p) <= r * r
+            return self._inner().closest_point(p).distance_squared(p) <= r * r
         if self._signed_area2() == 0.0:
             # Degenerate hull: a segment (or a point). Contained iff on the
             # longest edge: the other two edges are contained within it.
-            var len_ab = _distance_squared(self.b, self.a)
-            var len_bc = _distance_squared(self.c, self.b)
-            var len_ca = _distance_squared(self.a, self.c)
+            var len_ab = self.b.distance_squared(self.a)
+            var len_bc = self.c.distance_squared(self.b)
+            var len_ca = self.a.distance_squared(self.c)
             if len_ab >= len_bc and len_ab >= len_ca:
                 return _point_on_segment(p, self.a, self.b)
             if len_bc >= len_ca:
@@ -349,9 +348,9 @@ struct Triangle(
         rounded one is the points within the radius of it, each corner's
         fillet centred on its inner corner. Moving every edge in by the
         same distance scales the triangle about its incentre."""
-        var la = sqrt(_distance_squared(self.b, self.c))
-        var lb = sqrt(_distance_squared(self.c, self.a))
-        var lc = sqrt(_distance_squared(self.a, self.b))
+        var la = self.b.distance(self.c)
+        var lb = self.c.distance(self.a)
+        var lc = self.a.distance(self.b)
         var perimeter = la + lb + lc
         var incentre = Point(
             (self.a.x * la + self.b.x * lb + self.c.x * lc) / perimeter,

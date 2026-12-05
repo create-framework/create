@@ -5,7 +5,6 @@ from ._overlap import _regions_overlap
 from .curve import Curve
 from .shape import Shape
 from ._collider import _Collider, _Core, _contains, _overlaps
-from ._shared import _distance_squared, _unit
 from .arc import Arc
 from .circle import Circle
 from .ellipse import Ellipse
@@ -104,14 +103,14 @@ struct Capsule(
         nearest point on its edge."""
         var q = self._spine().closest_point(p)
         var d = p - q
-        var distance_squared = d.dot(d)
+        var distance_squared = d.magnitude_squared()
         if distance_squared <= self.radius * self.radius:
             return p
         return q + d * (self.radius / sqrt(distance_squared))
 
     def contains(self, p: Point) -> Bool:
         """Whether `p` is inside, its boundary included."""
-        return _distance_squared(self._spine().closest_point(p), p) <= (
+        return self._spine().closest_point(p).distance_squared(p) <= (
             self.radius * self.radius
         )
 
@@ -282,18 +281,18 @@ struct Capsule(
         var points = List[Point](capacity=2 * steps + 2)
         for i in range(steps + 1):
             var t = angle - PI / 2.0 + PI * Float64(i) / Float64(steps)
-            points.append(self.end + _unit(t) * self.radius)
+            points.append(self.end + Vector.from_angle(t, self.radius))
         var first = 1 if self.start == self.end else 0
         var last = steps - 1 if self.start == self.end else steps
         for i in range(first, last + 1):
             var t = angle + PI / 2.0 + PI * Float64(i) / Float64(steps)
-            points.append(self.start + _unit(t) * self.radius)
+            points.append(self.start + Vector.from_angle(t, self.radius))
         return points^
 
     def _holds_strictly(self, p: Point) -> Bool:
         """Whether everything close round `p` is inside: inside, and off the
         boundary."""
-        return _distance_squared(self._spine().closest_point(p), p) < (
+        return self._spine().closest_point(p).distance_squared(p) < (
             self.radius * self.radius
         )
 
@@ -306,7 +305,7 @@ struct Capsule(
 # ellipse, those are the curve's points facing straight across the
 # segment, which each function tries alongside the ends.
 def _spine_distance(l: Line, p: Point) -> Float64:
-    return sqrt(_distance_squared(l.closest_point(p), p))
+    return l.closest_point(p).distance(p)
 
 
 def _spine_distance(l: Line, other: Line) -> Float64:
@@ -328,7 +327,7 @@ def _across(l: Line, p: Point) -> Float64:
     var t = (p - l.start).dot(along) / length_squared
     if t < 0.0 or t > 1.0:
         return Float64.MAX
-    return sqrt(_distance_squared(l.start + along * t, p))
+    return p.distance(l.start + along * t)
 
 
 def _spine_distance(l: Line, a: Arc) -> Float64:
@@ -336,8 +335,8 @@ def _spine_distance(l: Line, a: Arc) -> Float64:
         return 0.0
     var best = min(
         min(
-            sqrt(_distance_squared(a.closest_point(l.start), l.start)),
-            sqrt(_distance_squared(a.closest_point(l.end), l.end)),
+            a.closest_point(l.start).distance(l.start),
+            a.closest_point(l.end).distance(l.end),
         ),
         min(_spine_distance(l, a.at(0.0)), _spine_distance(l, a.at(1.0))),
     )
@@ -361,8 +360,8 @@ def _spine_distance(l: Line, e: Ellipse) -> Float64:
     if l.intersects(e):
         return 0.0
     var best = min(
-        sqrt(_distance_squared(e.closest_point(l.start), l.start)),
-        sqrt(_distance_squared(e.closest_point(l.end), l.end)),
+        e.closest_point(l.start).distance(l.start),
+        e.closest_point(l.end).distance(l.end),
     )
     var along = l.end - l.start
     var a = e.width / 2.0
