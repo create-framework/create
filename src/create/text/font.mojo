@@ -227,6 +227,7 @@ struct _Face(Movable):
     different face as far as any glyph cache is concerned.
     """
 
+    var _ft: _DLHandle  # FreeType, kept so no call has to find it again
     var _lib: Int  # FT_Library opaque pointer
     var _face: Int  # FT_Face opaque pointer
     var _size: Int  # last set pixel height
@@ -253,6 +254,7 @@ struct _Face(Movable):
                 "cannot start the font engine (FreeType unavailable): ",
                 source.name,
             )
+        self._ft = ft
 
         var lib_buf = Array[UInt8, 8](fill=0)
         if ft.call["FT_Init_FreeType", Int32](lib_buf.unsafe_ptr()) != 0:
@@ -289,24 +291,22 @@ struct _Face(Movable):
         self.descender = 0
         self.line_height = 0
         if slanted:
-            self._slant(ft)
-        self._set_size(ft, size)
+            self._slant()
+        self._set_size(size)
         self._set_weight(weight)
 
     def __deinit__(deinit self):
         """Close the face, then the library it belongs to. Nothing can be
-        done about a failure this late, so none is raised."""
-        try:
-            var ft = load_library("libfreetype", 6)
-            _ = ft.call["FT_Done_Face", Int32](self._face)
-            _ = ft.call["FT_Done_FreeType", Int32](self._lib)
-        except:
-            pass
+        done about a failure this late, so none is raised. It uses the
+        FreeType the face was opened with, so a program that drops a face
+        doesn't compile `load_library`'s search."""
+        _ = self._ft.call["FT_Done_Face", Int32](self._face)
+        _ = self._ft.call["FT_Done_FreeType", Int32](self._lib)
 
-    def _set_size(mut self, ft: _DLHandle, size: Int) raises:
+    def _set_size(mut self, size: Int) raises:
         if size == self._size:
             return
-        _ = ft.call["FT_Set_Pixel_Sizes", Int32](
+        _ = self._ft.call["FT_Set_Pixel_Sizes", Int32](
             self._face, UInt32(0), UInt32(size)
         )
         self._size = size
@@ -316,13 +316,14 @@ struct _Face(Movable):
         self.descender = _read_ptr(m + _METRICS_DESC) >> 6
         self.line_height = _read_ptr(m + _METRICS_HEIGHT) >> 6
 
-    def _slant(mut self, ft: _DLHandle) raises:
+    def _slant(mut self) raises:
         """Find this file's italic axis, or shear the face if it has none.
 
         `ital` is a switch, so its maximum is the italic; `slnt` is an angle
         counter-clockwise, so its minimum leans furthest forward. The axis
         takes effect in `_set_weight`, which sets every coordinate at once.
         """
+        var ft = self._ft
         var master_buf = Array[UInt8, 8](fill=0)
         if (
             ft.call["FT_Get_MM_Var", Int32](self._face, master_buf.unsafe_ptr())
@@ -357,7 +358,7 @@ struct _Face(Movable):
     def _set_weight(mut self, weight: Int) raises:
         if weight == self._weight:
             return
-        var ft = load_library("libfreetype", 6)
+        var ft = self._ft
         var master_buf = Array[UInt8, 8](fill=0)
         if (
             ft.call["FT_Get_MM_Var", Int32](self._face, master_buf.unsafe_ptr())
@@ -392,7 +393,7 @@ struct _Face(Movable):
     def has_glyph(self, codepoint: Int) raises -> Bool:
         """Whether this face can render this codepoint: how `TextRenderer`
         decides to fall back to the symbols face."""
-        var ft = load_library("libfreetype", 6)
+        var ft = self._ft
         return (
             ft.call["FT_Get_Char_Index", UInt32](self._face, Int(codepoint))
             != 0
@@ -409,8 +410,8 @@ struct _Face(Movable):
         still advances the pen, so a missing character leaves a gap rather than
         collapsing the line or raising mid-string.
         """
-        var ft = load_library("libfreetype", 6)
-        self._set_size(ft, size)
+        var ft = self._ft
+        self._set_size(size)
 
         # The transform applies when the glyph loads, so it is set for this
         # load alone and put back at once: the shear, or nothing.
@@ -627,7 +628,7 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
         negative, and from one line's baseline to the next. Scales the face
         to `size` first, free when it already is."""
         ref face = self._faces[].face(self._draws_italic)
-        face._set_size(load_library("libfreetype", 6), size)
+        face._set_size(size)
         return (face.ascender, face.descender, face.line_height)
 
     def _render(
