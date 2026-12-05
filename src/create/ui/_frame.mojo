@@ -2,14 +2,35 @@
 measures, as if the rect were upright.
 
 A widget draws its upright self inside `_frame_transform(rect)`, which turns
-it about the rect's centre, and turns the pointer back with `_to_frame`
-before measuring it against `_upright(rect)`. A column, row or panel turned
+it about the rect's centre: `_Framed` does that once for every widget. It
+turns the pointer back with `_to_frame` before measuring it against
+`_upright(rect)`. A column, row or panel turned
 the same way lays out against its upright rect, and hands each child the
 rect `_turned` gives, so what is inside it turns with it."""
 
 from create.geometry import Rectangle
 from create.math import Point, Transform, Vector
-from create.render import Canvas
+from create.render import Canvas, Drawable
+
+
+trait _Framed(Drawable):
+    """A widget drawn in its rect's frame: it draws itself upright, and
+    `draw_to`, written once here, turns it with its rect, so its text,
+    clips and shadows turn too."""
+
+    def _frame(self) -> Rectangle:
+        """The rect it is drawn in, turned or not."""
+        ...
+
+    def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
+        """Draw it against `rect`, `_frame()` made upright."""
+        ...
+
+    def draw_to(self, mut canvas: Canvas):
+        """Draw this onto `canvas`."""
+        var frame = self._frame()
+        with canvas.transform(_frame_transform(frame)):
+            self._draw_upright(canvas, _upright(frame))
 
 
 def _upright(rect: Rectangle) -> Rectangle:

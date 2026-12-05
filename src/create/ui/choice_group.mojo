@@ -6,7 +6,7 @@ from create.app import Context
 from create.geometry import Circle, Line, Rectangle
 from create.math import Point, Vector
 from create.render import Canvas, Style, Text
-from ._frame import _frame_transform, _from_frame, _to_frame, _upright
+from ._frame import _Framed, _from_frame, _to_frame, _upright
 from ._pointer import _Clickable, _Pointer
 from .checkbox import _TEXT_GAP
 from create.color.color_scheme import ColorScheme
@@ -24,7 +24,7 @@ comptime _CIRCLE_RADIUS = 10.0
 
 
 struct ChoiceGroup(
-    Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget
+    Clickable, Copyable, Movable, Widget, _Clickable, _Framed, _TreeWidget
 ):
     """A few options, one under the other, of which one is chosen: each a
     circle with its text, the chosen one's circle with a dot in it. Other
@@ -263,13 +263,11 @@ struct ChoiceGroup(
     def _pointer_state(self) -> _Pointer:
         return self._pointer
 
-    def draw_to(self, mut canvas: Canvas):
-        with canvas.transform(_frame_transform(self.rect)):
-            self._draw_upright(canvas)
+    def _frame(self) -> Rectangle:
+        return self.rect
 
-    def _draw_upright(self, mut canvas: Canvas):
-        """Draw it as if its rect were upright."""
-        var text_x = _upright(self.rect).left() + 2 * _CIRCLE_RADIUS + _TEXT_GAP
+    def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
+        var text_x = rect.left() + 2 * _CIRCLE_RADIUS + _TEXT_GAP
         for i in range(len(self.options)):
             var circle = self._circle_at(i)
             if i == self._hovered_option:

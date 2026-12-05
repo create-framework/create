@@ -8,7 +8,7 @@ from create.render import Align, Canvas, Style, Text
 from create.render.style import _ResolvedStyle
 from create.color.color_scheme import ColorScheme
 from ._theme import _Theme
-from ._frame import _frame_transform, _upright
+from ._frame import _Framed
 from ._layout import _UNSIZED
 from .text_field import _measure
 from .widget import Widget
@@ -16,7 +16,7 @@ from ._tree_widget import _TreeWidget
 from ._navigation import _Focus
 
 
-struct Label(Copyable, Movable, Widget, _TreeWidget):
+struct Label(Copyable, Movable, Widget, _Framed, _TreeWidget):
     """Text placed in a rectangle, by an alignment: against its left edge
     unless told otherwise, as text in a form reads, in its centre with
     `Align.CENTER`, and so on. It reacts to nothing.
@@ -102,11 +102,14 @@ struct Label(Copyable, Movable, Widget, _TreeWidget):
         var width = _measure(canvas, self.text, look)
         return (width, look.font_size * 1.5)
 
-    def draw_to(self, mut canvas: Canvas):
-        var at = _anchor(_upright(self.rect), self._look.text_alignment)
-        with canvas.transform(_frame_transform(self.rect)):
-            with canvas._with_style(self._look):
-                canvas.draw(Text(self.text, at))
+    def _frame(self) -> Rectangle:
+        return self.rect
+
+    def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
+        with canvas._with_style(self._look):
+            canvas.draw(
+                Text(self.text, _anchor(rect, self._look.text_alignment))
+            )
 
 
 def _anchor(rect: Rectangle, alignment: Align) -> Point:

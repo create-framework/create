@@ -84,3 +84,5 @@ The colour for text on it.
 ```mojo
 def draw_to(self, mut canvas: Canvas)
 ```
+
+Draw this onto `canvas`.

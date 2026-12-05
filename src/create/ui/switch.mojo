@@ -6,7 +6,7 @@ from create.app import Context
 from create.geometry import Rectangle
 from create.math import Point
 from create.render import Canvas, Style, Text
-from ._frame import _frame_transform, _turned, _upright
+from ._frame import _Framed, _turned, _upright
 from ._pointer import _Clickable, _Pointer
 from .checkbox import _TEXT_GAP
 from create.color.color_scheme import ColorScheme
@@ -28,7 +28,9 @@ comptime _TRACK_WIDTH = _SWITCH_TRACK_WIDTH
 comptime _TRACK_HEIGHT = _SWITCH_TRACK_HEIGHT
 
 
-struct Switch(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
+struct Switch(
+    Clickable, Copyable, Movable, Widget, _Clickable, _Framed, _TreeWidget
+):
     """A setting that is on or off and applies at once, such as music or
     full screen: a track against the left edge of a rectangle, its handle
     at the right end while `on`, with text beside it. A click anywhere in
@@ -201,8 +203,10 @@ struct Switch(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
     def _pointer_state(self) -> _Pointer:
         return self._pointer
 
-    def draw_to(self, mut canvas: Canvas):
-        var rect = _upright(self.rect)
+    def _frame(self) -> Rectangle:
+        return self.rect
+
+    def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
         var track = _switch_track(rect, self._look.track.corner_radius)
         # the handle sits in the end it is turned to, as far from the
         # track's end as from its top and bottom
@@ -214,20 +218,19 @@ struct Switch(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
         var text_at = Point(
             rect.left() + _TRACK_WIDTH + _TEXT_GAP, rect.position.y
         )
-        with canvas.transform(_frame_transform(self.rect)):
-            with canvas._with_style(self._look.track):
-                canvas.draw(track)
-            with canvas._with_style(self._look.handle):
-                canvas.draw(
-                    Rectangle(
-                        Point(x, track.position.y),
-                        size,
-                        size,
-                        corner_radius=self._look.handle.corner_radius,
-                    )
+        with canvas._with_style(self._look.track):
+            canvas.draw(track)
+        with canvas._with_style(self._look.handle):
+            canvas.draw(
+                Rectangle(
+                    Point(x, track.position.y),
+                    size,
+                    size,
+                    corner_radius=self._look.handle.corner_radius,
                 )
-            with canvas._with_style(self._look.text):
-                canvas.draw(Text(self.text, text_at))
+            )
+        with canvas._with_style(self._look.text):
+            canvas.draw(Text(self.text, text_at))
 
 
 def _switch_track(rect: Rectangle, corner_radius: Float64) -> Rectangle:

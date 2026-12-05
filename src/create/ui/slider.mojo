@@ -13,7 +13,7 @@ from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _SliderLook, _Theme
 from ._layout import _UNSIZED
-from ._frame import _frame_transform, _to_frame, _turned, _upright
+from ._frame import _Framed, _to_frame, _turned, _upright
 from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
@@ -24,7 +24,9 @@ comptime _CONTROL_WIDTH = 200.0
 """How wide a slider or a text field prefers to be."""
 
 
-struct Slider(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
+struct Slider(
+    Clickable, Copyable, Movable, Widget, _Clickable, _Framed, _TreeWidget
+):
     """A handle on a track, dragged to set `value` between `minimum` and
     `maximum`.
 
@@ -299,8 +301,10 @@ struct Slider(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
             corner_radius=self._look.handle.corner_radius,
         )
 
-    def draw_to(self, mut canvas: Canvas):
-        var rect = _upright(self.rect)
+    def _frame(self) -> Rectangle:
+        return self.rect
+
+    def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
         var y = rect.position.y
         var handle = self._handle_rect()
         # The track spans `rect`, its caps included: a line's round or
@@ -312,14 +316,13 @@ struct Slider(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
             left += track.stroke_thickness / 2
             right -= track.stroke_thickness / 2
         var handle_x = handle.position.x
-        with canvas.transform(_frame_transform(self.rect)):
-            with canvas._with_style(track):
-                canvas.draw(Line(Point(left, y), Point(right, y)))
-            if handle_x > left:
-                with canvas._with_style(self._look.active):
-                    canvas.draw(Line(Point(left, y), Point(handle_x, y)))
-            with canvas._with_style(self._look.handle):
-                canvas.draw(handle)
+        with canvas._with_style(track):
+            canvas.draw(Line(Point(left, y), Point(right, y)))
+        if handle_x > left:
+            with canvas._with_style(self._look.active):
+                canvas.draw(Line(Point(left, y), Point(handle_x, y)))
+        with canvas._with_style(self._look.handle):
+            canvas.draw(handle)
 
 
 def _check_step(step: OptionalNumber, at: SourceLocation):
