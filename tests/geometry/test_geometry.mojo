@@ -981,18 +981,16 @@ def test_shapes_write_keyword_form() raises -> None:
 
 def test_shapes_compare_by_fields() raises -> None:
     var r = Rectangle(Point(1.0, 2.0), 3.0, 4.0)
-    assert_true(r == Rectangle(Point(1.0, 2.0), 3.0, 4.0))
+    assert_equal(r, Rectangle(Point(1.0, 2.0), 3.0, 4.0))
     assert_true(r != Rectangle(Point(1.0, 2.0), 3.0, 5.0))
     var c = Circle(Point(1.0, 2.0), 3.0)
-    assert_true(c == Circle(Point(1.0, 2.0), 3.0))
+    assert_equal(c, Circle(Point(1.0, 2.0), 3.0))
     assert_true(c != Circle(Point(0.0, 2.0), 3.0))
     var l = Line(Point(0.0, 0.0), Point(1.0, 1.0))
-    assert_true(l == Line(Point(0.0, 0.0), Point(1.0, 1.0)))
+    assert_equal(l, Line(Point(0.0, 0.0), Point(1.0, 1.0)))
     assert_true(l != Line(Point(1.0, 1.0), Point(0.0, 0.0)))
     var t = Triangle(Point(0.0, 0.0), Point(1.0, 0.0), Point(0.0, 1.0))
-    assert_true(
-        t == Triangle(Point(0.0, 0.0), Point(1.0, 0.0), Point(0.0, 1.0))
-    )
+    assert_equal(t, Triangle(Point(0.0, 0.0), Point(1.0, 0.0), Point(0.0, 1.0)))
     assert_true(
         t != Triangle(Point(0.0, 1.0), Point(1.0, 0.0), Point(0.0, 0.0))
     )

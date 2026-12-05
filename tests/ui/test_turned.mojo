@@ -847,7 +847,7 @@ def test_dragging_a_turned_scroll_areas_thumb_scrolls_it() raises -> None:
     # along the bar counts.
     point_at(context, _in_window(74, 40))
     scroller.ui.update(context, canvas)
-    assert_true(scroller.ui[scroller.window].offset == 0)
+    assert_equal(scroller.ui[scroller.window].offset, 0)
 
 
 def test_focus_brings_a_widget_into_a_turned_scroll_areas_view() raises -> None:

@@ -209,7 +209,7 @@ def test_polygon_command_records_its_vertices() raises -> None:
     assert_true(c.payload.isa[PolygonPayload]())
     ref polygon = c.payload[PolygonPayload]
     assert_equal(len(polygon.vertices), 6)
-    assert_true(polygon.vertices[3] == Point(-4.0, -4.0))
+    assert_equal(polygon.vertices[3], Point(-4.0, -4.0))
     assert_equal(polygon.grow, 0.0)
     assert_false(Bool(polygon.gradient_box))
 

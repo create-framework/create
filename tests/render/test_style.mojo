@@ -18,18 +18,18 @@ def test_a_fresh_frames_style() raises -> None:
     assert_equal(s.stroke_color, Color.BLACK)
     assert_equal(s.stroke_thickness, 1)
     assert_true(s.stroke_enabled)
-    assert_true(s.stroke_alignment == StrokeAlign.INSIDE)
-    assert_true(s.stroke_cap == StrokeCap.BUTT)
-    assert_true(s.stroke_join == StrokeJoin.MITER)
-    assert_true(s.stroke_dash == StrokeDash.SOLID)
+    assert_equal(s.stroke_alignment, StrokeAlign.INSIDE)
+    assert_equal(s.stroke_cap, StrokeCap.BUTT)
+    assert_equal(s.stroke_join, StrokeJoin.MITER)
+    assert_equal(s.stroke_dash, StrokeDash.SOLID)
     assert_equal(s.text_color, Color.BLACK)
     assert_equal(s.font_size, 16)
     assert_equal(s.font_weight, FontWeight.REGULAR)
     assert_false(s.font_italic)
-    assert_true(s.text_alignment == Align.CENTER)
+    assert_equal(s.text_alignment, Align.CENTER)
     assert_equal(s.tint, Color.WHITE)
     assert_equal(s.opacity, 1.0)
-    assert_true(s.blend_mode == BlendMode.NORMAL)
+    assert_equal(s.blend_mode, BlendMode.NORMAL)
     assert_equal(s.shadow_color, Color(0, 0, 0, 96))
     assert_equal(s.shadow_offset, Vector(4, -4))
     assert_equal(s.shadow_blur, 8.0)
@@ -51,7 +51,7 @@ def test_an_empty_style_sets_nothing() raises -> None:
 
 def test_a_style_holds_only_what_it_was_given() raises -> None:
     var s = Style(fill=Color.RED, corner_radius=4)
-    assert_true(s.fill == Color.RED)
+    assert_equal(s.fill, Color.RED)
     assert_equal(s.corner_radius.value(), 4.0)
     assert_false(Bool(s.fill_enabled))  # switched on when applied, not here
     assert_false(Bool(s.stroke))
@@ -104,19 +104,19 @@ def test_each_keyword_lands_in_its_field() raises -> None:
     assert_equal(s.stroke_color, Color.BLUE)
     assert_equal(s.stroke_thickness, 3)
     assert_false(s.stroke_enabled)
-    assert_true(s.stroke_alignment == StrokeAlign.OUTSIDE)
-    assert_true(s.stroke_cap == StrokeCap.ROUND)
-    assert_true(s.stroke_join == StrokeJoin.BEVEL)
-    assert_true(s.stroke_dash == StrokeDash.DASHED)
+    assert_equal(s.stroke_alignment, StrokeAlign.OUTSIDE)
+    assert_equal(s.stroke_cap, StrokeCap.ROUND)
+    assert_equal(s.stroke_join, StrokeJoin.BEVEL)
+    assert_equal(s.stroke_dash, StrokeDash.DASHED)
     assert_equal(s.corner_radius, 5.0)
     assert_equal(s.text_color, Color.WHITE)
     assert_equal(s.font_size, 32)
     assert_equal(s.font_weight, FontWeight.BOLD)
     assert_true(s.font_italic)
-    assert_true(s.text_alignment == Align.TOP_LEFT)
+    assert_equal(s.text_alignment, Align.TOP_LEFT)
     assert_equal(s.tint, Color.RED)
     assert_equal(s.opacity, 0.5)
-    assert_true(s.blend_mode == BlendMode.ADD)
+    assert_equal(s.blend_mode, BlendMode.ADD)
     assert_equal(s.shadow_color, Color.RED)
     assert_equal(s.shadow_offset, Vector(1, 2))
     assert_equal(s.shadow_blur, 3.0)
@@ -149,8 +149,8 @@ def test_an_explicit_enabled_beside_a_part_wins() raises -> None:
 def test_over_takes_each_part_from_the_top_style_first() raises -> None:
     var base = Style(fill=Color.WHITE, stroke=Color.BLUE, corner_radius=12)
     var s = Style(fill=Color.RED, font_size=20).over(base)
-    assert_true(s.fill == Color.RED)
-    assert_true(s.stroke == Color.BLUE)
+    assert_equal(s.fill, Color.RED)
+    assert_equal(s.stroke, Color.BLUE)
     assert_equal(s.corner_radius.value(), 12.0)
     assert_equal(s.font_size.value(), 20.0)
     assert_false(Bool(s.text_color))
@@ -184,7 +184,7 @@ def test_over_is_applying_the_base_then_the_top() raises -> None:
     assert_equal(solid.fill_color, Color.GREEN)
     # a gradient on top replaces the base's colour as the paint
     var shaded = _r(Style(fill=sky).over(Style(fill=Color.GREEN)))
-    assert_true(shaded.fill_gradient.value() == sky)
+    assert_equal(shaded.fill_gradient.value(), sky)
 
 
 def test_style_writes_only_what_it_sets() raises -> None:
@@ -210,7 +210,7 @@ def test_style_writes_only_what_it_sets() raises -> None:
 
 def test_a_role_is_a_colour_of_the_scheme_it_is_applied_in() raises -> None:
     var s = Style(fill=ColorRole.PRIMARY, text_color=ColorRole.ON_PRIMARY)
-    assert_true(s.fill._color.role().value() == ColorRole.PRIMARY)
+    assert_equal(s.fill._color.role().value(), ColorRole.PRIMARY)
     var dark = s._resolved(ColorScheme.dark())
     assert_equal(dark.fill_color, ColorScheme.dark().primary)
     assert_equal(dark.text_color, ColorScheme.dark().on_primary)
@@ -240,23 +240,23 @@ def test_a_canvas_draws_a_role_in_its_colours() raises -> None:
 def test_stroke_cap_does_not_switch_the_stroke_on() raises -> None:
     var s = _r(Style(stroke_enabled=False, stroke_cap=StrokeCap.SQUARE))
     assert_false(s.stroke_enabled)
-    assert_true(s.stroke_cap == StrokeCap.SQUARE)
+    assert_equal(s.stroke_cap, StrokeCap.SQUARE)
 
 
 def test_stroke_join_does_not_switch_the_stroke_on() raises -> None:
     var s = _r(Style(stroke_enabled=False, stroke_join=StrokeJoin.ROUND))
     assert_false(s.stroke_enabled)
-    assert_true(s.stroke_join == StrokeJoin.ROUND)
+    assert_equal(s.stroke_join, StrokeJoin.ROUND)
 
 
 def test_stroke_join_layers_and_prints() raises -> None:
     var base = Style(stroke_join=StrokeJoin.ROUND)
-    assert_true(
-        _r(Style(stroke_thickness=2).over(base)).stroke_join == StrokeJoin.ROUND
+    assert_equal(
+        _r(Style(stroke_thickness=2).over(base)).stroke_join, StrokeJoin.ROUND
     )
-    assert_true(
-        _r(Style(stroke_join=StrokeJoin.BEVEL).over(base)).stroke_join
-        == StrokeJoin.BEVEL
+    assert_equal(
+        _r(Style(stroke_join=StrokeJoin.BEVEL).over(base)).stroke_join,
+        StrokeJoin.BEVEL,
     )
     assert_equal(String(base), "Style(stroke_join=StrokeJoin.ROUND)")
 
@@ -264,7 +264,7 @@ def test_stroke_join_layers_and_prints() raises -> None:
 def test_stroke_alignment_does_not_switch_the_stroke_on() raises -> None:
     var s = _r(Style(stroke_enabled=False, stroke_alignment=StrokeAlign.CENTER))
     assert_false(s.stroke_enabled)
-    assert_true(s.stroke_alignment == StrokeAlign.CENTER)
+    assert_equal(s.stroke_alignment, StrokeAlign.CENTER)
 
 
 def test_stroke_alignment_prints_its_name() raises -> None:
@@ -316,7 +316,7 @@ def test_fill_keyword_takes_a_gradient() raises -> None:
     var sky = Gradient.linear(Color.RED, Color.BLUE)
     var s = _r(Style(fill=sky))
     assert_true(s.fill_enabled)
-    assert_true(s.fill_gradient.value() == sky)
+    assert_equal(s.fill_gradient.value(), sky)
     assert_equal(s.fill_color, Color.WHITE)
     assert_false(_r(Style(fill=sky, fill_enabled=False)).fill_enabled)
 
@@ -325,7 +325,7 @@ def test_fill_gradient_keeps_the_resolved_colour() raises -> None:
     var sky = Gradient.linear(Color.RED, Color.BLUE)
     var green = _ResolvedStyle(fill=Color.GREEN)
     green.apply(Style(fill=sky), ColorScheme.light())
-    assert_true(green.fill_gradient.value() == sky)
+    assert_equal(green.fill_gradient.value(), sky)
     assert_equal(green.fill_color, Color.GREEN)
 
 
@@ -360,9 +360,9 @@ def test_integer_literals_still_reach_the_float_keywords() raises -> None:
     var s = _r(Style(stroke_thickness=2, font_size=24))
     assert_equal(s.stroke_thickness, 2.0)
     assert_equal(s.font_size, 24.0)
-    assert_true(
-        _r(Style(stroke_thickness=3, stroke_enabled=False)).stroke_thickness
-        == 3.0
+    assert_equal(
+        _r(Style(stroke_thickness=3, stroke_enabled=False)).stroke_thickness,
+        3.0,
     )
 
 

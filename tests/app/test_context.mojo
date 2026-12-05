@@ -149,17 +149,17 @@ def test_quit_is_recorded_on_the_context() raises -> None:
 
 def test_dials_read_back_their_defaults() raises -> None:
     var context = Context()
-    assert_true(context.autoscale() == Autoscale.FIT)
+    assert_equal(context.autoscale(), Autoscale.FIT)
     assert_equal(context.max_frame_rate(), 0)
-    assert_true(context.cursor() == Cursor.ARROW)
+    assert_equal(context.cursor(), Cursor.ARROW)
 
 
 def test_the_cursor_reads_back_what_was_set() raises -> None:
     var context = Context()
     context.cursor(Cursor.CROSSHAIR)
-    assert_true(context.cursor() == Cursor.CROSSHAIR)
+    assert_equal(context.cursor(), Cursor.CROSSHAIR)
     context.cursor(Cursor.HIDDEN)
-    assert_true(context.cursor() == Cursor.HIDDEN)
+    assert_equal(context.cursor(), Cursor.HIDDEN)
 
 
 def test_a_cursor_prints_as_written() raises -> None:
@@ -176,7 +176,7 @@ def test_dials_read_back_what_was_set() raises -> None:
     var size = context.design_size()
     assert_equal(size[0], 800)
     assert_equal(size[1], 600)
-    assert_true(context.autoscale() == Autoscale.EXTEND)
+    assert_equal(context.autoscale(), Autoscale.EXTEND)
 
 
 def test_window_dials_read_back_what_was_set() raises -> None:
@@ -187,9 +187,9 @@ def test_window_dials_read_back_what_was_set() raises -> None:
     context.resizable(False)
     assert_equal(context.title(), "Score: 3")
     assert_true(not context.resizable())
-    assert_true(context.window_mode() == WindowMode.WINDOWED)
+    assert_equal(context.window_mode(), WindowMode.WINDOWED)
     context.window_mode(WindowMode.BORDERLESS)
-    assert_true(context.window_mode() == WindowMode.BORDERLESS)
+    assert_equal(context.window_mode(), WindowMode.BORDERLESS)
 
 
 def test_cursor_from_name() raises -> None:

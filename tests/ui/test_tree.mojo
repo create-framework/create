@@ -199,7 +199,7 @@ def test_each_style_call_keeps_the_kinds_it_leaves_out() raises -> None:
     var ui = UI()
     ui.style(button=Style(fill=Color.RED))
     ui.style(label=Style(font_size=30))
-    assert_true(ui._styles[][_Styles.BUTTON].fill == Color.RED)
+    assert_equal(ui._styles[][_Styles.BUTTON].fill, Color.RED)
     assert_equal(ui._styles[][_Styles.LABEL].font_size.value(), 30.0)
     ui.style(button=Style())
     assert_false(Bool(ui._styles[][_Styles.BUTTON].fill))

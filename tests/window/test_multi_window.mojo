@@ -6,7 +6,7 @@ assumption instead of just asserting it in prose.
 """
 
 from std.os import setenv
-from std.testing import TestSuite, assert_true, assert_false
+from std.testing import TestSuite, assert_true, assert_false, assert_equal
 
 from create.app._window import Window
 from _raw_event import events_without_focus
@@ -24,8 +24,8 @@ def test_two_windows_live_at_once() raises -> None:
 
     var events_a = events_without_focus(a)
     var events_b = events_without_focus(b)
-    assert_true(len(events_a) == 0)
-    assert_true(len(events_b) == 0)
+    assert_equal(len(events_a), 0)
+    assert_equal(len(events_b), 0)
 
     assert_true(a.width() == 64 and a.height() == 64)
     assert_true(b.width() == 32 and b.height() == 32)
@@ -37,7 +37,7 @@ def test_closing_one_window_does_not_affect_the_other() raises -> None:
     a.close()
     assert_false(a.is_open())
     assert_true(b.is_open())
-    assert_true(len(events_without_focus(b)) == 0)
+    assert_equal(len(events_without_focus(b)), 0)
 
 
 def main() raises:

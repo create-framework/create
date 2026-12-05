@@ -46,7 +46,7 @@ def _pentagram() -> Polygon:
 
 def test_variadic_and_list_constructors_agree() raises -> None:
     var from_list = Polygon([Point(0, 0), Point(10, 0), Point(5, 8)])
-    assert_true(Polygon((0, 0), (10, 0), (5, 8)) == from_list)
+    assert_equal(Polygon((0, 0), (10, 0), (5, 8)), from_list)
     assert_true(Polygon((0, 0), (10, 0), (5, 9)) != from_list)
 
 

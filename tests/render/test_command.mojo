@@ -149,7 +149,7 @@ def test_the_transform_is_kept_whole_not_applied() raises -> None:
     )
     var c = rect_command(m, _ResolvedStyle(), 0.0, 0.0, 10.0, 10.0)
     assert_equal(c.payload[RectPayload].center, Point(0.0, 0.0))
-    assert_true(c.transform == m)
+    assert_equal(c.transform, m)
 
 
 def test_the_style_is_resolved_at_record_time() raises -> None:

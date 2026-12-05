@@ -34,7 +34,7 @@ def test_prints_in_keyword_form() raises -> None:
 
 
 def test_equality() raises -> None:
-    assert_true(Sector((0, 0), 5, 0.0, 1.0) == Sector((0, 0), 5, 0.0, 1.0))
+    assert_equal(Sector((0, 0), 5, 0.0, 1.0), Sector((0, 0), 5, 0.0, 1.0))
     assert_true(Sector((0, 0), 5, 0.0, 1.0) != Sector((0, 0), 5, 1.0, -1.0))
 
 

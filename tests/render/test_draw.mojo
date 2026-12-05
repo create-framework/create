@@ -237,7 +237,7 @@ def test_text_moves_as_a_value() raises -> None:
     assert_equal(text.translate(Vector(10, 0)).position, Point(11.0, 2.0))
     assert_equal(text.move_to((5.0, 5.0)).position, Point(5.0, 5.0))
     assert_equal(text.position, Point(1.0, 2.0))
-    assert_true(text == Text("Hi", (1.0, 2.0)))
+    assert_equal(text, Text("Hi", (1.0, 2.0)))
     assert_true(text != Text("Hi", (1.0, 2.0), width=40))
 
 

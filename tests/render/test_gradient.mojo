@@ -181,14 +181,14 @@ def test_tinted_multiplies_every_stop() raises -> None:
 
 def test_equality() raises -> None:
     var a = Gradient.linear(Color.RED, Color.BLUE)
-    assert_true(a == Gradient.linear([(0.0, Color.RED), (1.0, Color.BLUE)]))
+    assert_equal(a, Gradient.linear([(0.0, Color.RED), (1.0, Color.BLUE)]))
     assert_true(
         a != Gradient.linear(Color.RED, Color.BLUE, direction=Vector.UP)
     )
     assert_true(a != Gradient.radial(Color.RED, Color.BLUE))
     # A copy shares its stops and compares equal.
     var b = a
-    assert_true(a == b)
+    assert_equal(a, b)
 
 
 def test_prints_as_source() raises -> None:

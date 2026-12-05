@@ -50,7 +50,7 @@ def test_an_optional_colour_takes_a_colour_a_role_or_nothing() raises -> None:
     assert_false(Bool(nothing))
     assert_equal(color.resolve(scheme), Color.RED)
     assert_equal(role.resolve(scheme), scheme.secondary)
-    assert_true(role.role().value() == ColorRole.SECONDARY)
+    assert_equal(role.role().value(), ColorRole.SECONDARY)
     assert_false(Bool(color.role()))
     assert_equal(nothing.or_else(Color.BLUE, scheme), Color.BLUE)
     assert_equal(String(color), "Color(255, 0, 0, 255)")
