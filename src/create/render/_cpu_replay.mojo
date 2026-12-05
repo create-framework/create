@@ -69,6 +69,7 @@ from ._shadow import (
     casts_outer_shadow,
     image_shadow_mask,
     local_stroke_thickness,
+    shadow_blur_px,
     shadow_command,
     shadow_transform,
 )
@@ -742,12 +743,7 @@ struct CpuReplay(Movable):
         if casts_outer_shadow(c):
             var sh = shadow_command(c, scale)
             var sm = pre @ sh.transform
-            # The blur in whole device pixels; see `_ensure_glyph`. Text is
-            # blurred where it is laid out, at its own scale.
-            var sf = text_pixel_scale(sm, scale) if c.payload.isa[
-                TextPayload
-            ]() else pixel_scale(sm, scale)
-            var blur = Int(c.paint.shadow_blur * sf + 0.5)
+            var blur = shadow_blur_px(c, sm, scale)
             if blur == 0:
                 self._one(res, s, sh, scale, pre)
             elif blurs_analytically(sh):
