@@ -134,22 +134,42 @@ comptime _BYTES_PER_SECOND = 44100 * 2
 """Mono 16-bit at 44.1 kHz, as `_tone` and `_blip` are."""
 
 
+def _wait_until_fed(
+    audio: Audio, playback: Playback, bytes: Int
+) raises -> Bool:
+    """Poll for a looping playback's callback to have queued `bytes`, for up
+    to three seconds. The dummy driver plays in real time, so the wait is as
+    long as the sound, and longer on a busy machine."""
+    for _ in range(300):
+        if _fed(audio, playback) >= bytes:
+            return True
+        sleep(0.01)
+    return False
+
+
 def test_a_short_loop_keeps_sounding() raises -> None:
     # Under 6 ms of sound, and nothing done each frame: the device asks for
-    # more on its own thread. The dummy driver plays in real time, so a third of
-    # a second asks for at least a fifth of a second's samples.
+    # more on its own thread, until a fifth of a second has been queued.
     var audio = Audio()
     var playback = audio.loop(_blip())
-    sleep(0.3)
-    assert_true(_fed(audio, playback) >= _BYTES_PER_SECOND // 5)
+    assert_true(_wait_until_fed(audio, playback, _BYTES_PER_SECOND // 5))
     assert_true(audio.is_playing(playback))
 
 
 def test_a_faster_loop_is_fed_faster() raises -> None:
+    # Played side by side, a loop at four times the speed is fed four times
+    # the samples. Half of that is asked for, since each is fed in chunks, at
+    # moments of its own.
     var audio = Audio()
-    var playback = audio.loop(_blip(), speed=4.0)
-    sleep(0.3)
-    assert_true(_fed(audio, playback) >= 4 * _BYTES_PER_SECOND // 5)
+    var normal = audio.loop(_blip())
+    var fast = audio.loop(_blip(), speed=4.0)
+    assert_true(_wait_until_fed(audio, normal, _BYTES_PER_SECOND // 5))
+    var normal_fed = _fed(audio, normal)
+    var fast_fed = _fed(audio, fast)
+    assert_true(
+        fast_fed >= 2 * normal_fed,
+        String("fed ", fast_fed, " bytes at 4x, ", normal_fed, " at 1x"),
+    )
 
 
 def test_a_long_loop_is_fed_as_asked_not_whole() raises -> None:
