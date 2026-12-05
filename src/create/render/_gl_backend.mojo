@@ -51,6 +51,7 @@ from ._command import (
     TextPayload,
     TrianglePayload,
     RenderCommand,
+    covers_pixels,
 )
 from ._gl import (
     GL,
@@ -976,6 +977,11 @@ struct GLRenderer(Movable):
         self.vertices.clear()
         self.draw_calls = 0
         for ref c in cmds:
+            # A command that covers nothing under its transform is skipped
+            # before anything is set or aligned for it, as `CpuReplay._one`
+            # skips it.
+            if not covers_pixels(c):
+                continue
             if c.clip != self.clip:
                 self._apply_clip(
                     c.clip, clips, images, text, width, height, scale
@@ -1617,7 +1623,10 @@ struct GLRenderer(Movable):
                 self._flush()
                 self.gl.stencil_func(GL_EQUAL, Int32(depth), 0xFF)
                 self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_DECR)
-            self._one(level.region, images, text, width, height, scale)
+            # A region whose transform can't be undone covers nothing, as
+            # `CpuReplay._one` skips it for the CPU's clip rows.
+            if covers_pixels(level.region):
+                self._one(level.region, images, text, width, height, scale)
             self._flush()
         self.gl.color_mask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE)
         self.clip_depth = len(chain)

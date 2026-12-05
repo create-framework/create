@@ -118,7 +118,7 @@ def image_mapping(
     """The `source_width` x `source_height` image centred at `(cx, cy)`,
     `w` by `h` local units, mapped onto the device by `m`. A zero extent or
     a singular `m` covers nothing."""
-    if w <= 0.0 or h <= 0.0 or m._xx * m._yy - m._xy * m._yx == 0.0:
+    if w <= 0.0 or h <= 0.0 or not m._invertible():
         return ImageMapping.empty()
     var corners = image_corners(m, cx, cy, w, h)
     var lo = corners[0]
@@ -153,7 +153,7 @@ def mask_mapping(
     `[y + ty, y + ty + 1)` there, as a laid-out glyph is. The bounds reach a
     pixel past the mapped corners, for a bilinear sample's spill. A singular
     `a` covers nothing."""
-    if a._xx * a._yy - a._xy * a._yx == 0.0:
+    if not a._invertible():
         return ImageMapping.empty()
     var x0 = Float64(x)
     var y0 = Float64(y)
