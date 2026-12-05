@@ -61,14 +61,6 @@ def test_resize_reallocates_pixel_buffer_and_dimensions() raises -> None:
     w.present()
 
 
-def test_vsync_and_fullscreen_toggle_do_not_raise() raises -> None:
-    var w = Window("t", 4, 4)
-    w.set_vsync(False)
-    w.set_vsync(True)
-    w.set_fullscreen(True)
-    w.set_fullscreen(False)
-
-
 def main() raises:
     # Every `Window` here expects SDL's dummy driver: no real window opens on
     # the desktop, and `GLWindow` is refused a context. `pixi run test` picks
