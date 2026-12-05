@@ -46,7 +46,7 @@ struct Random(Movable):
         self = Self(UInt64(perf_counter_ns()) + count * 0x9E3779B97F4A7C15)
 
     def __init__(out self, seed: UInt64):
-        # SplitMix64 to initialize state from seed, which avoids bad zero states
+        # SplitMix64 to initialise state from seed, which avoids bad zero states
         var z = seed + 0x9E3779B97F4A7C15
         z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
         z = (z ^ (z >> 27)) * 0x94D049BB133111EB

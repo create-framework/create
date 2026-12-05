@@ -86,7 +86,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
     `resize` returns a resampled copy. `pixel` reads one pixel. Since nothing
     changes an image, a backend's cached copy of one is never stale.
 
-    Deliberately not a render type: `raster.blit_image` takes a pixel pointer
+    Deliberately not a render type: `_raster.blit_image` takes a pixel pointer
     with a width and a height rather than this struct, so the image decoders
     stay out of the render path and the rasteriser is written against no layout
     but its own.

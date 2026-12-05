@@ -211,8 +211,8 @@ def translate_event(kind: UInt32, ptr: Pointer[UInt8, _]) -> Optional[Event]:
     `SDL_EVENT_WINDOW_RESIZED`, which callers handle themselves (they touch
     caller state (`_open`, pixel buffer/dimensions) that this free
     function has no access to), and gamepads being added or removed, which
-    `translate_gamepad_device` handles because they need SDL. Returns `None` for any other unrecognized
-    event kind, same as the inline loop's `continue` used to do.
+    `translate_gamepad_device` handles because they need SDL. Returns `None`
+    for any other event kind, which the caller skips.
     """
     if kind == SDL_EVENT_KEY_DOWN:
         return Event(KeyDown(Int(key_scancode(ptr)), Int(key_keycode(ptr))))

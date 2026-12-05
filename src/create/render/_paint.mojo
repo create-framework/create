@@ -67,7 +67,7 @@ struct Paint(Copyable, ImplicitlyCopyable, Movable):
     def _stroke_visible(self) -> Bool:
         """Whether the stroke actually paints anything.
 
-        `stroke_enabled` alone isn't enough: a fully transparent color or a
+        `stroke_enabled` alone isn't enough: a fully transparent colour or a
         zero thickness paints nothing either, and every rasteriser gate
         should skip that work rather than render an invisible stroke.
         """
