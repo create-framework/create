@@ -27,16 +27,6 @@ def _saved(path: String) raises -> Image:
     return back^
 
 
-def _px(s: Image, x: Int, y: Int) -> Color:
-    var off = (y * s.width() + x) * 4
-    return Color(
-        s._pixels[][off],
-        s._pixels[][off + 1],
-        s._pixels[][off + 2],
-        s._pixels[][off + 3],
-    )
-
-
 def _scene(mut canvas: Canvas):
     """A black ground with a 20x20 red square on the origin — the same
     layout `test_canvas.mojo`'s capture tests use, so the sample points
@@ -78,13 +68,13 @@ def test_gpu_screenshot_has_the_framebuffer_resolution_and_is_opaque() raises ->
     assert_equal(shot.height(), 480)
     # The design area, scaled 3.2x and centred, with the bars either side —
     # same layout `test_canvas.mojo`'s CPU screenshot test checks.
-    assert_equal(_px(shot, 320, 240), Color.RED)
-    assert_equal(_px(shot, 320, 5), Color.BLACK)
+    assert_equal(shot.pixel(320, 240), Color.RED)
+    assert_equal(shot.pixel(320, 5), Color.BLACK)
     # _force_opaque runs on this path only: every alpha byte must read 255,
     # including under the red square, where the live frame is already
     # opaque, and under the bars, which the CPU screenshot leaves alone.
-    assert_equal(_px(shot, 320, 240).a, 255)
-    assert_equal(_px(shot, 320, 5).a, 255)
+    assert_equal(shot.pixel(320, 240).a, 255)
+    assert_equal(shot.pixel(320, 5).a, 255)
 
 
 @fieldwise_init
