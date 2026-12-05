@@ -1,8 +1,9 @@
 from std.atomic import Atomic
 from std.collections import Optional
-from std.ffi import _DLHandle, _Global
+from std.ffi import _DLHandle, _Global, c_long
 from std.memory import ArcPointer, unsafe_memcpy
 from std.math import abs
+from std.sys import size_of
 
 from create._bytes import cstr, decode_base64, le_uint, sign_extend_32
 from create._library import load_library
@@ -138,6 +139,42 @@ comptime _BMP_BUFFER = 16
 
 comptime _FT_LOAD_DEFAULT = 0
 comptime _FT_RENDER_MODE_NORMAL = 0
+
+
+def _layout_matches(face: Int) raises -> Bool:
+    """Whether FreeType's structures are laid out as the offsets above say.
+
+    The offsets are for a 64-bit `long`, as on Linux and macOS, which the
+    compiler checks. A newly opened face already has a glyph slot and a size,
+    and each points back at the face (`FT_GlyphSlotRec.face`, 8 bytes in,
+    and `FT_SizeRec.face`, at the start), so reading those back checks the
+    face's offsets against the library actually loaded.
+
+    A word read at a wrong offset is read through only if it could be a
+    pointer (`_could_be_pointer`), so a count or a flag there fails the
+    check rather than crashing it. Where another pointer sits there, it is
+    read through, which fails the check unless what it points at is too
+    small to read, and then crashes.
+    """
+    comptime assert (
+        size_of[c_long]() == 8
+    ), "FreeType's offsets in font.mojo are for a 64-bit long"
+    var glyph = _read_ptr(face + _FACE_GLYPH)
+    var size = _read_ptr(face + _FACE_SIZE)
+    return (
+        _could_be_pointer(glyph)
+        and _could_be_pointer(size)
+        and _read_ptr(glyph + 8) == face
+        and _read_ptr(size) == face
+    )
+
+
+def _could_be_pointer(word: Int) -> Bool:
+    """Whether `word` could be the address of a structure FreeType
+    allocated: past the first 64 KiB, which no process maps, and aligned to
+    8 bytes, as every allocation is. A count, a flag or a small offset is
+    neither."""
+    return word >= 0x10000 and word % 8 == 0
 
 
 # These wrap `le_uint` rather than being replaced by it: reading a C struct
@@ -281,7 +318,18 @@ struct _Face(Movable):
         if error != 0:
             _ = ft.call["FT_Done_FreeType", Int32](self._lib)
             raise Error("cannot read the file as a font: ", source.name)
-        self._face = _read_ptr(Int(face_buf.unsafe_ptr()))
+        var face = _read_ptr(Int(face_buf.unsafe_ptr()))
+        if not _layout_matches(face):
+            _ = ft.call["FT_Done_Face", Int32](face)
+            _ = ft.call["FT_Done_FreeType", Int32](self._lib)
+            raise Error(
+                (
+                    "cannot use the font engine (FreeType's structures are not"
+                    " laid out as Create reads them): "
+                ),
+                source.name,
+            )
+        self._face = face
         self._size = 0
         self._weight = 0
         self._italic_tag = 0
