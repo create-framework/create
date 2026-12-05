@@ -92,7 +92,7 @@ Stop and release every playback, playing or paused.
 ### `pause_all`
 
 ```mojo
-def pause_all(mut self) raises
+def pause_all(mut self)
 ```
 
 Pause every playing playback, as for a pause screen. Playbacks played afterwards play as usual, so the screen can have sounds of its own.
@@ -108,7 +108,7 @@ Resume every paused playback, whether `pause_all` or `pause` held it.
 ### `pause`
 
 ```mojo
-def pause(mut self, playback: Playback) raises
+def pause(mut self, playback: Playback)
 ```
 
 Hold `playback` where it is; `resume` continues it.

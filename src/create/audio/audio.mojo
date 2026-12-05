@@ -301,15 +301,21 @@ struct Audio(Movable):
         var id = playback._id
         if not self._valid(id):
             return
-        self._free_slot(Self._decode(id)[0])
+        try:
+            self._free_slot(Self._decode(id)[0])
+        except e:
+            raise Error("Audio.stop: ", e)
 
     def stop_all(mut self) raises:
         """Stop and release every playback, playing or paused."""
-        for i in range(len(self._slots)):
-            if self._slots[i].stream != 0:
-                self._free_slot(i)
+        try:
+            for i in range(len(self._slots)):
+                if self._slots[i].stream != 0:
+                    self._free_slot(i)
+        except e:
+            raise Error("Audio.stop_all: ", e)
 
-    def pause_all(mut self) raises:
+    def pause_all(mut self):
         """Pause every playing playback, as for a pause screen. Playbacks played
         afterwards play as usual, so the screen can have sounds of its own."""
         for i in range(len(self._slots)):
@@ -332,7 +338,7 @@ struct Audio(Movable):
         except e:
             raise Error("Audio.resume_all: ", e)
 
-    def pause(mut self, playback: Playback) raises:
+    def pause(mut self, playback: Playback):
         """Hold `playback` where it is; `resume` continues it."""
         var id = playback._id
         if not self._valid(id):
