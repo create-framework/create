@@ -8,10 +8,8 @@ from ._shared import (
     _MAX_ARC_FLATTEN_SEGMENTS,
     _RADIUS_EPSILON,
     _cross,
-    _distance_squared,
     _in_sweep,
     _normalized_sweep,
-    _unit,
 )
 from .capsule import Capsule, _spine_distance
 from .circle import Circle
@@ -93,7 +91,7 @@ struct Arc(Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable):
         return max(-TAU, min(self.sweep_angle, TAU))
 
     def _point_at_angle(self, angle: Float64) -> Point:
-        return self.position + _unit(angle) * self.radius
+        return self.position + Vector.from_angle(angle, self.radius)
 
     def at(self, t: Number) -> Point:
         """The point at parameter `t`: 0 at the start, 1 at the end, and
@@ -225,7 +223,7 @@ struct Arc(Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable):
             return self.position + v * (self.radius / v.magnitude())
         var a = self.at(0.0)
         var b = self.at(1.0)
-        return a if _distance_squared(p, a) <= _distance_squared(p, b) else b
+        return a if p.distance_squared(a) <= p.distance_squared(b) else b
 
     def _furthest_along(self, direction: Vector) -> Point:
         """The point on the arc furthest in `direction`: straight out that

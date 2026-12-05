@@ -1,4 +1,4 @@
-from std.math import min, max, sqrt
+from std.math import min, max
 from create.math import Number, Point, Vector
 from .bezier import Bezier
 from .spline import Spline
@@ -6,7 +6,6 @@ from .curve import Curve
 from ._collider import _Collider, _Core, _overlaps
 from ._shared import (
     _closest_on_segment,
-    _distance_squared,
     _point_on_segment,
     _segments_meet,
 )
@@ -58,7 +57,7 @@ struct Line(
 
     def length(self) -> Float64:
         """How long it is, from `start` to `end`."""
-        return sqrt(_distance_squared(self.end, self.start))
+        return self.end.distance(self.start)
 
     def at(self, t: Number) -> Point:
         """The point at parameter `t`: `start` at 0, `end` at 1, and

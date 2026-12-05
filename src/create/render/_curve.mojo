@@ -563,7 +563,7 @@ def _add_dot(
         var disc = List[Point](capacity=steps)
         for i in range(steps):
             var angle = 2.0 * PI * Float64(i) / Float64(steps)
-            disc.append(center + Vector(cos(angle), sin(angle)) * half)
+            disc.append(center + Vector.from_angle(angle, half))
         out.polygons.append(disc^)
     elif cap == StrokeCap.SQUARE:
         var length = axis.magnitude()

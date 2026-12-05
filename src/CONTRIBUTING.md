@@ -57,6 +57,13 @@ rules keep them working:
 - Don't add `Point.__add__(Point)`. Adding two locations has no meaning, and refusing it is why
   `Point` is a separate type from `Vector`.
 
+**Library code calls `Point`'s and `Vector`'s methods** rather than writing its own copy of one:
+`p.distance_squared(q)`, not a private `_distance_squared(p, q)`, and `Vector.from_angle(angle,
+length)`, not `Vector(cos(angle), sin(angle)) * length`. Two copies of the same sum have to be kept
+in step, and a reader has to check that they really are the same. A private copy is right only when
+it must work differently, and then a comment says why, as `geometry`'s `_cross` explains that it
+keeps the compiler from fusing its products.
+
 ## Numbers
 
 A public function that takes a fractional number, such as a position, a size or an angle, takes it

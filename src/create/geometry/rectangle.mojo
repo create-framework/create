@@ -8,10 +8,8 @@ from .curve import Curve
 from .shape import Shape
 from ._collider import _Collider, _Core, _contains, _overlaps
 from ._shared import (
-    _distance_squared,
     _rounded_closest,
     _rounded_outline,
-    _unit,
 )
 from .capsule import Capsule
 from .circle import Circle
@@ -185,7 +183,7 @@ struct Rectangle(
         """Whether `p` is inside, its boundary included."""
         var r = self._radius()
         if r > 0.0:
-            return _distance_squared(self._inner().closest_point(p), p) <= r * r
+            return self._inner().closest_point(p).distance_squared(p) <= r * r
         if self.rotation != 0.0:
             var q = self._to_local(p)
             return (
@@ -477,8 +475,10 @@ struct Rectangle(
         """The corners, counter-clockwise from the upright rectangle's
         bottom left."""
         if self.rotation != 0.0:
-            var u = _unit(self.rotation) * (self.width / 2.0)
-            var v = _unit(self.rotation + PI / 2.0) * (self.height / 2.0)
+            var u = Vector.from_angle(self.rotation, self.width / 2.0)
+            var v = Vector.from_angle(
+                self.rotation + PI / 2.0, self.height / 2.0
+            )
             return [
                 self.position - u - v,
                 self.position + u - v,

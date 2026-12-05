@@ -15,12 +15,10 @@ from ._shared import (
     _cross,
     _cut_at_circle,
     _cut_at_line,
-    _distance_squared,
     _orientation,
     _point_on_segment,
     _segment_middles,
     _swapped,
-    _unit,
     _winds,
 )
 from .arc import Arc
@@ -98,7 +96,7 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable):
         var vertices = List[Point](capacity=max(sides, 0))
         for i in range(sides):
             var angle = Float64(start_angle) + TAU * Float64(i) / Float64(sides)
-            vertices.append(position + _unit(angle) * radius)
+            vertices.append(position + Vector.from_angle(angle, radius))
         return Polygon(vertices^, corner_radius=corner_radius)
 
     @staticmethod
@@ -120,7 +118,9 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable):
             var angle = Float64(start_angle) + PI * Float64(i) / Float64(tips)
             vertices.append(
                 position
-                + _unit(angle) * (radius if i % 2 == 0 else inner_radius)
+                + Vector.from_angle(
+                    angle, radius if i % 2 == 0 else inner_radius
+                )
             )
         return Polygon(vertices^, corner_radius=corner_radius)
 
@@ -212,7 +212,7 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable):
         for i in range(len(self.vertices)):
             var e = self._edge(i)
             var q = _closest_on_segment(p, e.start, e.end)
-            if _distance_squared(p, q) < _distance_squared(p, best):
+            if p.distance_squared(q) < p.distance_squared(best):
                 best = q
         return best
 
@@ -302,7 +302,7 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable):
         if not self._contains_arc(outline):
             return False
         for p in self._rim([], [outline]):
-            if _distance_squared(p, c.position) < c.radius * c.radius:
+            if p.distance_squared(c.position) < c.radius * c.radius:
                 return False
         return True
 
