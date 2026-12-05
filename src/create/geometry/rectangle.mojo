@@ -3,10 +3,11 @@ from create.math import PI, Number, Point, Vector
 from create.math import OptionalNumber
 from ._fillet import rect_corner_radius
 from .bezier import _curve_segments
-from ._overlap import _regions_overlap
+from ._overlap import _shapes_overlap
 from .curve import Curve
+from .geometry import Geometry
 from .shape import Shape
-from ._collider import _Collider, _Core, _contains, _overlaps
+from ._collider import _Collider, _Core, _contains
 from ._shared import (
     _distance_squared,
     _rounded_closest,
@@ -199,43 +200,26 @@ struct Rectangle(
     # A `Circle`, `Capsule`, `Rectangle` or `Triangle`, rounded or not, or
     # a `Line`, is a convex core grown by a radius, and is held exactly when
     # a disc of its radius round every corner of its core is (`_contains`).
-    def contains(self, other: Rectangle) -> Bool:
-        """Whether the whole of the other shape, or the line, lies inside, its
-        boundary included. Rounded corners count, on both."""
-        return _contains(self, other)
+    def contains[G: Geometry](self, other: G) -> Bool:
+        """Whether the whole of `other`, any shape or curve, lies inside, its
+        boundary included. Rounded corners count, on both. A curve (an `Arc`,
+        `Bezier` or `Spline`) is followed as `intersects` follows it, every
+        segment of it flattened to within 1e-4 of its size, so a curve
+        grazing the edge from inside is decided only that closely."""
+        comptime if conforms_to(G, _Collider):
+            return _contains(self, other)
+        elif conforms_to(G, Curve):
+            for segment in _curve_segments(other):
+                if not self.contains(segment):
+                    return False
+            return True
+        elif G == Sector:
+            return self.contains(rebind[Sector](other))
+        elif G == Polygon:
+            return self.contains(rebind[Polygon](other))
+        else:
+            return self.contains(rebind[Ellipse](other))
 
-    def contains(self, c: Circle) -> Bool:
-        """Whether the whole of the other shape, or the line, lies inside, its
-        boundary included. Rounded corners count, on both."""
-        return _contains(self, c)
-
-    def contains(self, t: Triangle) -> Bool:
-        """Whether the whole of the other shape, or the line, lies inside, its
-        boundary included. Rounded corners count, on both."""
-        return _contains(self, t)
-
-    def contains(self, l: Line) -> Bool:
-        """Whether the whole of the other shape, or the line, lies inside, its
-        boundary included. Rounded corners count, on both."""
-        return _contains(self, l)
-
-    def contains(self, c: Capsule) -> Bool:
-        """Whether the whole of the other shape, or the line, lies inside, its
-        boundary included. Rounded corners count, on both."""
-        return _contains(self, c)
-
-    def contains[C: Curve](self, curve: C) -> Bool:
-        """Whether the whole of `curve` (an `Arc`, `Bezier` or `Spline`) is
-        inside: every segment of it flattened to within 1e-4 of its size,
-        as `intersects` follows it, so a curve grazing the edge from inside
-        is decided only that closely."""
-        for segment in _curve_segments(curve):
-            if not self.contains(segment):
-                return False
-        return True
-
-    # A rounded or turned rectangle holds the rest as its outline polygon,
-    # and a rounded shape is tested as its own.
     def contains(self, s: Sector) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside, its
         boundary included. Rounded corners count, on both."""
@@ -262,57 +246,12 @@ struct Rectangle(
             return self._outline().contains(e)
         return self.contains(e.bounds())
 
-    def overlaps(self, other: Rectangle) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch, along an edge or at a corner,
-        overlap. Symmetric: `other.overlaps(self)` gives the same answer."""
-        # The commonest test in a game: two sharp, upright rectangles
-        # overlap when their spans do along both axes, four comparisons and
-        # no polygon test.
-        if self._is_plain() and other._is_plain():
-            return (
-                self.left() <= other.right()
-                and other.left() <= self.right()
-                and self.bottom() <= other.top()
-                and other.bottom() <= self.top()
-            )
-        return _overlaps(self, other)
-
-    def overlaps(self, other: Circle) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch, along an edge or at a corner,
-        overlap. Symmetric: `other.overlaps(self)` gives the same answer."""
-        return _overlaps(self, other)
-
-    def overlaps(self, other: Ellipse) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch, along an edge or at a corner,
-        overlap. Symmetric: `other.overlaps(self)` gives the same answer."""
-        return _regions_overlap(other, self)
-
-    def overlaps(self, other: Capsule) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch, along an edge or at a corner,
-        overlap. Symmetric: `other.overlaps(self)` gives the same answer."""
-        return _overlaps(self, other)
-
-    def overlaps(self, other: Triangle) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch, along an edge or at a corner,
-        overlap. Symmetric: `other.overlaps(self)` gives the same answer."""
-        return _overlaps(self, other)
-
-    def overlaps(self, other: Sector) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch, along an edge or at a corner,
-        overlap. Symmetric: `other.overlaps(self)` gives the same answer."""
-        return _regions_overlap(other, self)
-
-    def overlaps(self, other: Polygon) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch, along an edge or at a corner,
-        overlap. Symmetric: `other.overlaps(self)` gives the same answer."""
-        return _regions_overlap(other, self)
+    def overlaps[S: Shape](self, other: S) -> Bool:
+        """Whether this and `other`, any shape, share any point, their
+        boundaries included: shapes that only touch, along an edge or at a
+        corner, overlap. Symmetric: `other.overlaps(self)` gives the same
+        answer."""
+        return _shapes_overlap(self, other)
 
     def move_to(self, position: Point) -> Self:
         """It moved so its `position` is at `position`; this one is

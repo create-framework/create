@@ -3,7 +3,7 @@ from create.math import PI, TAU, Number, Point, Vector
 from create.math import OptionalNumber
 from ._fillet import rounded_vertices
 from .bezier import _curve_segments
-from ._overlap import _regions_overlap
+from ._overlap import _shapes_overlap
 from .curve import Curve
 from .shape import Shape
 from ._shared import (
@@ -372,47 +372,12 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable):
                 return False
         return True
 
-    def overlaps(self, other: Rectangle) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch, along an edge or at a corner,
-        overlap. Symmetric: `other.overlaps(self)` gives the same answer."""
-        return _regions_overlap(self, other)
-
-    def overlaps(self, other: Circle) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch, along an edge or at a corner,
-        overlap. Symmetric: `other.overlaps(self)` gives the same answer."""
-        return _regions_overlap(self, other)
-
-    def overlaps(self, other: Ellipse) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch, along an edge or at a corner,
-        overlap. Symmetric: `other.overlaps(self)` gives the same answer."""
-        return _regions_overlap(other, self)
-
-    def overlaps(self, other: Capsule) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch, along an edge or at a corner,
-        overlap. Symmetric: `other.overlaps(self)` gives the same answer."""
-        return _regions_overlap(other, self)
-
-    def overlaps(self, other: Triangle) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch, along an edge or at a corner,
-        overlap. Symmetric: `other.overlaps(self)` gives the same answer."""
-        return _regions_overlap(self, other)
-
-    def overlaps(self, other: Sector) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch, along an edge or at a corner,
-        overlap. Symmetric: `other.overlaps(self)` gives the same answer."""
-        return _regions_overlap(self, other)
-
-    def overlaps(self, other: Polygon) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch, along an edge or at a corner,
-        overlap. Symmetric: `other.overlaps(self)` gives the same answer."""
-        return _regions_overlap(self, other)
+    def overlaps[S: Shape](self, other: S) -> Bool:
+        """Whether this and `other`, any shape, share any point, their
+        boundaries included: shapes that only touch, along an edge or at a
+        corner, overlap. Symmetric: `other.overlaps(self)` gives the same
+        answer."""
+        return _shapes_overlap(self, other)
 
     def move_to(self, position: Point) -> Self:
         """It moved so its `center()` is at `position`; this one is
