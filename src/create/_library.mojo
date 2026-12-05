@@ -24,26 +24,59 @@ fallback directories and misses the environment. So:
 2. On macOS, `@rpath/` and the name: a built binary run outside the
    environment, through the run path `mojo build` gave it.
 3. The bare name, left to the platform's own search.
+
+A library is opened once per process and kept in a process-wide table, so a
+binding that asks for it on every call, as FreeType's does for every glyph,
+pays for the search only the first time.
 """
 
-from std.ffi import _DLHandle
-from std.os import getenv
+from std.collections import Dict
+from std.ffi import _DLHandle, _Global
+from std.os import abort, getenv
 from std.os.path import exists
 from std.sys.info import CompilationTarget
+
+
+def _new_libraries() -> Dict[String, _DLHandle]:
+    return Dict[String, _DLHandle]()
+
+
+comptime _LIBRARIES = _Global["create_shared_libraries", _new_libraries]
+"""Every library opened so far, by file name."""
 
 
 def load_library(stem: String, version: Int) raises -> _DLHandle:
     """Open the shared library `stem` at soname `version` (`libSDL3` 0,
     `libfreetype` 6, ...).
 
-    Refcounted by the platform loader, so opening one already open is cheap
-    and returns the same library.
+    Opened on the first call and kept, so a later call returns the same
+    library from a table. A library that fails to open isn't kept, and the
+    next call tries again.
     """
     var name: String
     comptime if CompilationTarget.is_macos():
         name = String(stem, ".", version, ".dylib")
     else:
         name = String(stem, ".so.", version)
+    var libraries: Pointer[Dict[String, _DLHandle], MutUntrackedOrigin]
+    try:
+        libraries = _LIBRARIES.get_or_create_ptr()
+    except e:
+        abort(
+            String(
+                "create: cannot allocate the shared libraries' table (", e, ")"
+            )
+        )
+    var kept = libraries[].get(name)
+    if kept:
+        return kept.value()
+    var library = _open(name)
+    libraries[][name] = library
+    return library
+
+
+def _open(name: String) raises -> _DLHandle:
+    """`name` opened from the first place it is found."""
     var prefix = getenv("CONDA_PREFIX")
     if prefix:
         var path = prefix + "/lib/" + name
