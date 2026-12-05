@@ -80,6 +80,9 @@ turns anything itself:
 So a new widget is turned by building it upright. Two draw themselves: a number field, whose parts
 are widgets of their own with turned rects, and a dropdown, whose list is placed below the upright
 field and turned with it, so it has a frame of its own and turns the pointer into each.
+`test_every_widget_turns_whole`, in `tests/ui/test_turned.mojo`, checks every kind: a widget given a
+turned rect, focused and hovered, must draw exactly as the same widget upright drawn turned, so add
+a new widget to it.
 
 **A widget is hit in the shape it last drew.** A button, a text field and a dropdown's field are hit
 in their rect rounded by the corner radius they were last drawn with (`_hit_shape`), so a rounded

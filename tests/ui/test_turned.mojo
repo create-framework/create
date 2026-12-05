@@ -969,5 +969,74 @@ def test_a_slider_in_a_turned_column_rings_its_turned_handle() raises -> None:
     assert_true(along.x < -100)
 
 
+# Every widget
+
+# The same 200 x 40 rect upright, for drawing under a turn instead.
+comptime _FLAT = Rectangle((0, 0), 200, 40)
+
+
+def _drawn_in_ui[
+    W: Copyable
+](var widget: W, at: Point, turn: Transform) raises -> Canvas:
+    """`widget` alone in a `UI`, focused with its ring shown and the pointer
+    at `at`, updated and drawn under `turn`."""
+    var ui = UI()
+    var handle = ui.add(widget^)
+    ui.focus(handle)
+    var context = _away()
+    var canvas = _canvas()
+    ui.update(context, canvas)
+    next_frame(context)
+    point_at(context, at)
+    with canvas.transform(turn):
+        ui.update(context, canvas)
+        canvas.draw(ui)
+    return canvas^
+
+
+def _assert_turns_whole[W: Copyable](flat: W, turned: W, at: Point) raises:
+    """A widget given the turned rect `_UP` looks exactly as the same
+    widget given the upright `_FLAT` and drawn turned a quarter, its ring
+    and hover included: the pointer at `at`, a point in its upright frame,
+    turned with it."""
+    var quarter = Transform(rotation=PI / 2)
+    var pointer = quarter.apply(at)
+    var expected = _drawn_in_ui(flat.copy(), pointer, quarter)
+    var actual = _drawn_in_ui(turned.copy(), pointer, Transform())
+    for y in range(-150, 150):
+        for x in range(-150, 150):
+            assert_equal(
+                actual.color_at((x, y)),
+                expected.color_at((x, y)),
+                String("at ", Point(x, y)),
+            )
+
+
+def test_every_widget_turns_whole() raises -> None:
+    var at = Point(-90, 0)  # near its upright left end
+    _assert_turns_whole(Button("Go", _FLAT), Button("Go", _UP), at)
+    _assert_turns_whole(Checkbox("Box", _FLAT), Checkbox("Box", _UP), at)
+    _assert_turns_whole(Switch("On", _FLAT), Switch("On", _UP), at)
+    _assert_turns_whole(
+        ChoiceGroup(["A", "B"], _FLAT), ChoiceGroup(["A", "B"], _UP), at
+    )
+    _assert_turns_whole(Tabs(["A", "B"], _FLAT), Tabs(["A", "B"], _UP), at)
+    _assert_turns_whole(Slider(0.5, 0, 1, _FLAT), Slider(0.5, 0, 1, _UP), at)
+    _assert_turns_whole(
+        TextField("Name", _FLAT),
+        TextField("Name", _UP),
+        at,
+    )
+    _assert_turns_whole(
+        NumberField(3, 0, 9, _FLAT), NumberField(3, 0, 9, _UP), at
+    )
+    _assert_turns_whole(
+        Dropdown(["A", "B"], _FLAT), Dropdown(["A", "B"], _UP), at
+    )
+    _assert_turns_whole(Label("Text", _FLAT), Label("Text", _UP), at)
+    _assert_turns_whole(Panel(_FLAT), Panel(_UP), at)
+    _assert_turns_whole(ProgressBar(0.5, _FLAT), ProgressBar(0.5, _UP), at)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
