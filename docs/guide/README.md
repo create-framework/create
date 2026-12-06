@@ -79,6 +79,8 @@ Processing](basics/coming-from-processing.md) first: it lists what works differe
 
 ## [Data](data/README.md)
 
+- [Files](data/files.md): loading and saving text, listing and creating folders, a save folder of
+  the player's own, saves that never leave a half-written file, and how a relative path is found.
 - [Tables](data/tables.md): reading, changing and saving CSV and TSV tables, and finding, counting
   and removing rows.
 - [JSON](data/json.md): reading, changing and saving JSON files, building a document from nothing

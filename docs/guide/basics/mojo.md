@@ -212,7 +212,7 @@ be filled in where it is.
 `from create import *` brings in everything Create offers, which is all most programs need. Create
 also includes the common maths functions, such as `sqrt`, `sin` and `cos`, so they need no import of
 their own. Anything else from Mojo's standard library is imported from `std`, such as `from
-std.pathlib import cwd` (see [File paths](programs.md#file-paths)).
+std.pathlib import cwd` (see [File paths](../data/files.md#file-paths)).
 
 Instead of the star, a program can import each name it uses from the subpackage that defines it. The
 [API reference](../../reference/README.md) lists every name under its subpackage:
