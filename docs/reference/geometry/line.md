@@ -4,7 +4,7 @@
 struct Line
 ```
 
-A line segment from `start` to `end`: `length`, `at`, `tangent`, `at_distance`, `split`, `midpoint`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `move_to`, `move_by`.
+A line segment from `start` to `end`: `length`, `at`, `tangent`, `at_distance`, `split`, `midpoint`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`.
 
 A `Curve`, like `Arc`, `Bezier` and `Spline`: a straight one, as in
 mathematics, with `t` proportional to distance. It has no interior, so
@@ -143,13 +143,13 @@ def midpoint(self) -> Point
 
 The point halfway between `start` and `end`.
 
-### `move_to`
+### `center`
 
 ```mojo
-def move_to(self, position: Point) -> Self
+def center(self) -> Point
 ```
 
-It moved so its `midpoint()` is at `position`; this one is unchanged.
+Its anchor, the point `move_to` places: its `midpoint()`.
 
 ### `move_by`
 
@@ -158,6 +158,14 @@ def move_by(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.
+
+### `move_to`
+
+```mojo
+def move_to(self, position: Point) -> Self
+```
+
+It moved so its `center()` is at `position`; this one is unchanged.
 
 ## Special methods
 

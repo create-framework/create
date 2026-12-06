@@ -17,7 +17,7 @@ from create.math import Vector
 struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     """A smooth curve through every one of `points`, in order: `at`,
     `tangent`, `length`, `at_distance`, `bounds`, `flatten`, `beziers`,
-    `closest_point`, `intersects`, `move_by`.
+    `closest_point`, `intersects`, `center`, `move_to`, `move_by`.
 
     It is a Catmull-Rom spline: each stretch between two neighbouring points
     is a cubic whose direction at each point is set by that point's
@@ -134,6 +134,27 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
         var located = _locate(len(curves), Float64(t))
         # Each stretch runs its own 0..1 in 1/n of the spline's `t`.
         return curves[located[0]].tangent(located[1]) * Float64(len(curves))
+
+    def center(self) -> Point:
+        """Its anchor, the point `move_to` places: the centroid of the curve
+        as a thin wire, each stretch weighed by its length, as
+        `Bezier.center` describes, so turning or scaling the spline turns or
+        scales it exactly, to rounding. A spline of no length gives the mean
+        of its points, and one with no points the origin."""
+        var total = 0.0
+        var weighed = Vector.ZERO
+        for c in self.beziers():
+            var piece = c._integral[moment=True](1.0)
+            total += piece[0]
+            weighed = weighed + piece[1]
+        if total > 0.0:
+            return Point(weighed * (1.0 / total))
+        if len(self.points) == 0:
+            return Point(0.0, 0.0)
+        var sum = Vector.ZERO
+        for p in self.points:
+            sum = sum + Vector(p)
+        return Point(sum * (1.0 / Float64(len(self.points))))
 
     def length(self) -> Float64:
         """The distance along the curve from the first point to the last,

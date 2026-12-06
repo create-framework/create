@@ -4,7 +4,7 @@
 struct Bezier
 ```
 
-A cubic Bézier curve from `start` to `end`, shaped by `control1` and `control2`: `at`, `tangent`, `split`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `move_by`.
+A cubic Bézier curve from `start` to `end`, shaped by `control1` and `control2`: `at`, `tangent`, `split`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`.
 
 The curve passes through `start` and `end` only; the controls pull it
 towards themselves and set the direction it leaves `start`
@@ -152,6 +152,19 @@ curve, so this is what moves something along it at a steady speed.
 Each call inverts `length` numerically; sample once per frame per
 entity, not in a tight loop.
 
+### `center`
+
+```mojo
+def center(self) -> Point
+```
+
+Its anchor, the point `move_to` places: the centroid of the curve as a thin wire, each stretch weighed by its length, so it lies within the curve's bend rather than out among its controls.
+
+It is worked out with the same quadrature as `length`, at fixed
+steps in `t`, so turning or scaling the curve turns or scales it
+exactly, to rounding: the curve turns in place about it. A curve of
+no length gives the mean of its four points.
+
 ### `move_by`
 
 ```mojo
@@ -159,6 +172,14 @@ def move_by(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.
+
+### `move_to`
+
+```mojo
+def move_to(self, position: Point) -> Self
+```
+
+It moved so its `center()` is at `position`; this one is unchanged.
 
 ## Special methods
 

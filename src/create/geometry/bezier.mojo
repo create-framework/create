@@ -118,7 +118,7 @@ struct Bezier(
 ):
     """A cubic Bézier curve from `start` to `end`, shaped by `control1` and
     `control2`: `at`, `tangent`, `split`, `bounds`, `flatten`, `beziers`,
-    `closest_point`, `intersects`, `move_by`.
+    `closest_point`, `intersects`, `center`, `move_to`, `move_by`.
 
     The curve passes through `start` and `end` only; the controls pull it
     towards themselves and set the direction it leaves `start`
@@ -497,22 +497,60 @@ struct Bezier(
             t = next
         return self.at(t)
 
+    def center(self) -> Point:
+        """Its anchor, the point `move_to` places: the centroid of the curve
+        as a thin wire, each stretch weighed by its length, so it lies
+        within the curve's bend rather than out among its controls.
+
+        It is worked out with the same quadrature as `length`, at fixed
+        steps in `t`, so turning or scaling the curve turns or scales it
+        exactly, to rounding: the curve turns in place about it. A curve of
+        no length gives the mean of its four points."""
+        var weighed = self._integral[moment=True](1.0)
+        if weighed[0] > 0.0:
+            return Point(weighed[1] * (1.0 / weighed[0]))
+        return Point(
+            (
+                Vector(self.start)
+                + Vector(self.control1)
+                + Vector(self.control2)
+                + Vector(self.end)
+            )
+            * 0.25
+        )
+
     def _length_to(self, t: Float64) -> Float64:
         """Arc length from `start` to the point at `t`, for `t` in 0..1."""
+        return self._integral[moment=False](t)[0]
+
+    def _integral[moment: Bool](self, t: Float64) -> Tuple[Float64, Vector]:
+        """From `start` to the point at `t`, for `t` in 0..1: the arc
+        length, and with `moment`, every point's position from the origin
+        weighed by the length there, whose quotient is the centroid.
+        Gauss–Legendre quadrature of the curve's speed, as `length`
+        describes; without `moment`, it costs only the length."""
         var step = t / Float64(_LENGTH_STEPS)
         var half = step / 2.0
         var nodes = materialize[_GAUSS_NODES]()
         var weights = materialize[_GAUSS_WEIGHTS]()
         var total = 0.0
+        var weighed = Vector.ZERO
         for i in range(_LENGTH_STEPS):
             var centre = (Float64(i) + 0.5) * step
             for k in range(4):
                 var node = nodes[k] * half
-                total += weights[k] * (
-                    self.tangent(centre - node).magnitude()
-                    + self.tangent(centre + node).magnitude()
+                var before = (
+                    weights[k] * self.tangent(centre - node).magnitude()
                 )
-        return total * half
+                var after = weights[k] * self.tangent(centre + node).magnitude()
+                total += before + after
+                comptime if moment:
+                    weighed = (
+                        weighed
+                        + Vector(self.at(centre - node)) * before
+                        + Vector(self.at(centre + node)) * after
+                    )
+        return (total * half, weighed * half)
 
     def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""

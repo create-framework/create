@@ -1,6 +1,7 @@
-"""`rotate` and `scale` on every shape: each keeps its kind, turns and scales
-about its `center()` unless given `about`, and stays in place under turning
-repeated many times."""
+"""`center`, `rotate` and `scale`: every shape and curve has an anchor that
+turns and scales with it, and each keeps its kind, turns and scales about its
+`center()` unless given `about`, and stays in place under turning repeated
+many times."""
 from std.testing import (
     TestSuite,
     assert_almost_equal,
@@ -10,15 +11,20 @@ from std.testing import (
 )
 from create.math import PI
 from create.geometry import (
+    Arc,
+    Bezier,
     Capsule,
     Circle,
     Ellipse,
+    Line,
     Polygon,
     Rectangle,
     Sector,
     Shape,
+    Spline,
     Triangle,
 )
+from std.math import cos, sin
 from create.math.point import Point
 from create.math.vector import Vector
 
@@ -161,6 +167,87 @@ def test_a_pulsing_shape_overlaps_only_when_grown() raises -> None:
     var player = Circle((14.0, 0.0), 2.0)
     assert_false(pickup.overlaps(player))
     assert_true(pickup.scale(1.5).overlaps(player))
+
+
+def test_a_line_and_an_arc_are_anchored_where_they_are_placed() raises -> None:
+    var l = Line((0.0, 0.0), (10.0, 4.0))
+    assert_equal(l.center(), l.midpoint())
+    _assert_near(l.move_to((1.0, 1.0)).center(), 1.0, 1.0)
+    var a = Arc((3.0, 4.0), 10.0, 0.0, 1.0)
+    assert_equal(a.center(), Point(3.0, 4.0))
+
+
+def test_a_straight_bezier_is_anchored_halfway_along() raises -> None:
+    # Its speed changes along it, but as a wire its centroid is the middle
+    # of the segment it covers.
+    var b = Bezier((0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (10.0, 0.0))
+    _assert_near(b.center(), 5.0, 0.0)
+
+
+def test_a_symmetric_bezier_is_anchored_on_its_axis() raises -> None:
+    var arch = Bezier((-10.0, 0.0), (-5.0, 10.0), (5.0, 10.0), (10.0, 0.0))
+    var c = arch.center()
+    assert_almost_equal(c.x, 0.0, atol=1e-9)
+    # Inside the arch, below its top at 7.5 and above its ends.
+    assert_true(c.y > 0.0 and c.y < 7.5)
+
+
+def _mapped(p: Point, angle: Float64, factor: Float64, about: Point) -> Point:
+    return about + (p - about).rotate(angle) * factor
+
+
+def test_a_bezier_anchor_turns_and_scales_with_it() raises -> None:
+    var b = Bezier((-3.0, 1.0), (4.0, 12.0), (9.0, -6.0), (17.0, 2.0))
+    var about = Point(5.0, -2.0)
+    var moved = Bezier(
+        _mapped(b.start, 1.1, 2.5, about),
+        _mapped(b.control1, 1.1, 2.5, about),
+        _mapped(b.control2, 1.1, 2.5, about),
+        _mapped(b.end, 1.1, 2.5, about),
+    )
+    var expected = _mapped(b.center(), 1.1, 2.5, about)
+    _assert_near(moved.center(), expected.x, expected.y)
+
+
+def test_a_bezier_of_no_length_is_anchored_at_its_point() raises -> None:
+    var dot = Bezier((2.0, 3.0), (2.0, 3.0), (2.0, 3.0), (2.0, 3.0))
+    assert_equal(dot.center(), Point(2.0, 3.0))
+
+
+def test_a_closed_spline_round_a_circle_is_anchored_in_its_middle() raises -> (
+    None
+):
+    var points = List[Point]()
+    for i in range(8):
+        var angle = PI / 4.0 * Float64(i)
+        points.append(Point(3.0 + 10.0 * cos(angle), -2.0 + 10.0 * sin(angle)))
+    var ring = Spline(points^, closed=True)
+    _assert_near(ring.center(), 3.0, -2.0)
+
+
+def test_a_spline_anchor_turns_with_it_and_moves_to() raises -> None:
+    var points: List[Point] = [
+        (0.0, 0.0),
+        (10.0, 5.0),
+        (20.0, -3.0),
+        (25.0, 8.0),
+    ]
+    var s = Spline(points.copy())
+    var about = Point(-4.0, 7.0)
+    var turned = List[Point]()
+    for p in points:
+        turned.append(_mapped(p, 0.8, 1.0, about))
+    var expected = _mapped(s.center(), 0.8, 1.0, about)
+    _assert_near(Spline(turned^).center(), expected.x, expected.y)
+    _assert_near(s.move_to((1.0, 2.0)).center(), 1.0, 2.0)
+    _assert_near(
+        Bezier((0.0, 0.0), (3.0, 9.0), (6.0, 9.0), (9.0, 0.0))
+        .move_to((1.0, 2.0))
+        .center(),
+        1.0,
+        2.0,
+    )
+    assert_equal(Spline(List[Point]()).center(), Point(0.0, 0.0))
 
 
 def main() raises:

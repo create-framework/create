@@ -4,7 +4,7 @@
 struct Arc
 ```
 
-A circular arc: part of the circle around `position` with `radius`, from `start_angle` round by `sweep_angle`. `end_angle`, `at`, `tangent`, `length`, `at_distance`, `split`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `move_to`, `move_by`.
+A circular arc: part of the circle around `position` with `radius`, from `start_angle` round by `sweep_angle`. `end_angle`, `at`, `tangent`, `length`, `at_distance`, `split`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`.
 
 Angles are radians, counted counter-clockwise from the +x axis: y is up,
 so this is the direction `rotate` turns. The sweep is signed (positive
@@ -149,6 +149,14 @@ def intersects(self, s: Spline) -> Bool
 ```
 
 Whether it crosses or touches the other curve or shape: shares a point with it, a shape's inside included.
+
+### `center`
+
+```mojo
+def center(self) -> Point
+```
+
+Its anchor, the point `move_to` places: `position`, the centre of its circle, as a `Sector`'s is.
 
 ### `move_to`
 

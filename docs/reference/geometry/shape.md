@@ -10,14 +10,6 @@ Implements `Copyable`, `Deinitable`, `Geometry`, `Movable`.
 
 ## Methods
 
-### `center`
-
-```mojo
-def center(self) -> Point
-```
-
-Its centre: where `move_to` puts `position` for a shape without a `position` of its own.
-
 ### `area`
 
 ```mojo
@@ -41,14 +33,6 @@ def overlaps[S: Shape](self, other: S) -> Bool
 ```
 
 Whether this and `other`, any shape, share any point, their boundaries included.
-
-### `move_to`
-
-```mojo
-def move_to(self, position: Point) -> Self
-```
-
-The shape moved so its `position` (or, without one, its `center()`) is at `position`; this one is unchanged.
 
 ### `rotate`
 
