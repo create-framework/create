@@ -159,7 +159,7 @@ struct Capsule(
         """Whether `e` is inside, its curve followed by its outline
         polygon."""
         if e._is_flat():
-            return self.contains(e.bounds())
+            return self.contains(e._segment())
         return self.contains(e._outline())
 
     def overlaps[S: Shape](self, other: S) -> Bool:
@@ -299,24 +299,25 @@ def _spine_distance(l: Line, a: Arc) -> Float64:
 
 def _spine_distance(l: Line, e: Ellipse) -> Float64:
     if e._is_flat():
-        var b = e.bounds()
-        return _spine_distance(
-            l, Line((b.left(), b.bottom()), (b.right(), b.top()))
-        )
+        return _spine_distance(l, e._segment()._spine())
     if l.intersects(e):
         return 0.0
     var best = min(
         e.closest_point(l.start).distance(l.start),
         e.closest_point(l.end).distance(l.end),
     )
-    var along = l.end - l.start
+    # The segment's direction in the ellipse's own upright frame.
+    var along = e._unturn(l.end) - e._unturn(l.start)
     var a = e.width / 2.0
     var b = e.height / 2.0
     # The points of the curve whose normal is the segment's: the support
-    # points across it, `(a^2 nx, b^2 ny)` scaled onto the curve.
+    # points across it, `(a^2 nx, b^2 ny)` scaled onto the curve, then
+    # turned back with the ellipse.
     var reach = sqrt(a * a * along.y * along.y + b * b * along.x * along.x)
     if reach > 0.0:
-        var offset = Vector(-a * a * along.y, b * b * along.x) * (1.0 / reach)
+        var offset = e._turn(
+            Vector(-a * a * along.y, b * b * along.x) * (1.0 / reach)
+        )
         for k in range(2):
             best = min(
                 best, _across(l, e.position + (offset if k == 0 else -offset))

@@ -349,7 +349,7 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable):
         if self._is_rounded():
             return self._outline().contains(e)
         if e._is_flat():
-            return self.contains(e.bounds())
+            return self.contains(e._segment())
         return e._to_unit(self).contains(_UNIT_CIRCLE)
 
     def contains(self, c: Capsule) -> Bool:

@@ -786,10 +786,17 @@ Draw the circle centred on `position` with radius `radius`: a `Circle`. Its stro
 ### `ellipse`
 
 ```mojo
-def ellipse(mut self, position: Point, width: Number, height: Number)
+def ellipse(
+    mut self,
+    position: Point,
+    width: Number,
+    height: Number,
+    *,
+    rotation: OptionalNumber = SIMD(0),
+)
 ```
 
-Draw the axis-aligned ellipse centred on `position`, `width` wide and `height` high: an `Ellipse`, filling the rectangle `rectangle(position, width, height)` would draw. Turn one with `transform`. A width or height below 0 draws as 0.
+Draw the ellipse centred on `position`, `width` wide and `height` high: an `Ellipse`, filling the rectangle `rectangle(position, width, height)` would draw, and turned with it about its centre by `rotation` radians counter-clockwise. A width or height below 0 draws as 0.
 
 The stroke is inset, as a circle's is, and as thick all round: the
 fill stops where it starts, and a translucent ellipse composites

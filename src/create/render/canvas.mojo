@@ -1648,11 +1648,19 @@ struct Canvas(Movable, _GeometryTarget):
         `stroke_alignment` says otherwise. A radius below 0 draws as 0."""
         self.draw(Circle(position, radius))
 
-    def ellipse(mut self, position: Point, width: Number, height: Number):
-        """Draw the axis-aligned ellipse centred on `position`, `width` wide and
-        `height` high: an `Ellipse`, filling the rectangle
-        `rectangle(position, width, height)` would draw. Turn one with
-        `transform`. A width or height below 0 draws as 0.
+    def ellipse(
+        mut self,
+        position: Point,
+        width: Number,
+        height: Number,
+        *,
+        rotation: OptionalNumber = 0.0,
+    ):
+        """Draw the ellipse centred on `position`, `width` wide and `height`
+        high: an `Ellipse`, filling the rectangle `rectangle(position, width,
+        height)` would draw, and turned with it about its centre by
+        `rotation` radians counter-clockwise. A width or height below 0 draws
+        as 0.
 
         The stroke is inset, as a circle's is, and as thick all round: the
         fill stops where it starts, and a translucent ellipse composites
@@ -1663,7 +1671,7 @@ struct Canvas(Movable, _GeometryTarget):
         `bezier`'s blurred shadow does. With `width == height` it covers what
         `circle(position, width / 2)` does, to within its flattening.
         """
-        self.draw(Ellipse(position, width, height))
+        self.draw(Ellipse(position, width, height, rotation=rotation))
 
     def capsule(mut self, start: Point, end: Point, radius: Number):
         """Draw the capsule round the segment from `start` to `end`: every

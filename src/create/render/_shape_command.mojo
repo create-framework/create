@@ -94,7 +94,18 @@ def shape_command(
     """The polygon through the ellipse's outline, flattened as finely as a
     circle of its larger radius is drawn, in a multiple of four segments so
     its vertices span its bounds and a gradient spans them as a
-    rectangle's. A flat one is the zero-size rectangle it is."""
+    rectangle's. A flat one is the zero-size rectangle it is. A turned
+    ellipse is the upright one turned about its centre, as a turned
+    rectangle is, so its gradient and stroke turn with it."""
+    if e.rotation != 0.0:
+        return shape_command(
+            Ellipse(Point(0.0, 0.0), e.width, e.height),
+            transform
+            @ Transform(translation=Vector(e.position))
+            @ Transform(rotation=e.rotation),
+            style,
+            scale,
+        )
     if e._is_flat():
         return rect_command(
             transform, style, e.position.x, e.position.y, e.width, e.height, 0.0
