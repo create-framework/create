@@ -13,14 +13,14 @@ LAYERS = [
     ("Application", ["app", "input"]),
     ("Rendering", ["render"]),
     ("Media and data", ["image", "text", "audio", "animation", "data"]),
-    ("Core", ["math", "color", "time", "geometry"]),
+    ("Core", ["math", "color", "time", "geometry", "files"]),
     ("Leaves", ["_bytes", "_library", "_path", "_native", "_stop"]),
 ]
 
 # What each package may import from `create`, besides itself.
 ALLOWED = {
     "ui": {"app", "render", "input", "geometry", "color", "text", "math", "_stop"},
-    "app": {"input", "render", "image", "math", "time", "_path", "_native", "_stop"},
+    "app": {"input", "render", "image", "math", "time", "_native", "_stop"},
     "input": {"math"},
     "render": {
         "geometry", "color", "image", "animation", "text", "math",
@@ -33,6 +33,7 @@ ALLOWED = {
     "data": {"_path", "_stop"},
     "math": {"_stop"},
     "time": set(),
+    "files": {"_path"},
     "color": {"math"},
     "geometry": {"math"},
     "_bytes": set(),

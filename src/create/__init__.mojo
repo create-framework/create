@@ -7,6 +7,7 @@ from create.app import *
 from create.input import *
 from create.math import *
 from create.time import *
+from create.files import *
 from create.geometry import *
 from create.color import *
 from create.render import *

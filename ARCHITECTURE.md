@@ -11,13 +11,14 @@ internals](#package-internals).
 
 | Module | Path | Responsibility |
 |---|---|---|
-| root | `src/create/__init__.mojo` | The preamble: star-imports all thirteen subpackages below |
-| `app` | `src/create/app/` | `Program`, the run state (`Context`), the run loops (windowed, GPU, headless), `step`, folding events into the devices, `WindowMode`, `Cursor`, `source_path` |
+| root | `src/create/__init__.mojo` | The preamble: star-imports all fourteen subpackages below |
+| `app` | `src/create/app/` | `Program`, the run state (`Context`), the run loops (windowed, GPU, headless), `step`, folding events into the devices, `WindowMode`, `Cursor` |
 | `input` | `src/create/input/` | The devices `Context` holds: `Keyboard` (keys, typed text), `Mouse`, `Gamepad`; `Key`, `MouseButton`, `GamepadButton` |
 | `render` | `src/create/render/` | `Canvas` and its `with`-block guards, `Drawable` (a program's own type drawn by `canvas.draw`), how every shape and curve is drawn, `Style` (a set of style changes, layered with `over`) and `OptionalFill` (the type of its `fill=` keyword, a colour or a gradient), `Camera`, `Antialiasing`, `Autoscale`, `Align` (text anchoring), `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `FileNaming` (how a capture's file is named), `Gradient` (with the ramp and dither both backends share) and its `GradientStop`, `RenderBackend` (`run`'s CPU/GPU choice; `from_arguments` reads it from a `gpu` argument), text layout, the command buffer, both backends (CPU rasteriser, GL 3.3) |
 | `color` | `src/create/color/` | `Color`, `BlendMode`, `ColorScheme` (the colours of a scheme, light, dark or from a seed), `ColorRole` (a colour named by what it is for) and `OptionalColor` (the type of a style's colour keywords, a colour or a role) |
 | `math` | `src/create/math/` | `Point`, `Vector`, `Transform`, `Matrix` and its functions, `Number` (the type of number parameters, an `Int` or a `Float64`), `OptionalNumber` (the type of number keywords such as `blur=12`), `Random`, `Noise`, `Easing`/`ease`, `PI`/`TAU`, `lerp`, `map` and the other scalar helpers, re-exported `std.math` functions |
 | `time` | `src/create/time/` | `Time` (the frame clock `Context` ticks), `Clock` and the run clock that playheads read (`_run_clock`), `DateTime` (the wall clock) |
+| `files` | `src/create/files/` | A program's own files: `source_path`, which resolves a path against the calling source file as every loader does |
 | `geometry` | `src/create/geometry/` | The shapes (`Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, `Line`, `Arc`), `Bezier`, `Spline`, the `Geometry`/`Shape`/`Curve` traits, `overlaps`/`contains`/`intersects`, corner rounding's maths. Values and tests only: how a shape is drawn is `render`'s. One file per shape; `_collider.mojo` decides every test between a `Circle`, `Capsule`, `Rectangle`, `Triangle` or `Line` as a convex core grown by a radius |
 | `image` | `src/create/image/` | `Image` (BMP/PNG/JPEG), `PixelBuffer` |
 | `animation` | `src/create/animation/` | The playheads: `Tween`, and `Animation` (a sprite's frames) with its `Animator`. Each keeps time off the run clock |
@@ -79,17 +80,17 @@ further in and from the leaves; within a layer, `app` imports `input` and `anima
 | Layer | Packages | Import from `create` |
 |---|---|---|
 | UI | `ui` | `app`, `render`, `input`, `geometry`, `color`, `text`, `math`, `_stop` |
-| Application | `app`, `input` | `app`: `input`, `render`, `image`, `math`, `time`, `_path`, `_native`, `_stop`; `input`: `math` |
+| Application | `app`, `input` | `app`: `input`, `render`, `image`, `math`, `time`, `_native`, `_stop`; `input`: `math` |
 | Rendering | `render` | `geometry`, `color`, `image`, `animation`, `text`, `math`, `_bytes`, `_library`, `_path`, `_native`, `_stop` |
 | Media and data | `image`, `text`, `audio`, `animation`, `data` | `animation`: `image`, `math`, `time`, `_path`, `_stop`; `image`: `color`, `_bytes`, `_library`, `_path`, `_stop`; `audio`: `math`, `_bytes`, `_library`, `_path`, `_stop`; `text`: `_bytes`, `_library`, `_path`; `data`: `_path`, `_stop` |
-| Core | `math`, `color`, `time`, `geometry` | `math`: `_stop`; `time`: nothing; `color` and `geometry`: `math` |
+| Core | `math`, `color`, `time`, `geometry`, `files` | `math`: `_stop`; `time`: nothing; `color` and `geometry`: `math`; `files`: `_path` |
 | Leaves | `_bytes`, `_library`, `_path`, `_native`, `_stop` | Nothing |
 
 `scripts/lint/layering.py` holds the same table as data, and `pixi run lint` checks every import
 against it. Its `layering-doc` rule fails when the table or the import graph below disagrees with
 it, so change all three together.
 
-Core is a layer's name, not a package: its four packages sit at the top level like the others. Each
+Core is a layer's name, not a package: its five packages sit at the top level like the others. Each
 layer encloses the layers it may import from; the leaves sit outside, and every layer may use them:
 
 ```mermaid
@@ -118,7 +119,7 @@ flowchart TB
 
                     subgraph centre["Layer 1: Core"]
                         direction LR
-                        math["math"] ~~~ colorPkg["color"] ~~~ timePkg["time"] ~~~ geometry["geometry"]
+                        math["math"] ~~~ colorPkg["color"] ~~~ timePkg["time"] ~~~ geometry["geometry"] ~~~ files["files"]
                     end
 
                     assetRow ~~~ centre
@@ -144,8 +145,8 @@ flowchart TB
 ```
 
 Each package's imports, as a graph; every arrow points inwards. The leaves `_bytes`, `_library`,
-`_path`, `_native` and `_stop` are left out, and so is `data`, which imports only those leaves and
-which no package here imports:
+`_path`, `_native` and `_stop` are left out, and so are `data` and `files`, which import only those
+leaves and which no package here imports:
 
 ```mermaid
 flowchart TD
@@ -214,9 +215,12 @@ The rules behind it, and what each one buys:
   - **`time`** holds the layer's only shared state, the run clock `_run_clock`. It is process-wide,
     and `app` copies `Context.time` into it once a frame, so a playhead can read the time without
     the clock being passed to it as an argument.
+  - **`files`** is the public home for a program's own files. The file helpers it builds on stay in
+    the `_path` leaf, so a package with a loader, such as `image`, reads and writes files without
+    importing a Core package.
 - **The leaves** are re-exported by nothing.
-  - **`_path`** is imported by every package that has a public function taking a file path; `app`'s
-    `source_path` is its public face. How such a function uses it is in
+  - **`_path`** is imported by every package that has a public function taking a file path;
+    `files`'s `source_path` is its public face. How such a function uses it is in
     [src/CONTRIBUTING.md](src/CONTRIBUTING.md#file-paths).
   - **`_library`** is imported by every package with FFI bindings, `_window` included. How a binding
     uses it is in [src/CONTRIBUTING.md](src/CONTRIBUTING.md#shared-libraries).
@@ -285,7 +289,7 @@ that owns the name (`from create.geometry import Circle`). Starring a single sub
 substitute for the root import: a subpackage exports only the names it owns, so it leaves out the
 types its own functions take.
 
-- The root has no names of its own: it star-imports the thirteen subpackages. Never add a name
+- The root has no names of its own: it star-imports the fourteen subpackages. Never add a name
   there; add it to the owning subpackage.
 - A subpackage exports only what it owns, never a lower layer's symbol. The one exception is `math`,
   which also re-exports common `std.math` functions (`sqrt`, `sin`, `cos`, `atan2`, `clamp`,

@@ -170,10 +170,10 @@ def layering_doc(files):
             yield from _graph_failures(file)
 
 
-# The graph of each package's imports leaves out the leaves and `data`, as
-# the sentence above it says.
+# The graph of each package's imports leaves out the leaves, `data` and
+# `files`, as the sentence above it says.
 GRAPH_INTRO = "Each package's imports, as a graph"
-GRAPH_LEFT_OUT = {"data"}
+GRAPH_LEFT_OUT = {"data", "files"}
 _EDGE = re.compile(r"^\s*(\w+)\s*-->\s*(\w+)\s*$")
 
 

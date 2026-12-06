@@ -1,8 +1,7 @@
 """The run: the `Program` trait, `run` and `run_headless`, the run's state
-(`Context`) and its settings (`WindowMode`, `Cursor`), and `source_path`.
+(`Context`) and its settings (`WindowMode`, `Cursor`).
 """
 from .context import Context
-from .path import source_path
 from .program import Program
 from .window_mode import WindowMode
 from .cursor import Cursor
