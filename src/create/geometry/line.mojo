@@ -23,9 +23,9 @@ struct Line(
     Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable, _Collider
 ):
     """A line segment from `start` to `end`: `length`, `at`, `tangent`,
-    `at_distance`, `split`, `midpoint`, `bounds`, `flatten`,
-    `beziers`, `closest_point`, `intersects`, `center`, `move_to`,
-    `move_by`.
+    `at_distance`, `split`, `midpoint`, `bounds`, `flatten`, `beziers`,
+    `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`,
+    `scale`.
 
     A `Curve`, like `Arc`, `Bezier` and `Spline`: a straight one, as in
     mathematics, with `t` proportional to distance. It has no interior, so
@@ -219,6 +219,24 @@ struct Line(
         var moved = self.copy()
         moved.start = moved.start + delta
         moved.end = moved.end + delta
+        return moved^
+
+    def rotate(self, angle: Number, *, about: Point) -> Self:
+        """It turned by `angle` radians, counter-clockwise, about `about`;
+        this one is unchanged. Both ends turn."""
+        var moved = self.copy()
+        moved.start = about + (self.start - about).rotate(angle)
+        moved.end = about + (self.end - about).rotate(angle)
+        return moved^
+
+    def scale(self, factor: Number, *, about: Point) -> Self:
+        """It scaled evenly by `factor` about `about`, and its distance from
+        `about`. A factor below 0 scales as 0, collapsing it onto `about`; this
+        one is unchanged."""
+        var f = max(Float64(factor), 0.0)
+        var moved = self.copy()
+        moved.start = about + (self.start - about) * f
+        moved.end = about + (self.end - about) * f
         return moved^
 
     comptime _corner_count = 2

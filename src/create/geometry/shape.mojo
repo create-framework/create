@@ -1,7 +1,7 @@
 """`Shape`, the kind of `Geometry` with an inside."""
 
 from .geometry import Geometry
-from create.math import Number, Point
+from create.math import Point
 
 
 trait Shape(Geometry):
@@ -23,27 +23,3 @@ trait Shape(Geometry):
         """Whether this and `other`, any shape, share any point, their
         boundaries included."""
         ...
-
-    def rotate(self, angle: Number, *, about: Point) -> Self:
-        """The shape turned by `angle` radians, counter-clockwise, about the
-        point `about`; this one is unchanged. Every shape keeps its kind: a
-        `Rectangle` or `Ellipse` adds to its `rotation`, a `Sector` to its
-        `start_angle`, and the others turn their points."""
-        ...
-
-    def rotate(self, angle: Number) -> Self:
-        """The shape turned by `angle` radians, counter-clockwise, about its
-        own `center()`, so it turns in place; this one is unchanged."""
-        return self.rotate(angle, about=self.center())
-
-    def scale(self, factor: Number, *, about: Point) -> Self:
-        """The shape scaled evenly by `factor` about the point `about`: its
-        sizes, corner radius included, and its distance from `about`. A
-        factor below 0 scales as 0, collapsing the shape onto `about`; this
-        one is unchanged."""
-        ...
-
-    def scale(self, factor: Number) -> Self:
-        """The shape scaled evenly by `factor` about its own `center()`, so
-        it grows or shrinks in place; this one is unchanged."""
-        return self.scale(factor, about=self.center())

@@ -118,7 +118,8 @@ struct Bezier(
 ):
     """A cubic Bézier curve from `start` to `end`, shaped by `control1` and
     `control2`: `at`, `tangent`, `split`, `bounds`, `flatten`, `beziers`,
-    `closest_point`, `intersects`, `center`, `move_to`, `move_by`.
+    `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`,
+    `scale`.
 
     The curve passes through `start` and `end` only; the controls pull it
     towards themselves and set the direction it leaves `start`
@@ -559,4 +560,27 @@ struct Bezier(
         moved.control1 = moved.control1 + delta
         moved.control2 = moved.control2 + delta
         moved.end = moved.end + delta
+        return moved^
+
+    def rotate(self, angle: Number, *, about: Point) -> Self:
+        """It turned by `angle` radians, counter-clockwise, about `about`;
+        this one is unchanged. All four points turn, so the
+        curve turns with them."""
+        var moved = self.copy()
+        moved.start = about + (self.start - about).rotate(angle)
+        moved.control1 = about + (self.control1 - about).rotate(angle)
+        moved.control2 = about + (self.control2 - about).rotate(angle)
+        moved.end = about + (self.end - about).rotate(angle)
+        return moved^
+
+    def scale(self, factor: Number, *, about: Point) -> Self:
+        """It scaled evenly by `factor` about `about`, and its distance from
+        `about`. A factor below 0 scales as 0, collapsing it onto `about`; this
+        one is unchanged."""
+        var f = max(Float64(factor), 0.0)
+        var moved = self.copy()
+        moved.start = about + (self.start - about) * f
+        moved.control1 = about + (self.control1 - about) * f
+        moved.control2 = about + (self.control2 - about) * f
+        moved.end = about + (self.end - about) * f
         return moved^

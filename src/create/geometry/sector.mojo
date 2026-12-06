@@ -31,10 +31,10 @@ from .triangle import Triangle
 struct Sector(
     Copyable, Equatable, ImplicitlyCopyable, Movable, Shape, Writable
 ):
-    """A sector, a slice of pie: the region between two radii of the
-    circle around `position` with radius `radius`, from `start_angle` round by
+    """A sector, a slice of pie: the region between two radii of the circle
+    around `position` with radius `radius`, from `start_angle` round by
     `sweep_angle`. `end_angle`, `center`, `area`, `arc`, `bounds`,
-    `closest_point`, `contains`, `move_to`, `move_by`.
+    `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
 
     The angles are an `Arc`'s: radians, counter-clockwise from the +x axis,
     and a signed sweep, so a negative one runs clockwise and a full turn or

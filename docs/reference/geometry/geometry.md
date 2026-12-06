@@ -49,3 +49,31 @@ def move_to(self, position: Point) -> Self
 ```
 
 It moved so its `center()` is at `position`; this one is unchanged.
+
+### `rotate`
+
+```mojo
+def rotate(self, angle: Number, *, about: Point) -> Self
+```
+
+It turned by `angle` radians, counter-clockwise, about the point `about`; this one is unchanged. Every shape and curve keeps its kind: a `Rectangle` or `Ellipse` adds to its `rotation`, a `Sector` or `Arc` to its `start_angle`, and the others turn their points.
+
+```mojo
+def rotate(self, angle: Number) -> Self
+```
+
+It turned by `angle` radians, counter-clockwise, about its own `center()`, so it turns in place; this one is unchanged.
+
+### `scale`
+
+```mojo
+def scale(self, factor: Number, *, about: Point) -> Self
+```
+
+It scaled evenly by `factor` about the point `about`: its sizes, corner radius included, and its distance from `about`. A factor below 0 scales as 0, collapsing it onto `about`; this one is unchanged.
+
+```mojo
+def scale(self, factor: Number) -> Self
+```
+
+It scaled evenly by `factor` about its own `center()`, so it grows or shrinks in place; this one is unchanged.

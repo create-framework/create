@@ -4,7 +4,7 @@
 struct Rectangle
 ```
 
-A rectangle, upright unless turned by `rotation`: `center`, `area`, `bounds`, `left`/`right`/`bottom`/`top`, `closest_point`, `contains`, `move_to`, `move_by`.
+A rectangle, upright unless turned by `rotation`: `center`, `area`, `bounds`, `left`/`right`/`bottom`/`top`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
 
 Locations are `Point` and displacements `Vector`, throughout this
 module; extents are plain scalars, like `Circle`'s radius. Width and

@@ -4,7 +4,7 @@
 struct Ellipse
 ```
 
-An ellipse, upright unless turned by `rotation`: `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`.
+An ellipse, upright unless turned by `rotation`: `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
 
 `position` is the centre and `width`/`height` the full width and height,
 as for `Rectangle`: upright, it fills the rectangle of that size.

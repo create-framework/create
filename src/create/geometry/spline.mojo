@@ -15,9 +15,9 @@ from create.math import Vector
 
 
 struct Spline(Copyable, Curve, Equatable, Movable, Writable):
-    """A smooth curve through every one of `points`, in order: `at`,
-    `tangent`, `length`, `at_distance`, `bounds`, `flatten`, `beziers`,
-    `closest_point`, `intersects`, `center`, `move_to`, `move_by`.
+    """A smooth curve through every one of `points`, in order: `at`, `tangent`,
+    `length`, `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`,
+    `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
 
     It is a Catmull-Rom spline: each stretch between two neighbouring points
     is a cubic whose direction at each point is set by that point's
@@ -345,6 +345,26 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
         var moved = self.copy()
         for i in range(len(moved.points)):
             moved.points[i] = moved.points[i] + delta
+        return moved^
+
+    def rotate(self, angle: Number, *, about: Point) -> Self:
+        """It turned by `angle` radians, counter-clockwise, about `about`;
+        this one is unchanged. Every point turns, and the curve
+        through them turns with them exactly: its shape depends only on the
+        distances between them."""
+        var moved = self.copy()
+        for i in range(len(moved.points)):
+            moved.points[i] = about + (self.points[i] - about).rotate(angle)
+        return moved^
+
+    def scale(self, factor: Number, *, about: Point) -> Self:
+        """It scaled evenly by `factor` about `about`, and its distance from
+        `about`. A factor below 0 scales as 0, collapsing it onto `about`; this
+        one is unchanged."""
+        var f = max(Float64(factor), 0.0)
+        var moved = self.copy()
+        for i in range(len(moved.points)):
+            moved.points[i] = about + (self.points[i] - about) * f
         return moved^
 
     def _segment(self, p0: Point, p1: Point, p2: Point, p3: Point) -> Bezier:

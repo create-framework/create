@@ -22,10 +22,11 @@ from .triangle import Triangle
 
 
 struct Arc(Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable):
-    """A circular arc: part of the circle around `position` with `radius`,
-    from `start_angle` round by `sweep_angle`. `end_angle`, `at`, `tangent`,
+    """A circular arc: part of the circle around `position` with `radius`, from
+    `start_angle` round by `sweep_angle`. `end_angle`, `at`, `tangent`,
     `length`, `at_distance`, `split`, `bounds`, `flatten`, `beziers`,
-    `closest_point`, `intersects`, `center`, `move_to`, `move_by`.
+    `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`,
+    `scale`.
 
     Angles are radians, counted counter-clockwise from the +x axis: y is up,
     so this is the direction `rotate` turns. The sweep is signed (positive
@@ -409,4 +410,24 @@ struct Arc(Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable):
         """It moved by `delta`; this one is unchanged."""
         var moved = self.copy()
         moved.position = moved.position + delta
+        return moved^
+
+    def rotate(self, angle: Number, *, about: Point) -> Self:
+        """It turned by `angle` radians, counter-clockwise, about `about`;
+        this one is unchanged. It keeps its kind, the centre of
+        its circle turning about `about` and `angle` added to its
+        `start_angle`."""
+        var moved = self.copy()
+        moved.position = about + (self.position - about).rotate(angle)
+        moved.start_angle = self.start_angle + Float64(angle)
+        return moved^
+
+    def scale(self, factor: Number, *, about: Point) -> Self:
+        """It scaled evenly by `factor` about `about`: its radius, and its
+        distance from `about`. A factor below 0 scales as 0, collapsing it onto
+        `about`; this one is unchanged."""
+        var f = max(Float64(factor), 0.0)
+        var moved = self.copy()
+        moved.position = about + (self.position - about) * f
+        moved.radius = self.radius * f
         return moved^

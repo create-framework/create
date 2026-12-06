@@ -4,7 +4,7 @@
 struct Spline
 ```
 
-A smooth curve through every one of `points`, in order: `at`, `tangent`, `length`, `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`.
+A smooth curve through every one of `points`, in order: `at`, `tangent`, `length`, `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
 
 It is a Catmull-Rom spline: each stretch between two neighbouring points
 is a cubic whose direction at each point is set by that point's
@@ -160,6 +160,22 @@ def move_by(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.
+
+### `rotate`
+
+```mojo
+def rotate(self, angle: Number, *, about: Point) -> Self
+```
+
+It turned by `angle` radians, counter-clockwise, about `about`; this one is unchanged. Every point turns, and the curve through them turns with them exactly: its shape depends only on the distances between them.
+
+### `scale`
+
+```mojo
+def scale(self, factor: Number, *, about: Point) -> Self
+```
+
+It scaled evenly by `factor` about `about`, and its distance from `about`. A factor below 0 scales as 0, collapsing it onto `about`; this one is unchanged.
 
 ### `move_to`
 

@@ -4,7 +4,7 @@
 struct Polygon
 ```
 
-A polygon through `vertices`, in order, closed back to the first: `regular`, `star`, `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`.
+A polygon through `vertices`, in order, closed back to the first: `regular`, `star`, `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
 
 Any vertices make a polygon, concave or crossing itself. What is inside
 follows the nonzero rule: a point is inside when the edges wind round

@@ -4,7 +4,7 @@
 struct Bezier
 ```
 
-A cubic Bézier curve from `start` to `end`, shaped by `control1` and `control2`: `at`, `tangent`, `split`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`.
+A cubic Bézier curve from `start` to `end`, shaped by `control1` and `control2`: `at`, `tangent`, `split`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
 
 The curve passes through `start` and `end` only; the controls pull it
 towards themselves and set the direction it leaves `start`
@@ -172,6 +172,22 @@ def move_by(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.
+
+### `rotate`
+
+```mojo
+def rotate(self, angle: Number, *, about: Point) -> Self
+```
+
+It turned by `angle` radians, counter-clockwise, about `about`; this one is unchanged. All four points turn, so the curve turns with them.
+
+### `scale`
+
+```mojo
+def scale(self, factor: Number, *, about: Point) -> Self
+```
+
+It scaled evenly by `factor` about `about`, and its distance from `about`. A factor below 0 scales as 0, collapsing it onto `about`; this one is unchanged.
 
 ### `move_to`
 
