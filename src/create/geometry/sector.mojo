@@ -378,6 +378,26 @@ struct Sector(
         moved.position = moved.position + delta
         return moved^
 
+    def rotate(self, angle: Number, *, about: Point) -> Self:
+        """It turned by `angle` radians, counter-clockwise, about `about`; this
+        one is unchanged. It keeps its kind, its tip turning about `about` and
+        `angle` added to its `start_angle`."""
+        var moved = self.copy()
+        moved.position = about + (self.position - about).rotate(angle)
+        moved.start_angle = self.start_angle + Float64(angle)
+        return moved^
+
+    def scale(self, factor: Number, *, about: Point) -> Self:
+        """It scaled evenly by `factor` about `about`: its radius and corner
+        radius, and its distance from `about`. A factor below 0 scales as 0,
+        collapsing it onto `about`; this one is unchanged."""
+        var f = max(Float64(factor), 0.0)
+        var moved = self.copy()
+        moved.position = about + (self.position - about) * f
+        moved.radius = self.radius * f
+        moved.corner_radius = self.corner_radius * f
+        return moved^
+
     def _holds_strictly(self, p: Point) -> Bool:
         """Whether everything close round `p` is inside: inside, and off the
         boundary, which gets its usual slack, taken inward."""

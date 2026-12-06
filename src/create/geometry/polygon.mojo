@@ -386,6 +386,25 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable):
             moved.vertices[i] = moved.vertices[i] + delta
         return moved^
 
+    def rotate(self, angle: Number, *, about: Point) -> Self:
+        """It turned by `angle` radians, counter-clockwise, about `about`; this
+        one is unchanged. Every vertex turns."""
+        var moved = self.copy()
+        for i in range(len(moved.vertices)):
+            moved.vertices[i] = about + (self.vertices[i] - about).rotate(angle)
+        return moved^
+
+    def scale(self, factor: Number, *, about: Point) -> Self:
+        """It scaled evenly by `factor` about `about`: its sides and corner
+        radius, and its distance from `about`. A factor below 0 scales as 0,
+        collapsing it onto `about`; this one is unchanged."""
+        var f = max(Float64(factor), 0.0)
+        var moved = self.copy()
+        for i in range(len(moved.vertices)):
+            moved.vertices[i] = about + (self.vertices[i] - about) * f
+        moved.corner_radius = self.corner_radius * f
+        return moved^
+
     def _is_rounded(self) -> Bool:
         return self.corner_radius > 0.0 and len(self.vertices) >= 3
 

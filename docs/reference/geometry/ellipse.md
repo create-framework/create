@@ -168,6 +168,22 @@ def move_by(self, delta: Vector) -> Self
 
 It moved by `delta`; this one is unchanged.
 
+### `rotate`
+
+```mojo
+def rotate(self, angle: Number, *, about: Point) -> Self
+```
+
+It turned by `angle` radians, counter-clockwise, about `about`; this one is unchanged. It keeps its kind, adding `angle` to its `rotation`.
+
+### `scale`
+
+```mojo
+def scale(self, factor: Number, *, about: Point) -> Self
+```
+
+It scaled evenly by `factor` about `about`: its width and height, and its distance from `about`. A factor below 0 scales as 0, collapsing it onto `about`; this one is unchanged.
+
 ## Special methods
 
 ### `__eq__`
