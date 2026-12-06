@@ -33,7 +33,7 @@ image](images.md#drawing-into-an-image)).
 **Without a path, every capture gets a file of its own.** `save_image()` saves `image-0001.png`,
 then `image-0002.png` and so on, `save_screenshot()` saves `screenshot-0001.png` and onwards, and
 `start_recording()` saves `recording-0001.gif` and onwards. The files go beside the source file that
-makes the call, as every path does (see [File paths](../basics/programs.md#file-paths)). The first
+makes the call, as every path does (see [File paths](../data/files.md#file-paths)). The first
 capture of a run looks for the highest number already in the folder and carries on from there, so a
 new run never replaces what an earlier one saved.
 

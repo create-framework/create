@@ -40,7 +40,9 @@ config.save("config.json")
   is changed every frame for a long time should be tidied up now and then with `doc = doc.detach()`.
 - **Saving:** `save(path, indent=2)` writes the document to a file, indented by 2 spaces per level,
   and `indent=0` writes it all on one line, as `print` shows it. A negative indent stops the
-  program. An infinite or NaN number raises when saved and prints as `null`.
+  program. An infinite or NaN number raises when saved and prints as `null`. The save happens whole
+  or not at all, so a crash during it leaves the old file as it was (see [Saves happen
+  whole](files.md#saves-happen-whole)).
 
 ## Building a document
 

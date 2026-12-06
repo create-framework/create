@@ -59,7 +59,7 @@ with canvas.style(font=self.title_font, font_size=48, font_weight=FontWeight.BOL
 ```
 
 - `Font.load(path)` reads a TrueType or OpenType file. A relative path is relative to the source
-  file that makes the call (see [File paths](../basics/programs.md#file-paths)).
+  file that makes the call (see [File paths](../data/files.md#file-paths)).
 - A `Font` is kept as a field, like an `Image`: it is a shared asset, cheap to copy, and closed when
   its last copy goes.
 - With no font set, text is in Noto Sans, which comes with Create, and a character Noto Sans lacks

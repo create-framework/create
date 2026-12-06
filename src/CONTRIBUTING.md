@@ -285,8 +285,8 @@ nothing. `tests/ui/test_tree_fault.mojo` does this for `_tree_fault`.
 ## File paths
 
 A relative path given to Create resolves against the source file that makes the call, as [File
-paths](../docs/guide/basics/programs.md#file-paths) describes. A public function that takes a path
-does three things to make that work:
+paths](../docs/guide/data/files.md#file-paths) describes. A public function that takes a path does
+three things to make that work:
 
 - It is `@always_inline`, and passes the path to `_caller_relative` (in `_path.mojo`) directly from
   its own body. `call_location` counts exactly those two inlined calls, so the path resolves against
