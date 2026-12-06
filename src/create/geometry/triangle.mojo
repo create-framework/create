@@ -34,8 +34,8 @@ struct Triangle(
     Writable,
     _Collider,
 ):
-    """A triangle defined by its three vertices `a`, `b`, `c`: `center`,
-    `area`, `closest_point`, `contains`, `move_to`, `move_by`.
+    """A triangle defined by its three vertices `a`, `b`, `c`: `center`, `area`,
+    `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
 
     Unlike `Rectangle`/`Circle`, a `Triangle` is not centre-positioned in
     its fields: `center()` (the centroid) is derived, and `move_to`

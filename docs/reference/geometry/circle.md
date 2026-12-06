@@ -4,7 +4,7 @@
 struct Circle
 ```
 
-A circle: `center`, `area`, `diameter`, `closest_point`, `contains`, `move_to`, `move_by`.
+A circle: `center`, `area`, `diameter`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
 
 `position` is the centre: there is no orientation, so unlike
 `Rectangle`/`Triangle` there is nothing y-up affects beyond the centre's

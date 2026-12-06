@@ -15,7 +15,9 @@ from create.geometry import (
     Bezier,
     Capsule,
     Circle,
+    Curve,
     Ellipse,
+    Geometry,
     Line,
     Polygon,
     Rectangle,
@@ -34,14 +36,14 @@ def _assert_near(p: Point, x: Float64, y: Float64) raises:
     assert_almost_equal(p.y, y, atol=1e-9)
 
 
-def _spun[S: Shape](shape: S, steps: Int) -> S:
+def _spun[S: Geometry](shape: S, steps: Int) -> S:
     var turned = shape.copy()
     for _ in range(steps):
         turned = turned.rotate(0.01)
     return turned^
 
 
-def _assert_turns_in_place[S: Shape](shape: S) raises:
+def _assert_turns_in_place[S: Geometry](shape: S) raises:
     # Turning about its own centre, a thousand small steps leave the centre
     # where it was.
     var centre = shape.center()
@@ -61,7 +63,7 @@ def test_every_shape_turns_in_place() raises -> None:
     _assert_turns_in_place(Sector((3.0, 4.0), 20.0, 0.2, 1.3))
 
 
-def _assert_pivots_on_its_centre[S: Shape & Equatable](shape: S) raises:
+def _assert_pivots_on_its_centre[S: Geometry & Equatable](shape: S) raises:
     var centre = shape.center()
     assert_true(shape.rotate(0.7) == shape.rotate(0.7, about=centre))
     assert_true(shape.scale(1.5) == shape.scale(1.5, about=centre))
@@ -248,6 +250,68 @@ def test_a_spline_anchor_turns_with_it_and_moves_to() raises -> None:
         2.0,
     )
     assert_equal(Spline(List[Point]()).center(), Point(0.0, 0.0))
+
+
+def _wavy() -> Spline:
+    return Spline([(0.0, 0.0), (10.0, 5.0), (20.0, -3.0), (25.0, 8.0)])
+
+
+def test_every_curve_turns_in_place() raises -> None:
+    _assert_turns_in_place(Line((0.0, 0.0), (10.0, 4.0)))
+    _assert_turns_in_place(Arc((3.0, 4.0), 10.0, 0.3, 2.0))
+    _assert_turns_in_place(
+        Bezier((-3.0, 1.0), (4.0, 12.0), (9.0, -6.0), (17.0, 2.0))
+    )
+    _assert_turns_in_place(_wavy())
+
+
+def test_a_curve_pivots_on_its_centre() raises -> None:
+    _assert_pivots_on_its_centre(Line((0.0, 0.0), (10.0, 4.0)))
+    _assert_pivots_on_its_centre(Arc((3.0, 4.0), 10.0, 0.3, 2.0))
+    _assert_pivots_on_its_centre(
+        Bezier((-3.0, 1.0), (4.0, 12.0), (9.0, -6.0), (17.0, 2.0))
+    )
+    _assert_pivots_on_its_centre(_wavy())
+
+
+def _assert_samples_map[
+    C: Curve
+](curve: C, moved: C, angle: Float64, factor: Float64, about: Point) raises:
+    # The mapped curve passes through the mapped points, at the same `t`.
+    var ts: List[Float64] = [0.0, 0.3, 0.55, 0.8, 1.0]
+    for t in ts:
+        var expected = _mapped(curve.at(t), angle, factor, about)
+        _assert_near(moved.at(t), expected.x, expected.y)
+
+
+def _assert_maps[C: Curve](curve: C) raises:
+    var about = Point(-4.0, 7.0)
+    _assert_samples_map(curve, curve.rotate(0.8, about=about), 0.8, 1.0, about)
+    _assert_samples_map(curve, curve.scale(1.7, about=about), 0.0, 1.7, about)
+
+
+def test_a_turned_or_scaled_curve_passes_through_the_mapped_points() raises -> (
+    None
+):
+    _assert_maps(Line((0.0, 0.0), (10.0, 4.0)))
+    _assert_maps(Arc((3.0, 4.0), 10.0, 0.3, 2.0))
+    _assert_maps(Bezier((-3.0, 1.0), (4.0, 12.0), (9.0, -6.0), (17.0, 2.0)))
+    _assert_maps(_wavy())
+    _assert_maps(Spline(_wavy().points.copy(), alpha=0.0, closed=True))
+
+
+def test_a_curve_keeps_its_kind() raises -> None:
+    var a = Arc((10.0, 0.0), 5.0, 0.3, 2.0).rotate(PI, about=(0.0, 0.0))
+    _assert_near(a.position, -10.0, 0.0)
+    assert_almost_equal(a.start_angle, 0.3 + PI)
+    assert_equal(a.sweep_angle, 2.0)
+    assert_equal(Arc((10.0, 0.0), 5.0, 0.3, 2.0).scale(3).radius, 15.0)
+    var s = Spline(_wavy().points.copy(), alpha=1.0, closed=True).rotate(1.0)
+    assert_equal(s.alpha, 1.0)
+    assert_true(s.closed)
+    var l = Line((0.0, 0.0), (10.0, 0.0)).scale(-1.0)
+    assert_equal(l.start, Point(5.0, 0.0))
+    assert_equal(l.end, Point(5.0, 0.0))
 
 
 def main() raises:
