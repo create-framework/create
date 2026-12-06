@@ -24,7 +24,7 @@ Every shape is positioned by its centre (see [Coordinates](../basics/coordinates
 are in radians, counter-clockwise from the positive x axis (see [Angles](../math/angles.md)). Like
 every value in Create, a shape is never changed by its own methods: they return a new shape and
 leave the one they were called on as it was. So to move a rectangle, write `rect =
-rect.translate(delta)`.
+rect.move_by(delta)`.
 
 When drawing or clipping a shape, a width, height, radius or corner radius below 0 counts as 0. For
 example, a rectangle whose width drops below 0 has no area, and a negative corner radius leaves its
@@ -194,7 +194,8 @@ The shapes share traits, so every shape answers the same methods, and a function
 them (`def f[S: Shape](shape: S)`):
 
 - **`Geometry`**, which every shape and curve conforms to: `bounds` (the smallest upright rectangle
-  round it), `closest_point` (its point nearest a given point) and `translate`.
+  round it), `closest_point` (its point nearest a given point) and `move_by` (the shape moved by a
+  vector).
 - **`Shape`**, which the seven shapes conform to, and which `canvas.clip` takes: `center`, `area`,
   `contains(point)`, `overlaps` and `move_to`.
 

@@ -352,9 +352,9 @@ def test_intersects_regions_on_any_stretch() raises -> None:
     assert_false(s.intersects(Rectangle((50.0, 80.0), 10.0, 10.0)))
 
 
-def test_translate_moves_every_point() raises -> None:
+def test_move_by_moves_every_point() raises -> None:
     var s = Spline([(0.0, 0.0), (1.0, 2.0)], alpha=0.0, closed=True)
-    s = s.translate(Vector(3.0, -1.0))
+    s = s.move_by(Vector(3.0, -1.0))
     assert_equal(s, Spline([(3.0, -1.0), (4.0, 1.0)], alpha=0.0, closed=True))
 
 

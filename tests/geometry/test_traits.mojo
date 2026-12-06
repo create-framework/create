@@ -27,7 +27,7 @@ from create.math import PI, Point, Vector
 # is checked by the compiler to conform, and the result is checked here.
 def _moves_with_its_bounds[S: Geometry](shape: S) raises:
     var before = shape.bounds()
-    var moved = shape.translate(Vector(3.0, -2.0))
+    var moved = shape.move_by(Vector(3.0, -2.0))
     var after = moved.bounds()
     # A verb returns a new shape and leaves this one where it was.
     assert_equal(shape.bounds().position, before.position)

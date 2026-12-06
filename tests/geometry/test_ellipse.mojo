@@ -50,7 +50,7 @@ def test_contains_points_boundary_included() raises -> None:
 
 
 def test_moves() raises -> None:
-    var moved = _E.translate(Vector(1.0, -2.0))
+    var moved = _E.move_by(Vector(1.0, -2.0))
     assert_equal(moved.position, Point(11.0, 3.0))
     assert_equal(_E.position, Point(10.0, 5.0))
     assert_equal(_E.move_to((0.0, 0.0)).position, Point(0.0, 0.0))

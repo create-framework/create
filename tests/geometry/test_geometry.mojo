@@ -81,9 +81,9 @@ def test_rect_move_to() raises -> None:
     assert_equal(r.position.y, 5.0)
 
 
-def test_rect_translate() raises -> None:
+def test_rect_move_by() raises -> None:
     var r = Rectangle((0.0, 0.0), 10.0, 10.0)
-    r = r.translate(Vector(2.0, 3.0))
+    r = r.move_by(Vector(2.0, 3.0))
     assert_equal(r.position.x, 2.0)
     assert_equal(r.position.y, 3.0)
 
@@ -140,9 +140,9 @@ def test_circle_move_to() raises -> None:
     assert_equal(c.position.y, 4.0)
 
 
-def test_circle_translate() raises -> None:
+def test_circle_move_by() raises -> None:
     var c = Circle((0.0, 0.0), 5.0)
-    c = c.translate(Vector(2.0, 3.0))
+    c = c.move_by(Vector(2.0, 3.0))
     assert_equal(c.position.x, 2.0)
     assert_equal(c.position.y, 3.0)
 
@@ -250,9 +250,9 @@ def test_line_move_to_places_midpoint() raises -> None:
     assert_equal(l.end.y, 10.0)
 
 
-def test_line_translate() raises -> None:
+def test_line_move_by() raises -> None:
     var l = Line((0.0, 0.0), (4.0, 0.0))
-    l = l.translate(Vector(1.0, 2.0))
+    l = l.move_by(Vector(1.0, 2.0))
     assert_equal(l.start.x, 1.0)
     assert_equal(l.start.y, 2.0)
     assert_equal(l.end.x, 5.0)
@@ -395,9 +395,9 @@ def test_triangle_contains_vertex() raises -> None:
     assert_true(t.contains((0.0, 0.0)))
 
 
-def test_triangle_translate() raises -> None:
+def test_triangle_move_by() raises -> None:
     var t = Triangle((0.0, 0.0), (2.0, 0.0), (1.0, 2.0))
-    t = t.translate(Vector(1.0, 1.0))
+    t = t.move_by(Vector(1.0, 1.0))
     assert_equal(t.a.x, 1.0)
     assert_equal(t.a.y, 1.0)
     assert_equal(t.b.x, 3.0)
@@ -931,18 +931,18 @@ def test_move_to_a_displaced_center() raises -> None:
     assert_equal(r.center(), Point(4.0, 6.0))
 
 
-def test_translate_by_a_displacement() raises -> None:
+def test_move_by_a_displacement() raises -> None:
     var r = Rectangle(Point(1.0, 2.0), 4.0, 4.0)
-    r = r.translate(Vector(2.0, 3.0))
+    r = r.move_by(Vector(2.0, 3.0))
     assert_equal(r.center(), Point(3.0, 5.0))
     var c = Circle(Point(1.0, 2.0), 1.0)
-    c = c.translate(Vector(2.0, 3.0))
+    c = c.move_by(Vector(2.0, 3.0))
     assert_equal(c.center(), Point(3.0, 5.0))
     var l = Line(Point(0.0, 0.0), Point(2.0, 0.0))
-    l = l.translate(Vector(1.0, 1.0))
+    l = l.move_by(Vector(1.0, 1.0))
     assert_equal(l.midpoint(), Point(2.0, 1.0))
     var t = Triangle(Point(0.0, 0.0), Point(4.0, 0.0), Point(0.0, 3.0))
-    t = t.translate(Vector(1.0, 1.0))
+    t = t.move_by(Vector(1.0, 1.0))
     assert_equal(t.center(), Point(1.0 + 4.0 / 3.0, 2.0))
 
 
@@ -1006,7 +1006,7 @@ def test_shapes_copy_implicitly() raises -> None:
     independent of the original."""
     var original = _Entity(Rectangle(Point(0.0, 0.0), 2.0, 2.0))
     var copy = original.copy()
-    copy.hitbox = copy.hitbox.translate(Vector(1.0, 0.0))
+    copy.hitbox = copy.hitbox.move_by(Vector(1.0, 0.0))
     var r = original.hitbox
     assert_false(copy.hitbox == r)
     assert_equal(r.position.x, 0.0)

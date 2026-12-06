@@ -4,7 +4,7 @@
 struct Line
 ```
 
-A line segment from `start` to `end`: `length`, `at`, `tangent`, `at_distance`, `split`, `midpoint`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `move_to`, `translate`.
+A line segment from `start` to `end`: `length`, `at`, `tangent`, `at_distance`, `split`, `midpoint`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `move_to`, `move_by`.
 
 A `Curve`, like `Arc`, `Bezier` and `Spline`: a straight one, as in
 mathematics, with `t` proportional to distance. It has no interior, so
@@ -151,10 +151,10 @@ def move_to(self, position: Point) -> Self
 
 It moved so its `midpoint()` is at `position`; this one is unchanged.
 
-### `translate`
+### `move_by`
 
 ```mojo
-def translate(self, delta: Vector) -> Self
+def move_by(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.

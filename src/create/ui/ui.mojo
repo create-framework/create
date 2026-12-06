@@ -1214,7 +1214,7 @@ struct UI(Drawable, Movable):
                 if offset != node.offset:
                     self._nodes[area].widget[][ScrollArea].offset = offset
                     # the node moves up the window as far as the column does
-                    shown = shown.translate(
+                    shown = shown.move_by(
                         Vector(0, offset - node.offset).rotate(
                             node.rect.rotation
                         )
@@ -1315,7 +1315,7 @@ struct UI(Drawable, Movable):
             nudge = max(
                 visible.right() - bounds.right(), visible.left() - bounds.left()
             )
-        box = box.translate(Vector(nudge, 0))
+        box = box.move_by(Vector(nudge, 0))
         self._tip = _Tooltip(text, box^, look^)
 
     def _wheel_target(self, topmost: Optional[Int]) -> Optional[Int]:
