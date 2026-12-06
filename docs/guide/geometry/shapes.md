@@ -14,7 +14,7 @@ There are seven:
 |---|---|---|
 | `Rectangle` | A rectangle, which can be turned | `Rectangle(position, width, height, corner_radius=, rotation=)` |
 | `Circle` | A circle | `Circle(position, radius)` |
-| `Ellipse` | A circle stretched to a width and height | `Ellipse(position, width, height)` |
+| `Ellipse` | A circle stretched to a width and height, which can be turned | `Ellipse(position, width, height, rotation=)` |
 | `Capsule` | A pill: a bar with round ends | `Capsule(start, end, radius)` |
 | `Triangle` | A triangle through three points | `Triangle(a, b, c, corner_radius=)` |
 | `Sector` | A slice of a circle, like a slice of pie | `Sector(position, radius, start_angle, sweep_angle, corner_radius=)` |
@@ -24,11 +24,58 @@ Every shape is positioned by its centre (see [Coordinates](../basics/coordinates
 are in radians, counter-clockwise from the positive x axis (see [Angles](../math/angles.md)). Like
 every value in Create, a shape is never changed by its own methods: they return a new shape and
 leave the one they were called on as it was. So to move a rectangle, write `rect =
-rect.move_by(delta)`.
+rect.move_by(delta)`, and to turn or scale one, see [Moving, turning and
+scaling](#moving-turning-and-scaling).
 
 When drawing or clipping a shape, a width, height, radius or corner radius below 0 counts as 0. For
 example, a rectangle whose width drops below 0 has no area, and a negative corner radius leaves its
 corners sharp.
+
+## Moving, turning and scaling
+
+Every shape can be moved, turned and scaled as a value. Each of these methods returns a new shape of
+the same kind, and leaves the one it was called on as it was:
+
+- **`move_by(delta)`** moves it by a vector, and **`move_to(point)`** puts its centre on a point.
+- **`rotate(angle)`** turns it counter-clockwise by `angle` radians about its centre, so it spins in
+  place. A `Rectangle` or `Ellipse` adds the angle to its `rotation`, a `Sector` to its
+  `start_angle`, and the other shapes turn their points.
+- **`scale(factor)`** makes it bigger or smaller about its centre: 2 doubles every size, its corner
+  radius included, and 0.5 halves them. A factor below 0 scales as 0, so a tween that overshoots
+  below zero shrinks the shape to a point rather than turning it inside out.
+
+**A shape turns and scales about its `center()`**: `position` for a rectangle, circle or ellipse;
+the tip of a sector; the point midway between a capsule's ends; and the balance point of a
+triangle's or polygon's area. `about=` names another point to turn or scale about instead, such as a
+planet for a moon to orbit:
+
+```mojo
+# In `update`, with `blade`, `moon` and `pickup` shapes and a `planet: Circle`:
+self.blade = self.blade.rotate(3 * context.time.delta)  # spins in place
+self.moon = self.moon.rotate(context.time.delta, about=self.planet.position)  # orbits
+var pulse = self.pickup.scale(1 + 0.2 * sin(4 * context.time.elapsed))  # grows and shrinks
+canvas.draw(self.blade)
+canvas.draw(self.moon)
+canvas.draw(pulse)
+```
+
+The turned or scaled shape is drawn, and tested for collisions, just as it is:
+`self.blade.overlaps(player)` sees the blade at its current angle, with no `canvas.transform`
+needed.
+
+**Turn a shape you keep, but scale a copy.** Turning a field a little every frame, as the blade
+does, leaves it in place, since its centre turns with it. Scaling a field a little every frame would
+make it grow or shrink for ever, so the pickup keeps its resting shape in its field and builds the
+pulsing one from it each frame. You can turn a shape that way too, keeping an angle in a field and
+drawing `self.blade.rotate(self.angle)`, when you also need the angle, such as to aim along.
+
+**Scaling is always even**, the same in every direction. A circle stretched in one direction would
+be an ellipse, and a turned rectangle stretched would be no rectangle at all, so to stretch a shape,
+draw it inside a `canvas.transform` instead (see [Transforms](../math/transforms.md)).
+
+**`Vector.rotate` turns about the origin.** A vector is a direction, with no place of its own, so
+`v.rotate(angle)` turns it about `(0, 0)`. A shape's `rotate` turns it about its centre. Curves
+move, turn and scale in the same way (see [Curves](curves.md#moving-turning-and-scaling)).
 
 ## Corner radius
 
@@ -92,16 +139,19 @@ Every test against a circle is exact.
 ## `Ellipse`
 
 An ellipse is a circle stretched to `width` by `height`. As with a `Rectangle`, `position` is its
-centre and `width` and `height` are its full width and height, so it exactly fills the rectangle its
-`bounds()` returns. `canvas.ellipse(position, width, height)` draws one, like Processing's
-`ellipse`. Its axes are always horizontal and vertical: unlike `Rectangle`, it has no `rotation=`,
-so to turn one, draw it inside a `canvas.transform`.
+centre and `width` and `height` are its full width and height, so upright it exactly fills the
+rectangle `Rectangle(position, width, height)`. `canvas.ellipse(position, width, height)` draws one,
+like Processing's `ellipse`. Like a rectangle, it is upright unless turned by `rotation=`, a
+keyword-only argument of both `Ellipse` and `canvas.ellipse`: an angle in radians, counter-clockwise
+round its centre. `bounds()` is the smallest upright rectangle round it, turned or not.
 
 - Its tests against a point, a `Line`, a `Circle`, another `Ellipse`, and a `Rectangle`, `Triangle`
-  or `Polygon` without rounded corners are exact. Against a `Sector` or an `Arc` they are accurate
-  to within a ten-thousandth of the ellipse's size.
-- An ellipse with a `width` or `height` of zero is flat: a line segment, in every test and when
-  drawn.
+  or `Polygon` without rounded corners are exact, turned or not. Against a `Sector` or an `Arc` they
+  are accurate to within a ten-thousandth of the ellipse's size.
+- An ellipse with a `width` or `height` of zero is flat: a line segment, turned with it, in every
+  test and when drawn.
+- A turned ellipse is drawn as an upright one turned by a transform, as a turned rectangle is, so
+  its stroke and gradient turn with it.
 - It is drawn as a polygon with enough corners to look perfectly smooth, as a circle is, so its
   stroke is equally thick all the way round and is placed by `stroke_alignment`. Filled, it costs
   about as much to draw as a circle; stroked, about three times as much.
@@ -111,11 +161,10 @@ so to turn one, draw it inside a `canvas.transform`.
 A capsule is shaped like a pill, a bar with round ends: every point within `radius` of the line
 segment from `start` to `end`. `canvas.capsule(start, end, radius)` draws one. As a collider, it
 fits a long, rounded body, such as a standing character or a limb, more closely than a rectangle
-does. A rectangle's corners would report hits where nothing is drawn. Unlike an `Ellipse`, it can
-also lie at any angle. It can also cover a moving circle's whole path. Take a capsule from where a
-ball was last frame to where it is now, with the ball's radius: it overlaps a wall whenever the ball
-passed through the wall, so a fast ball can't skip through a thin wall between two frames (see
-[Collisions](collisions.md#moving-shapes)).
+does. A rectangle's corners would report hits where nothing is drawn. It can also cover a moving
+circle's whole path. Take a capsule from where a ball was last frame to where it is now, with the
+ball's radius: it overlaps a wall whenever the ball passed through the wall, so a fast ball can't
+skip through a thin wall between two frames (see [Collisions](collisions.md#moving-shapes)).
 
 - It is placed by its two ends, like a `Line`, so `center()` and `move_to` use the point midway
   between them. When `start` and `end` are the same point, the capsule is a circle. For a capsule
@@ -194,10 +243,11 @@ The shapes share traits, so every shape answers the same methods, and a function
 them (`def f[S: Shape](shape: S)`):
 
 - **`Geometry`**, which every shape and curve conforms to: `bounds` (the smallest upright rectangle
-  round it), `closest_point` (its point nearest a given point) and `move_by` (the shape moved by a
-  vector).
-- **`Shape`**, which the seven shapes conform to, and which `canvas.clip` takes: `center`, `area`,
-  `contains(point)`, `overlaps` and `move_to`.
+  round it), `closest_point` (its point nearest a given point), `center` (the point it turns and
+  scales about), and `move_by`, `move_to`, `rotate` and `scale` (see [Moving, turning and
+  scaling](#moving-turning-and-scaling)).
+- **`Shape`**, which the seven shapes conform to, and which `canvas.clip` takes: `area`,
+  `contains(point)` and `overlaps`.
 
 The other tests between two pieces of geometry (`contains(shape)` and `intersects`) are not trait
 methods, but methods written separately for each pair (see [Collisions](collisions.md)).

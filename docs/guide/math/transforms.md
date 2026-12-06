@@ -66,6 +66,11 @@ with canvas.transform():
 
 So the usual order for placing something is: move to where it goes, turn it, then scale it.
 
+A canvas transform changes only where things are drawn. A shape drawn inside one is still tested for
+collisions where its numbers put it, before the transform. To turn or scale a shape you also test,
+turn or scale the shape itself with `rotate` or `scale` (see [Moving, turning and
+scaling](../geometry/shapes.md#moving-turning-and-scaling)), and draw it without a transform.
+
 **Blocks nest**, and a block inside another starts from the transform around it. That is the way to
 draw a thing made of parts that move together, such as a car whose wheels turn as it drives:
 

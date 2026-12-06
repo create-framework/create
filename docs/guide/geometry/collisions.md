@@ -75,7 +75,16 @@ treats an `Arc`, `Bezier` or `Spline` inside it the same way.
 The shapes are plain values, so a moving thing's collider is usually built fresh each frame, at the
 thing's current position, as the player's circle is in the example above. To move a shape you keep
 in a field, use `move_by(delta)`, which moves it by a vector, or `move_to(point)`, which puts its
-centre on a point; both return the moved shape.
+centre on a point. To turn or scale it, use `rotate(angle)` or `scale(factor)` (see [Moving, turning
+and scaling](shapes.md#moving-turning-and-scaling)). Each returns the new shape, and every test sees
+it as it is, so a spinning blade is tested against the player at its current angle:
+
+```mojo
+# In `update`, with a `blade: Capsule` field, a `player: Circle` and a `hurt` method:
+self.blade = self.blade.rotate(3 * context.time.delta)
+if self.blade.overlaps(player):
+    self.hurt()
+```
 
 **Fast objects can skip through thin walls.** A ball moving 30 units a frame can be on one side of a
 10-unit wall in one frame and past it in the next, without its circle ever overlapping the wall. A
