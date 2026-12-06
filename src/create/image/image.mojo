@@ -236,11 +236,9 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
     def _stem_end(path: String) -> Int:
         """Index of the last `.` in `path`, or its length when it has none.
 
-        Where the stem ends and any extension begins. Shared with the frame
-        ordering in `animation`, which needs the same split to find the number
-        a name ends in. Scans the whole path, not just the last segment, so
-        `assets/v1.2/image` reports the dot in the directory: long-standing
-        behaviour, pinned by test.
+        Where the stem ends and any extension begins. Scans the whole path,
+        not just the last segment, so `assets/v1.2/image` reports the dot in
+        the directory: long-standing behaviour, pinned by test.
         """
         var bytes = path.as_bytes()
         var end = len(bytes)

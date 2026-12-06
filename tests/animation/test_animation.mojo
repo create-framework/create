@@ -1,7 +1,6 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_raises
 from create.image import Image
 from create.animation import Animation
-from create.animation.animation import _frame_number, _sort_frame_names
 from create.color import Color
 
 
@@ -156,24 +155,6 @@ def test_from_folder_without_images_raises() raises -> None:
 def test_from_folder_missing_directory_raises() raises -> None:
     with assert_raises(contains="Animation.from_folder: "):
         _ = Animation.from_folder("../fixtures/does_not_exist")
-
-
-def test_frame_number_reads_the_trailing_digits() raises -> None:
-    assert_equal(_frame_number("frame_10.png"), 10)
-    assert_equal(_frame_number("run3.bmp"), 3)
-    assert_equal(_frame_number("007.png"), 7)
-    assert_equal(_frame_number("idle.png"), -1)
-
-
-def test_sort_frame_names_is_natural() raises -> None:
-    var names = List[String]()
-    names.append("f_10.png")
-    names.append("f_2.png")
-    names.append("f_1.png")
-    _sort_frame_names(names)
-    assert_equal(names[0], "f_1.png")
-    assert_equal(names[1], "f_2.png")
-    assert_equal(names[2], "f_10.png")
 
 
 def main() raises:

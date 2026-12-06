@@ -5,7 +5,13 @@ from std.os import makedirs, remove, rmdir, stat
 from std.os.path import exists, isdir, islink
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
-from create._path import _read_text_file, _rename, _write_text_file
+from create._path import (
+    _read_text_file,
+    _rename,
+    _sort_names,
+    _sorted_names,
+    _write_text_file,
+)
 
 comptime _FOLDER = "/tmp/create_test_path"
 
@@ -129,6 +135,49 @@ def test_rename_moves_a_file_over_another() raises -> None:
     _rename(source, target)
     assert_false(exists(source))
     assert_equal(_read_text_file(target), "new")
+
+
+def _sorted(var names: List[String]) -> List[String]:
+    _sort_names(names)
+    return names^
+
+
+def test_numbers_sort_by_value() raises -> None:
+    assert_equal(
+        _sorted(["f_10.png", "f_2.png", "f_1.png"]),
+        ["f_1.png", "f_2.png", "f_10.png"],
+    )
+
+
+def test_names_sort_by_their_text_before_their_numbers() raises -> None:
+    assert_equal(
+        _sorted(["walk_1.png", "run_2.png", "run_10.png", "idle.png"]),
+        ["idle.png", "run_2.png", "run_10.png", "walk_1.png"],
+    )
+
+
+def test_numbers_inside_a_name_sort_by_value() raises -> None:
+    assert_equal(_sorted(["v10_a", "v9_b", "v9_a"]), ["v9_a", "v9_b", "v10_a"])
+
+
+def test_leading_zeros_dont_change_a_number() raises -> None:
+    assert_equal(
+        _sorted(["10.png", "007.png", "8.png"]), ["007.png", "8.png", "10.png"]
+    )
+
+
+def test_a_shorter_name_comes_first() raises -> None:
+    assert_equal(_sorted(["level_1b", "level_1"]), ["level_1", "level_1b"])
+
+
+def test_sorted_names_lists_a_folder_in_natural_order() raises -> None:
+    var folder = String(_FOLDER, "/listed")
+    makedirs(folder, exist_ok=True)
+    for name in ["frame_10.txt", "frame_2.txt", "frame_1.txt"]:
+        _write_text_file(String(folder, "/", name), "")
+    assert_equal(
+        _sorted_names(folder), ["frame_1.txt", "frame_2.txt", "frame_10.txt"]
+    )
 
 
 def main() raises:
