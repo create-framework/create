@@ -12,8 +12,8 @@ LAYERS = [
     ("UI", ["ui"]),
     ("Application", ["app", "input"]),
     ("Rendering", ["render"]),
-    ("Media and data", ["image", "text", "audio", "animation", "data"]),
-    ("Core", ["math", "color", "time", "geometry", "files"]),
+    ("Media and data", ["image", "text", "audio", "animation", "data", "files"]),
+    ("Core", ["math", "color", "time", "geometry"]),
     ("Leaves", ["_bytes", "_library", "_path", "_native", "_stop"]),
 ]
 
@@ -31,9 +31,9 @@ ALLOWED = {
     "audio": {"math", "_bytes", "_library", "_path", "_stop"},
     "text": {"_bytes", "_library", "_path"},
     "data": {"_path", "_stop"},
+    "files": {"_path", "_stop"},
     "math": {"_stop"},
     "time": set(),
-    "files": {"_path"},
     "color": {"math"},
     "geometry": {"math"},
     "_bytes": set(),

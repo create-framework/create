@@ -18,7 +18,7 @@ internals](#package-internals).
 | `color` | `src/create/color/` | `Color`, `BlendMode`, `ColorScheme` (the colours of a scheme, light, dark or from a seed), `ColorRole` (a colour named by what it is for) and `OptionalColor` (the type of a style's colour keywords, a colour or a role) |
 | `math` | `src/create/math/` | `Point`, `Vector`, `Transform`, `Matrix` and its functions, `Number` (the type of number parameters, an `Int` or a `Float64`), `OptionalNumber` (the type of number keywords such as `blur=12`), `Random`, `Noise`, `Easing`/`ease`, `PI`/`TAU`, `lerp`, `map` and the other scalar helpers, re-exported `std.math` functions |
 | `time` | `src/create/time/` | `Time` (the frame clock `Context` ticks), `Clock` and the run clock that playheads read (`_run_clock`), `DateTime` (the wall clock) |
-| `files` | `src/create/files/` | A program's own files: `source_path`, which resolves a path against the calling source file as every loader does |
+| `files` | `src/create/files/` | A program's own files: `load_text`/`save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` (a per-user folder for saves and settings), and `source_path`, which resolves a path against the calling source file as every loader does |
 | `geometry` | `src/create/geometry/` | The shapes (`Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, `Line`, `Arc`), `Bezier`, `Spline`, the `Geometry`/`Shape`/`Curve` traits, `overlaps`/`contains`/`intersects`, corner rounding's maths. Values and tests only: how a shape is drawn is `render`'s. One file per shape; `_collider.mojo` decides every test between a `Circle`, `Capsule`, `Rectangle`, `Triangle` or `Line` as a convex core grown by a radius |
 | `image` | `src/create/image/` | `Image` (BMP/PNG/JPEG), `PixelBuffer` |
 | `animation` | `src/create/animation/` | The playheads: `Tween`, and `Animation` (a sprite's frames) with its `Animator`. Each keeps time off the run clock |
@@ -82,8 +82,8 @@ further in and from the leaves; within a layer, `app` imports `input` and `anima
 | UI | `ui` | `app`, `render`, `input`, `geometry`, `color`, `text`, `math`, `_stop` |
 | Application | `app`, `input` | `app`: `input`, `render`, `image`, `math`, `time`, `_native`, `_stop`; `input`: `math` |
 | Rendering | `render` | `geometry`, `color`, `image`, `animation`, `text`, `math`, `_bytes`, `_library`, `_path`, `_native`, `_stop` |
-| Media and data | `image`, `text`, `audio`, `animation`, `data` | `animation`: `image`, `math`, `time`, `_path`, `_stop`; `image`: `color`, `_bytes`, `_library`, `_path`, `_stop`; `audio`: `math`, `_bytes`, `_library`, `_path`, `_stop`; `text`: `_bytes`, `_library`, `_path`; `data`: `_path`, `_stop` |
-| Core | `math`, `color`, `time`, `geometry`, `files` | `math`: `_stop`; `time`: nothing; `color` and `geometry`: `math`; `files`: `_path` |
+| Media and data | `image`, `text`, `audio`, `animation`, `data`, `files` | `animation`: `image`, `math`, `time`, `_path`, `_stop`; `image`: `color`, `_bytes`, `_library`, `_path`, `_stop`; `audio`: `math`, `_bytes`, `_library`, `_path`, `_stop`; `text`: `_bytes`, `_library`, `_path`; `data` and `files`: `_path`, `_stop` |
+| Core | `math`, `color`, `time`, `geometry` | `math`: `_stop`; `time`: nothing; `color` and `geometry`: `math` |
 | Leaves | `_bytes`, `_library`, `_path`, `_native`, `_stop` | Nothing |
 
 `scripts/lint/layering.py` holds the same table as data, and `pixi run lint` checks every import
@@ -114,12 +114,12 @@ flowchart TB
                     direction TB
                     subgraph assetRow[" "]
                         direction LR
-                        image["image"] ~~~ textPkg["text"] ~~~ audio["audio"] ~~~ animation["animation"] ~~~ data["data"]
+                        image["image"] ~~~ textPkg["text"] ~~~ audio["audio"] ~~~ animation["animation"] ~~~ data["data"] ~~~ files["files"]
                     end
 
                     subgraph centre["Layer 1: Core"]
                         direction LR
-                        math["math"] ~~~ colorPkg["color"] ~~~ timePkg["time"] ~~~ geometry["geometry"] ~~~ files["files"]
+                        math["math"] ~~~ colorPkg["color"] ~~~ timePkg["time"] ~~~ geometry["geometry"]
                     end
 
                     assetRow ~~~ centre
@@ -203,6 +203,10 @@ The rules behind it, and what each one buys:
   This mirrors `audio`, which holds `Playback` beside the `Sound` it plays. It is the only package
   that reads the run clock, so `math` and `image` stay free of time. It imports `math` for the
   easing curves and `image` for the frames.
+- **`files`** is the public home for a program's own files. The file helpers it builds on stay in
+  the `_path` leaf, so a package with a loader, such as `image`, reads and writes files without
+  importing `files`. It holds platform code, the folder `save_path` picks on each system, which is
+  why it sits here rather than in Core.
 - **Core** is what every other layer builds on. It loads no libraries (`time`'s `DateTime` calls
   libc directly), holds no platform code and knows nothing about drawing.
   - **`geometry`** holds values and their tests, so collision code (`overlaps`, `contains`) never
@@ -215,9 +219,6 @@ The rules behind it, and what each one buys:
   - **`time`** holds the layer's only shared state, the run clock `_run_clock`. It is process-wide,
     and `app` copies `Context.time` into it once a frame, so a playhead can read the time without
     the clock being passed to it as an argument.
-  - **`files`** is the public home for a program's own files. The file helpers it builds on stay in
-    the `_path` leaf, so a package with a loader, such as `image`, reads and writes files without
-    importing a Core package.
 - **The leaves** are re-exported by nothing.
   - **`_path`** is imported by every package that has a public function taking a file path;
     `files`'s `source_path` is its public face. How such a function uses it is in
