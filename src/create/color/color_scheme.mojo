@@ -417,16 +417,13 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
         surface: Optional[Color],
         on_surface: Optional[Color],
     ):
-        """Replace the roles given. A surface given changes the background
-        and every other colour worked out from it; a colour given changes its
-        container to a quieter mix of it with the surface. A role given
-        without its `on_` partner gets black or white, whichever reads better
-        on it."""
-        if surface:
-            self._surfaces(surface.value(), on_surface)
-        elif on_surface:
-            self.on_surface = on_surface.value()
-            self.on_background = on_surface.value()
+        """Replace the roles given. A surface or text colour given changes
+        the background and every other colour worked out from the two; a
+        colour given changes its container to a quieter mix of it with the
+        surface. A role given without its `on_` partner gets black or white,
+        whichever reads better on it."""
+        if Bool(surface) or Bool(on_surface):
+            self._surfaces(surface.or_else(self.surface), on_surface)
         if primary:
             (
                 self.primary,
