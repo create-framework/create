@@ -7,7 +7,7 @@ from std.testing import (
     assert_raises,
 )
 from create.color.color import Color
-from create.image.image import Image, _jpeg_dimensions
+from create.image.image import Image
 from create.image.pixel_buffer import PixelBuffer
 
 
@@ -201,9 +201,27 @@ def test_load_truncated_png_raises() raises:
     _assert_load_error("truncated.png", "cannot decode the PNG (corrupt data)")
 
 
+def test_load_jpeg_with_fill_byte_before_marker() raises -> None:
+    # jpeg_fill_byte.jpeg is test_2x2.jpeg with one FF fill byte after the
+    # start marker, which JPEG allows before any marker.
+    var filled = Image.load("../fixtures/jpeg_fill_byte.jpeg")
+    var plain = Image.load("../fixtures/test_2x2.jpeg")
+    assert_equal(filled.width(), 2)
+    assert_equal(filled.height(), 2)
+    assert_true(filled._pixels[] == plain._pixels[])
+
+
 def test_load_truncated_jpeg_raises() raises:
     _assert_load_error(
         "truncated.jpeg", "cannot decode the JPEG (corrupt data)"
+    )
+
+
+def test_load_jpeg_zero_height_raises() raises:
+    # test_2x2.jpeg with the frame header's height set to 0, which the
+    # decoder refuses as it reads the size.
+    _assert_load_error(
+        "jpeg_zero_height.jpeg", "cannot decode the JPEG (corrupt data)"
     )
 
 
@@ -435,83 +453,6 @@ def test_extension_dot_in_directory_no_file_extension() raises -> None:
 
 def test_extension_double_extension() raises -> None:
     assert_equal(Image._extension("archive.tar.gz"), "gz")
-
-
-def test_jpeg_dimensions_sof0() raises -> None:
-    # SOI, then a baseline SOF0 marker (FF C0) with an 8-byte segment
-    # encoding precision=8, height=0x0010, width=0x0020, 0 components.
-    var data: List[UInt8] = [
-        0xFF,
-        0xD8,
-        0xFF,
-        0xC0,
-        0x00,
-        0x08,
-        0x08,
-        0x00,
-        0x10,
-        0x00,
-        0x20,
-        0x00,
-    ]
-    var dims = _jpeg_dimensions(data)
-    assert_equal(dims[0], 0x20)
-    assert_equal(dims[1], 0x10)
-
-
-def test_jpeg_dimensions_sof2_progressive() raises -> None:
-    # A leading non-SOF segment (a 4-byte APP0-like marker) must be skipped
-    # via its own length before the SOF2 (FF C2) marker is found.
-    var data: List[UInt8] = [
-        0xFF,
-        0xD8,
-        0xFF,
-        0xE0,
-        0x00,
-        0x04,
-        0x00,
-        0x00,
-        0xFF,
-        0xC2,
-        0x00,
-        0x08,
-        0x08,
-        0x00,
-        0x05,
-        0x00,
-        0x07,
-        0x00,
-    ]
-    var dims = _jpeg_dimensions(data)
-    assert_equal(dims[0], 0x07)
-    assert_equal(dims[1], 0x05)
-
-
-def test_jpeg_dimensions_no_sof_raises() raises -> None:
-    # SOI immediately followed by EOI -- no SOF marker ever appears.
-    var data: List[UInt8] = [
-        0xFF,
-        0xD8,
-        0xFF,
-        0xD9,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-    ]
-    with assert_raises(contains="cannot decode the JPEG (no SOF marker)"):
-        _ = _jpeg_dimensions(data)
-
-
-def test_jpeg_dimensions_bad_marker_raises() raises -> None:
-    # Byte 2 is 0x00 instead of the required 0xFF marker-lead byte. Padded to
-    # 12 bytes so the loop's `i < len(data) - 8` guard still lets it execute.
-    var data: List[UInt8] = [0xFF, 0xD8, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    with assert_raises(
-        contains="cannot decode the JPEG (expected a marker byte)"
-    ):
-        _ = _jpeg_dimensions(data)
 
 
 def test_load_bmp_alpha_channel() raises -> None:

@@ -51,30 +51,6 @@ def _read_u32(data: List[UInt8], off: Int) -> Int:
     return le_uint(data.unsafe_ptr(), off, 4)
 
 
-def _jpeg_dimensions(data: List[UInt8]) raises -> Tuple[Int, Int]:
-    """Parse width and height from JPEG SOF marker."""
-    var i = 2  # skip SOI marker FF D8
-    while i < len(data) - 8:
-        if data[i] != 0xFF:
-            raise Error("cannot decode the JPEG (expected a marker byte)")
-        var marker = Int(data[i + 1])
-        if marker == 0xD9:  # EOI
-            break
-        # SOF markers encode image dimensions
-        if (
-            (marker >= 0xC0 and marker <= 0xC3)
-            or (marker >= 0xC5 and marker <= 0xC7)
-            or (marker >= 0xC9 and marker <= 0xCB)
-            or (marker >= 0xCD and marker <= 0xCF)
-        ):
-            var h = (Int(data[i + 5]) << 8) | Int(data[i + 6])
-            var w = (Int(data[i + 7]) << 8) | Int(data[i + 8])
-            return (w, h)
-        var seg_len = (Int(data[i + 2]) << 8) | Int(data[i + 3])
-        i += 2 + seg_len
-    raise Error("cannot decode the JPEG (no SOF marker)")
-
-
 struct Image(Copyable, ImplicitlyCopyable, Movable):
     """An RGBA image, row-major, 8 bits per channel: an asset, never
     changed once made.
@@ -294,16 +270,6 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
 
     @staticmethod
     def _load_jpeg(data: List[UInt8]) raises -> Image:
-        var dims: Tuple[Int, Int]
-        try:
-            dims = _jpeg_dimensions(data)
-        except:
-            raise Error("cannot decode the JPEG (corrupt data)")
-        var w = dims[0]
-        var h = dims[1]
-
-        if w == 0 or h == 0 or not _fits_rgba(w, h):
-            raise Error("cannot decode the JPEG (invalid dimensions)")
         var lib: _DLHandle
         try:
             lib = load_library("libturbojpeg", 0)
@@ -312,6 +278,35 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         var handle = lib.call["tjInitDecompress", Int]()
         if handle == 0:
             raise Error("cannot start the JPEG decoder")
+
+        # The decoder reads the size itself, so every JPEG it can decode
+        # has one: fill bytes before a marker, and markers without a
+        # length, are its to skip.
+        # A buffer for each value the call writes, as the other bindings do.
+        var width = List[Int32](length=1, fill=0)
+        var height = List[Int32](length=1, fill=0)
+        var subsampling = List[Int32](length=1, fill=0)
+        var colorspace = List[Int32](length=1, fill=0)
+        var read = lib.call["tjDecompressHeader3", Int32](
+            handle,
+            data.unsafe_ptr(),
+            len(data),
+            width.unsafe_ptr(),
+            height.unsafe_ptr(),
+            subsampling.unsafe_ptr(),
+            colorspace.unsafe_ptr(),
+        )
+        if read != 0:
+            lib.call["tjDestroy"](handle)
+            raise Error("cannot decode the JPEG (corrupt data)")
+        var w = Int(width[0])
+        var h = Int(height[0])
+        # The decoder refuses a JPEG of width or height 0, and neither can
+        # be more than 65535, so the pixels always fit.
+        debug_assert(
+            w > 0 and h > 0 and _fits_rgba(w, h),
+            "the JPEG decoder gave a size outside 1 to 65535",
+        )
 
         var buffer = PixelBuffer(_width=w, _height=h)
         var result = lib.call["tjDecompress2", Int32](
