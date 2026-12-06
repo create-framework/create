@@ -26,11 +26,11 @@ def test_frame_count_is_zero_before_the_first_frame() raises -> None:
 
 def test_advancing_a_frame_counts_it_and_ticks_the_clock() raises -> None:
     var context = Context()
-    context.time._start(1_000)
-    context._advance_frame(1_016)
+    context.time._start(1_000_000_000)
+    context._advance_frame(1_016_000_000)
     assert_equal(context.frame_count(), 1)
     assert_almost_equal(context.time.delta, 0.016)
-    context._advance_frame(1_048)
+    context._advance_frame(1_048_000_000)
     assert_equal(context.frame_count(), 2)
 
 
@@ -43,8 +43,8 @@ def test_a_new_context_starts_the_run_clock_at_zero() raises -> None:
 
 def test_advancing_a_frame_publishes_the_run_clock() raises -> None:
     var context = Context()
-    context.time._start(1_000)
-    context._advance_frame(1_250)
+    context.time._start(1_000_000_000)
+    context._advance_frame(1_250_000_000)
     assert_almost_equal(_scaled_now(), 0.25)
     assert_almost_equal(_real_now(), 0.25)
 
@@ -60,7 +60,7 @@ def test_time_scale_scales_the_next_tick_and_the_run_clock() raises -> None:
     context.time._start(0)
     context.time_scale(0.5)
     assert_equal(context.time_scale(), 0.5)
-    context._advance_frame(200)
+    context._advance_frame(200_000_000)
     assert_almost_equal(context.time.delta, 0.1)
     assert_almost_equal(context.time.real_delta, 0.2)
     assert_almost_equal(_scaled_now(), 0.1)
@@ -75,12 +75,12 @@ def test_pausing_time_stops_the_scaled_clock_and_keeps_the_scale() raises -> (
     context.time_scale(2.0)
     context.time_paused(True)
     assert_true(context.time_paused())
-    context._advance_frame(100)
+    context._advance_frame(100_000_000)
     assert_equal(context.time.delta, 0.0)
     assert_equal(_scaled_now(), 0.0)
     assert_almost_equal(_real_now(), 0.1)
     context.time_paused(False)
-    context._advance_frame(200)
+    context._advance_frame(200_000_000)
     assert_almost_equal(context.time.delta, 0.2)
 
 
@@ -89,11 +89,11 @@ def test_frame_rate_ignores_the_time_scale() raises -> None:
     context.time._start(0)
     context.time_scale(0.5)
     for frame in range(1, 5):
-        context._advance_frame(frame * 125)
+        context._advance_frame(frame * 125_000_000)
     assert_almost_equal(context.frame_rate(), 8.0)
     context.time_paused(True)
     for frame in range(1, 3):
-        context._advance_frame(500 + frame * 250)
+        context._advance_frame(500_000_000 + frame * 250_000_000)
     assert_almost_equal(context.frame_rate(), 4.0)
 
 
@@ -105,17 +105,17 @@ def test_frame_rate_averages_frames_and_holds_between_samples() raises -> None:
     var context = Context()
     context.time._start(0)
     for pair in range(15):
-        context._advance_frame(pair * 33 + 16)
-        context._advance_frame((pair + 1) * 33)
+        context._advance_frame(pair * 33_000_000 + 16_000_000)
+        context._advance_frame((pair + 1) * 33_000_000)
     assert_almost_equal(context.frame_rate(), 62.5)
 
-    context._advance_frame(511)
+    context._advance_frame(511_000_000)
     assert_almost_equal(context.frame_rate(), 31.0 / 0.511)
 
-    context._advance_frame(636)
+    context._advance_frame(636_000_000)
     assert_almost_equal(context.frame_rate(), 31.0 / 0.511)
     for frame in range(2, 5):
-        context._advance_frame(511 + frame * 125)
+        context._advance_frame(511_000_000 + frame * 125_000_000)
     assert_almost_equal(context.frame_rate(), 8.0)
 
 
@@ -124,7 +124,7 @@ def test_frame_rate_counts_frames_with_the_same_timestamp() raises -> None:
     context.time._start(0)
     context._advance_frame(0)
     assert_equal(context.frame_rate(), 0.0)
-    context._advance_frame(500)
+    context._advance_frame(500_000_000)
     assert_almost_equal(context.frame_rate(), 4.0)
 
 

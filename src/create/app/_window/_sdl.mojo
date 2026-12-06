@@ -385,8 +385,8 @@ struct SDL:
         closing any IME composition and on-screen keyboard. A request."""
         return self.lib.call["SDL_StopTextInput", Bool](window)
 
-    def get_ticks(self) raises -> UInt64:
-        return self.lib.call["SDL_GetTicks", UInt64]()
+    def get_ticks_ns(self) raises -> UInt64:
+        return self.lib.call["SDL_GetTicksNS", UInt64]()
 
     def get_window_size(self, window: Int) raises -> Tuple[Int, Int]:
         var w = List[Int32](length=1, fill=0)

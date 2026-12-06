@@ -15,8 +15,8 @@ from create.render._surface import MemorySurface
 from create.image.image import Image
 from create.image.pixel_buffer import PixelBuffer
 
-comptime _FRAME_MILLIS = 16
-"""Synthetic frame duration, so a program that integrates delta is
+comptime _FRAME_NANOSECONDS = 16_000_000
+"""Synthetic frame duration, 16 ms, so a program that integrates delta is
 reproducible run to run rather than dependent on how fast the test machine
 got through the loop."""
 
@@ -163,7 +163,7 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
         # apply_events starts them in the windowed loops: there are no events
         # here, but a program may feed the context's devices itself.
         context._new_input_frame()
-        now += _FRAME_MILLIS
+        now += _FRAME_NANOSECONDS
         context._advance_frame(now)
         state = step(driver, context, state^)
         state._backend[].present(mem.surface(), state._view.scale)

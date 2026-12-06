@@ -356,7 +356,7 @@ def _texture_growth[P: Program](mut win: GLWindow, frames: Int) raises -> Int:
     context.time._start(now)
     var first = 0
     for i in range(frames):
-        now += 16
+        now += 16_000_000
         context._advance_frame(now)
         state = step(program, context, state^)
         state._backend[].present_gpu(gl, 100, 100, state._view.scale)
@@ -397,7 +397,7 @@ def _gpu_frame[
     var now = 0
     context.time._start(now)
     for _ in range(frames):
-        now += 16
+        now += 16_000_000
         context._advance_frame(now)
         state = step(program, context, state^)
         state._backend[].present_gpu(gl, width, height, state._view.scale)
@@ -429,7 +429,7 @@ def _gpu_draw_calls[P: Program](mut win: GLWindow) raises -> Int:
     first_step(program, context, state)
     state._backend[].present_gpu(gl, 100, 100, state._view.scale)
     context.time._start(0)
-    context.time._tick(16)
+    context.time._tick(16_000_000)
     state = step(program, context, state^)
     state._backend[].present_gpu(gl, 100, 100, state._view.scale)
     var calls = gl.draw_calls

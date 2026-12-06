@@ -251,7 +251,7 @@ def test_rumbles_are_dropped_at_the_next_frame() raises -> None:
     var context = Context()
     _frame(context, [Event(GamepadAdded(9, "Pad 9"))])
     context.rumble(0.2)
-    context._advance_frame(16)
+    context._advance_frame(16_000_000)
     assert_equal(len(context._rumbles), 0)
 
 

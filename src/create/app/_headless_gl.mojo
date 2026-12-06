@@ -23,7 +23,7 @@ from create.app.context import Context
 from create.render._surface import MemorySurface
 
 from ._step import first_step, step
-from .headless import _FRAME_MILLIS
+from .headless import _FRAME_NANOSECONDS
 from ._driver import _Driver
 
 
@@ -89,7 +89,7 @@ def _run_headless_gl(
         # apply_events starts them in the windowed loops: there are no events
         # here, but a program may feed the context's devices itself.
         context._new_input_frame()
-        now += _FRAME_MILLIS
+        now += _FRAME_NANOSECONDS
         context._advance_frame(now)
         state = step(driver, context, state^)
         state._backend[].present_gpu(gl, pw, ph, state._view.scale)

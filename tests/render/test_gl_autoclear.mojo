@@ -61,7 +61,7 @@ def _swapped_frames[
     context.time._start(now)
     for i in range(frames + 1):
         if i > 0:
-            now += 16
+            now += 16_000_000
             context._advance_frame(now)
             state = step(program, context, state^)
         state._backend[].present_gpu(gl, 64, 64, state._view.scale)

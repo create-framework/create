@@ -101,7 +101,7 @@ struct GLWindow(NativeWindow):
         self._native.open = False
 
     def ticks(self) raises -> Int:
-        return Int(self._native.sdl.get_ticks())
+        return Int(self._native.sdl.get_ticks_ns())
 
     def width(self) -> Int:
         return self._native.width

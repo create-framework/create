@@ -144,8 +144,7 @@ def _finish_frame[
         )
     if context._max_frame_rate <= 0:
         return
-    var worked_ms = win.ticks() - frame_start
-    var target_ms = 1000.0 / Float64(context._max_frame_rate)
-    var remaining_ms = target_ms - Float64(worked_ms)
-    if remaining_ms > 0.0:
-        sleep(remaining_ms / 1000.0)
+    var worked = Float64(win.ticks() - frame_start) / 1e9
+    var remaining = 1.0 / Float64(context._max_frame_rate) - worked
+    if remaining > 0.0:
+        sleep(remaining)
