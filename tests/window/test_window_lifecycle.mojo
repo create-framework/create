@@ -3,6 +3,7 @@
 """
 
 from std.os import setenv
+from std.time import sleep
 from std.testing import TestSuite, assert_true, assert_false, assert_equal
 from create.app._window import (
     Window,
@@ -97,6 +98,17 @@ def test_ticks_monotonic() raises -> None:
     var a = w.ticks()
     var b = w.ticks()
     assert_true(b >= a)
+
+
+def test_ticks_count_nanoseconds() raises -> None:
+    # 50 ms apart reads as at least 5e7: a clock in milliseconds would read
+    # 50, and every delta would come out a million times too small.
+    var w = Window("t", 64, 64)
+    var a = w.ticks()
+    sleep(0.05)
+    var b = w.ticks()
+    assert_true(b - a >= 50_000_000)
+    assert_true(b - a < 5_000_000_000)
 
 
 def test_events_empty_when_none_pending() raises -> None:
