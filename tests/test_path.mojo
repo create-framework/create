@@ -1,0 +1,135 @@
+"""Reading and writing whole files through the path leaf."""
+
+from std.ffi import external_call
+from std.os import makedirs, remove, rmdir, stat
+from std.os.path import exists, isdir, islink
+from std.testing import TestSuite, assert_equal, assert_false, assert_true
+
+from create._path import _read_text_file, _rename, _write_text_file
+
+comptime _FOLDER = "/tmp/create_test_path"
+
+
+def _fresh(name: String) raises -> String:
+    """A path in this file's scratch folder, with nothing at it."""
+    makedirs(_FOLDER, exist_ok=True)
+    var path = String(_FOLDER, "/", name)
+    if exists(path):
+        remove(path)
+    if exists(path + ".partial"):
+        remove(path + ".partial")
+    return path
+
+
+def test_a_write_reads_back() raises -> None:
+    var path = _fresh("new.txt")
+    _write_text_file(path, "hello")
+    assert_equal(_read_text_file(path), "hello")
+
+
+def test_a_write_replaces_the_old_file() raises -> None:
+    var path = _fresh("replaced.txt")
+    _write_text_file(path, "a longer first version")
+    _write_text_file(path, "short")
+    assert_equal(_read_text_file(path), "short")
+
+
+def test_a_write_leaves_no_temporary_file() raises -> None:
+    var path = _fresh("tidy.txt")
+    _write_text_file(path, "hello")
+    assert_false(exists(path + ".partial"))
+
+
+def test_a_failed_open_names_the_file_not_the_temporary_one() raises -> None:
+    # A folder where the temporary file goes can't be opened as a file.
+    var path = _fresh("blocked.txt")
+    makedirs(path + ".partial")
+    try:
+        _write_text_file(path, "hello")
+    except e:
+        rmdir(path + ".partial")
+        assert_equal(
+            String(e), String("cannot open the file (is a directory): ", path)
+        )
+        return
+    raise Error("the write didn't raise")
+
+
+def test_a_write_creates_missing_folders() raises -> None:
+    var path = String(_FOLDER, "/new_folder/inner/file.txt")
+    if exists(path):
+        remove(path)
+    _write_text_file(path, "hello")
+    assert_equal(_read_text_file(path), "hello")
+
+
+def test_a_folder_that_cant_be_created_raises() raises -> None:
+    # A file can't hold another file.
+    var parent = _fresh("parent.txt")
+    _write_text_file(parent, "a file, not a folder")
+    try:
+        _write_text_file(parent + "/file.txt", "hello")
+    except e:
+        assert_equal(
+            String(e),
+            String("cannot create the folder (file exists): ", parent),
+        )
+        return
+    raise Error("the write didn't raise")
+
+
+def test_a_write_keeps_the_permissions() raises -> None:
+    var path = _fresh("permissions.txt")
+    _write_text_file(path, "old")
+    _ = external_call["chmod", Int32](
+        path.as_c_string_span().ptr(), UInt32(0o600)
+    )
+    _write_text_file(path, "new")
+    assert_equal(stat(path).st_mode & 0o777, 0o600)
+
+
+def test_a_write_through_a_link_keeps_the_link() raises -> None:
+    var target = _fresh("link_target.txt")
+    var link = _fresh("link.txt")
+    _write_text_file(target, "old")
+    var target_name = target.copy()
+    var link_name = link.copy()
+    _ = external_call["symlink", Int32](
+        target_name.as_c_string_span().ptr(), link_name.as_c_string_span().ptr()
+    )
+    _write_text_file(link, "new")
+    assert_true(islink(link), "the link is still a link")
+    assert_equal(_read_text_file(target), "new")
+
+
+def test_a_failed_replace_keeps_what_was_there() raises -> None:
+    # A folder can't be replaced by a file, so the rename fails.
+    var path = _fresh("folder")
+    if not isdir(path):
+        makedirs(path)
+    try:
+        _write_text_file(path, "hello")
+    except e:
+        assert_equal(
+            String(e),
+            String("cannot replace the file (is a directory): ", path),
+        )
+        assert_true(isdir(path), "the folder is still there")
+        assert_false(exists(path + ".partial"), "no temporary file is left")
+        rmdir(path)
+        return
+    raise Error("the write didn't raise")
+
+
+def test_rename_moves_a_file_over_another() raises -> None:
+    var source = _fresh("source.txt")
+    var target = _fresh("target.txt")
+    _write_text_file(source, "new")
+    _write_text_file(target, "old")
+    _rename(source, target)
+    assert_false(exists(source))
+    assert_equal(_read_text_file(target), "new")
+
+
+def main() raises:
+    TestSuite.discover_tests[__functions_in_module()]().run()

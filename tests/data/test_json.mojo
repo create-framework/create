@@ -230,7 +230,7 @@ def test_file_errors_name_the_path() raises:
     ):
         _ = JSON.load("/dev/null/config.json")
     with assert_raises(
-        contains="JSON.save: cannot open the file: /dev/null/config.json"
+        contains="JSON.save: cannot create the folder (file exists): /dev/null"
     ):
         JSON.object().save("/dev/null/config.json")
 

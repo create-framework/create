@@ -22,11 +22,10 @@ whole GIF, an older file there survives a `cancel`, and a crash leaves a
 `.partial` behind rather than a broken GIF under the real name.
 """
 
-from std.ffi import external_call
 from std.math import clamp, sqrt
 from std.os import remove
 
-from create._bytes import cstr
+from create._path import _rename
 
 comptime _HISTOGRAM = 1 << 15
 """Buckets in the quantiser's histogram: five bits a channel."""
@@ -576,20 +575,17 @@ struct GifWriter(Movable):
                 "Canvas.start_recording: cannot finish writing the GIF: ",
                 self.path,
             )
-        var partial = cstr(self.path + ".partial")
-        var final = cstr(self.path)
-        # The standard library has no rename; C's replaces the target in one
-        # step, as it is in the same folder.
-        var failed = external_call["rename", Int32](
-            partial.unsafe_ptr(), final.unsafe_ptr()
-        )
-        _ = partial^
-        _ = final^
-        if failed != 0:
+        try:
+            _rename(self.path + ".partial", self.path)
+        except e:
             raise Error(
-                "Canvas.start_recording: cannot move the finished recording"
-                " into place: "
-                + self.path
+                (
+                    "Canvas.start_recording: cannot move the finished recording"
+                    " into place ("
+                ),
+                e,
+                "): ",
+                self.path,
             )
 
     def cancel(mut self) raises:
