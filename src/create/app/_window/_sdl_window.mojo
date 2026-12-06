@@ -62,7 +62,7 @@ trait NativeWindow:
         ...
 
     def ticks(self) raises -> Int:
-        """Milliseconds since SDL library init."""
+        """Nanoseconds since SDL library init."""
         ...
 
     def rumble_gamepad(

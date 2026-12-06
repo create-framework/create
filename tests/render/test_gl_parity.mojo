@@ -1587,7 +1587,7 @@ def _cpu_frame(shape: Int, antialiasing: Antialiasing) raises -> MemorySurface:
     var context = Context()
     var program = _create(context, state, shape)
     context.time._start(0)
-    context.time._tick(16)
+    context.time._tick(16_000_000)
     state = _step(program^, context, state^)
     state._backend[].present(mem.surface(), state._view.scale)
     return mem^
@@ -1614,7 +1614,7 @@ def _gpu_frame(
     var context = Context()
     var program = _create(context, state, shape)
     context.time._start(0)
-    context.time._tick(16)
+    context.time._tick(16_000_000)
     state = _step(program^, context, state^)
     state._backend[].present_gpu(gl, _PIXEL_W, _PIXEL_H, state._view.scale)
 

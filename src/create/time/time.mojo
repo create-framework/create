@@ -30,8 +30,8 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
     """Seconds of real time accumulated since the first frame."""
 
     var _last: Int
-    var _real_millis: Int
-    """`real_elapsed` in whole milliseconds, summed as integers so it never
+    var _real_nanoseconds: Int
+    """`real_elapsed` in whole nanoseconds, summed as integers so it never
     drifts from the window clock."""
 
     def __init__(out self):
@@ -40,7 +40,7 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         self.real_delta = 0.0
         self.real_elapsed = 0.0
         self._last = 0
-        self._real_millis = 0
+        self._real_nanoseconds = 0
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
@@ -61,16 +61,16 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._last = now
 
     def _tick(mut self, now: Int, scale: Float64 = 1.0):
-        """Advance both clocks to the window clock's `now`, in milliseconds,
+        """Advance both clocks to the window clock's `now`, in nanoseconds,
         scaled time by `scale` times the real step.
 
         Scaled time is summed step by step rather than derived from real time,
         so changing the scale never makes it jump.
         """
-        var millis = now - self._last
-        self._real_millis += millis
-        self.real_delta = Float64(millis) / 1000.0
-        self.real_elapsed = Float64(self._real_millis) / 1000.0
+        var nanoseconds = now - self._last
+        self._real_nanoseconds += nanoseconds
+        self.real_delta = Float64(nanoseconds) / 1e9
+        self.real_elapsed = Float64(self._real_nanoseconds) / 1e9
         self.delta = self.real_delta * scale
         self.elapsed += self.delta
         self._last = now
