@@ -85,7 +85,9 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
 
         A colour given also changes its container to a quieter mix of it
         with the surface, and a colour given without its `on_` partner gets
-        black or white, whichever reads better on it. So this is enough to
+        black or white, whichever reads better on it. A `surface` given
+        remixes every container, and a `surface` or `on_surface` changes
+        the quieter text, the outlines and the surface containers too. So this is enough to
         make the buttons orange:
 
         ```mojo
@@ -418,46 +420,63 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
         on_surface: Optional[Color],
     ):
         """Replace the roles given. A surface or text colour given changes
-        the background and every other colour worked out from the two; a
-        colour given changes its container to a quieter mix of it with the
-        surface. A role given without its `on_` partner gets black or white,
+        the background and every other colour worked out from the two. A
+        container is a quieter mix of its colour with the surface, so a
+        colour given changes its own, and a surface given changes them all.
+        A colour given without its `on_` partner gets black or white,
         whichever reads better on it."""
         if Bool(surface) or Bool(on_surface):
             self._surfaces(surface.or_else(self.surface), on_surface)
-        if primary:
+        if Bool(primary) or Bool(surface):
             (
                 self.primary,
                 self.on_primary,
                 self.primary_container,
                 self.on_primary_container,
-            ) = _family(primary.value(), on_primary, self.surface)
+            ) = _family(
+                primary.or_else(self.primary),
+                _partner(primary, on_primary, self.on_primary),
+                self.surface,
+            )
         elif on_primary:
             self.on_primary = on_primary.value()
-        if secondary:
+        if Bool(secondary) or Bool(surface):
             (
                 self.secondary,
                 self.on_secondary,
                 self.secondary_container,
                 self.on_secondary_container,
-            ) = _family(secondary.value(), on_secondary, self.surface)
+            ) = _family(
+                secondary.or_else(self.secondary),
+                _partner(secondary, on_secondary, self.on_secondary),
+                self.surface,
+            )
         elif on_secondary:
             self.on_secondary = on_secondary.value()
-        if tertiary:
+        if Bool(tertiary) or Bool(surface):
             (
                 self.tertiary,
                 self.on_tertiary,
                 self.tertiary_container,
                 self.on_tertiary_container,
-            ) = _family(tertiary.value(), on_tertiary, self.surface)
+            ) = _family(
+                tertiary.or_else(self.tertiary),
+                _partner(tertiary, on_tertiary, self.on_tertiary),
+                self.surface,
+            )
         elif on_tertiary:
             self.on_tertiary = on_tertiary.value()
-        if error:
+        if Bool(error) or Bool(surface):
             (
                 self.error,
                 self.on_error,
                 self.error_container,
                 self.on_error_container,
-            ) = _family(error.value(), on_error, self.surface)
+            ) = _family(
+                error.or_else(self.error),
+                _partner(error, on_error, self.on_error),
+                self.surface,
+            )
         elif on_error:
             self.on_error = on_error.value()
 
@@ -504,6 +523,17 @@ def _readable_on(background: Color) -> Color:
     if _contrast(Color.BLACK, background) >= _contrast(Color.WHITE, background):
         return Color.BLACK
     return Color.WHITE
+
+
+def _partner(
+    color: Optional[Color], on_color: Optional[Color], own: Color
+) -> Optional[Color]:
+    """The `on_` partner `_family` keeps: the one given; none for a colour
+    given without one, so it gets black or white; else the scheme's `own`,
+    for a family remixed only because the surface changed."""
+    if on_color or not color:
+        return on_color.or_else(own)
+    return None
 
 
 def _family(
