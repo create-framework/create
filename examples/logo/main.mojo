@@ -6,8 +6,6 @@ logo's small triangles grow in place over it, one after another, each on its
 own easing curve. The animation is recorded to `out/logo.gif`.
 """
 
-from std.os import makedirs
-
 from create import *
 
 
@@ -150,7 +148,7 @@ struct Logo(Program):
         var picture = layer.snapshot()
 
         # Saving into a folder that isn't there fails, so make it first.
-        makedirs(source_path("out"), exist_ok=True)
+        make_folder("out")
         canvas.start_recording("out/logo.gif")
 
         return Logo(
