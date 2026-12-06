@@ -24,6 +24,17 @@ trait Geometry(Copyable, Deinitable):
         """Its point nearest `p`: `p` itself inside a `Shape`."""
         ...
 
+    def center(self) -> Point:
+        """Its anchor: the point `move_to` places, `position` for a value
+        that has one. It turns and scales with the value, so the value turns
+        in place about it. Each type says which point it is."""
+        ...
+
     def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""
         ...
+
+    def move_to(self, position: Point) -> Self:
+        """It moved so its `center()` is at `position`; this one is
+        unchanged."""
+        return self.move_by(position - self.center())
