@@ -11,6 +11,7 @@ from ._window_loop import (
     _AppliedWindow,
     _apply_window_dials,
     _apply_window_mode,
+    _FramePacer,
     _finish_frame,
 )
 from create.render._surface import Surface
@@ -66,6 +67,7 @@ def _run_loop(
     # Seeded here rather than in run() so the program's create() (which may
     # load fonts or decode audio) does not land in the first frame's delta.
     context.time._start(win.ticks())
+    var pacer = _FramePacer()
     while win.is_open() and not context._quit:
         # Dimensions are refreshed before events so pointer positions are
         # mapped with this frame's scale, not the previous one's.
@@ -89,7 +91,7 @@ def _run_loop(
         _apply_window_dials(win, applied, context)
         _present(win, state)
         _apply_window_mode(win, applied, context)
-        _finish_frame(win, context, frame_start)
+        _finish_frame(win, context, pacer)
     # A recording still running when the window closes gets its last frame
     # and its trailer, so the file is complete.
     state._backend[].captures.finish_recording()

@@ -52,6 +52,36 @@ struct _AppliedWindow(Movable):
         self.mode = context._window_mode
 
 
+struct _FramePacer(Movable):
+    """When each frame may end under `max_frame_rate`. It keeps a deadline
+    that steps on by exactly one frame's length, so the frames average the
+    cap: the time spent before a frame's measured start, and a sleep that
+    wakes late, are made up by a shorter sleep at the next frame."""
+
+    var deadline: Int
+    """When the last frame was let end, in the window's nanoseconds; 0
+    before the first capped frame."""
+
+    def __init__(out self):
+        self.deadline = 0
+
+    def wait(mut self, now: Int, max_frame_rate: Int) -> Int:
+        """How many nanoseconds to sleep, at `now`, before the frame ends.
+        The first capped frame ends at once and starts the count, and so
+        does a frame more than a frame's length late, rather than the next
+        frames rushing to catch up."""
+        if max_frame_rate <= 0:
+            self.deadline = 0
+            return 0
+        var period = 1_000_000_000 // max_frame_rate
+        var next = self.deadline + period
+        if self.deadline == 0 or now - next > period:
+            self.deadline = now
+            return 0
+        self.deadline = next
+        return max(next - now, 0)
+
+
 def _apply_window_dials[
     W: NativeWindow
 ](mut win: W, mut applied: _AppliedWindow, context: Context) raises:
@@ -132,9 +162,9 @@ def _apply_window_mode[
 
 def _finish_frame[
     W: NativeWindow
-](mut win: W, context: Context, frame_start: Int) raises:
-    """Hand this frame's `context.rumble` calls to the pads, then sleep off
-    whatever is left of the target frame duration, if any."""
+](mut win: W, context: Context, mut pacer: _FramePacer) raises:
+    """Hand this frame's `context.rumble` calls to the pads, then sleep
+    until the frame's deadline under `max_frame_rate`, if it has one."""
     for rumble in context._rumbles:
         win.rumble_gamepad(
             rumble.id,
@@ -142,9 +172,6 @@ def _finish_frame[
             rumble.high_frequency,
             rumble.seconds,
         )
-    if context._max_frame_rate <= 0:
-        return
-    var worked = Float64(win.ticks() - frame_start) / 1e9
-    var remaining = 1.0 / Float64(context._max_frame_rate) - worked
-    if remaining > 0.0:
-        sleep(remaining)
+    var nanoseconds = pacer.wait(win.ticks(), context._max_frame_rate)
+    if nanoseconds > 0:
+        sleep(Float64(nanoseconds) / 1e9)

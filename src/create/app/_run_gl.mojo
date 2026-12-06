@@ -29,6 +29,7 @@ from ._window_loop import (
     _AppliedWindow,
     _apply_window_dials,
     _apply_window_mode,
+    _FramePacer,
     _finish_frame,
 )
 from ._driver import _Driver
@@ -101,6 +102,7 @@ def _run_loop(
     var applied: _AppliedWindow,
 ) raises:
     context.time._start(win.ticks())
+    var pacer = _FramePacer()
     while win.is_open() and not context._quit:
         var px_per_point = _update_dimensions(win, state, context)
         if apply_events(win.events(), state._view, context, px_per_point):
@@ -117,7 +119,7 @@ def _run_loop(
         _apply_window_dials(win, applied, context)
         _present(win, gl, state)
         _apply_window_mode(win, applied, context)
-        _finish_frame(win, context, frame_start)
+        _finish_frame(win, context, pacer)
     state._backend[].captures.finish_recording()
     # Rule 3 from `_gl.mojo`: the context owner must outlive the last GL call,
     # and the renderer makes them when it is destroyed.

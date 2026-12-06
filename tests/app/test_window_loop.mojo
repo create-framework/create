@@ -1,5 +1,6 @@
 # The windowed loops send the window dials only when the program changes
-# them. Driven through a stand-in window, so no display is needed.
+# them, and pace frames under `max_frame_rate`. Driven through a stand-in
+# window, so no display is needed.
 
 from std.testing import TestSuite, assert_equal
 
@@ -8,6 +9,7 @@ from create.app._window import NativeWindow
 from create.app._window.event import Event
 from create.app._window_loop import (
     _AppliedWindow,
+    _FramePacer,
     _apply_window_dials,
     _apply_window_mode,
 )
@@ -109,6 +111,46 @@ struct CountingWindow(NativeWindow):
     def set_clipboard(mut self, text: String) raises:
         self.clipboard_writes += 1
         self.clipboard_text = text
+
+
+def test_capped_frames_average_the_cap() raises -> None:
+    # At 100 frames a second a frame lasts 10 ms. The first capped frame
+    # starts the count; each later one sleeps until 10 ms after the last
+    # deadline, however long its work took.
+    var pacer = _FramePacer()
+    assert_equal(pacer.wait(1_000_000_000, 100), 0)
+    assert_equal(pacer.wait(1_003_000_000, 100), 7_000_000)
+    # The sleep woke 1 ms late, at 1.011 s: the next frame sleeps 1 ms less,
+    # so its deadline stays at 1.020 s.
+    assert_equal(pacer.wait(1_015_000_000, 100), 5_000_000)
+
+
+def test_a_late_frame_does_not_sleep() raises -> None:
+    var pacer = _FramePacer()
+    _ = pacer.wait(1_000_000_000, 100)
+    # 4 ms past its deadline: no sleep, and the next frame's deadline is
+    # still one frame after the missed one, so it catches up.
+    assert_equal(pacer.wait(1_014_000_000, 100), 0)
+    assert_equal(pacer.wait(1_016_000_000, 100), 4_000_000)
+
+
+def test_a_frame_far_behind_restarts_the_count() raises -> None:
+    # A frame more than a frame's length late, such as one held up by a
+    # dragged window, starts the count again rather than letting the next
+    # frames run uncapped until they catch up.
+    var pacer = _FramePacer()
+    _ = pacer.wait(1_000_000_000, 100)
+    assert_equal(pacer.wait(1_500_000_000, 100), 0)
+    assert_equal(pacer.wait(1_502_000_000, 100), 8_000_000)
+
+
+def test_no_cap_never_sleeps() raises -> None:
+    var pacer = _FramePacer()
+    assert_equal(pacer.wait(1_000_000_000, 0), 0)
+    assert_equal(pacer.wait(1_001_000_000, 0), 0)
+    # A cap set later starts its own count.
+    assert_equal(pacer.wait(1_002_000_000, 100), 0)
+    assert_equal(pacer.wait(1_004_000_000, 100), 8_000_000)
 
 
 def test_an_unchanged_dial_is_not_sent() raises -> None:
