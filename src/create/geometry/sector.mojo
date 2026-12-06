@@ -338,7 +338,7 @@ struct Sector(
         if self._is_rounded():
             return self._outline().contains(e)
         if e._is_flat():
-            return self.contains(e.bounds())
+            return self.contains(e._segment())
         return self.contains(e._outline())
 
     def contains(self, c: Capsule) -> Bool:
