@@ -104,6 +104,19 @@ def test_a_surface_given_changes_the_colours_drawn_on_it() raises -> None:
     assert_true(colors.outline != ColorScheme.dark().outline)
 
 
+def test_a_text_colour_given_changes_the_colours_worked_out_from_it() raises -> (
+    None
+):
+    var default = ColorScheme.light()
+    var colors = ColorScheme.light(on_surface=Color.RED)
+    assert_equal(colors.surface, default.surface)
+    assert_equal(colors.on_surface, Color.RED)
+    assert_equal(colors.on_background, Color.RED)
+    assert_true(colors.on_surface_variant != default.on_surface_variant)
+    assert_true(colors.outline != default.outline)
+    assert_true(colors.surface_container != default.surface_container)
+
+
 def test_a_ui_draws_in_the_colours_it_is_given() raises -> None:
     var ui = UI()
     assert_equal(ui.colors().surface, ColorScheme.light().surface)

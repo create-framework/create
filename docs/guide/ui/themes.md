@@ -49,7 +49,9 @@ it draws in.
 
 `ColorScheme.light()` and `ColorScheme.dark()` are the two built-in schemes. Both take colours to
 replace their own, and a colour given without its partner for text gets black or white, whichever
-reads better on it. So making the buttons orange is one word:
+reads better on it. A `surface` or `on_surface` given also changes the colours worked out from the
+two: the background, the quieter text, the outlines and the surface containers. So making the
+buttons orange is one word:
 
 ```mojo
 # In `create`, building the `ui` field:
