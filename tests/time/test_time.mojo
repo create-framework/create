@@ -60,10 +60,10 @@ def test_delta_keeps_fractions_of_a_millisecond() raises -> None:
     # to 6 or 7: a jitter in everything moved by delta.
     var t = _started(0)
     t._tick(6_944_444)
-    assert_almost_equal(t.delta, 0.006944444)
+    assert_almost_equal(t.delta, 0.006944444, atol=1e-12)
     t._tick(13_888_889)
-    assert_almost_equal(t.delta, 0.006944445)
-    assert_almost_equal(t.real_elapsed, 0.013888889)
+    assert_almost_equal(t.delta, 0.006944445, atol=1e-12)
+    assert_almost_equal(t.real_elapsed, 0.013888889, atol=1e-12)
 
 
 def test_zero_length_frame_is_harmless() raises -> None:
