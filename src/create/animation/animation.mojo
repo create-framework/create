@@ -55,9 +55,17 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
         """The number of frames."""
         return len(self._frames[])
 
+    @always_inline
     def frame(self, index: Int) -> Image:
         """Frame `index`, from 0 to `frame_count() - 1`. Cheap: an `Image` copy
-        shares its pixels."""
+        shares its pixels. An index outside that range stops the program."""
+        var last = len(self._frames[]) - 1
+        if index < 0 or index > last:
+            _stop(
+                "Animation.frame",
+                String("index must be from 0 to ", last, ", got ", index),
+                call_location(),
+            )
         return self._frames[][index]
 
     def _is(self, other: Animation) -> Bool:

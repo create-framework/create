@@ -80,6 +80,19 @@ def test_a_sheet_needs_a_start_of_0_or_more() raises:
     )
 
 
+def test_a_frame_index_must_name_a_frame() raises:
+    assert_stops(
+        "stops_animation.mojo",
+        "frame-index",
+        "Animation.frame: index must be from 0 to 1, got 5",
+    )
+    assert_stops(
+        "stops_animation.mojo",
+        "negative-frame-index",
+        "Animation.frame: index must be from 0 to 1, got -1",
+    )
+
+
 def test_a_nan_that_would_be_kept_stops() raises:
     assert_stops(
         "stops_animation.mojo",

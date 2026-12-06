@@ -101,7 +101,7 @@ The number of frames.
 def frame(self, index: Int) -> Image
 ```
 
-Frame `index`, from 0 to `frame_count() - 1`. Cheap: an `Image` copy shares its pixels.
+Frame `index`, from 0 to `frame_count() - 1`. Cheap: an `Image` copy shares its pixels. An index outside that range stops the program.
 
 ### `fps`
 
