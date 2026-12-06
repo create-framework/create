@@ -4,11 +4,11 @@ This is the complete API reference for Create, one page per subpackage. How impo
 
 ## [`create.app`](app/README.md)
 
-The run: the `Program` trait, `run` and `run_headless`, the run's state (`Context`) and its settings (`WindowMode`, `Cursor`), and `source_path`.
+The run: the `Program` trait, `run` and `run_headless`, the run's state (`Context`) and its settings (`WindowMode`, `Cursor`).
 
 - **Types:** [`Context`](app/context.md), [`WindowMode`](app/windowmode.md), [`Cursor`](app/cursor.md)
 - **Traits:** [`Program`](app/program.md)
-- **Functions:** [`source_path`](app/source_path.md), [`run`](app/run.md), [`run_headless`](app/run_headless.md)
+- **Functions:** [`run`](app/run.md), [`run_headless`](app/run_headless.md)
 
 ## [`create.input`](input/README.md)
 
@@ -29,6 +29,12 @@ Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`, `Numbe
 Time: the run's frame clock (`Time`), the `Clock` a playhead keeps time by, and the wall clock (`DateTime`).
 
 - **Types:** [`Time`](time/time.md), [`Clock`](time/clock.md), [`DateTime`](time/datetime.md)
+
+## [`create.files`](files/README.md)
+
+Files: a program's own files, and `source_path`, which resolves a path against the calling source file as Create's loaders do.
+
+- **Functions:** [`source_path`](files/source_path.md)
 
 ## [`create.geometry`](geometry/README.md)
 

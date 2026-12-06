@@ -13,7 +13,7 @@ import _loads
 def test_a_relative_path_resolves_against_this_file() raises -> None:
     var path = source_path("x.png")
     assert_true(path.startswith("/"), path)
-    assert_true(path.endswith("/tests/app/x.png"), path)
+    assert_true(path.endswith("/tests/files/x.png"), path)
 
 
 def test_an_absolute_path_is_kept() raises -> None:
@@ -43,7 +43,7 @@ def test_a_saver_resolves_against_its_caller() raises -> None:
 
 
 # The helpers in tests/_loads.mojo name their files relative to tests/, and
-# these load the same files relative to tests/app, so each pair agrees only
+# these load the same files relative to tests/files, so each pair agrees only
 # when a path resolves against the file that makes the call.
 
 
@@ -53,8 +53,8 @@ def test_each_loader_resolves_against_the_file_that_calls_it() raises -> None:
     var animation = Animation.from_folder(source_path("../fixtures/anim"))
     assert_equal(_loads.animation().frame_count(), animation.frame_count())
     # A font prints the path it opened: absolute, from tests/.
-    var here = source_path("")  # tests/app/
-    var tests = String(here[byte = : here.rfind("/app/") + 1])
+    var here = source_path("")  # tests/files/
+    var tests = String(here[byte = : here.rfind("/files/") + 1])
     var face = tests + "fixtures/fonts/RobotoFlex-slnt.ttf"
     assert_equal(
         String(_loads.font()), String(Font.load(face, italic_path=face))
