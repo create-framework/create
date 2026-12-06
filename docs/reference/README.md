@@ -32,9 +32,9 @@ Time: the run's frame clock (`Time`), the `Clock` a playhead keeps time by, and 
 
 ## [`create.files`](files/README.md)
 
-Files: a program's own files. Loading and saving text (`load_text`, `save_text`), folders (`list_folder`, `make_folder`, `path_exists`), and `source_path`, which resolves a path against the calling source file as Create's loaders do.
+Files: a program's own files. Loading and saving text (`load_text`, `save_text`), folders (`list_folder`, `make_folder`, `path_exists`), a folder of the player's own for saves and settings (`save_path`), and `source_path`, which resolves a path against the calling source file as Create's loaders do.
 
-- **Functions:** [`source_path`](files/source_path.md), [`load_text`](files/load_text.md), [`save_text`](files/save_text.md), [`path_exists`](files/path_exists.md), [`list_folder`](files/list_folder.md), [`make_folder`](files/make_folder.md)
+- **Functions:** [`source_path`](files/source_path.md), [`load_text`](files/load_text.md), [`save_text`](files/save_text.md), [`path_exists`](files/path_exists.md), [`list_folder`](files/list_folder.md), [`make_folder`](files/make_folder.md), [`save_path`](files/save_path.md)
 
 ## [`create.geometry`](geometry/README.md)
 
