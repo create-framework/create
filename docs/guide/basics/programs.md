@@ -299,32 +299,10 @@ key is pressed, or draw the value on the screen instead, where it updates in pla
 ## File paths
 
 A relative path given to Create is relative to **the source file that makes the call**, not the
-working directory. So an asset beside the program is named as it sits on disk, and is found wherever
-the program is run from:
-
-```mojo
-# In `create`, in game/main.mojo: opens game/assets/player.png.
-var player = Image.load("assets/player.png")
-```
-
-- **Every loader and saver works this way:** `Image.load`, `Animation.from_folder`, `Font.load`
-  (both paths), `Sound.load`, `Table.load` and `save`, `JSON.load` and `save`, and the canvas's
-  `save_image`, `save_screenshot` and `start_recording`. An absolute path is used as it is.
-- **A call in another file** resolves against that file, as Python's `__file__` does: a helper in
-  `game/enemies/spawn.mojo` loading `"sprites/bat.png"` opens `game/enemies/sprites/bat.png`.
-- **Built programs:** the caller's path is baked in at compile time, so a `mojo build` binary finds
-  its files from any directory, as long as they stay where they were at build time. The same goes
-  for the libraries Create loads while it runs: SDL, FreeType, the image and sound decoders and
-  `libcreate`, Create's own compiled part. A built program finds them in the pixi environment it was
-  built in, so that environment has to stay where it is too. A module found through a relative `-I`
-  is the exception for files: the compiler names it relative to the folder it was built in, so the
-  binary finds its files only when run from there. Pass `-I` an absolute path instead.
-- **Anything else that takes a path**, such as the standard library's `open()`, `listdir` or
-  `makedirs`, resolves against the working directory. Pass it `source_path("...")` to resolve the
-  path the way Create's loaders do.
-- **A path that arrives while the program runs**, such as a command-line argument or typed text, is
-  meant relative to the working directory. Make it absolute first with `String(cwd() / path)`, using
-  `cwd` from `std.pathlib`.
+working directory, so `Image.load("assets/player.png")` in `game/main.mojo` opens
+`game/assets/player.png` wherever the program is run from. [File paths](../data/files.md#file-paths)
+explains the rule in full, and [Files](../data/files.md) how to load and save text, list folders and
+keep save files where the player's system expects them.
 
 ## Multiple scenes
 

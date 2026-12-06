@@ -68,6 +68,7 @@ page:
 | [images](docs/guide/media/images.md) | `Image`, `canvas.image`, offscreen canvases |
 | [audio](docs/guide/media/audio.md) | `Sound`, `Audio` and `Playback`: loading, synthesizing and playing sounds |
 | [capture](docs/guide/media/capture.md) | `save_image`, `save_screenshot`, recording GIFs, naming the files with `FileNaming` |
+| [files](docs/guide/data/files.md) | the `files` package: `load_text` and `save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` and the save folder, atomic saves, file paths and `source_path` |
 | [tables](docs/guide/data/tables.md) | `Table` and `TableRow` (CSV/TSV): reading, saving, finding, counting and removing rows and columns |
 | [json](docs/guide/data/json.md) | `JSON`, `JSONKind`: reading, editing, building a document, missing fields |
 | [angles](docs/guide/math/angles.md) | radians, `PI`/`TAU`, `sin`/`cos`/`atan2`, `degrees`/`radians` |
