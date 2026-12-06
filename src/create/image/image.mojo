@@ -51,6 +51,40 @@ def _read_u32(data: List[UInt8], off: Int) -> Int:
     return le_uint(data.unsafe_ptr(), off, 4)
 
 
+struct _BmpChannel(Copyable, ImplicitlyCopyable, Movable):
+    """One channel of a BMP pixel, picked out by a bit mask, such as
+    `0x00FF0000` for red in the usual 32-bit layout."""
+
+    var mask: Int
+    """Which bits of the pixel hold the channel; 0 if it has none."""
+    var shift: Int
+    """How far the mask's lowest bit is from the pixel's."""
+    var top: Int
+    """The channel's largest value, the mask shifted down to bit 0."""
+
+    def __init__(out self, mask: Int):
+        self.mask = mask
+        self.shift = 0
+        if mask != 0:
+            while (mask >> self.shift) & 1 == 0:
+                self.shift += 1
+        self.top = mask >> self.shift
+
+    def contiguous(self) -> Bool:
+        """Whether the mask's bits sit side by side, as a channel's must."""
+        return self.top & (self.top + 1) == 0
+
+    def read(self, pixel: Int, absent: UInt8) -> UInt8:
+        """The channel's value in `pixel`, scaled to 0–255, or `absent`
+        if the mask is 0."""
+        if self.mask == 0:
+            return absent
+        var value = (pixel & self.mask) >> self.shift
+        if self.top == 255:
+            return UInt8(value)
+        return UInt8((value * 255 + self.top // 2) // self.top)
+
+
 struct Image(Copyable, ImplicitlyCopyable, Movable):
     """An RGBA image, row-major, 8 bits per channel: an asset, never
     changed once made.
@@ -336,6 +370,10 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         `Image.load("assets/hero.png")` finds the file beside the program
         wherever it is run from. If the file cannot be read or decoded,
         the error names its absolute path.
+
+        A BMP whose alpha is 0 in every pixel loads opaque: most programs
+        write a 32-bit BMP's fourth byte as 0 without meaning it as
+        transparency.
         """
         try:
             return Image._load(_caller_relative(path))
@@ -392,36 +430,118 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
                 bpp,
                 ")",
             )
-        if compression != 0:
+        # BI_RGB (0) stores the channels at fixed places; BI_BITFIELDS (3)
+        # and BI_ALPHABITFIELDS (6) give a mask for each, which only a
+        # 32-bit file may use here.
+        var bitfields = compression == 3 or compression == 6
+        if compression != 0 and not (bitfields and bpp == 32):
             raise Error("cannot decode the BMP (compression is unsupported)")
 
-        # 24- and 32-bit differ only in the source stride and where alpha
-        # comes from. Rows are padded to a 4-byte boundary, which the
-        # stride formula already gives as exactly `w * 4` at 32-bit.
+        # Rows are padded to a 4-byte boundary, which the stride formula
+        # already gives as exactly `w * 4` at 32-bit.
         var bytes_per_px = bpp // 8
         var row_stride = ((w * bytes_per_px + 3) // 4) * 4
         if w <= 0 or h <= 0 or not _fits_rgba(w, h):
             raise Error("cannot decode the BMP (invalid dimensions)")
-        if pixel_offset < 14 + dib_size or pixel_offset > len(data):
+
+        # The masks sit at 54 whatever the header's size: inside a V2 or
+        # later header, or just after a 40-byte one. A V3 or later header,
+        # and BI_ALPHABITFIELDS, add the alpha mask after them.
+        var has_alpha_mask = dib_size >= 56 or compression == 6
+        var header_end = 14 + dib_size
+        if bitfields:
+            var masks_end = 66 + (4 if has_alpha_mask else 0)
+            if len(data) < masks_end:
+                raise Error("cannot decode the BMP (truncated header)")
+            header_end = max(header_end, masks_end)
+        if pixel_offset < header_end or pixel_offset > len(data):
             raise Error("cannot decode the BMP (invalid pixel offset)")
         if h > (len(data) - pixel_offset) // row_stride:
             raise Error("cannot decode the BMP (truncated pixel data)")
 
+        var red = _BmpChannel(0x00FF0000)
+        var green = _BmpChannel(0x0000FF00)
+        var blue = _BmpChannel(0x000000FF)
+        var alpha = _BmpChannel(0)
+        if bitfields:
+            red = _BmpChannel(_read_u32(data, 54))
+            green = _BmpChannel(_read_u32(data, 58))
+            blue = _BmpChannel(_read_u32(data, 62))
+            if has_alpha_mask:
+                alpha = _BmpChannel(_read_u32(data, 66))
+            if not (
+                red.contiguous()
+                and green.contiguous()
+                and blue.contiguous()
+                and alpha.contiguous()
+            ):
+                raise Error("cannot decode the BMP (invalid bit masks)")
+        elif bpp == 32:
+            alpha = _BmpChannel(0xFF000000)
+        # Many writers leave alpha 0 in every pixel: a BI_RGB file's fourth
+        # byte is reserved, and some give an alpha mask they never fill.
+        # Read as alpha, that would load the image invisible, so alpha
+        # counts only when some pixel sets it, as browsers decide.
+        if alpha.mask != 0 and not Image._bmp_has_alpha(
+            data, pixel_offset, w, h, row_stride, alpha.mask
+        ):
+            alpha = _BmpChannel(0)
+
+        # The usual layout, blue, green, red and perhaps alpha a byte each,
+        # copies bytes; any other goes through the masks.
+        var bytewise = (
+            red.mask == 0x00FF0000
+            and green.mask == 0x0000FF00
+            and blue.mask == 0x000000FF
+            and (alpha.mask == 0 or alpha.mask == 0xFF000000)
+        )
         var buffer = PixelBuffer(_width=w, _height=h)
         var dst = buffer._data.unsafe_ptr()
+        var src_ptr = data.unsafe_ptr()
         for row in range(h):
             # Bottom-up is the BMP default; a negative height means the
             # rows were stored top-down instead.
             var src_row = (h - 1 - row) if not top_down else row
             var src_base = pixel_offset + src_row * row_stride
-            for col in range(w):
-                var src = src_base + col * bytes_per_px
-                var d = (row * w + col) * 4
-                dst[unsafe_offset=d] = data[src + 2]  # R
-                dst[unsafe_offset=d + 1] = data[src + 1]  # G
-                dst[unsafe_offset=d + 2] = data[src]  # B
-                dst[unsafe_offset=d + 3] = (
-                    data[src + 3] if bytes_per_px == 4 else 255
-                )
+            var d = row * w * 4
+            if bytewise:
+                for col in range(w):
+                    var src = src_base + col * bytes_per_px
+                    dst[unsafe_offset=d] = data[src + 2]  # R
+                    dst[unsafe_offset=d + 1] = data[src + 1]  # G
+                    dst[unsafe_offset=d + 2] = data[src]  # B
+                    dst[unsafe_offset=d + 3] = (
+                        data[src + 3] if alpha.mask != 0 else 255
+                    )
+                    d += 4
+            else:
+                for col in range(w):
+                    var px = le_uint(
+                        src_ptr, src_base + col * bytes_per_px, bytes_per_px
+                    )
+                    dst[unsafe_offset=d] = red.read(px, 0)
+                    dst[unsafe_offset=d + 1] = green.read(px, 0)
+                    dst[unsafe_offset=d + 2] = blue.read(px, 0)
+                    dst[unsafe_offset=d + 3] = alpha.read(px, 255)
+                    d += 4
 
         return Image(buffer^)
+
+    @staticmethod
+    def _bmp_has_alpha(
+        data: List[UInt8],
+        pixel_offset: Int,
+        w: Int,
+        h: Int,
+        row_stride: Int,
+        mask: Int,
+    ) -> Bool:
+        """Whether any pixel of a 32-bit BMP has a bit of `mask`, its
+        alpha, set."""
+        var src = data.unsafe_ptr()
+        for row in range(h):
+            var base = pixel_offset + row * row_stride
+            for col in range(w):
+                if le_uint(src, base + col * 4, 4) & mask != 0:
+                    return True
+        return False

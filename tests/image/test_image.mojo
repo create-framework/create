@@ -76,9 +76,8 @@ def test_load_bmp_pixels() raises -> None:
 
 def test_load_bmp_32bit_pixels_and_alpha() raises -> None:
     # test_2x2_32bit.bmp: same colour layout as test_2x2.bmp (TL=red,
-    # TR=white, BL=blue, BR=white) but 32-bit BI_RGB with four distinct,
-    # file-supplied alpha values -- the only decode path that reads alpha
-    # from disk rather than synthesising it.
+    # TR=white, BL=blue, BR=white) but 32-bit BI_RGB with four distinct
+    # values in the fourth byte. One is non-zero, so the byte is alpha.
     var s = Image.load("../fixtures/test_2x2_32bit.bmp")
     assert_equal(s.width(), 2)
     assert_equal(s.height(), 2)
@@ -263,11 +262,70 @@ def test_load_bmp_rle_compression_raises() raises:
     )
 
 
-def test_load_bmp_bitfields_compression_raises() raises:
+def test_load_bmp_24bit_bitfields_raises() raises:
     _assert_load_error(
         "bmp_bitfields_compressed.bmp",
         "cannot decode the BMP (compression is unsupported)",
     )
+
+
+def test_load_bmp_bitfields_bad_mask_raises() raises:
+    _assert_load_error(
+        "bmp_bitfields_bad_mask.bmp",
+        "cannot decode the BMP (invalid bit masks)",
+    )
+
+
+def test_load_bmp_32bit_reserved_zero_is_opaque() raises -> None:
+    # A 32-bit BI_RGB BMP whose fourth byte is 0 everywhere, as most tools
+    # write it: the byte is reserved, not alpha.
+    var s = Image.load("../fixtures/bmp_32bit_reserved_zero.bmp")
+    assert_equal(s.pixel(0, 0), Color(255, 0, 0))
+    assert_equal(s.pixel(1, 0), Color(0, 255, 0))
+
+
+def test_load_bmp_bitfields_alpha() raises -> None:
+    # A V4 header with BI_BITFIELDS and the usual masks, alpha included.
+    var s = Image.load("../fixtures/bmp_bitfields_alpha.bmp")
+    assert_equal(s.pixel(0, 0), Color(255, 0, 0, 128))
+    assert_equal(s.pixel(1, 0), Color(0, 0, 255))
+
+
+def test_load_bmp_bitfields_follows_masks() raises -> None:
+    # Red in the low byte and blue in the third, with no alpha mask, so
+    # the fourth byte, set to 7, is ignored.
+    var s = Image.load("../fixtures/bmp_bitfields_rgbx.bmp")
+    assert_equal(s.pixel(0, 0), Color(255, 0, 0))
+    assert_equal(s.pixel(1, 0), Color(0, 0, 255))
+
+
+def test_load_bmp_bitfields_truncated_masks_raises() raises:
+    _assert_load_error(
+        "bmp_bitfields_truncated_masks.bmp",
+        "cannot decode the BMP (truncated header)",
+    )
+
+
+def test_load_bmp_bitfields_offset_in_masks_raises() raises:
+    _assert_load_error(
+        "bmp_bitfields_offset_in_masks.bmp",
+        "cannot decode the BMP (invalid pixel offset)",
+    )
+
+
+def test_load_bmp_bitfields_alpha_zero_is_opaque() raises -> None:
+    # A V4 header with an alpha mask, but alpha 0 in every pixel.
+    var s = Image.load("../fixtures/bmp_bitfields_alpha_zero.bmp")
+    assert_equal(s.pixel(0, 0), Color(255, 0, 0))
+    assert_equal(s.pixel(1, 0), Color(0, 0, 255))
+
+
+def test_load_bmp_alphabitfields() raises -> None:
+    # BI_ALPHABITFIELDS after a 40-byte header: four masks follow it, alpha
+    # in the low byte, red in the high one.
+    var s = Image.load("../fixtures/bmp_alphabitfields.bmp")
+    assert_equal(s.pixel(0, 0), Color(255, 0, 0, 64))
+    assert_equal(s.pixel(1, 0), Color(0, 255, 0, 128))
 
 
 def test_resize_dimensions() raises -> None:
