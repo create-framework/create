@@ -24,6 +24,6 @@ trait Geometry(Copyable, Deinitable):
         """Its point nearest `p`: `p` itself inside a `Shape`."""
         ...
 
-    def translate(self, delta: Vector) -> Self:
+    def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""
         ...

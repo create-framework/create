@@ -18,7 +18,7 @@ from create.math import PI, Vector
 def _pair[A: Shape, B: Shape](a: A, b: B) raises:
     assert_true(a.overlaps(b))
     assert_true(b.overlaps(a))
-    var far = b.translate(Vector(1000.0, 0.0))
+    var far = b.move_by(Vector(1000.0, 0.0))
     assert_false(a.overlaps(far))
     assert_false(far.overlaps(a))
 

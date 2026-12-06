@@ -4,7 +4,7 @@
 struct Polygon
 ```
 
-A polygon through `vertices`, in order, closed back to the first: `regular`, `star`, `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `translate`.
+A polygon through `vertices`, in order, closed back to the first: `regular`, `star`, `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`.
 
 Any vertices make a polygon, concave or crossing itself. What is inside
 follows the nonzero rule: a point is inside when the edges wind round
@@ -156,10 +156,10 @@ def overlaps[S: Shape](self, other: S) -> Bool
 
 Whether this and `other`, any shape, share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.
 
-### `translate`
+### `move_by`
 
 ```mojo
-def translate(self, delta: Vector) -> Self
+def move_by(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.

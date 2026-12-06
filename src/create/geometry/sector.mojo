@@ -34,7 +34,7 @@ struct Sector(
     """A sector, a slice of pie: the region between two radii of the
     circle around `position` with radius `radius`, from `start_angle` round by
     `sweep_angle`. `end_angle`, `center`, `area`, `arc`, `bounds`,
-    `closest_point`, `contains`, `move_to`, `translate`.
+    `closest_point`, `contains`, `move_to`, `move_by`.
 
     The angles are an `Arc`'s: radians, counter-clockwise from the +x axis,
     and a signed sweep, so a negative one runs clockwise and a full turn or
@@ -372,7 +372,7 @@ struct Sector(
         moved.position = position
         return moved^
 
-    def translate(self, delta: Vector) -> Self:
+    def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""
         var moved = self.copy()
         moved.position = moved.position + delta

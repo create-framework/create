@@ -234,7 +234,7 @@ def test_text_takes_a_style_of_its_own() raises -> None:
 
 def test_text_moves_as_a_value() raises -> None:
     var text = Text("Hi", (1.0, 2.0))
-    assert_equal(text.translate(Vector(10, 0)).position, Point(11.0, 2.0))
+    assert_equal(text.move_by(Vector(10, 0)).position, Point(11.0, 2.0))
     assert_equal(text.move_to((5.0, 5.0)).position, Point(5.0, 5.0))
     assert_equal(text.position, Point(1.0, 2.0))
     assert_equal(text, Text("Hi", (1.0, 2.0)))
@@ -345,7 +345,7 @@ def test_picture_is_placed_as_a_value() raises -> None:
     var picture = Picture(Image.load(_IMAGE), (5.0, 5.0), 40, 20)
     assert_equal(picture.bounds(), Rectangle((5.0, 5.0), 40.0, 20.0))
     assert_equal(Picture(picture.image, (0.0, 0.0)).bounds().width, 2.0)
-    assert_equal(picture.translate(Vector(10, 0)).position, Point(15.0, 5.0))
+    assert_equal(picture.move_by(Vector(10, 0)).position, Point(15.0, 5.0))
     assert_equal(picture.move_to((0.0, 0.0)).position, Point(0.0, 0.0))
     assert_equal(picture.position, Point(5.0, 5.0))
 
@@ -370,7 +370,7 @@ def test_a_turned_pictures_bounds_turn_with_it() raises -> None:
     assert_equal(
         picture.bounds(), Rectangle((5.0, 5.0), 40.0, 20.0, rotation=1.0)
     )
-    assert_equal(picture.translate(Vector(10, 0)).rotation, 1.0)
+    assert_equal(picture.move_by(Vector(10, 0)).rotation, 1.0)
 
 
 def main() raises:

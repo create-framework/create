@@ -4,7 +4,7 @@
 struct Rectangle
 ```
 
-A rectangle, upright unless turned by `rotation`: `center`, `area`, `bounds`, `left`/`right`/`bottom`/`top`, `closest_point`, `contains`, `move_to`, `translate`.
+A rectangle, upright unless turned by `rotation`: `center`, `area`, `bounds`, `left`/`right`/`bottom`/`top`, `closest_point`, `contains`, `move_to`, `move_by`.
 
 Locations are `Point` and displacements `Vector`, throughout this
 module; extents are plain scalars, like `Circle`'s radius. Width and
@@ -168,10 +168,10 @@ def move_to(self, position: Point) -> Self
 
 It moved so its `position` is at `position`; this one is unchanged.
 
-### `translate`
+### `move_by`
 
 ```mojo
-def translate(self, delta: Vector) -> Self
+def move_by(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.

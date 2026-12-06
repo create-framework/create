@@ -28,7 +28,7 @@ struct Capsule(
     """A capsule: every point within `radius` of the segment from `start` to
     `end`: a rectangle along the segment, capped by a half disc at each
     end. `center`, `area`, `bounds`, `closest_point`, `contains`,
-    `move_to`, `translate`.
+    `move_to`, `move_by`.
 
     Like a `Line`, it lies along any direction and is placed by its ends,
     so `center()` is the segment's midpoint and `move_to` moves that. A
@@ -169,7 +169,7 @@ struct Capsule(
         answer."""
         return _shapes_overlap(self, other)
 
-    def translate(self, delta: Vector) -> Self:
+    def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""
         var moved = self.copy()
         moved.start = moved.start + delta

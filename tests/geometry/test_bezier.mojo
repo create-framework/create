@@ -401,9 +401,9 @@ def test_intersects_sees_a_rounded_corner() raises -> None:
     assert_false(b.intersects(rounded))
 
 
-def test_translate_moves_every_point() raises -> None:
+def test_move_by_moves_every_point() raises -> None:
     var b = _s_curve()
-    b = b.translate(Vector(10.0, -5.0))
+    b = b.move_by(Vector(10.0, -5.0))
     assert_equal(b.start, Point(10.0, -5.0))
     assert_equal(b.control1, Point(110.0, 95.0))
     assert_equal(b.control2, Point(10.0, 95.0))
