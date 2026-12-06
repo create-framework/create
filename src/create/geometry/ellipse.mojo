@@ -1,5 +1,5 @@
-from std.math import cos, sin, sqrt
-from create.math import PI, TAU, Number, Point, Vector
+from std.math import atan2, cos, sin, sqrt
+from create.math import PI, TAU, Number, OptionalNumber, Point, Vector
 from .bezier import _curve_segments
 from ._overlap import _shapes_overlap
 from .curve import Curve
@@ -99,24 +99,27 @@ def _closest_on_ellipse(a: Float64, b: Float64, p: Point) -> Point:
 struct Ellipse(
     Copyable, Equatable, ImplicitlyCopyable, Movable, Shape, Writable
 ):
-    """An axis-aligned ellipse: `center`, `area`, `bounds`, `closest_point`,
-    `contains`, `move_to`, `move_by`.
+    """An ellipse, upright unless turned by `rotation`: `center`, `area`,
+    `bounds`, `closest_point`, `contains`, `move_to`, `move_by`.
 
     `position` is the centre and `width`/`height` the full width and height,
-    as for `Rectangle`, whose `bounds()` it fills; a turned ellipse is drawn
-    through `canvas.transform`. With `width == height` it is the circle of
-    diameter `width`, and every test agrees with that `Circle`'s.
+    as for `Rectangle`: upright, it fills the rectangle of that size.
+    `rotation` turns it about `position`, in radians counter-clockwise, as
+    it turns a `Rectangle`, so `width` lies along the direction `rotation`
+    points in. With `width == height` it is the circle of diameter `width`,
+    and every test agrees with that `Circle`'s.
 
     `contains` treats the boundary as inside, and `closest_point` returns
     the query point itself when it is inside. A zero `width` or `height`
-    collapses the ellipse to the segment (or point) its `bounds()` is, and
-    every test treats it as that zero-size `Rectangle`, exactly.
+    collapses the ellipse to the segment (or point) along its other side,
+    turned with it, and every test treats it as that segment, exactly.
     `width`/`height` are assumed non-negative.
 
-    An ellipse is a circle stretched along its axes, so a test against a
-    shape that stretching keeps a shape of its kind (a point, a `Line`,
-    a sharp `Rectangle`, `Triangle` or `Polygon`) runs exactly on the
-    unit circle with the other shape mapped there. Against a `Circle` or
+    An ellipse is a circle stretched along its axes and turned, so a test
+    against a shape that undoing the turn and the stretch keeps a shape of
+    its kind (a point, a `Line`, a sharp `Rectangle`, `Triangle` or
+    `Polygon`, a turned rectangle included) runs exactly on the unit circle
+    with the other shape mapped there. Against a `Circle` or
     another `Ellipse` it is exact too, through the closest point on the
     ellipse, accurate to rounding. Against a `Sector` and its arc, the
     ellipse stands in as its outline polygon, within 1e-4 of its larger
@@ -127,17 +130,27 @@ struct Ellipse(
     var position: Point
     var width: Float64
     var height: Float64
+    var rotation: Float64
 
-    def __init__(out self, position: Point, width: Number, height: Number):
+    def __init__(
+        out self,
+        position: Point,
+        width: Number,
+        height: Number,
+        *,
+        rotation: OptionalNumber = 0.0,
+    ):
         self.position = position
         self.width = Float64(width)
         self.height = Float64(height)
+        self.rotation = rotation.or_else(0.0)
 
     def __eq__(self, other: Ellipse) -> Bool:
         return (
             self.position == other.position
             and self.width == other.width
             and self.height == other.height
+            and self.rotation == other.rotation
         )
 
     def __ne__(self, other: Ellipse) -> Bool:
@@ -151,8 +164,10 @@ struct Ellipse(
             self.width,
             ", height=",
             self.height,
-            ")",
         )
+        if self.rotation != 0.0:
+            writer.write(", rotation=", self.rotation)
+        writer.write(")")
 
     def center(self) -> Point:
         """Its centre: `position`."""
@@ -164,14 +179,25 @@ struct Ellipse(
         return PI * self.width * self.height / 4.0
 
     def bounds(self) -> Rectangle:
-        """The tightest axis-aligned rectangle around the ellipse."""
-        return Rectangle(self.position, self.width, self.height)
+        """The tightest axis-aligned rectangle around the ellipse, turned or
+        not."""
+        if self.rotation == 0.0:
+            return Rectangle(self.position, self.width, self.height)
+        var c = cos(self.rotation)
+        var s = sin(self.rotation)
+        var a = max(self.width, 0.0) / 2.0
+        var b = max(self.height, 0.0) / 2.0
+        return Rectangle(
+            self.position,
+            2.0 * sqrt(a * a * c * c + b * b * s * s),
+            2.0 * sqrt(a * a * s * s + b * b * c * c),
+        )
 
     def closest_point(self, p: Point) -> Point:
         """Its point nearest `p`: `p` itself when inside, otherwise the
         nearest point on its edge."""
         if self._is_flat():
-            return self.bounds().closest_point(p)
+            return self._segment().closest_point(p)
         if self.contains(p):
             return p
         return self._closest_on_boundary(p)
@@ -179,18 +205,18 @@ struct Ellipse(
     def contains(self, p: Point) -> Bool:
         """Whether `p` is inside, its boundary included."""
         if self._is_flat():
-            return self.bounds().contains(p)
+            return self._segment().contains(p)
         var q = self._to_unit(p)
         return q.x * q.x + q.y * q.y <= 1.0
 
     # An ellipse is convex, so it holds a straight-edged shape exactly when
-    # it holds its corners. Collapsed, it is its bounds, and a rounded shape
+    # it holds its corners. Collapsed, it is its segment, and a rounded shape
     # is tested as its outline polygon.
     def contains(self, r: Rectangle) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside, its
         boundary included. Rounded corners count, on both."""
         if self._is_flat():
-            return self.bounds().contains(r)
+            return self._segment().contains(r)
         if r._radius() > 0.0:
             return self.contains(r._outline())
         for p in r._points():
@@ -202,7 +228,7 @@ struct Ellipse(
         """Whether `c` is inside: its centre is, and no nearer the curve
         than its radius."""
         if self._is_flat():
-            return self.bounds().contains(c)
+            return self._segment().contains(c)
         if not self.contains(c.position):
             return False
         var edge = self._closest_on_boundary(c.position)
@@ -212,7 +238,7 @@ struct Ellipse(
         """Whether the whole of the other shape, or the line, lies inside, its
         boundary included. Rounded corners count, on both."""
         if self._is_flat():
-            return self.bounds().contains(t)
+            return self._segment().contains(t)
         if t._radius() > 0.0:
             return self.contains(t._outline())
         for p in t._points():
@@ -224,7 +250,7 @@ struct Ellipse(
         """Whether the whole of the other shape, or the line, lies inside, its
         boundary included. Rounded corners count, on both."""
         if self._is_flat():
-            return self.bounds().contains(l)
+            return self._segment().contains(l)
         return self.contains(l.start) and self.contains(l.end)
 
     def contains[C: Curve](self, curve: C) -> Bool:
@@ -241,7 +267,7 @@ struct Ellipse(
         """Whether `s` is inside: its tip and its arc are, since every point
         of a sector lies between the two and the ellipse is convex."""
         if self._is_flat():
-            return self.bounds().contains(s)
+            return self._segment().contains(s)
         if s._is_rounded():
             return self.contains(s._outline())
         return self.contains(s.position) and self.contains(s.arc())
@@ -250,7 +276,7 @@ struct Ellipse(
         """Whether the whole of the other shape, or the line, lies inside, its
         boundary included. Rounded corners count, on both."""
         if self._is_flat():
-            return self.bounds().contains(p)
+            return self._segment().contains(p)
         if p._is_rounded():
             return self.contains(p._outline())
         for v in p.vertices:
@@ -263,9 +289,9 @@ struct Ellipse(
         circle, this one, mapped alike, still an ellipse, holds that
         circle."""
         if other._is_flat():
-            return self.contains(other.bounds())
+            return self.contains(other._segment())
         if self._is_flat():
-            return self.bounds().contains(other)
+            return self._segment().contains(other)
         return other._to_unit(self).contains(_UNIT_CIRCLE)
 
     def contains(self, c: Capsule) -> Bool:
@@ -306,23 +332,24 @@ struct Ellipse(
         """The point of the curve nearest `p`, from inside or out. Not
         flat."""
         var near = _closest_on_ellipse(
-            self.width / 2.0,
-            self.height / 2.0,
-            Point(p.x - self.position.x, p.y - self.position.y),
+            self.width / 2.0, self.height / 2.0, Point(self._unturn(p))
         )
-        return self.position + Vector(near)
+        return self.position + self._turn(Vector(near))
 
     def _vertices(self, segments: Int) -> List[Point]:
         """`segments` points on the curve, evenly spaced in the angle of
         `(cos t, sin t)` and counter-clockwise from the right end of the
         width: the outline polygon's vertices. A multiple of four lands one
-        on each end of both axes, so their bounds are the ellipse's."""
+        on each end of both axes, so upright their bounds are the
+        ellipse's."""
         var a = self.width / 2.0
         var b = self.height / 2.0
         var points = List[Point](capacity=segments)
         for i in range(segments):
             var t = TAU * Float64(i) / Float64(segments)
-            points.append(self.position + Vector(a * cos(t), b * sin(t)))
+            points.append(
+                self.position + self._turn(Vector(a * cos(t), b * sin(t)))
+            )
         return points^
 
     def _outline(self) -> Polygon:
@@ -330,25 +357,62 @@ struct Ellipse(
         side."""
         return Polygon(self._vertices(_ELLIPSE_OUTLINE_SEGMENTS))
 
+    def _turn(self, v: Vector) -> Vector:
+        """`v`, given in the ellipse's own upright frame, turned by its
+        `rotation`; untouched when upright, so that case stays exact."""
+        if self.rotation == 0.0:
+            return v
+        return v.rotate(self.rotation)
+
+    def _unturn(self, p: Point) -> Vector:
+        """Where `p` is from the centre, in the ellipse's own upright frame:
+        `_turn`'s inverse, applied to `p - position`."""
+        var v = p - self.position
+        if self.rotation == 0.0:
+            return v
+        return v.rotate(-self.rotation)
+
+    def _segment(self) -> Capsule:
+        """A flat ellipse as the segment (or point) it collapses to, along
+        its longer side and turned with it: a `Capsule` of radius 0, which
+        every shape and curve can be tested against. Only for a flat
+        ellipse."""
+        var half: Vector
+        if self.width >= self.height:
+            half = self._turn(Vector(max(self.width, 0.0) / 2.0, 0.0))
+        else:
+            half = self._turn(Vector(0.0, max(self.height, 0.0) / 2.0))
+        return Capsule(self.position - half, self.position + half, 0.0)
+
     # The map taking this ellipse onto the unit circle about the origin: a
-    # translation and a scale along each axis, so it keeps a line a line,
-    # an axis-aligned rectangle one, and an axis-aligned ellipse one. Only
-    # for an ellipse that is not flat, and a sharp shape.
+    # translation, the turn undone, then a scale along each axis. It keeps
+    # a line a line and a polygon a polygon, and takes another ellipse to
+    # an ellipse. Only for an ellipse that is not flat, and a sharp shape.
     def _to_unit(self, p: Point) -> Point:
-        return Point(
-            (p.x - self.position.x) * 2.0 / self.width,
-            (p.y - self.position.y) * 2.0 / self.height,
-        )
+        var v = self._unturn(p)
+        return Point(v.x * 2.0 / self.width, v.y * 2.0 / self.height)
 
     def _to_unit(self, l: Line) -> Line:
         return Line(self._to_unit(l.start), self._to_unit(l.end))
 
-    def _to_unit(self, r: Rectangle) -> Rectangle:
+    def _to_unit_upright(self, r: Rectangle) -> Rectangle:
+        """A sharp rectangle turned as this ellipse is, mapped: undoing the
+        turn leaves it upright, so it stays a rectangle."""
         return Rectangle(
             self._to_unit(r.position),
             r.width * 2.0 / self.width,
             r.height * 2.0 / self.height,
         )
+
+    def _to_unit(self, r: Rectangle) -> Polygon:
+        """A sharp rectangle, turned or not, as the polygon of its mapped
+        corners: once this ellipse's turn is undone it may no longer be
+        upright."""
+        var corners = r._points()
+        var vertices = List[Point](capacity=4)
+        for c in corners:
+            vertices.append(self._to_unit(c))
+        return Polygon(vertices^)
 
     def _to_unit(self, t: Triangle) -> Triangle:
         return Triangle(
@@ -362,11 +426,32 @@ struct Ellipse(
         return Polygon(vertices^)
 
     def _to_unit(self, e: Ellipse) -> Ellipse:
-        return Ellipse(
-            self._to_unit(e.position),
-            e.width * 2.0 / self.width,
-            e.height * 2.0 / self.height,
-        )
+        """`e` mapped alike: its unit circle taken by the 2x2 map `M`, this
+        ellipse's scale after the turn between the two after `e`'s own
+        stretch. `M` takes the unit circle to the ellipse whose half-axes
+        are `M`'s singular values, turned by its left singular vector's
+        angle, found here in closed form. Turned alike, they stay upright
+        relative to each other, and the map is the plain scale."""
+        var centre = self._to_unit(e.position)
+        var sx = 2.0 / self.width
+        var sy = 2.0 / self.height
+        var turn = e.rotation - self.rotation
+        if turn == 0.0:
+            return Ellipse(centre, e.width * sx, e.height * sy)
+        var c = cos(turn)
+        var s = sin(turn)
+        var m00 = sx * c * e.width / 2.0
+        var m01 = -sx * s * e.height / 2.0
+        var m10 = sy * s * e.width / 2.0
+        var m11 = sy * c * e.height / 2.0
+        var mean = (m00 + m11) / 2.0
+        var skew = (m00 - m11) / 2.0
+        var shear = (m10 + m01) / 2.0
+        var spin = (m10 - m01) / 2.0
+        var q = sqrt(mean * mean + spin * spin)
+        var r = sqrt(skew * skew + shear * shear)
+        var angle = (atan2(spin, mean) + atan2(shear, skew)) / 2.0
+        return Ellipse(centre, 2.0 * (q + r), 2.0 * abs(q - r), rotation=angle)
 
 
 comptime _UNIT_CIRCLE = Circle(Point(0.0, 0.0), 1.0)

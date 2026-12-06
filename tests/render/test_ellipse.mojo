@@ -125,5 +125,61 @@ def test_turned_ellipse_follows_the_transform() raises -> None:
     assert_true(not _inked(canvas, (30.5, 0.5)), "height turned sideways")
 
 
+def _turned_canvas() raises -> Canvas:
+    var canvas = Canvas(120, 100)
+    canvas.fill(
+        Gradient.linear(Color.YELLOW, Color.BLUE, direction=Vector.RIGHT)
+    )
+    canvas.stroke(Color.RED, thickness=3)
+    return canvas^
+
+
+def _assert_same_pixels(mut a: Canvas, mut b: Canvas) raises:
+    var x = a.snapshot()
+    var y = b.snapshot()
+    for j in range(x.height()):
+        for i in range(x.width()):
+            assert_equal(
+                x.pixel(i, j), y.pixel(i, j), String(i) + ", " + String(j)
+            )
+
+
+def test_turned_ellipse_draws_as_the_upright_one_turned() raises -> None:
+    # Turned about its own centre, off the origin, with a gradient and a
+    # stroke that turn with it.
+    var at = Point(10.0, -5.0)
+    var expected = _turned_canvas()
+    with expected.transform(
+        Transform(translation=Vector(at))
+        @ Transform(rotation=0.6)
+        @ Transform(translation=-Vector(at))
+    ):
+        expected.ellipse(at, 70, 30)
+    var drawn = _turned_canvas()
+    drawn.draw(Ellipse(at, 70, 30, rotation=0.6))
+    var named = _turned_canvas()
+    named.ellipse(at, 70, 30, rotation=0.6)
+    _assert_same_pixels(drawn, expected)
+    _assert_same_pixels(named, expected)
+
+
+def test_turned_flat_ellipse_draws_as_its_turned_segment() raises -> None:
+    var flat = _canvas()
+    var rect = _canvas()
+    flat.stroke(Color.BLACK, 2)
+    rect.stroke(Color.BLACK, 2)
+    flat.ellipse((0, 0), 60, 0, rotation=0.6)
+    rect.rectangle((0, 0), 60, 0, rotation=0.6)
+    _assert_same_pixels(flat, rect)
+
+
+def test_turned_ellipse_clips_as_turned() raises -> None:
+    var canvas = _canvas()
+    with canvas.clip(Ellipse((0, 0), 80, 40, rotation=PI / 2.0)):
+        canvas.background(Color.RED)
+    assert_equal(canvas.color_at((0.5, 38.5)), Color.RED)
+    assert_true(not _inked(canvas, (30.5, 0.5)), "clipped off the side")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

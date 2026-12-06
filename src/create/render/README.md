@@ -380,11 +380,13 @@ An **ellipse** has no command of its own: its `shape_command` records a `Polygon
 rounded up to a multiple of four so a vertex lands on each end of both axes and `_fill_box` (the
 vertices' bounds) is the ellipse's. Its stroke, alignment, shadows and clip are a polygon's, so it
 is as thick all round, which a ring between two concentric ellipses is not. A flat one records the
-zero-size `RectPayload` it is. Stroked, at `MEDIUM` on the CPU, 2000 small ellipses cost ~3x as much
-as the same number of circles (~93 against ~33 ms), and 20 of radius 200 by 100 cost ~5x (~44
-against ~9 ms). Filled only, they cost the same as circles. A dedicated kind with its inset ring
-tiled like `triangle_pieces` would close that, at the cost of every replay, shadow and clip path
-learning it.
+zero-size `RectPayload` it is. A turned one records the upright ellipse at the origin under its
+translation and rotation, composed onto the current transform, as a turned rectangle does, so its
+`_fill_box`, gradient box and stroke turn with it rather than spanning its axis-aligned `bounds()`.
+Stroked, at `MEDIUM` on the CPU, 2000 small ellipses cost ~3x as much as the same number of circles
+(~93 against ~33 ms), and 20 of radius 200 by 100 cost ~5x (~44 against ~9 ms). Filled only, they
+cost the same as circles. A dedicated kind with its inset ring tiled like `triangle_pieces` would
+close that, at the cost of every replay, shadow and clip path learning it.
 
 A **capsule** is recorded the same way, through `Capsule._vertices`: each half circle in half the
 `circle_segments` of `radius`. Its chords fall short of its bounds, so it records through

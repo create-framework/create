@@ -4,23 +4,26 @@
 struct Ellipse
 ```
 
-An axis-aligned ellipse: `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`.
+An ellipse, upright unless turned by `rotation`: `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`.
 
 `position` is the centre and `width`/`height` the full width and height,
-as for `Rectangle`, whose `bounds()` it fills; a turned ellipse is drawn
-through `canvas.transform`. With `width == height` it is the circle of
-diameter `width`, and every test agrees with that `Circle`'s.
+as for `Rectangle`: upright, it fills the rectangle of that size.
+`rotation` turns it about `position`, in radians counter-clockwise, as
+it turns a `Rectangle`, so `width` lies along the direction `rotation`
+points in. With `width == height` it is the circle of diameter `width`,
+and every test agrees with that `Circle`'s.
 
 `contains` treats the boundary as inside, and `closest_point` returns
 the query point itself when it is inside. A zero `width` or `height`
-collapses the ellipse to the segment (or point) its `bounds()` is, and
-every test treats it as that zero-size `Rectangle`, exactly.
+collapses the ellipse to the segment (or point) along its other side,
+turned with it, and every test treats it as that segment, exactly.
 `width`/`height` are assumed non-negative.
 
-An ellipse is a circle stretched along its axes, so a test against a
-shape that stretching keeps a shape of its kind (a point, a `Line`,
-a sharp `Rectangle`, `Triangle` or `Polygon`) runs exactly on the
-unit circle with the other shape mapped there. Against a `Circle` or
+An ellipse is a circle stretched along its axes and turned, so a test
+against a shape that undoing the turn and the stretch keeps a shape of
+its kind (a point, a `Line`, a sharp `Rectangle`, `Triangle` or
+`Polygon`, a turned rectangle included) runs exactly on the unit circle
+with the other shape mapped there. Against a `Circle` or
 another `Ellipse` it is exact too, through the closest point on the
 ellipse, accurate to rounding. Against a `Sector` and its arc, the
 ellipse stands in as its outline polygon, within 1e-4 of its larger
@@ -34,12 +37,20 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `ImplicitlyCopyabl
 - `position: Point`
 - `width: Float64`
 - `height: Float64`
+- `rotation: Float64`
 
 ## Constructors
 
 ```mojo
 @staticmethod
-def __init__(out self, position: Point, width: Number, height: Number)
+def __init__(
+    out self,
+    position: Point,
+    width: Number,
+    height: Number,
+    *,
+    rotation: OptionalNumber = SIMD(0),
+)
 ```
 
 ## Methods
@@ -66,7 +77,7 @@ How much room it covers: π times half its width times half its height.
 def bounds(self) -> Rectangle
 ```
 
-The tightest axis-aligned rectangle around the ellipse.
+The tightest axis-aligned rectangle around the ellipse, turned or not.
 
 ### `closest_point`
 

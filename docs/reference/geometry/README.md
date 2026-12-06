@@ -8,7 +8,7 @@ Shapes and curves, the traits they share, and the collision tests: each shape's 
 |---|---|
 | [`Rectangle`](rectangle.md) | A rectangle, upright unless turned by `rotation`: `center`, `area`, `bounds`, `left`/`right`/`bottom`/`top`, `closest_point`, `contains`, `move_to`, `move_by`. |
 | [`Circle`](circle.md) | A circle: `center`, `area`, `diameter`, `closest_point`, `contains`, `move_to`, `move_by`. |
-| [`Ellipse`](ellipse.md) | An axis-aligned ellipse: `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`. |
+| [`Ellipse`](ellipse.md) | An ellipse, upright unless turned by `rotation`: `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`. |
 | [`Capsule`](capsule.md) | A capsule: every point within `radius` of the segment from `start` to `end`: a rectangle along the segment, capped by a half disc at each end. `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`. |
 | [`Line`](line.md) | A line segment from `start` to `end`: `length`, `at`, `tangent`, `at_distance`, `split`, `midpoint`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `move_to`, `move_by`. |
 | [`Triangle`](triangle.md) | A triangle defined by its three vertices `a`, `b`, `c`: `center`, `area`, `closest_point`, `contains`, `move_to`, `move_by`. |

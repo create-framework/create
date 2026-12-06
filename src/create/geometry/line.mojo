@@ -188,7 +188,7 @@ struct Line(
         point with it, a shape's inside included."""
         # Mapped onto the unit circle with `e`, the line is still one.
         if e._is_flat():
-            return self.intersects(e.bounds())
+            return self.intersects(e._segment())
         return e._to_unit(self).intersects(_UNIT_CIRCLE)
 
     def intersects(self, r: Rectangle) -> Bool:

@@ -152,24 +152,26 @@ def _regions_overlap(a: Polygon, b: Polygon) -> Bool:
 # those pairs are the circle's exact tests. Against a circle or another
 # ellipse, it is the closest point on an ellipse (accurate to rounding), and
 # against a sector, whose arc that map would bend, its outline polygon. A
-# flat ellipse is its zero-size bounds throughout.
+# flat ellipse is its segment (`Ellipse._segment`) throughout.
 def _regions_overlap(a: Ellipse, b: Circle) -> Bool:
     if a._is_flat():
-        return a.bounds().overlaps(b)
+        return a._segment().overlaps(b)
     return b.contains(a.closest_point(b.position))
 
 
 def _regions_overlap(a: Ellipse, b: Rectangle) -> Bool:
     if a._is_flat():
-        return a.bounds().overlaps(b)
-    if not b._is_plain():
+        return a._segment().overlaps(b)
+    if b._radius() > 0.0:
         return a.overlaps(b._outline())
+    if b.rotation == a.rotation:
+        return a._to_unit_upright(b).overlaps(_UNIT_CIRCLE)
     return a._to_unit(b).overlaps(_UNIT_CIRCLE)
 
 
 def _regions_overlap(a: Ellipse, b: Triangle) -> Bool:
     if a._is_flat():
-        return a.bounds().overlaps(b)
+        return a._segment().overlaps(b)
     if b._radius() > 0.0:
         return a.overlaps(b._outline())
     return a._to_unit(b).overlaps(_UNIT_CIRCLE)
@@ -177,24 +179,25 @@ def _regions_overlap(a: Ellipse, b: Triangle) -> Bool:
 
 def _regions_overlap(a: Ellipse, b: Sector) -> Bool:
     if a._is_flat():
-        return a.bounds().overlaps(b)
+        return a._segment().overlaps(b)
     return a._outline().overlaps(b)
 
 
 def _regions_overlap(a: Ellipse, b: Polygon) -> Bool:
     if a._is_flat():
-        return a.bounds().overlaps(b)
+        return a._segment().overlaps(b)
     if b._is_rounded():
         return a.overlaps(b._outline())
     return a._to_unit(b).overlaps(_UNIT_CIRCLE)
 
 
 def _regions_overlap(a: Ellipse, b: Ellipse) -> Bool:
-    # Mapped onto `a`'s unit circle, `b` is still an axis-aligned ellipse.
+    # Mapped onto `a`'s unit circle, `b` is still an ellipse, turned unless
+    # the two are turned alike.
     if a._is_flat():
-        return b.overlaps(a.bounds())
+        return b.overlaps(a._segment())
     if b._is_flat():
-        return a.overlaps(b.bounds())
+        return a.overlaps(b._segment())
     return a._to_unit(b).overlaps(_UNIT_CIRCLE)
 
 
