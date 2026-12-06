@@ -264,6 +264,27 @@ struct Rectangle(
         moved.position = moved.position + delta
         return moved^
 
+    def rotate(self, angle: Number, *, about: Point) -> Self:
+        """It turned by `angle` radians, counter-clockwise, about `about`; this
+        one is unchanged. It keeps its kind, adding `angle` to its
+        `rotation`."""
+        var moved = self.copy()
+        moved.position = about + (self.position - about).rotate(angle)
+        moved.rotation = self.rotation + Float64(angle)
+        return moved^
+
+    def scale(self, factor: Number, *, about: Point) -> Self:
+        """It scaled evenly by `factor` about `about`: its width, height and
+        corner radius, and its distance from `about`. A factor below 0 scales as
+        0, collapsing it onto `about`; this one is unchanged."""
+        var f = max(Float64(factor), 0.0)
+        var moved = self.copy()
+        moved.position = about + (self.position - about) * f
+        moved.width = self.width * f
+        moved.height = self.height * f
+        moved.corner_radius = self.corner_radius * f
+        return moved^
+
     def inset(self, amount: Number) -> Rectangle:
         """The rectangle with each side moved in by `amount`, about the same
         centre: 10 narrower and 10 lower for an `amount` of 5. A negative

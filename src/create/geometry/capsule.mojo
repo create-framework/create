@@ -176,6 +176,25 @@ struct Capsule(
         moved.end = moved.end + delta
         return moved^
 
+    def rotate(self, angle: Number, *, about: Point) -> Self:
+        """It turned by `angle` radians, counter-clockwise, about `about`; this
+        one is unchanged. Both ends turn."""
+        var moved = self.copy()
+        moved.start = about + (self.start - about).rotate(angle)
+        moved.end = about + (self.end - about).rotate(angle)
+        return moved^
+
+    def scale(self, factor: Number, *, about: Point) -> Self:
+        """It scaled evenly by `factor` about `about`: its radius, and its
+        distance from `about`. A factor below 0 scales as 0, collapsing it onto
+        `about`; this one is unchanged."""
+        var f = max(Float64(factor), 0.0)
+        var moved = self.copy()
+        moved.start = about + (self.start - about) * f
+        moved.end = about + (self.end - about) * f
+        moved.radius = self.radius * f
+        return moved^
+
     comptime _corner_count = 2
 
     def _core(self) -> _Core[Self._corner_count]:
