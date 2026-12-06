@@ -1,5 +1,9 @@
-"""Internal leaf: resolving a path a program passes against its source file."""
+"""Internal leaf: resolving a path a program passes against its source file,
+reading and writing whole files, and creating folders."""
 
+from std.ffi import external_call, get_errno
+from std.os import makedirs, remove, stat
+from std.os.path import exists, realpath
 from std.pathlib import cwd
 from std.reflection import call_location
 
@@ -37,11 +41,17 @@ def _caller_relative(path: String) -> String:
     return folder + path
 
 
-def _file_open_error(path: String, error: Error) -> Error:
-    """An open failure with the system's reason and the path at the end."""
+def _file_open_error(
+    path: String, error: Error, opened: Optional[String] = None
+) -> Error:
+    """An open failure with the system's reason and the path at the end.
+
+    `opened` is the file actually opened, when it isn't `path`: a save opens
+    its temporary file, but the message names the file being saved.
+    """
     # The standard library includes the path before the OS reason.
     var message = String(error)
-    var prefix = String("Failed to open file '", path, "': ")
+    var prefix = String("Failed to open file '", opened.or_else(path), "': ")
     if message.startswith(prefix):
         var reason = String(message[byte = prefix.byte_length() :]).lower()
         return Error("cannot open the file (", reason, "): ", path)
@@ -93,9 +103,124 @@ def _read_text_file(path: String) raises -> String:
 
 
 def _write_text_file(path: String, text: String) raises:
-    with _open_file(path, "w") as file:
+    """Write `text` to `path` whole or not at all, creating any missing
+    folders on the way to it.
+
+    The text goes to a temporary file beside `path`, which is flushed to the
+    disk and then renamed over it. A rename within one folder replaces the
+    file in one step, and the folder is flushed after it, so a crash or a
+    power cut during the save leaves the old file as it was, never a
+    half-written or empty one. A failed write removes the temporary file.
+
+    A `path` that is a symbolic link saves to the file it links to, and the
+    link stays. The new file keeps the old one's permissions.
+    """
+    var target = realpath(path) if exists(path) else path
+    var folder = String(target[byte = : target.rfind("/")])
+    if folder != "":
+        _make_folder(folder)
+    var partial = target + ".partial"
+    var file: FileHandle
+    try:
+        file = open(partial, "w")
+    except e:
+        raise _file_open_error(path, e, opened=partial)
+    var error: Optional[Error] = None
+    try:
+        file.write_all(text.as_bytes())
+    except e:
+        error = _file_write_error(path, e)
+    if not error and not _synced(file):
+        error = Error(
+            "cannot write the file (", String(get_errno()).lower(), "): ", path
+        )
+    if not error:
         try:
-            file.write_all(text.as_bytes())
             file.close()
         except e:
-            raise _file_write_error(path, e)
+            error = _file_write_error(path, e)
+    if error:
+        _ = file^  # closed as it is dropped, before it is removed
+        _remove_if_there(partial)
+        raise error.take()
+    try:
+        if exists(target):
+            _copy_permissions(target, partial)
+        _rename(partial, target)
+    except e:
+        _remove_if_there(partial)
+        raise Error("cannot replace the file (", e, "): ", path)
+    _sync_folder(folder)
+
+
+def _synced(file: FileHandle) -> Bool:
+    """Whether an open file's data reached the disk; on `False`, `errno`
+    says why."""
+    return external_call["fsync", Int32](Int32(file._get_raw_fd())) == 0
+
+
+def _sync_folder(folder: String):
+    """Flush a folder's list of names to the disk, so a rename in it
+    survives a power cut. Some file systems can't flush a folder, so a
+    failure is ignored: the rename has already happened."""
+    try:
+        with open(folder if folder != "" else "/", "r") as handle:
+            _ = external_call["fsync", Int32](Int32(handle._get_raw_fd()))
+    except:
+        pass
+
+
+def _copy_permissions(source: String, target: String) raises:
+    """Give `target` the permissions `source` has."""
+    var mode = stat(source).st_mode & 0o7777
+    var name = target.copy()
+    var failed = external_call["chmod", Int32](
+        name.as_c_string_span().ptr(), UInt32(mode)
+    )
+    _ = name^
+    if failed != 0:
+        raise Error(String(get_errno()).lower())
+
+
+def _rename(source: String, target: String) raises:
+    """Move `source` to `target`, replacing any file there.
+
+    The standard library has no rename, so this calls C's. Within one folder
+    it replaces `target` in one step: a reader sees the old file or the new
+    one, never a mix. A failure raises the system's reason alone, such as
+    `is a directory`, for the caller to name the file around it.
+    """
+    var source_name = source.copy()
+    var target_name = target.copy()
+    var failed = external_call["rename", Int32](
+        source_name.as_c_string_span().ptr(),
+        target_name.as_c_string_span().ptr(),
+    )
+    _ = source_name^
+    _ = target_name^
+    if failed != 0:
+        raise Error(String(get_errno()).lower())
+
+
+def _make_folder(folder: String) raises:
+    """Create `folder` and any folders on the way to it; one that exists is
+    left as it is."""
+    try:
+        makedirs(folder, exist_ok=True)
+    except e:
+        # The standard library ends its message with `Err: <reason>`.
+        var message = String(e)
+        var at = message.rfind("Err: ")
+        if at >= 0:
+            var reason = String(message[byte = at + 5 :]).lower()
+            raise Error("cannot create the folder (", reason, "): ", folder)
+        raise Error("cannot create the folder: ", folder)
+
+
+def _remove_if_there(path: String):
+    """Remove the file at `path`, ignoring a failure, for cleaning up after
+    an error that is already being raised."""
+    try:
+        remove(path)
+    except:
+        pass

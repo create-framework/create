@@ -185,7 +185,7 @@ def test_file_errors_name_the_path() raises:
     ):
         _ = Table.load("/dev/null/scores.csv")
     with assert_raises(
-        contains="Table.save: cannot open the file: /dev/null/scores.csv"
+        contains="Table.save: cannot create the folder (file exists): /dev/null"
     ):
         Table(["a"]).save("/dev/null/scores.csv")
 
