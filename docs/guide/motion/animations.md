@@ -40,8 +40,10 @@ the animator.
   frames out of one. Its cells are numbered from 0, left to right and then top to bottom, so one
   sheet can hold several animations, as above.
 - A **folder** of images, one per frame: `Animation.from_folder(path)` loads every image in the
-  folder, in the order of the number each file's name ends in, so `walk_2.png` comes before
-  `walk_10.png`.
+  folder, in natural order: the names are compared from the start, character by character, except
+  that numbers in them are compared by value, so `walk_2.png` comes before `walk_10.png`. Name the
+  frames alike apart from their number, such as `walk_1.png` to `walk_12.png`: `walk10.png` would
+  come before `walk_2.png`, since `1` comes before `_`.
 - A **list** of images already loaded: `Animation(frames)` takes a `List[Image]`.
 
 `animation.fps()` reads the rate back. An animation never changes once made, so to play the same

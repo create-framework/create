@@ -1,8 +1,8 @@
 """Internal leaf: resolving a path a program passes against its source file,
-reading and writing whole files, and creating folders."""
+reading and writing whole files, and listing and creating folders."""
 
 from std.ffi import external_call, get_errno
-from std.os import makedirs, remove, stat
+from std.os import listdir, makedirs, remove, stat
 from std.os.path import exists, realpath
 from std.pathlib import cwd
 from std.reflection import call_location
@@ -224,3 +224,74 @@ def _remove_if_there(path: String):
         remove(path)
     except:
         pass
+
+
+def _sorted_names(folder: String) raises -> List[String]:
+    """The names in `folder`, in natural order (see `_precedes`).
+
+    `listdir` returns them in whatever order the file system keeps, which
+    differs between systems; this order is the same everywhere.
+    """
+    var names = listdir(folder)
+    _sort_names(names)
+    return names^
+
+
+def _sort_names(mut names: List[String]):
+    """Sort `names` into natural order, by insertion: a folder holds tens of
+    files, not millions."""
+    for i in range(1, len(names)):
+        var j = i
+        while j > 0 and _precedes(names[j], names[j - 1]):
+            names.swap_elements(j, j - 1)
+            j -= 1
+
+
+def _precedes(a: String, b: String) -> Bool:
+    """Whether `a` comes before `b` in natural order.
+
+    The names are compared from the start, byte by byte, except that a run
+    of digits is compared as the number it spells. So `frame_2` comes before
+    `frame_10`, the order an author means, and the one zero-padding is
+    usually a workaround for. Numbers that are equal but written differently,
+    `7` and `007`, fall back to comparing the names as they are.
+    """
+    var x = a.as_bytes()
+    var y = b.as_bytes()
+    var i = 0
+    var j = 0
+    while i < len(x) and j < len(y):
+        if _is_digit(x[i]) and _is_digit(y[j]):
+            # Skip leading zeros, then the longer run is the bigger number,
+            # and runs of one length compare digit by digit.
+            while i < len(x) and x[i] == 48:
+                i += 1
+            while j < len(y) and y[j] == 48:
+                j += 1
+            var run_end_x = i
+            while run_end_x < len(x) and _is_digit(x[run_end_x]):
+                run_end_x += 1
+            var run_end_y = j
+            while run_end_y < len(y) and _is_digit(y[run_end_y]):
+                run_end_y += 1
+            var length_x = run_end_x - i
+            var length_y = run_end_y - j
+            if length_x != length_y:
+                return length_x < length_y
+            while i < run_end_x:
+                if x[i] != y[j]:
+                    return x[i] < y[j]
+                i += 1
+                j += 1
+        else:
+            if x[i] != y[j]:
+                return x[i] < y[j]
+            i += 1
+            j += 1
+    if i < len(x) or j < len(y):
+        return j < len(y)  # the name that ran out first comes first
+    return a < b
+
+
+def _is_digit(byte: UInt8) -> Bool:
+    return byte >= 48 and byte <= 57  # '0' to '9'

@@ -1,8 +1,7 @@
 from std.memory import ArcPointer
-from std.os import listdir
 
 from create.math import Number
-from create._path import _caller_relative
+from create._path import _caller_relative, _sorted_names
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
 from create.image.image import Image
@@ -210,7 +209,7 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
     @staticmethod
     @always_inline
     def from_folder(path: String, fps: Number = 12.0) raises -> Animation:
-        """Load every image in a directory as a frame, in natural number order.
+        """Load every image in a directory as a frame, in natural order.
 
         ```mojo
         var run = Animation.from_folder("assets/run")
@@ -219,12 +218,12 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
         A relative `path` is resolved against the directory of the calling
         source file, as `Image.load`'s is.
 
-        Names are ordered by the number they end in, not by string comparison,
-        so `frame_2` comes before `frame_10`: the ordering an author means
-        and the one zero-padding is usually a workaround for. Files that are
-        not BMP, PNG or JPEG are skipped; a directory with no images at all
-        raises rather than yielding an empty animation. An `fps` that isn't
-        more than 0 stops the program.
+        Numbers in the names are compared by value, not character by
+        character, so `frame_2` comes before `frame_10`: the ordering an
+        author means and the one zero-padding is usually a workaround for.
+        Files that are not BMP, PNG or JPEG are skipped; a directory with no
+        images at all raises rather than yielding an empty animation. An
+        `fps` that isn't more than 0 stops the program.
         """
         _check_fps("Animation.from_folder", Float64(fps), call_location())
         try:
@@ -236,13 +235,12 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
     def _from_folder(path: String, fps: Float64) raises -> Animation:
         """`from_folder`, from a path already resolved."""
         var names = List[String]()
-        for entry in listdir(path):
+        for entry in _sorted_names(path):
             var ext = Image._extension(entry)
             if Image._supports_extension(ext):
                 names.append(entry)
         if len(names) == 0:
             raise Error("the folder has no BMP, PNG or JPEG files: ", path)
-        _sort_frame_names(names)
 
         var frames = List[Image]()
         for name in names:
@@ -261,41 +259,6 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
             for i in range(w * 4):
                 dst[unsafe_offset=d + i] = src[unsafe_offset=s + i]
         return Image(frame^)
-
-
-def _frame_number(name: String) -> Int:
-    """The integer a file's stem ends in, or -1 when it ends in no digits."""
-    var bytes = name.as_bytes()
-    var end = Image._stem_end(name)
-    var start = end
-    while start > 0 and bytes[start - 1] >= 48 and bytes[start - 1] <= 57:
-        start -= 1
-    if start == end:
-        return -1
-    var value = 0
-    for i in range(start, end):
-        value = value * 10 + Int(bytes[i]) - 48
-    return value
-
-
-def _precedes(a: String, b: String) -> Bool:
-    """Natural order: by trailing number first, then by name to break ties."""
-    var na = _frame_number(a)
-    var nb = _frame_number(b)
-    if na != nb:
-        return na < nb
-    return a < b
-
-
-def _sort_frame_names(mut names: List[String]):
-    """Insertion sort: the lists are frame counts, not data sets."""
-    for i in range(1, len(names)):
-        var j = i
-        while j > 0 and _precedes(names[j], names[j - 1]):
-            var earlier = names[j - 1]
-            names[j - 1] = names[j]
-            names[j] = earlier
-            j -= 1
 
 
 @always_inline
