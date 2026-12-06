@@ -50,6 +50,29 @@ Curves also convert to simpler forms:
 - **`split(t)`** cuts a `Line`, `Arc` or `Bezier` in two at `t`, returning the two pieces as a
   tuple. A `Spline` can't be split this way, since a piece of a spline isn't itself a spline.
 
+## Moving, turning and scaling
+
+Curves move, turn and scale as shapes do (see [Shapes](shapes.md#moving-turning-and-scaling)):
+`move_by(delta)`, `move_to(point)`, `rotate(angle)` and `scale(factor)` each return a new curve of
+the same kind, and `about=` turns or scales it about another point. An `Arc` adds the angle to its
+`start_angle`, and the other curves turn their points. A `Spline`'s shape depends only on the
+distances between its points, so turning them turns the whole curve exactly.
+
+A curve turns and scales about its `center()`, the point `move_to` places:
+
+- **A `Line`'s** is its midpoint.
+- **An `Arc`'s** is the centre of its circle, `position`, as a `Sector`'s is.
+- **A `Bezier`'s or a `Spline`'s** is its balance point as a bent wire: the average of all its
+  points, each stretch counted by its length. It lies within the curve's bend, not out among a
+  Bézier curve's control points, so the curve spins in place about it. It is worked out so that it
+  turns exactly with the curve, so turning a curve a little every frame never makes it wander.
+
+```mojo
+# In `update`, with a `path: Spline` field: the path turns slowly in place.
+self.path = self.path.rotate(0.5 * context.time.delta)
+canvas.draw(self.path)
+```
+
 ## `Line`
 
 A line is the straight path from `start` to `end`. `canvas.line(start, end)` draws one. Every test
@@ -108,5 +131,4 @@ spline.) `closed=True` carries it on from the last point back to the first, for 
 The four curves conform to **`Curve`**, as well as to `Geometry` (see
 [Shapes](shapes.md#the-geometry-and-shape-traits)), so a function can take any of them (`def f[C:
 Curve](curve: C)`). `Curve` gives `at`, `tangent`, `length`, `at_distance`, `flatten` and `beziers`.
-`move_to` exists only on `Line` (moving its midpoint) and `Arc` (moving its centre), and `split`
-only on `Line`, `Arc` and `Bezier`.
+`split` exists only on `Line`, `Arc` and `Bezier`.
