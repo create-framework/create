@@ -194,9 +194,9 @@ def test_move_to_moves_the_centroid() raises -> None:
     _assert_point_near(l.vertices[0], Point(-12.5 / 3.0, -12.5 / 3.0))
 
 
-def test_translate() raises -> None:
+def test_move_by() raises -> None:
     var sq = _square()
-    sq = sq.translate(Vector(1, -2))
+    sq = sq.move_by(Vector(1, -2))
     assert_equal(sq.vertices[0], Point(1.0, -2.0))
     assert_equal(sq.vertices[2], Point(11.0, 8.0))
 

@@ -4,7 +4,7 @@
 struct Arc
 ```
 
-A circular arc: part of the circle around `position` with `radius`, from `start_angle` round by `sweep_angle`. `end_angle`, `at`, `tangent`, `length`, `at_distance`, `split`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `move_to`, `translate`.
+A circular arc: part of the circle around `position` with `radius`, from `start_angle` round by `sweep_angle`. `end_angle`, `at`, `tangent`, `length`, `at_distance`, `split`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `move_to`, `move_by`.
 
 Angles are radians, counted counter-clockwise from the +x axis: y is up,
 so this is the direction `rotate` turns. The sweep is signed (positive
@@ -158,10 +158,10 @@ def move_to(self, position: Point) -> Self
 
 It moved so its `position` is at `position`; this one is unchanged.
 
-### `translate`
+### `move_by`
 
 ```mojo
-def translate(self, delta: Vector) -> Self
+def move_by(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.

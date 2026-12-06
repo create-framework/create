@@ -119,7 +119,7 @@ struct App(Program):
             var slice = Sector(PIE, PIE_RADIUS, start, -TAU * all_shares[i])
             if slice.contains(mouse):
                 var middle = start - PI * all_shares[i]
-                slice = slice.translate(Vector(cos(middle), sin(middle)) * POP)
+                slice = slice.move_by(Vector(cos(middle), sin(middle)) * POP)
             canvas.fill(slice_color(i))
             canvas.draw(slice)
             start = slice.end_angle()

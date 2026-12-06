@@ -26,10 +26,10 @@ def closest_point(self, p: Point) -> Point
 
 Its point nearest `p`: `p` itself inside a `Shape`.
 
-### `translate`
+### `move_by`
 
 ```mojo
-def translate(self, delta: Vector) -> Self
+def move_by(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.

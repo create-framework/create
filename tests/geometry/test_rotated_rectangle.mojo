@@ -104,10 +104,10 @@ def test_area_and_center_ignore_the_turn() raises -> None:
     assert_equal(bar.center(), Point(0.0, 0.0))
 
 
-def test_move_and_translate_keep_the_turn() raises -> None:
+def test_move_to_and_move_by_keep_the_turn() raises -> None:
     var bar = _bar()
     assert_equal(bar.move_to(Point(3.0, 4.0)).rotation, PI / 2.0)
-    assert_equal(bar.translate(Vector(1.0, 1.0)).rotation, PI / 2.0)
+    assert_equal(bar.move_by(Vector(1.0, 1.0)).rotation, PI / 2.0)
 
 
 def test_overlaps_rectangle_inside_the_bounds_but_off_the_shape() raises -> (

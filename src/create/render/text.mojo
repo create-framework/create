@@ -84,7 +84,7 @@ struct Text(Copyable, Drawable, Equatable, Movable, Writable):
         moved.position = position
         return moved^
 
-    def translate(self, delta: Vector) -> Self:
+    def move_by(self, delta: Vector) -> Self:
         """The text moved by `delta`; this one is unchanged."""
         var moved = self.copy()
         moved.position = moved.position + delta

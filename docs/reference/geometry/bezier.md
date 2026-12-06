@@ -4,7 +4,7 @@
 struct Bezier
 ```
 
-A cubic Bézier curve from `start` to `end`, shaped by `control1` and `control2`: `at`, `tangent`, `split`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `translate`.
+A cubic Bézier curve from `start` to `end`, shaped by `control1` and `control2`: `at`, `tangent`, `split`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `move_by`.
 
 The curve passes through `start` and `end` only; the controls pull it
 towards themselves and set the direction it leaves `start`
@@ -152,10 +152,10 @@ curve, so this is what moves something along it at a steady speed.
 Each call inverts `length` numerically; sample once per frame per
 entity, not in a tight loop.
 
-### `translate`
+### `move_by`
 
 ```mojo
-def translate(self, delta: Vector) -> Self
+def move_by(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.

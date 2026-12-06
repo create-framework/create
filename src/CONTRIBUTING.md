@@ -32,7 +32,7 @@ the type's file, since functions taking the whole type would move the code witho
 ## Verbs on values
 
 A value type's verb method returns a new value and leaves the receiver as it was: `rect =
-rect.translate(delta)`, `v.normalize()`, `line.split(t)`, `color.with_alpha(a)`. A shape, vector,
+rect.move_by(delta)`, `v.normalize()`, `line.split(t)`, `color.with_alpha(a)`. A shape, vector,
 point, colour or matrix is never changed in place by a method; assign a field to change one. The
 types that change in place are those that hold state over time, and their methods act on that state
 (`tween.play()`, `table.sort(...)`): `Tween`, `Animator`, `Audio`, `UI` and its widgets, `Random`,

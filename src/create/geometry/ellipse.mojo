@@ -100,7 +100,7 @@ struct Ellipse(
     Copyable, Equatable, ImplicitlyCopyable, Movable, Shape, Writable
 ):
     """An axis-aligned ellipse: `center`, `area`, `bounds`, `closest_point`,
-    `contains`, `move_to`, `translate`.
+    `contains`, `move_to`, `move_by`.
 
     `position` is the centre and `width`/`height` the full width and height,
     as for `Rectangle`, whose `bounds()` it fills; a turned ellipse is drawn
@@ -292,7 +292,7 @@ struct Ellipse(
         moved.position = position
         return moved^
 
-    def translate(self, delta: Vector) -> Self:
+    def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""
         var moved = self.copy()
         moved.position = moved.position + delta

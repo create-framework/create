@@ -17,7 +17,7 @@ from create.math import Vector
 struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     """A smooth curve through every one of `points`, in order: `at`,
     `tangent`, `length`, `at_distance`, `bounds`, `flatten`, `beziers`,
-    `closest_point`, `intersects`, `translate`.
+    `closest_point`, `intersects`, `move_by`.
 
     It is a Catmull-Rom spline: each stretch between two neighbouring points
     is a cubic whose direction at each point is set by that point's
@@ -319,7 +319,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
                     return True
         return False
 
-    def translate(self, delta: Vector) -> Self:
+    def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""
         var moved = self.copy()
         for i in range(len(moved.points)):

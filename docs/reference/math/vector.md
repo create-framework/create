@@ -7,7 +7,7 @@ struct Vector
 A 2D displacement or direction: arithmetic operators, `magnitude`, `normalize`, `dot`, `distance`, `lerp`, the angle helpers `from_angle`, `angle` and `rotate`, the length helpers `with_length` and `limit`, and an explicit constructor from a `Point`.
 
 Unlike `Point`, a bare tuple does not convert to one implicitly: a
-displacement literal names its type, `rect.translate(Vector(3, 4))`.
+displacement literal names its type, `rect.move_by(Vector(3, 4))`.
 Only one type taking a bare tuple is what keeps `canvas.circle((0, 0), 20)`
 unambiguous, and locations are the literals a program writes most;
 displacements mostly arrive from arithmetic (`b - a`, `vel * dt`), which

@@ -93,7 +93,7 @@ struct Picture(Copyable, Drawable, Movable):
         moved.position = position
         return moved^
 
-    def translate(self, delta: Vector) -> Self:
+    def move_by(self, delta: Vector) -> Self:
         """The picture moved by `delta`; this one is unchanged."""
         var moved = self.copy()
         moved.position = moved.position + delta

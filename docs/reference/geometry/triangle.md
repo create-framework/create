@@ -4,11 +4,11 @@
 struct Triangle
 ```
 
-A triangle defined by its three vertices `a`, `b`, `c`: `center`, `area`, `closest_point`, `contains`, `move_to`, `translate`.
+A triangle defined by its three vertices `a`, `b`, `c`: `center`, `area`, `closest_point`, `contains`, `move_to`, `move_by`.
 
 Unlike `Rectangle`/`Circle`, a `Triangle` is not centre-positioned in
 its fields: `center()` (the centroid) is derived, and `move_to`
-translates all three vertices so the centroid lands on the given
+moves all three vertices so the centroid lands on the given
 point. Vertex winding (clockwise or counter-clockwise) does not matter
 to any method here; `contains` and `area` both work from unsigned or
 sign-normalized quantities.
@@ -112,10 +112,10 @@ def overlaps[S: Shape](self, other: S) -> Bool
 
 Whether this and `other`, any shape, share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.
 
-### `translate`
+### `move_by`
 
 ```mojo
-def translate(self, delta: Vector) -> Self
+def move_by(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.

@@ -4,7 +4,7 @@
 struct Circle
 ```
 
-A circle: `center`, `area`, `diameter`, `closest_point`, `contains`, `move_to`, `translate`.
+A circle: `center`, `area`, `diameter`, `closest_point`, `contains`, `move_to`, `move_by`.
 
 `position` is the centre: there is no orientation, so unlike
 `Rectangle`/`Triangle` there is nothing y-up affects beyond the centre's
@@ -111,10 +111,10 @@ def move_to(self, position: Point) -> Self
 
 It moved so its `position` is at `position`; this one is unchanged.
 
-### `translate`
+### `move_by`
 
 ```mojo
-def translate(self, delta: Vector) -> Self
+def move_by(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.

@@ -134,7 +134,7 @@ struct Logo(Program):
 
             pieces.append(
                 Piece(
-                    shape=triangles[i].translate(-Vector(home)),
+                    shape=triangles[i].move_by(-Vector(home)),
                     home=home,
                     color=triangle_colors[i],
                     tween=Tween(duration, curve),

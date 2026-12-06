@@ -60,7 +60,7 @@ def test_closest_point_and_moves() raises -> None:
     var moved = _C.move_to((0.0, 0.0))
     assert_equal(moved.start, Point(-10.0, 0.0))
     assert_equal(moved.end, Point(10.0, 0.0))
-    assert_equal(_C.translate(Vector(1.0, 2.0)).start, Point(1.0, 2.0))
+    assert_equal(_C.move_by(Vector(1.0, 2.0)).start, Point(1.0, 2.0))
     assert_equal(_C.start, Point(0.0, 0.0))
 
 

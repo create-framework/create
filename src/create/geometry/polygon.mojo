@@ -34,7 +34,7 @@ from .triangle import Triangle
 struct Polygon(Copyable, Equatable, Movable, Shape, Writable):
     """A polygon through `vertices`, in order, closed back to the first:
     `regular`, `star`, `center`, `area`, `bounds`, `closest_point`,
-    `contains`, `move_to`, `translate`.
+    `contains`, `move_to`, `move_by`.
 
     Any vertices make a polygon, concave or crossing itself. What is inside
     follows the nonzero rule: a point is inside when the edges wind round
@@ -379,7 +379,7 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable):
         answer."""
         return _shapes_overlap(self, other)
 
-    def translate(self, delta: Vector) -> Self:
+    def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""
         var moved = self.copy()
         for i in range(len(moved.vertices)):

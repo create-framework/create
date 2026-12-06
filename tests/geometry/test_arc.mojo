@@ -187,11 +187,11 @@ def test_zero_radius_is_the_centre() raises -> None:
     assert_equal(a.length(), 0.0)
 
 
-def test_move_to_and_translate_move_the_centre() raises -> None:
+def test_move_to_and_move_by_move_the_centre() raises -> None:
     var a = Arc((0, 0), 5, 0.0, 1.0)
     a = a.move_to((3.0, 4.0))
     assert_equal(a.position, Point(3.0, 4.0))
-    a = a.translate(Vector(1.0, -1.0))
+    a = a.move_by(Vector(1.0, -1.0))
     assert_equal(a.position, Point(4.0, 3.0))
 
 

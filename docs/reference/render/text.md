@@ -56,10 +56,10 @@ def move_to(self, position: Point) -> Self
 
 The text anchored at `position` instead; this one is unchanged.
 
-### `translate`
+### `move_by`
 
 ```mojo
-def translate(self, delta: Vector) -> Self
+def move_by(self, delta: Vector) -> Self
 ```
 
 The text moved by `delta`; this one is unchanged.

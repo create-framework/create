@@ -4,7 +4,7 @@
 struct Spline
 ```
 
-A smooth curve through every one of `points`, in order: `at`, `tangent`, `length`, `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `translate`.
+A smooth curve through every one of `points`, in order: `at`, `tangent`, `length`, `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `move_by`.
 
 It is a Catmull-Rom spline: each stretch between two neighbouring points
 is a cubic whose direction at each point is set by that point's
@@ -145,10 +145,10 @@ def intersects(self, other: Self) -> Bool
 
 Whether it crosses or touches the other curve or shape: shares a point with it, a shape's inside included.
 
-### `translate`
+### `move_by`
 
 ```mojo
-def translate(self, delta: Vector) -> Self
+def move_by(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.

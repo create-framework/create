@@ -86,7 +86,7 @@ struct App(Program):
         if context.mouse.released():
             self.dragging = False
         if self.dragging:
-            self.pentagram = self.pentagram.translate(mouse + self.grab - first)
+            self.pentagram = self.pentagram.move_by(mouse + self.grab - first)
 
         canvas.background(BACKGROUND)
         canvas.stroke_enabled(False)

@@ -86,10 +86,10 @@ def move_to(self, position: Point) -> Self
 
 The picture centred on `position` instead; this one is unchanged.
 
-### `translate`
+### `move_by`
 
 ```mojo
-def translate(self, delta: Vector) -> Self
+def move_by(self, delta: Vector) -> Self
 ```
 
 The picture moved by `delta`; this one is unchanged.

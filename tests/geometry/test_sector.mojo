@@ -163,11 +163,11 @@ def test_zero_sweep_is_one_radius() raises -> None:
     _assert_point_near(s.closest_point((3.0, 5.0)), Point(0.0, 5.0))
 
 
-def test_move_to_and_translate_move_the_tip() raises -> None:
+def test_move_to_and_move_by_move_the_tip() raises -> None:
     var s = Sector((0, 0), 5, 0.0, 1.0)
     s = s.move_to((3.0, 4.0))
     assert_equal(s.position, Point(3.0, 4.0))
-    s = s.translate(Vector(1.0, -1.0))
+    s = s.move_by(Vector(1.0, -1.0))
     assert_equal(s.position, Point(4.0, 3.0))
 
 
