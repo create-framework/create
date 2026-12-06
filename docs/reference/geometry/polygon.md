@@ -186,7 +186,7 @@ It scaled evenly by `factor` about `about`: its sides and corner radius, and its
 def move_to(self, position: Point) -> Self
 ```
 
-The shape moved so its `position` (or, without one, its `center()`) is at `position`; this one is unchanged.
+It moved so its `center()` is at `position`; this one is unchanged.
 
 ## Special methods
 

@@ -24,7 +24,8 @@ struct Line(
 ):
     """A line segment from `start` to `end`: `length`, `at`, `tangent`,
     `at_distance`, `split`, `midpoint`, `bounds`, `flatten`,
-    `beziers`, `closest_point`, `intersects`, `move_to`, `move_by`.
+    `beziers`, `closest_point`, `intersects`, `center`, `move_to`,
+    `move_by`.
 
     A `Curve`, like `Arc`, `Bezier` and `Spline`: a straight one, as in
     mathematics, with `t` proportional to distance. It has no interior, so
@@ -209,10 +210,9 @@ struct Line(
         """The point halfway between `start` and `end`."""
         return self.start.lerp(self.end, 0.5)
 
-    def move_to(self, position: Point) -> Self:
-        """It moved so its `midpoint()` is at `position`; this one is
-        unchanged."""
-        return self.move_by(position - self.midpoint())
+    def center(self) -> Point:
+        """Its anchor, the point `move_to` places: its `midpoint()`."""
+        return self.midpoint()
 
     def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""

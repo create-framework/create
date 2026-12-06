@@ -4,7 +4,7 @@
 struct Spline
 ```
 
-A smooth curve through every one of `points`, in order: `at`, `tangent`, `length`, `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `move_by`.
+A smooth curve through every one of `points`, in order: `at`, `tangent`, `length`, `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`.
 
 It is a Catmull-Rom spline: each stretch between two neighbouring points
 is a cubic whose direction at each point is set by that point's
@@ -81,6 +81,14 @@ def tangent(self, t: Number) -> Vector
 
 The derivative with respect to `t` at `t`, clamped to 0..1: the direction of travel, with a magnitude that is the speed `t` moves at. A joint belongs to the stretch that starts there. Zero when there is no curve.
 
+### `center`
+
+```mojo
+def center(self) -> Point
+```
+
+Its anchor, the point `move_to` places: the centroid of the curve as a thin wire, each stretch weighed by its length, as `Bezier.center` describes, so turning or scaling the spline turns or scales it exactly, to rounding. A spline of no length gives the mean of its points, and one with no points the origin.
+
 ### `length`
 
 ```mojo
@@ -152,6 +160,14 @@ def move_by(self, delta: Vector) -> Self
 ```
 
 It moved by `delta`; this one is unchanged.
+
+### `move_to`
+
+```mojo
+def move_to(self, position: Point) -> Self
+```
+
+It moved so its `center()` is at `position`; this one is unchanged.
 
 ## Special methods
 

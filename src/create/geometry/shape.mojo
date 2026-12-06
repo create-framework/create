@@ -10,11 +10,6 @@ trait Shape(Geometry):
     take, and what `canvas.clip` takes. A curve has no inside, so it is
     not one."""
 
-    def center(self) -> Point:
-        """Its centre: where `move_to` puts `position` for a shape without
-        a `position` of its own."""
-        ...
-
     def area(self) -> Float64:
         """How much room it covers, in square units, its rounded corners
         taken into account."""
@@ -28,11 +23,6 @@ trait Shape(Geometry):
         """Whether this and `other`, any shape, share any point, their
         boundaries included."""
         ...
-
-    def move_to(self, position: Point) -> Self:
-        """The shape moved so its `position` (or, without one, its
-        `center()`) is at `position`; this one is unchanged."""
-        return self.move_by(position - self.center())
 
     def rotate(self, angle: Number, *, about: Point) -> Self:
         """The shape turned by `angle` radians, counter-clockwise, about the
