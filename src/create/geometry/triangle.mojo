@@ -1,6 +1,6 @@
 from std.math import min, max
 from create.math import PI, Point, Vector
-from create.math import OptionalNumber
+from create.math import Number, OptionalNumber
 from ._fillet import triangle_corner_radius
 from .bezier import _curve_segments
 from ._overlap import _shapes_overlap
@@ -261,6 +261,27 @@ struct Triangle(
         moved.a = moved.a + delta
         moved.b = moved.b + delta
         moved.c = moved.c + delta
+        return moved^
+
+    def rotate(self, angle: Number, *, about: Point) -> Self:
+        """It turned by `angle` radians, counter-clockwise, about `about`; this
+        one is unchanged. All three vertices turn."""
+        var moved = self.copy()
+        moved.a = about + (self.a - about).rotate(angle)
+        moved.b = about + (self.b - about).rotate(angle)
+        moved.c = about + (self.c - about).rotate(angle)
+        return moved^
+
+    def scale(self, factor: Number, *, about: Point) -> Self:
+        """It scaled evenly by `factor` about `about`: its sides and corner
+        radius, and its distance from `about`. A factor below 0 scales as 0,
+        collapsing it onto `about`; this one is unchanged."""
+        var f = max(Float64(factor), 0.0)
+        var moved = self.copy()
+        moved.a = about + (self.a - about) * f
+        moved.b = about + (self.b - about) * f
+        moved.c = about + (self.c - about) * f
+        moved.corner_radius = self.corner_radius * f
         return moved^
 
     comptime _corner_count = 3

@@ -324,6 +324,26 @@ struct Ellipse(
         moved.position = moved.position + delta
         return moved^
 
+    def rotate(self, angle: Number, *, about: Point) -> Self:
+        """It turned by `angle` radians, counter-clockwise, about `about`; this
+        one is unchanged. It keeps its kind, adding `angle` to its
+        `rotation`."""
+        var moved = self.copy()
+        moved.position = about + (self.position - about).rotate(angle)
+        moved.rotation = self.rotation + Float64(angle)
+        return moved^
+
+    def scale(self, factor: Number, *, about: Point) -> Self:
+        """It scaled evenly by `factor` about `about`: its width and height, and
+        its distance from `about`. A factor below 0 scales as 0, collapsing it
+        onto `about`; this one is unchanged."""
+        var f = max(Float64(factor), 0.0)
+        var moved = self.copy()
+        moved.position = about + (self.position - about) * f
+        moved.width = self.width * f
+        moved.height = self.height * f
+        return moved^
+
     def _is_flat(self) -> Bool:
         """Whether the ellipse has collapsed to a segment or a point."""
         return self.width <= 0.0 or self.height <= 0.0
