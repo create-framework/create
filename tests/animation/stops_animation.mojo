@@ -34,5 +34,9 @@ def main() raises:
         _ = Animation.from_sheet(sheet, 2, 2, start=-1)
     elif which == "sheet-fps":
         _ = Animation.from_sheet(sheet, 2, 2, fps=-12)
+    elif which == "frame-index":
+        _ = Animation([frame, frame]).frame(5)
+    elif which == "negative-frame-index":
+        _ = Animation([frame, frame]).frame(-1)
     elif which == "folder-fps":
         _ = Animation.from_folder("../fixtures/anim", fps=0)
