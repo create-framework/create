@@ -22,8 +22,6 @@ back off the driver. Everything is written to the `out` folder beside this
 file.
 """
 
-from std.os import makedirs
-
 from create import *
 
 comptime DESIGN_W = 800
@@ -52,7 +50,7 @@ struct Capture(Program):
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Capture:
         # Saving into a folder that isn't there fails, so make it first.
-        makedirs(source_path("out"), exist_ok=True)
+        make_folder("out")
         return Capture(0, "")
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
