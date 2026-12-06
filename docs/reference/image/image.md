@@ -65,6 +65,10 @@ source file, not the working directory, so
 wherever it is run from. If the file cannot be read or decoded,
 the error names its absolute path.
 
+A BMP whose alpha is 0 in every pixel loads opaque: most programs
+write a 32-bit BMP's fourth byte as 0 without meaning it as
+transparency.
+
 ## Methods
 
 ### `width`
