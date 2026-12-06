@@ -69,7 +69,7 @@ is harder to notice than a failed load.
 def from_folder(path: String, fps: Number = SIMD(12)) raises -> Self
 ```
 
-Load every image in a directory as a frame, in natural number order.
+Load every image in a directory as a frame, in natural order.
 
 ```mojo
 var run = Animation.from_folder("assets/run")
@@ -78,12 +78,12 @@ var run = Animation.from_folder("assets/run")
 A relative `path` is resolved against the directory of the calling
 source file, as `Image.load`'s is.
 
-Names are ordered by the number they end in, not by string comparison,
-so `frame_2` comes before `frame_10`: the ordering an author means
-and the one zero-padding is usually a workaround for. Files that are
-not BMP, PNG or JPEG are skipped; a directory with no images at all
-raises rather than yielding an empty animation. An `fps` that isn't
-more than 0 stops the program.
+Numbers in the names are compared by value, not character by
+character, so `frame_2` comes before `frame_10`: the ordering an
+author means and the one zero-padding is usually a workaround for.
+Files that are not BMP, PNG or JPEG are skipped; a directory with no
+images at all raises rather than yielding an empty animation. An
+`fps` that isn't more than 0 stops the program.
 
 ## Methods
 
