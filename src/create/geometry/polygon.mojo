@@ -33,8 +33,8 @@ from .triangle import Triangle
 
 struct Polygon(Copyable, Equatable, Movable, Shape, Writable):
     """A polygon through `vertices`, in order, closed back to the first:
-    `regular`, `star`, `center`, `area`, `bounds`, `closest_point`,
-    `contains`, `move_to`, `move_by`.
+    `regular`, `star`, `center`, `area`, `bounds`, `closest_point`, `contains`,
+    `move_to`, `move_by`, `rotate`, `scale`.
 
     Any vertices make a polygon, concave or crossing itself. What is inside
     follows the nonzero rule: a point is inside when the edges wind round
