@@ -117,6 +117,23 @@ def test_a_text_colour_given_changes_the_colours_worked_out_from_it() raises -> 
     assert_true(colors.surface_container != default.surface_container)
 
 
+def test_a_surface_given_remixes_every_container() raises -> None:
+    var default = ColorScheme.light()
+    var colors = ColorScheme.light(surface=Color.BLACK)
+    assert_true(colors.primary_container != default.primary_container)
+    assert_true(colors.secondary_container != default.secondary_container)
+    assert_true(colors.tertiary_container != default.tertiary_container)
+    assert_true(colors.error_container != default.error_container)
+    assert_equal(colors.primary, default.primary)
+    assert_equal(colors.on_primary, default.on_primary)
+    var seeded = ColorScheme.from_seed(Color.hex(0x2050E0))
+    var night = ColorScheme.from_seed(
+        Color.hex(0x2050E0), surface=Color.BLACK, on_error=Color.WHITE
+    )
+    assert_equal(night.on_primary, seeded.on_primary)
+    assert_equal(night.on_error, Color.WHITE)
+
+
 def test_a_ui_draws_in_the_colours_it_is_given() raises -> None:
     var ui = UI()
     assert_equal(ui.colors().surface, ColorScheme.light().surface)
