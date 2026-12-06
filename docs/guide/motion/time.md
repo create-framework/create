@@ -24,6 +24,10 @@ self.position = self.position + self.velocity * context.time.delta  # velocity i
 from the time every frame rather than moved a step at a time, such as an angle that keeps turning:
 `canvas.rotate(context.time.elapsed)`.
 
+**Every duration in Create is in seconds**, as a `Float64`: the clock's readings, a `Tween`'s
+duration and a rumble's length alike. To show one in milliseconds, multiply it by 1000:
+`context.time.elapsed * 1000`.
+
 ## The run's clock
 
 The loop advances `context.time` before each `update`. It is zero in `create`, and headless runs
