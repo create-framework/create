@@ -19,7 +19,14 @@ from std.testing import TestSuite, assert_equal, assert_true
 from create import *
 from create.math.transform import Transform
 from create.render._command import RenderCommand
-from create.render._cpu_replay import _Scratch
+from create.render._cpu_replay import (
+    _SERIAL_COMMANDS,
+    _SERIAL_PIXELS,
+    _TILE_ROWS,
+    _Scratch,
+    _tile_count,
+)
+from create.render._pool import _Pool
 from create.render._surface import MemorySurface
 
 comptime _W = 120
@@ -85,9 +92,64 @@ def _assert_tiles_match(mut canvas: Canvas, rows: Int) raises:
         lo = hi
 
 
+def _assert_pool_matches(mut canvas: Canvas, mut pool: _Pool) raises:
+    """Replay what `canvas` recorded on the calling thread alone, and in
+    tiles on `pool`, and check both give the same pixels."""
+    ref backend = canvas._state._backend[]
+    var cmds = backend.buffer.commands.copy()
+    var serial = MemorySurface(_W, _H)
+    var frame = backend.cpu._prepare(
+        backend.resources,
+        serial.surface(),
+        cmds,
+        backend.buffer.clips,
+        backend.antialiasing,
+        1.0,
+        Transform(),
+        False,
+        False,
+    )
+    var scratch = _Scratch()
+    backend.cpu._draw(
+        backend.resources,
+        frame,
+        scratch,
+        serial.surface(),
+        cmds,
+        1.0,
+        Transform(),
+        0,
+        _H,
+    )
+    var tiled = MemorySurface(_W, _H)
+    backend.cpu._draw_tiles(
+        pool,
+        backend.resources,
+        frame,
+        tiled.surface(),
+        cmds,
+        1.0,
+        Transform(),
+        (_H + _TILE_ROWS - 1) // _TILE_ROWS,
+    )
+    for y in range(_H):
+        for x in range(_W):
+            assert_equal(
+                tiled.pixel(x, y),
+                serial.pixel(x, y),
+                String(
+                    "pixel (", x, ", ", y, ") on ", pool.threads(), " threads"
+                ),
+            )
+
+
 def _for_every_window[draw: def(mut Canvas) raises thin]() raises:
     """Draw with `draw` at each antialiasing level, and compare its replay
-    whole with windows of 1, 7 and 32 rows."""
+    whole with windows of 1, 7 and 32 rows, and with tiles drawn on pools of
+    1, 2 and 8 threads."""
+    var pools = List[_Pool]()
+    for threads in [1, 2, 8]:
+        pools.append(_Pool(threads))
     for level in [
         Antialiasing.OFF,
         Antialiasing.LOW,
@@ -98,6 +160,10 @@ def _for_every_window[draw: def(mut Canvas) raises thin]() raises:
             var canvas = _canvas(level)
             draw(canvas)
             _assert_tiles_match(canvas, rows)
+        for i in range(len(pools)):
+            var canvas = _canvas(level)
+            draw(canvas)
+            _assert_pool_matches(canvas, pools[i])
 
 
 def _gradients(mut canvas: Canvas) raises:
@@ -346,6 +412,19 @@ def test_a_stroke_squashed_flat_writes_only_its_rows() raises -> None:
         with canvas.transform(Transform(scale=0)):
             canvas.line((-30, 0), (30, 0))
     _assert_rows_hold(canvas)
+
+
+def test_a_small_or_short_frame_draws_on_one_thread() raises -> None:
+    var big = 1920
+    var rows = 1080
+    var tiles = (rows + _TILE_ROWS - 1) // _TILE_ROWS
+    assert_equal(_tile_count(big, rows, 100, 8), tiles)
+    assert_equal(_tile_count(big, rows, _SERIAL_COMMANDS, 8), tiles)
+    assert_equal(_tile_count(big, rows, _SERIAL_COMMANDS - 1, 8), 0)
+    assert_equal(_tile_count(big, rows, 100, 1), 0, "one thread")
+    # Just above and just below the smallest frame drawn in tiles.
+    assert_equal(_tile_count(_SERIAL_PIXELS, 1, 100, 8), 1)
+    assert_equal(_tile_count(_SERIAL_PIXELS - 1, 1, 100, 8), 0)
 
 
 def main() raises:
