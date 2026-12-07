@@ -4,6 +4,7 @@ from create.math.vector import Vector
 from create.math.transform import Transform
 from create.color.color import Color
 from create.render._raster import (
+    blit_alpha_mapped,
     blit_image_mapped,
     blend,
     blit_glyph,
@@ -14,8 +15,9 @@ from create.render._raster import (
     fill_triangle,
 )
 from create.text.font import _GlyphInfo
+from create.render._clip import _ClipRows
 from create.render._surface import MemorySurface, Surface
-from create.render._image_mapping import image_mapping
+from create.render._image_mapping import image_mapping, mask_mapping
 from create.image.image import Image
 from create.image.pixel_buffer import PixelBuffer
 
@@ -671,6 +673,205 @@ def test_fill_pixels_matches_the_reference_blend_loop() raises -> None:
                 expected.pixel(x, y),
                 "pixel " + String(x) + "," + String(y),
             )
+
+
+def _assert_rows(
+    mem: MemorySurface, painted: List[Bool], c: Color, other: Color
+) raises:
+    """Every pixel of each row is `c` where `painted` says so, else
+    `other`."""
+    for y in range(mem.height):
+        for x in range(mem.width):
+            assert_equal(
+                mem.pixel(x, y),
+                c if painted[y] else other,
+                "pixel " + String(x) + "," + String(y),
+            )
+
+
+def test_a_window_cuts_a_run_across_its_edges() raises -> None:
+    # One run from the first pixel through every row: only rows 1 and 2
+    # are in the window.
+    var mem = _filled(4, 4, Color.BLACK)
+    fill_span(mem.surface()._within_rows(1, 3), 0, 16, Color.WHITE)
+    _assert_rows(mem, [False, True, True, False], Color.WHITE, Color.BLACK)
+
+
+def test_a_window_cuts_a_run_starting_inside_it() raises -> None:
+    # From the middle of row 1 to the middle of row 3, with rows [1, 3)
+    # in the window: the run's head and its tail beyond row 2 are dropped.
+    var mem = _filled(4, 4, Color.BLACK)
+    fill_span(mem.surface()._within_rows(1, 3), (4 + 2) * 4, 8, Color.WHITE)
+    for x in range(4):
+        assert_equal(mem.pixel(x, 0), Color.BLACK)
+        assert_equal(mem.pixel(x, 1), Color.WHITE if x >= 2 else Color.BLACK)
+        assert_equal(mem.pixel(x, 2), Color.WHITE)
+        assert_equal(mem.pixel(x, 3), Color.BLACK)
+
+
+def test_fill_all_on_a_window_fills_only_its_rows() raises -> None:
+    var mem = _filled(3, 5, Color.BLACK)
+    fill_all(mem.surface()._within_rows(2, 4), Color(200, 100, 0, 128))
+    _assert_rows(
+        mem,
+        [False, False, True, True, False],
+        Color(200, 100, 0, 128).over(Color.BLACK),
+        Color.BLACK,
+    )
+
+
+def test_a_blend_outside_the_window_writes_nothing() raises -> None:
+    var mem = _filled(2, 4, Color.BLACK)
+    var s = mem.surface()._within_rows(1, 3)
+    for y in range(4):
+        for x in range(2):
+            blend(s, s.offset(x, y), Color.WHITE)
+    _assert_rows(mem, [False, True, True, False], Color.WHITE, Color.BLACK)
+
+
+def test_a_windowed_clipped_surface_honours_both() raises -> None:
+    # The clip keeps columns 0 and 1 of every row; the window rows 1 and 2.
+    var runs = List[Int]()
+    for row in range(4):
+        runs.extend([row, 0, 2, 0])
+    var rows = _ClipRows(runs, 4, 4, invert=False)
+    var mem = _filled(4, 4, Color.BLACK)
+    var s = (
+        mem.surface()
+        ._with_clip(Pointer(to=rows).unsafe_origin_cast[MutUntrackedOrigin]())
+        ._within_rows(1, 3)
+    )
+    fill_all(s, Color.WHITE)
+    for y in range(4):
+        blend(s, s.offset(3, y), Color.RED)  # clipped away in every row
+    for y in range(4):
+        for x in range(4):
+            var kept = y >= 1 and y < 3 and x < 2
+            assert_equal(
+                mem.pixel(x, y),
+                Color.WHITE if kept else Color.BLACK,
+                "pixel " + String(x) + "," + String(y),
+            )
+    _ = rows^
+
+
+def test_a_window_is_cut_to_the_surface() raises -> None:
+    var mem = MemorySurface(3, 4)
+    var whole = mem.surface()._within_rows(-5, 100)
+    assert_equal(whole._row_lo, 0)
+    assert_equal(whole._row_hi, 4)
+    var empty = mem.surface()._within_rows(3, 1)
+    assert_equal(empty._row_lo, 3)
+    assert_equal(empty._row_hi, 3)
+    fill_all(empty, Color.WHITE)
+    for i in range(12):
+        assert_equal(mem.pixel(i % 3, i // 3).a, 0)
+
+
+def test_a_window_of_the_whole_surface_changes_nothing() raises -> None:
+    var plain = _filled(5, 5, Color(9, 8, 7, 255))
+    var windowed = _filled(5, 5, Color(9, 8, 7, 255))
+    var c = Color(50, 60, 70, 90)
+    fill_all(plain.surface(), c)
+    fill_all(windowed.surface()._within_rows(0, 5), c)
+    fill_pixels(plain.surface(), 1, 1, 4, 4, Color.WHITE)
+    fill_pixels(windowed.surface()._within_rows(0, 5), 1, 1, 4, 4, Color.WHITE)
+    for i in range(25):
+        assert_equal(windowed.pixel(i % 5, i // 5), plain.pixel(i % 5, i // 5))
+
+
+def _assert_window(
+    whole: MemorySurface, part: MemorySurface, lo: Int, hi: Int
+) raises:
+    """`part`, drawn through the window of rows `[lo, hi)`, is `whole`
+    inside it and untouched (transparent) outside it."""
+    var inside = 0
+    for y in range(whole.height):
+        for x in range(whole.width):
+            var at = "pixel " + String(x) + "," + String(y)
+            if y >= lo and y < hi:
+                assert_equal(part.pixel(x, y), whole.pixel(x, y), at)
+                if whole.pixel(x, y).a > 0:
+                    inside += 1
+            else:
+                assert_equal(part.pixel(x, y).a, 0, at)
+    assert_true(inside > 0, "nothing drawn inside the window")
+
+
+def test_an_image_blit_keeps_to_the_window() raises -> None:
+    var sp = Image.solid(8, 8, Color(255, 0, 0))
+    # One to one, and drawn smaller, which averages texels.
+    for size in [8, 3]:
+        var whole = MemorySurface(10, 10)
+        var part = MemorySurface(10, 10)
+        for i in range(2):
+            ref mem = whole if i == 0 else part
+            var s = mem.surface()
+            if i == 1:
+                s = s._within_rows(3, 6)
+            blit_image(s, sp._pixels[].unsafe_ptr(), 8, 8, 1, 1, size, size)
+        _assert_window(whole, part, 3, 6)
+
+
+def test_a_turned_image_blit_keeps_to_the_window() raises -> None:
+    var sp = Image.solid(2, 2, Color.WHITE)
+    var mapping = image_mapping(
+        Transform(translation=Vector(20.0, 20.0)) @ Transform(rotation=0.5),
+        0.0,
+        0.0,
+        20.0,
+        20.0,
+        2,
+        2,
+    )
+    var whole = MemorySurface(40, 40)
+    var part = MemorySurface(40, 40)
+    blit_image_mapped(
+        whole.surface(), sp._pixels[].unsafe_ptr(), 2, 2, mapping, grid=4
+    )
+    blit_image_mapped(
+        part.surface()._within_rows(13, 27),
+        sp._pixels[].unsafe_ptr(),
+        2,
+        2,
+        mapping,
+        grid=4,
+    )
+    _assert_window(whole, part, 13, 27)
+
+
+def test_a_glyph_keeps_to_the_window() raises -> None:
+    var g = _glyph(6, 6, 200)
+    var whole = MemorySurface(8, 8)
+    var part = MemorySurface(8, 8)
+    blit_glyph(whole.surface(), g, 1, 1, Color.WHITE)
+    blit_glyph(part.surface()._within_rows(2, 5), g, 1, 1, Color.WHITE)
+    _assert_window(whole, part, 2, 5)
+
+
+def test_a_turned_glyph_keeps_to_the_window() raises -> None:
+    var g = _glyph(6, 6, 200)
+    var mapping = mask_mapping(
+        Transform(translation=Vector(10.0, 10.0)) @ Transform(rotation=0.7),
+        -3,
+        -3,
+        6,
+        6,
+    )
+    var whole = MemorySurface(20, 20)
+    var part = MemorySurface(20, 20)
+    blit_alpha_mapped(
+        whole.surface(), g.pixels.unsafe_ptr(), 6, 6, mapping, Color.WHITE
+    )
+    blit_alpha_mapped(
+        part.surface()._within_rows(8, 12),
+        g.pixels.unsafe_ptr(),
+        6,
+        6,
+        mapping,
+        Color.WHITE,
+    )
+    _assert_window(whole, part, 8, 12)
 
 
 def main() raises:

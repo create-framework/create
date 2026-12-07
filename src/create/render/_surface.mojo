@@ -49,6 +49,12 @@ struct Surface[origin: Origin[mut=True]](Copyable, ImplicitlyCopyable, Movable):
     paint (`_color_key`, or `GRADIENT_KEY`): how the replay turns a clip
     region into `_ClipRows`, and an antialiased shape into coverage, with the
     shape's own rasteriser."""
+    var _row_lo: Int
+    var _row_hi: Int
+    """The rows `[_row_lo, _row_hi)` that `blend` and `fill_span` may
+    write, the whole surface unless `_within_rows` narrows them: how a
+    replay draws one band of rows of the frame, in the frame's own
+    coordinates."""
 
     def __init__(
         out self, px: Pointer[UInt8, Self.origin], width: Int, height: Int
@@ -59,6 +65,8 @@ struct Surface[origin: Origin[mut=True]](Copyable, ImplicitlyCopyable, Movable):
         self._blend_mode = BlendMode.NORMAL
         self._clip = None
         self._recording = None
+        self._row_lo = 0
+        self._row_hi = height
 
     def _with_blend_mode(self, mode: BlendMode) -> Self:
         """The same pixels, composited with `mode`."""
@@ -72,6 +80,16 @@ struct Surface[origin: Origin[mut=True]](Copyable, ImplicitlyCopyable, Movable):
         """The same pixels, written only inside `clip`'s runs."""
         var out = self
         out._clip = clip
+        return out
+
+    def _within_rows(self, lo: Int, hi: Int) -> Self:
+        """The same pixels, written only in rows `[lo, hi)`, cut to the
+        surface. Every pixel outside them is left as it is, whatever is
+        drawn: `blend` and `fill_span` drop it, and nothing else writes
+        pixels."""
+        var out = self
+        out._row_lo = min(max(lo, 0), self.height)
+        out._row_hi = max(min(hi, self.height), out._row_lo)
         return out
 
     def _recording_into(
