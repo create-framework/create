@@ -133,7 +133,7 @@ struct _ClipRows(Movable):
                 var end = touched[i + 1] if i + 1 < len(touched) else x
                 if samples <= 0 or end <= x:
                     continue
-                var cover = samples * 255 // full
+                var cover = (samples * 255 * 2 + full) // (2 * full)
                 if invert:
                     if x > cursor:
                         self._append(cursor, x, 255)

@@ -59,10 +59,23 @@ def _mixed(
 ) -> Color:
     """Pixel `(x, y)` partly covered by each paint as `coverage` says: the
     paints mixed by their share of the samples, premultiplied, and as
-    opaque as the share they cover together."""
-    if len(paints) == 1:
-        var c = paints[0]._at(x, y)
-        return Color(c.r, c.g, c.b, UInt8(Int(c.a) * coverage[0] // full))
+    opaque as the share they cover together.
+
+    A pixel only one paint covers takes that paint's colour, its alpha
+    rounded as the mix rounds it, whatever other paints the shape has
+    elsewhere: so a pixel's colour depends only on what covers it, and
+    drawing the shape a window of rows at a time, which leaves out the
+    paints of other rows, changes nothing."""
+    var only = -1
+    var covering = 0
+    for k in range(len(paints)):
+        if coverage[k] > 0:
+            only = k
+            covering += 1
+    if covering == 1:
+        var c = paints[only]._at(x, y)
+        var alpha = (Int(c.a) * coverage[only] * 2 + full) // (2 * full)
+        return Color(c.r, c.g, c.b, UInt8(alpha))
     var red = 0.0
     var green = 0.0
     var blue = 0.0

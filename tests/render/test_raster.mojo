@@ -1,16 +1,23 @@
 from std.math import abs, max, min
 from std.testing import TestSuite, assert_equal, assert_true
+from create.math.point import Point
 from create.math.vector import Vector
 from create.math.transform import Transform
 from create.color.color import Color
+from create.render.gradient import Gradient, _DeviceMapping
+from create.render._coverage import CoverageScratch, composite_coverage
 from create.render._raster import (
+    FillPaint,
+    _color_key,
     blit_alpha_mapped,
     blit_image_mapped,
     blend,
     blit_glyph,
     blit_image,
     fill_all,
+    fill_convex,
     fill_pixels,
+    fill_quad,
     fill_span,
     fill_triangle,
 )
@@ -872,6 +879,75 @@ def test_a_turned_glyph_keeps_to_the_window() raises -> None:
         Color.WHITE,
     )
     _assert_window(whole, part, 8, 12)
+
+
+def _recorded_rows(runs: List[Int]) -> List[Int]:
+    """The distinct rows of `runs`, `(row, lo, hi, key)` quadruples, in the
+    order first recorded."""
+    var rows = List[Int]()
+    for i in range(0, len(runs), 4):
+        if runs[i] not in rows:
+            rows.append(runs[i])
+    return rows^
+
+
+def test_the_rasterisers_record_only_the_windows_rows() raises -> None:
+    # A shape antialiased in a window is recorded on a finer surface
+    # windowed likewise, so its rows outside the window cost nothing.
+    var mem = MemorySurface(8, 8)
+    var runs = List[Int]()
+    var recorder = Pointer(to=runs).unsafe_origin_cast[MutUntrackedOrigin]()
+    var s = mem.surface()._recording_into(recorder)._within_rows(2, 5)
+    var window: List[Int] = [2, 3, 4]
+    # A gradient, which is recorded as it comes rather than cut to the
+    # window as a colour is, so only the rasteriser's own rows count.
+    var zero = SIMD[DType.float64, 4](0)
+    var paint = FillPaint(
+        Gradient.linear(Color.RED, Color.BLUE),
+        _DeviceMapping(zero, zero, False),
+    )
+    fill_pixels(s, 0, 0, 8, 8, paint)
+    assert_equal(_recorded_rows(runs), window, "fill_pixels")
+    runs.clear()
+    var qx = Array[Float64, 4](fill=0.0)
+    var qy = Array[Float64, 4](fill=0.0)
+    qx[1] = 8.0
+    qx[2] = 8.0
+    qy[2] = 8.0
+    qy[3] = 8.0
+    fill_quad(s, qx, qy, paint)
+    assert_equal(_recorded_rows(runs), window, "fill_quad")
+    runs.clear()
+    var corners: List[Point] = [Point(0, 0), Point(8, 0), Point(4, 8)]
+    fill_convex(s, corners, paint)
+    assert_equal(_recorded_rows(runs), window, "fill_convex")
+    runs.clear()
+    fill_triangle(s, 0, 0, 8, 0, 4, 8, paint)
+    assert_equal(_recorded_rows(runs), window, "fill_triangle")
+    _ = runs^
+
+
+def _covered_corner(with_blue_below: Bool) raises -> Color:
+    """Pixel (0, 0) with 2 of its 16 samples covered in red, on a grid of
+    4, and a blue run two pixel rows down when `with_blue_below`."""
+    var mem = MemorySurface(4, 4)
+    var runs: List[Int] = [0, 0, 2, _color_key(Color.RED)]
+    if with_blue_below:
+        runs += [8, 0, 16, _color_key(Color.BLUE)]
+    var scratch = CoverageScratch()
+    composite_coverage(
+        mem.surface(), runs, 4, FillPaint(Color.TRANSPARENT), scratch
+    )
+    return mem.pixel(0, 0)
+
+
+def test_a_pixel_one_paint_covers_ignores_the_shapes_other_paints() raises -> (
+    None
+):
+    # So a window of rows that leaves out the blue row draws it the same.
+    var red = Color(255, 0, 0, 32)  # 255 * 2 / 16, rounded
+    assert_equal(_covered_corner(False), red)
+    assert_equal(_covered_corner(True), red)
 
 
 def main() raises:
