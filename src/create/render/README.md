@@ -482,8 +482,9 @@ inside `blit_image_mapped` (see Images).
   translucent shape stays one layer deep. A gradient's partial stretch samples per pixel.
 - **Clip regions** take the same grid, recorded by `_clip_rows` itself (see Clips); `_shape` passes
   a recording surface straight to `_shape_pixels`.
-- Hot loops index through pointers into `CoverageScratch` buffers kept on the `Backend`: checked
-  `List` access cost as much as the compositing did.
+- Hot loops index through pointers into `CoverageScratch` buffers kept between replays in a
+  `_Scratch`, the working memory of one drawing thread: checked `List` access cost as much as the
+  compositing did.
 
 Cost (`pixi run benchmark raster`, 1920×1080): 2000 small alpha shapes ~4.8 ms off, ~11 ms `LOW`,
 ~16 ms `MEDIUM`, ~23 ms `HIGH`; 20 stroked circles of radius 200 ~3.2 / 6 / 8 / 11.5 ms. Small
