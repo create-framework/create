@@ -949,6 +949,38 @@ def test_a_blurred_image_shadow_softens_past_its_silhouette() raises -> None:
     assert_equal(len(backend.cpu.shadow_masks), 1)
 
 
+def test_image_shadows_past_the_cache_limit_all_draw() raises -> None:
+    # 300 images of distinct sizes, so more blurred masks than the cache
+    # keeps: it empties while the frame is prepared, and every shadow made
+    # before that must still be drawn. Each 60x40 cell holds an image left
+    # of its centre and its shadow, thrown 28 right, right of it.
+    var src = List[UInt8](length=16, fill=255)
+    var backend = Backend()
+    var image = backend.resources.intern_image(3, ArcPointer(src.copy()), 2, 2)
+    var mem = MemorySurface(1200, 600)
+    var cmds = List[RenderCommand]()
+    cmds.append(clear_command(Color.BLACK))
+    var s = _blurred(Color.GREEN, 2.0)
+    s.shadow_offset = Vector(28, 0)
+    var count = 300
+    for i in range(count):
+        var x = -600.0 + 30.0 + 60.0 * Float64(i % 20)
+        var y = 300.0 - 20.0 - 40.0 * Float64(i // 20)
+        var w = Float64(4 + i % 20)
+        var h = Float64(4 + i // 20)
+        cmds.append(
+            image_command(_base(1200, 600), s, x - 14.0, y, w, h, image, 2, 2)
+        )
+    backend.replay(mem.surface(), cmds, 1.0)
+    for i in range(count):
+        var px = 30 + 60 * (i % 20) + 14
+        var py = 20 + 40 * (i // 20)
+        assert_true(
+            mem.pixel(px, py).g > 128, String("shadow ", i, " is missing")
+        )
+    assert_true(len(backend.cpu.shadow_masks) < count, "the cache didn't empty")
+
+
 def test_a_blurred_shadow_turns_with_its_image() raises -> None:
     # A 20x20 image an eighth of a turn round, centred on the world origin:
     # a diamond reaching 14 pixels from its centre along the axes. Its
