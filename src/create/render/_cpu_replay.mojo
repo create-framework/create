@@ -575,6 +575,38 @@ def _rounded_rect_row_span(
     return (lo, hi)
 
 
+struct _Scratch(Movable):
+    """What drawing a command works in and changes, apart from the pixels:
+    one per thread that draws, so nothing a thread changes is shared."""
+
+    var coverage_runs: List[Int]
+    var coverage: CoverageScratch
+    """`CpuReplay._shape`'s working memory, kept so a frame of antialiased
+    shapes allocates once."""
+    var inset_paint: Optional[FillPaint]
+    """While `CpuReplay._with_inset_shadow` draws a region or a curve, its
+    interior's paint with the inset shadow mixed in."""
+
+    def __init__(out self):
+        self.coverage_runs = List[Int]()
+        self.coverage = CoverageScratch()
+        self.inset_paint = None
+
+    def fill_paint(self, c: RenderCommand, m: Transform) -> FillPaint:
+        """What the region `c`'s fill paints: its colour or gradient, with
+        the inset shadow mixed in while `_with_inset_shadow` draws it."""
+        if self.inset_paint and c.is_region():
+            return self.inset_paint.value()
+        return _fill_paint(c, m)
+
+    def stroke_paint(self, c: RenderCommand) -> FillPaint:
+        """What `c`'s stroke paints: its colour, or for a line or a curve,
+        whose stroke is its interior, the inset shadow mixed into it."""
+        if self.inset_paint and not c.is_region():
+            return self.inset_paint.value()
+        return c.paint.stroke_color
+
+
 struct CpuReplay(Movable):
     """The CPU replay: recorded commands rasterised onto a `Surface`.
 
@@ -587,23 +619,16 @@ struct CpuReplay(Movable):
 
     var antialiasing: Antialiasing
     """The level the replay in progress runs at, set by `replay`."""
-    var _coverage_runs: List[Int]
-    var _coverage: CoverageScratch
-    """`_shape`'s working memory, kept so a frame of antialiased shapes
-    allocates once."""
+    var scratch: _Scratch
+    """The serial replay's working memory, kept between replays."""
     var shadow_masks: Dict[Int, BlurredMask]
     """Blurred image silhouettes, keyed by `shadow_mask_key`: an image's
     shadow is blurred once per image, device size and blur, not per frame."""
-    var inset_paint: Optional[FillPaint]
-    """While `_with_inset_shadow` draws a region or a curve, its interior's
-    paint with the inset shadow mixed in."""
 
     def __init__(out self):
         self.antialiasing = Antialiasing.OFF
-        self._coverage_runs = List[Int]()
-        self._coverage = CoverageScratch()
+        self.scratch = _Scratch()
         self.shadow_masks = Dict[Int, BlurredMask]()
-        self.inset_paint = None
 
     def replay[
         o: Origin[mut=True]
@@ -644,18 +669,21 @@ struct CpuReplay(Movable):
         command, so no row table moves while a surface points into it.
         """
         self.antialiasing = antialiasing
-        var rows = self._clip_rows(res, clips, s, scale, pre)
+        var scratch = self.scratch^
+        self.scratch = _Scratch()
+        var rows = self._clip_rows(res, scratch, clips, s, scale, pre)
         for ref c in cmds:
             var skipped = (
                 skip_letterbox and c.payload.isa[LetterboxPayload]()
             ) or (skip_clear and c.payload.isa[ClearPayload]())
             if not skipped:
                 if c.clip == 0:
-                    self._one(res, s, c, scale, pre)
+                    self._one(res, scratch, s, c, scale, pre)
                 else:
                     var clip = Pointer(to=rows[c.clip - 1])
                     self._one(
                         res,
+                        scratch,
                         s._with_clip(
                             clip.unsafe_origin_cast[MutUntrackedOrigin]()
                         ),
@@ -664,12 +692,14 @@ struct CpuReplay(Movable):
                         pre,
                     )
         _ = rows^
+        self.scratch = scratch^
 
     def _clip_rows[
         o: Origin[mut=True]
     ](
         mut self,
         mut res: Resources,
+        mut scratch: _Scratch,
         clips: List[_Clip],
         s: Surface[o],
         scale: Float64,
@@ -694,7 +724,9 @@ struct CpuReplay(Movable):
                 s.px, s.width * grid, s.height * grid
             )._recording_into(recorder)
             var region = clips[i].region.copy()
-            self._one(res, fine, region, scale * g, Transform(scale=g) @ pre)
+            self._one(
+                res, scratch, fine, region, scale * g, Transform(scale=g) @ pre
+            )
             var own = _ClipRows(runs, s.width, s.height, clips[i].invert, grid)
             _ = runs^
             var parent = clips[i].parent
@@ -709,6 +741,7 @@ struct CpuReplay(Movable):
     ](
         mut self,
         mut res: Resources,
+        mut scratch: _Scratch,
         s: Surface[o],
         c: RenderCommand,
         scale: Float64,
@@ -725,15 +758,16 @@ struct CpuReplay(Movable):
             return
         var offset = stroke_offset(c, pre @ c.transform, scale)
         if offset > 0.0:
-            self._replay(res, s, aligned_stroke(c, offset), scale, pre)
+            self._replay(res, scratch, s, aligned_stroke(c, offset), scale, pre)
         else:
-            self._replay(res, s, c, scale, pre)
+            self._replay(res, scratch, s, c, scale, pre)
 
     def _replay[
         o: Origin[mut=True]
     ](
         mut self,
         mut res: Resources,
+        mut scratch: _Scratch,
         s: Surface[o],
         c: RenderCommand,
         scale: Float64,
@@ -751,7 +785,7 @@ struct CpuReplay(Movable):
             var sm = pre @ sh.transform
             var blur = shadow_blur_px(c, sm, scale)
             if blur == 0:
-                self._one(res, s, sh, scale, pre)
+                self._one(res, scratch, s, sh, scale, pre)
             elif blurs_analytically(sh):
                 _blurred_shadow(t, sh, scale, sm)
             elif c.payload.isa[TextPayload]():
@@ -771,17 +805,17 @@ struct CpuReplay(Movable):
                 )
         # An inset shadow is drawn with the command, inside it.
         if casts_inset_shadow(c):
-            self._with_inset_shadow(res, t, c, scale, m, pre)
+            self._with_inset_shadow(res, scratch, t, c, scale, m, pre)
             return
         if c.payload.isa[ClearPayload]():
             if c.paint.fill_gradient:
-                var paint = self._fill_paint(c, m)
+                var paint = scratch.fill_paint(c, m)
                 for row in range(t.height):
                     fill_span(t, row * t.width * 4, t.width, paint)
             else:
                 fill_all(t, c.paint.fill_color)
         elif c.is_shape():
-            self._shape(t, c, scale, m)
+            self._shape(scratch, t, c, scale, m)
         elif c.payload.isa[ImagePayload]():
             self._image(res, t, c, scale, m)
         elif c.payload.isa[TextPayload]():
@@ -794,6 +828,7 @@ struct CpuReplay(Movable):
     ](
         mut self,
         mut res: Resources,
+        mut scratch: _Scratch,
         s: Surface[o],
         c: RenderCommand,
         scale: Float64,
@@ -826,7 +861,7 @@ struct CpuReplay(Movable):
         var uncovered = inset_uncovered(c, m, sm, scale, grid)
         if not uncovered:
             # No interior to cast it in.
-            self._shape(s, c, scale, m)
+            self._shape(scratch, s, c, scale, m)
             return
         var shade = _InsetShade(
             c.paint.shadow_color, ArcPointer(uncovered.take())
@@ -843,28 +878,15 @@ struct CpuReplay(Movable):
             drawn.paint.fill_enabled = True
             drawn.paint.fill_gradient = None
             drawn.paint.fill_color = Color.WHITE
-        self.inset_paint = FillPaint(base, shade)
-        self._shape(s, drawn, scale, m)
-        self.inset_paint = None
-
-    def _fill_paint(self, c: RenderCommand, m: Transform) -> FillPaint:
-        """What the region `c`'s fill paints: its colour or gradient, with
-        the inset shadow mixed in while `_with_inset_shadow` draws it."""
-        if self.inset_paint and c.is_region():
-            return self.inset_paint.value()
-        return _fill_paint(c, m)
-
-    def _stroke_paint(self, c: RenderCommand) -> FillPaint:
-        """What `c`'s stroke paints: its colour, or for a line or a curve,
-        whose stroke is its interior, the inset shadow mixed into it."""
-        if self.inset_paint and not c.is_region():
-            return self.inset_paint.value()
-        return c.paint.stroke_color
+        scratch.inset_paint = FillPaint(base, shade)
+        self._shape(scratch, s, drawn, scale, m)
+        scratch.inset_paint = None
 
     def _shape[
         o: Origin[mut=True]
     ](
         mut self,
+        mut scratch: _Scratch,
         s: Surface[o],
         c: RenderCommand,
         scale: Float64,
@@ -885,32 +907,33 @@ struct CpuReplay(Movable):
         """
         var grid = self.antialiasing._cpu_grid()
         if (grid == 1 and not strokes_over_itself(c)) or s._recording:
-            self._shape_pixels(s, c, scale, m)
+            self._shape_pixels(scratch, s, c, scale, m)
             return
-        var runs = self._coverage_runs^
-        self._coverage_runs = List[Int]()
+        var runs = scratch.coverage_runs^
+        scratch.coverage_runs = List[Int]()
         runs.clear()
         var recorder = Pointer(to=runs).unsafe_origin_cast[MutUntrackedOrigin]()
         var fine = Surface[o](
             s.px, s.width * grid, s.height * grid
         )._recording_into(recorder)
         var g = Float64(grid)
-        self._shape_pixels(fine, c, scale * g, Transform(scale=g) @ m)
-        var scratch = self._coverage^
-        self._coverage = CoverageScratch()
+        self._shape_pixels(scratch, fine, c, scale * g, Transform(scale=g) @ m)
+        var coverage = scratch.coverage^
+        scratch.coverage = CoverageScratch()
         # The one paint the per-pixel runs take: a region's fill, or a
         # line's or a curve's stroke with its inset shadow.
-        var paint = self._fill_paint(c, m) if c.is_region() else (
-            self._stroke_paint(c)
+        var paint = scratch.fill_paint(c, m) if c.is_region() else (
+            scratch.stroke_paint(c)
         )
-        composite_coverage(s, runs, grid, paint, scratch)
-        self._coverage = scratch^
-        self._coverage_runs = runs^
+        composite_coverage(s, runs, grid, paint, coverage)
+        scratch.coverage = coverage^
+        scratch.coverage_runs = runs^
 
     def _shape_pixels[
         o: Origin[mut=True]
     ](
         mut self,
+        scratch: _Scratch,
         s: Surface[o],
         c: RenderCommand,
         scale: Float64,
@@ -921,9 +944,9 @@ struct CpuReplay(Movable):
         as the pieces `shape_pieces` cuts it into: a dashed stroke too."""
         var dashed = c.paint._stroke_dashed()
         if c.payload.isa[RectPayload]() and not dashed:
-            self._rect(s, c, scale, m)
+            self._rect(scratch, s, c, scale, m)
         elif c.payload.isa[CirclePayload]() and not dashed:
-            self._circle(s, c, scale, m)
+            self._circle(scratch, s, c, scale, m)
         elif is_plain_triangle(c):
             if c.paint._fill_visible():
                 ref g = c.payload[TrianglePayload].corners
@@ -938,7 +961,7 @@ struct CpuReplay(Movable):
                     p2[1],
                     p3[0],
                     p3[1],
-                    self._fill_paint(c, m),
+                    scratch.fill_paint(c, m),
                 )
         else:
             var pieces = shape_pieces(c, m, scale)
@@ -947,19 +970,26 @@ struct CpuReplay(Movable):
                     s,
                     pieces.fill_quads,
                     pieces.fill_polygons,
-                    self._fill_paint(c, m),
+                    scratch.fill_paint(c, m),
                 )
             if pieces.has_stroke():
                 fill_pieces(
                     s,
                     pieces.stroke_quads,
                     pieces.stroke_polygons,
-                    self._stroke_paint(c),
+                    scratch.stroke_paint(c),
                 )
 
     def _rect[
         o: Origin[mut=True]
-    ](mut self, s: Surface[o], c: RenderCommand, scale: Float64, m: Transform,):
+    ](
+        mut self,
+        scratch: _Scratch,
+        s: Surface[o],
+        c: RenderCommand,
+        scale: Float64,
+        m: Transform,
+    ):
         var W = s.width
         ref rect = c.payload[RectPayload]
         if rect.w == 0.0 or rect.h == 0.0:
@@ -996,7 +1026,7 @@ struct CpuReplay(Movable):
                     y0 + sw,
                     x0 + iw - sw,
                     y0 + ih - sw,
-                    self._fill_paint(c, m),
+                    scratch.fill_paint(c, m),
                 )
             if sw > 0:
                 var sc = c.paint.stroke_color
@@ -1021,7 +1051,7 @@ struct CpuReplay(Movable):
             var sw = 0.0
             if c.paint._stroke_visible():
                 sw = Float64(stroke_thickness_px(c.paint, m, scale))
-            var fill_col = self._fill_paint(c, m)
+            var fill_col = scratch.fill_paint(c, m)
             var stroke_col = c.paint.stroke_color
             for row in range(max(Int(y0), 0), min(Int(y0 + ih), s.height)):
                 var yc = Float64(row) + 0.5
@@ -1101,7 +1131,7 @@ struct CpuReplay(Movable):
             if r_local <= 0.0:
                 var fill_enabled = c.paint._fill_visible()
                 var stroke_enabled = c.paint._stroke_visible()
-                var fill_col = self._fill_paint(c, m)
+                var fill_col = scratch.fill_paint(c, m)
                 var stroke_col = c.paint.stroke_color
                 for row in range(b[1], b[3]):
                     var local0 = minv._apply_xy(
@@ -1192,7 +1222,7 @@ struct CpuReplay(Movable):
                 # negative radius.
                 var fill_enabled = c.paint._fill_visible()
                 var stroke_enabled = c.paint._stroke_visible()
-                var fill_col = self._fill_paint(c, m)
+                var fill_col = scratch.fill_paint(c, m)
                 var stroke_col = c.paint.stroke_color
                 var r2 = r_local * r_local
                 var a = step_x * step_x + step_y * step_y
@@ -1291,7 +1321,14 @@ struct CpuReplay(Movable):
 
     def _circle[
         o: Origin[mut=True]
-    ](mut self, s: Surface[o], c: RenderCommand, scale: Float64, m: Transform,):
+    ](
+        mut self,
+        scratch: _Scratch,
+        s: Surface[o],
+        c: RenderCommand,
+        scale: Float64,
+        m: Transform,
+    ):
         var W = s.width
         var H = s.height
         ref circle = c.payload[CirclePayload]
@@ -1328,7 +1365,7 @@ struct CpuReplay(Movable):
             )
             var fill_enabled = c.paint._fill_visible()
             var stroke_enabled = c.paint._stroke_visible()
-            var fill_col = self._fill_paint(c, m)
+            var fill_col = scratch.fill_paint(c, m)
             var stroke_col = c.paint.stroke_color
             for row in range(y0, y1):
                 var dy = Float64(row) - pcy
@@ -1364,7 +1401,7 @@ struct CpuReplay(Movable):
             var step_y = minv._yx
             var fill_enabled = c.paint._fill_visible()
             var stroke_enabled = c.paint._stroke_visible()
-            var fill_col = self._fill_paint(c, m)
+            var fill_col = scratch.fill_paint(c, m)
             var stroke_col = c.paint.stroke_color
             var full_fill = not stroke_enabled
             var a = step_x * step_x + step_y * step_y
