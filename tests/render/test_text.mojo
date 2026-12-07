@@ -3,6 +3,7 @@
 # Hermetic: both faces are packaged in the library, so this asserts on real
 # glyph pixels rather than mocking the rasteriser.
 
+from std.memory import ArcPointer
 from std.testing import TestSuite, assert_equal, assert_true, assert_false
 
 from create.render.align import Align
@@ -19,12 +20,14 @@ from create.render._paint import TextStyle
 from create.render._surface import MemorySurface
 from create.render._text import (
     TextRenderer,
+    draw_glyphs,
     _FONT_SLOTS,
     _GLYPH_CACHE_LIMIT,
     _MAX_BLUR,
     _MAX_SIZE,
     _MAX_WEIGHT,
     _pixel_size,
+    LaidGlyph,
 )
 from create.render.style import _ResolvedStyle
 
@@ -321,7 +324,7 @@ def test_running_out_of_slots_starts_over() raises -> None:
         var copy = f.copy()
         copy._id = -1 - i
         _ = t._slot(copy)
-    t._glyphs[1] = _GlyphInfo(0, 0, 0, 0, 4)
+    t._glyphs[1] = ArcPointer(_GlyphInfo(0, 0, 0, 0, 4))
     assert_equal(t._slot(f), 0, "the first slot of a fresh start")
     assert_equal(len(t._glyphs), 0)
     assert_equal(t.atlas_generation, 1)
@@ -347,7 +350,7 @@ def test_the_cache_is_bounded() raises -> None:
     var slot = t._slot(t._face(_ResolvedStyle()._text_style()))
     for i in range(_GLYPH_CACHE_LIMIT):
         var key = t._glyph_key(slot, 0xE000 + i, 16, FontWeight.REGULAR.value)
-        t._glyphs[key] = _GlyphInfo(0, 0, 0, 0, 4)
+        t._glyphs[key] = ArcPointer(_GlyphInfo(0, 0, 0, 0, 4))
     assert_equal(len(t._glyphs), _GLYPH_CACHE_LIMIT)
 
     # The next miss drops the lot rather than growing past the limit, and the
@@ -604,6 +607,54 @@ def test_text_left_of_the_origin_rounds_alike() raises -> None:
         assert_equal(a[i].key, b[i].key)
         assert_equal(a[i].x - b[i].x, 1)
         assert_equal(a[i].y - b[i].y, 1)
+
+
+def _laid_hi(mut t: TextRenderer) raises -> List[LaidGlyph]:
+    return t.laid(t.layout("Hi", 40.0, 30.0, _style(Align.TOP_LEFT), 1.0))
+
+
+def _drawn(glyphs: List[LaidGlyph]) -> MemorySurface:
+    var m = MemorySurface(200, 120)
+    draw_glyphs(m.surface(), glyphs, Color.WHITE)
+    return m^
+
+
+def test_laid_glyphs_draw_after_the_cache_is_emptied() raises -> None:
+    var t = TextRenderer()
+    var glyphs = _laid_hi(t)
+    var before = _drawn(glyphs)
+    assert_true(_ink_box(before)[2] >= 0, "nothing was drawn")
+    t._glyphs.clear()
+    assert_true(_same_pixels(_drawn(glyphs), before))
+
+
+def test_laid_glyphs_draw_after_the_cache_reaches_its_limit() raises -> None:
+    var t = TextRenderer()
+    var glyphs = _laid_hi(t)
+    var before = _drawn(glyphs)
+    var slot = t._slot(t._face(_style(Align.TOP_LEFT)))
+    while len(t._glyphs) < _GLYPH_CACHE_LIMIT:
+        var key = t._glyph_key(
+            slot, 0xE000 + len(t._glyphs), 16, FontWeight.REGULAR.value
+        )
+        t._glyphs[key] = ArcPointer(_GlyphInfo(0, 0, 0, 0, 4))
+    # The next miss empties the cache.
+    _ = t.layout("Q", 0.0, 0.0, _style(Align.TOP_LEFT), 1.0)
+    assert_true(len(t._glyphs) < _GLYPH_CACHE_LIMIT)
+    assert_true(_same_pixels(_drawn(glyphs), before))
+
+
+def test_laid_glyphs_draw_after_the_slots_run_out() raises -> None:
+    var t = TextRenderer()
+    var glyphs = _laid_hi(t)
+    var before = _drawn(glyphs)
+    var f = _default_font()
+    for i in range(_FONT_SLOTS):
+        var copy = f.copy()
+        copy._id = -1 - i
+        _ = t._slot(copy)
+    assert_equal(len(t._glyphs), 0, "the slots ran out and started over")
+    assert_true(_same_pixels(_drawn(glyphs), before))
 
 
 def main() raises:

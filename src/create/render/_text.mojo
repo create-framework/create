@@ -1,4 +1,5 @@
 from std.collections import Dict, Optional
+from std.memory import ArcPointer
 from std.math import floor, max, min
 from .align import Align
 from create.color.color import Color
@@ -164,7 +165,10 @@ struct TextRenderer(Movable):
     face for as long as its keys are cached."""
     var _font_slots: Dict[Int, Int]
     """`Font._id` to its slot."""
-    var _glyphs: Dict[Int, _GlyphInfo]
+    var _glyphs: Dict[Int, ArcPointer[_GlyphInfo]]
+    """The masks by key, each shared, so a layout taken through `laid`
+    keeps its glyphs when the cache is emptied: at `_GLYPH_CACHE_LIMIT`, or
+    when the slots run out."""
     var atlas_generation: Int
     """Bumped whenever a glyph key starts meaning a different bitmap: only
     when the slots run out and are handed out afresh. A backend that caches
@@ -177,7 +181,7 @@ struct TextRenderer(Movable):
         self._fallback_attempted = False
         self._fonts = Dict[Int, Font]()
         self._font_slots = Dict[Int, Int]()
-        self._glyphs = Dict[Int, _GlyphInfo]()
+        self._glyphs = Dict[Int, ArcPointer[_GlyphInfo]]()
         self.atlas_generation = 0
 
     def _ensure_font(mut self) raises:
@@ -290,7 +294,7 @@ struct TextRenderer(Movable):
             var plain = self._ensure_glyph(
                 slot, codepoint, size, weight, 0, offset
             )
-            ref g = self._glyphs[plain]
+            ref g = self._glyphs[plain][]
             var mask = blur_alpha(
                 g.pixels, g.width, g.height, Float64(blur) / 2.0
             )
@@ -304,7 +308,7 @@ struct TextRenderer(Movable):
             blurred.pixels = mask.pixels.copy()
             if len(self._glyphs) >= _GLYPH_CACHE_LIMIT:
                 self._glyphs.clear()
-            self._glyphs[key] = blurred^
+            self._glyphs[key] = ArcPointer(blurred^)
             return key
         if len(self._glyphs) >= _GLYPH_CACHE_LIMIT:
             self._glyphs.clear()
@@ -323,17 +327,21 @@ struct TextRenderer(Movable):
             if face._draws_italic:
                 fallback = fallback._italic()
             fallback._set_weight(weight)
-            self._glyphs[key] = fallback._render(codepoint, size, dx, dy)
+            self._glyphs[key] = ArcPointer(
+                fallback._render(codepoint, size, dx, dy)
+            )
         else:
             face._set_weight(weight)
-            self._glyphs[key] = face._render(codepoint, size, dx, dy)
+            self._glyphs[key] = ArcPointer(
+                face._render(codepoint, size, dx, dy)
+            )
         return key
 
     def glyph_mask(
         self, key: Int
-    ) raises -> ref[self._glyphs[0].pixels] List[UInt8]:
+    ) raises -> ref[self._glyphs[0][].pixels] List[UInt8]:
         """A cached glyph's coverage mask, row-major, 8-bit, by reference."""
-        return self._glyphs[key].pixels
+        return self._glyphs[key][].pixels
 
     def _measure(
         mut self,
@@ -373,7 +381,7 @@ struct TextRenderer(Movable):
             if c == _CARRIAGE_RETURN:
                 continue
             var key = self._ensure_glyph(slot, c, size, weight, blur, offset)
-            var advance = self._glyphs[key].advance_x
+            var advance = self._glyphs[key][].advance_x
             var i = len(run.keys)
             var space = c == _SPACE
             while (
@@ -498,7 +506,7 @@ struct TextRenderer(Movable):
                 # Bound by reference: the mask stays in the cache rather than
                 # being copied out of it once per character.
                 var key = run.keys[i]
-                ref g = self._glyphs[key]
+                ref g = self._glyphs[key][]
                 if g.width > 0 and g.height > 0:
                     var x = cx + run.width(line.start, i)
                     placed.append(
@@ -513,6 +521,15 @@ struct TextRenderer(Movable):
             baseline_y += line_height
         return placed^
 
+    def laid(self, placed: List[PlacedGlyph]) raises -> List[LaidGlyph]:
+        """`placed` with a share of each glyph's mask, so it can be drawn
+        after the cache has been emptied, and without touching the cache:
+        by another thread too."""
+        var out = List[LaidGlyph](capacity=len(placed))
+        for ref p in placed:
+            out.append(LaidGlyph(self._glyphs[p.key], p.x, p.y))
+        return out^
+
     def render[
         o: Origin[mut=True]
     ](
@@ -526,36 +543,48 @@ struct TextRenderer(Movable):
         blur: Int = 0,
         wrap: Float64 = NO_WRAP,
     ) raises:
-        """Blit `s` through `layout`, so the CPU and GL paths place a glyph
-        with one function rather than two that have to agree."""
-        var c = style.text_color
-        for ref p in self.layout(s, tx, ty, style, pixel_scale, blur, wrap):
-            ref g = self._glyphs[p.key]
-            blit_glyph(surf, g, p.x, p.y, c)
+        """Lay `s` out and draw it upright, in one call."""
+        var placed = self.layout(s, tx, ty, style, pixel_scale, blur, wrap)
+        draw_glyphs(surf, self.laid(placed), style.text_color)
 
-    def render_mapped[
-        o: Origin[mut=True]
-    ](
-        mut self,
-        surf: Surface[o],
-        s: String,
-        glyphs: Transform,
-        style: TextStyle,
-        pixel_scale: Float64,
-        blur: Int = 0,
-        wrap: Float64 = NO_WRAP,
-    ) raises:
-        """Blit `s` laid out upright around the origin, every glyph mapped
-        onto the device by `glyphs` (`glyph_transform`): text turned,
-        sheared or mirrored with its transform."""
-        var c = style.text_color
-        for ref p in self.layout(s, 0.0, 0.0, style, pixel_scale, blur, wrap):
-            ref g = self._glyphs[p.key]
-            blit_alpha_mapped(
-                surf,
-                g.pixels.unsafe_ptr(),
-                g.width,
-                g.height,
-                mask_mapping(glyphs, p.x, p.y, g.width, g.height),
-                c,
-            )
+
+struct LaidGlyph(Copyable, Movable):
+    """A glyph of a laid-out string with a share of its mask: what drawing
+    text reads, rather than the glyph cache."""
+
+    var glyph: ArcPointer[_GlyphInfo]
+    var x: Int
+    """Device x of the mask's left edge, as in `PlacedGlyph`."""
+    var y: Int
+    """Device y of the mask's top edge."""
+
+    def __init__(out self, glyph: ArcPointer[_GlyphInfo], x: Int, y: Int):
+        self.glyph = glyph
+        self.x = x
+        self.y = y
+
+
+def draw_glyphs[
+    o: Origin[mut=True]
+](surf: Surface[o], glyphs: List[LaidGlyph], color: Color):
+    """Blit text laid out upright in device pixels, in `color`."""
+    for ref g in glyphs:
+        blit_glyph(surf, g.glyph[], g.x, g.y, color)
+
+
+def draw_glyphs_mapped[
+    o: Origin[mut=True]
+](surf: Surface[o], glyphs: List[LaidGlyph], mapped: Transform, color: Color):
+    """Blit text laid out upright around the origin, every glyph mapped onto
+    the device by `mapped` (`glyph_transform`): text turned, sheared or
+    mirrored with its transform."""
+    for ref g in glyphs:
+        ref mask = g.glyph[]
+        blit_alpha_mapped(
+            surf,
+            mask.pixels.unsafe_ptr(),
+            mask.width,
+            mask.height,
+            mask_mapping(mapped, g.x, g.y, mask.width, mask.height),
+            color,
+        )
