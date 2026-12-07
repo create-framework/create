@@ -7,14 +7,18 @@ own. A window must match the whole replay byte for byte inside its rows and
 leave every other row untouched, so the windows drawn in any order, or at
 once, give the whole replay.
 
+The rest check the rows a command is binned by: each command drawn alone
+changes no pixel outside them.
+
 A 120 x 90 canvas, at one pixel to the unit: screen x in -60..60, y in
 -45..45, y up. Its 90 rows are divided by none of the window heights but 1.
 """
 
-from std.testing import TestSuite, assert_equal
+from std.testing import TestSuite, assert_equal, assert_true
 
 from create import *
 from create.math.transform import Transform
+from create.render._command import RenderCommand
 from create.render._cpu_replay import _Scratch
 from create.render._surface import MemorySurface
 
@@ -208,6 +212,140 @@ def _blend_modes(mut canvas: Canvas) raises:
 
 def test_blend_modes_match_in_windows() raises -> None:
     _for_every_window[_blend_modes]()
+
+
+def _assert_rows_hold(mut canvas: Canvas) raises:
+    """Draw each command `canvas` recorded alone onto a blank surface, and
+    check it changes some pixel and none outside its rows."""
+    ref backend = canvas._state._backend[]
+    var cmds = backend.buffer.commands.copy()
+    for i in range(len(cmds)):
+        var one: List[RenderCommand] = [cmds[i].copy()]
+        var mem = MemorySurface(_W, _H)
+        var frame = backend.cpu._prepare(
+            backend.resources,
+            mem.surface(),
+            one,
+            backend.buffer.clips,
+            backend.antialiasing,
+            1.0,
+            Transform(),
+            False,
+            False,
+        )
+        var scratch = _Scratch()
+        backend.cpu._draw(
+            backend.resources,
+            frame,
+            scratch,
+            mem.surface(),
+            one,
+            1.0,
+            Transform(),
+            0,
+            _H,
+        )
+        var lo = frame.prepared[0].row_lo
+        var hi = frame.prepared[0].row_hi
+        var drew = False
+        for y in range(_H):
+            for x in range(_W):
+                if mem.pixel(x, y) != Color.TRANSPARENT:
+                    drew = True
+                    assert_true(
+                        y >= lo and y < hi,
+                        String(
+                            "command ",
+                            i,
+                            " wrote row ",
+                            y,
+                            " outside its rows ",
+                            lo,
+                            "..",
+                            hi - 1,
+                        ),
+                    )
+        assert_true(drew, String("command ", i, " drew nothing"))
+
+
+def _every_kind(mut canvas: Canvas) raises:
+    """Every kind of command, stroked thick with mitred corners, each
+    alignment, its outer shadows hard and soft, and its inset shadows."""
+    var image = _picture()
+    canvas.fill(Color.BLUE)
+    canvas.stroke(Color.BLACK, 6)
+    canvas.stroke_join(StrokeJoin.MITER)
+    canvas.stroke_cap(StrokeCap.SQUARE)
+    canvas.font_size(24)
+    for align in [StrokeAlign.INSIDE, StrokeAlign.CENTER, StrokeAlign.OUTSIDE]:
+        canvas.stroke_alignment(align)
+        canvas.rectangle((0, 0), 40, 20)
+        canvas.rectangle((0, 0), 40, 20, corner_radius=6)
+        canvas.circle((0, 0), 15)
+        canvas.ellipse((0, 0), 40, 20)
+        # Sharp corners, mitred past the limit.
+        canvas.triangle((-30, -10), (30, -4), (-28, -2))
+        canvas.sector((0, 0), 25, 0.2, 0.3)
+        canvas.polygon((-25, -20), (0, 20), (25, -20), (0, 15))
+    canvas.line((-30, -20), (30, 20))
+    canvas.bezier((-30, 0), (30, 30), (-30, 30), (30, 0))
+    canvas.spline([Point(-30, -10), Point(0, 20), Point(5, -20), Point(30, 10)])
+    canvas.arc((0, 0), 20, 0.5, 4.0)
+    canvas.capsule((-20, -5), (20, 5), 8)
+    canvas.image(image, (0, 0), 30, 20)
+    canvas.text("Wg", (0, 0))
+    for blur in [0, 6]:
+        canvas.shadow(Color.RED, offset=Vector(9, -7), blur=blur, spread=3)
+        canvas.rectangle((0, 0), 40, 20)
+        canvas.circle((0, 0), 15)
+        canvas.triangle((-30, -10), (30, -4), (-28, -2))
+        canvas.polygon((-25, -20), (0, 20), (25, -20), (0, 15))
+        canvas.line((-30, -20), (30, 20))
+        canvas.bezier((-30, 0), (30, 30), (-30, 30), (30, 0))
+        canvas.image(image, (0, 0), 30, 20)
+        canvas.text("Wg", (0, 0))
+    canvas.shadow(Color.RED, offset=Vector(4, -4), blur=3, inset=True)
+    canvas.rectangle((0, 0), 40, 20)
+    canvas.polygon((-25, -20), (0, 20), (25, -20), (0, 15))
+    canvas.image(image, (0, 0), 30, 20)
+    canvas.text("Wg", (0, 0))
+
+
+def test_a_command_writes_only_its_rows() raises -> None:
+    for level in [
+        Antialiasing.OFF,
+        Antialiasing.LOW,
+        Antialiasing.MEDIUM,
+        Antialiasing.HIGH,
+    ]:
+        for turn in [0.0, 0.5, 2.0]:
+            var canvas = _canvas(level)
+            canvas.rotate(turn)
+            _every_kind(canvas)
+            _assert_rows_hold(canvas)
+
+
+def test_a_stroke_squashed_flat_writes_only_its_rows() raises -> None:
+    # A stroke keeps its thickness in pixels under a transform that can't
+    # be undone, so its rows come from its pixels, not its local width.
+    # Squashed to a dot, it is one pixel across, the thinnest stroke, so
+    # antialiasing is off, where a pixel is the sample.
+    var canvas = _canvas(Antialiasing.OFF)
+    canvas.stroke(Color.WHITE, 4)
+    canvas.stroke_cap(StrokeCap.ROUND)
+    canvas.shadow(Color.RED, offset=Vector(0, -10), blur=6)
+    with canvas.transform(Transform(scale_x=1, scale_y=0)):
+        canvas.line((-30, 0), (30, 0))
+        canvas.bezier((-30, 0), (-10, 40), (10, -40), (30, 0))
+    with canvas.transform(Transform(translation=Vector(0.5, -20.5))):
+        with canvas.transform(Transform(scale=0)):
+            canvas.line((-30, 0), (30, 0))
+    canvas.shadow(blur=0)
+    # A dot one pixel across, on a pixel's centre.
+    with canvas.transform(Transform(translation=Vector(0.5, 10.5))):
+        with canvas.transform(Transform(scale=0)):
+            canvas.line((-30, 0), (30, 0))
+    _assert_rows_hold(canvas)
 
 
 def main() raises:
