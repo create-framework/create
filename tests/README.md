@@ -21,6 +21,16 @@ def main() raises:
 for each passing file, with any `SKIP` lines that file printed indented beneath it. Each file is its
 own process; namespace any scratch path under `/tmp` per file.
 
+The runner sets `CREATE_THREADS=2`, so a CPU replay that draws in tiles uses at most two threads
+(see [Tiles and threads](../src/create/render/README.md#tiles-and-threads)): it runs up to 8 files
+at once, and a pool of every core in each would crowd the machine. Only a large or busy frame draws
+in tiles, so most tests, with their small canvases, still replay on one thread; the tiled replay is
+tested directly by `render/test_tiled_replay.mojo` and `render/test_pool.mojo`. A tiled replay must
+give exactly the pixels one thread gives. `render/test_tiled_replay.mojo` checks that for each
+drawing feature, drawn in windows of rows and on pools of 1, 2 and 8 threads, and checks that every
+kind of command writes only the rows it is binned to. A new kind of command, or a new feature of
+one, adds its case there.
+
 The runner builds the test files and the compiled library with `-D ASSERT=all`, so every
 `debug_assert`, Create's own included, is checked; a normal build leaves them out. Run a test by
 hand with the same flag to check them there too.
