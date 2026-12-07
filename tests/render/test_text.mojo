@@ -352,9 +352,8 @@ def test_the_cache_is_bounded() raises -> None:
         var key = t._glyph_key(slot, 0xE000 + i, 16, FontWeight.REGULAR.value)
         t._glyphs[key] = ArcPointer(_GlyphInfo(0, 0, 0, 0, 4))
     assert_equal(len(t._glyphs), _GLYPH_CACHE_LIMIT)
-
-    # The next miss drops the lot rather than growing past the limit, and the
-    # render it came from still lands its ink.
+    # The next string measured drops the lot rather than growing past the
+    # limit, and the render it came from still lands its ink.
     var top_left = _style(Align.TOP_LEFT)
     var m = _render_with(t, top_left^)
     assert_true(
@@ -638,10 +637,30 @@ def test_laid_glyphs_draw_after_the_cache_reaches_its_limit() raises -> None:
             slot, 0xE000 + len(t._glyphs), 16, FontWeight.REGULAR.value
         )
         t._glyphs[key] = ArcPointer(_GlyphInfo(0, 0, 0, 0, 4))
-    # The next miss empties the cache.
+    # The next string measured empties the cache.
     _ = t.layout("Q", 0.0, 0.0, _style(Align.TOP_LEFT), 1.0)
     assert_true(len(t._glyphs) < _GLYPH_CACHE_LIMIT)
     assert_true(_same_pixels(_drawn(glyphs), before))
+
+
+def test_the_cache_fills_partway_through_a_string() raises -> None:
+    # One short of the limit, a string of new glyphs takes the cache past it.
+    # Emptying it at the first of them would lose the keys measured before,
+    # and the layout would fail to read them back.
+    var t = TextRenderer()
+    var slot = t._slot(t._face(_style(Align.TOP_LEFT)))
+    while len(t._glyphs) < _GLYPH_CACHE_LIMIT - 1:
+        var key = t._glyph_key(
+            slot, 0xE000 + len(t._glyphs), 16, FontWeight.REGULAR.value
+        )
+        t._glyphs[key] = ArcPointer(_GlyphInfo(0, 0, 0, 0, 4))
+    var placed = t.layout("Hello", 40.0, 30.0, _style(Align.TOP_LEFT), 1.0)
+    assert_equal(len(placed), 5)
+    for ref g in placed:
+        _ = t.glyph_mask(g.key)
+    # The next string starts by emptying it.
+    _ = t.layout("Q", 0.0, 0.0, _style(Align.TOP_LEFT), 1.0)
+    assert_true(len(t._glyphs) < _GLYPH_CACHE_LIMIT)
 
 
 def test_laid_glyphs_draw_after_the_slots_run_out() raises -> None:

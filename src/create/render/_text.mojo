@@ -167,8 +167,8 @@ struct TextRenderer(Movable):
     """`Font._id` to its slot."""
     var _glyphs: Dict[Int, ArcPointer[_GlyphInfo]]
     """The masks by key, each shared, so a layout taken through `laid`
-    keeps its glyphs when the cache is emptied: at `_GLYPH_CACHE_LIMIT`, or
-    when the slots run out."""
+    keeps its glyphs when the cache is emptied: at `_GLYPH_CACHE_LIMIT`, as a
+    string is measured (see `_measure`), or when the slots run out."""
     var atlas_generation: Int
     """Bumped whenever a glyph key starts meaning a different bitmap: only
     when the slots run out and are handed out afresh. A backend that caches
@@ -306,12 +306,8 @@ struct TextRenderer(Movable):
                 g.advance_x,
             )
             blurred.pixels = mask.pixels.copy()
-            if len(self._glyphs) >= _GLYPH_CACHE_LIMIT:
-                self._glyphs.clear()
             self._glyphs[key] = ArcPointer(blurred^)
             return key
-        if len(self._glyphs) >= _GLYPH_CACHE_LIMIT:
-            self._glyphs.clear()
         # Both faces are set to the requested weight here rather than at the
         # call site, because this is the only place either one rasterises.
         # A copy shares the face, so this is where it rasterises.
@@ -365,6 +361,12 @@ struct TextRenderer(Movable):
         least one glyph, so a `wrap` of 0 puts one on each. Spaces may
         overhang `wrap`, as they do in CSS, since nothing is drawn of them.
         """
+        # The cache is emptied here, before the string's first glyph, and
+        # never partway through it: the caller reads every key of the run
+        # back from the cache, so each must still be there. One string may
+        # take the cache past its limit by its own length.
+        if len(self._glyphs) >= _GLYPH_CACHE_LIMIT:
+            self._glyphs.clear()
         var run = _Run()
         # The current line's first glyph.
         var start = 0
