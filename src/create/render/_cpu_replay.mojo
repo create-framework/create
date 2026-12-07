@@ -84,7 +84,12 @@ from create.geometry._fillet import rect_corner_radius
 from ._inset import inset_layer, inset_uncovered
 from ._surface import PlacedSurface, Surface
 from ._resources import Resources
-from ._pool import _Pool, shared_pool
+from ._pool import (
+    _Pool,
+    claim_shared_pool,
+    release_shared_pool,
+    shared_pool,
+)
 from ._rows import shape_rows
 from ._text import LaidGlyph, draw_glyphs, draw_glyphs_mapped
 from .antialiasing import Antialiasing
@@ -754,27 +759,31 @@ struct _Scratch(Movable):
 
 comptime _TILE_ROWS = 32
 """The rows of a frame each tile of a replay draws: more tiles than threads,
-so a thread that finishes early takes another."""
+so a thread that finishes early takes another. Measured on 6 cores and 12
+threads, tiles of 16 rows draw as fast and tiles of 64 rows about 9% slower
+(`pixi run benchmark raster`)."""
 
-comptime _SERIAL_PIXELS = 256 * 256
-"""A frame smaller than this draws on the calling thread alone: waking the
-pool would cost more than it saves."""
+comptime _TILED_COMMANDS = 64
+"""A frame of at least this many commands draws in tiles whatever its
+size: by then its drawing outweighs waking the pool, which costs 25 to 40
+microseconds."""
 
-comptime _SERIAL_COMMANDS = 2
-"""A frame of fewer commands than this draws on the calling thread alone."""
+comptime _TILED_PIXELS = 1280 * 720
+"""A frame of at least this many pixels draws in tiles once it has more
+than a clear: below it, a frame of a few commands draws faster on the
+calling thread alone."""
 
 
-def _tile_count(width: Int, height: Int, commands: Int, threads: Int) -> Int:
-    """How many tiles of `_TILE_ROWS` rows a `width` x `height` frame of
-    `commands` commands is drawn in on `threads` threads: 0 to draw it on the
-    calling thread alone."""
-    if (
-        threads <= 1
-        or width * height < _SERIAL_PIXELS
-        or commands < _SERIAL_COMMANDS
-    ):
-        return 0
-    return (height + _TILE_ROWS - 1) // _TILE_ROWS
+def _draws_in_tiles(width: Int, height: Int, commands: Int) -> Bool:
+    """Whether a `width` x `height` frame of `commands` commands is worth
+    drawing in tiles, rather than on the calling thread alone: it has at
+    least two tiles of rows, and enough commands or pixels to gain from
+    them."""
+    if height <= _TILE_ROWS:
+        return False
+    return commands >= _TILED_COMMANDS or (
+        commands >= 2 and width * height >= _TILED_PIXELS
+    )
 
 
 struct _TileJob(Movable):
@@ -793,6 +802,8 @@ struct _TileJob(Movable):
     var surface: Surface[MutUntrackedOrigin]
     var scale: Float64
     var pre: Transform
+    var rows: Int
+    """The rows of each tile."""
 
     def __init__(
         out self,
@@ -804,6 +815,7 @@ struct _TileJob(Movable):
         surface: Surface[MutUntrackedOrigin],
         scale: Float64,
         pre: Transform,
+        rows: Int,
     ):
         self.replay = replay
         self.resources = resources
@@ -813,6 +825,7 @@ struct _TileJob(Movable):
         self.surface = surface
         self.scale = scale
         self.pre = pre
+        self.rows = rows
 
 
 def _draw_tile(context: Int, tile: Int, thread: Int) raises:
@@ -827,7 +840,7 @@ def _draw_tile(context: Int, tile: Int, thread: Int) raises:
     ref scratches = Pointer[List[_Scratch], MutUntrackedOrigin](
         unsafe_from_address=job.scratches
     )[]
-    var lo = tile * _TILE_ROWS
+    var lo = tile * job.rows
     replay._draw(
         Pointer[Resources, MutUntrackedOrigin](
             unsafe_from_address=job.resources
@@ -841,7 +854,7 @@ def _draw_tile(context: Int, tile: Int, thread: Int) raises:
         job.scale,
         job.pre,
         lo,
-        min(lo + _TILE_ROWS, job.surface.height),
+        min(lo + job.rows, job.surface.height),
     )
 
 
@@ -911,7 +924,9 @@ struct CpuReplay(Movable):
         command's layouts, masks and layers, so no row table moves while a
         surface points into it, and then drawn from that (`_draw`): in tiles
         of rows on the process's pool of threads (`_draw_tiles`), unless it
-        is too small to gain from them (`_tile_count`).
+        is too small to gain from them (`_draws_in_tiles`), the pool has one
+        thread, or a replay on another thread holds it: then on the calling
+        thread alone. A small frame never starts the pool.
         """
         var frame = self._prepare(
             res,
@@ -924,18 +939,23 @@ struct CpuReplay(Movable):
             skip_letterbox,
             skip_clear,
         )
-        var tiles = _tile_count(
-            s.width, s.height, len(cmds), shared_pool().threads()
-        )
-        if tiles == 0:
+        var tiled = False
+        if (
+            _draws_in_tiles(s.width, s.height, len(cmds))
+            and claim_shared_pool()
+        ):
+            try:
+                ref pool = shared_pool()
+                tiled = pool.threads() > 1
+                if tiled:
+                    self._draw_tiles(pool, res, frame, s, cmds, scale, pre)
+            finally:
+                release_shared_pool()
+        if not tiled:
             var scratch = self.scratch^
             self.scratch = _Scratch()
             self._draw(res, frame, scratch, s, cmds, scale, pre, 0, s.height)
             self.scratch = scratch^
-        else:
-            self._draw_tiles(
-                shared_pool(), res, frame, s, cmds, scale, pre, tiles
-            )
 
     def _draw_tiles[
         o: Origin[mut=True]
@@ -948,11 +968,11 @@ struct CpuReplay(Movable):
         cmds: List[RenderCommand],
         scale: Float64,
         pre: Transform,
-        tiles: Int,
+        rows: Int = _TILE_ROWS,
     ) raises:
-        """Draw `frame` onto `s` as `tiles` tiles of `_TILE_ROWS` rows, on
-        `pool`'s threads at once. Raises the first error a tile raises,
-        once every tile is drawn."""
+        """Draw `frame` onto `s` in tiles of `rows` rows, on `pool`'s
+        threads at once. Raises the first error a tile raises, once every
+        tile is drawn."""
         while len(self.scratches) < pool.threads():
             self.scratches.append(_Scratch())
         var surface = Surface[MutUntrackedOrigin](
@@ -970,7 +990,9 @@ struct CpuReplay(Movable):
             surface,
             scale,
             pre,
+            rows,
         )
+        var tiles = (s.height + rows - 1) // rows
         pool.run[_draw_tile](Int(Pointer(to=job)), tiles)
         # Passed only by address, so kept alive past the call by hand.
         _ = job^
