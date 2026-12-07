@@ -56,6 +56,12 @@ jobs:
     runs-on: ubuntu-latest
     env:
       MOJO_CACHE: .pixi/envs/default/share/max/cache/.mojo_cache
+      # The tests and the compiled library are built for this CPU rather than
+      # the runner's. The runners come with several CPUs, and both caches
+      # below key a result by the CPU it was built for, so built for the
+      # runner's own, a result would serve only runners with the same one.
+      # Every runner has x86-64-v3's instructions (AVX2).
+      CREATE_TARGET_CPU: x86-64-v3
     strategy:
       fail-fast: false
       matrix:
@@ -100,9 +106,11 @@ jobs:
           locked: true
       # Mojo's compile cache lives inside the environment, which setup-pixi
       # restores as installed: empty. Without this every run compiles every
-      # test file cold, about eight times the CPU of a warm run. Entries are
-      # content-keyed, so the latest cache for this toolchain serves any
-      # commit; pull requests read main's.
+      # test file cold, four to six times as long as a file whose entry is
+      # there. Entries are keyed by the code a file reaches and the target
+      # CPU, so the latest cache for this toolchain serves any commit, on any
+      # runner, and a change to src/ costs only the files it reaches; pull
+      # requests read main's.
       - name: Restore the Mojo compile cache
         if: ${{ !matrix.no-compile-cache }}
         uses: actions/cache/restore@v6
