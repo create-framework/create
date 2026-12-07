@@ -268,6 +268,12 @@ recording calls, is compiled into the program itself and inlined there.
   program. `Canvas` keeps its `Backend` behind a `BackendHandle`, which the library builds and
   drops, and calls into it for the reads, captures, text measurement and image interning; the
   recording calls write the command buffer through `handle[]`.
+- **The CPU replay's threads are the library's.** The CPU replay draws a large frame in tiles of
+  rows on a pool of threads (`render/_pool.mojo`), which the library starts once and keeps for the
+  run. Its workers run only the replay's drawing, never a program's code: `create` and `update` run
+  on the thread that called `run`, and a frame's commands are recorded before any worker draws them.
+  `CREATE_THREADS` sets how many threads the pool has (see the [`render`
+  README](src/create/render/README.md#tiles-and-threads)).
 - **Where it is found:** at `CREATE_LIBRARY`, which the pixi activation and the test scripts set;
   then in `$CONDA_PREFIX/lib`, where the conda package installs it; then, on macOS, as
   `@rpath/libcreate.dylib`; then by its bare name.
