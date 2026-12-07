@@ -23,6 +23,8 @@ working on the package: the [user guide](../../../docs/guide/README.md) covers u
 | `_captures.mojo` | `Captures`: the `save_image`, `save_screenshot` and recording requests and the recording's state (GIF writer, slot timing); the backend does their replays |
 | `_cpu_replay.mojo` | `CpuReplay`: commands rasterised onto a `Surface`: the CPU backend's presents and every capture and read; shadows, clips and antialiasing around the rasterisers. Handed the images, clips and antialiasing by `Backend.replay`, as `GLRenderer.render` is |
 | `_raster.mojo` | CPU rasteriser over a `Surface`; called only from `_cpu_replay.mojo` |
+| `_rows.mojo` | `shape_rows`, the device rows a shape or an image can write, for skipping the commands a tile of rows doesn't reach |
+| `_pool.mojo` | `_Pool`, the pthreads the CPU replay draws its tiles on; `thread_count` (`CREATE_THREADS`, or the cores) and `shared_pool`, the process's one pool, with its claim (`claim_shared_pool`) |
 | `_surface.mojo` | `Surface`, the borrowed RGBA view the rasteriser writes, and `MemorySurface`, an owned buffer (headless runs, pixel reads, offscreen canvases); `run_headless` hands its pixels over as an `Image` |
 | `_gif.mojo` | The GIF writer behind `canvas.start_recording`: per-frame quantising (exact up to 256 colours, else median cut, optional Floyd-Steinberg, optionally a transparent index for pixels under half alpha), LZW, frames covering a rectangle of the image with a disposal (`DISPOSE_KEEP`, `DISPOSE_BACKGROUND`), and `GifWriter`, which streams frames to the file |
 | `_gl.mojo` | GL entry points resolved at runtime; the only file that talks to the driver |
@@ -413,7 +415,7 @@ the same shape cover the same pixels:
   *recording* surface (`Surface._recording_into`) `grid` times finer, as `_shape` antialiases a
   shape. There `fill_span` appends `(row, lo, hi, key)` and writes nothing; `key` names the run's
   paint, which a clip ignores. `_ClipRows` merges those per sub-row, then counts each pixel's
-  covered samples into runs of constant `cover` (0–255, floored like `_mixed`, so a clip edge
+  covered samples into runs of constant `cover` (0–255, rounded like `_mixed`, so a clip edge
   matches a fill of the same shape exactly), complements them for `invert` (`255 − cover`), and
   intersects with the parent's (covers multiply). A clipped command's surface carries its rows
   (`Surface._with_clip`). `fill_span`, `blend` and `fill_all` cut to them and scale a partly kept
@@ -486,9 +488,10 @@ inside `blit_image_mapped` (see Images).
   `_Scratch`, the working memory of one drawing thread: checked `List` access cost as much as the
   compositing did.
 
-Cost (`pixi run benchmark raster`, 1920×1080): 2000 small alpha shapes ~4.8 ms off, ~11 ms `LOW`,
-~16 ms `MEDIUM`, ~23 ms `HIGH`; 20 stroked circles of radius 200 ~3.2 / 6 / 8 / 11.5 ms. Small
-shapes are nearly all edge, so they pay most. These are the CPU's costs: the GPU's multisampling
+Cost (`pixi run benchmark raster`, 1920×1080, on one thread): 2000 small alpha circles ~7.4 ms off,
+~22 ms `MEDIUM`; 20 stroked circles of radius 200 ~4.9 / 10.8 ms. Small shapes are nearly all edge,
+so they pay most. Drawn in tiles on 12 threads (see [Tiles and threads](#tiles-and-threads)), the
+same frames take ~2.4 / 5.7 ms and ~1.1 / 2.5 ms. These are the CPU's costs: the GPU's multisampling
 costs it little.
 
 ## Reads
@@ -756,11 +759,85 @@ Compute each row's covered run analytically and hand `(start, count)` to `fill_s
 test every pixel in a bounding box. `fill_span` owns the opaque-store and vectorised compositing.
 `blend` is only for genuinely per-pixel alpha (glyph coverage, image texels).
 
+**`blend` and `fill_span` are the only writers of pixels**, and they keep to the surface's window of
+rows (`Surface._within_rows`, see [Tiles and threads](#tiles-and-threads)): `fill_span` cuts its run
+to the window, and `blend` drops a pixel outside it. A rasteriser also clamps its own rows to the
+window, so a tile's thread doesn't walk rows it can't write. A per-pixel loop that has clamped its
+rows passes `blend[windowed=False]`, since testing the window per pixel doubled an upscaled image
+blit. A new rasteriser writes through the two as well, so a tiled replay can't write outside its
+tile.
+
 The command's `BlendMode` rides on the `Surface` (`_with_blend_mode`, set once in `CpuReplay._one`),
 as does its clip (see Clips), so no raster loop threads either; `blend` and `fill_span` read it and
 share `_blend_lanes` for every mode but `NORMAL`. A new mode goes there and in
 `GLRenderer._blend_mode`. It must be one fixed-function GL blend equation, which is why there is no
 `DIFFERENCE`.
+
+## Tiles and threads
+
+The CPU replay draws a large frame on several cores at once. It splits the frame into tiles of
+`_TILE_ROWS` (32) rows across its whole width, and draws each tile on its own thread. Every tile
+replays the frame's commands in order, but writes only its own rows, so the tiles never touch each
+other's pixels and together give exactly the pixels one thread would. `test_tiled_replay.mojo`
+checks that, pixel for pixel, for every kind of command.
+
+- **The window.** A `Surface` carries a window of rows, `[_row_lo, _row_hi)`, and `_within_rows`
+  narrows it. `blend` and `fill_span` keep to it (see [CPU rasteriser](#cpu-rasteriser)). An
+  antialiased shape's recording surface is `grid` times taller, so its window is the tile's rows
+  times `grid`.
+- **Prepare, then draw.** `CpuReplay.replay` runs in two steps. `_prepare`, on the calling thread,
+  builds everything the frame's commands are drawn from beside their own fields, as a `_Frame`: each
+  clip's rows (`_ClipRows`), and for each command a `_Prepared` holding its laid-out glyphs, its
+  blurred shadow masks and its inset layer. A cached image shadow mask is held as a share of the
+  cache's `ArcPointer`, so emptying the cache part-way through a frame loses none. Then `_draw`
+  draws a window of rows from the `_Frame`. It changes nothing but the window's pixels and a
+  `_Scratch`, the working memory of one thread, so the tiles share the glyph cache, the images, the
+  masks and the clip rows read-only, and each thread has a scratch of its own, kept on `CpuReplay`
+  between frames. A new feature that builds or caches something keeps it in `_prepare`, not in
+  `_draw`.
+- **Binning.** `_prepare` also gives each command the rows it can write, and `_draw` skips a command
+  whose rows miss the tile's (`_Prepared.misses`). A shape's or an image's rows are its local box
+  mapped onto the device (`shape_rows`), widened by `ROW_MARGIN` for an antialiased edge and a
+  bilinear sample. A line's or a curve's stroke is widened by its reach in device pixels, so a
+  transform that squashes the path flat keeps its thickness. Text's rows come from its laid-out
+  glyphs, and a mask's or a layer's from where it is placed. A shadow widens its command's rows. A
+  kind with no rows, such as a clear, is drawn in every tile. The rows may be more than the command
+  paints, which costs a tile a command it draws nothing of, but never fewer.
+- **The pool.** `_Pool` starts its threads (pthreads, through `external_call`) once and keeps them.
+  `run` wakes them, and every thread, the caller's included, takes tiles from a shared counter until
+  none are left, so a fast thread takes more tiles. A tile can't raise through C, so the pool keeps
+  the first error and raises it once every tile is drawn. `shared_pool()` is the process's one pool,
+  started on the first tiled replay with `thread_count()` threads: `CREATE_THREADS` when it is a
+  whole number of 1 or more, otherwise the processor's hardware threads (the performance cores', on
+  a processor with two kinds), at most `MAX_THREADS` (16), past which drawing is limited by the
+  memory's speed. On Linux the count is no more than the process may run on (`sched_getaffinity`)
+  and its cgroup's CPU quota allows, so a container or a CI runner limited to 2 CPUs draws on 2. A
+  pool starts as many workers as `pthread_create` allows and never fails, so a process at its thread
+  limit or in a sandbox draws on the calling thread alone. Each worker has an 8 MB stack, as a
+  thread has on Linux, so a tile runs alike on macOS.
+- **One replay at a time.** `run` isn't reentrant, so a replay claims the pool first
+  (`claim_shared_pool`, an atomic flag) and releases it when its tiles are drawn. A replay on
+  another thread that finds the pool claimed, such as one of two offscreen canvases drawn at once,
+  draws on its own thread instead.
+- **When to tile.** Waking the pool costs 25 to 40 µs, so `_draws_in_tiles` keeps a small frame on
+  the calling thread, and a small frame never starts the pool. A frame draws in tiles when the pool
+  has more than one thread and the frame has more than one tile of rows, and either has
+  `_TILED_COMMANDS` (64) commands or more, or has at least two commands and `_TILED_PIXELS`
+  (1280×720) pixels or more. Tiles of 16 rows draw as fast as 32, and 64 rows about 9% slower.
+
+Costs (`pixi run benchmark raster`, on 6 cores and 12 threads, one thread against tiles on 12):
+
+| Frame | 1920×1080 | 2560×1440 |
+|---|---|---|
+| 2000 alpha circles, `OFF` | 7.4 → 2.4 ms (×3.1) | 11.9 → 3.0 ms (×3.9) |
+| 2000 alpha circles, `MEDIUM` | 22.0 → 5.7 ms (×3.8) | 29.8 → 7.5 ms (×4.0) |
+| 2000 alpha triangles, `MEDIUM` | 35.0 → 7.6 ms (×4.6) | 46.2 → 8.4 ms (×5.5) |
+| 20 stroked circles, `MEDIUM` | 10.8 → 2.5 ms (×4.3) | 17.3 → 3.3 ms (×5.3) |
+| 200 gradient rectangles, `MEDIUM` | 133 → 22 ms (×6.1) | 238 → 35 ms (×6.7) |
+| 60 lines of text, `OFF` | 1.9 → 0.9 ms (×2.1) | 3.7 → 1.0 ms (×3.9) |
+
+A frame of many small, cheap commands gains least: every tile walks the whole command list, and
+`_prepare` runs on one thread. A frame that is costly per pixel, such as gradients, gains most.
 
 ## GPU path (OpenGL 3.3)
 

@@ -96,6 +96,22 @@ example backends cpu` and `pixi run example backends gpu` compare the two.
 run[Example]("Example", backend=RenderBackend.from_arguments())
 ```
 
+**The CPU backend draws on several cores.** A large or busy frame is split into bands of rows, and
+each core draws some of the bands at the same time, so the frame is finished sooner. It uses every
+hardware thread the program may run on, up to 16: a core that runs two threads at once counts as
+two, and on an Intel or Apple processor with fast and slow cores, only the fast ones count. A
+container or a CI runner limited to fewer CPUs is given fewer threads. The `CREATE_THREADS`
+environment variable sets how many it uses instead: `CREATE_THREADS=1` draws on one core, which
+leaves the others free for something else, and `CREATE_THREADS=4` on four. Set it in the command
+that runs the program:
+
+```bash
+CREATE_THREADS=1 pixi run example hello
+```
+
+A value that isn't a whole number of 1 or more is ignored. The frame looks the same however many
+cores draw it.
+
 ## The first frame
 
 **`create` draws frame 1**, like Processing's `setup`: its `canvas` is an ordinary frame, and what
