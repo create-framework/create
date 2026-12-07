@@ -579,7 +579,7 @@ def _rounded_rect_row_span(
 
 struct _Prepared(Movable):
     """What a command is drawn from besides its own fields, made by
-    `CpuReplay._prepare` before the frame's first command is drawn: its text
+    `CpuReplay._prepare_commands` before the frame's first command is drawn: its text
     laid out, and its shadow masks and inset layer built, so drawing it
     changes no cache, builds nothing and calls no FreeType."""
 
@@ -608,6 +608,35 @@ struct _Prepared(Movable):
         self.cached_shadow = None
         self.inset_layer = None
         self.uncovered = None
+
+
+struct _Frame(Movable):
+    """What `CpuReplay._prepare` builds for a frame and `CpuReplay._draw`
+    reads: everything a command is drawn from beside its own fields."""
+
+    var clips: List[_ClipRows]
+    """Every `canvas.clip` level of the frame as the rows it keeps, in id
+    order: a command's `clip` id less one indexes it."""
+    var prepared: List[_Prepared]
+    """One per command, in the same order."""
+    var skip_letterbox: Bool
+    """Draw no letterbox bars, for a capture that has none."""
+    var skip_clear: Bool
+    """Draw no clears, for a capture with a transparent background."""
+
+    @always_inline
+    def __init__(
+        out self,
+        *,
+        var clips: List[_ClipRows],
+        var prepared: List[_Prepared],
+        skip_letterbox: Bool,
+        skip_clear: Bool,
+    ):
+        self.clips = clips^
+        self.prepared = prepared^
+        self.skip_letterbox = skip_letterbox
+        self.skip_clear = skip_clear
 
 
 def _layout_text(
@@ -725,39 +754,103 @@ struct CpuReplay(Movable):
         `clips` the frame's `canvas.clip` levels their `clip` ids index, and
         `antialiasing` the level to replay at.
 
-        Each of the frame's clips becomes rows first, all of them before any
-        command, so no row table moves while a surface points into it.
+        The frame is prepared first (`_prepare`), every clip's rows and every
+        command's layouts, masks and layers, so no row table moves while a
+        surface points into it, and then drawn from that (`_draw`).
         """
+        var frame = self._prepare(
+            res,
+            s,
+            cmds,
+            clips,
+            antialiasing,
+            scale,
+            pre,
+            skip_letterbox,
+            skip_clear,
+        )
+        var scratch = self.scratch^
+        self.scratch = _Scratch()
+        self._draw(res, frame, scratch, s, cmds, scale, pre, 0, s.height)
+        self.scratch = scratch^
+
+    def _prepare[
+        o: Origin[mut=True]
+    ](
+        mut self,
+        mut res: Resources,
+        s: Surface[o],
+        cmds: List[RenderCommand],
+        clips: List[_Clip],
+        antialiasing: Antialiasing,
+        scale: Float64,
+        pre: Transform,
+        skip_letterbox: Bool,
+        skip_clear: Bool,
+    ) raises -> _Frame:
+        """Everything `_draw` reads beside the commands, built once for the
+        frame: the clips' rows, and each command's `_Prepared`. This is the
+        replay's only step that changes `self` or `res`, so every window of
+        the frame can then be drawn from it in any order."""
         self.antialiasing = antialiasing
         var scratch = self.scratch^
         self.scratch = _Scratch()
         var rows = self._clip_rows(res, scratch, clips, s, scale, pre)
-        var prepared = self._prepare(res, cmds, scale, pre)
+        self.scratch = scratch^
+        return _Frame(
+            clips=rows^,
+            prepared=self._prepare_commands(res, cmds, scale, pre),
+            skip_letterbox=skip_letterbox,
+            skip_clear=skip_clear,
+        )
+
+    def _draw[
+        o: Origin[mut=True]
+    ](
+        self,
+        res: Resources,
+        frame: _Frame,
+        mut scratch: _Scratch,
+        s: Surface[o],
+        cmds: List[RenderCommand],
+        scale: Float64,
+        pre: Transform,
+        row_lo: Int,
+        row_hi: Int,
+    ) raises:
+        """Draw `cmds` onto rows `row_lo` up to `row_hi` of `s`, in order,
+        from `frame`, which `_prepare` built from the same commands. Only
+        `scratch` and the window's pixels change, so windows that don't
+        overlap may be drawn at once, each with a scratch of its own, and
+        drawn one after another they give the whole replay's pixels."""
+        var w = s._within_rows(row_lo, row_hi)
         for i in range(len(cmds)):
             ref c = cmds[i]
             var skipped = (
-                skip_letterbox and c.payload.isa[LetterboxPayload]()
-            ) or (skip_clear and c.payload.isa[ClearPayload]())
-            if not skipped:
-                if c.clip == 0:
-                    self._one(res, scratch, s, c, scale, pre, prepared[i])
-                else:
-                    var clip = Pointer(to=rows[c.clip - 1])
-                    self._one(
-                        res,
-                        scratch,
-                        s._with_clip(
-                            clip.unsafe_origin_cast[MutUntrackedOrigin]()
-                        ),
-                        c,
-                        scale,
-                        pre,
-                        prepared[i],
-                    )
-        _ = rows^
-        self.scratch = scratch^
+                frame.skip_letterbox and c.payload.isa[LetterboxPayload]()
+            ) or (frame.skip_clear and c.payload.isa[ClearPayload]())
+            if skipped:
+                continue
+            if c.clip == 0:
+                self._one(res, scratch, w, c, scale, pre, frame.prepared[i])
+            else:
+                # The rows are only read; a surface holds them untracked.
+                var clip = Pointer(to=frame.clips[c.clip - 1])
+                self._one(
+                    res,
+                    scratch,
+                    w._with_clip(
+                        clip.unsafe_mut_cast[True]().unsafe_origin_cast[
+                            MutUntrackedOrigin
+                        ]()
+                    ),
+                    c,
+                    scale,
+                    pre,
+                    frame.prepared[i],
+                )
 
-    def _prepare(
+    def _prepare_commands(
         mut self,
         mut res: Resources,
         cmds: List[RenderCommand],
@@ -874,8 +967,8 @@ struct CpuReplay(Movable):
     def _clip_rows[
         o: Origin[mut=True]
     ](
-        mut self,
-        mut res: Resources,
+        self,
+        res: Resources,
         mut scratch: _Scratch,
         clips: List[_Clip],
         s: Surface[o],
@@ -922,8 +1015,8 @@ struct CpuReplay(Movable):
     def _one[
         o: Origin[mut=True]
     ](
-        mut self,
-        mut res: Resources,
+        self,
+        res: Resources,
         mut scratch: _Scratch,
         s: Surface[o],
         c: RenderCommand,
@@ -963,8 +1056,8 @@ struct CpuReplay(Movable):
     def _replay[
         o: Origin[mut=True]
     ](
-        mut self,
-        mut res: Resources,
+        self,
+        res: Resources,
         mut scratch: _Scratch,
         s: Surface[o],
         c: RenderCommand,
@@ -1031,7 +1124,7 @@ struct CpuReplay(Movable):
     def _with_inset_shadow[
         o: Origin[mut=True]
     ](
-        mut self,
+        self,
         mut scratch: _Scratch,
         s: Surface[o],
         c: RenderCommand,
@@ -1085,7 +1178,7 @@ struct CpuReplay(Movable):
     def _shape[
         o: Origin[mut=True]
     ](
-        mut self,
+        self,
         mut scratch: _Scratch,
         s: Surface[o],
         c: RenderCommand,
@@ -1132,7 +1225,7 @@ struct CpuReplay(Movable):
     def _shape_pixels[
         o: Origin[mut=True]
     ](
-        mut self,
+        self,
         scratch: _Scratch,
         s: Surface[o],
         c: RenderCommand,
@@ -1183,7 +1276,7 @@ struct CpuReplay(Movable):
     def _rect[
         o: Origin[mut=True]
     ](
-        mut self,
+        self,
         scratch: _Scratch,
         s: Surface[o],
         c: RenderCommand,
@@ -1522,7 +1615,7 @@ struct CpuReplay(Movable):
     def _circle[
         o: Origin[mut=True]
     ](
-        mut self,
+        self,
         scratch: _Scratch,
         s: Surface[o],
         c: RenderCommand,
@@ -1647,8 +1740,8 @@ struct CpuReplay(Movable):
     def _image[
         o: Origin[mut=True]
     ](
-        mut self,
-        mut res: Resources,
+        self,
+        res: Resources,
         s: Surface[o],
         c: RenderCommand,
         scale: Float64,
@@ -1760,9 +1853,7 @@ struct CpuReplay(Movable):
                 color,
             )
 
-    def _letterbox[
-        o: Origin[mut=True]
-    ](mut self, s: Surface[o], c: RenderCommand):
+    def _letterbox[o: Origin[mut=True]](self, s: Surface[o], c: RenderCommand):
         var W = s.width
         var H = s.height
         ref bars = c.payload[LetterboxPayload]
