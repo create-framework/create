@@ -37,6 +37,7 @@ from ._pieces import fill_pieces
 from ._blur import (
     SHADOW_MASK_LIMIT,
     BlurredMask,
+    PlacedMask,
     blur_image_alpha,
     shadow_mask_key,
 )
@@ -76,7 +77,7 @@ from ._shadow import (
 )
 from create.geometry._fillet import rect_corner_radius
 from ._inset import inset_layer, inset_uncovered
-from ._surface import Surface
+from ._surface import PlacedSurface, Surface
 from ._resources import Resources
 from ._text import LaidGlyph, draw_glyphs, draw_glyphs_mapped
 from .antialiasing import Antialiasing
@@ -577,19 +578,36 @@ def _rounded_rect_row_span(
 
 
 struct _Prepared(Movable):
-    """What a command is drawn from besides its own fields, made before the
-    frame's first command is drawn: its text laid out, so drawing it changes
-    no cache and calls no FreeType."""
+    """What a command is drawn from besides its own fields, made by
+    `CpuReplay._prepare` before the frame's first command is drawn: its text
+    laid out, and its shadow masks and inset layer built, so drawing it
+    changes no cache, builds nothing and calls no FreeType."""
 
     var glyphs: List[LaidGlyph]
     """A text command's glyphs, unless it casts an inset shadow."""
     var shadow_glyphs: List[LaidGlyph]
     """A text command's outer shadow's glyphs, at the shadow's transform
     and blur."""
+    var shadow: Optional[PlacedMask]
+    """A blurred outer shadow built for this frame alone: a turned image's,
+    or a lowered shape's."""
+    var cached_shadow: Optional[ArcPointer[BlurredMask]]
+    """An upright image's blurred outer shadow: a share of the mask in
+    `CpuReplay.shadow_masks`, kept if the cache is emptied."""
+    var inset_layer: Optional[PlacedSurface]
+    """Text or an image drawn on its own with its inset shadow mixed in
+    (`inset_layer`), composited in its place."""
+    var uncovered: Optional[ArcPointer[PlacedMask]]
+    """How much of a region's or a curve's interior its inset shadow's
+    silhouette leaves uncovered (`inset_uncovered`)."""
 
     def __init__(out self):
         self.glyphs = List[LaidGlyph]()
         self.shadow_glyphs = List[LaidGlyph]()
+        self.shadow = None
+        self.cached_shadow = None
+        self.inset_layer = None
+        self.uncovered = None
 
 
 def _layout_text(
@@ -615,34 +633,6 @@ def _layout_text(
         text.text, x, y, text.style[], sf, blur, wrap
     )
     return res.text[].laid(placed)
-
-
-def _prepare_text(
-    mut res: Resources,
-    cmds: List[RenderCommand],
-    scale: Float64,
-    pre: Transform,
-) raises -> List[_Prepared]:
-    """Lay out every text command of `cmds` as `CpuReplay._one` will draw
-    it, one `_Prepared` per command: its own glyphs, unless an inset shadow
-    draws it as a layer, and its outer shadow's, at the shadow's transform
-    and blur."""
-    var out = List[_Prepared](capacity=len(cmds))
-    for ref c in cmds:
-        var p = _Prepared()
-        if c.payload.isa[TextPayload]() and covers_pixels(c):
-            if casts_outer_shadow(c):
-                var sh = shadow_command(c, scale)
-                var sm = pre @ sh.transform
-                var blur = shadow_blur_px(c, sm, scale)
-                # A shadow without blur is drawn through `_one`, which
-                # skips one that covers nothing.
-                if blur > 0 or covers_pixels(sh):
-                    p.shadow_glyphs = _layout_text(res, sh, scale, sm, blur)
-            if not casts_inset_shadow(c):
-                p.glyphs = _layout_text(res, c, scale, pre @ c.transform, 0)
-        out.append(p^)
-    return out^
 
 
 struct _Scratch(Movable):
@@ -691,14 +681,14 @@ struct CpuReplay(Movable):
     """The level the replay in progress runs at, set by `replay`."""
     var scratch: _Scratch
     """The serial replay's working memory, kept between replays."""
-    var shadow_masks: Dict[Int, BlurredMask]
+    var shadow_masks: Dict[Int, ArcPointer[BlurredMask]]
     """Blurred image silhouettes, keyed by `shadow_mask_key`: an image's
     shadow is blurred once per image, device size and blur, not per frame."""
 
     def __init__(out self):
         self.antialiasing = Antialiasing.OFF
         self.scratch = _Scratch()
-        self.shadow_masks = Dict[Int, BlurredMask]()
+        self.shadow_masks = Dict[Int, ArcPointer[BlurredMask]]()
 
     def replay[
         o: Origin[mut=True]
@@ -742,7 +732,7 @@ struct CpuReplay(Movable):
         var scratch = self.scratch^
         self.scratch = _Scratch()
         var rows = self._clip_rows(res, scratch, clips, s, scale, pre)
-        var prepared = _prepare_text(res, cmds, scale, pre)
+        var prepared = self._prepare(res, cmds, scale, pre)
         for i in range(len(cmds)):
             ref c = cmds[i]
             var skipped = (
@@ -766,6 +756,120 @@ struct CpuReplay(Movable):
                     )
         _ = rows^
         self.scratch = scratch^
+
+    def _prepare(
+        mut self,
+        mut res: Resources,
+        cmds: List[RenderCommand],
+        scale: Float64,
+        pre: Transform,
+    ) raises -> List[_Prepared]:
+        """One `_Prepared` per command of `cmds`, made as `_one` will draw
+        it: a command whose stroke `_one` aligns is prepared aligned too."""
+        var out = List[_Prepared](capacity=len(cmds))
+        for ref c in cmds:
+            var p = _Prepared()
+            var needs = (
+                c.payload.isa[TextPayload]()
+                or casts_outer_shadow(c)
+                or casts_inset_shadow(c)
+            )
+            if needs and covers_pixels(c):
+                var offset = stroke_offset(c, pre @ c.transform, scale)
+                if offset > 0.0:
+                    self._prepare_one(
+                        res, p, aligned_stroke(c, offset), scale, pre
+                    )
+                else:
+                    self._prepare_one(res, p, c, scale, pre)
+            out.append(p^)
+        return out^
+
+    def _prepare_one(
+        mut self,
+        mut res: Resources,
+        mut p: _Prepared,
+        c: RenderCommand,
+        scale: Float64,
+        pre: Transform,
+    ) raises:
+        """Fill `p` with what `_replay` draws `c` from, deciding each part
+        as `_replay` does."""
+        var m = pre @ c.transform
+        var text = c.payload.isa[TextPayload]()
+        var image = c.payload.isa[ImagePayload]()
+        if casts_outer_shadow(c):
+            var sh = shadow_command(c, scale)
+            var sm = pre @ sh.transform
+            var blur = shadow_blur_px(c, sm, scale)
+            if blur == 0:
+                # Drawn through `_one`, which skips a shadow that covers
+                # nothing.
+                if text and covers_pixels(sh):
+                    p.shadow_glyphs = _layout_text(res, sh, scale, sm, 0)
+            elif blurs_analytically(sh):
+                pass
+            elif text:
+                p.shadow_glyphs = _layout_text(res, sh, scale, sm, blur)
+            elif image:
+                self._prepare_image_shadow(res, p, sh, sm, blur)
+            elif is_lowered(sh):
+                p.shadow = shape_shadow_mask(sh, sm, scale, blur)
+        if casts_inset_shadow(c):
+            var sm = pre @ shadow_transform(c, scale)
+            var grid = self.antialiasing._cpu_grid()
+            if text or image:
+                p.inset_layer = inset_layer(
+                    c, m, sm, scale, grid, res.text[], res.images
+                )
+            else:
+                var uncovered = inset_uncovered(c, m, sm, scale, grid)
+                if uncovered:
+                    p.uncovered = ArcPointer(uncovered.take())
+        elif text:
+            p.glyphs = _layout_text(res, c, scale, m, 0)
+
+    def _prepare_image_shadow(
+        mut self,
+        mut res: Resources,
+        mut p: _Prepared,
+        c: RenderCommand,
+        m: Transform,
+        blur: Int,
+    ):
+        """The image silhouette command `c` blurred by `blur` device
+        pixels: a share of the mask cached for its size when upright, or a
+        mask built for it under a transform that turns it."""
+        ref image = c.payload[ImagePayload]
+        if image.image not in res.images:
+            return
+        try:
+            ref img = res.images[image.image]
+            if not upright(m):
+                p.shadow = image_shadow_mask(
+                    c, m, img.pixels[].unsafe_ptr(), blur
+                )
+                return
+            var r = upright_rect(
+                m, image.center.x, image.center.y, image.w, image.h
+            )
+            var key = shadow_mask_key(image.image, r.width, r.height, blur)
+            if key not in self.shadow_masks:
+                if len(self.shadow_masks) >= SHADOW_MASK_LIMIT:
+                    self.shadow_masks.clear()
+                self.shadow_masks[key] = ArcPointer(
+                    blur_image_alpha(
+                        img.pixels[].unsafe_ptr(),
+                        img.width,
+                        img.height,
+                        r.width,
+                        r.height,
+                        Float64(blur) / 2.0,
+                    )
+                )
+            p.cached_shadow = self.shadow_masks[key]
+        except:
+            pass  # unreachable: both keys were just checked
 
     def _clip_rows[
         o: Origin[mut=True]
@@ -832,7 +936,7 @@ struct CpuReplay(Movable):
         its shadows and the shape itself see the same geometry. Copies `c`
         only when there is something to align.
 
-        `prepared` is what `_prepare_text` made for the command; `as_shadow`
+        `prepared` is what `_prepare` made for the command; `as_shadow`
         says `c` is that command's outer shadow, drawn from its shadow's
         part.
 
@@ -889,9 +993,9 @@ struct CpuReplay(Movable):
             elif c.payload.isa[TextPayload]():
                 self._text(t, sh, scale, sm, prepared.shadow_glyphs)
             elif c.payload.isa[ImagePayload]():
-                self._image_shadow(res, t, sh, scale, sm, blur)
-            elif is_lowered(sh):
-                var placed = shape_shadow_mask(sh, sm, scale, blur)
+                self._image_shadow(t, sh, sm, prepared)
+            elif is_lowered(sh) and prepared.shadow:
+                ref placed = prepared.shadow.value()
                 blit_alpha(
                     t,
                     placed.mask.pixels.unsafe_ptr(),
@@ -903,7 +1007,7 @@ struct CpuReplay(Movable):
                 )
         # An inset shadow is drawn with the command, inside it.
         if casts_inset_shadow(c):
-            self._with_inset_shadow(res, scratch, t, c, scale, m, pre)
+            self._with_inset_shadow(scratch, t, c, scale, m, prepared)
             return
         if c.payload.isa[ClearPayload]():
             if c.paint.fill_gradient:
@@ -928,44 +1032,39 @@ struct CpuReplay(Movable):
         o: Origin[mut=True]
     ](
         mut self,
-        mut res: Resources,
         mut scratch: _Scratch,
         s: Surface[o],
         c: RenderCommand,
         scale: Float64,
         m: Transform,
-        pre: Transform,
+        prepared: _Prepared,
     ) raises:
         """Draw `c` with its inset shadow composited in the same pass (see
-        `_inset.mojo`): text and images as one layer with the shadow mixed
-        in, a region or a curve with the shadow mixed into the paint of its
-        interior, its fill or a curve's stroke. A region whose fill is
-        hidden is drawn with a transparent one, so its interior still
-        takes the shadow."""
-        var sm = pre @ shadow_transform(c, scale)
-        var grid = self.antialiasing._cpu_grid()
+        `_inset.mojo`), from what `_prepare` built for it: text and images
+        as one layer with the shadow mixed in, a region or a curve with the
+        shadow mixed into the paint of its interior, its fill or a curve's
+        stroke. A region whose fill is hidden is drawn with a transparent
+        one, so its interior still takes the shadow."""
         if c.payload.isa[TextPayload]() or c.payload.isa[ImagePayload]():
-            var layer = inset_layer(
-                c, m, sm, scale, grid, res.text[], res.images
-            )
-            blit_image(
-                s,
-                layer.pixels.data.unsafe_ptr(),
-                layer.pixels.width,
-                layer.pixels.height,
-                layer.x,
-                layer.y,
-                layer.pixels.width,
-                layer.pixels.height,
-            )
+            if prepared.inset_layer:
+                ref layer = prepared.inset_layer.value()
+                blit_image(
+                    s,
+                    layer.pixels.data.unsafe_ptr(),
+                    layer.pixels.width,
+                    layer.pixels.height,
+                    layer.x,
+                    layer.y,
+                    layer.pixels.width,
+                    layer.pixels.height,
+                )
             return
-        var uncovered = inset_uncovered(c, m, sm, scale, grid)
-        if not uncovered:
+        if not prepared.uncovered:
             # No interior to cast it in.
             self._shape(scratch, s, c, scale, m)
             return
         var shade = _InsetShade(
-            c.paint.shadow_color, ArcPointer(uncovered.take())
+            c.paint.shadow_color, prepared.uncovered.value()
         )
         var drawn = c.copy()
         var base: FillPaint
@@ -1602,28 +1701,12 @@ struct CpuReplay(Movable):
 
     def _image_shadow[
         o: Origin[mut=True]
-    ](
-        mut self,
-        mut res: Resources,
-        s: Surface[o],
-        c: RenderCommand,
-        scale: Float64,
-        m: Transform,
-        blur: Int,
-    ) raises:
-        """The silhouette command `c` blurred by `blur` device pixels, from
-        a cached mask laid over the same destination rect `_image` uses,
-        or, under a transform that turns the image, a mask built for it."""
-        ref image = c.payload[ImagePayload]
-        if image.image not in res.images:
-            return
-        if not upright(m):
-            var placed = image_shadow_mask(
-                c,
-                m,
-                res.images[image.image].pixels[].unsafe_ptr(),
-                blur,
-            )
+    ](self, s: Surface[o], c: RenderCommand, m: Transform, prepared: _Prepared):
+        """The silhouette command `c` blurred, from the mask `_prepare`
+        built: laid over the same destination rect `_image` uses when
+        upright, or placed where it was built for a turned image."""
+        if prepared.shadow:
+            ref placed = prepared.shadow.value()
             blit_alpha(
                 s,
                 placed.mask.pixels.unsafe_ptr(),
@@ -1633,33 +1716,21 @@ struct CpuReplay(Movable):
                 placed.y,
                 c.paint.fill_color,
             )
-            return
-        var r = upright_rect(
-            m, image.center.x, image.center.y, image.w, image.h
-        )
-        var key = shadow_mask_key(image.image, r.width, r.height, blur)
-        if key not in self.shadow_masks:
-            if len(self.shadow_masks) >= SHADOW_MASK_LIMIT:
-                self.shadow_masks.clear()
-            ref img = res.images[image.image]
-            self.shadow_masks[key] = blur_image_alpha(
-                img.pixels[].unsafe_ptr(),
-                img.width,
-                img.height,
-                r.width,
-                r.height,
-                Float64(blur) / 2.0,
+        elif prepared.cached_shadow:
+            ref image = c.payload[ImagePayload]
+            var r = upright_rect(
+                m, image.center.x, image.center.y, image.w, image.h
             )
-        ref mask = self.shadow_masks[key]
-        blit_alpha(
-            s,
-            mask.pixels.unsafe_ptr(),
-            mask.width,
-            mask.height,
-            r.x - mask.pad,
-            r.y - mask.pad,
-            c.paint.fill_color,
-        )
+            ref mask = prepared.cached_shadow.value()[]
+            blit_alpha(
+                s,
+                mask.pixels.unsafe_ptr(),
+                mask.width,
+                mask.height,
+                r.x - mask.pad,
+                r.y - mask.pad,
+                c.paint.fill_color,
+            )
 
     def _text[
         o: Origin[mut=True]
@@ -1672,7 +1743,7 @@ struct CpuReplay(Movable):
         glyphs: List[LaidGlyph],
     ):
         """Draw the text command `c` from `glyphs`, laid out for it by
-        `_prepare_text`. Upright, the layout is already in device pixels;
+        `_prepare`. Upright, the layout is already in device pixels;
         otherwise each glyph is mapped through `glyph_transform`. `canvas.text`
         already skips recording when `text_color` is fully transparent; text
         has no other visibility gate (fill is unrelated)."""
