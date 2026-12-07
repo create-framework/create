@@ -573,12 +573,13 @@ def _shade_span_clipped[
 
 
 def fill_all[o: Origin[mut=True]](s: Surface[o], c: Color):
-    """Composite `c` over every pixel the surface's clip keeps."""
+    """Composite `c` over every pixel the surface's clip keeps, in its
+    window of rows."""
     if s._clip:
-        for row in range(s.height):
+        for row in range(s._row_lo, s._row_hi):
             fill_span(s, row * s.width * 4, s.width, c)
         return
-    fill_span(s, 0, s.width * s.height, c)
+    fill_span(s, s._row_lo * s.width * 4, (s._row_hi - s._row_lo) * s.width, c)
 
 
 def fill_pixels[
@@ -591,8 +592,8 @@ def fill_pixels[
     if c._paints_nothing():
         return
     var W = s.width
-    var r0 = max(y0, 0)
-    var r1 = min(y1, s.height)
+    var r0 = max(y0, s._row_lo)
+    var r1 = min(y1, s._row_hi)
     var c0 = max(x0, 0)
     var c1 = min(x1, W)
     if c1 <= c0:
@@ -625,8 +626,8 @@ def fill_quad[
     var y_hi = max(max(qy[0], qy[1]), max(qy[2], qy[3]))
     var W = s.width
     # Rows whose centre `row + 0.5` lies in `[y_lo, y_hi)`.
-    var r0 = max(Int(ceil(y_lo - 0.5)), 0)
-    var r1 = min(Int(ceil(y_hi - 0.5)), s.height)
+    var r0 = max(Int(ceil(y_lo - 0.5)), s._row_lo)
+    var r1 = min(Int(ceil(y_hi - 0.5)), s._row_hi)
     # Each edge from its lower end, with its slope worked out once rather
     # than divided out per row; `fill_convex` does exactly the same, so the
     # two agree to the bit on an edge they share.
@@ -690,8 +691,8 @@ def fill_convex[
         y_lo = min(y_lo, p.y)
         y_hi = max(y_hi, p.y)
     var W = s.width
-    var r0 = max(Int(ceil(y_lo - 0.5)), 0)
-    var r1 = min(Int(ceil(y_hi - 0.5)), s.height)
+    var r0 = max(Int(ceil(y_lo - 0.5)), s._row_lo)
+    var r1 = min(Int(ceil(y_hi - 0.5)), s._row_hi)
     var edges = List[Tuple[Float64, Float64, Float64, Float64]](capacity=n)
     for i in range(n):
         var a = corners[i]
@@ -740,7 +741,6 @@ def fill_triangle[
     the retired algorithm, not byte equality.
     """
     var W = s.width
-    var H = s.height
 
     var ax = x1
     var ay = y1
@@ -776,8 +776,8 @@ def fill_triangle[
     var long_dy = cy - ay
 
     if by > ay:
-        var r0 = max(Int(ceil(ay)), 0)
-        var r1 = min(Int(floor(by)), H - 1)
+        var r0 = max(Int(ceil(ay)), s._row_lo)
+        var r1 = min(Int(floor(by)), s._row_hi - 1)
         var short_dy = by - ay
         for row in range(r0, r1 + 1):
             var t_long = (Float64(row) - ay) / long_dy
@@ -792,8 +792,10 @@ def fill_triangle[
                 fill_span(s, (row * W + col_lo) * 4, col_hi - col_lo + 1, c)
 
     if cy > by:
-        var r0 = max(Int(floor(by)) + 1 if by > ay else Int(ceil(ay)), 0)
-        var r1 = min(Int(floor(cy)), H - 1)
+        var r0 = max(
+            Int(floor(by)) + 1 if by > ay else Int(ceil(ay)), s._row_lo
+        )
+        var r1 = min(Int(floor(cy)), s._row_hi - 1)
         var short_dy = cy - by
         for row in range(r0, r1 + 1):
             var t_long = (Float64(row) - ay) / long_dy

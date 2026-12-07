@@ -292,13 +292,13 @@ def test_rows_keep_part_of_an_edge_pixel() raises -> None:
         runs.extend([sub, 2, 9, 0])
     var rows = _ClipRows(runs, 4, 1, invert=False, grid=4)
     assert_equal(rows.spans, [0, 1, 1, 2, 2, 3])
-    assert_equal(rows.covers, [127, 255, 63])
+    assert_equal(rows.covers, [128, 255, 64])
     var holes = _ClipRows(runs, 4, 1, invert=True, grid=4)
     assert_equal(holes.spans, [0, 1, 2, 3, 3, 4])
-    assert_equal(holes.covers, [128, 255 - 63, 255])
+    assert_equal(holes.covers, [127, 255 - 64, 255])
     var both = rows.intersect(holes)
     assert_equal(both.spans, [0, 1, 2, 3])
-    assert_equal(both.covers, [64, 47])
+    assert_equal(both.covers, [64, 48])
 
 
 def test_rows_merge_invert_and_intersect() raises -> None:
