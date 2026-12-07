@@ -50,6 +50,11 @@ if [ -z "$jobs" ]; then
 fi
 
 export SDL_AUDIO_DRIVER=dummy
+# Two threads for a CPU replay: up to 8 test files run at once, and each
+# would otherwise start a thread for every core. Only a large or busy frame
+# draws in tiles; render/test_tiled_replay.mojo and render/test_pool.mojo
+# test the tiled replay directly.
+export CREATE_THREADS=2
 # Every debug_assert on, in the test files, the package and the compiled
 # library alike: they check Create's own invariants, which only the tests
 # exercise this thoroughly.
