@@ -78,7 +78,7 @@ def _blend_pixel[
 
 
 def blend[
-    o: Origin[mut=True], //, clipped: Bool = True
+    o: Origin[mut=True], //, clipped: Bool = True, windowed: Bool = True
 ](s: Surface[o], off: Int, c: Color):
     """Composite one colour into the framebuffer at `off`, by the surface's
     blend mode, as much as the surface's clip keeps of it.
@@ -90,9 +90,17 @@ def blend[
     `clipped=False` skips the clip test, for a per-pixel loop that has
     checked once that `s` has no clip: the test alone cost an image blit
     ~15%.
+
+    A pixel outside the surface's window of rows (`Surface._within_rows`)
+    is left as it is. `windowed=False` skips that test, for a per-pixel
+    loop that has clamped its rows to the window once: the test alone
+    doubled the cost of an image blit.
     """
     if c.a == 0:
         return
+    comptime if windowed:
+        if off < s._row_lo * s.width * 4 or off >= s._row_hi * s.width * 4:
+            return
     comptime if clipped:
         if s._clip:
             _blend_clipped(s, off, c)
@@ -133,7 +141,9 @@ def _blend_clipped[o: Origin[mut=True]](s: Surface[o], off: Int, c: Color):
         if x < rows.spans[2 * k]:
             return
         if x < rows.spans[2 * k + 1]:
-            blend[clipped=False](s, off, _kept(c, rows.covers[k]))
+            blend[clipped=False, windowed=False](
+                s, off, _kept(c, rows.covers[k])
+            )
             return
 
 
@@ -208,16 +218,40 @@ def fill_span[
     opaque shortcut, and runs the same four-pixel `SIMD` loop through
     `_blend_lanes`.
 
-    A clipped surface cuts the run into its pieces inside the clip first,
-    and a recording one paints nothing and notes the run instead; see
-    `Surface._clip`. The run must lie within one row.
+    A recording surface paints nothing and notes the run instead; see
+    `Surface._recording`. Otherwise the run is cut to the surface's window
+    of rows (`Surface._within_rows`) by its byte range, so a run of several
+    whole rows, such as `fill_all`'s, is cut correctly too, and a clipped
+    surface then cuts it into its pieces inside the clip; see
+    `Surface._clip`. On a clipped or recording surface, the run must lie
+    within one row.
     """
     if c.a == 0:
         return
-    if s._clip or s._recording:
+    if s._recording:
         _fill_span_clipped(s, off, count, c)
         return
-    _fill_run(s, off, count, c)
+    var run = _within_window(s, off, count)
+    if run[1] <= 0:
+        return
+    if s._clip:
+        _fill_span_clipped(s, run[0], run[1], c)
+        return
+    _fill_run(s, run[0], run[1], c)
+
+
+@always_inline
+def _within_window[
+    o: Origin[mut=True]
+](s: Surface[o], off: Int, count: Int) -> Tuple[Int, Int]:
+    """The run of `count` pixels from byte offset `off`, cut to the
+    surface's window of rows, as its offset and count: a count of 0 or less
+    when nothing of it is left. The window's rows are contiguous, so its
+    byte range cuts a run of any length."""
+    var row_bytes = s.width * 4
+    var lo = max(off, s._row_lo * row_bytes)
+    var hi = min(off + count * 4, s._row_hi * row_bytes)
+    return (lo, (hi - lo) // 4)
 
 
 @no_inline
@@ -492,20 +526,26 @@ def fill_span[
     o: Origin[mut=True]
 ](s: Surface[o], off: Int, count: Int, paint: FillPaint):
     """`fill_span` for a `FillPaint`: the colour's own loop, or the
-    per-pixel one of a gradient or an inset shadow."""
+    per-pixel one of a gradient or an inset shadow, recorded or cut to the
+    surface's window of rows as the colour's is."""
     if paint._per_pixel() and s._recording:
         if not paint._paints_nothing():
             var index = off // 4
             var row = index // s.width
             _record_run(s, row, index - row * s.width, count, GRADIENT_KEY)
         return
+    var run = _within_window(s, off, count)
+    var at = run[0]
+    var n = run[1]
+    if n <= 0:
+        return
     if paint._per_pixel() and s._clip:
-        _shade_span_clipped(s, off, count, paint)
+        _shade_span_clipped(s, at, n, paint)
         return
     if paint._per_pixel():
-        _shade_span(s, off, count, paint)
+        _shade_span(s, at, n, paint)
     else:
-        fill_span(s, off, count, paint.color)
+        fill_span(s, at, n, paint.color)
 
 
 @no_inline
@@ -952,15 +992,14 @@ def _blit_image[
     start at column 0.
     """
     var W = s.width
-    var H = s.height
     var sp = src
     var one_to_one = dw == sw and dh == sh
     var silhouetted = Bool(silhouette)
     var t = silhouette.value() if silhouette else Color.WHITE
     var recolored = tint.r != 255 or tint.g != 255 or tint.b != 255
 
-    var row_lo = max(0, -y0)
-    var row_hi = min(dh, H - y0)
+    var row_lo = max(0, s._row_lo - y0)
+    var row_hi = min(dh, s._row_hi - y0)
     var col_lo = max(0, -x0)
     var col_hi = min(dw, W - x0)
     if row_lo >= row_hi or col_lo >= col_hi:
@@ -981,7 +1020,7 @@ def _blit_image[
                 var sa = sp[unsafe_offset=src_off + 3]
                 if sa == 0:
                     continue
-                blend[clipped=clipped](
+                blend[clipped=clipped, windowed=False](
                     s,
                     dst_row_off + (x0 + col) * 4,
                     _silhouette(t, sa) if silhouetted else _texel(
@@ -996,7 +1035,7 @@ def _blit_image[
                     sp, sw, columns[col * 2], columns[col * 2 + 1], y_lo, y_hi
                 )
                 if texel.a != 0:
-                    blend[clipped=clipped](
+                    blend[clipped=clipped, windowed=False](
                         s,
                         dst_row_off + (x0 + col) * 4,
                         _silhouette(t, texel.a) if silhouetted else _tinted(
@@ -1011,7 +1050,7 @@ def _blit_image[
                 var src_off = src_row_off + src_col * 4
                 var sa = sp[unsafe_offset=src_off + 3]
                 if sa != 0:
-                    blend[clipped=clipped](
+                    blend[clipped=clipped, windowed=False](
                         s,
                         dst_row_off + (x0 + col) * 4,
                         _silhouette(t, sa) if silhouetted else _texel(
@@ -1094,7 +1133,6 @@ def _blit_image_mapped[
     either side of its centre along `u`, `reach_v` along `v`.
     """
     var W = s.width
-    var H = s.height
     var silhouetted = Bool(silhouette)
     var t = silhouette.value() if silhouette else Color.WHITE
     var recolored = tint.r != 255 or tint.g != 255 or tint.b != 255
@@ -1114,8 +1152,8 @@ def _blit_image_mapped[
     var step = 1.0 / Float64(grid)
     var first = step / 2.0 - 0.5
 
-    var row_lo = max(mapping.y0, 0)
-    var row_hi = min(mapping.y1, H)
+    var row_lo = max(mapping.y0, s._row_lo)
+    var row_hi = min(mapping.y1, s._row_hi)
     var col_lo = max(mapping.x0, 0)
     var col_hi = min(mapping.x1, W)
     for row in range(row_lo, row_hi):
@@ -1169,7 +1207,9 @@ def _blit_image_mapped[
                         var faded = tint
                         faded.a = _faded(tint.a, UInt8(cover))
                         shade = _tinted(texel, faded, recolored)
-                    blend[clipped=clipped](s, dst_row_off + col * 4, shade)
+                    blend[clipped=clipped, windowed=False](
+                        s, dst_row_off + col * 4, shade
+                    )
             u += mapping.u_dx
             v += mapping.v_dx
 
@@ -1223,13 +1263,12 @@ def _blit_alpha_mapped[
     before interpolating.
     """
     var W = s.width
-    var H = s.height
     var ca = Float64(c.a)
     var fw = Float64(width)
     var fh = Float64(height)
 
-    var row_lo = max(mapping.y0, 0)
-    var row_hi = min(mapping.y1, H)
+    var row_lo = max(mapping.y0, s._row_lo)
+    var row_hi = min(mapping.y1, s._row_hi)
     var col_lo = max(mapping.x0, 0)
     var col_hi = min(mapping.x1, W)
     for row in range(row_lo, row_hi):
@@ -1257,7 +1296,7 @@ def _blit_alpha_mapped[
                 var cov = top * (1.0 - ay) + bottom * ay
                 var a = Int(cov * ca / 255.0 + 0.5)
                 if a > 0:
-                    blend[clipped=clipped](
+                    blend[clipped=clipped, windowed=False](
                         s,
                         dst_row_off + col * 4,
                         Color(c.r, c.g, c.b, UInt8(min(a, 255))),
@@ -1315,12 +1354,11 @@ def _blit_alpha[
     run), so it keeps `blend` rather than moving to `fill_span`.
     """
     var W = s.width
-    var H = s.height
     var ca = Int(c.a)
     var gp = src
 
-    var row_lo = max(0, -y0)
-    var row_hi = min(height, H - y0)
+    var row_lo = max(0, s._row_lo - y0)
+    var row_hi = min(height, s._row_hi - y0)
     var col_lo = max(0, -x0)
     var col_hi = min(width, W - x0)
     if row_lo >= row_hi or col_lo >= col_hi:
@@ -1333,7 +1371,7 @@ def _blit_alpha[
             var cov = Int(gp[unsafe_offset=src_row_off + col])
             if cov == 0:
                 continue
-            blend[clipped=clipped](
+            blend[clipped=clipped, windowed=False](
                 s,
                 dst_row_off + (x0 + col) * 4,
                 Color(c.r, c.g, c.b, UInt8(cov * ca // 255)),
