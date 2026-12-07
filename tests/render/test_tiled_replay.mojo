@@ -14,17 +14,17 @@ A 120 x 90 canvas, at one pixel to the unit: screen x in -60..60, y in
 -45..45, y up. Its 90 rows are divided by none of the window heights but 1.
 """
 
-from std.testing import TestSuite, assert_equal, assert_true
+from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
 from create.math.transform import Transform
 from create.render._command import RenderCommand
 from create.render._cpu_replay import (
-    _SERIAL_COMMANDS,
-    _SERIAL_PIXELS,
+    _TILED_COMMANDS,
+    _TILED_PIXELS,
     _TILE_ROWS,
     _Scratch,
-    _tile_count,
+    _draws_in_tiles,
 )
 from create.render._pool import _Pool
 from create.render._surface import MemorySurface
@@ -92,9 +92,9 @@ def _assert_tiles_match(mut canvas: Canvas, rows: Int) raises:
         lo = hi
 
 
-def _assert_pool_matches(mut canvas: Canvas, mut pool: _Pool) raises:
+def _assert_pool_matches(mut canvas: Canvas, mut pool: _Pool, rows: Int) raises:
     """Replay what `canvas` recorded on the calling thread alone, and in
-    tiles on `pool`, and check both give the same pixels."""
+    tiles of `rows` rows on `pool`, and check both give the same pixels."""
     ref backend = canvas._state._backend[]
     var cmds = backend.buffer.commands.copy()
     var serial = MemorySurface(_W, _H)
@@ -130,7 +130,7 @@ def _assert_pool_matches(mut canvas: Canvas, mut pool: _Pool) raises:
         cmds,
         1.0,
         Transform(),
-        (_H + _TILE_ROWS - 1) // _TILE_ROWS,
+        rows,
     )
     for y in range(_H):
         for x in range(_W):
@@ -163,7 +163,9 @@ def _for_every_window[draw: def(mut Canvas) raises thin]() raises:
         for i in range(len(pools)):
             var canvas = _canvas(level)
             draw(canvas)
-            _assert_pool_matches(canvas, pools[i])
+            _assert_pool_matches(canvas, pools[i], 32)
+            # Tiles of 7 rows, which 90 doesn't divide.
+            _assert_pool_matches(canvas, pools[i], 7)
 
 
 def _gradients(mut canvas: Canvas) raises:
@@ -415,16 +417,18 @@ def test_a_stroke_squashed_flat_writes_only_its_rows() raises -> None:
 
 
 def test_a_small_or_short_frame_draws_on_one_thread() raises -> None:
-    var big = 1920
-    var rows = 1080
-    var tiles = (rows + _TILE_ROWS - 1) // _TILE_ROWS
-    assert_equal(_tile_count(big, rows, 100, 8), tiles)
-    assert_equal(_tile_count(big, rows, _SERIAL_COMMANDS, 8), tiles)
-    assert_equal(_tile_count(big, rows, _SERIAL_COMMANDS - 1, 8), 0)
-    assert_equal(_tile_count(big, rows, 100, 1), 0, "one thread")
-    # Just above and just below the smallest frame drawn in tiles.
-    assert_equal(_tile_count(_SERIAL_PIXELS, 1, 100, 8), 1)
-    assert_equal(_tile_count(_SERIAL_PIXELS - 1, 1, 100, 8), 0)
+    assert_true(_draws_in_tiles(1920, 1080, 2))
+    assert_false(_draws_in_tiles(1920, 1080, 1), "a clear alone")
+    # Many commands draw in tiles on a small frame too.
+    assert_true(_draws_in_tiles(160, 120, _TILED_COMMANDS))
+    assert_false(_draws_in_tiles(160, 120, _TILED_COMMANDS - 1))
+    # A frame of one tile's rows has nothing to share.
+    assert_false(_draws_in_tiles(1920, _TILE_ROWS, 1000))
+    assert_true(_draws_in_tiles(1920, _TILE_ROWS + 1, 1000))
+    # Just above and just below the smallest frame that draws a few
+    # commands in tiles.
+    assert_true(_draws_in_tiles(_TILED_PIXELS // 100, 100, 2))
+    assert_false(_draws_in_tiles(_TILED_PIXELS // 100 - 1, 100, 2))
 
 
 def main() raises:

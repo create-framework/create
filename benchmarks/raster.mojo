@@ -1,70 +1,45 @@
-"""Per-primitive timings for the CPU raster path, headless.
+"""Timings for the CPU raster path, headless.
 
     pixi run benchmark raster
 
-No window: this drives `_raster.mojo` and `Backend` (CPU kind) directly over a
-`MemorySurface`, so it measures rasterisation alone — no SDL present, no event
-pump. `pixi run benchmark frame cpu` is the other half of the picture: the same
-sketch through the real window loop, which is what a program actually pays.
+No window: this drives `_raster.mojo` and the CPU replay directly over a
+`MemorySurface`, so it measures rasterisation alone, with no SDL present and
+no event pump. `pixi run benchmark frame cpu` is the other half of the
+picture: a sketch through the real window loop, which is what a program
+actually pays.
 
-Every case reseeds `Random(1234)` per repetition, so every run — and every
-future run, after a change to `_raster.mojo` or `_backend.mojo` — measures the
-identical geometry. Times are ms/frame, mean over `REPS` repetitions.
+It has two parts:
 
-Baseline recorded 2026-09-13 on a Ryzen 5 2600X, before the CPU render backend
-performance work (span-based rasterisation, incremental affine mapping, SIMD
-blend) landed, next to the same cases after every phase of that work was
-committed:
+- **Primitives**, at 1920x1080: the raster calls on their own, on the calling
+  thread.
+- **Replays**: each frame recorded once through a `Canvas` with a 1280x720
+  design, then replayed at 1920x1080 (pixel scale 1.5) and 2560x1440 (pixel
+  scale 2), at antialiasing `OFF` and `MEDIUM`. Each replay is timed on the
+  calling thread alone and in tiles on the pool, `thread_count()` threads,
+  so the last column is what the tiles gain.
 
-    case                              before    after
-    fill_all opaque                   ~1.1 ms   ~0.4 ms
-    fill_all alpha                     ~1.8 ms   ~0.8 ms   (2.07M px)
-    fill_pixels opaque                ~1.0 ms   ~0.3 ms
-    fill_pixels alpha                  ~7.3 ms   ~0.8 ms   (same 2.07M px as fill_all)
-    2000 rects, alpha                  ~3.4 ms   ~3.1 ms
-    2000 rects, opaque                ~1.2 ms   ~0.5 ms
-    2000 rects, rotated, alpha        ~19.7 ms   ~9.3 ms
-    2000 circles, alpha                ~7.2 ms   ~4.2 ms
-    2000 circles, opaque              ~4.1 ms   ~1.5 ms
-    2000 triangles, alpha             ~22.8 ms   ~8.5 ms
-    2000 triangles, opaque            ~14.8 ms   ~3.2 ms
-    2000 thick alpha lines            (n/a — new case)   ~0.9 ms
-    20 text lines                      ~0.3 ms   ~0.2 ms
-    gpu frame (record+present)        ~12.5 ms   ~3.5 ms
-
-The rects/alpha case improved least: `fill_span`'s own per-call overhead and
-`Backend`'s per-shape bookkeeping dominate at that shape count and size, not
-the inner loop the other phases targeted. Image and glyph blits (added in a
-later phase, not part of the original baseline table) aren't listed above for
-that reason; see the phase's own commit for their before/after.
+Every case seeds `Random(1234)`, so every run measures the same geometry.
+Times are ms a frame, the mean over the repetitions.
 """
 
 from std.time import perf_counter_ns
 
 from create import *
-from create.render._surface import MemorySurface
-from create.render._backend import Backend
-from create.render._command import (
-    clear_command,
-    rect_command,
-    circle_command,
-    triangle_command,
-    text_command,
-)
-from create.render._raster import (
-    fill_all,
-    fill_pixels,
-    blit_image,
-    fill_quad,
-)
+from create.render._cpu_replay import _TILE_ROWS, _Scratch
+from create.render._pool import _Pool, thread_count
+from create.render._raster import blit_image, fill_all, fill_pixels, fill_quad
 from create.render._curve import stroke_segment
-from create.render.style import _ResolvedStyle
-from create.math.matrix import identity
+from create.render._surface import MemorySurface
 
 comptime W = 1920
 comptime H = 1080
 comptime REPS = 20
 comptime SHAPES = 2000
+
+comptime DESIGN_WIDTH = 1280
+comptime DESIGN_HEIGHT = 720
+comptime REPLAYS = 10
+"""Repetitions of each replay, which cost more than a primitive."""
 
 
 def three_decimals(v: Float64) -> String:
@@ -74,23 +49,6 @@ def three_decimals(v: Float64) -> String:
 def report(label: String, t0: Int, t1: Int, reps: Int = REPS):
     var per = Float64(t1 - t0) / 1.0e6 / Float64(reps)
     print(label + three_decimals(per) + " ms")
-
-
-def base_matrix() -> Transform:
-    """The base mapping: y-up world space to top-down device pixels."""
-    return Transform(
-        translation=Vector(Float64(W) / 2.0, Float64(H) / 2.0),
-        scale_x=1.0,
-        scale_y=-1.0,
-    )
-
-
-def rotated_matrix() -> Transform:
-    """A 45-degree rotation, so shapes fall onto the non-uniform replay path."""
-    return Transform(
-        translation=Vector(Float64(W) / 2.0, Float64(H) / 2.0),
-        rotation=PI / 4.0,
-    )
 
 
 def fill_bench():
@@ -123,74 +81,6 @@ def fill_bench():
         fill_pixels(s, 0, 0, W, H, Color(10, 20, 30, 192))
     t1 = perf_counter_ns()
     report("fill_pixels alpha            ", t0, t1)
-
-
-def shape_style(alpha: Bool) -> _ResolvedStyle:
-    var st = _ResolvedStyle()
-    st.fill_enabled = True
-    st.stroke_enabled = False
-    st.fill_color = Color(200, 60, 60, 192) if alpha else Color(200, 60, 60)
-    return st^
-
-
-def shapes_bench(m: Transform, mut be: Backend, mut mem: MemorySurface) raises:
-    for kind in range(3):
-        for alpha in range(2):
-            var st = shape_style(alpha == 1)
-            var t0 = perf_counter_ns()
-            for _ in range(REPS):
-                var rng = Random(1234)
-                for _i in range(SHAPES):
-                    var x = rng.float(-900.0, 900.0)
-                    var y = rng.float(-500.0, 500.0)
-                    var size = rng.float(8.0, 34.0)
-                    if kind == 0:
-                        be.buffer.record(
-                            rect_command(m, st, x, y, size, size * 0.7)
-                        )
-                    elif kind == 1:
-                        be.buffer.record(
-                            circle_command(m, st, x, y, size * 0.5)
-                        )
-                    else:
-                        be.buffer.record(
-                            triangle_command(
-                                m,
-                                st,
-                                x,
-                                y + size,
-                                x - size,
-                                y - size,
-                                x + size,
-                                y - size,
-                            )
-                        )
-                var s = mem.surface()
-                be.present(s, 1.0)
-            var t1 = perf_counter_ns()
-            var name = "rects    " if kind == 0 else (
-                "circles  " if kind == 1 else "triangles"
-            )
-            var mode = "alpha " if alpha == 1 else "opaque"
-            report("2000 " + name + " " + mode + "        ", t0, t1)
-
-
-def rotated_bench(
-    rot: Transform, mut be: Backend, mut mem: MemorySurface
-) raises:
-    var st = shape_style(True)
-    var t0 = perf_counter_ns()
-    for _ in range(REPS):
-        var rng = Random(1234)
-        for _i in range(SHAPES):
-            var x = rng.float(-400.0, 400.0)
-            var y = rng.float(-300.0, 300.0)
-            var size = rng.float(8.0, 34.0)
-            be.buffer.record(rect_command(rot, st, x, y, size, size * 0.7))
-        var s = mem.surface()
-        be.present(s, 1.0)
-    var t1 = perf_counter_ns()
-    report("2000 rects, rotated, alpha    ", t0, t1)
 
 
 def image_bench():
@@ -248,112 +138,179 @@ def line_bench():
     report("2000 thick alpha lines        ", t0, t1)
 
 
-def text_bench(m: Transform, mut be: Backend, mut mem: MemorySurface) raises:
-    var st = shape_style(False)
-    var t0 = perf_counter_ns()
-    for _ in range(REPS):
-        for _i in range(20):
-            be.buffer.record(
-                text_command(
-                    m,
-                    st,
-                    -800.0,
-                    400.0,
-                    String("2000 shapes, two images, this line"),
+def cases() -> List[String]:
+    """The replay cases' names, in `draw_case`'s order."""
+    return [
+        "2000 rects, alpha",
+        "2000 circles, alpha",
+        "2000 triangles, alpha",
+        "2000 rects turned, alpha",
+        "20 stroked circles r133",
+        "200 gradient rects",
+        "60 text lines",
+    ]
+
+
+def draw_case(mut canvas: Canvas, kind: Int) raises:
+    """Record replay case `kind` of `cases()` on `canvas`, in design units."""
+    var rng = Random(1234)
+    if kind == 5:
+        canvas.background(Gradient.linear(Color(20, 24, 40), Color(60, 30, 70)))
+    else:
+        canvas.background(Color(0x10, 0x12, 0x18))
+    if kind <= 3:
+        canvas.stroke_enabled(False)
+        canvas.fill(Color(200, 60, 60, 192))
+        if kind == 3:
+            canvas.rotate(PI / 4.0)
+        for _ in range(SHAPES):
+            var x = rng.float(-600.0, 600.0)
+            var y = rng.float(-330.0, 330.0)
+            var size = rng.float(5.0, 23.0)
+            if kind == 0 or kind == 3:
+                canvas.rectangle((x, y), size, size * 0.7)
+            elif kind == 1:
+                canvas.circle((x, y), size * 0.5)
+            else:
+                canvas.triangle(
+                    (x, y + size), (x - size, y - size), (x + size, y - size)
+                )
+    elif kind == 4:
+        canvas.fill(Color(200, 60, 60, 192))
+        canvas.stroke(Color(240, 240, 240), 2)
+        for _ in range(20):
+            canvas.circle(
+                (rng.float(-470.0, 470.0), rng.float(-200.0, 200.0)), 133
+            )
+    elif kind == 5:
+        canvas.stroke_enabled(False)
+        for _ in range(200):
+            var x = rng.float(-600.0, 600.0)
+            var y = rng.float(-330.0, 330.0)
+            canvas.fill(
+                Gradient.linear(
+                    Color(255, 200, 60, 220),
+                    Color(60, 120, 255, 220),
+                    direction=Vector.RIGHT,
                 )
             )
-        var s = mem.surface()
-        be.present(s, 1.0)
-    var t1 = perf_counter_ns()
-    report("20 text lines                 ", t0, t1)
+            canvas.rectangle((x, y), rng.float(40.0, 160.0), 60)
+    else:
+        canvas.fill(Color.WHITE)
+        canvas.font_size(16)
+        for i in range(60):
+            canvas.text(
+                "2000 shapes, two images and sixty lines of text, this one",
+                (
+                    -600.0 + Float64(i % 2) * 620.0,
+                    340.0 - Float64(i // 2) * 22.0,
+                ),
+            )
 
 
-def frame_bench(
-    m: Transform,
-    mut be: Backend,
-    mut mem: MemorySurface,
-    label: String = "gpu frame (record+present)",
-) raises:
-    """One `gpu`-shaped frame: a clear plus 2000 mixed shapes."""
-    var st = shape_style(True)
-    var t0 = perf_counter_ns()
-    for _ in range(REPS):
-        var rng = Random(1234)
-        be.buffer.record(clear_command(Color(0x10, 0x12, 0x18)))
-        for i in range(SHAPES):
-            var x = rng.float(-900.0, 900.0)
-            var y = rng.float(-500.0, 500.0)
-            var size = rng.float(8.0, 34.0)
-            var kind = i % 3
-            if kind == 0:
-                be.buffer.record(rect_command(m, st, x, y, size, size * 0.7))
-            elif kind == 1:
-                be.buffer.record(circle_command(m, st, x, y, size * 0.5))
-            else:
-                be.buffer.record(
-                    triangle_command(
-                        m,
-                        st,
-                        x,
-                        y + size,
-                        x - size,
-                        y - size,
-                        x + size,
-                        y - size,
-                    )
+def time_replay(
+    mut canvas: Canvas, scale: Float64, mut pool: _Pool, rows: Int
+) raises -> Tuple[Float64, Float64]:
+    """What replaying `canvas`'s frame costs, in ms: on the calling thread
+    alone, and in tiles of `rows` rows on `pool`. Both prepare the frame
+    each time, as a replay does."""
+    ref backend = canvas._state._backend[]
+    var cmds = backend.buffer.commands.copy()
+    var width = Int(canvas.width() * scale)
+    var height = Int(canvas.height() * scale)
+    var mem = MemorySurface(width, height)
+    var scratch = _Scratch()
+    var times = List[Float64]()
+    for tiled in [False, True]:
+        # Once untimed, so the glyph and shadow caches are warm.
+        for rep in range(REPLAYS + 1):
+            if rep == 1:
+                times.append(Float64(perf_counter_ns()))
+            var frame = backend.cpu._prepare(
+                backend.resources,
+                mem.surface(),
+                cmds,
+                backend.buffer.clips,
+                backend.antialiasing,
+                scale,
+                Transform(),
+                False,
+                False,
+            )
+            if tiled:
+                backend.cpu._draw_tiles(
+                    pool,
+                    backend.resources,
+                    frame,
+                    mem.surface(),
+                    cmds,
+                    scale,
+                    Transform(),
+                    rows,
                 )
-        var s = mem.surface()
-        be.present(s, 1.0)
-    var t1 = perf_counter_ns()
-    report(label, t0, t1)
+            else:
+                backend.cpu._draw(
+                    backend.resources,
+                    frame,
+                    scratch,
+                    mem.surface(),
+                    cmds,
+                    scale,
+                    Transform(),
+                    0,
+                    height,
+                )
+        times.append(Float64(perf_counter_ns()))
+    var serial = (times[1] - times[0]) / 1.0e6 / Float64(REPLAYS)
+    var tiles = (times[3] - times[2]) / 1.0e6 / Float64(REPLAYS)
+    return (serial, tiles)
 
 
-def antialiasing_bench(
-    m: Transform, mut be: Backend, mut mem: MemorySurface
-) raises:
-    """The `gpu`-shaped frame and a few large stroked circles at every
-    antialiasing level: many small shapes are all edge, large ones mostly
-    interior."""
-    var stroked = shape_style(True)
-    stroked.stroke_enabled = True
-    stroked.stroke_color = Color(240, 240, 240)
-    var levels: List[Antialiasing] = [
-        Antialiasing.OFF,
-        Antialiasing.LOW,
-        Antialiasing.MEDIUM,
-        Antialiasing.HIGH,
-    ]
-    for level in levels:
-        be.antialiasing = level
-        var name = String(level)
-        frame_bench(m, be, mem, "frame, " + name + "  ")
-        var t0 = perf_counter_ns()
-        for _ in range(REPS):
-            var rng = Random(1234)
-            for _i in range(20):
-                var x = rng.float(-700.0, 700.0)
-                var y = rng.float(-300.0, 300.0)
-                be.buffer.record(circle_command(m, stroked, x, y, 200.0))
-            var s = mem.surface()
-            be.present(s, 1.0)
-        var t1 = perf_counter_ns()
-        report("20 circles r200, " + name + "  ", t0, t1)
-    be.antialiasing = Antialiasing.OFF
+def pad(text: String, width: Int) -> String:
+    var out = text
+    while out.byte_length() < width:
+        out += " "
+    return out
+
+
+def replay_bench(mut pool: _Pool, rows: Int) raises:
+    for scale in [1.5, 2.0]:
+        print(
+            "\nreplay, "
+            + String(Int(Float64(DESIGN_WIDTH) * scale))
+            + "x"
+            + String(Int(Float64(DESIGN_HEIGHT) * scale))
+            + ", tiles of "
+            + String(rows)
+            + " rows:"
+            + "  1 thread  "
+            + String(pool.threads())
+            + " threads"
+        )
+        var names = cases()
+        for level in [Antialiasing.OFF, Antialiasing.MEDIUM]:
+            for kind in range(len(names)):
+                var canvas = Canvas(
+                    DESIGN_WIDTH,
+                    DESIGN_HEIGHT,
+                    pixel_scale=scale,
+                    antialiasing=level,
+                )
+                draw_case(canvas, kind)
+                var t = time_replay(canvas, scale, pool, rows)
+                print(
+                    pad(names[kind] + ", " + String(level), 48)
+                    + pad(three_decimals(t[0]) + " ms", 12)
+                    + pad(three_decimals(t[1]) + " ms", 12)
+                    + "x"
+                    + String(Float64(Int(t[0] / t[1] * 10.0 + 0.5)) / 10.0)
+                )
 
 
 def main() raises:
-    print(String(W) + "x" + String(H) + ", " + String(REPS) + " reps")
+    print("primitives, " + String(W) + "x" + String(H) + ", 1 thread")
     fill_bench()
-
-    var mem = MemorySurface(W, H)
-    var be = Backend()
-    var m = base_matrix()
-    var rot = rotated_matrix()
-
-    shapes_bench(m, be, mem)
-    rotated_bench(rot, be, mem)
     image_bench()
     line_bench()
-    text_bench(m, be, mem)
-    frame_bench(m, be, mem)
-    antialiasing_bench(m, be, mem)
+    var pool = _Pool(thread_count())
+    replay_bench(pool, _TILE_ROWS)
