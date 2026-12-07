@@ -154,7 +154,7 @@ def _blurred_shadow[
     var minv = m.inverse()
     var color = sh.paint.shadow_color
     var full = Float64(color.a)
-    for py in range(b[1], b[3]):
+    for py in range(max(b[1], s._row_lo), min(b[3], s._row_hi)):
         var row = py * s.width * 4
         var run = -1
         for px in range(b[0], b[2]):
@@ -1206,7 +1206,7 @@ struct CpuReplay(Movable):
         if c.payload.isa[ClearPayload]():
             if c.paint.fill_gradient:
                 var paint = scratch.fill_paint(c, m)
-                for row in range(t.height):
+                for row in range(t._row_lo, t._row_hi):
                     fill_span(t, row * t.width * 4, t.width, paint)
             else:
                 fill_all(t, c.paint.fill_color)
@@ -1307,9 +1307,12 @@ struct CpuReplay(Movable):
         scratch.coverage_runs = List[Int]()
         runs.clear()
         var recorder = Pointer(to=runs).unsafe_origin_cast[MutUntrackedOrigin]()
-        var fine = Surface[o](
-            s.px, s.width * grid, s.height * grid
-        )._recording_into(recorder)
+        # The window's rows, `grid` times finer: nothing outside is recorded.
+        var fine = (
+            Surface[o](s.px, s.width * grid, s.height * grid)
+            ._recording_into(recorder)
+            ._within_rows(s._row_lo * grid, s._row_hi * grid)
+        )
         var g = Float64(grid)
         self._shape_pixels(scratch, fine, c, scale * g, Transform(scale=g) @ m)
         var coverage = scratch.coverage^
@@ -1447,7 +1450,9 @@ struct CpuReplay(Movable):
                 sw = Float64(stroke_thickness_px(c.paint, m, scale))
             var fill_col = scratch.fill_paint(c, m)
             var stroke_col = c.paint.stroke_color
-            for row in range(max(Int(y0), 0), min(Int(y0 + ih), s.height)):
+            for row in range(
+                max(Int(y0), s._row_lo), min(Int(y0 + ih), s._row_hi)
+            ):
                 var yc = Float64(row) + 0.5
                 var outer = _rounded_box_row(x0, y0, iw, ih, pr, yc, W)
                 if outer[1] <= outer[0]:
@@ -1527,7 +1532,7 @@ struct CpuReplay(Movable):
                 var stroke_enabled = c.paint._stroke_visible()
                 var fill_col = scratch.fill_paint(c, m)
                 var stroke_col = c.paint.stroke_color
-                for row in range(b[1], b[3]):
+                for row in range(max(b[1], s._row_lo), min(b[3], s._row_hi)):
                     var local0 = minv._apply_xy(
                         Float64(b[0]) + 0.5, Float64(row) + 0.5
                     )
@@ -1623,7 +1628,7 @@ struct CpuReplay(Movable):
                 var inv_2a = 1.0 / (2.0 * a) if abs(a) >= 1e-18 else 0.0
                 var inner_r = r_local - sw_f
                 var inner_r2 = inner_r * inner_r if inner_r > 0.0 else 0.0
-                for row in range(b[1], b[3]):
+                for row in range(max(b[1], s._row_lo), min(b[3], s._row_hi)):
                     var local0 = minv._apply_xy(
                         Float64(b[0]) + 0.5, Float64(row) + 0.5
                     )
@@ -1750,9 +1755,9 @@ struct CpuReplay(Movable):
             var pr_inner = pr - Float64(stroke_thickness_px(c.paint, m, scale))
             var pr_inner2 = pr_inner * pr_inner if pr_inner > 0.0 else -1.0
             var x0 = max(Int(pcx - pr), 0)
-            var y0 = max(Int(pcy - pr), 0)
+            var y0 = max(Int(pcy - pr), s._row_lo)
             var x1 = min(Int(pcx + pr) + 1, W)
-            var y1 = min(Int(pcy + pr) + 1, H)
+            var y1 = min(Int(pcy + pr) + 1, s._row_hi)
             # Whether every row's whole span is fill: only with no stroke.
             var full_fill = (
                 c.paint._fill_visible() and not c.paint._stroke_visible()
@@ -1800,7 +1805,7 @@ struct CpuReplay(Movable):
             var full_fill = not stroke_enabled
             var a = step_x * step_x + step_y * step_y
             var inv_2a = 1.0 / (2.0 * a)
-            for row in range(b[1], b[3]):
+            for row in range(max(b[1], s._row_lo), min(b[3], s._row_hi)):
                 var local0 = minv._apply_xy(
                     Float64(b[0]) + 0.5, Float64(row) + 0.5
                 )
