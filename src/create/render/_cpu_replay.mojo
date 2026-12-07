@@ -84,6 +84,7 @@ from create.geometry._fillet import rect_corner_radius
 from ._inset import inset_layer, inset_uncovered
 from ._surface import PlacedSurface, Surface
 from ._resources import Resources
+from ._pool import _Pool, shared_pool
 from ._rows import shape_rows
 from ._text import LaidGlyph, draw_glyphs, draw_glyphs_mapped
 from .antialiasing import Antialiasing
@@ -751,6 +752,99 @@ struct _Scratch(Movable):
         return c.paint.stroke_color
 
 
+comptime _TILE_ROWS = 32
+"""The rows of a frame each tile of a replay draws: more tiles than threads,
+so a thread that finishes early takes another."""
+
+comptime _SERIAL_PIXELS = 256 * 256
+"""A frame smaller than this draws on the calling thread alone: waking the
+pool would cost more than it saves."""
+
+comptime _SERIAL_COMMANDS = 2
+"""A frame of fewer commands than this draws on the calling thread alone."""
+
+
+def _tile_count(width: Int, height: Int, commands: Int, threads: Int) -> Int:
+    """How many tiles of `_TILE_ROWS` rows a `width` x `height` frame of
+    `commands` commands is drawn in on `threads` threads: 0 to draw it on the
+    calling thread alone."""
+    if (
+        threads <= 1
+        or width * height < _SERIAL_PIXELS
+        or commands < _SERIAL_COMMANDS
+    ):
+        return 0
+    return (height + _TILE_ROWS - 1) // _TILE_ROWS
+
+
+struct _TileJob(Movable):
+    """What every tile of a replay reads, handed to the pool by address.
+    The replay, its resources, the prepared frame, the commands and the
+    scratches stay where they are, alive and unchanged until every tile is
+    drawn, and each thread writes only its own scratch and its tile's
+    rows."""
+
+    var replay: Int
+    var resources: Int
+    var frame: Int
+    var commands: Int
+    var scratches: Int
+    """A `List[_Scratch]`, one for each of the pool's threads."""
+    var surface: Surface[MutUntrackedOrigin]
+    var scale: Float64
+    var pre: Transform
+
+    def __init__(
+        out self,
+        replay: Int,
+        resources: Int,
+        frame: Int,
+        commands: Int,
+        scratches: Int,
+        surface: Surface[MutUntrackedOrigin],
+        scale: Float64,
+        pre: Transform,
+    ):
+        self.replay = replay
+        self.resources = resources
+        self.frame = frame
+        self.commands = commands
+        self.scratches = scratches
+        self.surface = surface
+        self.scale = scale
+        self.pre = pre
+
+
+def _draw_tile(context: Int, tile: Int, thread: Int) raises:
+    """Draw tile `tile` of the replay `context` describes (a `_TileJob`),
+    with thread `thread`'s scratch."""
+    ref job = Pointer[_TileJob, MutUntrackedOrigin](
+        unsafe_from_address=context
+    )[]
+    ref replay = Pointer[CpuReplay, MutUntrackedOrigin](
+        unsafe_from_address=job.replay
+    )[]
+    ref scratches = Pointer[List[_Scratch], MutUntrackedOrigin](
+        unsafe_from_address=job.scratches
+    )[]
+    var lo = tile * _TILE_ROWS
+    replay._draw(
+        Pointer[Resources, MutUntrackedOrigin](
+            unsafe_from_address=job.resources
+        )[],
+        Pointer[_Frame, MutUntrackedOrigin](unsafe_from_address=job.frame)[],
+        scratches[thread],
+        job.surface,
+        Pointer[List[RenderCommand], MutUntrackedOrigin](
+            unsafe_from_address=job.commands
+        )[],
+        job.scale,
+        job.pre,
+        lo,
+        min(lo + _TILE_ROWS, job.surface.height),
+    )
+
+
 struct CpuReplay(Movable):
     """The CPU replay: recorded commands rasterised onto a `Surface`.
 
@@ -765,6 +859,9 @@ struct CpuReplay(Movable):
     """The level the replay in progress runs at, set by `replay`."""
     var scratch: _Scratch
     """The serial replay's working memory, kept between replays."""
+    var scratches: List[_Scratch]
+    """A tiled replay's working memory, one for each of the pool's
+    threads, kept between replays."""
     var shadow_masks: Dict[Int, ArcPointer[BlurredMask]]
     """Blurred image silhouettes, keyed by `shadow_mask_key`: an image's
     shadow is blurred once per image, device size and blur, not per frame."""
@@ -772,6 +869,7 @@ struct CpuReplay(Movable):
     def __init__(out self):
         self.antialiasing = Antialiasing.OFF
         self.scratch = _Scratch()
+        self.scratches = List[_Scratch]()
         self.shadow_masks = Dict[Int, ArcPointer[BlurredMask]]()
 
     def replay[
@@ -811,7 +909,9 @@ struct CpuReplay(Movable):
 
         The frame is prepared first (`_prepare`), every clip's rows and every
         command's layouts, masks and layers, so no row table moves while a
-        surface points into it, and then drawn from that (`_draw`).
+        surface points into it, and then drawn from that (`_draw`): in tiles
+        of rows on the process's pool of threads (`_draw_tiles`), unless it
+        is too small to gain from them (`_tile_count`).
         """
         var frame = self._prepare(
             res,
@@ -824,10 +924,56 @@ struct CpuReplay(Movable):
             skip_letterbox,
             skip_clear,
         )
-        var scratch = self.scratch^
-        self.scratch = _Scratch()
-        self._draw(res, frame, scratch, s, cmds, scale, pre, 0, s.height)
-        self.scratch = scratch^
+        var tiles = _tile_count(
+            s.width, s.height, len(cmds), shared_pool().threads()
+        )
+        if tiles == 0:
+            var scratch = self.scratch^
+            self.scratch = _Scratch()
+            self._draw(res, frame, scratch, s, cmds, scale, pre, 0, s.height)
+            self.scratch = scratch^
+        else:
+            self._draw_tiles(
+                shared_pool(), res, frame, s, cmds, scale, pre, tiles
+            )
+
+    def _draw_tiles[
+        o: Origin[mut=True]
+    ](
+        mut self,
+        mut pool: _Pool,
+        res: Resources,
+        frame: _Frame,
+        s: Surface[o],
+        cmds: List[RenderCommand],
+        scale: Float64,
+        pre: Transform,
+        tiles: Int,
+    ) raises:
+        """Draw `frame` onto `s` as `tiles` tiles of `_TILE_ROWS` rows, on
+        `pool`'s threads at once. Raises the first error a tile raises,
+        once every tile is drawn."""
+        while len(self.scratches) < pool.threads():
+            self.scratches.append(_Scratch())
+        var surface = Surface[MutUntrackedOrigin](
+            s.px.unsafe_origin_cast[MutUntrackedOrigin](), s.width, s.height
+        )
+        surface._blend_mode = s._blend_mode
+        surface._clip = s._clip
+        surface._recording = s._recording
+        var job = _TileJob(
+            Int(Pointer(to=self)),
+            Int(Pointer(to=res)),
+            Int(Pointer(to=frame)),
+            Int(Pointer(to=cmds)),
+            Int(Pointer(to=self.scratches)),
+            surface,
+            scale,
+            pre,
+        )
+        pool.run[_draw_tile](Int(Pointer(to=job)), tiles)
+        # Passed only by address, so kept alive past the call by hand.
+        _ = job^
 
     def _prepare[
         o: Origin[mut=True]
