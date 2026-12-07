@@ -78,6 +78,7 @@ from create.geometry._fillet import rect_corner_radius
 from ._inset import inset_layer, inset_uncovered
 from ._surface import Surface
 from ._resources import Resources
+from ._text import LaidGlyph, draw_glyphs, draw_glyphs_mapped
 from .antialiasing import Antialiasing
 from ._coverage import CoverageScratch, composite_coverage
 from create.color.color import Color
@@ -575,6 +576,75 @@ def _rounded_rect_row_span(
     return (lo, hi)
 
 
+struct _Prepared(Movable):
+    """What a command is drawn from besides its own fields, made before the
+    frame's first command is drawn: its text laid out, so drawing it changes
+    no cache and calls no FreeType."""
+
+    var glyphs: List[LaidGlyph]
+    """A text command's glyphs, unless it casts an inset shadow."""
+    var shadow_glyphs: List[LaidGlyph]
+    """A text command's outer shadow's glyphs, at the shadow's transform
+    and blur."""
+
+    def __init__(out self):
+        self.glyphs = List[LaidGlyph]()
+        self.shadow_glyphs = List[LaidGlyph]()
+
+
+def _layout_text(
+    mut res: Resources,
+    c: RenderCommand,
+    scale: Float64,
+    m: Transform,
+    blur: Int,
+) raises -> List[LaidGlyph]:
+    """The text command `c` laid out as `CpuReplay._text` draws it under
+    `m`: upright, around the mapped anchor in device pixels; otherwise
+    around the origin, for `glyph_transform` to map."""
+    var sf = text_pixel_scale(m, scale)
+    ref text = c.payload[TextPayload]
+    var wrap = text.wrap_pixels(sf)
+    var x = 0.0
+    var y = 0.0
+    if text_upright(m):
+        var p = m._apply_xy(text.position.x, text.position.y)
+        x = p[0]
+        y = p[1]
+    var placed = res.text[].layout(
+        text.text, x, y, text.style[], sf, blur, wrap
+    )
+    return res.text[].laid(placed)
+
+
+def _prepare_text(
+    mut res: Resources,
+    cmds: List[RenderCommand],
+    scale: Float64,
+    pre: Transform,
+) raises -> List[_Prepared]:
+    """Lay out every text command of `cmds` as `CpuReplay._one` will draw
+    it, one `_Prepared` per command: its own glyphs, unless an inset shadow
+    draws it as a layer, and its outer shadow's, at the shadow's transform
+    and blur."""
+    var out = List[_Prepared](capacity=len(cmds))
+    for ref c in cmds:
+        var p = _Prepared()
+        if c.payload.isa[TextPayload]() and covers_pixels(c):
+            if casts_outer_shadow(c):
+                var sh = shadow_command(c, scale)
+                var sm = pre @ sh.transform
+                var blur = shadow_blur_px(c, sm, scale)
+                # A shadow without blur is drawn through `_one`, which
+                # skips one that covers nothing.
+                if blur > 0 or covers_pixels(sh):
+                    p.shadow_glyphs = _layout_text(res, sh, scale, sm, blur)
+            if not casts_inset_shadow(c):
+                p.glyphs = _layout_text(res, c, scale, pre @ c.transform, 0)
+        out.append(p^)
+    return out^
+
+
 struct _Scratch(Movable):
     """What drawing a command works in and changes, apart from the pixels:
     one per thread that draws, so nothing a thread changes is shared."""
@@ -672,13 +742,15 @@ struct CpuReplay(Movable):
         var scratch = self.scratch^
         self.scratch = _Scratch()
         var rows = self._clip_rows(res, scratch, clips, s, scale, pre)
-        for ref c in cmds:
+        var prepared = _prepare_text(res, cmds, scale, pre)
+        for i in range(len(cmds)):
+            ref c = cmds[i]
             var skipped = (
                 skip_letterbox and c.payload.isa[LetterboxPayload]()
             ) or (skip_clear and c.payload.isa[ClearPayload]())
             if not skipped:
                 if c.clip == 0:
-                    self._one(res, scratch, s, c, scale, pre)
+                    self._one(res, scratch, s, c, scale, pre, prepared[i])
                 else:
                     var clip = Pointer(to=rows[c.clip - 1])
                     self._one(
@@ -690,6 +762,7 @@ struct CpuReplay(Movable):
                         c,
                         scale,
                         pre,
+                        prepared[i],
                     )
         _ = rows^
         self.scratch = scratch^
@@ -725,7 +798,13 @@ struct CpuReplay(Movable):
             )._recording_into(recorder)
             var region = clips[i].region.copy()
             self._one(
-                res, scratch, fine, region, scale * g, Transform(scale=g) @ pre
+                res,
+                scratch,
+                fine,
+                region,
+                scale * g,
+                Transform(scale=g) @ pre,
+                _Prepared(),
             )
             var own = _ClipRows(runs, s.width, s.height, clips[i].invert, grid)
             _ = runs^
@@ -746,10 +825,16 @@ struct CpuReplay(Movable):
         c: RenderCommand,
         scale: Float64,
         pre: Transform,
+        prepared: _Prepared,
+        as_shadow: Bool = False,
     ) raises:
         """Replay `c` onto `s`, its stroke aligned first: the one place, so
         its shadows and the shape itself see the same geometry. Copies `c`
         only when there is something to align.
+
+        `prepared` is what `_prepare_text` made for the command; `as_shadow`
+        says `c` is that command's outer shadow, drawn from its shadow's
+        part.
 
         A region, text or an image whose transform can't be undone, such as
         after `canvas.scale(0)`, covers nothing, shadows included, and is
@@ -758,9 +843,18 @@ struct CpuReplay(Movable):
             return
         var offset = stroke_offset(c, pre @ c.transform, scale)
         if offset > 0.0:
-            self._replay(res, scratch, s, aligned_stroke(c, offset), scale, pre)
+            self._replay(
+                res,
+                scratch,
+                s,
+                aligned_stroke(c, offset),
+                scale,
+                pre,
+                prepared,
+                as_shadow,
+            )
         else:
-            self._replay(res, scratch, s, c, scale, pre)
+            self._replay(res, scratch, s, c, scale, pre, prepared, as_shadow)
 
     def _replay[
         o: Origin[mut=True]
@@ -772,6 +866,8 @@ struct CpuReplay(Movable):
         c: RenderCommand,
         scale: Float64,
         pre: Transform,
+        prepared: _Prepared,
+        as_shadow: Bool,
     ) raises:
         # The one place the pre-matrix is composed, so no per-kind helper has
         # to remember to do it.
@@ -785,11 +881,13 @@ struct CpuReplay(Movable):
             var sm = pre @ sh.transform
             var blur = shadow_blur_px(c, sm, scale)
             if blur == 0:
-                self._one(res, scratch, s, sh, scale, pre)
+                self._one(
+                    res, scratch, s, sh, scale, pre, prepared, as_shadow=True
+                )
             elif blurs_analytically(sh):
                 _blurred_shadow(t, sh, scale, sm)
             elif c.payload.isa[TextPayload]():
-                self._text(res, t, sh, scale, sm, blur)
+                self._text(t, sh, scale, sm, prepared.shadow_glyphs)
             elif c.payload.isa[ImagePayload]():
                 self._image_shadow(res, t, sh, scale, sm, blur)
             elif is_lowered(sh):
@@ -819,7 +917,10 @@ struct CpuReplay(Movable):
         elif c.payload.isa[ImagePayload]():
             self._image(res, t, c, scale, m)
         elif c.payload.isa[TextPayload]():
-            self._text(res, t, c, scale, m)
+            if as_shadow:
+                self._text(t, c, scale, m, prepared.shadow_glyphs)
+            else:
+                self._text(t, c, scale, m, prepared.glyphs)
         elif c.payload.isa[LetterboxPayload]():
             self._letterbox(t, c)
 
@@ -1563,35 +1664,29 @@ struct CpuReplay(Movable):
     def _text[
         o: Origin[mut=True]
     ](
-        mut self,
-        mut res: Resources,
+        self,
         s: Surface[o],
         c: RenderCommand,
         scale: Float64,
         m: Transform,
-        blur: Int = 0,
-    ) raises:
-        # Upright, only the anchor is mapped and the layout happens in pixel
-        # space; otherwise the upright layout is mapped glyph by glyph.
-        # `canvas.text` already skips recording when `text_color` is fully
-        # transparent; text has no other visibility gate (fill is unrelated).
-        var sf = text_pixel_scale(m, scale)
+        glyphs: List[LaidGlyph],
+    ):
+        """Draw the text command `c` from `glyphs`, laid out for it by
+        `_prepare_text`. Upright, the layout is already in device pixels;
+        otherwise each glyph is mapped through `glyph_transform`. `canvas.text`
+        already skips recording when `text_color` is fully transparent; text
+        has no other visibility gate (fill is unrelated)."""
         ref text = c.payload[TextPayload]
-        var wrap = text.wrap_pixels(sf)
+        var color = text.style[].text_color
         if text_upright(m):
-            var p = m._apply_xy(text.position.x, text.position.y)
-            res.text[].render(
-                s, text.text, p[0], p[1], text.style[], sf, blur, wrap
-            )
+            draw_glyphs(s, glyphs, color)
         else:
-            res.text[].render_mapped(
+            var sf = text_pixel_scale(m, scale)
+            draw_glyphs_mapped(
                 s,
-                text.text,
+                glyphs,
                 glyph_transform(m, text.position.x, text.position.y, sf),
-                text.style[],
-                sf,
-                blur,
-                wrap,
+                color,
             )
 
     def _letterbox[
