@@ -94,9 +94,12 @@ def _built(cases: String) raises -> String:
     else:
         include = String(cases[byte = 0 : cases.rfind("/tests/")], "/src")
         binary = String("/tmp/create-stops-", name)
+    # Built for CREATE_TARGET_CPU when it names a CPU, as the tests are (see
+    # scripts/test.sh), so the compile cache serves every CI runner.
     var output = run(
         String(
-            "mojo build --Werror -I '",
+            "mojo build --Werror",
+            " ${CREATE_TARGET_CPU:+--target-cpu=$CREATE_TARGET_CPU} -I '",
             include,
             "' '",
             cases,

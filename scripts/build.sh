@@ -20,7 +20,9 @@
 # source it is being built as the library, so its call sites call the
 # machinery directly. CREATE_NATIVE_FLAGS, when set, is passed on to the
 # library's `mojo build`: the tests set it to -D ASSERT=all, so the library's
-# debug_asserts run under test too.
+# debug_asserts run under test too. CREATE_TARGET_CPU, when set, is the CPU
+# the library is built for, such as x86-64-v3, rather than the one it is
+# built on; CI sets it (see scripts/test.sh).
 #
 # Every result is kept in a cache, under a key that hashes everything the
 # result is built from: the checkout's path (the package records its source
@@ -28,6 +30,8 @@
 # compiled from, and the kind and flags of the build. The compiler targets the
 # CPU it runs on, so a result built on one machine can stop with an illegal
 # instruction on another, such as CI's runners, which differ from run to run.
+# With CREATE_TARGET_CPU set, the CPU in the key is that target instead, so a
+# result serves every machine that has the target's instructions.
 # A later build with the same key copies the result instead of compiling it,
 # so a test run, a switch back to a branch or an edit undone costs a copy
 # rather than a build. Since the key
@@ -98,12 +102,18 @@ package_path() {
 }
 
 version=$(mojo --version)
-# The CPU's model and features, which the compiler builds for.
-case "$(uname)" in
-    Darwin) cpu=$(sysctl -n machdep.cpu.brand_string) ;;
-    *) cpu=$(grep -E '^(model name|flags|Features|CPU implementer|CPU part)' \
-        /proc/cpuinfo | LC_ALL=C sort -u) ;;
-esac
+# The CPU the compiler builds for: the target given, or else this machine's
+# model and features.
+target=${CREATE_TARGET_CPU:+--target-cpu=$CREATE_TARGET_CPU}
+if [ -n "$target" ]; then
+    cpu="$(uname -m) $target"
+else
+    case "$(uname)" in
+        Darwin) cpu=$(sysctl -n machdep.cpu.brand_string) ;;
+        *) cpu=$(grep -E '^(model name|flags|Features|CPU implementer|CPU part)' \
+            /proc/cpuinfo | LC_ALL=C sort -u) ;;
+    esac
+fi
 kind=${1:-}
 out=${2:-build}
 case "$kind" in
@@ -151,7 +161,7 @@ build() {
         # info changes it, so it isn't used), for about 6 MB more.
         # shellcheck disable=SC2086 # $flags is a list of words
         library) mojo build --Werror --emit shared-lib -D CREATE_LIBRARY_BUILD $flags \
-            --debug-level=line-tables -I "$root/src" \
+            $target --debug-level=line-tables -I "$root/src" \
             "$root/src/native/libcreate.mojo" -o "$1" ;;
     esac
 }
