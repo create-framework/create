@@ -6,12 +6,14 @@ reacting to it.
 from std.math import isnan
 from std.memory import ArcPointer, OwnedPointer
 from std.reflection import SourceLocation, call_location
+from std.sys import size_of
 
 from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
 from create.input import GamepadButton, Key
 from create.math import Number, OptionalNumber, Point, Vector, clamp
 from create.render import Align, Canvas, Drawable, Style, Text
+from create._native import IN_LIBRARY, Slot, address, check, entry
 from create._stop import _stop
 from ._frame import (
     _frame_transform,
@@ -59,6 +61,12 @@ from ._theme import (
     _TooltipLook,
 )
 
+
+comptime _UpdateUI = def(Int, Int, Int, Int, Int, Int) thin abi("C") -> Bool
+"""`create_ui_update`: the `UI`'s, the `Context`'s and the `Canvas`'s
+addresses, a `Slot[SourceLocation]`'s with the program's line, the size of
+`UI` the program was compiled with and an error `String`'s address; `False`,
+with the error written, if the update raised or the sizes differ."""
 
 comptime _TOOLTIP_DELAY = 0.5
 """How long, in seconds, the pointer rests on a widget before its tooltip
@@ -960,7 +968,23 @@ struct UI(Drawable, Movable):
         """Update every widget, a parent before what is inside it, in the
         shared look: only the topmost widget under the pointer reacts to it.
         Call it before drawing the tree, in the same transform."""
-        self._update(context, canvas, call_location())
+        comptime if IN_LIBRARY:
+            self._update(context, canvas, call_location())
+        else:
+            # The location crosses in a slot: passed as a local's address,
+            # it crashed the stop that names the program's line.
+            var location = Slot(call_location())
+            var error = Slot(String())
+            var ok = entry[_UpdateUI, "create_ui_update"]()(
+                address(self),
+                address(context),
+                address(canvas),
+                location.address(),
+                size_of[UI](),
+                error.address(),
+            )
+            _ = location^  # passed by address only: kept alive past the call
+            check(ok, error^)
 
     def _update(
         mut self, mut context: Context, mut canvas: Canvas, at: SourceLocation

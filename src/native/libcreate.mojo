@@ -12,10 +12,12 @@ Outside the package, so that precompiling `create` doesn't export these
 from every program.
 """
 
+from std.reflection import SourceLocation
 from std.sys import size_of
 
-from create._native import at, stale_source
+from create._native import DIFFERENT_VERSION, at, stale_source
 from create.app._driver import _Driver, _RunSettings
+from create.app.context import Context
 from create.app.headless import _run_headless
 from create.app.run import _run
 from create.geometry import Rectangle
@@ -26,6 +28,7 @@ from create.render._backend import Backend
 from create.render._backend_handle import free_backend, new_backend
 from create.render.canvas import Canvas, _RecordingRequest, intern_image
 from create.render.file_naming import _numbered_path_here
+from create.ui.ui import UI
 
 
 @export
@@ -40,11 +43,7 @@ def create_check_source(library: Int, source: Int, error: Int) abi("C") -> Bool:
 @export
 def create_backend_new(size: Int, error: Int) abi("C") -> Int:
     if size != size_of[Backend]():
-        at[String](error) = String(
-            "create: the compiled library was built from a different version"
-            " of Create than this program. Rebuild it (pixi run native) or"
-            " point CREATE_LIBRARY at the matching one."
-        )
+        at[String](error) = DIFFERENT_VERSION
         return 0
     try:
         return new_backend()
@@ -204,6 +203,25 @@ def create_run_headless(
         ref s = at[_RunSettings](settings)
         s.check_layout()
         at[Optional[Image]](image) = _run_headless(s, at[_Driver](driver))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_ui_update(
+    ui: Int, context: Int, canvas: Int, location: Int, size: Int, error: Int
+) abi("C") -> Bool:
+    if size != size_of[UI]():
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[UI](ui)._update(
+            at[Context](context),
+            at[Canvas](canvas),
+            at[SourceLocation](location),
+        )
         return True
     except e:
         at[String](error) = String(e)
