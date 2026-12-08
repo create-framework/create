@@ -177,6 +177,10 @@ def test_over_is_applying_the_base_then_the_top() raises -> None:
     # an explicit switch on top still wins
     var off = Style(stroke=Color.RED, stroke_enabled=False)
     assert_false(_r(off.over(Style(stroke_enabled=True))).stroke_enabled)
+    var hidden = Style(shadow=Color.RED, shadow_enabled=False)
+    assert_false(_r(hidden.over(Style())).shadow_enabled)
+    var inset_off = Style(shadow_inset=True, shadow_enabled=False)
+    assert_false(_r(inset_off.over(Style())).shadow_enabled)
     # a fill colour on top clears the base's gradient
     var sky = Gradient.linear(Color.RED, Color.BLUE)
     var solid = _r(Style(fill=Color.GREEN).over(Style(fill=sky)))
