@@ -225,8 +225,8 @@ The rules behind it, and what each one buys:
     [src/CONTRIBUTING.md](src/CONTRIBUTING.md#file-paths).
   - **`_library`** is imported by every package with FFI bindings, `_window` included. How a binding
     uses it is in [src/CONTRIBUTING.md](src/CONTRIBUTING.md#shared-libraries).
-  - **`_native`** is how `render` and `app` reach the compiled library, which holds their machinery.
-    See [The compiled library](#the-compiled-library).
+  - **`_native`** is how `render`, `app` and `ui` reach the compiled library, which holds their
+    machinery. See [The compiled library](#the-compiled-library).
   - **`_stop`** is imported by every package with a public function that stops the program over a
     mistake in it. How such a function uses it is in
     [src/CONTRIBUTING.md](src/CONTRIBUTING.md#stopping-the-program).
@@ -236,7 +236,7 @@ The rules behind it, and what each one buys:
 Create's machinery, the parts of the library a program reaches through `run` but never names, is
 compiled once into a shared library, `libcreate` (`src/native/libcreate.mojo`, built by `pixi run
 native`), and a program calls into it. That machinery is the loops, the window, both replays, text
-layout and the capture encoders.
+layout, the capture encoders, and a `UI` tree's update and drawing (`UI.update` and `UI.draw_to`).
 
 The reason is build time. A program is compiled from source, along with every function in Create it
 reaches. If this machinery were compiled into each program, it would make even small programs
@@ -249,7 +249,9 @@ recording calls, is compiled into the program itself and inlined there.
   side, `_native.at[Canvas](…)` on the library's. Both allocate through the Mojo runtime's shared
   allocator, and `_Global`s are process-wide, so a value allocated on one side may be dropped on the
   other. The library refuses a program whose `Context`, `Canvas` or `Backend` has a different size,
-  the sign of another version.
+  or whose `UI` tree's types do (`_UI_LAYOUT`), the sign of another version. A size can stay the
+  same across a change of layout, so the check catches most mismatches rather than every one; in a
+  checkout, the stale-source check below catches the rest.
 - **A call site picks its half at compile time.** The library is built with `-D
   CREATE_LIBRARY_BUILD`, so `_native.IN_LIBRARY` is true there, and a call site that reaches the
   machinery calls it directly; in a program it calls the library's entry point through
