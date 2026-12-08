@@ -149,10 +149,10 @@ struct Random(Movable):
         `r.bool(0.1)` is `True` one time in ten."""
         return self.float() < Float64(chance)
 
-    def direction(mut self, length: Number = 1) -> Vector:
-        """A vector `length` long pointing anywhere, every direction equally
+    def direction(mut self, magnitude: Number = 1) -> Vector:
+        """A vector of `magnitude` pointing anywhere, every direction equally
         likely: a spark's velocity, or a step for something that wanders."""
-        return Vector.from_angle(self.float(0, TAU), length)
+        return Vector.from_angle(self.float(0, TAU), magnitude)
 
     @always_inline
     def choice[T: Copyable](mut self, items: List[T]) -> T:
