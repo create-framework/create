@@ -219,13 +219,16 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
             layered.fill_enabled = None
         if (self.stroke or self.stroke_thickness) and not self.stroke_enabled:
             layered.stroke_enabled = None
-        if (
-            self.shadow
-            or self.shadow_offset
-            or self.shadow_blur
-            or self.shadow_spread
-            or self.shadow_inset
-        ) and not self.shadow_enabled:
+        # `Bool(...)` around each: `or` over an `Optional[Bool]` gives an
+        # `Optional[Bool]`, and `not` an `Optional(False)`, which is true.
+        var shadow_named = (
+            Bool(self.shadow)
+            or Bool(self.shadow_offset)
+            or Bool(self.shadow_blur)
+            or Bool(self.shadow_spread)
+            or Bool(self.shadow_inset)
+        )
+        if shadow_named and not Bool(self.shadow_enabled):
             layered.shadow_enabled = None
         return layered^
 
