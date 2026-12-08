@@ -10,7 +10,7 @@ def test_time_scale_must_not_be_negative() raises:
     assert_stops(
         "stops_app.mojo",
         "time-scale",
-        "Context.time_scale: scale must be 0 or more, got -1.0",
+        "Context.set_time_scale: scale must be 0 or more, got -1.0",
     )
 
 
@@ -26,7 +26,7 @@ def test_max_frame_rate_must_not_be_negative() raises:
     assert_stops(
         "stops_app.mojo",
         "max-frame-rate",
-        "Context.max_frame_rate: fps must be 0 or more, got -5",
+        "Context.set_max_frame_rate: fps must be 0 or more, got -5",
     )
 
 
@@ -35,7 +35,7 @@ def test_design_size_must_be_more_than_0() raises:
         "stops_app.mojo",
         "design-size",
         (
-            "Context.design_size: width and height must be more than 0, got"
+            "Context.set_design_size: width and height must be more than 0, got"
             " width=0, height=-10"
         ),
     )
@@ -85,7 +85,7 @@ def test_a_nan_that_would_be_kept_stops() raises:
     assert_stops(
         "stops_app.mojo",
         "time-scale-nan",
-        "Context.time_scale: scale must be 0 or more, got nan",
+        "Context.set_time_scale: scale must be 0 or more, got nan",
     )
 
 

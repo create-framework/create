@@ -172,7 +172,7 @@ def run_gl(
     var win = _open_window(title, mode, width, height, resizable)
     # A driver that can't change it (WSLg's) keeps its own interval, which
     # may be none: frames then run as fast as they draw unless
-    # `context.max_frame_rate` caps them. Nothing else depends on vsync.
+    # `context.set_max_frame_rate` caps them. Nothing else depends on vsync.
     _ = win.set_swap_interval(1 if vsync else 0)
     # Built after the window because its GL resources need a current context.
     # The state carries the viewport, so it has to exist before
@@ -181,11 +181,11 @@ def run_gl(
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     var context = Context()
-    context.design_size(width, height)
-    context.autoscale(autoscale)
-    context.title(title)
-    context.resizable(resizable)
-    context.window_mode(mode)
+    context.set_design_size(width, height)
+    context.set_autoscale(autoscale)
+    context.set_title(title)
+    context.set_resizable(resizable)
+    context.set_window_mode(mode)
     # Before create(), from `run`'s arguments, as in the CPU loop.
     _wait_for_dimensions(win, state, context)
     context._clipboard = win.clipboard()

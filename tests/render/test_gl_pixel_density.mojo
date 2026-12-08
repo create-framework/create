@@ -51,7 +51,7 @@ def _stretched(
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     var context = Context()
-    context.design_size(32, 32)
+    context.set_design_size(32, 32)
     context._set_viewport(state, 32, 32)
     var host = Slot(_Host[Halves]())
     var program = _Driver.of[Halves](host.address())

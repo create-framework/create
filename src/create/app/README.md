@@ -43,8 +43,8 @@ pixels go.
 
 Headless loops re-derive the viewport at the top of every frame, as the windowed ones do.
 
-**Window dials** (`title`, `resizable`, `cursor`, `lock_mouse`, `text_input`, `window_mode`) are
-sent only when they changed: `_AppliedWindow` remembers what the window was last told. It is seeded
+**Window dials** such as the title, resizability, cursor, mouse lock, text input and window mode are
+sent only when they changed. `_AppliedWindow` remembers what the window was last told. It is seeded
 before `create` runs, from `run`'s arguments and from the state `_SDLWindow` opens a window in: the
 default arrow cursor, the pointer free and text input off. So a dial that `create` sets is sent with
 frame 1. Title, resizability, cursor, pointer lock and text input go before presenting, so they show
@@ -82,7 +82,8 @@ nothing for keys and buttons let go while it is unfocused. Pointer positions and
 `Float64` from SDL to the `Mouse`: a HiDPI display reports fractional logical positions, a trackpad
 fractional notches, and a frame's wheel events add up. `mouse.movement` is SDL's relative motion,
 mapped like a position (scaled, y flipped) by mapping both of its ends, and it adds up the same way.
-It keeps counting under `SDL_SetWindowRelativeMouseMode`, which `lock_mouse` turns on.
+It keeps counting under `SDL_SetWindowRelativeMouseMode`, which `context.set_mouse_locked(True)`
+requests.
 
 SDL's dummy driver (the window tests') hides, shows and refocuses every window a process opens on
 its own, so window tests read events through `events_without_focus` in
@@ -99,9 +100,9 @@ gamepad events.
 **The clipboard is mirrored, not queried.** `Context` keeps the clipboard's text so a program reads
 it with no window in reach: the windowed loops seed it from `win.clipboard()` before `create`, and
 `_SDLWindow.events()` reads the new text on `SDL_EVENT_CLIPBOARD_UPDATE` into a `ClipboardChanged`
-event. `context.clipboard(text)` counts its writes, and `_apply_window_dials` sends each one once,
-by comparing the count against `_AppliedWindow`'s, as it compares a dial's value. A headless run's
-clipboard is the mirror alone.
+event. `context.set_clipboard(text)` counts its writes, and `_apply_window_dials` sends each one
+once, by comparing the count against `_AppliedWindow`'s, as it compares a dial's value. A headless
+run's clipboard is the mirror alone.
 
 **Typing is also kept in order.** Beside its sets, `Keyboard` records each key-down (with the
 layout's keycode as its label, and the modifiers then held) and each text event as a `_Stroke`,

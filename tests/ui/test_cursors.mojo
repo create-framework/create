@@ -79,7 +79,7 @@ def test_a_label_a_panel_and_a_disabled_button_ask_for_nothing() raises -> None:
     _ = ui.add(Label("Name", _LEFT))
     _ = ui.add(Button("Play", _RIGHT, enabled=False))
     var context = Context()
-    context.cursor(Cursor.CROSSHAIR)
+    context.set_cursor(Cursor.CROSSHAIR)
     assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.CROSSHAIR)
     assert_equal(_shown_at(ui, context, _RIGHT.position), Cursor.CROSSHAIR)
     assert_equal(_shown_at(ui, context, _AWAY), Cursor.CROSSHAIR)
@@ -91,7 +91,7 @@ def test_the_programs_cursor_comes_back_and_reads_back_unchanged() raises -> (
     var ui = UI()
     _ = ui.add(Button("Play", _LEFT))
     var context = Context()
-    context.cursor(Cursor.CROSSHAIR)
+    context.set_cursor(Cursor.CROSSHAIR)
     assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.HAND)
     assert_equal(context.cursor(), Cursor.CROSSHAIR)
     # A frame the tree isn't updated in, the request has lapsed.
@@ -103,10 +103,10 @@ def test_a_hidden_cursor_or_a_locked_mouse_wins() raises -> None:
     var ui = UI()
     _ = ui.add(Button("Play", _LEFT))
     var context = Context()
-    context.cursor(Cursor.HIDDEN)
+    context.set_cursor(Cursor.HIDDEN)
     assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.HIDDEN)
-    context.cursor(Cursor.ARROW)
-    context.lock_mouse(True)
+    context.set_cursor(Cursor.ARROW)
+    context.set_mouse_locked(True)
     assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.ARROW)
 
 

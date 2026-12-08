@@ -253,7 +253,7 @@ Draw the focus ring as `ring` says. A negative or NaN thickness or gap stops the
 def cursors(self) -> Bool
 ```
 
-Whether the cursor changes over its widgets: the hand over one that can be clicked or dragged, and the I-beam over a text field, while it is hovered or held. `True` unless set; a game that draws a cursor of its own sets it to `False`. The program's own `context.cursor` shows everywhere else, and always while it is `Cursor.HIDDEN` or the mouse is locked.
+Whether the cursor changes over its widgets: the hand over one that can be clicked or dragged, and the I-beam over a text field, while it is hovered or held. `True` unless set; a game that draws a cursor of its own sets it to `False`. The program's own The cursor from `context.cursor()` shows everywhere else, and always while it is `Cursor.HIDDEN` or the mouse is locked.
 
 ```mojo
 def cursors(mut self, enabled: Bool)

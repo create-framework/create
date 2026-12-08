@@ -19,7 +19,7 @@ struct ExtendAfterFirst(Program):
         mut context: Context, mut canvas: Canvas
     ) raises -> ExtendAfterFirst:
         canvas.background(Color.BLUE)
-        context.autoscale(Autoscale.EXTEND)
+        context.set_autoscale(Autoscale.EXTEND)
         return ExtendAfterFirst(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
@@ -137,11 +137,11 @@ struct SetsTheCursor(Program):
     def create(
         mut context: Context, mut canvas: Canvas
     ) raises -> SetsTheCursor:
-        context.cursor(Cursor.CROSSHAIR)
+        context.set_cursor(Cursor.CROSSHAIR)
         return SetsTheCursor(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        context.cursor(
+        context.set_cursor(
             Cursor.HIDDEN if context.cursor() != Cursor.HIDDEN else Cursor.HAND
         )
         canvas.background(Color.GREEN)

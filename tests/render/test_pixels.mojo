@@ -21,7 +21,7 @@ def _canvas(
     mut context: Context, pixel_w: Int = 200, pixel_h: Int = 100
 ) raises -> Canvas:
     var state = _PersistentCanvasState()
-    context.design_size(200, 100)
+    context.set_design_size(200, 100)
     context._set_viewport(state, pixel_w, pixel_h)
     return context._new_canvas(state^)
 
