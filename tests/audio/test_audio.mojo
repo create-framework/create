@@ -224,7 +224,7 @@ def test_playback_none_is_never_valid() raises -> None:
     audio.stop(Playback.NONE)
     audio.pause(Playback.NONE)
     audio.resume(Playback.NONE)
-    audio.volume(Playback.NONE, 1.0)
+    audio.set_volume(Playback.NONE, 1.0)
     var id = audio.play(_tone())
     assert_false(audio.is_playing(Playback.NONE))
     assert_true(audio.is_playing(id))
@@ -246,7 +246,7 @@ def test_out_of_range_id_is_invalid() raises -> None:
     audio.stop(out_of_range)
     audio.pause(out_of_range)
     audio.resume(out_of_range)
-    audio.volume(out_of_range, 1.0)
+    audio.set_volume(out_of_range, 1.0)
     assert_true(audio.is_playing(id))
 
 
@@ -319,7 +319,7 @@ def test_many_concurrent_playbacks() raises -> None:
 def test_playback_volume_does_not_disturb_is_playing() raises -> None:
     var audio = Audio()
     var id = audio.play(_tone())
-    audio.volume(id, 0.3)
+    audio.set_volume(id, 0.3)
     assert_true(audio.is_playing(id))
 
 
@@ -328,7 +328,7 @@ def test_playback_volume_on_stale_id_is_a_no_op() raises -> None:
     var first = audio.play(_tone())
     audio.stop(first)
     var second = audio.play(_tone())
-    audio.volume(first, 0.5)
+    audio.set_volume(first, 0.5)
     assert_false(audio.is_playing(first))
     assert_true(audio.is_playing(second))
 
@@ -341,7 +341,7 @@ def test_playback_volume_reads_back() raises -> None:
     var audio = Audio()
     var playback = audio.play(_tone())
     assert_equal(audio.volume(playback), 1.0)
-    audio.volume(playback, 0.4)
+    audio.set_volume(playback, 0.4)
     assert_equal(audio.volume(playback), 0.4)
     audio.stop(playback)
     assert_equal(audio.volume(playback), 0.0)
@@ -349,7 +349,7 @@ def test_playback_volume_reads_back() raises -> None:
 
 def test_play_and_loop_start_at_the_volume_given() raises -> None:
     var audio = Audio()
-    audio.volume(0.5)
+    audio.set_volume(0.5)
     var one_shot = audio.play(_tone(), volume=0.4)
     var looping = audio.loop(_tone(), volume=0.6)
     assert_equal(audio.volume(one_shot), 0.4)
@@ -360,12 +360,12 @@ def test_play_and_loop_start_at_the_volume_given() raises -> None:
 
 def test_a_negative_volume_is_silent_not_an_error() raises -> None:
     var audio = Audio()
-    audio.volume(-0.5)
+    audio.set_volume(-0.5)
     assert_equal(audio.volume(), 0.0)
-    audio.volume(1.0)
+    audio.set_volume(1.0)
     var playback = audio.play(_tone(), volume=-1.0)
     assert_equal(audio.volume(playback), 0.0)
-    audio.volume(playback, -2.0)
+    audio.set_volume(playback, -2.0)
     assert_equal(audio.volume(playback), 0.0)
     assert_equal(_gain(audio, playback), Float32(0.0))
 
@@ -386,12 +386,12 @@ def test_speed_reads_back_and_reaches_the_stream() raises -> None:
     var audio = Audio()
     var playback = audio.loop(_tone())
     assert_equal(audio.speed(playback), 1.0)
-    audio.speed(playback, 2.0)
+    audio.set_speed(playback, 2.0)
     assert_equal(audio.speed(playback), 2.0)
     assert_equal(_ratio(audio, playback), Float32(2.0))
     audio.stop(playback)
     assert_equal(audio.speed(playback), 0.0)
-    audio.speed(playback, 3.0)
+    audio.set_speed(playback, 3.0)
 
 
 def test_play_starts_at_the_speed_given_and_clamps_it() raises -> None:
@@ -407,7 +407,7 @@ def test_play_starts_at_the_speed_given_and_clamps_it() raises -> None:
 def test_volume_reads_back_its_default_and_what_was_set() raises -> None:
     var audio = Audio()
     assert_equal(audio.volume(), 1.0)
-    audio.volume(0.25)
+    audio.set_volume(0.25)
     assert_equal(audio.volume(), 0.25)
 
 
@@ -415,7 +415,7 @@ def test_volume_reaches_playbacks_already_playing() raises -> None:
     var audio = Audio()
     var one_shot = audio.play(_tone())
     var looping = audio.loop(_tone())
-    audio.volume(0.5)
+    audio.set_volume(0.5)
     assert_equal(_gain(audio, one_shot), Float32(0.5))
     assert_equal(_gain(audio, looping), Float32(0.5))
     assert_equal(_gain(audio, audio.play(_tone())), Float32(0.5))
@@ -424,10 +424,10 @@ def test_volume_reaches_playbacks_already_playing() raises -> None:
 def test_playback_volume_is_scaled_by_the_volume() raises -> None:
     var audio = Audio()
     var id = audio.play(_tone())
-    audio.volume(id, 0.5)
-    audio.volume(0.5)
+    audio.set_volume(id, 0.5)
+    audio.set_volume(0.5)
     assert_equal(_gain(audio, id), Float32(0.25))
-    audio.volume(1.0)
+    audio.set_volume(1.0)
     assert_equal(_gain(audio, id), Float32(0.5))
 
 

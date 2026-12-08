@@ -98,50 +98,49 @@ def test_resume_after_finish_does_not_restart() raises -> None:
     assert_equal(a.frame_index(), 1)
 
 
-def test_use_of_the_current_animation_is_a_no_op() raises -> None:
+def test_setting_the_current_animation_keeps_its_place() raises -> None:
     var anim = _animation(4, fps=10.0)
     var a = Animator(anim)
     a.loop()
     _advance(0.2)
     assert_equal(a.frame_index(), 2)
-    # The call every frame from a movement branch -- must not rewind.
     for _ in range(3):
-        a.use(anim)
+        a.set_animation(anim)
         assert_equal(a.frame_index(), 2)
         assert_true(a.is_playing())
 
 
-def test_use_every_frame_keeps_playing() raises -> None:
+def test_setting_the_animation_each_frame_keeps_it_playing() raises -> None:
     var anim = _animation(4, fps=10.0)
     var a = Animator(anim)
     for _ in range(6):
-        a.use(anim)
+        a.set_animation(anim)
         _advance(0.1)
-    # Started by the first use, never rewound since: 6 steps over 4 frames.
+    # Six steps over four frames wrap round to frame two.
     assert_equal(a.frame_index(), 2)
     assert_true(a.is_playing())
 
 
-def test_use_starts_a_stopped_animator() raises -> None:
+def test_setting_the_animation_starts_a_stopped_animator() raises -> None:
     var anim = _animation(4, fps=10.0)
     var a = Animator(anim)
-    a.use(anim)
+    a.set_animation(anim)
     assert_true(a.is_playing())
     _advance(0.2)
     a.stop()
-    a.use(anim)
+    a.set_animation(anim)
     assert_true(a.is_playing())
     assert_equal(a.frame_index(), 0)
 
 
-def test_use_leaves_a_pause_alone() raises -> None:
+def test_setting_the_current_animation_keeps_it_paused() raises -> None:
     var anim = _animation(4, fps=10.0)
     var a = Animator(anim)
-    a.use(anim)
+    a.set_animation(anim)
     _advance(0.1)
     a.pause()
     for _ in range(3):
-        a.use(anim)
+        a.set_animation(anim)
         _advance(0.1)
     assert_false(a.is_playing())
     assert_equal(a.frame_index(), 1)
@@ -150,21 +149,21 @@ def test_use_leaves_a_pause_alone() raises -> None:
     assert_equal(a.frame_index(), 2)
 
 
-def test_use_leaves_a_finished_one_shot_on_its_last_frame() raises -> None:
+def test_setting_a_finished_animation_keeps_its_last_frame() raises -> None:
     var anim = _animation(2, fps=10.0)
     var a = Animator(anim)
     a.play()
     _advance(1.0)
-    a.use(anim)
+    a.set_animation(anim)
     assert_true(a.is_finished())
     assert_equal(a.frame_index(), 1)
 
 
-def test_use_of_another_animation_switches_and_loops() raises -> None:
+def test_setting_another_animation_starts_a_new_loop() raises -> None:
     var a = Animator(_animation(4, fps=10.0))
     a.loop()
     _advance(0.2)
-    a.use(_animation(2, fps=10.0))
+    a.set_animation(_animation(2, fps=10.0))
     assert_equal(a.frame_index(), 0)
     assert_true(a.is_playing())
     assert_equal(a.animation().frame_count(), 2)
@@ -174,16 +173,16 @@ def test_use_of_another_animation_switches_and_loops() raises -> None:
     assert_false(a.is_finished())
 
 
-def test_use_switches_to_a_new_rate_for_shared_frames() raises -> None:
+def test_setting_an_animation_uses_its_new_frame_rate() raises -> None:
     var anim = _animation(4, fps=10.0)
     var a = Animator(anim)
     a.loop()
     _advance(0.2)
-    a.use(anim.with_fps(20.0))
+    a.set_animation(anim.with_fps(20.0))
     assert_equal(a.animation().fps(), 20.0)
     assert_equal(a.frame_index(), 0)
     _advance(0.05)
-    a.use(anim.with_fps(20.0))
+    a.set_animation(anim.with_fps(20.0))
     assert_equal(a.frame_index(), 1)
 
 

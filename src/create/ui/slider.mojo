@@ -38,7 +38,7 @@ struct Slider(
     self.volume.update(context, canvas)
     canvas.draw(self.volume)
     if self.volume.just_changed():
-        self.audio.volume(self.volume.value)
+        self.audio.set_volume(self.volume.value)
     ```
 
     Pressing anywhere in `rect` moves the handle there, and dragging moves

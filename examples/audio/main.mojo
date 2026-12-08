@@ -95,12 +95,12 @@ struct AudioDemo(Program):
         ):
             var change = step if context.keyboard.is_down(Key.UP) else -step
             self.ambience_volume = clamp(self.ambience_volume + change, 0, 1)
-            self.audio.volume(self.ambience_playback, self.ambience_volume)
+            self.audio.set_volume(self.ambience_playback, self.ambience_volume)
 
         if context.keyboard.is_down(Key.RIGHT):
-            self.audio.volume(clamp(self.audio.volume() + step, 0, 1))
+            self.audio.set_volume(clamp(self.audio.volume() + step, 0, 1))
         if context.keyboard.is_down(Key.LEFT):
-            self.audio.volume(clamp(self.audio.volume() - step, 0, 1))
+            self.audio.set_volume(clamp(self.audio.volume() - step, 0, 1))
 
         canvas.background(BACKGROUND)
 

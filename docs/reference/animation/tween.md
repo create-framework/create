@@ -91,8 +91,10 @@ def duration(self) -> Float64
 
 Seconds for a full run, start to end.
 
+### `set_duration`
+
 ```mojo
-def duration(mut self, seconds: Number)
+def set_duration(mut self, seconds: Number)
 ```
 
 Take `seconds` for a full run from now on. A run under way keeps the seconds it has already run, so its `progress` jumps to match: half a second into a one-second run is halfway, and becomes a quarter of the way at two seconds. `seconds` must be more than 0, or the program stops.

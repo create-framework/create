@@ -18,22 +18,22 @@ stops every animator with it; an animator built with `clock=Clock.REAL`
 runs on real time instead, as a pause menu's own animation must.
 
 Constructed stopped on frame 0: nothing advances until `play`, `loop`
-or `use`. Two kinds of call drive it:
+or `set_animation`. Two kinds of call drive it:
 
 - **Commands**, for something that just happened (a key, a hit): `play`
   runs the animation once and holds the last frame, `loop` wraps forever,
   and both always start from frame 0, with or without a new animation, as
   `Tween.play` and `Audio.play` always start. `pause` freezes where it is
   and `resume` continues from there; `stop` rewinds.
-- **`use`**, for what should be showing now, called every frame from the
-  branch that decides it. Naming the animation already held changes
-  nothing, so it never rewinds a running loop or undoes a `pause`.
+- **`set_animation`** selects the animation for the current state.
+  Call it every frame. Setting the same animation keeps its place
+  while it is playing, paused or finished.
 
 ```mojo
 if context.keyboard.just_pressed(Key.SPACE):
-    self.animator.play(self.spin)    # a command: starts every time
+    self.animator.play(self.spin)
 elif not self.spinning:
-    self.animator.use(self.run if moving else self.idle)   # a state
+    self.animator.set_animation(self.run if moving else self.idle)
 ```
 
 A copy keeps the original's timing: both show the same frame until a
@@ -61,7 +61,7 @@ guard against when rendering.
 def animation(self) -> Animation
 ```
 
-The animation being played, sharing its frames. Switch with `use`, `play` or `loop`.
+The animation being played, sharing its frames. Switch it with `set_animation`, `play` or `loop`.
 
 ### `frame_index`
 
@@ -71,27 +71,27 @@ def frame_index(self) -> Int
 
 The frame showing, counted from 0.
 
-### `use`
+### `set_animation`
 
 ```mojo
-def use(mut self, var animation: Animation)
+def set_animation(mut self, var animation: Animation)
 ```
 
 Show `animation`, looping: the call to make every frame from the branch that decides which animation applies.
 
 ```mojo
 if self.velocity.x != 0.0:
-    self.animator.use(self.run)
+    self.animator.set_animation(self.run)
 else:
-    self.animator.use(self.idle)
+    self.animator.set_animation(self.idle)
 ```
 
 Naming the animation already held, once it has been started, does
 nothing at all: a loop keeps its place, a `pause` holds and a
 finished `play` stays on its last frame. Otherwise (another
 animation, or this one stopped) it starts `animation` looping from
-frame 0. A one-shot is a command, not a state: `play` it when the
-thing that triggers it happens.
+frame 0. Use `play` to start a one-shot animation when the event
+that triggers it happens.
 
 ### `play`
 
@@ -119,7 +119,7 @@ Play from frame 0, wrapping to the start forever.
 def loop(mut self, var animation: Animation)
 ```
 
-Switch to `animation` and loop it from frame 0: restarting it if it is the one already held. To keep a running loop's place, `use` it.
+Switch to `animation` and loop it from frame 0: restarting it if it is the one already held. Call `set_animation` to keep a running loop's place.
 
 ### `pause`
 

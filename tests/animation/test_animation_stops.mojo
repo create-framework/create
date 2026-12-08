@@ -23,7 +23,7 @@ def test_a_tweens_duration_stays_above_0() raises:
     assert_stops(
         "stops_animation.mojo",
         "tween-set-duration",
-        "Tween: duration must be more than 0, got 0.0",
+        "Tween.set_duration: duration must be more than 0, got 0.0",
     )
 
 
@@ -97,7 +97,7 @@ def test_a_nan_that_would_be_kept_stops() raises:
     assert_stops(
         "stops_animation.mojo",
         "tween-nan-duration",
-        "Tween: duration must be more than 0, got nan",
+        "Tween.set_duration: duration must be more than 0, got nan",
     )
     assert_stops(
         "stops_animation.mojo",

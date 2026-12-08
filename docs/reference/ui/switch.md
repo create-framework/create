@@ -14,7 +14,7 @@ var music = Switch("Music", Rectangle((0, 0), 200, 32), on=True)
 self.music.update(context, canvas)
 canvas.draw(self.music)
 if self.music.just_changed():
-    self.audio.volume(1.0 if self.music.on else 0.0)
+    self.audio.set_volume(1.0 if self.music.on else 0.0)
 ```
 
 A switch and a checkbox do the same job. A switch reads as a setting

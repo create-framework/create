@@ -43,7 +43,7 @@ struct Checkbox(
     self.music.update(context, canvas)
     canvas.draw(self.music)
     if self.music.just_changed():
-        self.audio.volume(1.0 if self.music.checked else 0.0)
+        self.audio.set_volume(1.0 if self.music.checked else 0.0)
     ```
 
     Each part is a shape drawn in a style of its own: `box` is the empty

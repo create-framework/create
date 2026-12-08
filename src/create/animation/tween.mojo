@@ -87,7 +87,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     ):
         """A tween from `start` to `end` over `duration` seconds, timed by
         `clock`. A `duration` that isn't more than 0 stops the program."""
-        _check_duration(Float64(duration), call_location())
+        _check_duration("Tween", Float64(duration), call_location())
         self = Self(
             _start=Float64(start),
             _end=Float64(end),
@@ -106,7 +106,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         """A tween from 0 to 1: the fraction `Vector.lerp` and `Color.lerp`
         take, and the form to reach for when animating anything that is not a
         plain number. A `duration` that isn't more than 0 stops the program."""
-        _check_duration(Float64(duration), call_location())
+        _check_duration("Tween", Float64(duration), call_location())
         self = Self(
             _start=0.0,
             _end=1.0,
@@ -142,13 +142,13 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         return self._duration
 
     @always_inline
-    def duration(mut self, seconds: Number):
+    def set_duration(mut self, seconds: Number):
         """Take `seconds` for a full run from now on. A run under way keeps
         the seconds it has already run, so its `progress` jumps to match: half
         a second into a one-second run is halfway, and becomes a quarter of
         the way at two seconds. `seconds` must be more than 0, or the program
         stops."""
-        _check_duration(Float64(seconds), call_location())
+        _check_duration("Tween.set_duration", Float64(seconds), call_location())
         self._duration = Float64(seconds)
 
     def value(self) -> Float64:
@@ -272,9 +272,11 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
 
 
 @always_inline
-def _check_duration(duration: Float64, at: SourceLocation):
+def _check_duration(
+    subject: StaticString, duration: Float64, at: SourceLocation
+):
     """Stop the program unless `duration` is more than 0."""
     if not duration > 0.0:  # NaN included
         _stop(
-            "Tween", String("duration must be more than 0, got ", duration), at
+            subject, String("duration must be more than 0, got ", duration), at
         )

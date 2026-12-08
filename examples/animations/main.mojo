@@ -87,13 +87,13 @@ struct Game(Program):
             self.x += dx
 
             # Called every single frame with whichever animation applies.
-            # `use` of the one already showing is a no-op, so this neither
+            # `set_animation` of the one already showing is a no-op, so this neither
             # rewinds to frame 0 sixty times a second nor undoes a pause;
             # `loop(...)` here would restart it every frame.
             if dx != 0:
-                self.animator.use(self.run)
+                self.animator.set_animation(self.run)
             else:
-                self.animator.use(self.idle)
+                self.animator.set_animation(self.idle)
 
         # The run's time, not the animator's own: everything timed by
         # scaled time (the animator, and the movement by `delta` above)

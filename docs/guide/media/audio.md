@@ -107,18 +107,18 @@ playing since. `Playback.NONE` is no playback, for a field before anything plays
 | `stop(playback)` | Stops it for good: it is stale from now on |
 | `pause(playback)`, `resume(playback)` | Holds it where it is, and continues it from there |
 | `is_playing(playback)`, `is_paused(playback)` | Whether it sounds, or is held. Neither means stale |
-| `volume(playback)`, `volume(playback, v)` | Its own volume, `1.0` unless set; `0.0` once stale |
-| `speed(playback)`, `speed(playback, s)` | Its speed, `1.0` unless set; `0.0` once stale |
+| `volume(playback)`, `set_volume(playback, v)` | Its own volume, `1.0` unless set; `0.0` once stale |
+| `speed(playback)`, `set_speed(playback, s)` | Its speed, `1.0` unless set; `0.0` once stale |
 | `stop_all()`, `pause_all()`, `resume_all()` | The same for every playback at once |
 
 `play` and `loop` take a starting `volume=` and `speed=`, applied before the first sample plays.
 Pass them there rather than setting them right after: by then the first moment may have played at
 the old values.
 
-- **Volume:** `0.0` is silent and `1.0` as recorded; above `1.0` amplifies, and below `0.0` is
-  silent too. `audio.volume(v)` is the overall volume, which scales every playback's own: a playback
-  at `0.5` under an overall `0.5` plays at a quarter. A change to either applies at once, even to
-  playbacks already playing.
+- **Volume.** `0.0` and below are silent, `1.0` plays as recorded, and anything higher amplifies.
+  Read the overall volume with `audio.volume()` and change it with `audio.set_volume(v)`. It scales
+  every playback's own volume, so two settings of `0.5` give a quarter of the recorded volume. A
+  change applies at once, including to playbacks already playing.
 - **Speed** plays a sound faster and higher, or slower and lower, as a record sped up or slowed
   down: `2.0` is twice as fast and an octave up. It is kept between `0.01` and `100.0`.
 - **A pause screen** calls `pause_all()` on the way in and `resume_all()` on the way out. Playbacks
