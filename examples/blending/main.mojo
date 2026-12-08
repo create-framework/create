@@ -50,12 +50,12 @@ struct App(Program):
         # shared edge against the clear colour underneath, which shows as a
         # thin light seam whenever the window scale puts an edge mid-pixel.
         canvas.background(Color.BLACK)
-        canvas.stroke_enabled(False)
+        canvas.set_stroke_enabled(False)
 
         var bar_w = (canvas.right() - canvas.left()) / Float64(BARS)
         for i in range(BARS):
             var gray = UInt8(i * 255 // (BARS - 1))
-            canvas.fill(Color(gray, gray, gray))
+            canvas.set_fill(Color(gray, gray, gray))
             var x0 = canvas.left() + Float64(i) * bar_w
             canvas.rectangle(
                 ((x0 + canvas.right()) / 2, 0),
@@ -80,20 +80,20 @@ struct App(Program):
         with canvas.style(blend_mode=self.mode):
             for i in range(3):
                 var angle = t * 0.8 + Float64(i) * 2 * PI / 3
-                canvas.fill(colors[i])
+                canvas.set_fill(colors[i])
                 canvas.circle(
                     (center_x + 70 * cos(angle), 40 + 70 * sin(angle)),
                     110,
                 )
 
         # A plain panel behind the label, so it reads over any bar.
-        canvas.fill(PANEL)
+        canvas.set_fill(PANEL)
         canvas.rectangle((0, canvas.bottom() + 60), 360, 100)
 
-        canvas.text_color(TEXT)
-        canvas.font_size(28)
+        canvas.set_text_color(TEXT)
+        canvas.set_font_size(28)
         canvas.text(String(self.mode), (0, canvas.bottom() + 75))
-        canvas.font_size(18)
+        canvas.set_font_size(18)
         canvas.text("(Space to cycle)", (0, canvas.bottom() + 45))
 
 

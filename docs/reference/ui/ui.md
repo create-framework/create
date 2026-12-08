@@ -34,7 +34,7 @@ size fits round what it stacks. Where widgets overlap, only the
 topmost under the pointer reacts to it, and a `Panel` covers what is
 beneath it.
 
-`ui.visible(handle, False)` hides a widget and everything inside it until
+`ui.set_visible(handle, False)` hides a widget and everything inside it until
 it is shown again, and `ui.remove(handle)` takes them out of the tree for
 good.
 
@@ -127,7 +127,7 @@ A copy of the widget `handle` names, to read: as many can be read in one express
 def remove[W: Copyable](mut self, handle: WidgetHandle[W])
 ```
 
-Take the widget `handle` names out of the tree, and everything inside it, for good: they are no longer laid out, updated or drawn, and the focus leaves them. Their handles name nothing afterwards, so drop them; to take a widget away for a while, hide it with `visible` instead.
+Take the widget `handle` names out of the tree, and everything inside it, for good: they are no longer laid out, updated or drawn, and the focus leaves them. Their handles name nothing afterwards, so drop them; to take a widget away for a while, hide it with `set_visible` instead.
 
 ```mojo
 # In `update`, with `ui: UI` and `items: List[WidgetHandle[Button]]`
@@ -138,16 +138,18 @@ for i in range(len(self.items)):
         break
 ```
 
-### `visible`
+### `is_visible`
 
 ```mojo
-def visible[W: Copyable](self, handle: WidgetHandle[W]) -> Bool
+def is_visible[W: Copyable](self, handle: WidgetHandle[W]) -> Bool
 ```
 
 Whether the tree shows the widget `handle` names, apart from what it is inside: `True` unless set.
 
+### `set_visible`
+
 ```mojo
-def visible[W: Copyable](mut self, handle: WidgetHandle[W], visible: Bool)
+def set_visible[W: Copyable](mut self, handle: WidgetHandle[W], visible: Bool)
 ```
 
 Show the widget `handle` names, and everything inside it, or hide them: a hidden part of the tree isn't drawn, takes no room in a column or row, reacts to nothing, takes no focus and lets go of focus it has. Its widgets keep their fields, so showing it again brings it back as it was.
@@ -155,7 +157,7 @@ Show the widget `handle` names, and everything inside it, or hide them: a hidden
 ```mojo
 # In `update`: the advanced settings show while their box is ticked.
 var ticked = self.ui[self.advanced].checked
-self.ui.visible(self.advanced_settings, ticked)
+self.ui.set_visible(self.advanced_settings, ticked)
 ```
 
 ### `place`
@@ -183,10 +185,12 @@ overrides a `rect` set in the same frame.
 def colors(self) -> ColorScheme
 ```
 
-The colours its widgets are drawn in: those set with `colors(scheme)`, or else the canvas's, `canvas.colors()`, as of its last `update`.
+The colours its widgets are drawn in: those set with `set_colors(scheme)`, or else the canvas's, `canvas.colors()`, as of its last `update`.
+
+### `set_colors`
 
 ```mojo
-def colors(mut self, colors: Optional[ColorScheme])
+def set_colors(mut self, colors: Optional[ColorScheme])
 ```
 
 Draw its widgets in `colors`, whatever the canvas's are, such as one dark panel on a light screen; `None` follows the canvas's again.
@@ -197,10 +201,12 @@ Draw its widgets in `colors`, whatever the canvas's are, such as one dark panel 
 def corner_radius(self) -> Float64
 ```
 
-How round its controls' corners are: 4 unless set. A panel and a popup are rounded twice as much, and a checkbox's box at most 4.5, so `corner_radius(0)` squares everything.
+How round its controls' corners are: 4 unless set. A panel and a popup are rounded twice as much, and a checkbox's box at most 4.5, so `set_corner_radius(0)` squares everything.
+
+### `set_corner_radius`
 
 ```mojo
-def corner_radius(mut self, radius: Number)
+def set_corner_radius(mut self, radius: Number)
 ```
 
 Round its controls' corners by `radius`. A negative or NaN radius stops the program.
@@ -213,8 +219,10 @@ def spacing(self) -> Float64
 
 The gap a `Column` or `Row` leaves between its widgets unless given one, and half the inset of a panel's inside: 8 unless set.
 
+### `set_spacing`
+
 ```mojo
-def spacing(mut self, spacing: Number)
+def set_spacing(mut self, spacing: Number)
 ```
 
 Leave `spacing` between widgets unless a column or row is given its own gap. A negative or NaN spacing stops the program.
@@ -227,8 +235,10 @@ def control_height(self) -> Float64
 
 How tall a button, checkbox, slider or text field is when the `UI` sizes it: 40 unless set.
 
+### `set_control_height`
+
 ```mojo
-def control_height(mut self, height: Number)
+def set_control_height(mut self, height: Number)
 ```
 
 Size its controls `height` tall. A height that isn't more than 0 stops the program.
@@ -241,23 +251,29 @@ def focus_ring(self) -> FocusRing
 
 How the ring round a widget focused from the keyboard, a gamepad or code is drawn.
 
+### `set_focus_ring`
+
 ```mojo
-def focus_ring(mut self, ring: FocusRing)
+def set_focus_ring(mut self, ring: FocusRing)
 ```
 
 Draw the focus ring as `ring` says. A negative or NaN thickness or gap stops the program.
 
-### `cursors`
+### `is_cursors_enabled`
 
 ```mojo
-def cursors(self) -> Bool
+def is_cursors_enabled(self) -> Bool
 ```
 
-Whether the cursor changes over its widgets: the hand over one that can be clicked or dragged, and the I-beam over a text field, while it is hovered or held. `True` unless set; a game that draws a cursor of its own sets it to `False`. The program's own The cursor from `context.cursor()` shows everywhere else, and always while it is `Cursor.HIDDEN` or the mouse is locked.
+Whether the cursor changes over its widgets: the hand over one that can be clicked or dragged, and the I-beam over a text field, while it is hovered or held. Starts on. The cursor from `context.cursor()` shows everywhere else and takes precedence while it is `Cursor.HIDDEN` or the mouse is locked.
+
+### `set_cursors_enabled`
 
 ```mojo
-def cursors(mut self, enabled: Bool)
+def set_cursors_enabled(mut self, enabled: Bool)
 ```
+
+Switch the cursor changes over widgets on or off. Switch them off for a game that draws its own cursor.
 
 ### `state_layers`
 
@@ -267,16 +283,18 @@ def state_layers(self) -> StateLayers
 
 How far a hovered, pressed or dragged widget's colour steps.
 
+### `set_state_layers`
+
 ```mojo
-def state_layers(mut self, layers: StateLayers)
+def set_state_layers(mut self, layers: StateLayers)
 ```
 
 Show widgets' states as `layers` says. A NaN step or fade stops the program; one past 0 or 1 is held there, and reads back so.
 
-### `style`
+### `set_style`
 
 ```mojo
-def style(
+def set_style(
     mut self,
     *,
     button: Optional[Style] = None,
@@ -329,9 +347,9 @@ time. `Style()` clears a kind's style:
 
 ```mojo
 # In `create`, building the `ui` field:
-ui.style(button=Style(corner_radius=0))  # square buttons
-ui.style(slider_handle=Style(stroke=Color.ORANGE))  # buttons kept
-ui.style(button=Style())  # the buttons' defaults again
+ui.set_style(button=Style(corner_radius=0))  # square buttons
+ui.set_style(slider_handle=Style(stroke=Color.ORANGE))  # buttons kept
+ui.set_style(button=Style())  # the buttons' defaults again
 ```
 
 ### `update`
@@ -373,16 +391,18 @@ if (
     context.quit()
 ```
 
-### `enabled`
+### `is_enabled`
 
 ```mojo
-def enabled[W: Copyable](self, handle: WidgetHandle[W]) -> Bool
+def is_enabled[W: Copyable](self, handle: WidgetHandle[W]) -> Bool
 ```
 
 Whether the tree lets the widget `handle` names react, apart from its own `enabled`: `True` unless set.
 
+### `set_enabled`
+
 ```mojo
-def enabled[W: Copyable](mut self, handle: WidgetHandle[W], enabled: Bool)
+def set_enabled[W: Copyable](mut self, handle: WidgetHandle[W], enabled: Bool)
 ```
 
 Let the widget `handle` names, and everything inside it, react, or not: the widgets, labels and pictures in a disabled part of the tree are drawn faded, take no focus, and let go of focus they have; a panel keeps its colour. Each widget's own `enabled` is kept, so enabling the part again restores it.
@@ -393,22 +413,24 @@ Let the widget `handle` names, and everything inside it, react, or not: the widg
 def draw_to(self, mut canvas: Canvas)
 ```
 
-### `tooltip`
+### `set_tooltip`
 
 ```mojo
-def tooltip[W: Copyable](mut self, handle: WidgetHandle[W], text: Optional[String])
+def set_tooltip[W: Copyable](mut self, handle: WidgetHandle[W], text: Optional[String])
 ```
 
 Show `text` near the widget `handle` names while the pointer rests on it for half a second, or at once while it has focus from the keyboard or a gamepad; `None` takes its tooltip away. Any widget can have one, a label or a progress bar included.
 
 ```mojo
 # In `create`, after adding the `difficulty` choice group:
-ui.tooltip(difficulty, "How hard the enemies hit")
+ui.set_tooltip(difficulty, "How hard the enemies hit")
 ```
 
 A tooltip is drawn over everything, below the widget or above it
 where that leaves more room, and a press of the mouse hides it
 until the pointer leaves the widget. It never takes the pointer.
+
+### `tooltip`
 
 ```mojo
 def tooltip[W: Copyable](self, handle: WidgetHandle[W]) -> Optional[String]

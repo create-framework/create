@@ -87,7 +87,7 @@ says.
 
 - **The canvas calls** that build a shape from numbers (`rectangle`, `triangle`, `polygon` and
   `sector`) take a `corner_radius=` keyword too. Without one, they use the style's corner radius,
-  set with `canvas.corner_radius(radius)`, `Style(corner_radius=)` or
+  set with `canvas.set_corner_radius(radius)`, `Style(corner_radius=)` or
   `canvas.style(corner_radius=)`. A keyword given to the call wins over the style, even
   `corner_radius=0`.
 - **A radius too large for the shape is reduced** to the largest that fits: for a rectangle, half

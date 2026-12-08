@@ -14,9 +14,9 @@ leave it out:
 
 ```mojo
 # In `update`:
-canvas.fill(Color(255, 128, 0))  # orange: full red, half green, no blue
-canvas.fill(Color(255, 128, 0, 128))  # the same orange, half transparent
-canvas.fill(Color(200))  # one number is a grey: Color(200, 200, 200)
+canvas.set_fill(Color(255, 128, 0))  # orange: full red, half green, no blue
+canvas.set_fill(Color(255, 128, 0, 128))  # the same orange, half transparent
+canvas.set_fill(Color(200))  # one number is a grey: Color(200, 200, 200)
 ```
 
 A translucent colour lets what is behind it show through, blended with it by its alpha.
@@ -29,8 +29,8 @@ The common colours have names, so you don't need to remember their numbers: `BLA
 
 ```mojo
 # In `update`:
-canvas.fill(Color.RED)
-canvas.fill(Color.RED.with_alpha(64))  # red, mostly transparent
+canvas.set_fill(Color.RED)
+canvas.set_fill(Color.RED.with_alpha(64))  # red, mostly transparent
 ```
 
 `with_alpha(a)` gives the same colour at another opacity. Like every method of a value in Create, it
@@ -44,10 +44,10 @@ can be copied straight from one of those tools:
 
 ```mojo
 # In `update`:
-canvas.fill(Color.hex("#336699"))
-canvas.fill(Color.hex("#33669980"))  # two more digits are the alpha
-canvas.fill(Color.hex("#369"))  # the short form: the same as #336699
-canvas.fill(Color.hex(0x336699))  # a number written in hexadecimal works too
+canvas.set_fill(Color.hex("#336699"))
+canvas.set_fill(Color.hex("#33669980"))  # two more digits are the alpha
+canvas.set_fill(Color.hex("#369"))  # the short form: the same as #336699
+canvas.set_fill(Color.hex(0x336699))  # a number written in hexadecimal works too
 ```
 
 The string forms are `#rgb`, `#rgba`, `#rrggbb` and `#rrggbbaa`, with or without the `#`, and
@@ -67,9 +67,9 @@ people tend to:
 
 ```mojo
 # In `update`:
-canvas.fill(Color.hsv(200, 0.8, 1.0))  # a bright sky blue
-canvas.fill(Color.hsv(200, 0.8, 0.5))  # the same blue, darker
-canvas.fill(Color.hsv(200, 0.3, 1.0))  # the same blue, paler
+canvas.set_fill(Color.hsv(200, 0.8, 1.0))  # a bright sky blue
+canvas.set_fill(Color.hsv(200, 0.8, 0.5))  # the same blue, darker
+canvas.set_fill(Color.hsv(200, 0.3, 1.0))  # the same blue, paler
 ```
 
 Because the hue wraps round, moving it steadily cycles through the rainbow, which is the usual way
@@ -77,7 +77,7 @@ to make a colour that keeps changing:
 
 ```mojo
 # In `update`: a colour that runs through the whole rainbow every 6 seconds.
-canvas.fill(Color.hsv(context.time.elapsed * 60, 1.0, 1.0))
+canvas.set_fill(Color.hsv(context.time.elapsed * 60, 1.0, 1.0))
 ```
 
 `color.to_hsv()` goes the other way, returning a colour's hue, saturation and value, so you can take
@@ -101,9 +101,9 @@ often don't match.
 
 ```mojo
 # In `update`: three hues at one lightness and chroma, which look equally light.
-canvas.fill(Color.oklch(0.7, 0.12, 30))  # a soft red
-canvas.fill(Color.oklch(0.7, 0.12, 110))  # a yellow, no brighter-looking
-canvas.fill(Color.oklch(0.7, 0.12, 265))  # a blue, no darker-looking
+canvas.set_fill(Color.oklch(0.7, 0.12, 30))  # a soft red
+canvas.set_fill(Color.oklch(0.7, 0.12, 110))  # a yellow, no brighter-looking
+canvas.set_fill(Color.oklch(0.7, 0.12, 265))  # a blue, no darker-looking
 ```
 
 Use it to make sets of colours that belong together, such as a palette where every colour has the
@@ -121,7 +121,7 @@ another:
 
 ```mojo
 # In `update`: a health bar that turns from green to red as health runs out.
-canvas.fill(Color.RED.lerp(Color.GREEN, self.health / self.max_health))
+canvas.set_fill(Color.RED.lerp(Color.GREEN, self.health / self.max_health))
 ```
 
 `t` is kept between 0 and 1, so a value outside that range gives the nearer of the two colours. How

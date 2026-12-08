@@ -1,7 +1,7 @@
 struct BlendMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """How a shape, glyph or image combines with what is already rendered.
 
-    Set with `canvas.blend_mode` or the `blend_mode` keyword of
+    Set with `canvas.set_blend_mode` or the `blend_mode` keyword of
     `canvas.style`/`Style`, and read by every render call after it, like any
     other style setting. Each mode is a per-channel formula over the source
     colour `s` and the colour already there, `d`, both as fractions of 255:

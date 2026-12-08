@@ -142,8 +142,8 @@ The transform stack, the style and the camera deliberately don't survive it.
 
 A frame-wide setting applies to the whole frame it is set in, because nothing is rasterised until
 present: `_render_letterbox` reads `letterbox_color` at the end of the frame, and both replays read
-`antialiasing` when they run. `canvas.antialiasing` bumps `CommandBuffer.recorded` so a cached read
-replays at the new level.
+`antialiasing` when they run. `canvas.set_antialiasing` bumps `CommandBuffer.recorded` so a cached
+read replays at the new level.
 
 The camera is folded into `RenderCommand.transform`; nothing below `Canvas` knows it exists.
 
@@ -161,9 +161,9 @@ The autoclear is a recorded `ClearPayload`, so every path handles it: the GPU tu
 through `CommandBuffer.open_with_clear`, which sets `autoclear_head` when the clear is the frame's
 first command: the flag then says the first command is still that clear. It is left unset when
 commands were recorded before it, as when a canvas is built over a frame that wasn't presented.
-`canvas.autoclear(...)` calls `CommandBuffer.set_autoclear`. Switching the autoclear off takes the
-clear back out, but only while `autoclear_head` holds: a `background()` that replaced the clear
-stays. Switching it on inserts the clear at index 0. Either way, it bumps `recorded`.
+`canvas.set_autoclear_enabled(...)` calls `CommandBuffer.set_autoclear`. Switching the autoclear off
+takes the clear back out, but only while `autoclear_head` holds: a `background()` that replaced the
+clear stays. Switching it on inserts the clear at index 0. Either way, it bumps `recorded`.
 `set_autoclear` asserts that the frame still opens with a clear while `autoclear_head` holds, before
 taking it out.
 
@@ -461,7 +461,7 @@ multisampled target. The count is capped at `GL_MAX_SAMPLES`. Windows open singl
 level can change without recreating the GL context.
 
 **CPU:** `Backend.antialiasing` (an `Antialiasing`, seeded by the run loops and set by
-`canvas.antialiasing`) applies to the CPU replay of the shape kinds (rect, circle, line, Bézier,
+`canvas.set_antialiasing`) applies to the CPU replay of the shape kinds (rect, circle, line, Bézier,
 sector, polygon, triangle), through `CpuReplay._shape`. Clear, text, images, letterbox and blurred
 shadows are untouched; a hard shadow is a shape command, so it is antialiased like one. An inset
 shadow is mixed into the shape's paint, so the grid antialiases it with the shape (see Shadows); a

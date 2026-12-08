@@ -7,8 +7,8 @@ every widget of a kind, or the surface they sit on.
 
 ## Colours
 
-**Widgets are drawn in a `ColorScheme`: the canvas's, set with `canvas.colors(scheme)`.** It lasts
-until changed, so set it once in `create`, and draw your own things in it too, so everything
+**Widgets are drawn in a `ColorScheme`: the canvas's, set with `canvas.set_colors(scheme)`.** It
+lasts until changed, so set it once in `create`, and draw your own things in it too, so everything
 matches:
 
 ```mojo
@@ -22,7 +22,7 @@ struct Menu(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Menu:
-        canvas.colors(ColorScheme.dark())
+        canvas.set_colors(ColorScheme.dark())
         var ui = UI()
         var play = ui.add(Button("Play", Rectangle((0, 0), 160, 40)))
         return Menu(ui^, play)
@@ -43,9 +43,9 @@ A canvas given no colours has `ColorScheme.light()`. To change them, such as fro
 set them again: the widgets take the new colours at their next `update`. A widget on its own,
 outside a `UI`, is drawn in the canvas's colours too.
 
-**A `UI` can have colours of its own,** set with `ui.colors(scheme)`, such as for one dark panel on
-a light screen; `ui.colors(None)` follows the canvas's again. `ui.colors()` reads back the colours
-it draws in.
+**A `UI` can have colours of its own,** set with `ui.set_colors(scheme)`, such as for one dark panel
+on a light screen; `ui.set_colors(None)` follows the canvas's again. `ui.colors()` reads back the
+colours it draws in.
 
 `ColorScheme.light()` and `ColorScheme.dark()` are the two built-in schemes. Both take colours to
 replace their own, and a colour given without its partner for text gets black or white, whichever
@@ -56,7 +56,7 @@ orange is one word:
 
 ```mojo
 # In `create`, building the `ui` field:
-ui.colors(ColorScheme.light(primary=Color.ORANGE))
+ui.set_colors(ColorScheme.light(primary=Color.ORANGE))
 ```
 
 A `ColorScheme`'s colours come in pairs of **roles**, each colour a widget is filled with and the
@@ -109,12 +109,12 @@ of the game's: `ColorScheme.from_seed(Color.hex(0xE07A2E), error=Color.hex(0xE0B
 
 ## Sizes and states
 
-The `UI` keeps the rest of what its widgets are drawn with. Each is a setting, set with an argument
-and read back without one:
+The `UI` keeps the rest of what its widgets are drawn with. Write a setting with its `set_` method
+and read it by name, such as `ui.set_spacing(12)` and `ui.spacing()`.
 
 | Setting | Default | What it sets |
 |---|---|---|
-| `corner_radius` | 4 | How round the controls' corners are: buttons, fields, dropdowns, the highlight behind a tab, a tooltip. A panel and a dropdown's open list are rounded twice as much, so a control in a panel's corner follows its curve, and a checkbox's box at most 4.5, so it stays a box. `self.ui.corner_radius(0)` squares them all |
+| `corner_radius` | 4 | How round the controls' corners are: buttons, fields, dropdowns, the highlight behind a tab, a tooltip. A panel and a dropdown's open list are rounded twice as much, so a control in a panel's corner follows its curve, and a checkbox's box at most 4.5, so it stays a box. `self.ui.set_corner_radius(0)` squares them all |
 | `spacing` | 8 | The gap between the widgets in a column or row. A panel's inside is inset by twice it, and a `Space` leaves twice it empty |
 | `control_height` | 40 | How tall a button, slider, checkbox or text field is when the `UI` sizes it |
 | `state_layers` | | How strongly a widget shows that it is hovered, pressed or disabled (see [below](#hovered-pressed-and-disabled)) |
@@ -123,8 +123,8 @@ and read back without one:
 ```mojo
 # In `create`, building the `ui` field:
 var ui = UI()
-ui.corner_radius(8)  # rounder widgets
-ui.spacing(12)  # roomier columns and rows
+ui.set_corner_radius(8)  # rounder widgets
+ui.set_spacing(12)  # roomier columns and rows
 ```
 
 ## Styling one widget
@@ -198,7 +198,7 @@ A text field's `container` is the field, a rectangle, an outline unless styled w
 (taking what it leaves unset from `text_style`), `caret` a line and `selection` the rectangle behind
 selected text. `padding`, a number, is the gap between the field's sides and its text.
 
-A tooltip has one part, `ui.style(tooltip=...)`: its box, a rectangle, whose text parts set its
+A tooltip has one part, `ui.set_style(tooltip=...)`: its box, a rectangle, whose text parts set its
 text, such as `Style(fill=Color.BLACK, text_color=Color.WHITE)`.
 
 A dropdown's `field` is its field, a rectangle with the chosen option's text; `list` is the open
@@ -207,8 +207,8 @@ in `primary`.
 
 A number field is a text field with two buttons, and is styled as they are: `container` and
 `text_style` are its field's, as a text field's are, and `buttons` is the `style` of both buttons.
-`ui.style(number_field_container=...)` and the like style every number field; the `UI`'s text field
-and button styles apply beneath those.
+`ui.set_style(number_field_container=...)` and the like style every number field; the `UI`'s text
+field and button styles apply beneath those.
 
 Tabs' `tab` is each tab, a rectangle with its text, bare unless its style gives it a fill or an
 outline; `selected_tab` is the selected one, taking what it leaves unset from `tab`; `indicator` is
@@ -236,11 +236,11 @@ and thickness. The thumb steps like a button when hovered or dragged.
 
 ## Styling every widget of a kind
 
-**`ui.style(button=..., slider_handle=..., ...)`** sets style fields for every widget of a kind in a
-`UI`. A widget's own style wins over it, field by field: a button styled `Style(fill=Color.RED)` in
-a `UI` whose buttons are `Style(corner_radius=0)` is red and square. Each part is named by the
-widget and its keyword for the part: `slider_handle=`, `checkbox_tick=`, `checkbox_text_style=`,
-`text_field_caret=`, `scroll_area_thumb=` and so on.
+**`ui.set_style(button=..., slider_handle=..., ...)`** sets style fields for every widget of a kind
+in a `UI`. A widget's own style wins over it, field by field: a button styled
+`Style(fill=Color.RED)` in a `UI` whose buttons are `Style(corner_radius=0)` is red and square. Each
+part is named by the widget and its keyword for the part: `slider_handle=`, `checkbox_tick=`,
+`checkbox_text_style=`, `text_field_caret=`, `scroll_area_thumb=` and so on.
 
 **Each call changes only the kinds it names.** A keyword given replaces what an earlier call set for
 that kind, and a kind left out keeps its style, so the styles can be set a few at a time. Give a
@@ -248,8 +248,8 @@ kind `Style()` to clear its style:
 
 ```mojo
 # In `create`, building the `ui` field: square buttons throughout.
-ui.style(button=Style(corner_radius=0))
-ui.style(slider_handle=Style(stroke=Color.ORANGE))  # the buttons stay square
+ui.set_style(button=Style(corner_radius=0))
+ui.set_style(slider_handle=Style(stroke=Color.ORANGE))  # the buttons stay square
 ```
 
 The focus ring isn't a part: it comes from the `UI`'s `focus_ring` (see [Focus

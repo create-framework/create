@@ -52,9 +52,9 @@ struct Pixels(Program):
 
         # What there is to pick from.
         with canvas.style(stroke_enabled=False):
-            canvas.fill(self.hues)
+            canvas.set_fill(self.hues)
             canvas.draw(SPECTRUM)
-            canvas.fill(self.shade)
+            canvas.set_fill(self.shade)
             canvas.draw(SPECTRUM)
 
         # Read before anything else is drawn: a read sees what the frame has

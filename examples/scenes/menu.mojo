@@ -14,7 +14,7 @@ struct Menu(Movable):
     def __init__(out self, first: String, second: String, area: Rectangle):
         """The buttons stacked in `area`, which they share."""
         var ui = UI()
-        ui.colors(COLORS)
+        ui.set_colors(COLORS)
         var column = ui.add(Column(area))
         self.first = ui.add(Button(first), column)
         self.second = ui.add(Button(second, style=Button.TONAL), column)

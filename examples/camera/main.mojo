@@ -56,7 +56,7 @@ struct CameraDemo(Program):
                 0.3,
                 4,
             )
-            self.camera.zoom(zoom)
+            self.camera.set_zoom(zoom)
             self.camera.position += before - self.camera.to_world(
                 context.mouse.position
             )
@@ -69,17 +69,17 @@ struct CameraDemo(Program):
             self.markers.clear()
 
         canvas.background(BACKGROUND)
-        canvas.camera(self.camera)
+        canvas.set_camera(self.camera)
 
         # World content: a strip of posts stretching far past what any single
         # screen shows, and a marker at the world origin.
-        canvas.stroke_enabled(False)
+        canvas.set_stroke_enabled(False)
         for i in range(-20, 20):
             var x = Float64(i) * 120
-            canvas.fill(post_color(i))
+            canvas.set_fill(post_color(i))
             canvas.rectangle((x, 0), 40, 200)
 
-        canvas.fill(ORIGIN)
+        canvas.set_fill(ORIGIN)
         canvas.circle((0, 140), 14)
 
         # In world units, so a marker grows and shrinks with the zoom.

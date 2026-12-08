@@ -83,7 +83,7 @@ struct App(Program):
         canvas.background(BACKGROUND)
 
         # The control polygon: each control's pull on its endpoint.
-        canvas.stroke(CONTROL_LINE, thickness=2)
+        canvas.set_stroke(CONTROL_LINE, thickness=2)
         canvas.line(self.handles[0], self.handles[1])
         canvas.line(self.handles[3], self.handles[2])
 
@@ -106,21 +106,21 @@ struct App(Program):
             stroke_thickness=RING,
             stroke_alignment=StrokeAlign.OUTSIDE,
         ):
-            canvas.fill(DOT)
+            canvas.set_fill(DOT)
             canvas.circle(dot, 13)
             for i in range(len(self.handles)):
                 var endpoint = i == 0 or i == 3
-                canvas.fill(
+                canvas.set_fill(
                     ENDPOINT if endpoint or i == self.dragging else CONTROL
                 )
                 canvas.circle(self.handles[i], 10 if endpoint else 8)
 
-        canvas.text_color(TEXT)
-        canvas.font_size(30)
-        canvas.text_alignment(Align.TOP)
+        canvas.set_text_color(TEXT)
+        canvas.set_font_size(30)
+        canvas.set_text_alignment(Align.TOP)
         canvas.text("Cubic Bézier", (0, canvas.top() - 38))
 
-        canvas.font_size(18)
+        canvas.set_font_size(18)
         canvas.text(
             "Drag the handles to reshape the curve", (0, canvas.top() - 78)
         )

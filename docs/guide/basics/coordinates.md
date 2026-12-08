@@ -32,7 +32,7 @@ struct Corners(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
-        canvas.fill(Color.BLUE)
+        canvas.set_fill(Color.BLUE)
         canvas.circle((canvas.left() + 30, canvas.top() - 30), 20)  # top left
         canvas.circle((canvas.right() - 30, canvas.bottom() + 30), 20)  # bottom right
         canvas.rectangle((0, 0), 200, 100)  # centred on the origin
@@ -82,10 +82,10 @@ A camera controls the view in two ways:
 - **`zoom()`** is how much the world is magnified around that point. At 1, the default, one unit of
   the world is one unit on the screen. At 2, everything appears twice as big, so only half as much
   of the world fits across the screen; at 0.5, everything appears half as big, and twice as much
-  fits. Set it with `camera.zoom(value)`. A zoom that is not more than 0 stops the program.
+  fits. Set it with `camera.set_zoom(value)`. A zoom that is not more than 0 stops the program.
 
 The camera is the program's own: build it in `create`, keep it as a field, and move it whenever you
-like. Then, every frame, hand it to the canvas with `canvas.camera(camera)`, before drawing the
+like. Then, every frame, hand it to the canvas with `canvas.set_camera(camera)`, before drawing the
 world. From that call on, every render call, and every transform block, draws through it. Like the
 style, the camera is reset at the end of each frame, which is why it is set every frame rather than
 once.
@@ -106,8 +106,8 @@ self.camera.position = self.camera.position.lerp(self.player.position, follow)
 var zoom = clamp(  # the mouse wheel zooms in and out
     self.camera.zoom() * (1 + context.mouse.wheel.y * 0.1), 0.25, 4.0
 )
-self.camera.zoom(zoom)
-canvas.camera(self.camera)
+self.camera.set_zoom(zoom)
+canvas.set_camera(self.camera)
 # Everything drawn from here on is drawn in world coordinates.
 ```
 
@@ -116,7 +116,7 @@ bar. Draw them inside `with canvas.overlay():`, which suspends the camera for it
 
 ```mojo
 # In `update`, with a `camera: Camera` field:
-canvas.camera(self.camera)
+canvas.set_camera(self.camera)
 canvas.image(self.player.image, self.player.position)  # world space
 with canvas.overlay():
     canvas.text("Score: " + String(self.score), (0, canvas.top() - 20))  # screen space

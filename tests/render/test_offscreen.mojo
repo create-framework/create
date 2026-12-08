@@ -176,8 +176,8 @@ def test_save_image_and_save_screenshot_write_at_once() raises -> None:
 
 def test_autoclear_and_letterbox_have_no_effect() raises -> None:
     var canvas = _canvas()
-    canvas.autoclear(True)
-    canvas.letterbox_color(Color.RED)
+    canvas.set_autoclear_enabled(True)
+    canvas.set_letterbox_color(Color.RED)
     _square(canvas, (0, 0), Color.BLUE)
     assert_equal(canvas.color_at((0, 0)), Color.BLUE)
     assert_equal(canvas.color_at((-45, 25)), Color.TRANSPARENT)
@@ -252,8 +252,8 @@ def test_int_variables_size_the_canvas_and_its_calls() raises -> None:
     var canvas = Canvas(width, height)
     assert_equal(canvas.width(), 100.0)
     assert_equal(canvas.height(), 60.0)
-    canvas.corner_radius(size)
-    canvas.font_size(size)
+    canvas.set_corner_radius(size)
+    canvas.set_font_size(size)
     canvas.image(Image.solid(1, 1, Color.RED), (0, 0), size, size)
     assert_equal(canvas.color_at((0, 0)), Color.RED)
     assert_equal(canvas.color_at((15, 0)), Color.TRANSPARENT)

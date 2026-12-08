@@ -11,7 +11,7 @@ rules.
 
 | File | Role |
 |---|---|
-| `_theme.mojo` | `_Theme`: the colours, the `ui.style` styles (`_Styles`), the settings and the surface, and one method per widget that resolves its parts' styles for its state; the state colours (`_stepped`, `_layer_opacity`, `_faded`) and `_content_on` |
+| `_theme.mojo` | `_Theme`: the colours, the `ui.set_style` styles (`_Styles`), the settings and the surface, and one method per widget that resolves its parts' styles for its state; the state colours (`_stepped`, `_layer_opacity`, `_faded`) and `_content_on` |
 | `_text_buffer.mojo` | `_TextBuffer`, the editing behind a text field: the text, the caret, the selection, and what each key does to them |
 | `state_layers.mojo` | `StateLayers`, how strongly a widget shows its state |
 | `focus_ring.mojo` | `FocusRing`, the ring around a focused widget |
@@ -111,7 +111,7 @@ a branch in `_describe_kind`, whose answers differ for every kind. The public AP
 `Variant`: `ui.add` returns a typed `WidgetHandle[W]`, and `ui[handle]` is a reference to the `W`
 inside it.
 
-**A hidden node is skipped, and a removed one frees its place.** `ui.visible` sets a node's
+**A hidden node is skipped, and a removed one frees its place.** `ui.set_visible` sets a node's
 `visible`, and every walk of the tree leaves a hidden node out along with what is inside it:
 `_drawing_order`, which hit-testing, focus and drawing go by, and layout, where a hidden node takes
 no slot. `update` still updates a hidden node, as a disabled one, so it lets go of the mouse and
@@ -224,23 +224,23 @@ a popup is open, `_topmost` gives its owner for every pointer, so a click elsewh
 owner, which closes it; the owner reports itself `held`, so it holds the mouse against other `UI`s
 too.
 
-**Tooltips are the tree's.** `_Node.tooltip` holds a node's text, set with `ui.tooltip`. After the
-widgets are updated, `_place_tooltip` works out this frame's `_tip`: the tooltip `_tooltip_under`
-finds: going down the drawing order from the top, the first node under the pointer with a tooltip of
-its own, so a label or a progress bar shows its own, but no further than the topmost node that takes
-the pointer, which shows its own or the nearest node round it that has one; once the pointer has
-rested on it for `_TOOLTIP_DELAY` by the real clock and no press has hidden it, or else the focused
-node's while its focus shows. It measures the text and places the box below the node in the node's
-own frame, turned with it, or above it where that sticks out of the canvas less (`_sticks_out`),
-then moves it back inside the canvas from side to side. `draw_to` draws it last, over the focus
-ring, its text turned with the box. It never takes part in hit-testing.
+**Tooltips are the tree's.** `_Node.tooltip` holds a node's text, set with `ui.set_tooltip`. After
+the widgets are updated, `_place_tooltip` works out this frame's `_tip`: the tooltip
+`_tooltip_under` finds: going down the drawing order from the top, the first node under the pointer
+with a tooltip of its own, so a label or a progress bar shows its own, but no further than the
+topmost node that takes the pointer, which shows its own or the nearest node round it that has one;
+once the pointer has rested on it for `_TOOLTIP_DELAY` by the real clock and no press has hidden it,
+or else the focused node's while its focus shows. It measures the text and places the box below the
+node in the node's own frame, turned with it, or above it where that sticks out of the canvas less
+(`_sticks_out`), then moves it back inside the canvas from side to side. `draw_to` draws it last,
+over the focus ring, its text turned with the box. It never takes part in hit-testing.
 
 **The cursor is asked for, not set.** `_describe` gives each widget's `cursor` for this frame: the
 hand while a clickable widget or a scroll area's thumb is hovered or held, the I-beam while a text
 field is, and for a number field whichever part is. After the widgets are updated, `_ask_for_cursor`
 takes the last in drawing order that wants one, which is the one hovered or held, and asks for it
-with `context._request_cursor`, unless `ui.cursors(False)`. The request lasts the frame, so the
-program's own cursor returns as soon as no `UI` asks.
+with `context._request_cursor`, unless `ui.set_cursors_enabled(False)`. The request lasts the frame,
+so the program's own cursor returns as soon as no `UI` asks.
 
 ## Focus and the devices
 
@@ -279,25 +279,25 @@ hold a device. A `UI` that sees a device claimed by another ignores it.
 
 **Every part of a widget is a shape drawn in a `Style`,** `render`'s own. A button, a label and a
 panel have one part; a slider, a checkbox and a text field have several, each a field of the widget
-(`handle`) and a keyword of `ui.style` (`slider_handle=`). What a part's style means follows from
-the shape it is drawn as: a slider's track is a `Line`, so its stroke is the track; its handle is a
-`Rectangle`, so its fill is the handle and its corner radius how round it is. A style has no size,
-so a size that isn't the shape's own (the handle's) is a number on the widget, as `TextField`'s
-`padding` is.
+(`handle`) and a keyword of `ui.set_style` (`slider_handle=`). What a part's style means follows
+from the shape it is drawn as: a slider's track is a `Line`, so its stroke is the track; its handle
+is a `Rectangle`, so its fill is the handle and its corner radius how round it is. A style has no
+size, so a size that isn't the shape's own (the handle's) is a number on the widget, as
+`TextField`'s `padding` is.
 
 **A widget's look is resolved from a `_Theme` and its state.** `_Theme` (`_theme.mojo`) holds the
-colours, the `ui.style` styles (`_Styles`), the settings and the surface the widget sits on, and one
-method per widget (`button`, `slider`, …) resolves every part for the widget's state: hovered,
+colours, the `ui.set_style` styles (`_Styles`), the settings and the surface the widget sits on, and
+one method per widget (`button`, `slider`, …) resolves every part for the widget's state: hovered,
 pressed, dragged, focused or disabled. A part's look is `own.over(kind).over(defaults)`: the
 widget's own style for the part, over the `UI`'s style for that kind, over the defaults built from
 the colours and settings. It is resolved with `_ResolvedStyle.apply(look, colors)`, so a `ColorRole`
-in any of them becomes the theme's colour. A `UI` draws in `ui.colors(scheme)` if set, and otherwise
-in the canvas's colours, which `update` reads each frame. `Style.over` means applying the base and
-then the style, so a part named on top switches on what the defaults switched off. One part can take
-what it leaves unset from another: a slider's active track from its track, a checkbox's ticked box
-from its box, a text field's placeholder from its text and its focused look from its container. A
-widget's text keeps only the text parts of its style (`_text_look`), so a shadow or outline given to
-a button belongs to its shape, not its letters.
+in any of them becomes the theme's colour. A `UI` draws in `ui.set_colors(scheme)` if set, and
+otherwise in the canvas's colours, which `update` reads each frame. `Style.over` means applying the
+base and then the style, so a part named on top switches on what the defaults switched off. One part
+can take what it leaves unset from another: a slider's active track from its track, a checkbox's
+ticked box from its box, a text field's placeholder from its text and its focused look from its
+container. A widget's text keeps only the text parts of its style (`_text_look`), so a shadow or
+outline given to a button belongs to its shape, not its letters.
 
 **State colours step OKLCH lightness.** A hovered, pressed or dragged part's paint, its fill for a
 region and its stroke for a line or a point, is `_stepped`: its OKLCH lightness moved by the

@@ -310,7 +310,9 @@ struct TextField(
         for no limit."""
         return self._buffer.max_length
 
-    def max_length(mut self, length: Optional[Int]):
+    def set_max_length(mut self, length: Optional[Int]):
+        """Limit what typing and pasting can add. `None` removes the limit.
+        The field keeps the text it already holds."""
         self._buffer.max_length = length
 
     def is_focused(self) -> Bool:

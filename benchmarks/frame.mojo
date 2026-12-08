@@ -88,14 +88,14 @@ struct Bench(Program):
         var w = canvas.right()
         var h = canvas.top()
         with canvas.style():
-            canvas.stroke_enabled(False)
+            canvas.set_stroke_enabled(False)
             for i in range(SHAPES):
                 var x = rng.float(-w, w)
                 var y = rng.float(-h, h)
                 var size = rng.float(8.0, 34.0)
                 var phase = self.t + rng.float(0.0, 6.283)
                 var hue = Color.hsv(rng.float(0.0, 360.0), 0.7, 1.0)
-                canvas.fill(Color(hue.r, hue.g, hue.b, 0xC0))
+                canvas.set_fill(Color(hue.r, hue.g, hue.b, 0xC0))
                 var kind = i % 3
                 if kind == 0:
                     canvas.rectangle(
@@ -116,10 +116,10 @@ struct Bench(Program):
         canvas.image(self.logo, (-w + 220, h - 90), 100, 100)
 
         with canvas.style():
-            canvas.stroke_enabled(False)
-            canvas.font_size(48)
-            canvas.font_weight(FontWeight.MEDIUM)
-            canvas.text_alignment(Align.CENTER)
+            canvas.set_stroke_enabled(False)
+            canvas.set_font_size(48)
+            canvas.set_font_weight(FontWeight.MEDIUM)
+            canvas.set_text_alignment(Align.CENTER)
             canvas.text(
                 String(SHAPES) + " shapes, two images, this text", (0, 0)
             )

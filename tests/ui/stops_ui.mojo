@@ -13,17 +13,17 @@ def main() raises:
     if which == "negative-grow":
         _ = ui.add(Button("OK"), column, grow=-1)
     elif which == "corner-radius":
-        ui.corner_radius(-1)
+        ui.set_corner_radius(-1)
     elif which == "nan-spacing":
-        ui.spacing(Float64(0.0) / 0.0)
+        ui.set_spacing(Float64(0.0) / 0.0)
     elif which == "control-height":
-        ui.control_height(0)
+        ui.set_control_height(0)
     elif which == "focus-ring":
-        ui.focus_ring(FocusRing(2, Float64(0.0) / 0.0, None))
+        ui.set_focus_ring(FocusRing(2, Float64(0.0) / 0.0, None))
     elif which == "state-layers":
         var layers = StateLayers()
         layers.pressed = Float64(0.0) / 0.0
-        ui.state_layers(layers)
+        ui.set_state_layers(layers)
     elif which == "nan-width":
         _ = ui.add(Button("OK"), column, width=Float64(0.0) / 0.0)
     elif which == "removed-handle":
@@ -65,11 +65,17 @@ def main() raises:
         elif which == "stale-get":
             _ = ui.get(button)
         elif which == "stale-visible":
-            _ = ui.visible(button)
+            _ = ui.is_visible(button)
+        elif which == "stale-set-visible":
+            ui.set_visible(button, False)
         elif which == "stale-enabled":
-            _ = ui.enabled(button)
+            _ = ui.is_enabled(button)
+        elif which == "stale-set-enabled":
+            ui.set_enabled(button, False)
         elif which == "stale-tooltip":
             _ = ui.tooltip(button)
+        elif which == "stale-set-tooltip":
+            ui.set_tooltip(button, String("Gone"))
         elif which == "stale-scroll-to":
             ui.scroll_to(button)
         elif which == "stale-focus":

@@ -12,7 +12,7 @@ struct Camera(Copyable, ImplicitlyCopyable, Movable, Writable):
     `position` is the world point centred on screen; `zoom` scales around it
     (1.0 = no scaling). A field the program owns and moves on its own
     schedule (like `Image` or `Tween`), not something the run loop writes.
-    `canvas.camera(camera)` applies it to every render call from that point on;
+    `canvas.set_camera(camera)` applies it to every render call from that point on;
     the default identity camera behaves exactly like no camera at all.
     """
 
@@ -34,9 +34,9 @@ struct Camera(Copyable, ImplicitlyCopyable, Movable, Writable):
         return self._zoom
 
     @always_inline
-    def zoom(mut self, value: Number):
+    def set_zoom(mut self, value: Number):
         """Set the scale. A value that is not more than 0 stops the program."""
-        _check_zoom("Camera.zoom", Float64(value), call_location())
+        _check_zoom("Camera.set_zoom", Float64(value), call_location())
         self._zoom = Float64(value)
 
     def write_to[W: Writer](self, mut writer: W):

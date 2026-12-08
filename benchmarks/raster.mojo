@@ -159,8 +159,8 @@ def draw_case(mut canvas: Canvas, kind: Int) raises:
     else:
         canvas.background(Color(0x10, 0x12, 0x18))
     if kind <= 3:
-        canvas.stroke_enabled(False)
-        canvas.fill(Color(200, 60, 60, 192))
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color(200, 60, 60, 192))
         if kind == 3:
             canvas.rotate(PI / 4.0)
         for _ in range(SHAPES):
@@ -176,18 +176,18 @@ def draw_case(mut canvas: Canvas, kind: Int) raises:
                     (x, y + size), (x - size, y - size), (x + size, y - size)
                 )
     elif kind == 4:
-        canvas.fill(Color(200, 60, 60, 192))
-        canvas.stroke(Color(240, 240, 240), 2)
+        canvas.set_fill(Color(200, 60, 60, 192))
+        canvas.set_stroke(Color(240, 240, 240), 2)
         for _ in range(20):
             canvas.circle(
                 (rng.float(-470.0, 470.0), rng.float(-200.0, 200.0)), 133
             )
     elif kind == 5:
-        canvas.stroke_enabled(False)
+        canvas.set_stroke_enabled(False)
         for _ in range(200):
             var x = rng.float(-600.0, 600.0)
             var y = rng.float(-330.0, 330.0)
-            canvas.fill(
+            canvas.set_fill(
                 Gradient.linear(
                     Color(255, 200, 60, 220),
                     Color(60, 120, 255, 220),
@@ -196,8 +196,8 @@ def draw_case(mut canvas: Canvas, kind: Int) raises:
             )
             canvas.rectangle((x, y), rng.float(40.0, 160.0), 60)
     else:
-        canvas.fill(Color.WHITE)
-        canvas.font_size(16)
+        canvas.set_fill(Color.WHITE)
+        canvas.set_font_size(16)
         for i in range(60):
             canvas.text(
                 "2000 shapes, two images and sixty lines of text, this one",
