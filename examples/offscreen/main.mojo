@@ -69,14 +69,14 @@ struct Offscreen(Program):
         var color = PAINT_FROM.lerp(PAINT_TO, 0.5 + 0.5 * sin(t * 2))
 
         # C wipes the layer clean.
-        if context.keyboard.pressed(Key.C):
+        if context.keyboard.just_pressed(Key.C):
             self.layer.clear()
             self.strokes = self.layer.snapshot()
 
-        if context.mouse.pressed():
+        if context.mouse.just_pressed():
             self.stamp(mouse, color)
             self.last_stamp = mouse
-        elif context.mouse.down():
+        elif context.mouse.is_down():
             # Stamps evenly spaced from the last one towards the mouse, so a
             # fast drag paints a line rather than dots.
             var to_mouse = mouse - self.last_stamp
@@ -86,7 +86,7 @@ struct Offscreen(Program):
                 self.last_stamp = at
                 self.stamp(at, color)
 
-        if context.mouse.down():
+        if context.mouse.is_down():
             # Read only while painting: a read copies the layer.
             self.strokes = self.layer.snapshot()
 
@@ -106,7 +106,7 @@ struct Offscreen(Program):
         canvas.image(self.strokes, (0, 0), canvas.width(), canvas.height())
 
         # The brush under the mouse, faint, in the colour it would paint.
-        if not context.mouse.down():
+        if not context.mouse.is_down():
             with canvas.style(tint=color, opacity=PREVIEW_OPACITY):
                 canvas.image(self.brush, mouse, BRUSH_SIZE, BRUSH_SIZE)
 

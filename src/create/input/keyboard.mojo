@@ -24,16 +24,14 @@ struct _Stroke(Copyable, Movable):
 struct Keyboard(Copyable, Movable, Writable):
     """The keyboard's state for one frame, read as `context.keyboard`.
 
-    Every device answers the same three questions about its buttons:
-    *down* is held right now, true every frame it stays held; *pressed* and
-    *released* are the edges, true only in the frame the key went down or
-    came up. Unlike Processing, where `keyPressed` means held, *pressed* is
-    only ever the edge. Keys add *typed*: pressed, or auto-repeated while
-    held: what an editing key like Backspace acts on.
+    `is_down` is true every frame a key is held. `just_pressed` and
+    `just_released` report the key going down or coming up in this frame.
+    `just_typed` also reports repeats while a key is held, so an editing
+    key like Backspace can keep acting at the system's repeat rate.
 
     `text` is what those keys wrote, as characters rather than keys: shift,
     the keyboard layout and any IME already applied. A text field appends
-    `text` and handles Backspace and the arrows through `typed`, as a
+    `text` and handles Backspace and the arrows through `just_typed`, as a
     `text_field` does.
 
     It is the loop's own `Keyboard`, not a copy: held keys persist in it
@@ -65,19 +63,19 @@ struct Keyboard(Copyable, Movable, Writable):
         self._strokes = []
         self._claim = _Claim()
 
-    def down(self, key: Key) -> Bool:
+    def is_down(self, key: Key) -> Bool:
         """Whether `key` is held right now: true every frame it stays down."""
         return self._held.test(key)
 
-    def pressed(self, key: Key) -> Bool:
+    def just_pressed(self, key: Key) -> Bool:
         """Whether `key` went down this frame: true once per press."""
         return self._pressed.test(key)
 
-    def released(self, key: Key) -> Bool:
+    def just_released(self, key: Key) -> Bool:
         """Whether `key` came up this frame: true once per release."""
         return self._released.test(key)
 
-    def typed(self, key: Key) -> Bool:
+    def just_typed(self, key: Key) -> Bool:
         """Whether `key` went down or auto-repeated this frame: true once
         per press, then at the system's repeat rate while held."""
         return self._typed.test(key)
@@ -98,7 +96,7 @@ struct Keyboard(Copyable, Movable, Writable):
         # A KeyDown for a key already held is SDL's auto-repeat: typed, but
         # not a new press.
         self._typed.set(key)
-        if not self.down(key):
+        if not self.is_down(key):
             self.key = key
             self._held.set(key)
             self._pressed.set(key)
@@ -124,8 +122,8 @@ struct Keyboard(Copyable, Movable, Writable):
             key,
             label,
             text,
-            ctrl=self.down(Key.CTRL),
-            shift=self.down(Key.SHIFT),
-            alt=self.down(Key.ALT),
-            super_key=self.down(Key.SUPER),
+            ctrl=self.is_down(Key.CTRL),
+            shift=self.is_down(Key.SHIFT),
+            alt=self.is_down(Key.ALT),
+            super_key=self.is_down(Key.SUPER),
         )

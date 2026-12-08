@@ -16,12 +16,13 @@ ready to, every frame, in the same place it uses the answers.
 
 Every device answers the same three questions about a key or a button:
 
-- **`down(button)`**: is it held right now? This is true in every frame it is held.
-- **`pressed(button)`**: did it go down this frame? This is true only in that one frame.
-- **`released(button)`**: did it come up this frame? This, too, is true only in that one frame.
+- **`is_down(button)`**: is it held right now? This is true in every frame it is held.
+- **`just_pressed(button)`**: did it go down this frame? This is true only in that one frame.
+- **`just_released(button)`**: did it come up this frame? This, too, is true only in that one frame.
 
-Use `down` for what should keep happening while a key is held, such as walking, and `pressed` for
-what should happen once each time it is pressed, such as jumping or opening a menu:
+Use `is_down` for what should keep happening while a key is held, such as walking, and
+`just_pressed` for what should happen once each time it is pressed, such as jumping or opening a
+menu:
 
 ```mojo
 from create import *
@@ -39,13 +40,13 @@ struct Mover(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         var step = 200 * context.time.delta
-        if context.keyboard.down(Key.RIGHT):  # held: moves every frame
+        if context.keyboard.is_down(Key.RIGHT):  # held: moves every frame
             self.position = self.position + Vector(step, 0)
-        if context.keyboard.down(Key.LEFT):
+        if context.keyboard.is_down(Key.LEFT):
             self.position = self.position - Vector(step, 0)
-        if context.keyboard.pressed(Key.SPACE):  # once per press, however long held
+        if context.keyboard.just_pressed(Key.SPACE):  # once per press, however long held
             self.size = 80 if self.size == 40 else 40
-        if context.mouse.pressed():  # the left button by default
+        if context.mouse.just_pressed():  # the left button by default
             self.position = context.mouse.position
         canvas.fill(Color.PURPLE)
         canvas.rectangle(self.position, self.size, self.size)
@@ -56,12 +57,12 @@ def main() raises:
 ```
 
 - The mouse's methods ask about `MouseButton.LEFT` unless you name another button.
-- *Pressed* never means held. Processing's `mousePressed` variable does mean held; in Create it is
-  `context.mouse.down()`.
-- When the player switches to another window, everything held is released, and `released` is true
-  for each of them in that frame. The window can't see a key or button let go while another window
-  is in front, so this keeps nothing stuck down. A gamepad that disconnects releases its buttons the
-  same way.
+- Processing's `mousePressed` variable reports a held mouse button. In Create, use
+  `context.mouse.is_down()` for that.
+- When the player switches to another window, everything held is released, and `just_released` is
+  true for each of them in that frame. The window can't see a key or button let go while another
+  window is in front, so this keeps nothing stuck down. A gamepad that disconnects releases its
+  buttons the same way.
 - `keyboard.key`, `mouse.button` and `pad.button` hold each device's most recent press. Before
   anything has been pressed, they are `Key.NONE`, `MouseButton.NONE` and `GamepadButton.NONE`.
 

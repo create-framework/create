@@ -37,7 +37,7 @@ struct Slider(
     # In `update`:
     self.volume.update(context, canvas)
     canvas.draw(self.volume)
-    if self.volume.changed():
+    if self.volume.just_changed():
         self.audio.volume(self.volume.value)
     ```
 
@@ -252,8 +252,8 @@ struct Slider(
                 self.maximum,
                 self.step,
                 towards_max,
-                home=focus.keys and context.keyboard.pressed(Key.HOME),
-                end=focus.keys and context.keyboard.pressed(Key.END),
+                home=focus.keys and context.keyboard.just_pressed(Key.HOME),
+                end=focus.keys and context.keyboard.just_pressed(Key.END),
             )
             if keyed[1] != self.value:
                 self.value = keyed[1]
@@ -269,7 +269,7 @@ struct Slider(
         `control_height` tall."""
         return (_CONTROL_WIDTH, theme.control_height)
 
-    def changed(self) -> Bool:
+    def just_changed(self) -> Bool:
         """Whether its last `update` changed `value`."""
         return self._changed
 

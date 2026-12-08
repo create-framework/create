@@ -26,7 +26,7 @@ ways, each worked out in `ui.update` before any widget acts:
 - **Escape**, or a gamepad's east button, takes focus away, and so does `ui.clear_focus()`. So does
   disabling, hiding or removing the focused widget.
 
-`ui.has_focus(handle)` asks whether a widget has it.
+`ui.is_focused(handle)` asks whether a widget has it.
 
 **Focus brings its widget into view.** When Tab, an arrow, a gamepad or `ui.focus` moves focus onto
 a widget in a [scroll area](widgets.md#scroll-areas) that has scrolled it out of sight, the scroll
@@ -68,9 +68,9 @@ push move the mark in it rather than focus, and Escape or the east button close 
 taking focus away, so the player backs out one step at a time. This holds even when a click opened
 it.
 
-A button pressed with a key or the gamepad reports it as `released()`, as a click does, so one `if`
-handles both. A slider steps by its `step`, or by a twentieth of its range without one, and always
-lands on a whole number of steps from its `minimum`.
+A button pressed with a key or the gamepad reports it as `just_released()`, as a click does, so one
+`if` handles both. A slider steps by its `step`, or by a twentieth of its range without one, and
+always lands on a whole number of steps from its `minimum`.
 
 **Keys act only on focus from the keyboard, a gamepad or `ui.focus`, not on focus from a click.** A
 button the player just clicked has focus, but Space doesn't press it again: in a game, Space usually
@@ -108,9 +108,9 @@ frame or last, such as a menu that has closed, wants neither:
 
 ```mojo
 # In `update`, with a `ui: UI` field, after `self.ui.update(context, canvas)`:
-if context.mouse.pressed() and not self.ui.wants_mouse(context):
+if context.mouse.just_pressed() and not self.ui.wants_mouse(context):
     self.fire()
-if context.keyboard.pressed(Key.ESCAPE) and not self.ui.wants_keyboard(context):
+if context.keyboard.just_pressed(Key.ESCAPE) and not self.ui.wants_keyboard(context):
     self.paused = not self.paused
 ```
 

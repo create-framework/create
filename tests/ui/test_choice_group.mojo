@@ -42,7 +42,7 @@ def test_a_click_on_an_option_chooses_it() raises -> None:
     var context = Context()
     _click(group, context, (0, -40), (0, -40))
     assert_equal(group.selected, 2)
-    assert_true(group.changed())
+    assert_true(group.just_changed())
     assert_equal(group.selected_text(), "Hard")
 
 
@@ -51,7 +51,7 @@ def test_a_press_and_a_release_on_different_options_choose_none() raises:
     var context = Context()
     _click(group, context, (0, 40), (0, -40))
     assert_equal(group.selected, 1)
-    assert_false(group.changed())
+    assert_false(group.just_changed())
 
 
 def _in_a_ui(
@@ -76,7 +76,7 @@ def test_the_arrows_move_the_choice_and_stop_at_the_ends() raises -> None:
         ui.update(context, canvas)
         context.keyboard._key_up(key)
         assert_equal(ui[group].selected, expected)
-        assert_true(ui.has_focus(group))  # the arrows don't move focus away
+        assert_true(ui.is_focused(group))  # the arrows don't move focus away
 
 
 def test_a_gamepad_push_moves_the_choice() raises -> None:
@@ -88,8 +88,8 @@ def test_a_gamepad_push_moves_the_choice() raises -> None:
     press_pad(context, GamepadButton.DPAD_UP)
     ui.update(context, canvas)
     assert_equal(ui[group].selected, 0)
-    assert_true(ui[group].changed())
-    assert_true(ui.has_focus(group))
+    assert_true(ui[group].just_changed())
+    assert_true(ui.is_focused(group))
 
 
 def test_its_ring_goes_round_the_chosen_option() raises -> None:

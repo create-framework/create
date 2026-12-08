@@ -2,20 +2,20 @@
 
 `context.mouse` tells a program where the pointer is, how it moved, which buttons are held and how
 far the wheel turned. This page explains each of those, how to find what is under the pointer and
-how to change the pointer's look. What every device has in common (`down`, `pressed` and `released`)
-is in [Input](input.md#down-pressed-and-released).
+how to change the pointer's look. What every device has in common (`is_down`, `just_pressed` and
+`just_released`) is in [Input](input.md#down-pressed-and-released).
 
 ## Buttons
 
-`context.mouse.down()`, `pressed()` and `released()` ask about the left button unless you name
-another: `MouseButton.RIGHT`, `MIDDLE` (pressing the wheel in), or `BACK` and `FORWARD`, the side
-buttons some mice have.
+`context.mouse.is_down()`, `just_pressed()` and `just_released()` ask about the left button unless
+you name another: `MouseButton.RIGHT`, `MIDDLE` (pressing the wheel in), or `BACK` and `FORWARD`,
+the side buttons some mice have.
 
 ```mojo
 # In `update`:
-if context.mouse.pressed():  # the left button went down this frame
+if context.mouse.just_pressed():  # the left button went down this frame
     self.selected = self.hovered
-if context.mouse.down(MouseButton.RIGHT):  # the right button is held
+if context.mouse.is_down(MouseButton.RIGHT):  # the right button is held
     # Drag the world: `movement` is in screen units, so undo the zoom.
     self.camera.position = self.camera.position - context.mouse.movement / self.camera.zoom()
 ```
@@ -54,7 +54,7 @@ Then ask the shape whether it holds the point, with `contains`:
 ```mojo
 # In `update`, with a `camera: Camera` field and a `button: Rectangle` in the world:
 var pointer = self.camera.to_world(context.mouse.position)
-if self.button.contains(pointer) and context.mouse.pressed():
+if self.button.contains(pointer) and context.mouse.just_pressed():
     self.start_game()
 ```
 

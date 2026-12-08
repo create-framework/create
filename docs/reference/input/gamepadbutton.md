@@ -4,7 +4,7 @@
 struct GamepadButton
 ```
 
-A gamepad button, for `Gamepad.down`/`pressed`/`released`.
+A gamepad button, for `Gamepad.is_down`/`just_pressed`/`just_released`.
 
 Matches SDL's own button numbering. The face buttons are named by
 position, not label, because the labels disagree: `SOUTH` is Xbox A,

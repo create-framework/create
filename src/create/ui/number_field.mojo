@@ -42,7 +42,7 @@ struct NumberField(
     # In `update`:
     self.players.update(context, canvas)
     canvas.draw(self.players)
-    if self.players.changed():
+    if self.players.just_changed():
         self.seats = Int(self.players.value)
     ```
 
@@ -51,7 +51,7 @@ struct NumberField(
     to `decimals` places. Text that isn't a number puts the value back as
     it was. The − and + buttons step the value by `step`, and so do the up
     and down arrows while the field has focus, and a gamepad's push in a
-    `UI`. `hovered()`, `pressed()`, `down()` and `released()` answer for
+    `UI`. `is_hovered()`, `just_pressed()`, `is_down()` and `just_released()` answer for
     the field and both buttons together.
 
     Its parts: `container` and `text_style` are the field's, as a text
@@ -194,20 +194,20 @@ struct NumberField(
             disabled=not enabled,
             at=at,
         )
-        var focused = self._field.focused()
+        var focused = self._field.is_focused()
         # what was typed counts on Enter, or as focus leaves
-        if self._field.submitted() or (self._was_focused and not focused):
+        if self._field.just_submitted() or (self._was_focused and not focused):
             self._take_typed()
         self._was_focused = focused
         if enabled:
             var by = 0.0
-            if self._minus.released():
+            if self._minus.just_released():
                 by = -1
-            elif self._plus.released():
+            elif self._plus.just_released():
                 by = 1
-            elif focused and context.keyboard.typed(Key.UP):
+            elif focused and context.keyboard.just_typed(Key.UP):
                 by = 1
-            elif focused and context.keyboard.typed(Key.DOWN):
+            elif focused and context.keyboard.just_typed(Key.DOWN):
                 by = -1
             elif focus.push.y != 0:
                 by = 1 if focus.push.y > 0 else -1
@@ -289,11 +289,11 @@ struct NumberField(
         var side = theme.control_height
         return (_FIELD_WIDTH + 2 * (side + _BUTTON_GAP), side)
 
-    def focused(self) -> Bool:
+    def is_focused(self) -> Bool:
         """Whether it has focus, so typing goes into it."""
-        return self._field.focused()
+        return self._field.is_focused()
 
-    def changed(self) -> Bool:
+    def just_changed(self) -> Bool:
         """Whether its last `update` changed `value`, by typing, a button,
         an arrow or a gamepad."""
         return self._changed
@@ -302,13 +302,13 @@ struct NumberField(
         """The cursor it asks for in a `UI`: the I-beam over its field and
         the hand over its buttons, while hovered or held; nothing
         otherwise."""
-        if self._field.hovered() or self._field.down():
+        if self._field.is_hovered() or self._field.is_down():
             return Cursor.TEXT
         if (
-            self._minus.hovered()
-            or self._minus.down()
-            or self._plus.hovered()
-            or self._plus.down()
+            self._minus.is_hovered()
+            or self._minus.is_down()
+            or self._plus.is_hovered()
+            or self._plus.is_down()
         ):
             return Cursor.HAND
         return None

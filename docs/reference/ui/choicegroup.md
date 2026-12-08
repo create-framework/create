@@ -15,7 +15,7 @@ var difficulty = ChoiceGroup(
 # In `update`:
 self.difficulty.update(context, canvas)
 canvas.draw(self.difficulty)
-if self.difficulty.changed():
+if self.difficulty.just_changed():
     self.start_level(self.difficulty.selected)
 ```
 
@@ -84,42 +84,42 @@ def selected_text(self) -> String
 
 The chosen option's text, or an empty string when none is.
 
-### `changed`
+### `just_changed`
 
 ```mojo
-def changed(self) -> Bool
+def just_changed(self) -> Bool
 ```
 
 Whether its last `update` chose another option.
 
-### `hovered`
+### `is_hovered`
 
 ```mojo
-def hovered(self) -> Bool
+def is_hovered(self) -> Bool
 ```
 
 Whether the pointer is over it, as of its last `update`.
 
-### `pressed`
+### `just_pressed`
 
 ```mojo
-def pressed(self) -> Bool
+def just_pressed(self) -> Bool
 ```
 
 Whether the left button went down over it this frame.
 
-### `down`
+### `is_down`
 
 ```mojo
-def down(self) -> Bool
+def is_down(self) -> Bool
 ```
 
 Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved.
 
-### `released`
+### `just_released`
 
 ```mojo
-def released(self) -> Bool
+def just_released(self) -> Bool
 ```
 
 Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space or a gamepad's south button press as a click does (a button, checkbox, switch or dropdown) reports that too.

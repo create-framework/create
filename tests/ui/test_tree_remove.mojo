@@ -59,7 +59,7 @@ def test_removing_a_panel_removes_what_is_inside_it() raises -> None:
     var ok = ui.add(Button("OK", Rectangle((0, 0), 100, 40)), card)
     var context = Context()
     _tab(ui, context)
-    assert_true(ui.has_focus(ok))
+    assert_true(ui.is_focused(ok))
     ui.remove(card)
     assert_false(Bool(ui._focused))  # the focus left with it
     var canvas = _canvas()
@@ -108,7 +108,7 @@ def test_a_hidden_part_is_not_drawn_or_clicked() raises -> None:
     ui.visible(card, False)
     var context = Context()
     _click(ui, context, (0, 0))
-    assert_false(ui[ok].released())
+    assert_false(ui[ok].just_released())
     assert_false(ui.wants_mouse(context))
     var canvas = _canvas()
     canvas.background(Color.WHITE)
@@ -123,12 +123,12 @@ def test_a_button_hidden_as_it_is_clicked_reports_the_click_once() raises -> (
     var ok = ui.add(Button("OK", Rectangle((0, 0), 100, 40)))
     var context = Context()
     _click(ui, context, (0, 0))
-    assert_true(ui[ok].released())
+    assert_true(ui[ok].just_released())
     ui.visible(ok, False)
     next_frame(context)
     var canvas = _canvas()
     ui.update(context, canvas)
-    assert_false(ui[ok].released())  # not again, every frame it is hidden
+    assert_false(ui[ok].just_released())  # not again, every frame it is hidden
 
 
 def test_a_hidden_widget_loses_focus_and_tab_skips_it() raises -> None:
@@ -137,17 +137,17 @@ def test_a_hidden_widget_loses_focus_and_tab_skips_it() raises -> None:
     var second = ui.add(Button("B", Rectangle((0, -50), 100, 40)))
     var context = Context()
     _tab(ui, context)
-    assert_true(ui.has_focus(first))
+    assert_true(ui.is_focused(first))
     ui.visible(first, False)
     var canvas = _canvas()
     ui.update(context, canvas)
-    assert_false(ui.has_focus(first))
+    assert_false(ui.is_focused(first))
     _tab(ui, context)
-    assert_true(ui.has_focus(second))
+    assert_true(ui.is_focused(second))
     _tab(ui, context)
-    assert_true(ui.has_focus(second))  # the only one shown
+    assert_true(ui.is_focused(second))  # the only one shown
     ui.focus(first)
-    assert_true(ui.has_focus(second))  # a hidden widget takes no focus
+    assert_true(ui.is_focused(second))  # a hidden widget takes no focus
 
 
 def main() raises:

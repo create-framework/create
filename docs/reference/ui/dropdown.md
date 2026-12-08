@@ -16,7 +16,7 @@ var resolution = Dropdown(
 # In `update`: drawn last, so its list is drawn over the rest.
 self.resolution.update(context, canvas)
 canvas.draw(self.resolution)
-if self.resolution.changed():
+if self.resolution.just_changed():
     self.apply(self.resolution.selected)
 ```
 
@@ -25,7 +25,7 @@ closes the list, and a click anywhere else closes it without choosing.
 The list opens below the field, or above it where that leaves more
 room, and shows at most `max_items` at once: the mouse wheel scrolls
 the rest into view. While the list is open, it counts as part of the
-dropdown: `hovered()`, `pressed()`, `down()` and `released()` answer
+dropdown: `is_hovered()`, `just_pressed()`, `is_down()` and `just_released()` answer
 for the field and the list together.
 
 In a `UI`, it works without a mouse too. While it has focus, Enter,
@@ -105,10 +105,10 @@ def selected_text(self) -> String
 
 The chosen option's text, or an empty string when none is.
 
-### `changed`
+### `just_changed`
 
 ```mojo
-def changed(self) -> Bool
+def just_changed(self) -> Bool
 ```
 
 Whether its last `update` chose another option.
@@ -119,34 +119,34 @@ Whether its last `update` chose another option.
 def draw_to(self, mut canvas: Canvas)
 ```
 
-### `hovered`
+### `is_hovered`
 
 ```mojo
-def hovered(self) -> Bool
+def is_hovered(self) -> Bool
 ```
 
 Whether the pointer is over it, as of its last `update`.
 
-### `pressed`
+### `just_pressed`
 
 ```mojo
-def pressed(self) -> Bool
+def just_pressed(self) -> Bool
 ```
 
 Whether the left button went down over it this frame.
 
-### `down`
+### `is_down`
 
 ```mojo
-def down(self) -> Bool
+def is_down(self) -> Bool
 ```
 
 Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved.
 
-### `released`
+### `just_released`
 
 ```mojo
-def released(self) -> Bool
+def just_released(self) -> Bool
 ```
 
 Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space or a gamepad's south button press as a click does (a button, checkbox, switch or dropdown) reports that too.

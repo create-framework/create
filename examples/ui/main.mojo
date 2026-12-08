@@ -130,7 +130,7 @@ struct Menu(Program):
         canvas.draw(self.ui)
 
         # Show the selected tab's page.
-        if self.ui[self.tabs].changed():
+        if self.ui[self.tabs].just_changed():
             var selected = self.ui[self.tabs].selected
             for i in range(len(self.pages)):
                 self.ui.visible(self.pages[i], i == selected)

@@ -106,7 +106,7 @@ struct UI(Drawable, Movable):
     self.ui.update(context, canvas)
     with canvas.overlay():  # on the screen; leave it out to draw in the world
         canvas.draw(self.ui)
-    if self.ui[self.play].released():
+    if self.ui[self.play].just_released():
         self.start()
     ```
 
@@ -415,7 +415,7 @@ struct UI(Drawable, Movable):
         self._nodes[handle._index].widget[][W]
     ] W:
         """The widget `handle` names, to read or change:
-        `ui[play].text = "Go"`, or `if ui[play].released():`.
+        `ui[play].text = "Go"`, or `if ui[play].just_released():`.
 
         It is the widget itself, inside the `UI`, so while one is in use no
         other can be: `Vector(ui[x].value, ui[y].value)` doesn't compile in a
@@ -462,7 +462,7 @@ struct UI(Drawable, Movable):
         # In `update`, with `ui: UI` and `items: List[WidgetHandle[Button]]`
         # fields: the item clicked is used up.
         for i in range(len(self.items)):
-            if self.ui[self.items[i]].released():
+            if self.ui[self.items[i]].just_released():
                 self.ui.remove(self.items.pop(i))
                 break
         ```
@@ -1013,7 +1013,7 @@ struct UI(Drawable, Movable):
 
         ```mojo
         # In `update`, after the tree's `update`:
-        if context.mouse.pressed() and not self.ui.wants_mouse(context):
+        if context.mouse.just_pressed() and not self.ui.wants_mouse(context):
             self.fire()
         ```
         """
@@ -1034,7 +1034,7 @@ struct UI(Drawable, Movable):
         ```mojo
         # In `update`, after the tree's `update`:
         if (
-            context.keyboard.pressed(Key.ESCAPE)
+            context.keyboard.just_pressed(Key.ESCAPE)
             and not self.ui.wants_keyboard(context)
         ):
             context.quit()
@@ -1254,7 +1254,7 @@ struct UI(Drawable, Movable):
             self._tip_node = pointed
             self._tip_since = now
             self._tip_dismissed = False
-        if context.mouse.pressed():
+        if context.mouse.just_pressed():
             self._tip_dismissed = True
         var shown = Optional[Int](None)
         if (
@@ -1553,9 +1553,9 @@ struct UI(Drawable, Movable):
         self._focus_from_gamepad = False
 
     @always_inline
-    def has_focus[W: Copyable](self, handle: WidgetHandle[W]) -> Bool:
+    def is_focused[W: Copyable](self, handle: WidgetHandle[W]) -> Bool:
         """Whether the widget `handle` names has focus."""
-        var index = self._index_of(handle, "UI.has_focus", call_location())
+        var index = self._index_of(handle, "UI.is_focused", call_location())
         return Bool(self._focused) and self._focused.value() == index
 
     def _focus_on(mut self, index: Int, *, visible: Bool, from_gamepad: Bool):
@@ -1591,7 +1591,7 @@ struct UI(Drawable, Movable):
         self._back = False
         if (
             self._focused
-            and keyboard.pressed(Key.ESCAPE)
+            and keyboard.just_pressed(Key.ESCAPE)
             and not keyboard_taken
         ):
             # Focus a click gave a button takes no keys, so Escape clearing it
@@ -1602,18 +1602,18 @@ struct UI(Drawable, Movable):
                 self._back = True  # for the widget to back out of
             else:
                 self.clear_focus()
-        if context.mouse.pressed() and not mouse_taken:
+        if context.mouse.just_pressed() and not mouse_taken:
             if topmost and self._can_focus(topmost.value()):
                 self._focus_on(
                     topmost.value(), visible=False, from_gamepad=False
                 )
             else:
                 self.clear_focus()  # a click on nothing, or on a panel
-        if keyboard.typed(Key.TAB) and not keyboard_taken:
+        if keyboard.just_typed(Key.TAB) and not keyboard_taken:
             self._key_used = True
             self._tab(
-                backwards=keyboard.down(Key.LEFT_SHIFT)
-                or keyboard.down(Key.RIGHT_SHIFT)
+                backwards=keyboard.is_down(Key.LEFT_SHIFT)
+                or keyboard.is_down(Key.RIGHT_SHIFT)
             )
         self._arrow_moved = False
         if not keyboard_taken and self._holds_keys():
@@ -1746,19 +1746,22 @@ struct UI(Drawable, Movable):
             and not self._arrow_moved
         )
         if keys and (
-            keyboard.pressed(Key.ENTER)
-            or keyboard.pressed(Key.SPACE)
-            or keyboard.typed(Key.LEFT)
-            or keyboard.typed(Key.RIGHT)
-            or keyboard.typed(Key.UP)
-            or keyboard.typed(Key.DOWN)
-            or keyboard.pressed(Key.HOME)
-            or keyboard.pressed(Key.END)
+            keyboard.just_pressed(Key.ENTER)
+            or keyboard.just_pressed(Key.SPACE)
+            or keyboard.just_typed(Key.LEFT)
+            or keyboard.just_typed(Key.RIGHT)
+            or keyboard.just_typed(Key.UP)
+            or keyboard.just_typed(Key.DOWN)
+            or keyboard.just_pressed(Key.HOME)
+            or keyboard.just_pressed(Key.END)
         ):
             self._key_used = True
         var activated = (
             keys
-            and (keyboard.pressed(Key.ENTER) or keyboard.pressed(Key.SPACE))
+            and (
+                keyboard.just_pressed(Key.ENTER)
+                or keyboard.just_pressed(Key.SPACE)
+            )
         ) or (
             (shown or captures)
             and _pad_pressed(context, self._player, GamepadButton.SOUTH)

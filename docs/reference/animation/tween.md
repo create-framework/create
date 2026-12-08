@@ -20,7 +20,7 @@ def create(mut context: Context, mut canvas: Canvas) raises -> Self:
     return Self(Tween(0.0, 1.0, 0.4, Easing.OUT_CUBIC))
 
 def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-    if context.keyboard.pressed(Key.SPACE):
+    if context.keyboard.just_pressed(Key.SPACE):
         self.fade.play()
     canvas.fill(Color(255, 255, 255, Int(255 * self.fade.value())))
 ```

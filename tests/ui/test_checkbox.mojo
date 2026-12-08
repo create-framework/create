@@ -1,4 +1,4 @@
-"""`Checkbox` as a value: a click ticks or unticks it, `changed()` says so
+"""`Checkbox` as a value: a click ticks or unticks it, `just_changed()` says so
 in that frame, and each part is drawn in a style of its own."""
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
@@ -41,13 +41,13 @@ def test_a_click_ticks_and_unticks_it() raises -> None:
     var canvas = Canvas(300, 100)
     _click(checkbox, context, (40, 0))  # on its text: the whole row counts
     assert_true(checkbox.checked)
-    assert_true(checkbox.changed())
+    assert_true(checkbox.just_changed())
     next_frame(context)
     checkbox.update(context, canvas)
-    assert_false(checkbox.changed())  # only in the frame it changed
+    assert_false(checkbox.just_changed())  # only in the frame it changed
     _click(checkbox, context, _BOX)
     assert_false(checkbox.checked)
-    assert_true(checkbox.changed())
+    assert_true(checkbox.just_changed())
 
 
 def test_a_press_alone_changes_nothing() raises -> None:
@@ -57,8 +57,8 @@ def test_a_press_alone_changes_nothing() raises -> None:
     point_at(context, _BOX)
     press(context, _BOX)
     checkbox.update(context, canvas)
-    assert_true(checkbox.pressed())
-    assert_false(checkbox.checked or checkbox.changed())
+    assert_true(checkbox.just_pressed())
+    assert_false(checkbox.checked or checkbox.just_changed())
 
 
 def test_a_disabled_checkbox_stays_as_it_is() raises -> None:
@@ -66,7 +66,7 @@ def test_a_disabled_checkbox_stays_as_it_is() raises -> None:
     var context = Context()
     _click(checkbox, context, _BOX)
     assert_true(checkbox.checked)
-    assert_false(checkbox.changed())
+    assert_false(checkbox.just_changed())
 
 
 def test_an_empty_box_is_an_outline() raises -> None:

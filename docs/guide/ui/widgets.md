@@ -14,7 +14,7 @@ its value. Each frame, the program does three things with it:
 
 1. **`widget.update(context, canvas)`** reads what the mouse did to it and works out its look.
 2. **`canvas.draw(widget)`** draws it, as a shape is drawn.
-3. **The program asks it what happened**, such as `button.released()`, the click.
+3. **The program asks it what happened**, such as `button.just_released()`, the click.
 
 ```mojo
 from create import *
@@ -32,7 +32,7 @@ struct Counter(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         self.button.update(context, canvas)
         canvas.draw(self.button)
-        if self.button.released():
+        if self.button.just_released():
             self.clicks += 1
         canvas.text(String(self.clicks) + " clicks", (0, -60))
 
@@ -51,24 +51,25 @@ is drawn. And since it works out the widget's look as well, a button shows that 
 the very frame the pointer reaches it.
 
 **Asking a widget what happened** uses the words the mouse and keyboard use (see
-[Input](../interaction/input.md)): `pressed()` and `released()` are true only in the frame they
-happen, and `down()` while it is held. `released()` is the click: the button let go over the widget,
-after being pressed on it. A press that starts elsewhere, or a release away from it, isn't a click,
-which is how a player changes their mind. `hovered()` is whether the pointer is over it.
+[Input](../interaction/input.md)). The answers come from the widget's most recent `update`.
+`is_down()` asks whether it is held, and `is_hovered()` whether the pointer is over it.
+`just_pressed()` reports a press over the widget. `just_released()` reports a click, when the button
+was pressed on the widget and let go over it. A player can change their mind by letting go away from
+the widget.
 
 ## The widgets
 
 | Widget | What it is | What it reports |
 |---|---|---|
-| `Button(text, rect)` | A button showing `text` | `released()`, the click, and `pressed()`, `down()` and `hovered()` |
-| `Checkbox(text, rect, checked=)` | A box, ticked or not, with `text` beside it | `checked`, and `changed()` in the frame a click ticks or unticks it |
-| `Switch(text, rect, on=)` | A track with a handle, on or off, with `text` beside it | `on`, and `changed()` in the frame a click turns it over |
-| `ChoiceGroup(options, rect, selected=)` | A few `options` one under the other, one of them chosen | `selected`, `selected_text()`, and `changed()` in the frame another is chosen |
-| `Tabs(options, rect, selected=)` | A row of tabs, one of them selected | `selected`, `selected_text()`, and `changed()` in the frame another is selected |
-| `Dropdown(options, rect, selected=)` | A field showing the chosen of its `options`, which opens a list of them all | `selected`, `selected_text()`, `is_open()`, and `changed()` in the frame another is chosen |
-| `Slider(value, minimum, maximum, rect)` | A track with a handle setting `value` | `value`, and `changed()` in the frame it moves |
-| `TextField(text, rect)` | A field to type a line of text into, holding `text` to start with | `text()`, `changed()` and `submitted()` |
-| `NumberField(value, minimum, maximum, rect)` | A number to type, with − and + buttons beside it | `value`, and `changed()` in the frame typing, a button, an arrow or a gamepad changes it |
+| `Button(text, rect)` | A button showing `text` | `just_released()`, the click, and `just_pressed()`, `is_down()` and `is_hovered()` |
+| `Checkbox(text, rect, checked=)` | A box, ticked or not, with `text` beside it | `checked`, and `just_changed()` in the frame a click ticks or unticks it |
+| `Switch(text, rect, on=)` | A track with a handle, on or off, with `text` beside it | `on`, and `just_changed()` in the frame a click turns it over |
+| `ChoiceGroup(options, rect, selected=)` | A few `options` one under the other, one of them chosen | `selected`, `selected_text()`, and `just_changed()` in the frame another is chosen |
+| `Tabs(options, rect, selected=)` | A row of tabs, one of them selected | `selected`, `selected_text()`, and `just_changed()` in the frame another is selected |
+| `Dropdown(options, rect, selected=)` | A field showing the chosen of its `options`, which opens a list of them all | `selected`, `selected_text()`, `is_open()`, and `just_changed()` in the frame another is chosen |
+| `Slider(value, minimum, maximum, rect)` | A track with a handle setting `value` | `value`, and `just_changed()` in the frame it moves |
+| `TextField(text, rect)` | A field to type a line of text into, holding `text` to start with | `text()`, `just_changed()` and `just_submitted()` |
+| `NumberField(value, minimum, maximum, rect)` | A number to type, with − and + buttons beside it | `value`, and `just_changed()` in the frame typing, a button, an arrow or a gamepad changes it |
 | `ProgressBar(value, rect)` | A bar filled as far as `value` has got, from 0 to 1 | Nothing |
 | `Label(text, rect, alignment)` | Text placed in `rect`, against its left edge unless `alignment` says otherwise | Nothing |
 | `Panel(rect)` | A surface for other widgets to sit on | Nothing |
@@ -122,7 +123,7 @@ which is how a player changes their mind. `hovered()` is whether the pointer is 
 - **A label, a progress bar and a panel react to nothing.** A panel's `content_color()` is the
   colour for text on it (see [Panels](themes.md#panels)).
 
-`changed()` reports only what the player did. A value the program sets, such as `slider.value =
+`just_changed()` reports only what the player did. A value the program sets, such as `slider.value =
 0.5`, isn't a change.
 
 Each widget's look can be changed with a `Style`: a button, a label or a panel takes one as `style`,
@@ -159,9 +160,9 @@ struct Settings(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         self.ui.update(context, canvas)
         canvas.draw(self.ui)
-        if self.ui[self.volume].changed():
+        if self.ui[self.volume].just_changed():
             print("volume", self.ui[self.volume].value)
-        if self.ui[self.done].released():
+        if self.ui[self.done].just_released():
             context.quit()
 
 
@@ -175,7 +176,7 @@ def main() raises:
   stops the program with a message saying so. A widget added later, or inside another, is drawn on
   top.
 - **`ui[handle]` is the widget itself**, inside the `UI`, to ask or change: `self.ui[self.done]
-  .released()`, or `self.ui[self.done].text = "Close"`.
+  .just_released()`, or `self.ui[self.done].text = "Close"`.
 - **`ui.get(handle)` is a copy of the widget, to read.** In a method that changes the `UI`, such as
   `update`, two widgets can't both be reached through `ui[...]` in one expression: `Vector(ui[x]
   .value, ui[y].value)` doesn't compile, since each is the widget inside the `UI`. Read them with
@@ -334,7 +335,7 @@ _ = ui.add(Slider(0.8, 0, 1), audio)
 ui.visible(audio, False)
 
 # In `update`, after the tree's `update`:
-if self.ui[self.tabs].changed():
+if self.ui[self.tabs].just_changed():
     var selected = self.ui[self.tabs].selected
     self.ui.visible(self.general, selected == 0)
     self.ui.visible(self.audio, selected == 1)
@@ -473,7 +474,7 @@ old handle, even when it takes the removed widget's place:
 # In `update`, with `ui: UI` and `items: List[WidgetHandle[Button]]` fields:
 # the item clicked is used up.
 for i in range(len(self.items)):
-    if self.ui[self.items[i]].released():
+    if self.ui[self.items[i]].just_released():
         self.ui.remove(self.items.pop(i))
         break
 ```

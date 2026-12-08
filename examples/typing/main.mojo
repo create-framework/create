@@ -79,7 +79,7 @@ struct TypingTest(Program):
         # Once the phrase is typed, Enter moves on to the next one.
         var target = characters(self.phrases[self.phrase])
         var finished = self.field.text() == self.phrases[self.phrase]
-        if finished and context.keyboard.pressed(Key.ENTER):
+        if finished and context.keyboard.just_pressed(Key.ENTER):
             self.phrase = (self.phrase + 1) % len(self.phrases)
             self.field.set_text("")
             self.result = ""

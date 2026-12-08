@@ -34,10 +34,10 @@ def _clicked[W: Widget](mut widget: W, at: Point) raises:
 def test_a_rounded_buttons_empty_corner_misses_it() raises -> None:
     var button = Button("OK", _PILL, style=_ROUND)
     _clicked(button, _CORNER)
-    assert_false(button.hovered())
-    assert_false(button.released())
+    assert_false(button.is_hovered())
+    assert_false(button.just_released())
     _clicked(button, Point(40, 0))  # inside the rounding
-    assert_true(button.released())
+    assert_true(button.just_released())
 
 
 def test_a_turned_rounded_buttons_empty_corner_misses_it() raises -> None:
@@ -45,17 +45,17 @@ def test_a_turned_rounded_buttons_empty_corner_misses_it() raises -> None:
     var turned = Rectangle((0, 0), 100, 40, rotation=PI / 2)
     var button = Button("OK", turned, style=_ROUND)
     _clicked(button, Point(-18, 48))
-    assert_false(button.hovered())
+    assert_false(button.is_hovered())
     _clicked(button, Point(0, 40))
-    assert_true(button.released())
+    assert_true(button.just_released())
 
 
 def test_a_rounded_fields_empty_corner_misses_it() raises -> None:
     var field = TextField("hi", _PILL, container=_ROUND)
     _clicked(field, _CORNER)
-    assert_false(field.focused())
+    assert_false(field.is_focused())
     _clicked(field, Point(40, 0))
-    assert_true(field.focused())
+    assert_true(field.is_focused())
 
 
 def test_a_rounded_corner_lets_the_widget_beneath_have_it() raises -> None:
@@ -66,13 +66,13 @@ def test_a_rounded_corner_lets_the_widget_beneath_have_it() raises -> None:
     var canvas = _canvas()
     point_at(context, _CORNER)
     ui.update(context, canvas)
-    assert_true(ui[beneath].hovered())
-    assert_false(ui[above].hovered())
+    assert_true(ui[beneath].is_hovered())
+    assert_false(ui[above].is_hovered())
     next_frame(context)
     point_at(context, Point(40, 0))
     ui.update(context, canvas)
-    assert_true(ui[above].hovered())
-    assert_false(ui[beneath].hovered())
+    assert_true(ui[above].is_hovered())
+    assert_false(ui[beneath].is_hovered())
 
 
 def test_the_gaps_between_a_number_fields_parts_miss_it() raises -> None:
@@ -88,12 +88,12 @@ def test_the_gaps_between_a_number_fields_parts_miss_it() raises -> None:
     for x in [58.0, 106.0]:
         point_at(context, Point(x, 0))
         ui.update(context, canvas)
-        assert_true(ui[beneath].hovered())
+        assert_true(ui[beneath].is_hovered())
         next_frame(context)
     for x in [0.0, 80.0, 130.0]:  # on the field, the minus and the plus
         point_at(context, Point(x, 0))
         ui.update(context, canvas)
-        assert_false(ui[beneath].hovered())
+        assert_false(ui[beneath].is_hovered())
         next_frame(context)
 
 

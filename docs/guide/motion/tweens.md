@@ -16,7 +16,7 @@ an easing curve. A tween does nothing until it is played, and `tween.value()` is
 var slide = Tween(-300, 0, 0.5, Easing.OUT_BACK)  # from -300 to 0 over half a second
 
 # In `update`:
-if context.keyboard.pressed(Key.SPACE):
+if context.keyboard.just_pressed(Key.SPACE):
     self.slide.play()
 canvas.rectangle((self.slide.value(), 0), 100, 100)
 ```

@@ -36,7 +36,7 @@ struct Tabs(
     ui.visible(audio, False)
 
     # In `update`: show the selected tab's page.
-    if self.ui[self.tabs].changed():
+    if self.ui[self.tabs].just_changed():
         var selected = self.ui[self.tabs].selected
         self.ui.visible(self.general, selected == 0)
         self.ui.visible(self.audio, selected == 1)
@@ -273,7 +273,7 @@ struct Tabs(
             return self.options[self.selected]
         return ""
 
-    def changed(self) -> Bool:
+    def just_changed(self) -> Bool:
         """Whether its last `update` selected another tab."""
         return self._changed
 

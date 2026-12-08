@@ -128,7 +128,7 @@ struct Shadows(Program):
         self.ui.update(context, canvas)
         canvas.draw(self.ui)
 
-        if self.ui[self.reset].released():
+        if self.ui[self.reset].just_released():
             self.put_back()
 
         # Every tile is drawn with the shadow the controls set. The tiles

@@ -13,7 +13,7 @@ The keyboard has two readings for typing, and both are fresh every frame:
   keyboard's layout and any input method already applied. Add it to your text as it is, and don't
   try to work characters out from key presses: a `Key` names a place on the keyboard, not the
   character it types (see [Keyboard](keyboard.md#keys-by-position)).
-- **`keyboard.typed(key)`** is true when a key is pressed, and again each time it repeats while
+- **`keyboard.just_typed(key)`** is true when a key is pressed, and again each time it repeats while
   held, as keys do in a text editor. It is the one to use for editing keys such as Backspace and the
   arrows, so that holding Backspace keeps deleting.
 
@@ -35,7 +35,8 @@ context.text_input(True)
 For a text box that opens and closes, switch text input on when it opens and off with
 `context.text_input(False)` when it closes. While text input is on, the system may open an input
 method's window or a handheld's on-screen keyboard. In a windowed run, `keyboard.text` stays empty
-while text input is off. You can still read keys with `down`, `pressed`, `released` and `typed`.
+while text input is off. You can still read keys with `is_down`, `just_pressed`, `just_released` and
+`just_typed`.
 
 ## Text fields
 
@@ -50,7 +51,7 @@ var name = TextField(rect=Rectangle((0, 0), 320, 40), placeholder="Your name")
 # In `update`:
 self.name.update(context, canvas)
 canvas.draw(self.name)
-if self.name.submitted():  # Enter was pressed
+if self.name.just_submitted():  # Enter was pressed
     self.start_game(self.name.text())
 ```
 
@@ -66,13 +67,13 @@ keys people expect:
 - A word modifier (Option on macOS, Ctrl elsewhere) moves and deletes a word at a time.
 - The command shortcuts (Cmd on macOS, Ctrl elsewhere) select all, copy, cut and paste. They go by
   the letter printed on the key, not its position, so they work on every layout.
-- Enter submits the field: `submitted()` is true in that frame, and what it means is the program's
-  to decide. Escape leaves the field.
+- Enter submits the field: `just_submitted()` is true in that frame, and what it means is the
+  program's to decide. Escape leaves the field.
 
 Copying and pasting go through the system clipboard, which a program can also use directly:
 `context.clipboard()` reads it and `context.clipboard(text)` sets it.
 
-`text()` is what has been typed, and `changed()` is true in the frame typing changed it.
+`text()` is what has been typed, and `just_changed()` is true in the frame typing changed it.
 `set_text(text)` replaces it from the program, such as `self.name.set_text("")` to empty the field
 once it has been submitted; that isn't reported as a change. `max_length=` caps how many characters
 the field can hold: typing and pasting stop adding once it is full. In a `UI`, while a field has
@@ -80,9 +81,9 @@ focus, `self.ui.wants_keyboard(context)` is true, so a game can leave the keys a
 player types.
 
 **Focus from the program.** `field.focus()` gives a field on its own focus, as a click would, and
-`field.focus(False)` takes it away; `field.focused()` reads it. A typing game gives its field focus
-every frame, so typing keeps going to it even after a click elsewhere. In a `UI`, the `UI` decides
-focus instead: `ui.focus(handle)` gives it.
+`field.focus(False)` takes it away; `field.is_focused()` reads it. A typing game gives its field
+focus every frame, so typing keeps going to it even after a click elsewhere. In a `UI`, the `UI`
+decides focus instead: `ui.focus(handle)` gives it.
 
 **Drawing the text yourself.** The field says where its caret and selection are: `before_caret()` is
 the text before the caret, `before_selection()` the text before the selection, and `selected_text()`
@@ -94,5 +95,5 @@ is right.
 
 **Editing from the program.** The field's editing methods are the ones typing uses: `insert`,
 `delete_backward`, `delete_forward`, the moves, `select_all`, `copy`, `cut` and `paste`. So the
-program's own keys or buttons can drive the field. `changed()` reports their edits at the next
+program's own keys or buttons can drive the field. `just_changed()` reports their edits at the next
 `update`, as it does typing.

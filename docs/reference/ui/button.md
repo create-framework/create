@@ -17,13 +17,13 @@ var play = Button("Play", Rectangle((0, 0), 160, 48))
 # In `update`:
 self.play.update(context, canvas)
 canvas.draw(self.play)
-if self.play.released():
+if self.play.just_released():
     self.start()
 ```
 
-`released()` is the click: the button let go over it, after being
-pressed on it. `pressed()` is the press, `down()` whether it is held,
-and `hovered()` whether the pointer is over it.
+`just_released()` is the click: the button let go over it, after being
+pressed on it. `just_pressed()` is the press, `is_down()` whether it is held,
+and `is_hovered()` whether the pointer is over it.
 
 It is filled in the colours' `primary` unless its `style` says
 otherwise, and its style changes only what it sets:
@@ -79,34 +79,34 @@ Read what the mouse did to it this frame, and work out its look: call it before 
 It is drawn in the canvas's colours,
 `canvas.colors()`.
 
-### `hovered`
+### `is_hovered`
 
 ```mojo
-def hovered(self) -> Bool
+def is_hovered(self) -> Bool
 ```
 
 Whether the pointer is over it, as of its last `update`.
 
-### `pressed`
+### `just_pressed`
 
 ```mojo
-def pressed(self) -> Bool
+def just_pressed(self) -> Bool
 ```
 
 Whether the left button went down over it this frame.
 
-### `down`
+### `is_down`
 
 ```mojo
-def down(self) -> Bool
+def is_down(self) -> Bool
 ```
 
 Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved.
 
-### `released`
+### `just_released`
 
 ```mojo
-def released(self) -> Bool
+def just_released(self) -> Bool
 ```
 
 Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space or a gamepad's south button press as a click does (a button, checkbox, switch or dropdown) reports that too.

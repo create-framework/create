@@ -38,7 +38,7 @@ def test_a_click_on_a_tab_selects_it() raises -> None:
     var context = Context()
     _click(tabs, context, (100, 0))
     assert_equal(tabs.selected, 2)
-    assert_true(tabs.changed())
+    assert_true(tabs.just_changed())
     assert_equal(tabs.selected_text(), "Video")
 
 
@@ -58,12 +58,12 @@ def test_the_arrows_and_a_gamepad_move_the_selection() raises -> None:
         ui.update(context, canvas)
         context.keyboard._key_up(keys[i])
         assert_equal(ui[tabs].selected, expected[i])
-        assert_true(ui.has_focus(tabs))
+        assert_true(ui.is_focused(tabs))
     next_frame(context)
     press_pad(context, GamepadButton.DPAD_LEFT)
     ui.update(context, canvas)
     assert_equal(ui[tabs].selected, 0)
-    assert_true(ui[tabs].changed())
+    assert_true(ui[tabs].just_changed())
 
 
 def test_the_selected_tab_has_the_indicator() raises -> None:

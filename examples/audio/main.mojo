@@ -68,11 +68,11 @@ struct AudioDemo(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         var step = VOLUME_STEP * context.time.delta
 
-        if context.keyboard.pressed(Key.SPACE):
+        if context.keyboard.just_pressed(Key.SPACE):
             _ = self.audio.play(self.chime)
             self.chimed_at = context.time.elapsed
 
-        if context.keyboard.pressed(Key.L):
+        if context.keyboard.just_pressed(Key.L):
             if self.ambience_playback == Playback.NONE:
                 self.ambience_playback = self.audio.loop(
                     self.ambience, volume=self.ambience_volume
@@ -82,7 +82,7 @@ struct AudioDemo(Program):
                 self.ambience_playback = Playback.NONE
 
         if (
-            context.keyboard.pressed(Key.P)
+            context.keyboard.just_pressed(Key.P)
             and self.ambience_playback != Playback.NONE
         ):
             if self.audio.is_paused(self.ambience_playback):
@@ -90,14 +90,16 @@ struct AudioDemo(Program):
             else:
                 self.audio.pause(self.ambience_playback)
 
-        if context.keyboard.down(Key.UP) or context.keyboard.down(Key.DOWN):
-            var change = step if context.keyboard.down(Key.UP) else -step
+        if context.keyboard.is_down(Key.UP) or context.keyboard.is_down(
+            Key.DOWN
+        ):
+            var change = step if context.keyboard.is_down(Key.UP) else -step
             self.ambience_volume = clamp(self.ambience_volume + change, 0, 1)
             self.audio.volume(self.ambience_playback, self.ambience_volume)
 
-        if context.keyboard.down(Key.RIGHT):
+        if context.keyboard.is_down(Key.RIGHT):
             self.audio.volume(clamp(self.audio.volume() + step, 0, 1))
-        if context.keyboard.down(Key.LEFT):
+        if context.keyboard.is_down(Key.LEFT):
             self.audio.volume(clamp(self.audio.volume() - step, 0, 1))
 
         canvas.background(BACKGROUND)

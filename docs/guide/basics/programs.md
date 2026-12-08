@@ -33,7 +33,7 @@ struct Example(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
-        if context.mouse.down():  # held this frame; the left button by default
+        if context.mouse.is_down():  # held this frame; the left button by default
             canvas.fill(Color.ORANGE)
         else:
             canvas.fill(Color.BLUE)
@@ -244,7 +244,7 @@ that switches in and out of full screen is a few lines:
 
 ```mojo
 # In `update`: F11 switches between a window and the full screen.
-if context.keyboard.pressed(Key.F11):
+if context.keyboard.just_pressed(Key.F11):
     if context.window_mode() == WindowMode.FULLSCREEN:
         context.window_mode(WindowMode.WINDOWED)
     else:
@@ -263,7 +263,7 @@ pause menu instead:
 
 ```mojo
 # In `update`: Escape quits.
-if context.keyboard.pressed(Key.ESCAPE):
+if context.keyboard.just_pressed(Key.ESCAPE):
     context.quit()
 ```
 
@@ -271,9 +271,9 @@ A game with a pause menu gives the player a way out from it, such as a Quit butt
 
 ```mojo
 # In `update`:
-if context.keyboard.pressed(Key.ESCAPE):
+if context.keyboard.just_pressed(Key.ESCAPE):
     self.paused = not self.paused
-if self.paused and self.quit_button.contains(context.mouse.position) and context.mouse.pressed():
+if self.paused and self.quit_button.contains(context.mouse.position) and context.mouse.just_pressed():
     context.quit()
 ```
 

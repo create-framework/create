@@ -20,14 +20,14 @@ var name = TextField(
 # In `update`:
 self.name.update(context, canvas)
 canvas.draw(self.name)
-if self.name.submitted():
+if self.name.just_submitted():
     self.start_game(self.name.text())
 ```
 
 `text()` is what has been typed, and `set_text` replaces it. The editing
 methods (`insert`, `delete_backward`, `select_all`, `copy`, `paste` and
 the rest) edit it as the keys do, so a program can drive it from
-buttons of its own; `changed()` reports their edits at the next
+buttons of its own; `just_changed()` reports their edits at the next
 `update`, as it does typing.
 
 Each part is drawn in a style of its own: `container` is the field, a
@@ -102,7 +102,7 @@ What has been typed.
 def set_text(mut self, text: String)
 ```
 
-Replace what has been typed with `text`, the caret kept inside it. Not reported by `changed()`: the program made the change. It is kept whole, even past `max_length`, which limits only typing and pasting.
+Replace what has been typed with `text`, the caret kept inside it. Not reported by `just_changed()`: the program made the change. It is kept whole, even past `max_length`, which limits only typing and pasting.
 
 ### `max_length`
 
@@ -116,10 +116,10 @@ The most characters typing and pasting can bring it to; `None` for no limit.
 def max_length(mut self, length: Optional[Int])
 ```
 
-### `focused`
+### `is_focused`
 
 ```mojo
-def focused(self) -> Bool
+def is_focused(self) -> Bool
 ```
 
 Whether it has focus, so typing reaches it.
@@ -136,18 +136,18 @@ In a `UI`, `ui[field].focus()` does what `ui.focus(field)` does, at
 the `UI`'s next `update`, and `ui[field].focus(False)` takes focus
 away from it.
 
-### `changed`
+### `just_changed`
 
 ```mojo
-def changed(self) -> Bool
+def just_changed(self) -> Bool
 ```
 
 Whether its text changed between its last two `update`s, by typing or through the editing methods.
 
-### `submitted`
+### `just_submitted`
 
 ```mojo
-def submitted(self) -> Bool
+def just_submitted(self) -> Bool
 ```
 
 Whether Enter was pressed in it at its last `update`.
@@ -280,34 +280,34 @@ def paste(mut self, context: Context)
 
 Insert the clipboard's text, as if typed.
 
-### `hovered`
+### `is_hovered`
 
 ```mojo
-def hovered(self) -> Bool
+def is_hovered(self) -> Bool
 ```
 
 Whether the pointer is over it, as of its last `update`.
 
-### `pressed`
+### `just_pressed`
 
 ```mojo
-def pressed(self) -> Bool
+def just_pressed(self) -> Bool
 ```
 
 Whether the left button went down over it this frame.
 
-### `down`
+### `is_down`
 
 ```mojo
-def down(self) -> Bool
+def is_down(self) -> Bool
 ```
 
 Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved.
 
-### `released`
+### `just_released`
 
 ```mojo
-def released(self) -> Bool
+def just_released(self) -> Bool
 ```
 
 Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space or a gamepad's south button press as a click does (a button, checkbox, switch or dropdown) reports that too.

@@ -13,7 +13,7 @@ var players = NumberField(2, 1, 8, Rectangle((0, 0), 220, 40))
 # In `update`:
 self.players.update(context, canvas)
 canvas.draw(self.players)
-if self.players.changed():
+if self.players.just_changed():
     self.seats = Int(self.players.value)
 ```
 
@@ -22,7 +22,7 @@ Enter, or when the field loses focus: kept within the range and rounded
 to `decimals` places. Text that isn't a number puts the value back as
 it was. The − and + buttons step the value by `step`, and so do the up
 and down arrows while the field has focus, and a gamepad's push in a
-`UI`. `hovered()`, `pressed()`, `down()` and `released()` answer for
+`UI`. `is_hovered()`, `just_pressed()`, `is_down()` and `just_released()` answer for
 the field and both buttons together.
 
 Its parts: `container` and `text_style` are the field's, as a text
@@ -77,18 +77,18 @@ Read what the mouse and keyboard did to it this frame, and work out its look: ca
 It is drawn in the canvas's colours,
 `canvas.colors()`.
 
-### `focused`
+### `is_focused`
 
 ```mojo
-def focused(self) -> Bool
+def is_focused(self) -> Bool
 ```
 
 Whether it has focus, so typing goes into it.
 
-### `changed`
+### `just_changed`
 
 ```mojo
-def changed(self) -> Bool
+def just_changed(self) -> Bool
 ```
 
 Whether its last `update` changed `value`, by typing, a button, an arrow or a gamepad.
@@ -99,34 +99,34 @@ Whether its last `update` changed `value`, by typing, a button, an arrow or a ga
 def draw_to(self, mut canvas: Canvas)
 ```
 
-### `hovered`
+### `is_hovered`
 
 ```mojo
-def hovered(self) -> Bool
+def is_hovered(self) -> Bool
 ```
 
 Whether the pointer is over it, as of its last `update`.
 
-### `pressed`
+### `just_pressed`
 
 ```mojo
-def pressed(self) -> Bool
+def just_pressed(self) -> Bool
 ```
 
 Whether the left button went down over it this frame.
 
-### `down`
+### `is_down`
 
 ```mojo
-def down(self) -> Bool
+def is_down(self) -> Bool
 ```
 
 Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved.
 
-### `released`
+### `just_released`
 
 ```mojo
-def released(self) -> Bool
+def just_released(self) -> Bool
 ```
 
 Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space or a gamepad's south button press as a click does (a button, checkbox, switch or dropdown) reports that too.

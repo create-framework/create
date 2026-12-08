@@ -66,7 +66,7 @@ struct Game(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         var speed = 240 * context.time.delta
 
-        if context.keyboard.pressed(Key.SPACE) and not self.spinning:
+        if context.keyboard.just_pressed(Key.SPACE) and not self.spinning:
             # A one-shot: it holds its last frame and reports is_finished().
             self.animator.play(self.spin)
             self.spinning = True
@@ -76,9 +76,13 @@ struct Game(Program):
                 self.spinning = False
         else:
             var dx = 0.0
-            if context.keyboard.down(Key.A) or context.keyboard.down(Key.LEFT):
+            if context.keyboard.is_down(Key.A) or context.keyboard.is_down(
+                Key.LEFT
+            ):
                 dx -= speed
-            if context.keyboard.down(Key.D) or context.keyboard.down(Key.RIGHT):
+            if context.keyboard.is_down(Key.D) or context.keyboard.is_down(
+                Key.RIGHT
+            ):
                 dx += speed
             self.x += dx
 
@@ -94,15 +98,15 @@ struct Game(Program):
         # The run's time, not the animator's own: everything timed by
         # scaled time (the animator, and the movement by `delta` above)
         # slows and pauses together. Both apply from the next frame.
-        if context.keyboard.pressed(Key.P):
+        if context.keyboard.just_pressed(Key.P):
             context.time_paused(not context.time_paused())
 
-        if context.keyboard.pressed(Key.UP):
+        if context.keyboard.just_pressed(Key.UP):
             context.time_scale(
                 min(context.time_scale() + SCALE_STEP, MAX_SCALE)
             )
 
-        if context.keyboard.pressed(Key.DOWN):
+        if context.keyboard.just_pressed(Key.DOWN):
             context.time_scale(
                 max(context.time_scale() - SCALE_STEP, MIN_SCALE)
             )

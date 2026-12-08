@@ -4,6 +4,6 @@
 trait Hoverable:
     """A widget the pointer can be over."""
 
-    def hovered(self) -> Bool:
+    def is_hovered(self) -> Bool:
         """Whether the pointer is over it, as of its last `update`."""
         ...

@@ -65,10 +65,10 @@ struct Gamepads(Program):
                 self.positions[i] + pad.left_stick * speed * context.time.delta
             )
 
-            if pad.pressed(GamepadButton.SOUTH):
+            if pad.just_pressed(GamepadButton.SOUTH):
                 self.colors[i] = (self.colors[i] + 1) % len(palette)
                 context.rumble(0.1, low_frequency=0, high_frequency=1, player=i)
-            if pad.pressed(GamepadButton.START):
+            if pad.just_pressed(GamepadButton.START):
                 self.positions[i] = Point(Float64(i) * 120 - 180, 0)
 
             canvas.fill(palette[self.colors[i]])

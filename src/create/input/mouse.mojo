@@ -8,10 +8,9 @@ from .mouse_button import MouseButton
 struct Mouse(Copyable, Movable, Writable):
     """The mouse's state for one frame, read as `context.mouse`.
 
-    Buttons follow the vocabulary every device shares: *down* is held right
-    now, *pressed*/*released* are the edges, true only in the frame the
-    button went down or came up. Each takes `MouseButton.LEFT` unless told
-    otherwise, so `context.mouse.pressed()` is a click.
+    `is_down` is true every frame a button is held. `just_pressed` and
+    `just_released` report the button going down or coming up in this
+    frame. Each takes `MouseButton.LEFT` unless told otherwise.
 
     `position` is in screen coordinates (origin at the centre, y up, so
     negative left of and below it), and camera-independent, since the loop
@@ -63,16 +62,16 @@ struct Mouse(Copyable, Movable, Writable):
         self._released = 0
         self._claim = _Claim()
 
-    def down(self, button: MouseButton = MouseButton.LEFT) -> Bool:
+    def is_down(self, button: MouseButton = MouseButton.LEFT) -> Bool:
         """Whether `button` is held right now."""
         return (self._held & button._bit()) != 0
 
-    def pressed(self, button: MouseButton = MouseButton.LEFT) -> Bool:
+    def just_pressed(self, button: MouseButton = MouseButton.LEFT) -> Bool:
         """Whether `button` went down this frame: true once per click.
         `press_position` is where it happened."""
         return (self._pressed & button._bit()) != 0
 
-    def released(self, button: MouseButton = MouseButton.LEFT) -> Bool:
+    def just_released(self, button: MouseButton = MouseButton.LEFT) -> Bool:
         """Whether `button` came up this frame: true once."""
         return (self._released & button._bit()) != 0
 

@@ -16,7 +16,7 @@ a file, replacing anything that was there:
 var words = load_text("words.txt").split("\n")
 
 # In `update`, with a `notes: String` field:
-if context.keyboard.pressed(Key.S):
+if context.keyboard.just_pressed(Key.S):
     save_text("notes.txt", self.notes)
 ```
 

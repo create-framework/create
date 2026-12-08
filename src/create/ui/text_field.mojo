@@ -45,14 +45,14 @@ struct TextField(
     # In `update`:
     self.name.update(context, canvas)
     canvas.draw(self.name)
-    if self.name.submitted():
+    if self.name.just_submitted():
         self.start_game(self.name.text())
     ```
 
     `text()` is what has been typed, and `set_text` replaces it. The editing
     methods (`insert`, `delete_backward`, `select_all`, `copy`, `paste` and
     the rest) edit it as the keys do, so a program can drive it from
-    buttons of its own; `changed()` reports their edits at the next
+    buttons of its own; `just_changed()` reports their edits at the next
     `update`, as it does typing.
 
     Each part is drawn in a style of its own: `container` is the field, a
@@ -202,9 +202,9 @@ struct TextField(
                 self._focused = False
             elif self._pointer.pressed:
                 self._focused = True
-            elif mouse.pressed() and not inside:
+            elif mouse.just_pressed() and not inside:
                 self._focused = False
-            elif self._focused and context.keyboard.pressed(Key.ESCAPE):
+            elif self._focused and context.keyboard.just_pressed(Key.ESCAPE):
                 self._focused = False
             if self._focused != self._typing_on:
                 context.text_input(self._focused)
@@ -248,7 +248,7 @@ struct TextField(
                 or self._buffer.before_caret() != caret
             ):
                 self._buffer.last_change = now
-            self._submitted = context.keyboard.pressed(Key.ENTER)
+            self._submitted = context.keyboard.just_pressed(Key.ENTER)
         self._changed = self._buffer.text != self._last_text
         self._last_text = self._buffer.text
 
@@ -299,7 +299,7 @@ struct TextField(
 
     def set_text(mut self, text: String):
         """Replace what has been typed with `text`, the caret kept inside
-        it. Not reported by `changed()`: the program made the change. It is
+        it. Not reported by `just_changed()`: the program made the change. It is
         kept whole, even past `max_length`, which limits only typing and
         pasting."""
         self._buffer.text = text
@@ -313,7 +313,7 @@ struct TextField(
     def max_length(mut self, length: Optional[Int]):
         self._buffer.max_length = length
 
-    def focused(self) -> Bool:
+    def is_focused(self) -> Bool:
         """Whether it has focus, so typing reaches it."""
         return self._focused
 
@@ -327,12 +327,12 @@ struct TextField(
         self._focused = focused and self.enabled
         self._focus_request = focused
 
-    def changed(self) -> Bool:
+    def just_changed(self) -> Bool:
         """Whether its text changed between its last two `update`s, by
         typing or through the editing methods."""
         return self._changed
 
-    def submitted(self) -> Bool:
+    def just_submitted(self) -> Bool:
         """Whether Enter was pressed in it at its last `update`."""
         return self._submitted
 

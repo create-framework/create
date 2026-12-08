@@ -4,7 +4,7 @@
 struct Key
 ```
 
-A key by its position on the keyboard, what the `Keyboard` queries take: `context.keyboard.down(Key.UP)`.
+A key by its position on the keyboard, what the `Keyboard` queries take: `context.keyboard.is_down(Key.UP)`.
 
 **Positional.** Each constant names a key by where it sits on a US
 layout, whatever the layout prints on it: `Key.W` is the key above `S`,

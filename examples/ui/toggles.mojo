@@ -86,9 +86,9 @@ struct TogglesPage(Movable):
 
     def update(self, ui: UI) -> Optional[String]:
         """What the player did on this page this frame, to show them."""
-        if ui[self.top.hints_box].changed():
+        if ui[self.top.hints_box].just_changed():
             return "Tooltips " + ("on" if self.hints_shown(ui) else "off")
-        if ui[self.top.difficulty].changed():
+        if ui[self.top.difficulty].just_changed():
             return "Difficulty: " + ui[self.top.difficulty].selected_text()
         return None
 

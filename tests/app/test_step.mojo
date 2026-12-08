@@ -104,7 +104,7 @@ struct ClickPainter(Program):
         return ClickPainter(False)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        self.clicked = context.mouse.pressed()
+        self.clicked = context.mouse.just_pressed()
 
         canvas.background(Color.RED if self.clicked else Color.BLUE)
 

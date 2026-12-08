@@ -79,7 +79,7 @@ struct Poster(Program):
         return Poster(mono=mono, seed=1)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.keyboard.pressed(Key.SPACE):
+        if context.keyboard.just_pressed(Key.SPACE):
             self.seed += 1
 
         # The same seed makes the same choices, so the poster holds still until

@@ -60,9 +60,9 @@ def test_a_click_elsewhere_closes_it_and_reaches_nothing_else() raises -> None:
     _click(ui, context, (0, -120))  # on the button
     assert_false(ui[size].is_open())
     assert_equal(ui[size].selected, 0)
-    assert_false(ui[ok].released())
+    assert_false(ui[ok].just_released())
     _click(ui, context, (0, -120))  # now it reaches the button
-    assert_true(ui[ok].released())
+    assert_true(ui[ok].just_released())
 
 
 def test_its_list_draws_outside_a_scroll_area_s_window() raises -> None:
@@ -188,8 +188,8 @@ def test_the_keys_open_it_move_the_mark_and_choose() raises -> None:
     keys.key(Key.ENTER)
     assert_false(keys.ui[keys.size].is_open())
     assert_equal(keys.ui[keys.size].selected, 2)
-    assert_true(keys.ui[keys.size].changed())
-    assert_true(keys.ui.has_focus(keys.size))
+    assert_true(keys.ui[keys.size].just_changed())
+    assert_true(keys.ui.is_focused(keys.size))
 
 
 def test_a_gamepad_opens_it_moves_the_mark_and_chooses() raises -> None:
@@ -197,7 +197,7 @@ def test_a_gamepad_opens_it_moves_the_mark_and_chooses() raises -> None:
     keys.pad(GamepadButton.SOUTH)
     assert_true(keys.ui[keys.size].is_open())
     keys.pad(GamepadButton.DPAD_DOWN)
-    assert_true(keys.ui.has_focus(keys.size))  # the push moved no focus
+    assert_true(keys.ui.is_focused(keys.size))  # the push moved no focus
     keys.pad(GamepadButton.SOUTH)
     assert_equal(keys.ui[keys.size].selected, 1)
     assert_false(keys.ui[keys.size].is_open())
@@ -210,18 +210,18 @@ def test_escape_and_the_east_button_close_it_keeping_focus() raises -> None:
     keys.key(Key.ESCAPE)
     assert_false(keys.ui[keys.size].is_open())
     assert_equal(keys.ui[keys.size].selected, 0)  # nothing chosen
-    assert_true(keys.ui.has_focus(keys.size))
+    assert_true(keys.ui.is_focused(keys.size))
     keys.pad(GamepadButton.SOUTH)
     keys.pad(GamepadButton.EAST)
     assert_false(keys.ui[keys.size].is_open())
-    assert_true(keys.ui.has_focus(keys.size))
+    assert_true(keys.ui.is_focused(keys.size))
 
 
 def test_tab_closes_it_and_moves_on() raises -> None:
     var keys = _Keys(_options())
     keys.key(Key.ENTER)
     keys.key(Key.TAB)
-    assert_true(keys.ui.has_focus(keys.after))
+    assert_true(keys.ui.is_focused(keys.after))
     keys.frame()
     assert_false(keys.ui[keys.size].is_open())
 

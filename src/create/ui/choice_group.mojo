@@ -39,7 +39,7 @@ struct ChoiceGroup(
     # In `update`:
     self.difficulty.update(context, canvas)
     canvas.draw(self.difficulty)
-    if self.difficulty.changed():
+    if self.difficulty.just_changed():
         self.start_level(self.difficulty.selected)
     ```
 
@@ -255,7 +255,7 @@ struct ChoiceGroup(
             return self.options[self.selected]
         return ""
 
-    def changed(self) -> Bool:
+    def just_changed(self) -> Bool:
         """Whether its last `update` chose another option."""
         return self._changed
 

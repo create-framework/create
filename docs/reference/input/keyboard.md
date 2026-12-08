@@ -6,16 +6,14 @@ struct Keyboard
 
 The keyboard's state for one frame, read as `context.keyboard`.
 
-Every device answers the same three questions about its buttons:
-*down* is held right now, true every frame it stays held; *pressed* and
-*released* are the edges, true only in the frame the key went down or
-came up. Unlike Processing, where `keyPressed` means held, *pressed* is
-only ever the edge. Keys add *typed*: pressed, or auto-repeated while
-held: what an editing key like Backspace acts on.
+`is_down` is true every frame a key is held. `just_pressed` and
+`just_released` report the key going down or coming up in this frame.
+`just_typed` also reports repeats while a key is held, so an editing
+key like Backspace can keep acting at the system's repeat rate.
 
 `text` is what those keys wrote, as characters rather than keys: shift,
 the keyboard layout and any IME already applied. A text field appends
-`text` and handles Backspace and the arrows through `typed`, as a
+`text` and handles Backspace and the arrows through `just_typed`, as a
 `text_field` does.
 
 It is the loop's own `Keyboard`, not a copy: held keys persist in it
@@ -38,34 +36,34 @@ def __init__(out self)
 
 ## Methods
 
-### `down`
+### `is_down`
 
 ```mojo
-def down(self, key: Key) -> Bool
+def is_down(self, key: Key) -> Bool
 ```
 
 Whether `key` is held right now: true every frame it stays down.
 
-### `pressed`
+### `just_pressed`
 
 ```mojo
-def pressed(self, key: Key) -> Bool
+def just_pressed(self, key: Key) -> Bool
 ```
 
 Whether `key` went down this frame: true once per press.
 
-### `released`
+### `just_released`
 
 ```mojo
-def released(self, key: Key) -> Bool
+def just_released(self, key: Key) -> Bool
 ```
 
 Whether `key` came up this frame: true once per release.
 
-### `typed`
+### `just_typed`
 
 ```mojo
-def typed(self, key: Key) -> Bool
+def just_typed(self, key: Key) -> Bool
 ```
 
 Whether `key` went down or auto-repeated this frame: true once per press, then at the system's repeat rate while held.

@@ -122,9 +122,9 @@ struct ListsPage(Movable):
 
     def update(self, ui: UI) -> Optional[String]:
         """What the player did on this page this frame, to show them."""
-        if ui[self.top.resolution].changed():
+        if ui[self.top.resolution].just_changed():
             return "Resolution: " + ui[self.top.resolution].selected_text()
         for level in self.top.levels:
-            if ui[level].released():
+            if ui[level].just_released():
                 return "Level: " + ui[level].text
         return None

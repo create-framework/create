@@ -141,7 +141,7 @@ def test_a_widget_scrolled_out_of_view_is_not_clicked() raises -> None:
     next_frame(context)
     release(context, at)
     ui.update(context, canvas)
-    assert_false(ui[buttons[2]].released())
+    assert_false(ui[buttons[2]].just_released())
     assert_false(ui.wants_mouse(context))
 
 
@@ -167,7 +167,7 @@ def test_a_widget_placed_by_hand_in_a_scroll_area_scrolls() raises -> None:
     next_frame(context)
     release(context, at)
     ui.update(context, canvas)
-    assert_false(ui[aside].released())
+    assert_false(ui[aside].just_released())
 
 
 def test_a_scroll_draws_only_inside_its_window() raises -> None:
@@ -325,7 +325,7 @@ def test_tab_scrolls_the_focused_widget_into_view() raises -> None:
     point_at(context, (180, 140))
     for _ in range(3):  # A, B, then C, which starts below the window
         _tab(ui, context)
-    assert_true(ui.has_focus(buttons[2]))
+    assert_true(ui.is_focused(buttons[2]))
     # by the least: the foot of C's ring on the window's
     assert_equal(ui[buttons[2]].rect.bottom(), -50.0 + _REACH)
     var shown = 3 * _CONTROL + 2 * _GAP + 2 * _REACH - 100

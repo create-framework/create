@@ -6,9 +6,9 @@ struct Gamepad
 
 One gamepad's state for one frame, read as `context.gamepad(player)`.
 
-Buttons follow the vocabulary every device shares: *down* is held right now,
-*pressed*/*released* are the edges, true only in the frame the button
-went down or came up. Name buttons through `GamepadButton`.
+`is_down` is true every frame a button is held. `just_pressed` and
+`just_released` report the button going down or coming up in this
+frame. Name buttons through `GamepadButton`.
 
 Sticks are `Vector`s in screen orientation (y up, like every other
 direction in the library), inside the unit circle, so
@@ -18,7 +18,7 @@ dead zone of `STICK_DEAD_ZONE`, rescaled so the stick still eases up
 from zero past it: a resting stick reads exactly `Vector.ZERO` rather
 than drifting. Triggers are 0 (released) to 1 (pulled all the way), and
 also buttons, `GamepadButton.LEFT_TRIGGER`/`RIGHT_TRIGGER`, so "fire on
-pull" is `pad.pressed(GamepadButton.RIGHT_TRIGGER)`: down from
+pull" is `pad.just_pressed(GamepadButton.RIGHT_TRIGGER)`: down from
 `TRIGGER_PRESS` and up again below `TRIGGER_RELEASE`, so a trigger held
 near halfway doesn't flicker between the two.
 
@@ -58,26 +58,26 @@ def __init__(out self)
 
 ## Methods
 
-### `down`
+### `is_down`
 
 ```mojo
-def down(self, button: GamepadButton) -> Bool
+def is_down(self, button: GamepadButton) -> Bool
 ```
 
 Whether `button` is held right now.
 
-### `pressed`
+### `just_pressed`
 
 ```mojo
-def pressed(self, button: GamepadButton) -> Bool
+def just_pressed(self, button: GamepadButton) -> Bool
 ```
 
 Whether `button` went down this frame: true once per press.
 
-### `released`
+### `just_released`
 
 ```mojo
-def released(self, button: GamepadButton) -> Bool
+def just_released(self, button: GamepadButton) -> Bool
 ```
 
 Whether `button` came up this frame: true once per release.

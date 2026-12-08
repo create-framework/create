@@ -25,7 +25,7 @@ def test_a_click_turns_it_over_and_reports_the_change() raises -> None:
     var context = Context()
     _click(switch, context, (40, 0))  # on its text: anywhere in it
     assert_true(switch.on)
-    assert_true(switch.changed())
+    assert_true(switch.just_changed())
     _click(switch, context, (-80, 0))
     assert_false(switch.on)
 
@@ -38,7 +38,7 @@ def test_setting_it_from_the_program_is_no_change() raises -> None:
     var canvas = Canvas(400, 300)
     switch.update(context, canvas)
     assert_true(switch.on)
-    assert_false(switch.changed())
+    assert_false(switch.just_changed())
 
 
 def test_a_disabled_switch_ignores_a_click() raises -> None:
@@ -46,7 +46,7 @@ def test_a_disabled_switch_ignores_a_click() raises -> None:
     var context = Context()
     _click(switch, context, (-80, 0))
     assert_false(switch.on)
-    assert_false(switch.changed())
+    assert_false(switch.just_changed())
 
 
 def test_enter_turns_it_over_with_focus_in_a_ui() raises -> None:
@@ -59,7 +59,7 @@ def test_enter_turns_it_over_with_focus_in_a_ui() raises -> None:
     var canvas = Canvas(400, 300)
     ui.update(context, canvas)
     assert_true(ui[music].on)
-    assert_true(ui[music].changed())
+    assert_true(ui[music].just_changed())
 
 
 def test_it_is_drawn_on_and_off() raises -> None:
@@ -109,7 +109,7 @@ def test_a_hovered_switch_steps_its_track_and_keeps_its_handle() raises -> None:
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
     on.update(context, canvas)
     canvas.draw(on)
-    assert_true(on.hovered())
+    assert_true(on.is_hovered())
     assert_true(canvas.color_at((-90, 0)) != colors.primary)
     assert_equal(canvas.color_at((-68, 0)), colors.on_primary)
 

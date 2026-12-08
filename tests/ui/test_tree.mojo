@@ -44,7 +44,7 @@ def test_a_click_reaches_a_button_in_the_tree() raises -> None:
     next_frame(context)
     release(context, (0, 0))
     ui.update(context, canvas)
-    assert_true(ui[play].released())
+    assert_true(ui[play].just_released())
 
 
 def test_only_the_topmost_of_two_overlapping_buttons_is_hovered() raises -> (
@@ -57,11 +57,11 @@ def test_only_the_topmost_of_two_overlapping_buttons_is_hovered() raises -> (
     var canvas = _canvas()
     point_at(context, (10, 0))  # over both
     ui.update(context, canvas)
-    assert_true(ui[above].hovered())
-    assert_false(ui[below].hovered())
+    assert_true(ui[above].is_hovered())
+    assert_false(ui[below].is_hovered())
     point_at(context, (-40, 0))  # over the one below alone
     ui.update(context, canvas)
-    assert_true(ui[below].hovered())
+    assert_true(ui[below].is_hovered())
 
 
 def test_a_panel_covers_what_is_beneath_it_and_text_does_not() raises -> None:
@@ -72,10 +72,10 @@ def test_a_panel_covers_what_is_beneath_it_and_text_does_not() raises -> None:
     var canvas = _canvas()
     point_at(context, (0, 0))
     ui.update(context, canvas)
-    assert_true(ui[under].hovered())  # through the label
+    assert_true(ui[under].is_hovered())  # through the label
     _ = ui.add(Panel(Rectangle((0, 0), 200, 100)))
     ui.update(context, canvas)
-    assert_false(ui[under].hovered())  # under the panel
+    assert_false(ui[under].is_hovered())  # under the panel
 
 
 def test_a_widget_in_a_panel_is_drawn_on_it_and_hovered() raises -> None:
@@ -86,7 +86,7 @@ def test_a_widget_in_a_panel_is_drawn_on_it_and_hovered() raises -> None:
     var canvas = _canvas()
     point_at(context, (0, 0))
     ui.update(context, canvas)
-    assert_true(ui[ok].hovered())
+    assert_true(ui[ok].is_hovered())
     canvas.draw(ui)
     assert_true(
         canvas.color_at((-35, 0)) != ColorScheme.light().surface_container
@@ -161,7 +161,7 @@ def test_under_a_camera_the_tree_is_hit_where_it_is_drawn() raises -> None:
     canvas.camera(Camera(Point(300, 0)))
     point_at(context, (0, 0))
     ui.update(context, canvas)
-    assert_true(ui[play].hovered())
+    assert_true(ui[play].is_hovered())
 
 
 def test_one_update_and_draw_run_every_kind_of_widget() raises -> None:
@@ -181,7 +181,7 @@ def test_one_update_and_draw_run_every_kind_of_widget() raises -> None:
     ui.update(context, canvas)
     canvas.draw(ui)
     assert_true(ui[music].checked)
-    assert_false(ui[name].focused())
+    assert_false(ui[name].is_focused())
     assert_equal(canvas.color_at((120, -80)), Color.RED)
 
 
