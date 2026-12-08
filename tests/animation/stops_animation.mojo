@@ -21,9 +21,9 @@ def main() raises:
         var tween = Tween(1)
         tween.set_duration(Float64(0.0) / 0.0)
     elif which == "with-fps":
-        _ = Animation([frame]).with_fps(-1)
+        _ = Animation([frame]).with(fps=-1)
     elif which == "nan-fps":
-        _ = Animation([frame]).with_fps(Float64(0.0) / 0.0)
+        _ = Animation([frame]).with(fps=Float64(0.0) / 0.0)
     elif which == "no-frames":
         _ = Animation(List[Image]())
     elif which == "fps":

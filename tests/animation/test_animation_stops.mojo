@@ -54,7 +54,7 @@ def test_an_animation_needs_a_frame_rate() raises:
     assert_stops(
         "stops_animation.mojo",
         "with-fps",
-        "Animation.with_fps: fps must be more than 0, got -1.0",
+        "Animation.with: fps must be more than 0, got -1.0",
     )
 
 
@@ -102,7 +102,7 @@ def test_a_nan_that_would_be_kept_stops() raises:
     assert_stops(
         "stops_animation.mojo",
         "nan-fps",
-        "Animation.with_fps: fps must be more than 0, got nan",
+        "Animation.with: fps must be more than 0, got nan",
     )
 
 

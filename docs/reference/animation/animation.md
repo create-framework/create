@@ -111,13 +111,13 @@ def fps(self) -> Float64
 
 The frames shown each second.
 
-### `with_fps`
+### `with`
 
 ```mojo
-def with_fps(self, fps: Number) -> Self
+def with(self, *, fps: OptionalNumber = None) -> Self
 ```
 
-This animation at another frame rate: the same frames, shared rather than copied, shown `fps` times a second. An `fps` that isn't more than 0 stops the program.
+This animation at another frame rate: the same frames, shared rather than copied, shown `fps` times a second: `walk.with(fps=24)`. Left out, the rate is kept. An `fps` that isn't more than 0 stops the program.
 
 ### `frame_duration`
 

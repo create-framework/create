@@ -178,11 +178,11 @@ def test_setting_an_animation_uses_its_new_frame_rate() raises -> None:
     var a = Animator(anim)
     a.loop()
     _advance(0.2)
-    a.set_animation(anim.with_fps(20.0))
+    a.set_animation(anim.with(fps=20.0))
     assert_equal(a.animation().fps(), 20.0)
     assert_equal(a.frame_index(), 0)
     _advance(0.05)
-    a.set_animation(anim.with_fps(20.0))
+    a.set_animation(anim.with(fps=20.0))
     assert_equal(a.frame_index(), 1)
 
 

@@ -166,7 +166,7 @@ constructor's check can't keep a rule on one, and a check where the value is lat
 the wrong line. So a value with a rule is a private field behind a getter and a setter. For example,
 `context.time_scale()` reads the time scale and `context.set_time_scale(0.5)` sets it. The setter
 checks the scale and stops on a negative value. An asset never changes, so it has only the getter,
-and a value verb gives a copy with another value: `animation.fps()` and `animation.with_fps(24)`. A
+and a value verb gives a copy with another value: `animation.fps()` and `animation.with(fps=24)`. A
 field with no rule stays public: a shape's radius can be anything, since a size below 0 draws as 0.
 Widgets are the exception: `ui[handle].value = …` is how a program changes one, so a widget's fields
 stay public and its `update` checks them.
