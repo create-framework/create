@@ -80,7 +80,7 @@ struct Offscreen(Program):
             # Stamps evenly spaced from the last one towards the mouse, so a
             # fast drag paints a line rather than dots.
             var to_mouse = mouse - self.last_stamp
-            var step = to_mouse.with_length(SPACING)
+            var step = to_mouse.with_magnitude(SPACING)
             for _ in range(Int(to_mouse.magnitude() / SPACING)):
                 var at = self.last_stamp + step
                 self.last_stamp = at
