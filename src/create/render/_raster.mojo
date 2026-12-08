@@ -1,12 +1,20 @@
 from std.collections import Optional
 from std.memory import ArcPointer
 from std.math import max, min, abs, ceil, floor, sqrt
-from std.sys import Endian
+from std.sys import size_of
 
 from create.color.blend_mode import BlendMode
 from create.color.color import Color, _multiplied
 from create.text.font import _GlyphInfo
-from create.render.gradient import Gradient, _DeviceMapping
+from create.render.gradient import (
+    Gradient,
+    _DeviceMapping,
+    _FRACTION_BITS,
+    _RAMP_SIZE,
+    _dithered,
+    _ramp_position,
+    _threshold,
+)
 from ._blur import PlacedMask
 from ._surface import Surface
 from ._image_mapping import ImageMapping
@@ -18,18 +26,18 @@ def _blend_lanes[
 ](
     src: SIMD[DType.uint32, w],
     dst: SIMD[DType.uint32, w],
-    a: UInt32,
+    a: SIMD[DType.uint32, w],
     mode: BlendMode,
 ) -> SIMD[DType.uint32, w]:
     """`w // 4` RGBA pixels of `dst` with `src` composited by `mode`.
 
     Lanes are widened bytes, 0 to 255. `src` carries `255` in its alpha lanes
-    rather than the colour's alpha, as in `fill_span`, and `a` is the alpha
-    itself. Every mode is the lerp from `dst` towards its blend result by
-    `a`, except `ADD` and `SUBTRACT`, which add or take away `src * a`
-    outright; the alpha lanes composite source-over in every mode. The one
-    formula for all modes but `NORMAL`, so `blend` and `fill_span` cannot
-    disagree about one.
+    rather than the colour's alpha, as in `fill_span`, and `a` holds each
+    pixel's alpha in all four of its lanes. Every mode is the lerp from
+    `dst` towards its blend result by `a`, except `ADD` and `SUBTRACT`,
+    which add or take away `src * a` outright; the alpha lanes composite
+    source-over in every mode. The one formula for all modes but `NORMAL`,
+    so `blend` and `fill_span` cannot disagree about one.
 
     Those formulas hold over an opaque `dst`. Over a translucent one, the
     mode applies only as far as `dst` is there: as `Color.over` does, the
@@ -37,8 +45,8 @@ def _blend_lanes[
     mode's result by `dst`'s alpha. So over a transparent pixel every mode
     leaves the source as it is, rather than blending it with black.
     """
-    var av = SIMD[DType.uint32, w](a)
-    var iav = SIMD[DType.uint32, w](255 - a)
+    var av = a
+    var iav = SIMD[DType.uint32, w](255) - a
     var over = (src * av + dst * iav) // 255
     var blended = over
     if mode == BlendMode.ADD:
@@ -73,7 +81,9 @@ def _blend_pixel[
     var px = s.px
     var src = SIMD[DType.uint8, 4](c.r, c.g, c.b, 255).cast[DType.uint32]()
     var dst = px.unsafe_load[width=4](offset=off).cast[DType.uint32]()
-    var out = _blend_lanes[4](src, dst, UInt32(c.a), mode)
+    var out = _blend_lanes[4](
+        src, dst, SIMD[DType.uint32, 4](UInt32(c.a)), mode
+    )
     px.unsafe_store[width=4](offset=off, val=out.cast[DType.uint8]())
 
 
@@ -155,41 +165,6 @@ def _kept(c: Color, cover: Int) -> Color:
     return Color(c.r, c.g, c.b, UInt8(Int(c.a) * cover // 255))
 
 
-def _packed(c: Color) -> UInt32:
-    """`c` as one word whose bytes land in the framebuffer's r, g, b, a order.
-
-    Composed by endianness rather than assumed: a 32-bit store writes the low
-    byte to the lowest address on a little-endian target and to the highest on
-    a big-endian one, while the framebuffer is r, g, b, a ascending either way.
-    """
-
-    comptime if Endian.native() == .big:
-        return (
-            (UInt32(c.r) << 24)
-            | (UInt32(c.g) << 16)
-            | (UInt32(c.b) << 8)
-            | UInt32(c.a)
-        )
-    return (
-        UInt32(c.r)
-        | (UInt32(c.g) << 8)
-        | (UInt32(c.b) << 16)
-        | (UInt32(c.a) << 24)
-    )
-
-
-def _word_aligned[o: Origin[mut=True]](s: Surface[o]) -> Bool:
-    """Whether whole pixels can be stored a word at a time.
-
-    Every pixel sits at a multiple of four bytes from the base, so the base
-    settles it for the entire buffer. Both framebuffers in the repo satisfy
-    this (a `List[UInt8]` and an SDL window buffer are each malloc-aligned),
-    but neither guarantees it by contract, and a 32-bit store through a
-    misaligned pointer is undefined, not merely slow.
-    """
-    return Int(s.px) % 4 == 0
-
-
 @always_inline
 def fill_span[
     o: Origin[mut=True]
@@ -197,26 +172,25 @@ def fill_span[
     """Composite `count` consecutive pixels starting at byte offset `off`.
 
     The caller has already clipped to the surface and worked out the covered
-    run; this does no bounds checking of its own. An opaque fill is one word
-    per pixel, not four bytes, and the alpha test is hoisted out of the loop
-    rather than left to `blend`: together worth ~4x on a run of any length.
-    Both branches then process four pixels (16 bytes) at a time through
-    `SIMD`, for another ~4x: the opaque path is a vector splat of the packed
-    word, and the alpha path widens both source and destination to `uint32`
+    run; this does no bounds checking of its own. The alpha test is hoisted
+    out of the loop rather than left to `blend`, and both branches process
+    four pixels (16 bytes) at a time through `SIMD`: the opaque path stores
+    the colour four times over without reading the pixels back, and the
+    alpha path widens both source and destination to `uint32`
     lanes, computes `(src*a + dst*ia) // 255` across all sixteen bytes at
     once, and narrows back. The source vector's alpha lane carries `255`
     rather than `c.a`, which is what makes one blend formula correct for
     both the colour lanes and the alpha lane: see
     `test_fill_span_alpha_matches_over_exhaustively`. That formula holds
-    only over opaque pixels, so a group of four that isn't wholly opaque,
-    and a tail of fewer than four pixels, go through `Color.over` one pixel
-    at a time. Every rasteriser that
-    produces a horizontal run of pixels goes through this one loop; none of
-    this may be re-open-coded at a call site.
+    only over opaque pixels, so a group of four that isn't wholly opaque
+    goes through `Color.over` one pixel at a time, and a tail of fewer than
+    four pixels through `blend`. The four-pixel step is `_composite_lanes`,
+    which a gradient's runs share. Every rasteriser that produces a
+    horizontal run of pixels goes through this one loop; none of this may
+    be re-open-coded at a call site.
 
-    A surface blend mode other than `NORMAL` takes neither branch: it has no
-    opaque shortcut, and runs the same four-pixel `SIMD` loop through
-    `_blend_lanes`.
+    A surface blend mode other than `NORMAL` has no opaque shortcut, and
+    runs the same four-pixel `SIMD` loop through `_blend_lanes`.
 
     A recording surface paints nothing and notes the run instead; see
     `Surface._recording`. Otherwise the run is cut to the surface's window
@@ -313,70 +287,76 @@ def _fill_run[
     """`fill_span`'s loops, for a run already inside the clip."""
     var px = s.px
     var mode = s._blend_mode
-    if mode != BlendMode.NORMAL:
-        var one = SIMD[DType.uint8, 4](c.r, c.g, c.b, 255)
-        var two = one.join(one)
-        var src = two.join(two).cast[DType.uint32]()
-        var j = 0
-        while j + 4 <= count:
-            var o2 = off + j * 4
-            var dst = px.unsafe_load[width=16](offset=o2).cast[DType.uint32]()
-            var out = _blend_lanes[16](src, dst, UInt32(c.a), mode)
-            px.unsafe_store[width=16](offset=o2, val=out.cast[DType.uint8]())
-            j += 4
-        while j < count:
-            _blend_pixel(s, off + j * 4, c, mode)
-            j += 1
-        return
-    if c.a == 255 and _word_aligned(s):
-        var w = px.unsafe_bitcast[UInt32]()
-        var v = _packed(c)
-        var i0 = off // 4
-        var vv = SIMD[DType.uint32, 4](v, v, v, v)
-        var i = 0
+    var one = SIMD[DType.uint8, 4](c.r, c.g, c.b, 255)
+    var two = one.join(one)
+    var src = two.join(two).cast[DType.uint32]()
+    var i = 0
+    if c.a == 255 and mode == BlendMode.NORMAL:
+        # Opaque: stored outright, with nothing to read back.
+        var bytes = src.cast[DType.uint8]()
         while i + 4 <= count:
-            w.unsafe_store[width=4](offset=i0 + i, val=vv)
+            px.unsafe_store[width=16](offset=off + i * 4, val=bytes)
             i += 4
-        while i < count:
-            w[unsafe_offset=i0 + i] = v
-            i += 1
+    else:
+        var a = SIMD[DType.uint32, 16](UInt32(c.a))
+        while i + 4 <= count:
+            _composite_lanes(px, off + i * 4, src, a, mode)
+            i += 4
+    while i < count:
+        blend[clipped=False, windowed=False](s, off + i * 4, c)
+        i += 1
+
+
+@always_inline
+def _composite_lanes[
+    o: Origin[mut=True]
+](
+    px: Pointer[UInt8, o],
+    off: Int,
+    src: SIMD[DType.uint32, 16],
+    a: SIMD[DType.uint32, 16],
+    mode: BlendMode,
+):
+    """Composite four pixels at byte offset `off`, each as `blend` would.
+
+    Lanes are as `_blend_lanes` takes them: `src` widened bytes with `255`
+    in its alpha lanes, and `a` each pixel's alpha in all four of its lanes.
+    Under `NORMAL`, the lerp `(src * a + dst * (255 - a)) // 255` is
+    `Color.over` exactly over an opaque pixel, its alpha lane included:
+    see `test_fill_span_alpha_matches_over_exhaustively`. It holds only
+    over opaque pixels, so four that aren't all opaque go through
+    `Color.over` one at a time. Any other mode goes through `_blend_lanes`.
+    A pixel whose alpha is 0 is left as it is, as `blend` leaves it.
+    `fill_span` and `_shade_span` both composite through this, so neither
+    open-codes it.
+    """
+    var bytes = px.unsafe_load[width=16](offset=off)
+    if mode != BlendMode.NORMAL:
+        var dst = bytes.cast[DType.uint32]()
+        var out = a.eq(0).select(dst, _blend_lanes[16](src, dst, a, mode))
+        px.unsafe_store[width=16](offset=off, val=out.cast[DType.uint8]())
         return
-    if c.a == 255:
-        for i in range(count):
-            var o2 = off + i * 4
-            px[unsafe_offset=o2] = c.r
-            px[unsafe_offset=o2 + 1] = c.g
-            px[unsafe_offset=o2 + 2] = c.b
-            px[unsafe_offset=o2 + 3] = 255
-        return
-    var a = UInt32(c.a)
-    var ia = UInt32(255 - Int(c.a))
-    var a4 = SIMD[DType.uint32, 16](a)
-    var ia4 = SIMD[DType.uint32, 16](ia)
-    var one_px = SIMD[DType.uint8, 4](c.r, c.g, c.b, 255)
-    var two_px = one_px.join(one_px)
-    var src4 = two_px.join(two_px).cast[DType.uint32]()
     # Every byte but the alphas set, so OR-ing it into four pixels leaves
     # all 255 only if all four are opaque.
     var colors_set = SIMD[DType.uint8, 16](255)
     comptime for k in range(3, 16, 4):
         colors_set[k] = 0
-    var i = 0
-    while i + 4 <= count:
-        var o2 = off + i * 4
-        var bytes = px.unsafe_load[width=16](offset=o2)
-        if (bytes | colors_set).reduce_and() == 255:
-            var dst = bytes.cast[DType.uint32]()
-            var out = ((src4 * a4 + dst * ia4) // 255).cast[DType.uint8]()
-            px.unsafe_store[width=16](offset=o2, val=out)
-        else:
-            # The lerp holds only over opaque pixels.
-            for k in range(4):
-                _over_pixel(px, o2 + k * 4, c)
-        i += 4
-    while i < count:
-        _over_pixel(px, off + i * 4, c)
-        i += 1
+    if (bytes | colors_set).reduce_and() == 255:
+        var dst = bytes.cast[DType.uint32]()
+        var ia = SIMD[DType.uint32, 16](255) - a
+        var out = ((src * a + dst * ia) // 255).cast[DType.uint8]()
+        px.unsafe_store[width=16](offset=off, val=out)
+        return
+    comptime for k in range(4):
+        if a[4 * k] == 0:
+            continue
+        var c = Color(
+            UInt8(src[4 * k]),
+            UInt8(src[4 * k + 1]),
+            UInt8(src[4 * k + 2]),
+            UInt8(a[4 * k]),
+        )
+        _over_pixel(px, off + k * 4, c)
 
 
 @always_inline
@@ -496,29 +476,121 @@ struct FillPaint(Copyable, ImplicitlyCopyable, Movable):
 def _shade_span[
     o: Origin[mut=True]
 ](s: Surface[o], off: Int, count: Int, paint: FillPaint, cover: Int = 255):
-    """`fill_span` for a paint whose colour changes per pixel: each pixel's
-    colour from its centre, composited one at a time through `blend`, its
-    alpha scaled by a clip's `cover`. A gradient alone steps its parameter's
-    inputs by a constant per pixel along the row, so only a radial one pays
-    a `sqrt` per pixel."""
+    """`fill_span` for a paint whose colour changes per pixel, each pixel's
+    colour from its centre, its alpha scaled by a clip's `cover`. A gradient
+    alone is shaded four pixels at a time (`_shade_gradient`); an inset
+    shadow mixed in is shaded and composited one pixel at a time through
+    `blend`."""
+    if not paint.inset:
+        _shade_gradient(s, off, count, paint.shader.value(), cover)
+        return
     var index = off // 4
     var y = index // s.width
     var x0 = index - y * s.width
-    if paint.inset:
-        for i in range(count):
-            blend(s, off + i * 4, _kept(paint._at(x0 + i, y), cover))
-        return
-    ref gradient = paint.shader.value().gradient
-    ref m = paint.shader.value().mapping
+    for i in range(count):
+        blend(s, off + i * 4, _kept(paint._at(x0 + i, y), cover))
+
+
+@always_inline
+def _spread[dtype: DType](four: SIMD[dtype, 4]) -> SIMD[dtype, 16]:
+    """Each of four pixels' values in all four of that pixel's lanes."""
+    var lanes = SIMD[dtype, 16]()
+    comptime for k in range(16):
+        lanes[k] = four[k // 4]
+    return lanes
+
+
+def _shade_gradient[
+    o: Origin[mut=True]
+](s: Surface[o], off: Int, count: Int, shader: _Shader, cover: Int):
+    """`_shade_span` for a gradient alone: four pixels at a time, each the
+    colour `Gradient._sample` gives it, composited as `blend` would.
+
+    Each group of four works out its parameters at once, through the same
+    `_DeviceMapping.t` that works out one, and only a radial gradient pays
+    a `sqrt`, four lanes at once. Every group starts a multiple of four
+    columns past the run's first pixel, so the dither thresholds are read
+    once for the run, in its first group's column order. The ramp is read,
+    interpolated and dithered with the same fixed-point arithmetic as
+    `_sample`, so each pixel gets the colour `_sample` gives it, bit for
+    bit. A tail of fewer than four pixels goes
+    through `_sample` and `blend` one pixel at a time.
+    """
+    ref gradient = shader.gradient
+    ref m = shader.mapping
+    var index = off // 4
+    var y = index // s.width
+    var x0 = index - y * s.width
     var xc = Float64(x0) + 0.5
     var yc = Float64(y) + 0.5
-    var u = m.u[0] * xc + m.u[1] * yc + m.u[2]
-    var v = m.v[0] * xc + m.v[1] * yc + m.v[2]
-    for i in range(count):
-        var t = sqrt(u * u + v * v) if m.radial else u
-        blend(s, off + i * 4, _kept(gradient._sample(t, x0 + i, y), cover))
-        u += m.u[0]
-        v += m.v[0]
+    var px = s.px
+    var mode = s._blend_mode
+    # The ramp's colours as bytes, four to an entry, in `Color`'s field
+    # order, r, g, b, a.
+    comptime assert size_of[Color]() == 4, "Color must be four bytes"
+    var ramp = gradient._ramp[].unsafe_ptr().unsafe_bitcast[UInt8]()
+    var d = SIMD[DType.int32, 4]()
+    comptime for k in range(4):
+        d[k] = _threshold(x0 + k, y)
+    var thresholds = _spread(d)
+    var steps = SIMD[DType.float64, 4](0.0, 1.0, 2.0, 3.0)
+    # The alpha lanes, which carry 255 in the source `_composite_lanes`
+    # takes, each pixel's alpha going in `a` instead.
+    var alpha_lane = SIMD[DType.bool, 16](fill=False)
+    comptime for k in range(3, 16, 4):
+        alpha_lane[k] = True
+    var full = SIMD[DType.uint32, 16](255)
+    var i = 0
+    while i + 4 <= count:
+        # The four centres' parameters, by the code that works out one.
+        var t = m.t[4](xc + (steps + Float64(i)), yc)
+        var position = _ramp_position[4](t)
+        var entry = min(
+            position >> _FRACTION_BITS, SIMD[DType.int32, 4](_RAMP_SIZE - 2)
+        )
+        var fraction = _spread(position - (entry << _FRACTION_BITS))
+        var e0 = Int(entry[0]) * 4
+        var e1 = Int(entry[1]) * 4
+        var e2 = Int(entry[2]) * 4
+        var e3 = Int(entry[3]) * 4
+        var lo = (
+            ramp.unsafe_load[width=4](offset=e0)
+            .join(ramp.unsafe_load[width=4](offset=e1))
+            .join(
+                ramp.unsafe_load[width=4](offset=e2).join(
+                    ramp.unsafe_load[width=4](offset=e3)
+                )
+            )
+            .cast[DType.int32]()
+        )
+        var hi = (
+            ramp.unsafe_load[width=4](offset=e0 + 4)
+            .join(ramp.unsafe_load[width=4](offset=e1 + 4))
+            .join(
+                ramp.unsafe_load[width=4](offset=e2 + 4).join(
+                    ramp.unsafe_load[width=4](offset=e3 + 4)
+                )
+            )
+            .cast[DType.int32]()
+        )
+        var bytes = _dithered[16](lo, hi, fraction, thresholds).cast[
+            DType.uint32
+        ]()
+        var a = _spread(
+            SIMD[DType.uint32, 4](bytes[3], bytes[7], bytes[11], bytes[15])
+        )
+        if cover < 255:
+            a = a * UInt32(cover) // 255
+        var o2 = off + i * 4
+        if mode == BlendMode.NORMAL and a.reduce_min() == 255:
+            px.unsafe_store[width=16](offset=o2, val=bytes.cast[DType.uint8]())
+        else:
+            _composite_lanes(px, o2, alpha_lane.select(full, bytes), a, mode)
+        i += 4
+    while i < count:
+        var c = gradient._sample(m.t(xc + Float64(i), yc), x0 + i, y)
+        blend(s, off + i * 4, _kept(c, cover))
+        i += 1
 
 
 @always_inline
@@ -553,7 +625,7 @@ def _shade_span_clipped[
     o: Origin[mut=True]
 ](s: Surface[o], off: Int, count: Int, paint: FillPaint):
     """A per-pixel `fill_span` on a clipped surface, cut once here so
-    `_shade_span`'s per-pixel `blend` need not test."""
+    `_shade_span` need not test the clip per pixel."""
     var u = s._with_clip(None)
     var index = off // 4
     var row = index // s.width

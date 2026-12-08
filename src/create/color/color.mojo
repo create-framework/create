@@ -103,6 +103,8 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     …) are constants. `with_alpha` and `lerp` derive new colours.
     """
 
+    # The CPU replay reads a gradient's ramp of colours as bytes in this
+    # order (`_raster._shade_gradient`), so keep it r, g, b, a.
     var r: UInt8
     var g: UInt8
     var b: UInt8

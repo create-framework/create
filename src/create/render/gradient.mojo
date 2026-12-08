@@ -1,4 +1,4 @@
-from std.math import abs, floor, max, min, sqrt
+from std.math import abs, max, min, sqrt
 from std.memory import ArcPointer
 
 from create.color.color import Color, _tinted
@@ -34,11 +34,59 @@ replays read between neighbouring entries linearly (the CPU by hand, the GPU
 by texture filtering), so this is the ramp the GL backend uploads, entry for
 texel."""
 
-comptime _BAYER = SIMD[DType.float64, 16](
+comptime _BAYER = SIMD[DType.int32, 16](
     0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5
 )
 """The 4x4 ordered-dither matrix, row by row: pixel `(x, y)` takes entry
 `(y % 4) * 4 + x % 4`. The GL fragment shader holds the same table."""
+
+comptime _FRACTION_BITS = 16
+"""The CPU reads between ramp entries in fixed point: a position along the
+ramp, and the dither threshold added to a channel, are whole numbers of
+`1 << _FRACTION_BITS`ths of a step. Integers rather than floats keep the
+vectorised reading (`_raster._shade_gradient`) cheap and equal to
+`Gradient._sample` bit for bit."""
+
+comptime _ONE = Int32(1 << _FRACTION_BITS)
+"""One step along the ramp, or one level of a channel, in fixed point."""
+
+
+@always_inline
+def _threshold(x: Int, y: Int) -> Int32:
+    """The dither threshold of pixel `(x, y)`, in `_ONE`ths of a level: the
+    centre of its Bayer entry's sixteenth, `(entry + 0.5) / 16`, so strictly
+    between 0 and 1."""
+    return (2 * _BAYER[(y & 3) * 4 + (x & 3)] + 1) * (_ONE // 32)
+
+
+@always_inline
+def _ramp_position[w: Int](t: SIMD[DType.float64, w]) -> SIMD[DType.int32, w]:
+    """Where parameters `t` fall along the ramp, in `_ONE`ths of a step from
+    its first entry: clamped to the ramp, so 0 to `(_RAMP_SIZE - 1) * _ONE`.
+    The position is clamped again once whole, so a NaN `t`, which may come
+    through the first clamp, still falls on the ramp: the reads that use it
+    are unchecked.
+    """
+    var whole = (_RAMP_SIZE - 1) * Int(_ONE)
+    var position = (min(max(t, 0.0), 1.0) * Float64(whole)).cast[DType.int32]()
+    return min(
+        max(position, SIMD[DType.int32, w](0)), SIMD[DType.int32, w](whole)
+    )
+
+
+@always_inline
+def _dithered[
+    w: Int
+](
+    lo: SIMD[DType.int32, w],
+    hi: SIMD[DType.int32, w],
+    fraction: SIMD[DType.int32, w],
+    threshold: SIMD[DType.int32, w],
+) -> SIMD[DType.int32, w]:
+    """Channels `fraction` `_ONE`ths of the way from `lo` to `hi`, floored
+    after adding the dither `threshold`. Never more than 255, since the
+    threshold is less than one level."""
+    return (lo * _ONE + (hi - lo) * fraction + threshold) >> _FRACTION_BITS
 
 
 def _straight(p: SIMD[DType.float64, 4]) -> Color:
@@ -49,15 +97,6 @@ def _straight(p: SIMD[DType.float64, 4]) -> Color:
     return Color(
         _byte(p[0] / a), _byte(p[1] / a), _byte(p[2] / a), _byte(a * 255.0)
     )
-
-
-@always_inline
-def _dithered(lo: UInt8, hi: UInt8, fraction: Float64, d: Float64) -> UInt8:
-    """The channel `fraction` of the way from `lo` to `hi`, floored after
-    adding the dither threshold `d` (strictly between 0 and 1)."""
-    var l = Float64(Int(lo))
-    var value = l + (Float64(Int(hi)) - l) * fraction
-    return UInt8(Int(min(floor(value + d), 255.0)))
 
 
 def _color_at(stops: List[Tuple[Float64, Color]], t: Float64) -> Color:
@@ -96,8 +135,12 @@ struct _DeviceMapping(Copyable, ImplicitlyCopyable, Movable):
     var v: SIMD[DType.float64, 4]
     var radial: Bool
 
-    def t(self, x: Float64, y: Float64) -> Float64:
-        """The parameter at device position `(x, y)`."""
+    def t[
+        w: Int = 1
+    ](self, x: SIMD[DType.float64, w], y: Float64) -> SIMD[DType.float64, w]:
+        """The parameter at device positions `(x, y)`, one per lane of `x`.
+        One pixel and four (`_raster._shade_gradient`) share this code, so
+        they work out the same parameter bit for bit."""
         var u = self.u[0] * x + self.u[1] * y + self.u[2]
         if not self.radial:
             return u
@@ -293,20 +336,22 @@ struct Gradient(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         """What pixel `(x, y)` paints at parameter `t`: read linearly between
         the two nearest ramp entries, then dithered to bytes, so a long
         gradient doesn't band. A colour the ramp holds exactly comes out
-        unchanged."""
+        unchanged. Read in fixed point (see `_FRACTION_BITS`)."""
         ref ramp = self._ramp[]
-        var f = min(max(t, 0.0), 1.0) * Float64(_RAMP_SIZE - 1)
-        var i = min(Int(f), _RAMP_SIZE - 2)
-        var fraction = f - Float64(i)
+        var position = Int(_ramp_position[1](t))
+        var i = min(position >> _FRACTION_BITS, _RAMP_SIZE - 2)
+        var fraction = Int32(position - (i << _FRACTION_BITS))
         var a = ramp[i]
         var b = ramp[i + 1]
-        var d = (_BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16.0
-        return Color(
-            _dithered(a.r, b.r, fraction, d),
-            _dithered(a.g, b.g, fraction, d),
-            _dithered(a.b, b.b, fraction, d),
-            _dithered(a.a, b.a, fraction, d),
-        )
+        var lo = SIMD[DType.uint8, 4](a.r, a.g, a.b, a.a).cast[DType.int32]()
+        var hi = SIMD[DType.uint8, 4](b.r, b.g, b.b, b.a).cast[DType.int32]()
+        var c = _dithered[4](
+            lo,
+            hi,
+            SIMD[DType.int32, 4](fraction),
+            SIMD[DType.int32, 4](_threshold(x, y)),
+        ).cast[DType.uint8]()
+        return Color(c[0], c[1], c[2], c[3])
 
     def _t_at(self, local: Point, center: Point, half: Vector) -> Float64:
         """The gradient parameter at `local`, for a box centred on `center`

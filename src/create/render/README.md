@@ -179,16 +179,20 @@ stops at record time. Everything a replay needs comes from three pieces in
   `_fill_box(c)`. The parameter (linear) or the position whose length it is (radial) is **affine in
   device pixels**: the whole design rests on that.
 - **The sample:** `_sample(t, x, y)` reads linearly between two ramp entries and adds the 4x4 Bayer
-  threshold (`_BAYER`) before flooring to bytes. Exact ramp colours come out unchanged.
+  threshold (`_BAYER`) before flooring to bytes. Exact ramp colours come out unchanged. It reads in
+  fixed point, in 65536ths of a step (`_FRACTION_BITS`), which is what lets the CPU's vector loop
+  give every pixel the same colour `_sample` does at a fraction of the cost.
 
 **CPU:** the fill call sites pass a `FillPaint` (`_raster.mojo`) from `_fill_paint(c, m)`. A `Color`
 converts to a `FillPaint` implicitly, so stroke and shadow calls are untouched. `fill_span`'s
 `FillPaint` overload is the choke point: a solid goes to the colour loop, a gradient to
-`_shade_span`, which steps the mapping along the row and `blend`s each pixel. Decide
-solid-or-gradient once per run (or per rect, in `fill_pixels`), never per pixel; a solid `FillPaint`
-is a colour and two empty `Optional`s. The other, `inset`, mixes an inset shadow over the paint per
-pixel (`_InsetShade`), which goes through `_shade_span` as a gradient does. `shadow_command` clears
-the gradient, since a shadow is one colour.
+`_shade_span`. A gradient alone is shaded four pixels at a time (`_shade_gradient`): the mapping and
+the ramp's reading in SIMD lanes, composited through `_composite_lanes`, the colour loop's own
+four-pixel step, so the two can't disagree. Decide solid-or-gradient once per run (or per rect, in
+`fill_pixels`), never per pixel; a solid `FillPaint` is a colour and two empty `Optional`s. The
+other, `inset`, mixes an inset shadow over the paint per pixel (`_InsetShade`), which goes through
+`_shade_span` one pixel at a time. `shadow_command` clears the gradient, since a shadow is one
+colour.
 
 **GPU:** the fill emitters take a `ramp_row`; after emitting a fill, `_shade_fill` rewrites that run
 of vertices to `MODE_GRADIENT` with the mapping's value at each vertex, the same post-pass
@@ -834,7 +838,7 @@ Costs (`pixi run benchmark raster`, on 6 cores and 12 threads, one thread agains
 | 2000 alpha circles, `MEDIUM` | 22.0 → 5.7 ms (×3.8) | 29.8 → 7.5 ms (×4.0) |
 | 2000 alpha triangles, `MEDIUM` | 35.0 → 7.6 ms (×4.6) | 46.2 → 8.4 ms (×5.5) |
 | 20 stroked circles, `MEDIUM` | 10.8 → 2.5 ms (×4.3) | 17.3 → 3.3 ms (×5.3) |
-| 200 gradient rectangles, `MEDIUM` | 133 → 22 ms (×6.1) | 238 → 35 ms (×6.7) |
+| 200 gradient rectangles, `MEDIUM` | 44.3 → 7.4 ms (×6.0) | 71.5 → 10.9 ms (×6.6) |
 | 60 lines of text, `OFF` | 1.9 → 0.9 ms (×2.1) | 3.7 → 1.0 ms (×3.9) |
 
 A frame of many small, cheap commands gains least: every tile walks the whole command list, and
