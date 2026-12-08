@@ -138,7 +138,7 @@ def test_a_label_over_a_button_shows_its_own_and_lets_clicks_through() raises ->
     _frame(ui, context, 0.0)
     _frame(ui, context, 0.6)
     assert_equal(ui._tip.value().text, "Label")
-    assert_true(ui[play].hovered())
+    assert_true(ui[play].is_hovered())
 
 
 def test_a_label_without_one_over_a_button_shows_the_buttons() raises -> None:

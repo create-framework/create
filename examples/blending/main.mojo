@@ -39,7 +39,7 @@ struct App(Program):
         return App(BlendMode.NORMAL)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.keyboard.pressed(Key.SPACE):
+        if context.keyboard.just_pressed(Key.SPACE):
             self.mode = next_mode(self.mode)
 
         # Grey bars, black on the left to white on the right. Measured from

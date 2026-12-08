@@ -327,7 +327,7 @@ def test_a_placed_widget_is_clicked_where_it_is_placed() raises -> None:
     next_frame(context)
     release(context, at)
     ui.update(context, canvas)
-    assert_true(ui[b].released())
+    assert_true(ui[b].just_released())
 
 
 def test_a_widget_with_its_own_rect_keeps_it_in_a_column() raises -> None:

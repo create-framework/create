@@ -53,14 +53,14 @@ def test_typing_reaches_only_the_focused_field() raises -> None:
     form.type("ab")
     assert_equal(form.fields[0].text(), "ab")
     assert_equal(form.fields[1].text(), "")
-    assert_true(form.fields[0].changed())
+    assert_true(form.fields[0].just_changed())
     form.click(_SECOND.position)  # clicking one unfocuses the other
-    assert_false(form.fields[0].focused())
-    assert_true(form.fields[1].focused())
+    assert_false(form.fields[0].is_focused())
+    assert_true(form.fields[1].is_focused())
     form.type("c")
     assert_equal(form.fields[0].text(), "ab")
     assert_equal(form.fields[1].text(), "c")
-    assert_false(form.fields[0].changed())
+    assert_false(form.fields[0].just_changed())
 
 
 def test_enter_submits_the_focused_field() raises -> None:
@@ -68,29 +68,29 @@ def test_enter_submits_the_focused_field() raises -> None:
     form.click(_FIRST.position)
     form.type("ok")
     form.key(Key.ENTER)
-    assert_true(form.fields[0].submitted())
-    assert_false(form.fields[1].submitted())
+    assert_true(form.fields[0].just_submitted())
+    assert_false(form.fields[1].just_submitted())
     assert_equal(form.fields[0].text(), "ok")
     next_frame(form.context)
     form.frame()
-    assert_false(form.fields[0].submitted())
+    assert_false(form.fields[0].just_submitted())
 
 
 def test_a_click_elsewhere_or_escape_takes_focus_away() raises -> None:
     var form = _Form()
     form.click(_FIRST.position)
     form.click((0, 95))  # nowhere
-    assert_false(form.fields[0].focused())
+    assert_false(form.fields[0].is_focused())
     form.click(_FIRST.position)
     form.key(Key.ESCAPE)
-    assert_false(form.fields[0].focused())
+    assert_false(form.fields[0].is_focused())
 
 
 def test_a_click_places_the_caret() raises -> None:
     var form = _Form()
     form.fields[0].set_text("hello")
     form.frame()
-    assert_false(form.fields[0].changed())  # the program set it
+    assert_false(form.fields[0].just_changed())  # the program set it
     # the field's left edge plus its padding: before the first character
     form.click((_FIRST.position.x - _FIRST.width / 2 + 12, 40))
     form.type("X")
@@ -116,7 +116,7 @@ def test_a_disabled_field_ignores_typing() raises -> None:
     form.fields[0].enabled = False
     form.click(_FIRST.position)
     form.type("ab")
-    assert_false(form.fields[0].focused())
+    assert_false(form.fields[0].is_focused())
     assert_equal(form.fields[0].text(), "")
 
 
@@ -130,7 +130,7 @@ def test_editing_methods_edit_it_and_count_as_a_change() raises -> None:
     assert_equal(form.fields[0].text(), "bye")
     next_frame(form.context)
     form.frame()
-    assert_true(form.fields[0].changed())
+    assert_true(form.fields[0].just_changed())
 
 
 def test_max_length_caps_typing() raises -> None:

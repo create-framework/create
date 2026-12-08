@@ -2,7 +2,7 @@
 
 Create reads game controllers, such as Xbox and PlayStation pads, for one player or several. This
 page explains how pads are numbered, how to read their sticks, triggers and buttons, and how to make
-one rumble. What every device has in common (`down`, `pressed` and `released`) is in
+one rumble. What every device has in common (`is_down`, `just_pressed` and `just_released`) is in
 [Input](input.md#down-pressed-and-released).
 
 ## Reading a pad
@@ -14,7 +14,7 @@ one rumble. What every device has in common (`down`, `pressed` and `released`) i
 # In `update`:
 var pad = context.gamepad()
 self.position = self.position + pad.left_stick * 300 * context.time.delta
-if pad.pressed(GamepadButton.SOUTH):  # Xbox A, PlayStation Cross
+if pad.just_pressed(GamepadButton.SOUTH):  # Xbox A, PlayStation Cross
     context.rumble(0.2)
 ```
 
@@ -30,9 +30,9 @@ next pad to connect takes its place.
 A player with no pad reads `connected` as `False`, with every stick, trigger and button at zero, so
 a program can read any player without checking first: an empty slot does nothing.
 `connected_this_frame` and `disconnected_this_frame` are true only in the frame the pad connects or
-disconnects, as `pressed` and `released` are for a button. Use them for a "controller disconnected"
-message, for example. `name` is the pad's name as the system reports it, and still holds it in the
-frame the pad disconnects.
+disconnects, as `just_pressed` and `just_released` are for a button. Use them for a "controller
+disconnected" message, for example. `name` is the pad's name as the system reports it, and still
+holds it in the frame the pad disconnects.
 
 ## Sticks
 
@@ -54,7 +54,7 @@ Each trigger is also a button, `GamepadButton.LEFT_TRIGGER` and `RIGHT_TRIGGER`,
 "pulled or not" matters. It goes down once pulled past `Gamepad.TRIGGER_PRESS` (0.5), and only comes
 up again once released below `Gamepad.TRIGGER_RELEASE` (0.4). The gap between the two keeps a
 trigger held near halfway from flickering between down and up, so
-`pad.pressed(GamepadButton.RIGHT_TRIGGER)` fires exactly once per pull.
+`pad.just_pressed(GamepadButton.RIGHT_TRIGGER)` fires exactly once per pull.
 
 ## Buttons
 

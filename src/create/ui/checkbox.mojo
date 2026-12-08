@@ -42,7 +42,7 @@ struct Checkbox(
     # In `update`:
     self.music.update(context, canvas)
     canvas.draw(self.music)
-    if self.music.changed():
+    if self.music.just_changed():
         self.audio.volume(1.0 if self.music.checked else 0.0)
     ```
 
@@ -185,7 +185,7 @@ struct Checkbox(
         """The shape its focus ring goes round: its box."""
         return _checkbox_box(_upright(self.rect), self._look.box.corner_radius)
 
-    def changed(self) -> Bool:
+    def just_changed(self) -> Bool:
         """Whether its last `update` ticked or unticked it."""
         return self._changed
 

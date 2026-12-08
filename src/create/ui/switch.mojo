@@ -43,7 +43,7 @@ struct Switch(
     # In `update`:
     self.music.update(context, canvas)
     canvas.draw(self.music)
-    if self.music.changed():
+    if self.music.just_changed():
         self.audio.volume(1.0 if self.music.on else 0.0)
     ```
 
@@ -196,7 +196,7 @@ struct Switch(
             _upright(self.rect), self._look.track.corner_radius
         )
 
-    def changed(self) -> Bool:
+    def just_changed(self) -> Bool:
         """Whether its last `update` turned it over."""
         return self._changed
 

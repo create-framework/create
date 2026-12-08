@@ -105,11 +105,11 @@ x axis (see [Angles](angles.md)):
 
 ```mojo
 # In `update`: a spaceship that turns with the arrow keys and thrusts forward with Up.
-if context.keyboard.down(Key.LEFT):
+if context.keyboard.is_down(Key.LEFT):
     self.heading += 3 * context.time.delta
-if context.keyboard.down(Key.RIGHT):
+if context.keyboard.is_down(Key.RIGHT):
     self.heading -= 3 * context.time.delta
-if context.keyboard.down(Key.UP):
+if context.keyboard.is_down(Key.UP):
     self.velocity += Vector.from_angle(self.heading, 400 * context.time.delta)
 self.position = self.position + self.velocity * context.time.delta
 ```

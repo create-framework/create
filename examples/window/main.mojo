@@ -72,13 +72,13 @@ struct App(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         # Each key changes one of the window's settings.
-        if context.keyboard.pressed(Key.F11):
+        if context.keyboard.just_pressed(Key.F11):
             if context.window_mode() == WindowMode.FULLSCREEN:
                 context.window_mode(WindowMode.WINDOWED)
             else:
                 context.window_mode(WindowMode.FULLSCREEN)
 
-        if context.keyboard.pressed(Key.SPACE):
+        if context.keyboard.just_pressed(Key.SPACE):
             var mode = context.autoscale()
             if mode == Autoscale.FIT:
                 context.autoscale(Autoscale.EXTEND)
@@ -87,14 +87,14 @@ struct App(Program):
             else:
                 context.autoscale(Autoscale.FIT)
 
-        if context.keyboard.pressed(Key.R):
+        if context.keyboard.just_pressed(Key.R):
             context.resizable(not context.resizable())
 
-        if context.keyboard.pressed(Key.F):
+        if context.keyboard.just_pressed(Key.F):
             self.cap = (self.cap + 1) % len(frame_caps())
             context.max_frame_rate(frame_caps()[self.cap])
 
-        if context.keyboard.pressed(Key.C):
+        if context.keyboard.just_pressed(Key.C):
             self.cursor = (self.cursor + 1) % len(cursors())
             context.cursor(cursors()[self.cursor])
 

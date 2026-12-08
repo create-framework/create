@@ -71,19 +71,19 @@ struct App(Program):
         # No camera, so the mouse is already in the space the shapes are in.
         var mouse = context.mouse.position
 
-        if context.keyboard.down(Key.UP):
+        if context.keyboard.is_down(Key.UP):
             self.inner_ratio = min(self.inner_ratio + context.time.delta, 1)
-        if context.keyboard.down(Key.DOWN):
+        if context.keyboard.is_down(Key.DOWN):
             self.inner_ratio = max(self.inner_ratio - context.time.delta, 0.1)
 
         # Held where it was grabbed, so the pentagram doesn't jump to put
         # its middle under the cursor.
         var first = self.pentagram.vertices[0]
-        if context.mouse.pressed() and self.pentagram.contains(mouse):
+        if context.mouse.just_pressed() and self.pentagram.contains(mouse):
             self.dragging = True
             self.grab = first - mouse
 
-        if context.mouse.released():
+        if context.mouse.just_released():
             self.dragging = False
         if self.dragging:
             self.pentagram = self.pentagram.move_by(mouse + self.grab - first)

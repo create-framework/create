@@ -68,15 +68,15 @@ struct Player(Copyable, Drawable, Movable):
         var dt = context.time.delta
 
         var run = 0.0
-        if context.keyboard.down(Key.A):
+        if context.keyboard.is_down(Key.A):
             run -= Self.SPEED
-        if context.keyboard.down(Key.D):
+        if context.keyboard.is_down(Key.D):
             run += Self.SPEED
 
         # A press of W waits up to JUMP_BUFFER for a jump to be left, so
         # pressing it just before landing jumps as the player lands.
         self.jump_buffer = max(self.jump_buffer - dt, 0)
-        if context.keyboard.pressed(Key.W):
+        if context.keyboard.just_pressed(Key.W):
             self.jump_buffer = Self.JUMP_BUFFER
 
         # A waiting press jumps, if the player has a jump left.
@@ -89,7 +89,7 @@ struct Player(Copyable, Drawable, Movable):
         # Holding W on the way up pulls against gravity, so a longer press jumps
         # higher.
         var gravity = Self.GRAVITY
-        if context.keyboard.down(Key.W) and rise > 0:
+        if context.keyboard.is_down(Key.W) and rise > 0:
             gravity += Self.JUMP_HOLD
         self.velocity = Vector(run, rise + gravity * dt)
 

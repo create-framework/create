@@ -89,7 +89,7 @@ struct Play(Movable):
 
         if self.time_left <= 0:
             return Scene.OVER
-        if context.keyboard.pressed(Key.ESCAPE):
+        if context.keyboard.just_pressed(Key.ESCAPE):
             return Scene.PAUSE
         return Scene.PLAY
 

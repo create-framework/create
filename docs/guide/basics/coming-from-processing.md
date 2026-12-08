@@ -24,8 +24,8 @@ These look like Processing but behave differently, and each one catches people o
 - **There are no event callbacks** such as `keyPressed()` or `mousePressed()`. `update` asks the
   devices instead, every frame. See [Input](../interaction/input.md).
 - **_Pressed_ means "went down this frame"**, never "is held". Processing's `mousePressed` variable
-  is `context.mouse.down()`; `context.mouse.pressed()` is true only in the frame the button went
-  down.
+  is `context.mouse.is_down()`; `context.mouse.just_pressed()` is true only in the frame the button
+  went down.
 - **Fading trails need the autoclear off.** Every frame starts cleared, so a translucent
   `background()` blends over a clean frame, not over the last one. Call `canvas.autoclear(False)` in
   `create` to keep the previous frame's drawing. See [The
@@ -81,9 +81,9 @@ These look like Processing but behave differently, and each one catches people o
 |---|---|
 | `mouseX`, `mouseY` | `context.mouse.position`, measured from the centre, with y increasing upwards |
 | `pmouseX`, `pmouseY` | `context.mouse.position - context.mouse.movement`, where it was last frame |
-| `mousePressed` (variable) | `context.mouse.down()` |
-| `mousePressed()` (callback) | `if context.mouse.pressed():` in `update` |
-| `keyPressed()`, `keyCode` | `if context.keyboard.pressed(Key.UP):` in `update` |
+| `mousePressed` (variable) | `context.mouse.is_down()` |
+| `mousePressed()` (callback) | `if context.mouse.just_pressed():` in `update` |
+| `keyPressed()`, `keyCode` | `if context.keyboard.just_pressed(Key.UP):` in `update` |
 | `key` (the character typed) | `context.keyboard.text`, this frame's typed characters, with [text input enabled](../interaction/typing.md#enabling-text-input) |
 
 ### Maths, images and data

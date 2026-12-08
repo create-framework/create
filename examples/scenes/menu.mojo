@@ -26,7 +26,7 @@ struct Menu(Movable):
         canvas.draw(self.ui)
 
     def first_clicked(self) -> Bool:
-        return self.ui[self.first].released()
+        return self.ui[self.first].just_released()
 
     def second_clicked(self) -> Bool:
-        return self.ui[self.second].released()
+        return self.ui[self.second].just_released()

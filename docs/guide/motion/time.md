@@ -65,7 +65,7 @@ tween, slows and stops together, so slow motion and a pause screen are one call 
 
 ```mojo
 # In `update`:
-if context.keyboard.pressed(Key.P):
+if context.keyboard.just_pressed(Key.P):
     context.time_paused(not context.time_paused())
 self.position = self.position + self.velocity * context.time.delta  # holds while paused
 ```

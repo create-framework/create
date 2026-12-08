@@ -13,9 +13,9 @@ comptime _RIGHT_TRIGGER = 5
 struct Gamepad(Copyable, ImplicitlyCopyable, Movable, Writable):
     """One gamepad's state for one frame, read as `context.gamepad(player)`.
 
-    Buttons follow the vocabulary every device shares: *down* is held right now,
-    *pressed*/*released* are the edges, true only in the frame the button
-    went down or came up. Name buttons through `GamepadButton`.
+    `is_down` is true every frame a button is held. `just_pressed` and
+    `just_released` report the button going down or coming up in this
+    frame. Name buttons through `GamepadButton`.
 
     Sticks are `Vector`s in screen orientation (y up, like every other
     direction in the library), inside the unit circle, so
@@ -25,7 +25,7 @@ struct Gamepad(Copyable, ImplicitlyCopyable, Movable, Writable):
     from zero past it: a resting stick reads exactly `Vector.ZERO` rather
     than drifting. Triggers are 0 (released) to 1 (pulled all the way), and
     also buttons, `GamepadButton.LEFT_TRIGGER`/`RIGHT_TRIGGER`, so "fire on
-    pull" is `pad.pressed(GamepadButton.RIGHT_TRIGGER)`: down from
+    pull" is `pad.just_pressed(GamepadButton.RIGHT_TRIGGER)`: down from
     `TRIGGER_PRESS` and up again below `TRIGGER_RELEASE`, so a trigger held
     near halfway doesn't flicker between the two.
 
@@ -122,15 +122,15 @@ struct Gamepad(Copyable, ImplicitlyCopyable, Movable, Writable):
             ")",
         )
 
-    def down(self, button: GamepadButton) -> Bool:
+    def is_down(self, button: GamepadButton) -> Bool:
         """Whether `button` is held right now."""
         return (self._held_buttons & button._bit()) != 0
 
-    def pressed(self, button: GamepadButton) -> Bool:
+    def just_pressed(self, button: GamepadButton) -> Bool:
         """Whether `button` went down this frame: true once per press."""
         return (self._pressed_buttons & button._bit()) != 0
 
-    def released(self, button: GamepadButton) -> Bool:
+    def just_released(self, button: GamepadButton) -> Bool:
         """Whether `button` came up this frame: true once per release."""
         return (self._released_buttons & button._bit()) != 0
 
@@ -144,7 +144,7 @@ struct Gamepad(Copyable, ImplicitlyCopyable, Movable, Writable):
             self.name = ""
 
     def _press(mut self, button: GamepadButton):
-        if not self.down(button):
+        if not self.is_down(button):
             self.button = button
             self._held_buttons |= button._bit()
             self._pressed_buttons |= button._bit()
@@ -161,7 +161,7 @@ struct Gamepad(Copyable, ImplicitlyCopyable, Movable, Writable):
     def _trigger_as_button(mut self, value: Float64, button: GamepadButton):
         if value >= Self.TRIGGER_PRESS:
             self._press(button)
-        elif value < Self.TRIGGER_RELEASE and self.down(button):
+        elif value < Self.TRIGGER_RELEASE and self.is_down(button):
             self._release(button)
 
     def _set_axis(mut self, axis: Int, value: Float64):

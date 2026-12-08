@@ -6,10 +6,9 @@ struct Mouse
 
 The mouse's state for one frame, read as `context.mouse`.
 
-Buttons follow the vocabulary every device shares: *down* is held right
-now, *pressed*/*released* are the edges, true only in the frame the
-button went down or came up. Each takes `MouseButton.LEFT` unless told
-otherwise, so `context.mouse.pressed()` is a click.
+`is_down` is true every frame a button is held. `just_pressed` and
+`just_released` report the button going down or coming up in this
+frame. Each takes `MouseButton.LEFT` unless told otherwise.
 
 `position` is in screen coordinates (origin at the centre, y up, so
 negative left of and below it), and camera-independent, since the loop
@@ -42,26 +41,26 @@ def __init__(out self)
 
 ## Methods
 
-### `down`
+### `is_down`
 
 ```mojo
-def down(self, button: MouseButton = MouseButton.LEFT) -> Bool
+def is_down(self, button: MouseButton = MouseButton.LEFT) -> Bool
 ```
 
 Whether `button` is held right now.
 
-### `pressed`
+### `just_pressed`
 
 ```mojo
-def pressed(self, button: MouseButton = MouseButton.LEFT) -> Bool
+def just_pressed(self, button: MouseButton = MouseButton.LEFT) -> Bool
 ```
 
 Whether `button` went down this frame: true once per click. `press_position` is where it happened.
 
-### `released`
+### `just_released`
 
 ```mojo
-def released(self, button: MouseButton = MouseButton.LEFT) -> Bool
+def just_released(self, button: MouseButton = MouseButton.LEFT) -> Bool
 ```
 
 Whether `button` came up this frame: true once.
