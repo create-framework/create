@@ -33,8 +33,9 @@ struct TextField(
 
     A click gives it focus and places the caret under the pointer; while it
     has focus, typing and the editing keys change its text, Enter submits
-    it, and a click elsewhere or Escape takes its focus away. It switches
-    text input on while it has focus and off when it loses it.
+    it, and a click elsewhere or Escape takes its focus away. While it has
+    focus it takes typed text, whatever `context.set_text_input_enabled`
+    last set; when it loses focus, text input goes back to that setting.
 
     ```mojo
     # In `create`, building the `name` field:
@@ -93,9 +94,6 @@ struct TextField(
     var _focus_request: Optional[Bool]
     """What `focus` last asked for, until the next `update`: in a `UI`,
     the tree gives or takes focus for it."""
-    var _typing_on: Bool
-    """Whether it last switched text input on, on its own: it
-    switches it off once it no longer has focus, however focus went."""
     var _last_text: String
     var _changed: Bool
     var _submitted: Bool
@@ -136,7 +134,6 @@ struct TextField(
         self._pointer = _Pointer()
         self._focused = False
         self._focus_request = None
-        self._typing_on = False
         self._last_text = text
         self._changed = False
         self._submitted = False
@@ -195,7 +192,7 @@ struct TextField(
         self._pointer.update(mouse, inside, free=free, enabled=enabled)
         self._focus_request = None  # the tree has acted on it, if in one
         if focus.in_tree:
-            # the tree decides focus, and switches typing for it
+            # the tree decides focus, and asks for typing for it
             self._focused = focus.focused and enabled
         else:
             if not enabled:
@@ -206,12 +203,8 @@ struct TextField(
                 self._focused = False
             elif self._focused and context.keyboard.just_pressed(Key.ESCAPE):
                 self._focused = False
-            if self._focused != self._typing_on:
-                context.set_text_input_enabled(self._focused)
-                self._typing_on = self._focused
-            elif self._focused and not context.is_text_input_enabled():
-                # another field let go after this one took focus
-                context.set_text_input_enabled(True)
+            if self._focused:
+                context._request_text_input()
 
         self._look = theme.text_field(
             self.container,

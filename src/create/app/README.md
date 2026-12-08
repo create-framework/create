@@ -64,6 +64,11 @@ this frame, unless the program's own is `HIDDEN` or the mouse is locked, and the
 otherwise. A request is kept with the frame it was made in, so it lapses by itself when the frame
 ends, and `context.cursor()` always reads back the program's own.
 
+**Text input** works the same way: the window takes typed text when `context._takes_text_input()`,
+that is, when the program switched it on or a widget with focus called `_request_text_input` this
+frame. A text field asks every frame it has focus, so text input goes back to the program's setting
+by itself once focus moves on, and `context.is_text_input_enabled()` reads the program's own.
+
 The loop owns one `Context` for the whole run and writes the frame's readings into it: before each
 `step`, `context._advance_frame` ticks the clock (under the time scale and pause) and counts the
 frame, and `apply_events` writes into the devices. There is no separate input state or clock in a

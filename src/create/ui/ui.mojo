@@ -173,7 +173,6 @@ struct UI(Drawable, Movable):
     this frame, rather than taking its focus away."""
     var _pad_move: Vector
     """This frame's push on a gamepad, which a focused slider may take."""
-    var _typing_was: Bool
     var _claimant: Int
     """Its number for claiming the keyboard and mouse, from
     `Context._new_claimant()`; 0 until its first `update`."""
@@ -205,7 +204,6 @@ struct UI(Drawable, Movable):
         self._arrow_moved = False
         self._pad_move = Vector.ZERO
         self._back = False
-        self._typing_was = False
         self._claimant = 0
         self._frame = -1
         self._pointed_at = False
@@ -1644,13 +1642,8 @@ struct UI(Drawable, Movable):
                 self._move_focus(push, from_gamepad=True)
                 # what focus lands on doesn't also take the push
                 self._pad_move = Vector.ZERO
-        var typing = (
-            Bool(self._focused)
-            and self._describe(self._focused.value()).takes_typing
-        )
-        if typing != self._typing_was:
-            context.set_text_input_enabled(typing)
-            self._typing_was = typing
+        if self._focused and self._describe(self._focused.value()).takes_typing:
+            context._request_text_input()
 
     def _take_focus_requests(mut self):
         """Give focus to a widget the program asked for it, as `ui.focus`

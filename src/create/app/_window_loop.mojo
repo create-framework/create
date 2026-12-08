@@ -107,9 +107,11 @@ def _apply_window_dials[
     if context._lock_mouse != applied.mouse_locked:
         win.lock_mouse(context._lock_mouse)
         applied.mouse_locked = context._lock_mouse
-    if context._text_input != applied.text_input:
-        win.set_text_input(context._text_input)
-        applied.text_input = context._text_input
+    # the program's setting, or a widget with focus asking this frame
+    var text_input = context._takes_text_input()
+    if text_input != applied.text_input:
+        win.set_text_input(text_input)
+        applied.text_input = text_input
     if context._clipboard_writes != applied.clipboard_writes:
         win.set_clipboard(context._clipboard)
         applied.clipboard_writes = context._clipboard_writes
