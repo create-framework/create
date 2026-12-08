@@ -96,12 +96,12 @@ keeps the compiler from fusing its products.
 ## Numbers
 
 A public function that takes a fractional number, such as a position, a size or an angle, takes it
-as a `Number`, which accepts an `Int` as well as a `Float64` and converts it, so a program never has
-to convert an `Int` variable to pass it. Read it with `Float64(n)`, once into a local where the body
-uses it more than once. A number that may be left out is an `OptionalNumber`. Return values and
-fields stay `Float64`, so what comes out of the library is an ordinary number. A whole number, such
-as a count or an index, stays an `Int`. A value whose kind of number matters, such as `JSON`'s and
-`TableRow.set`'s, keeps its `Int` and `Float64` overloads.
+as a `Number`, which accepts an `Int`, a `UInt8` (such as a colour's channel) or a `Float64` and
+converts it, so a program never has to convert a variable to pass it. Read it with `Float64(n)`,
+once into a local where the body uses it more than once. A number that may be left out is an
+`OptionalNumber`. Return values and fields stay `Float64`, so what comes out of the library is an
+ordinary number. A whole number, such as a count or an index, stays an `Int`. A value whose kind of
+number matters, such as `JSON`'s and `TableRow.set`'s, keeps its `Int` and `Float64` overloads.
 
 ## Printing
 
