@@ -50,7 +50,7 @@ struct CountingWindow(NativeWindow):
         self.locks = 0
         self.mouse_locked = False
         self.text_input_changes = 0
-        self.text_input = True
+        self.text_input = False
         self.clipboard_writes = 0
         self.clipboard_text = ""
 
@@ -259,16 +259,18 @@ def test_text_input_is_switched_only_when_changed() raises -> None:
     var applied = _AppliedWindow(context)
     var win = CountingWindow()
     _apply_window_dials(win, applied, context)
-    assert_equal(win.text_input_changes, 0, "a new window already takes text")
+    assert_equal(win.text_input_changes, 0, "a new window leaves text off")
+    assert_equal(context.text_input(), False)
+    assert_equal(win.text_input, False)
     for _ in range(3):
-        context.text_input(False)
+        context.text_input(True)
         _apply_window_dials(win, applied, context)
     assert_equal(win.text_input_changes, 1)
-    assert_equal(win.text_input, False)
-    context.text_input(True)
+    assert_equal(win.text_input, True)
+    context.text_input(False)
     _apply_window_dials(win, applied, context)
     assert_equal(win.text_input_changes, 2)
-    assert_equal(win.text_input, True)
+    assert_equal(win.text_input, False)
 
 
 def test_each_clipboard_write_is_sent_once() raises -> None:

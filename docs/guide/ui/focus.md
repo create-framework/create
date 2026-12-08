@@ -114,8 +114,8 @@ if context.keyboard.pressed(Key.ESCAPE) and not self.ui.wants_keyboard(context):
     self.paused = not self.paused
 ```
 
-A text field also switches `context.text_input` on while it has focus, and off again when it loses
-it (see [Typing](../interaction/typing.md#switching-text-input-off)).
+Text input starts off. A text field switches it on while it has focus and off again when it loses
+focus (see [Enabling text input](../interaction/typing.md#enabling-text-input)).
 
 ## Several UIs
 
