@@ -112,6 +112,7 @@ def test_keyup_delivers() raises -> None:
 
 def test_text_input_delivers() raises -> None:
     var w = Window("t", 64, 64)
+    w.set_text_input(True)
     var text = String("Zoë")
     var buf = new_event_buffer(SDL_EVENT_TEXT_INPUT)
     write_pointer(buf, _OFF_TEXT_TEXT, text.as_c_string_span().ptr())

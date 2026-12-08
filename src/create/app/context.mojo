@@ -120,7 +120,7 @@ struct Context(Copyable, Movable):
         self._cursor_request = Cursor.ARROW
         self._cursor_request_frame = -1
         self._lock_mouse = False
-        self._text_input = True
+        self._text_input = False
         self._clipboard = ""
         self._clipboard_writes = 0
         self._window_mode = WindowMode.WINDOWED
@@ -318,20 +318,16 @@ struct Context(Copyable, Movable):
         self._lock_mouse = enabled
 
     def text_input(self) -> Bool:
-        """Whether typing reaches `context.keyboard.text`: `True` unless
-        set."""
+        """Whether the window is asked to take typed text. Starts off."""
         return self._text_input
 
     def text_input(mut self, enabled: Bool):
         """Take typed text, or stop.
 
-        On by default, so `context.keyboard.text` works with no setup. A
-        `text_field` switches it on while it has focus and off when it loses
-        it. Taking text is also what opens an input method's
-        composition window as the user types, and an on-screen keyboard on a
-        handheld or tablet, so a game played on letter keys switches it off,
-        and back on while a text field is in use. Keys are read the same
-        either way; only `text` goes quiet.
+        Off by default. Switch it on to read `context.keyboard.text` in a
+        windowed run. A `TextField` switches it on while it has focus and
+        off again when it loses focus. While it is on, the system may show
+        an input method's composition window or an on-screen keyboard.
 
         Applied with the frame it is set in, like `title`. A headless run
         ignores it: there, text is whatever the program feeds in.

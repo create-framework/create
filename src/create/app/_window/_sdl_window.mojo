@@ -194,7 +194,6 @@ struct _SDLWindow:
             self.height = window_height
             if fullscreen or maximized:
                 self.width, self.height = self.sdl.get_window_size(self.handle)
-            self.sdl.start_text_input(self.handle)
         except e:
             self.sdl.destroy_window(self.handle)
             self.sdl.quit_subsystems()

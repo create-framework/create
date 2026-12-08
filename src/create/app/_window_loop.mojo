@@ -46,8 +46,8 @@ struct _AppliedWindow(Movable):
         self.cursor = context._cursor
         # A new window leaves the pointer free.
         self.mouse_locked = False
-        # A window starts taking text as it opens.
-        self.text_input = True
+        # A new window leaves text input off.
+        self.text_input = False
         self.clipboard_writes = context._clipboard_writes
         self.mode = context._window_mode
 
