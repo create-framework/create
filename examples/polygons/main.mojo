@@ -12,8 +12,8 @@ comptime BACKGROUND = COLORS.background
 comptime TEXT = COLORS.on_surface
 comptime HOVERED = COLORS.on_surface
 comptime STAR = Color.MAGENTA
-comptime U_FILL = Color.BLUE.with_alpha(150)
-comptime HOVERED_U = COLORS.on_surface.with_alpha(190)
+comptime U_FILL = Color.BLUE.with(alpha=150)
+comptime HOVERED_U = COLORS.on_surface.with(alpha=190)
 comptime U_OUTLINE = COLORS.on_surface
 comptime HIT = Color.RED
 comptime SHADOW = Color(0, 0, 0, 170)
@@ -155,7 +155,7 @@ struct App(Program):
         # Translucent, so the stroke shows every edge, the crossing ones
         # through the middle too, while the middle is filled just once.
         with canvas.style(
-            fill=PENTAGRAM.with_alpha(90),
+            fill=PENTAGRAM.with(alpha=90),
             stroke=PENTAGRAM,
             stroke_thickness=3,
         ):

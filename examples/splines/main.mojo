@@ -16,7 +16,7 @@ comptime SPEED = 260.0
 comptime COLORS = ColorScheme.dark()
 comptime BACKGROUND = COLORS.background
 comptime TEXT = COLORS.on_surface
-comptime CURVE = Color.CYAN.with_alpha(170)
+comptime CURVE = Color.CYAN.with(alpha=170)
 comptime SHADOW = Color(0, 0, 0, 160)
 comptime DOT = Color.GREEN
 comptime POINT = COLORS.on_surface

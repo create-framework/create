@@ -8,7 +8,7 @@ A colour: red, green and blue, each from 0 to 255, and an alpha from 0 (invisibl
 
 `Color(200)` is a gray. Build one from text with `hex`, or from hue,
 saturation and value with `hsv`; the named colours (`RED`, `TRANSPARENT`,
-…) are constants. `with_alpha` and `lerp` derive new colours.
+…) are constants. `with` and `lerp` derive new colours.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -142,17 +142,25 @@ Over a translucent `dst`, each colour counts by how much of it shows:
 uncovered. So a translucent colour over a transparent one is itself,
 not darkened towards the transparent colour's channels.
 
-### `with_alpha`
+### `with`
 
 ```mojo
-def with_alpha(self, alpha: UInt8) -> Self
+def with(
+    self,
+    *,
+    red: OptionalNumber = None,
+    green: OptionalNumber = None,
+    blue: OptionalNumber = None,
+    alpha: OptionalNumber = None,
+) -> Self
 ```
 
-This colour at a different opacity, 0 (invisible) to 255 (opaque).
+This colour with the channels named changed, and the rest kept.
 
-The RGB channels are carried over untouched, so a named constant or a
-computed color stays spelled once: `Color.RED.with_alpha(128)` rather
-than respelling all three channels to change the fourth.
+`Color.RED.with(alpha=128)` is red, half transparent, and
+`base.with(red=200)` is `base` with more red. A channel is rounded to
+a whole number and kept from 0 to 255, so `alpha=opacity * 255`
+works for an `opacity` from 0 to 1.
 
 ### `to_oklch`
 

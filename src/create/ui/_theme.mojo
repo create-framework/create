@@ -382,7 +382,7 @@ struct _Theme(Copyable, Movable):
                 self.surface, resolved.text_color, step
             )
             layer = _ResolvedStyle(
-                fill=resolved.text_color.with_alpha(UInt8(opacity * 255 + 0.5)),
+                fill=resolved.text_color.with(alpha=opacity * 255),
                 stroke_enabled=False,
             )
         return _ButtonLook(
@@ -676,9 +676,7 @@ struct _Theme(Copyable, Movable):
                 var layer = _layer_opacity(
                     self.surface, colors.on_surface, step
                 )
-                halo.fill_color = colors.on_surface.with_alpha(
-                    UInt8(layer * 255 + 0.5)
-                )
+                halo.fill_color = colors.on_surface.with(alpha=layer * 255)
         # a point, as `canvas.point` draws one: round unless square
         if dot.stroke_cap != StrokeCap.SQUARE:
             dot.stroke_cap = StrokeCap.ROUND
@@ -752,9 +750,7 @@ struct _Theme(Copyable, Movable):
                 var opacity = _layer_opacity(
                     self.surface, colors.on_surface, step
                 )
-                layer.fill_color = colors.on_surface.with_alpha(
-                    UInt8(opacity * 255 + 0.5)
-                )
+                layer.fill_color = colors.on_surface.with(alpha=opacity * 255)
         return _TabsLook(
             tab,
             selected,
@@ -832,7 +828,7 @@ struct _Theme(Copyable, Movable):
             self.state_layers.hovered,
         )
         var layer = _ResolvedStyle(
-            fill=colors.on_surface.with_alpha(UInt8(opacity * 255 + 0.5)),
+            fill=colors.on_surface.with(alpha=opacity * 255),
             stroke_enabled=False,
         )
         if disabled:
@@ -1022,9 +1018,7 @@ struct _Theme(Copyable, Movable):
         var step = self._step(hovered, pressed)
         if step > 0 and not disabled:
             var layer = _layer_opacity(self.surface, colors.on_surface, step)
-            halo.fill_color = colors.on_surface.with_alpha(
-                UInt8(layer * 255 + 0.5)
-            )
+            halo.fill_color = colors.on_surface.with(alpha=layer * 255)
         return _CheckboxLook(box, tick, _text_look(text, Align.LEFT), halo)
 
     def text_field(
@@ -1111,7 +1105,7 @@ struct _Theme(Copyable, Movable):
         var selection = _ResolvedStyle()
         selection.apply(
             call_selection.over(block[_Styles.TEXT_FIELD_SELECTION]).over(
-                Style(fill=colors.primary.with_alpha(70), stroke_enabled=False)
+                Style(fill=colors.primary.with(alpha=70), stroke_enabled=False)
             ),
             self.colors,
         )
@@ -1212,7 +1206,7 @@ def _stepped(base: Color, toward: Color, step: Float64) -> Color:
     var at = base.to_oklch()
     var target = toward.to_oklch()[0]
     var lightness = at[0] + step if target > at[0] else at[0] - step
-    return Color.oklch(lightness, at[1], at[2]).with_alpha(base.alpha)
+    return Color.oklch(lightness, at[1], at[2]).with(alpha=base.alpha)
 
 
 def _layer_opacity(base: Color, layer: Color, step: Float64) -> Float64:
@@ -1238,7 +1232,7 @@ def _faded(color: Color, opacity: Float64) -> Color:
     """`color` at `opacity` of its own alpha, `opacity` kept between 0 and 1,
     so a `StateLayers` set past either end can't wrap the alpha round."""
     var kept = clamp(opacity, 0.0, 1.0)
-    return color.with_alpha(UInt8(Float64(color.alpha) * kept + 0.5))
+    return color.with(alpha=Float64(color.alpha) * kept)
 
 
 def _content_on(colors: ColorScheme, color: Color) -> Color:

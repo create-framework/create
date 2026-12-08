@@ -15,7 +15,7 @@ from create import *
 comptime BARS = 8
 comptime COLORS = ColorScheme.dark()
 comptime TEXT = COLORS.on_surface
-comptime PANEL = COLORS.background.with_alpha(180)
+comptime PANEL = COLORS.background.with(alpha=180)
 
 
 def next_mode(mode: BlendMode) -> BlendMode:

@@ -14,7 +14,7 @@ comptime PANEL = COLORS.surface_container
 comptime TEXT = COLORS.on_surface
 comptime STRIPE = Color.CYAN
 comptime OTHER_STRIPE = Color.MAGENTA
-comptime FOG = COLORS.background.with_alpha(140)
+comptime FOG = COLORS.background.with(alpha=140)
 
 
 @fieldwise_init
