@@ -4,7 +4,7 @@
 struct OptionalNumber
 ```
 
-A number that may be left out: any integer or `Float64`, or `None`.
+A number that may be left out: an `Int`, a `UInt8` or a `Float64`, or `None`.
 
 It is the type of Create's number keywords, such as `stroke_thickness=`,
 `font_size=`, `blur=` and `corner_radius=`, so each of `blur=12`,
@@ -41,6 +41,8 @@ def __init__(out self, value: Float64)
 def __init__(out self, value: Int)
 @staticmethod
 def __init__(out self, value: IntLiteral)
+@staticmethod
+def __init__(out self, value: UInt8)
 @staticmethod
 def __init__(out self, value: Number)
 @staticmethod

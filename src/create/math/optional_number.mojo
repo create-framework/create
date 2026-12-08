@@ -5,7 +5,8 @@ from std.collections import Optional
 struct OptionalNumber(
     Boolable, Copyable, ImplicitlyCopyable, Movable, Writable
 ):
-    """A number that may be left out: any integer or `Float64`, or `None`.
+    """A number that may be left out: an `Int`, a `UInt8` or a `Float64`, or
+    `None`.
 
     It is the type of Create's number keywords, such as `stroke_thickness=`,
     `font_size=`, `blur=` and `corner_radius=`, so each of `blur=12`,
@@ -45,6 +46,10 @@ struct OptionalNumber(
     @implicit
     def __init__(out self, value: IntLiteral):
         self._value = Float64(value)
+
+    @implicit
+    def __init__(out self, value: UInt8):
+        self._value = Float64(Int(value))
 
     @implicit
     def __init__(out self, value: Number):

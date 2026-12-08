@@ -4,11 +4,12 @@
 struct Number
 ```
 
-A number given to Create: any integer or `Float64`.
+A number given to Create: an `Int`, a `UInt8` or a `Float64`.
 
 It is the type of Create's number parameters, such as a circle's
-`radius` or `lerp`'s `t`, so each of `12`, `1.5`, an `Int` variable and a
-`Float64` variable can be passed where a number is asked for. A
+`radius` or `lerp`'s `t`, so each of `12`, `1.5`, an `Int` variable, a
+`Float64` variable and a colour's channel, such as `color.alpha`, can be
+passed where a number is asked for. A
 `Float64` parameter takes a literal such as `12`, but not an `Int`
 variable: `canvas.circle((x, 0), i * 5)` in a loop over `range` needs
 `Number`. A program passes a number and never names the type.
@@ -39,6 +40,8 @@ def __init__(value: Float64) -> Self
 def __init__(value: Int) -> Self
 @staticmethod
 def __init__(value: IntLiteral) -> Self
+@staticmethod
+def __init__(value: UInt8) -> Self
 ```
 
 ## Special methods
