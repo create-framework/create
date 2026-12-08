@@ -13,7 +13,7 @@ var volume = Slider(0.8, 0, 1, Rectangle((0, 0), 240, 32))
 # In `update`:
 self.volume.update(context, canvas)
 canvas.draw(self.volume)
-if self.volume.changed():
+if self.volume.just_changed():
     self.audio.volume(self.volume.value)
 ```
 
@@ -110,42 +110,42 @@ Read what the mouse did to it this frame, moving the handle while it is dragged,
 It is drawn in the canvas's colours,
 `canvas.colors()`.
 
-### `changed`
+### `just_changed`
 
 ```mojo
-def changed(self) -> Bool
+def just_changed(self) -> Bool
 ```
 
 Whether its last `update` changed `value`.
 
-### `hovered`
+### `is_hovered`
 
 ```mojo
-def hovered(self) -> Bool
+def is_hovered(self) -> Bool
 ```
 
 Whether the pointer is over it, as of its last `update`.
 
-### `pressed`
+### `just_pressed`
 
 ```mojo
-def pressed(self) -> Bool
+def just_pressed(self) -> Bool
 ```
 
 Whether the left button went down over it this frame.
 
-### `down`
+### `is_down`
 
 ```mojo
-def down(self) -> Bool
+def is_down(self) -> Bool
 ```
 
 Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved.
 
-### `released`
+### `just_released`
 
 ```mojo
-def released(self) -> Bool
+def just_released(self) -> Bool
 ```
 
 Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space or a gamepad's south button press as a click does (a button, checkbox, switch or dropdown) reports that too.

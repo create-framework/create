@@ -58,12 +58,12 @@ struct App(Program):
 
         # A press on a handle grabs it, and the mouse drags it until the button
         # is let go.
-        if context.mouse.pressed():
+        if context.mouse.just_pressed():
             for i in range(len(self.handles)):
                 if (mouse - self.handles[i]).magnitude() <= GRAB_RADIUS:
                     self.dragging = i
 
-        if context.mouse.released():
+        if context.mouse.just_released():
             self.dragging = -1
         if self.dragging >= 0:
             self.handles[self.dragging] = mouse

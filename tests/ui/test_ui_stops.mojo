@@ -120,7 +120,7 @@ def test_every_handle_method_stops_on_a_removed_widget() raises:
     assert_stops(
         "stops_ui.mojo",
         "stale-has-focus",
-        "UI.has_focus: the WidgetHandle's widget was removed from the UI",
+        "UI.is_focused: the WidgetHandle's widget was removed from the UI",
     )
 
 

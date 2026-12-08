@@ -419,7 +419,7 @@ def render_declaration(item: dict, traits: dict) -> str:
 
 def inherited(item: dict, traits: dict) -> list:
     """The methods a type takes from a public trait's default bodies rather
-    than declaring them itself, such as `Button.hovered`, documented as the
+    than declaring them itself, such as `Button.is_hovered`, documented as the
     trait documents them: a trait's own parents' first."""
     declared = {f["name"] for f in item.get("functions", [])}
     found = []

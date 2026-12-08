@@ -75,6 +75,6 @@ def main() raises:
         elif which == "stale-focus":
             ui.focus(button)
         elif which == "stale-has-focus":
-            _ = ui.has_focus(button)
+            _ = ui.is_focused(button)
     elif which == "fine":
         _ = ui.add(Button("OK"), column, grow=1)

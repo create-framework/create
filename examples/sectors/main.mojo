@@ -89,9 +89,9 @@ struct App(Program):
         var eaten = self.respawn_in > 0
 
         if not eaten:
-            if context.mouse.pressed() and self.ball.contains(mouse):
+            if context.mouse.just_pressed() and self.ball.contains(mouse):
                 self.dragging = True
-            if context.mouse.released():
+            if context.mouse.just_released():
                 self.dragging = False
             if self.dragging:
                 self.ball = self.ball.move_to(mouse)

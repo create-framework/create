@@ -59,7 +59,7 @@ def _pad_pressed(
 ) -> Bool:
     """Whether `button` went down this frame on a pad that drives a tree."""
     for pad in _pads(context, player):
-        if pad.connected and pad.pressed(button):
+        if pad.connected and pad.just_pressed(button):
             return True
     return False
 
@@ -107,10 +107,10 @@ def _pad_push(
         if not pad.connected:
             continue
         held = _direction(
-            up=pad.down(GamepadButton.DPAD_UP),
-            down=pad.down(GamepadButton.DPAD_DOWN),
-            left=pad.down(GamepadButton.DPAD_LEFT),
-            right=pad.down(GamepadButton.DPAD_RIGHT),
+            up=pad.is_down(GamepadButton.DPAD_UP),
+            down=pad.is_down(GamepadButton.DPAD_DOWN),
+            left=pad.is_down(GamepadButton.DPAD_LEFT),
+            right=pad.is_down(GamepadButton.DPAD_RIGHT),
         )
         if held == Vector.ZERO and pad.left_stick.magnitude() > 0.5:
             var s = pad.left_stick
@@ -148,10 +148,10 @@ def _arrow_push(keyboard: Keyboard) -> Vector:
     """The arrow typed this frame, as a direction: typed, so a held arrow
     repeats as the system's key repeat does."""
     return _direction(
-        up=keyboard.typed(Key.UP),
-        down=keyboard.typed(Key.DOWN),
-        left=keyboard.typed(Key.LEFT),
-        right=keyboard.typed(Key.RIGHT),
+        up=keyboard.just_typed(Key.UP),
+        down=keyboard.just_typed(Key.DOWN),
+        left=keyboard.just_typed(Key.LEFT),
+        right=keyboard.just_typed(Key.RIGHT),
     )
 
 
@@ -190,9 +190,9 @@ def _step_along(axis: Vector, keyboard: Keyboard, focus: _Focus) -> Int:
     else:
         forward = Key.DOWN
         back = Key.UP
-    if keyboard.typed(forward):
+    if keyboard.just_typed(forward):
         return 1
-    if keyboard.typed(back):
+    if keyboard.just_typed(back):
         return -1
     return 0
 

@@ -17,7 +17,7 @@ var play = ui.add(Button("Play"), card)
 self.ui.update(context, canvas)
 with canvas.overlay():  # on the screen; leave it out to draw in the world
     canvas.draw(self.ui)
-if self.ui[self.play].released():
+if self.ui[self.play].just_released():
     self.start()
 ```
 
@@ -133,7 +133,7 @@ Take the widget `handle` names out of the tree, and everything inside it, for go
 # In `update`, with `ui: UI` and `items: List[WidgetHandle[Button]]`
 # fields: the item clicked is used up.
 for i in range(len(self.items)):
-    if self.ui[self.items[i]].released():
+    if self.ui[self.items[i]].just_released():
         self.ui.remove(self.items.pop(i))
         break
 ```
@@ -352,7 +352,7 @@ Whether the mouse is the tree's this frame: the pointer is over one of its widge
 
 ```mojo
 # In `update`, after the tree's `update`:
-if context.mouse.pressed() and not self.ui.wants_mouse(context):
+if context.mouse.just_pressed() and not self.ui.wants_mouse(context):
     self.fire()
 ```
 
@@ -367,7 +367,7 @@ Whether the keyboard is the tree's this frame: a text field has focus, or a widg
 ```mojo
 # In `update`, after the tree's `update`:
 if (
-    context.keyboard.pressed(Key.ESCAPE)
+    context.keyboard.just_pressed(Key.ESCAPE)
     and not self.ui.wants_keyboard(context)
 ):
     context.quit()
@@ -446,10 +446,10 @@ def clear_focus(mut self)
 
 Take focus away from whatever has it, as Escape does.
 
-### `has_focus`
+### `is_focused`
 
 ```mojo
-def has_focus[W: Copyable](self, handle: WidgetHandle[W]) -> Bool
+def is_focused[W: Copyable](self, handle: WidgetHandle[W]) -> Bool
 ```
 
 Whether the widget `handle` names has focus.
@@ -465,7 +465,7 @@ def __getitem__[W: Copyable](
 ) -> ref[self._nodes["element"].widget["value"]["value"]] W
 ```
 
-The widget `handle` names, to read or change: `ui[play].text = "Go"`, or `if ui[play].released():`.
+The widget `handle` names, to read or change: `ui[play].text = "Go"`, or `if ui[play].just_released():`.
 
 It is the widget itself, inside the `UI`, so while one is in use no
 other can be: `Vector(ui[x].value, ui[y].value)` doesn't compile in a

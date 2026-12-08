@@ -23,7 +23,7 @@ def test_initial_mouse_position() raises -> None:
 
 def test_initial_mouse_not_pressed() raises -> None:
     var mouse = Mouse()
-    assert_equal(mouse.down(), False)
+    assert_equal(mouse.is_down(), False)
 
 
 def test_mouse_button_initial() raises -> None:
@@ -43,8 +43,8 @@ def test_none_is_never_down() raises -> None:
     var mouse = Mouse()
     mouse._held = -1
     mouse._pressed = -1
-    assert_false(mouse.down(MouseButton.NONE))
-    assert_false(mouse.pressed(MouseButton.NONE))
+    assert_false(mouse.is_down(MouseButton.NONE))
+    assert_false(mouse.just_pressed(MouseButton.NONE))
 
 
 def test_mouse_button_prints_as_source() raises -> None:
@@ -55,47 +55,47 @@ def test_mouse_button_prints_as_source() raises -> None:
 
 def test_no_mouse_buttons_down_initially() raises -> None:
     var mouse = Mouse()
-    assert_equal(mouse.down(), False)
-    assert_equal(mouse.down(MouseButton.MIDDLE), False)
-    assert_equal(mouse.pressed(), False)
-    assert_equal(mouse.released(), False)
+    assert_equal(mouse.is_down(), False)
+    assert_equal(mouse.is_down(MouseButton.MIDDLE), False)
+    assert_equal(mouse.just_pressed(), False)
+    assert_equal(mouse.just_released(), False)
 
 
 def test_mouse_down_default_button() raises -> None:
     var mouse = Mouse()
     mouse._held |= 1 << 1
-    assert_true(mouse.down())
-    assert_equal(mouse.down(MouseButton.MIDDLE), False)
+    assert_true(mouse.is_down())
+    assert_equal(mouse.is_down(MouseButton.MIDDLE), False)
 
 
 def test_mouse_down_specific_button() raises -> None:
     var mouse = Mouse()
     mouse._held |= 1 << 3
-    assert_true(mouse.down(MouseButton.RIGHT))
-    assert_equal(mouse.down(MouseButton.LEFT), False)
+    assert_true(mouse.is_down(MouseButton.RIGHT))
+    assert_equal(mouse.is_down(MouseButton.LEFT), False)
 
 
 def test_multiple_mouse_buttons_held_independently() raises -> None:
     var mouse = Mouse()
     mouse._held |= 1 << 1
     mouse._held |= 1 << 2
-    assert_true(mouse.down(MouseButton.LEFT))
-    assert_true(mouse.down(MouseButton.MIDDLE))
-    assert_equal(mouse.down(MouseButton.RIGHT), False)
+    assert_true(mouse.is_down(MouseButton.LEFT))
+    assert_true(mouse.is_down(MouseButton.MIDDLE))
+    assert_equal(mouse.is_down(MouseButton.RIGHT), False)
 
 
 def test_mouse_pressed_button() raises -> None:
     var mouse = Mouse()
     mouse._pressed |= 1 << 2
-    assert_true(mouse.pressed(MouseButton.MIDDLE))
-    assert_equal(mouse.pressed(MouseButton.LEFT), False)
+    assert_true(mouse.just_pressed(MouseButton.MIDDLE))
+    assert_equal(mouse.just_pressed(MouseButton.LEFT), False)
 
 
 def test_mouse_released_button() raises -> None:
     var mouse = Mouse()
     mouse._released |= 1 << 1
-    assert_true(mouse.released())
-    assert_equal(mouse.released(MouseButton.MIDDLE), False)
+    assert_true(mouse.just_released())
+    assert_equal(mouse.just_released(MouseButton.MIDDLE), False)
 
 
 def test_new_frame_clears_wheel_and_edge_buttons() raises -> None:
@@ -106,8 +106,8 @@ def test_new_frame_clears_wheel_and_edge_buttons() raises -> None:
     mouse._new_frame()
     assert_equal(mouse.wheel.x, 0.0)
     assert_equal(mouse.wheel.y, 0.0)
-    assert_equal(mouse.pressed(MouseButton.LEFT), False)
-    assert_equal(mouse.released(MouseButton.MIDDLE), False)
+    assert_equal(mouse.just_pressed(MouseButton.LEFT), False)
+    assert_equal(mouse.just_released(MouseButton.MIDDLE), False)
 
 
 def test_new_frame_leaves_held_state_alone() raises -> None:
@@ -116,7 +116,7 @@ def test_new_frame_leaves_held_state_alone() raises -> None:
     var mouse = Mouse()
     mouse._held |= 1 << 1
     mouse._new_frame()
-    assert_true(mouse.down(MouseButton.LEFT))
+    assert_true(mouse.is_down(MouseButton.LEFT))
 
 
 def test_set_mouse_records_the_position() raises -> None:
@@ -165,12 +165,12 @@ def test_focus_lost_releases_held_buttons() raises -> None:
     var context = Context()
     var events: List[Event] = [MouseButtonDown(MouseButton.LEFT.value, 0, 0)]
     _ = apply_events(events, Viewport(), context)
-    assert_true(context.mouse.down())
+    assert_true(context.mouse.is_down())
 
     events = [FocusLost()]
     _ = apply_events(events, Viewport(), context)
-    assert_false(context.mouse.down())
-    assert_true(context.mouse.released())
+    assert_false(context.mouse.is_down())
+    assert_true(context.mouse.just_released())
 
 
 def test_movement_adds_up_a_frames_motion_y_up() raises -> None:

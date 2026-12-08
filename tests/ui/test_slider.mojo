@@ -1,5 +1,5 @@
 """`Slider` as a value: pressed and dragged to set its value, which
-`changed()` reports, and drawn in a style for each part."""
+`just_changed()` reports, and drawn in a style for each part."""
 from std.testing import (
     TestSuite,
     assert_almost_equal,
@@ -25,7 +25,7 @@ def _frame(mut slider: Slider, mut context: Context) raises -> Bool:
     next_frame(context)
     var canvas = _canvas()
     slider.update(context, canvas)
-    return slider.changed()
+    return slider.just_changed()
 
 
 def test_pressing_the_track_moves_the_handle_there() raises -> None:
@@ -36,7 +36,7 @@ def test_pressing_the_track_moves_the_handle_there() raises -> None:
     assert_false(_frame(slider, context))
     press(context, (50, 0))
     slider.update(context, canvas)
-    assert_true(slider.changed())
+    assert_true(slider.just_changed())
     assert_almost_equal(slider.value, 0.75)
 
 
@@ -47,13 +47,13 @@ def test_a_drag_past_the_end_stops_at_the_end_and_keeps_going() raises -> None:
     point_at(context, (0, 0))
     press(context, (0, 0))
     slider.update(context, canvas)
-    assert_false(slider.changed())  # pressed where it already is
+    assert_false(slider.just_changed())  # pressed where it already is
     point_at(context, (400, 300))  # far past the end, off the track
     assert_true(_frame(slider, context))
     assert_equal(slider.value, 1.0)
     point_at(context, (500, 300))
     assert_false(_frame(slider, context))  # already at the end
-    assert_true(slider.down())
+    assert_true(slider.is_down())
     point_at(context, (-50, 300))  # still held: follows the pointer
     assert_true(_frame(slider, context))
     assert_almost_equal(slider.value, 0.25)
@@ -75,7 +75,7 @@ def test_a_release_off_the_track_moves_the_handle_there() raises -> None:
     next_frame(context)
     release(context, (-50, 300))  # moved and let go off the track
     slider.update(context, canvas)
-    assert_true(slider.changed())
+    assert_true(slider.just_changed())
     assert_almost_equal(slider.value, 0.25)
 
 
@@ -124,7 +124,7 @@ def test_a_disabled_slider_cannot_be_dragged() raises -> None:
     point_at(context, (50, 0))
     press(context, (50, 0))
     slider.update(context, canvas)
-    assert_false(slider.changed())
+    assert_false(slider.just_changed())
     assert_equal(slider.value, 0.5)
 
 

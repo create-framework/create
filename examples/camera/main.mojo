@@ -42,9 +42,9 @@ struct CameraDemo(Program):
 
         # The arrow keys pan, by less when zoomed in, so the world slides past
         # the screen at the same speed.
-        if context.keyboard.down(Key.RIGHT):
+        if context.keyboard.is_down(Key.RIGHT):
             self.camera.position += Vector(pan, 0)
-        if context.keyboard.down(Key.LEFT):
+        if context.keyboard.is_down(Key.LEFT):
             self.camera.position -= Vector(pan, 0)
 
         # Zoom about the cursor: note the world point under it, zoom, then
@@ -62,10 +62,10 @@ struct CameraDemo(Program):
             )
 
         # A click drops a marker where it lands in the world.
-        if context.mouse.pressed():
+        if context.mouse.just_pressed():
             self.markers.append(self.camera.to_world(context.mouse.position))
 
-        if context.keyboard.pressed(Key.C):
+        if context.keyboard.just_pressed(Key.C):
             self.markers.clear()
 
         canvas.background(BACKGROUND)

@@ -258,7 +258,7 @@ def _describe_kind(widget: _Widget) -> _Description:
         described.focusable = button.enabled
         described.ring = button._ring()
         described.hit_shapes = [button._hit_shape()]
-        described.held = button.down()
+        described.held = button.is_down()
         return described^
     if widget.isa[Checkbox]():
         ref checkbox = widget[Checkbox]
@@ -266,7 +266,7 @@ def _describe_kind(widget: _Widget) -> _Description:
         described.cursor = _hand_over(checkbox)
         described.focusable = checkbox.enabled
         described.ring = checkbox._ring()
-        described.held = checkbox.down()
+        described.held = checkbox.is_down()
         return described^
     if widget.isa[Switch]():
         ref switch = widget[Switch]
@@ -274,7 +274,7 @@ def _describe_kind(widget: _Widget) -> _Description:
         described.cursor = _hand_over(switch)
         described.focusable = switch.enabled
         described.ring = switch._ring()
-        described.held = switch.down()
+        described.held = switch.is_down()
         return described^
     if widget.isa[ChoiceGroup]():
         ref group = widget[ChoiceGroup]
@@ -284,7 +284,7 @@ def _describe_kind(widget: _Widget) -> _Description:
         described.adjusts_x = group._axis().x != 0
         described.adjusts_y = group._axis().y != 0
         described.ring_circle = group._ring()
-        described.held = group.down()
+        described.held = group.is_down()
         return described^
     if widget.isa[Tabs]():
         ref tabs = widget[Tabs]
@@ -295,7 +295,7 @@ def _describe_kind(widget: _Widget) -> _Description:
         described.adjusts_x = tabs._axis().x != 0
         described.adjusts_y = tabs._axis().y != 0
         described.ring = tabs._ring()
-        described.held = tabs.down()
+        described.held = tabs.is_down()
         return described^
     if widget.isa[Slider]():
         ref slider = widget[Slider]
@@ -305,7 +305,7 @@ def _describe_kind(widget: _Widget) -> _Description:
         described.adjusts_x = slider._axis().x != 0
         described.adjusts_y = slider._axis().y != 0
         described.ring = slider._ring()
-        described.held = slider.down()
+        described.held = slider.is_down()
         return described^
     if widget.isa[TextField]():
         ref field = widget[TextField]
@@ -314,7 +314,7 @@ def _describe_kind(widget: _Widget) -> _Description:
         described.focusable = field.enabled
         described.takes_typing = True
         described.hit_shapes = [field._hit_shape()]
-        described.held = field.down()
+        described.held = field.is_down()
         described.focus_request = field._focus_request
         return described^
     if widget.isa[NumberField]():
@@ -325,7 +325,7 @@ def _describe_kind(widget: _Widget) -> _Description:
         described.takes_typing = True
         described.hit_shapes = number._hit_shapes()
         described.adjusts_y = True
-        described.held = number.down()
+        described.held = number.is_down()
         return described^
     if widget.isa[Dropdown]():
         ref dropdown = widget[Dropdown]
@@ -335,7 +335,7 @@ def _describe_kind(widget: _Widget) -> _Description:
         described.ring = dropdown._ring()
         described.hit_shapes = [dropdown._ring()]
         # an open list holds the mouse, so another tree leaves it alone
-        described.held = dropdown.down() or dropdown.is_open()
+        described.held = dropdown.is_down() or dropdown.is_open()
         described.popup = dropdown._popup()
         described.captures_keys = dropdown.is_open()
         return described^
@@ -519,7 +519,7 @@ def _place_widget(
 def _hand_over[W: Clickable](widget: W) -> Optional[Cursor]:
     """The hand while `widget` is hovered or held, as something to click or
     drag; nothing otherwise."""
-    if widget.hovered() or widget.down():
+    if widget.is_hovered() or widget.is_down():
         return Cursor.HAND
     return None
 
@@ -527,6 +527,6 @@ def _hand_over[W: Clickable](widget: W) -> Optional[Cursor]:
 def _text_over(field: TextField) -> Optional[Cursor]:
     """The I-beam while `field` is hovered or held, as somewhere to type;
     nothing otherwise."""
-    if field.hovered() or field.down():
+    if field.is_hovered() or field.is_down():
         return Cursor.TEXT
     return None

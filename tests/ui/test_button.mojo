@@ -20,26 +20,28 @@ def test_a_press_and_release_over_it_clicks_it_once() raises -> None:
     var canvas = _canvas()
     point_at(context, (0, 0))
     button.update(context, canvas)
-    assert_true(button.hovered())
-    assert_false(button.pressed() or button.down() or button.released())
+    assert_true(button.is_hovered())
+    assert_false(
+        button.just_pressed() or button.is_down() or button.just_released()
+    )
     next_frame(context)
     press(context, (0, 0))
     button.update(context, canvas)
-    assert_true(button.pressed())
-    assert_true(button.down())
-    assert_false(button.released())
+    assert_true(button.just_pressed())
+    assert_true(button.is_down())
+    assert_false(button.just_released())
     next_frame(context)
     button.update(context, canvas)
-    assert_false(button.pressed())
-    assert_true(button.down())
+    assert_false(button.just_pressed())
+    assert_true(button.is_down())
     next_frame(context)
     release(context, (0, 0))
     button.update(context, canvas)
-    assert_true(button.released())
-    assert_false(button.down())
+    assert_true(button.just_released())
+    assert_false(button.is_down())
     next_frame(context)
     button.update(context, canvas)
-    assert_false(button.released())
+    assert_false(button.just_released())
 
 
 def test_a_press_that_starts_elsewhere_is_not_a_click() raises -> None:
@@ -48,13 +50,13 @@ def test_a_press_that_starts_elsewhere_is_not_a_click() raises -> None:
     var canvas = _canvas()
     press(context, (90, 40))
     button.update(context, canvas)
-    assert_false(button.pressed())
+    assert_false(button.just_pressed())
     next_frame(context)
     point_at(context, (0, 0))
     release(context, (0, 0))
     button.update(context, canvas)
-    assert_true(button.hovered())
-    assert_false(button.released())
+    assert_true(button.is_hovered())
+    assert_false(button.just_released())
 
 
 def test_a_release_away_from_it_is_not_a_click() raises -> None:
@@ -67,13 +69,13 @@ def test_a_release_away_from_it_is_not_a_click() raises -> None:
     next_frame(context)
     point_at(context, (90, 40))
     button.update(context, canvas)
-    assert_true(button.down())  # held, wherever the pointer goes
-    assert_false(button.hovered())
+    assert_true(button.is_down())  # held, wherever the pointer goes
+    assert_false(button.is_hovered())
     next_frame(context)
     release(context, (90, 40))
     button.update(context, canvas)
-    assert_false(button.released())
-    assert_false(button.down())
+    assert_false(button.just_released())
+    assert_false(button.is_down())
 
 
 def test_a_disabled_button_reacts_to_nothing() raises -> None:
@@ -83,11 +85,13 @@ def test_a_disabled_button_reacts_to_nothing() raises -> None:
     point_at(context, (0, 0))
     press(context, (0, 0))
     button.update(context, canvas)
-    assert_false(button.hovered() or button.pressed() or button.down())
+    assert_false(
+        button.is_hovered() or button.just_pressed() or button.is_down()
+    )
     next_frame(context)
     release(context, (0, 0))
     button.update(context, canvas)
-    assert_false(button.released())
+    assert_false(button.just_released())
 
 
 def test_it_looks_hovered_in_the_frame_it_is_hovered() raises -> None:
@@ -111,7 +115,7 @@ def test_under_a_camera_it_is_hit_where_it_is_drawn() raises -> None:
     canvas.camera(Camera(Point(300, 0)))  # the button at the screen's centre
     point_at(context, (0, 0))
     button.update(context, canvas)
-    assert_true(button.hovered())
+    assert_true(button.is_hovered())
 
 
 def test_a_turned_button_is_hit_through_its_rotation() raises -> None:
@@ -121,7 +125,7 @@ def test_a_turned_button_is_hit_through_its_rotation() raises -> None:
     var canvas = _canvas()
     point_at(context, (0, 40))
     button.update(context, canvas)
-    assert_true(button.hovered())
+    assert_true(button.is_hovered())
 
 
 def test_it_is_drawn_in_the_canvas_colours() raises -> None:

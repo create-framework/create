@@ -65,7 +65,7 @@ def test_a_typed_number_counts_on_enter() raises -> None:
     assert_equal(driver.field.value, 2.0)  # not until Enter
     driver.key(Key.ENTER)
     assert_equal(driver.field.value, 5.0)
-    assert_true(driver.field.changed())
+    assert_true(driver.field.just_changed())
 
 
 def test_text_that_isnt_a_number_puts_the_value_back() raises -> None:
@@ -75,7 +75,7 @@ def test_text_that_isnt_a_number_puts_the_value_back() raises -> None:
     driver.type("lots")
     driver.key(Key.ENTER)
     assert_equal(driver.field.value, 2.0)
-    assert_false(driver.field.changed())
+    assert_false(driver.field.just_changed())
 
 
 def test_a_typed_number_is_kept_in_range_and_rounded() raises -> None:
@@ -106,7 +106,7 @@ def test_the_buttons_step_it_and_stop_at_the_ends() raises -> None:
     var driver = _Driver(NumberField(7, 1, 8, _RECT))
     driver.click(_PLUS)
     assert_equal(driver.field.value, 8.0)
-    assert_true(driver.field.changed())
+    assert_true(driver.field.just_changed())
     driver.click(_PLUS)
     assert_equal(driver.field.value, 8.0)
     driver.click(_MINUS)
@@ -126,19 +126,19 @@ def test_the_arrows_and_a_gamepad_step_it_in_a_ui() raises -> None:
     ui.update(context, canvas)
     context.keyboard._key_up(Key.UP)
     assert_equal(ui[players].value, 3.0)
-    assert_true(ui.has_focus(players))  # the arrow didn't move focus
+    assert_true(ui.is_focused(players))  # the arrow didn't move focus
     next_frame(context)
     press_pad(context, GamepadButton.DPAD_DOWN)
     ui.update(context, canvas)
     assert_equal(ui[players].value, 2.0)
-    assert_true(ui.has_focus(players))
+    assert_true(ui.is_focused(players))
 
 
 def test_a_disabled_field_ignores_its_buttons() raises -> None:
     var driver = _Driver(NumberField(2, 1, 8, _RECT, enabled=False))
     driver.click(_PLUS)
     assert_equal(driver.field.value, 2.0)
-    assert_false(driver.field._plus.enabled and driver.field._plus.hovered())
+    assert_false(driver.field._plus.enabled and driver.field._plus.is_hovered())
 
 
 def test_a_value_set_by_the_program_is_shown_but_no_change() raises -> None:
@@ -146,7 +146,7 @@ def test_a_value_set_by_the_program_is_shown_but_no_change() raises -> None:
     driver.field.value = 4.5
     driver.frame()
     assert_equal(driver.field._field.text(), "4.50")
-    assert_false(driver.field.changed())
+    assert_false(driver.field.just_changed())
 
 
 def main() raises:

@@ -53,7 +53,7 @@ struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
     # In `update`: drawn last, so its list is drawn over the rest.
     self.resolution.update(context, canvas)
     canvas.draw(self.resolution)
-    if self.resolution.changed():
+    if self.resolution.just_changed():
         self.apply(self.resolution.selected)
     ```
 
@@ -62,7 +62,7 @@ struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
     The list opens below the field, or above it where that leaves more
     room, and shows at most `max_items` at once: the mouse wheel scrolls
     the rest into view. While the list is open, it counts as part of the
-    dropdown: `hovered()`, `pressed()`, `down()` and `released()` answer
+    dropdown: `is_hovered()`, `just_pressed()`, `is_down()` and `just_released()` answer
     for the field and the list together.
 
     In a `UI`, it works without a mouse too. While it has focus, Enter,
@@ -213,7 +213,7 @@ struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
         if self._open and focus.in_tree and not focus.focused:
             self._open = False
         if enabled and self._open:
-            if mouse.pressed():
+            if mouse.just_pressed():
                 self._pressed_item = self._hovered_item
             if self._pointer.released:
                 if in_list and self._hovered_item == self._pressed_item:
@@ -222,7 +222,7 @@ struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
                         self._open = False
                 elif in_field:
                     self._open = False  # a click on the field closes it
-            elif mouse.pressed() and not in_field and not in_list:
+            elif mouse.just_pressed() and not in_field and not in_list:
                 self._open = False  # a click anywhere else closes it
             if self._open and in_list and mouse.wheel.y != 0:
                 self._scroll_by(-mouse.wheel.y * self._item_height())
@@ -404,7 +404,7 @@ struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
             return self.options[self.selected]
         return ""
 
-    def changed(self) -> Bool:
+    def just_changed(self) -> Bool:
         """Whether its last `update` chose another option."""
         return self._changed
 

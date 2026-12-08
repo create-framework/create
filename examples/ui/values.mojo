@@ -101,11 +101,11 @@ struct ValuesPage(Movable):
         progress bar is set to the volume."""
         ui[self.top.level].value = ui[self.top.volume].value
 
-        if ui[self.top.volume].changed():
+        if ui[self.top.volume].just_changed():
             var percent = Int(round(ui[self.top.volume].value * 100))
             return "Volume at " + String(percent) + "%"
-        if ui[self.top.name].submitted():
+        if ui[self.top.name].just_submitted():
             return "Hello, " + ui[self.top.name].text()
-        if ui[self.top.voices].changed():
+        if ui[self.top.voices].just_changed():
             return "Voices at " + String(Int(ui[self.top.voices].value)) + "%"
         return None

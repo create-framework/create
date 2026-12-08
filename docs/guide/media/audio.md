@@ -36,7 +36,7 @@ struct Beep(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.text("Press Space", (0, 0))
-        if context.keyboard.pressed(Key.SPACE):
+        if context.keyboard.just_pressed(Key.SPACE):
             _ = self.audio.play(self.beep)  # `_ =`: this program never needs the playback
 
 
@@ -84,9 +84,9 @@ in an animation. One sound can be playing several times at once, each with its o
 ```mojo
 # In `update`, with `audio: Audio`, `music: Sound`, `jump: Sound` and
 # `music_playback: Playback` fields:
-if context.keyboard.pressed(Key.SPACE):
+if context.keyboard.just_pressed(Key.SPACE):
     _ = self.audio.play(self.jump, volume=0.6)
-if context.keyboard.pressed(Key.M):
+if context.keyboard.just_pressed(Key.M):
     if self.audio.is_playing(self.music_playback):
         self.audio.stop(self.music_playback)
     else:

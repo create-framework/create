@@ -62,14 +62,14 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
             self.held = False
             return
         self.hovered = inside and free
-        if self.hovered and mouse.pressed():
+        if self.hovered and mouse.just_pressed():
             self.pressed = True
             self.held = True
         self.dragged = self.held
-        if self.held and mouse.released():
+        if self.held and mouse.just_released():
             self.released = self.hovered
             self.held = False
-        elif self.held and not mouse.down():
+        elif self.held and not mouse.is_down():
             self.held = False  # let go where its release wasn't seen
 
     def update_over[
@@ -117,14 +117,14 @@ trait _Clickable(Clickable):
         """What the mouse did to it, as of its last `update`."""
         ...
 
-    def hovered(self) -> Bool:
+    def is_hovered(self) -> Bool:
         return self._pointer_state().hovered
 
-    def pressed(self) -> Bool:
+    def just_pressed(self) -> Bool:
         return self._pointer_state().pressed
 
-    def down(self) -> Bool:
+    def is_down(self) -> Bool:
         return self._pointer_state().held
 
-    def released(self) -> Bool:
+    def just_released(self) -> Bool:
         return self._pointer_state().clicked()

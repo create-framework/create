@@ -31,7 +31,7 @@ struct Menu(Program):
         canvas.background(canvas.colors().background)
         self.ui.update(context, canvas)
         canvas.draw(self.ui)
-        if self.ui[self.play].released():
+        if self.ui[self.play].just_released():
             context.quit()
 
 

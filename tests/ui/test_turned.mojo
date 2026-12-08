@@ -127,14 +127,14 @@ def test_a_turned_button_is_clicked_where_it_is_drawn() raises -> None:
     var canvas = _canvas()
     point_at(context, (0, 90))
     button.update(context, canvas)
-    assert_true(button.hovered())
+    assert_true(button.is_hovered())
     next_frame(context)
     press(context, (0, 90))
     button.update(context, canvas)
     next_frame(context)
     release(context, (0, 90))
     button.update(context, canvas)
-    assert_true(button.released())
+    assert_true(button.just_released())
 
 
 def test_a_turned_buttons_ring_runs_round_it() raises -> None:
@@ -361,7 +361,7 @@ def test_a_gamepad_steps_a_turned_slider_along_its_axis() raises -> None:
     press_pad(context, GamepadButton.DPAD_UP)
     ui.update(context, canvas)
     assert_almost_equal(ui[slider].value, 0.6)
-    assert_true(ui.has_focus(slider))
+    assert_true(ui.is_focused(slider))
 
 
 # Keys for turned tabs and choice groups
@@ -591,7 +591,7 @@ def test_a_button_in_a_turned_column_is_clicked_where_it_is_drawn() raises -> (
     next_frame(context)
     point_at(context, (-82, 60))  # along the second button, off its middle
     ui.update(context, canvas)
-    assert_true(ui[second].hovered())
+    assert_true(ui[second].is_hovered())
 
 
 def _turned_by(panel: Rectangle, rect: Rectangle) -> Rectangle:
@@ -801,11 +801,11 @@ def test_a_turned_scroll_area_shows_and_hits_only_its_window() raises -> None:
     next_frame(context)
     point_at(context, _in_window(-6, -70))
     scroller.ui.update(context, canvas)
-    assert_true(not scroller.ui[scroller.buttons[2]].hovered())
+    assert_true(not scroller.ui[scroller.buttons[2]].is_hovered())
     next_frame(context)
     point_at(context, _in_window(-6, 26))
     scroller.ui.update(context, canvas)
-    assert_true(scroller.ui[scroller.buttons[0]].hovered())
+    assert_true(scroller.ui[scroller.buttons[0]].is_hovered())
 
 
 def test_the_wheel_scrolls_a_turned_scroll_area_along_it() raises -> None:
@@ -951,7 +951,7 @@ def test_an_arrow_moves_focus_along_a_turned_column_as_it_looks() raises -> (
     next_frame(context)
     press_key(context, Key.RIGHT)
     ui.update(context, canvas)
-    assert_true(ui.has_focus(second))
+    assert_true(ui.is_focused(second))
 
 
 def test_a_slider_in_a_turned_column_rings_its_turned_handle() raises -> None:
