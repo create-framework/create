@@ -79,7 +79,7 @@ character that is not a hex digit.
 
 ```mojo
 @staticmethod
-def hsv(h: Number, s: Number, v: Number) -> Self
+def hsv(hue: Number, saturation: Number, value: Number) -> Self
 ```
 
 Build a colour from hue in degrees (wraps) and saturation and value in 0..1.

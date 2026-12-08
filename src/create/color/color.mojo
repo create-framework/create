@@ -301,19 +301,19 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         )
 
     @staticmethod
-    def hsv(h: Number, s: Number, v: Number) -> Color:
+    def hsv(hue: Number, saturation: Number, value: Number) -> Color:
         """Build a colour from hue in degrees (wraps) and saturation and value
         in 0..1.
 
         Hue cycling is the point: `Color.hsv(context.frame_count() % 360, 1, 1)`
         sweeps the spectrum without hand-mixing channels.
         """
-        var hh = Float64(h)
+        var hh = Float64(hue)
         hh -= 360.0 * Float64(Int(hh / 360.0))
         if hh < 0.0:
             hh += 360.0
-        var ss = min(max(Float64(s), 0.0), 1.0)
-        var vv = min(max(Float64(v), 0.0), 1.0)
+        var ss = min(max(Float64(saturation), 0.0), 1.0)
+        var vv = min(max(Float64(value), 0.0), 1.0)
         var c = vv * ss
         var seg = hh / 60.0
         var f = seg - 2.0 * Float64(Int(seg / 2.0))
