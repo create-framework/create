@@ -415,7 +415,7 @@ struct _Theme(Copyable, Movable):
         """A label's text styled `call`, aligned by `alignment`, else by its
         style's `text_alignment`, else against its left edge."""
         var look = call.over(self.styles[][_Styles.LABEL]).over(
-            Style(text_color=self.content).over(_body_text())
+            _body_text().with(text_color=self.content)
         )
         var resolved = _ResolvedStyle()
         resolved.apply(look, self.colors)
@@ -454,7 +454,7 @@ struct _Theme(Copyable, Movable):
         var active = _ResolvedStyle()
         active.apply(
             call_active_track.over(block[_Styles.SLIDER_ACTIVE_TRACK]).over(
-                Style(stroke=colors.primary).over(track_look)
+                track_look.with(stroke=colors.primary)
             ),
             self.colors,
         )
@@ -516,7 +516,7 @@ struct _Theme(Copyable, Movable):
         var indicator = _ResolvedStyle()
         indicator.apply(
             call_indicator.over(block[_Styles.PROGRESS_BAR_INDICATOR]).over(
-                Style(stroke=colors.primary).over(track_look)
+                track_look.with(stroke=colors.primary)
             ),
             self.colors,
         )
@@ -561,9 +561,7 @@ struct _Theme(Copyable, Movable):
         if on:
             track.apply(
                 call_on_track.over(block[_Styles.SWITCH_ON_TRACK]).over(
-                    Style(fill=colors.primary, stroke_enabled=False).over(
-                        track_look
-                    )
+                    track_look.with(fill=colors.primary, stroke_enabled=False)
                 ),
                 self.colors,
             )
@@ -586,7 +584,7 @@ struct _Theme(Copyable, Movable):
         var text = _ResolvedStyle()
         text.apply(
             call_text.over(block[_Styles.SWITCH_TEXT_STYLE]).over(
-                Style(text_color=self.content).over(_body_text())
+                _body_text().with(text_color=self.content)
             ),
             self.colors,
         )
@@ -644,7 +642,7 @@ struct _Theme(Copyable, Movable):
         selected.apply(
             call_selected_circle.over(
                 block[_Styles.CHOICE_GROUP_SELECTED_CIRCLE]
-            ).over(Style(stroke=colors.primary).over(circle_look)),
+            ).over(circle_look.with(stroke=colors.primary)),
             self.colors,
         )
         var dot = _ResolvedStyle()
@@ -657,7 +655,7 @@ struct _Theme(Copyable, Movable):
         var text = _ResolvedStyle()
         text.apply(
             call_text.over(block[_Styles.CHOICE_GROUP_TEXT_STYLE]).over(
-                Style(text_color=self.content).over(_body_text())
+                _body_text().with(text_color=self.content)
             ),
             self.colors,
         )
@@ -715,7 +713,7 @@ struct _Theme(Copyable, Movable):
         var selected = _ResolvedStyle()
         selected.apply(
             call_selected_tab.over(block[_Styles.TABS_SELECTED_TAB]).over(
-                Style(text_color=colors.primary).over(tab_look)
+                tab_look.with(text_color=colors.primary)
             ),
             self.colors,
         )
@@ -803,14 +801,12 @@ struct _Theme(Copyable, Movable):
             self.colors,
         )
         var item_look = call_item.over(block[_Styles.DROPDOWN_ITEM]).over(
-            Style(text_color=colors.on_surface).over(_body_text())
+            _body_text().with(text_color=colors.on_surface)
         )
         var item = _ResolvedStyle()
         item.apply(item_look, self.colors)
         var chosen = _ResolvedStyle()
-        chosen.apply(
-            Style(text_color=colors.primary).over(item_look), self.colors
-        )
+        chosen.apply(item_look.with(text_color=colors.primary), self.colors)
         var chevron = _ResolvedStyle(
             stroke=colors.on_surface_variant,
             stroke_thickness=2,
@@ -976,9 +972,7 @@ struct _Theme(Copyable, Movable):
         if checked:
             box.apply(
                 call_checked_box.over(block[_Styles.CHECKBOX_CHECKED_BOX]).over(
-                    Style(fill=colors.primary, stroke_enabled=False).over(
-                        box_look
-                    )
+                    box_look.with(fill=colors.primary, stroke_enabled=False)
                 ),
                 self.colors,
             )
@@ -998,7 +992,7 @@ struct _Theme(Copyable, Movable):
         var text = _ResolvedStyle()
         text.apply(
             call_label.over(block[_Styles.CHECKBOX_LABEL_STYLE]).over(
-                Style(text_color=self.content).over(_body_text())
+                _body_text().with(text_color=self.content)
             ),
             self.colors,
         )
@@ -1039,14 +1033,14 @@ struct _Theme(Copyable, Movable):
         ref block = self.styles[]
         var text_look = call_text.over(
             block[_Styles.TEXT_FIELD_TEXT_STYLE]
-        ).over(Style(text_color=colors.on_surface).over(_body_text()))
+        ).over(_body_text().with(text_color=colors.on_surface))
         var typed = _ResolvedStyle()
         typed.apply(text_look, self.colors)
         var hint = _ResolvedStyle()
         hint.apply(
             call_placeholder.over(
                 block[_Styles.TEXT_FIELD_PLACEHOLDER_STYLE]
-            ).over(Style(text_color=colors.on_surface_variant).over(text_look)),
+            ).over(text_look.with(text_color=colors.on_surface_variant)),
             self.colors,
         )
         var container_look = call_container.over(

@@ -29,8 +29,10 @@ var card = Style(
 )
 ```
 
-`over` layers one style over another, part by part:
-`Style(corner_radius=12).over(card)` is the card with rounded corners.
+`with` changes some of a style's parts and keeps the rest:
+`card.with(corner_radius=12)` is the card with rounded corners. `over`
+layers one style over another, part by part, for two styles a program
+already has: `own.over(card)`.
 
 `corner_radius` rounds the shapes the canvas builds from numbers
 (`canvas.rectangle(p, w, h)`, `triangle`, `polygon` and `sector`) unless
@@ -116,6 +118,49 @@ def __init__(
 
 ## Methods
 
+### `with`
+
+```mojo
+def with(
+    self,
+    *,
+    fill: OptionalFill = None,
+    fill_enabled: Optional[Bool] = None,
+    stroke: OptionalColor = None,
+    stroke_thickness: OptionalNumber = None,
+    stroke_enabled: Optional[Bool] = None,
+    stroke_alignment: Optional[StrokeAlign] = None,
+    stroke_cap: Optional[StrokeCap] = None,
+    stroke_join: Optional[StrokeJoin] = None,
+    stroke_dash: Optional[StrokeDash] = None,
+    corner_radius: OptionalNumber = None,
+    text_color: OptionalColor = None,
+    font: Optional[Font] = None,
+    font_size: OptionalNumber = None,
+    font_weight: Optional[FontWeight] = None,
+    font_italic: Optional[Bool] = None,
+    text_alignment: Optional[Align] = None,
+    tint: OptionalColor = None,
+    opacity: OptionalNumber = None,
+    blend_mode: Optional[BlendMode] = None,
+    shadow: OptionalColor = None,
+    shadow_offset: Optional[Vector] = None,
+    shadow_blur: OptionalNumber = None,
+    shadow_spread: OptionalNumber = None,
+    shadow_inset: Optional[Bool] = None,
+    shadow_follows_transform: Optional[Bool] = None,
+    shadow_enabled: Optional[Bool] = None,
+) -> Self
+```
+
+This style with the parts named changed, and the rest kept: `Button.OUTLINED.with(corner_radius=0)` is the outlined button's style with square corners.
+
+It is `Style(...).over(self)`, so, as with `over`, naming the fill,
+the stroke's colour or thickness, or a shadow's colour, offset,
+blur, spread or inset switches that part back on if this style
+switched it off. A part left out keeps its value; to switch a part
+off, name its switch, such as `stroke_enabled=False`.
+
 ### `over`
 
 ```mojo
@@ -126,5 +171,6 @@ This style layered over `base`: each part this style sets, and `base`'s for the 
 
 ```mojo
 var card = Style(fill=Color.WHITE, corner_radius=12)
-var square = Style(corner_radius=0).over(card)  # white, square
+var selected = Style(stroke=Color.BLUE, stroke_thickness=3)
+var selected_card = selected.over(card)  # white, rounded, outlined
 ```
