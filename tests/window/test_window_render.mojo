@@ -39,7 +39,7 @@ def test_present_after_writing_pixels_does_not_raise() raises -> None:
     w.present()
 
 
-def test_resize_reallocates_pixel_buffer_and_dimensions() raises -> None:
+def test_a_resize_event_leaves_the_buffer_alone() raises -> None:
     var w = Window("t", 4, 4)
     w.set_vsync(
         False
@@ -53,11 +53,22 @@ def test_resize_reallocates_pixel_buffer_and_dimensions() raises -> None:
     var events = events_without_focus(w)
     assert_equal(len(events), 1)
     assert_true(events[0].isa[Resized]())
+    assert_equal(w.width(), 4)
+    assert_equal(w.height(), 4)
+
+
+def test_resize_reallocates_the_pixel_buffer() raises -> None:
+    var w = Window("t", 4, 4)
+    w.set_vsync(
+        False
+    )  # see note in test_present_after_writing_pixels_does_not_raise
+    w.resize(16, 12)
     assert_equal(w.width(), 16)
     assert_equal(w.height(), 12)
-
+    assert_equal(w.window_size(), (4, 4))
     var buf = w.pixels()
     buf[unsafe_offset=16 * 12 * 4 - 1] = 0
+    # The smaller buffer is stretched over the larger window.
     w.present()
 
 

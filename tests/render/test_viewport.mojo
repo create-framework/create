@@ -27,6 +27,31 @@ def test_off_passes_the_framebuffer_size_through() raises -> None:
     assert_true(not v.scaled())
 
 
+def test_off_measures_in_logical_pixels_at_any_density() raises -> None:
+    var v = Viewport()
+    v.set_size(2048, 1536, logical=(1024, 768))
+    assert_equal(v.width, 1024)
+    assert_equal(v.height, 768)
+    assert_equal(v.scale, 2.0)
+    assert_equal(v.offset_x, 0.0)
+
+
+def test_off_keeps_the_logical_size_of_a_rounded_frame() raises -> None:
+    # 801 x 601 at 125%, drawn at 1.1: the frame rounds to 881 x 661, whose
+    # own ratios differ on each axis, but the units stay the logical pixels.
+    var v = Viewport()
+    v.set_size(881, 661, logical=(801, 601))
+    assert_equal(v.width, 801)
+    assert_equal(v.height, 601)
+
+
+def test_fit_scales_by_the_frame_s_pixels_whatever_the_density() raises -> None:
+    var v = _design(800, 600, Autoscale.FIT)
+    v.set_size(1600, 1200, logical=(800, 600))
+    assert_equal(v.width, 800)
+    assert_almost_equal(v.scale, 2.0)
+
+
 def test_fit_keeps_the_design_size_and_scales() raises -> None:
     var v = _design(800, 600, Autoscale.FIT)
     v.set_size(1600, 1200)

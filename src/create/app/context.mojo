@@ -1,4 +1,4 @@
-from create.math import Number
+from create.math import Number, OptionalNumber
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
 from create.render.autoscale import Autoscale
@@ -87,6 +87,12 @@ struct Context(Copyable, Movable):
     var _window_mode: WindowMode
     var _design_w: Int
     var _design_h: Int
+    var _pixel_density: Float64
+    """The density the program asked for, `Float64.MAX` for the display's:
+    read back and drawn at no higher than the display's."""
+    var _display_density: Float64
+    """The window's pixels per logical pixel, measured by the windowed loops
+    at the top of each frame; 1 headless."""
     var _frame_count: Int
     var _frame_rate: Float64
     var _frame_rate_sample_frames: Int
@@ -120,6 +126,8 @@ struct Context(Copyable, Movable):
         self._window_mode = WindowMode.WINDOWED
         self._design_w = 0
         self._design_h = 0
+        self._pixel_density = Float64.MAX
+        self._display_density = 1.0
         self._frame_count = 0
         self._frame_rate = 0.0
         self._frame_rate_sample_frames = 0
@@ -165,6 +173,68 @@ struct Context(Copyable, Movable):
         """Choose how the design size maps onto the window: see
         `Autoscale`."""
         self._autoscale = mode
+
+    def pixel_density(self) -> Float64:
+        """The density asked for with `set_pixel_density`, capped at the
+        display's: the display's density unless set lower. The frame's size
+        is rounded to whole pixels, so its own density can differ slightly;
+        a headless run draws at 1 whatever this reads."""
+        return min(self._pixel_density, self._display_density)
+
+    @always_inline
+    def set_pixel_density(mut self, density: OptionalNumber):
+        """Draw the frame at `density` pixels to each of the window's logical
+        pixels, and stretch it over the window; `None` draws at the
+        display's density again.
+
+        Every frame is drawn at the display's density unless this lowers it,
+        so it is sharp on a display the system scales above 100%. A lower
+        density draws fewer pixels, which is faster on the CPU backend, at
+        the cost of sharpness: `set_pixel_density(1)` on a display at 200%
+        draws a quarter of the pixels. A density above the display's is
+        drawn at the display's, and read back as it. `None` follows the
+        display, as the default does, so a window moved to a denser display
+        draws at its density. Applies from the next frame, which starts
+        cleared, as after a resize. A density that isn't more than 0 stops
+        the program.
+        """
+        if not density:
+            self._pixel_density = Float64.MAX
+            return
+        if not density.value() > 0.0:  # NaN included
+            _stop(
+                "Context.set_pixel_density",
+                String("density must be more than 0, got ", density.value()),
+                call_location(),
+            )
+        self._pixel_density = density.value()
+
+    def display_density(self) -> Float64:
+        """How many of the display's pixels there are to each of the
+        window's logical pixels: 2.0 on a display the system scales to
+        200%, 1.25 at 125%, and 1.0 unscaled or headless."""
+        return self._display_density
+
+    def _measure_display(mut self, window_width: Int, drawable_width: Int):
+        """Record the display's density from the window's logical width and
+        its width in pixels, at the top of a frame."""
+        if window_width > 0 and drawable_width > 0:
+            self._display_density = Float64(drawable_width) / Float64(
+                window_width
+            )
+
+    def _frame_size(self, drawable: Tuple[Int, Int]) -> Tuple[Int, Int]:
+        """The size in pixels to draw the frame at, for a window whose
+        drawable is `drawable`: the drawable at the display's density, and
+        scaled down by the density below it, at least 1 pixel."""
+        var density = self.pixel_density()
+        if density >= self._display_density:
+            return (max(drawable[0], 1), max(drawable[1], 1))
+        var ratio = density / self._display_density
+        return (
+            max(Int(round(Float64(drawable[0]) * ratio)), 1),
+            max(Int(round(Float64(drawable[1]) * ratio)), 1),
+        )
 
     def title(self) -> String:
         """The window's title: `run`'s `title` unless set."""
@@ -383,16 +453,26 @@ struct Context(Copyable, Movable):
         self._time_paused = paused
 
     def _set_viewport(
-        self, mut state: _PersistentCanvasState, pixel_w: Int, pixel_h: Int
+        self,
+        mut state: _PersistentCanvasState,
+        pixel_w: Int,
+        pixel_h: Int,
+        logical: Optional[Tuple[Int, Int]] = None,
     ):
         """Remap `state` onto a framebuffer of this size under the design
-        size and autoscale dials, at the top of a frame."""
+        size and autoscale dials, at the top of a frame.
+
+        `logical` is the window's logical size, which the framebuffer is
+        stretched over: the windowed loops pass it, so `Autoscale.OFF`
+        measures in logical pixels whatever density the frame is drawn at,
+        and headless runs, which draw at 1, leave it out."""
         state._set_viewport(
             self._autoscale,
             Float64(self._design_w),
             Float64(self._design_h),
             pixel_w,
             pixel_h,
+            logical,
         )
 
     def _new_canvas(self, var state: _PersistentCanvasState) -> Canvas:

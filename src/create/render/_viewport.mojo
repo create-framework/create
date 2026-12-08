@@ -45,8 +45,15 @@ struct Viewport(Copyable, ImplicitlyCopyable, Movable):
         self._design_w = width
         self._design_h = height
 
-    def set_size(mut self, pixel_w: Int, pixel_h: Int):
-        """Recompute the design-space mapping for a framebuffer of this size.
+    def set_size(
+        mut self,
+        pixel_w: Int,
+        pixel_h: Int,
+        logical: Optional[Tuple[Int, Int]] = None,
+    ):
+        """Recompute the design-space mapping for a framebuffer of this size,
+        stretched over a window `logical` pixels in size: the framebuffer's
+        own size when not given.
 
         With autoscale on, the program keeps the size it was authored
         in and the content is scaled to fit inside the window, so a
@@ -55,6 +62,9 @@ struct Viewport(Copyable, ImplicitlyCopyable, Movable):
         window area the design does not cover: `FIT` centres the design and
         leaves letterbox bars, `EXTEND` anchors it at the origin and grows the
         design size to fill the frame, so the leftover becomes extra world.
+        With autoscale off, a unit is one of the window's logical pixels,
+        so `width`/`height` are the logical size whatever the framebuffer's,
+        and the layout is the same at any density.
         """
         self.pixel_w = pixel_w
         self.pixel_h = pixel_h
@@ -86,9 +96,10 @@ struct Viewport(Copyable, ImplicitlyCopyable, Movable):
                     Float64(pixel_h) - self._design_h * self.scale
                 ) / 2.0
         else:
-            self.width = Float64(pixel_w)
-            self.height = Float64(pixel_h)
-            self.scale = 1.0
+            var size = logical.or_else((pixel_w, pixel_h))
+            self.width = Float64(size[0])
+            self.height = Float64(size[1])
+            self.scale = Float64(pixel_w) / Float64(size[0])
             self.offset_x = 0.0
             self.offset_y = 0.0
 

@@ -9,7 +9,8 @@ comptime _BYTES_PER_PIXEL = 4
 struct Window(NativeWindow):
     var _native: _SDLWindow
     var _width: Int
-    """The pixel buffer's size. Follows `_native`'s after every `events()`."""
+    """The pixel buffer's size, which the run loop sets with `resize`. At
+    the window's logical size until it does."""
     var _height: Int
     var _renderer: Int
     var _texture: Int
@@ -62,15 +63,29 @@ struct Window(NativeWindow):
         return Int(self._native.sdl.get_ticks_ns())
 
     def width(self) -> Int:
+        """The pixel buffer's width, not the window's."""
         return self._width
 
     def height(self) -> Int:
         return self._height
 
+    def window_size(self) raises -> Tuple[Int, Int]:
+        """The window's logical size, which pointer positions are measured
+        in. Asked of SDL, as `drawable_size()` is, so the two agree even
+        before a resize's event is delivered."""
+        return self._native.sdl.get_window_size(self._native.handle)
+
+    def drawable_size(self) raises -> Tuple[Int, Int]:
+        """The window's size in the display's pixels: larger than
+        `window_size()` on a display scaled above 100%, where a buffer of
+        this size is drawn at the display's full density."""
+        return self._native.sdl.get_window_size_in_pixels(self._native.handle)
+
     def pixels(mut self) -> Pointer[UInt8, origin_of(self._pixels)]:
         """Mutable RGBA8 framebuffer, row-major top-down,
         `width() * height() * 4` bytes. Write into it, then call
-        `present()` to show it. Reallocated (and cleared) on resize.
+        `present()` to show it, stretched over the whole window.
+        Reallocated (and cleared) by `resize`.
         """
         return self._pixels.unsafe_ptr()
 
@@ -118,7 +133,10 @@ struct Window(NativeWindow):
     ) raises:
         self._native.set_mode(fullscreen, borderless, maximized)
 
-    def _resize(mut self, width: Int, height: Int) raises:
+    def resize(mut self, width: Int, height: Int) raises:
+        """Size the pixel buffer `width` by `height`, clearing it; nothing
+        happens at the size it already has. The window keeps its own size:
+        `present` stretches the buffer over it."""
         if width == self._width and height == self._height:
             return
         var new_texture = self._native.sdl.create_texture(
@@ -142,7 +160,6 @@ struct Window(NativeWindow):
         self._native.rumble_gamepad(id, low_frequency, high_frequency, seconds)
 
     def events(mut self) raises -> List[Event]:
-        """A resize also reallocates the pixel buffer, once for the frame."""
-        var events = self._native.events()
-        self._resize(self._native.width, self._native.height)
-        return events^
+        """A resize changes `window_size()`, not the pixel buffer: the loop
+        sizes that with `resize`, for the density it draws at."""
+        return self._native.events()

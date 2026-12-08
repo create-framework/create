@@ -94,6 +94,40 @@ def test_create_is_frame_one_and_the_first_update_frame_two() raises -> None:
 
 
 @fieldwise_init
+struct LowersTheDensity(Program):
+    """Asks for half the density in `create`, and draws a 100x50 rectangle
+    at the centre of every later frame."""
+
+    var _unused: Int
+
+    @staticmethod
+    def create(
+        mut context: Context, mut canvas: Canvas
+    ) raises -> LowersTheDensity:
+        context.set_pixel_density(0.5)
+        return LowersTheDensity(0)
+
+    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+        canvas.background(Color.WHITE)
+        canvas.fill(Color.RED)
+        canvas.rectangle((0, 0), 100, 50)
+
+
+def test_a_headless_run_draws_at_a_density_of_one() raises -> None:
+    # Under OFF a unit is one of the frame's pixels headless, whatever density
+    # the program asks for, so the rectangle covers x 50 to 150.
+    var image = run_headless[LowersTheDensity](
+        200,
+        100,
+        1,
+        autoscale=Autoscale.OFF,
+        antialiasing=Antialiasing.OFF,
+    )
+    assert_equal(image.pixel(55, 50), Color.RED)
+    assert_equal(image.pixel(45, 50), Color.WHITE)
+
+
+@fieldwise_init
 struct SetsTheCursor(Program):
     """Changes the cursor every frame: a headless run has none to change."""
 

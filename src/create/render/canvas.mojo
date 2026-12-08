@@ -148,8 +148,10 @@ struct _PersistentCanvasState(Movable):
         design_h: Float64,
         pixel_w: Int,
         pixel_h: Int,
+        logical: Optional[Tuple[Int, Int]] = None,
     ):
-        """Remap onto a framebuffer of this size.
+        """Remap onto a framebuffer of this size, stretched over a window
+        `logical` pixels in size: the framebuffer's own when not given.
 
         The design size and the autoscale mode are pushed in from `Context`
         rather than stored here, so there is one authority for both and a
@@ -159,7 +161,7 @@ struct _PersistentCanvasState(Movable):
         """
         self._view.autoscale = autoscale
         self._view.set_design(design_w, design_h)
-        self._view.set_size(pixel_w, pixel_h)
+        self._view.set_size(pixel_w, pixel_h, logical)
 
 
 struct _TransformGuard[origin: Origin[mut=True]](Movable):
@@ -518,8 +520,9 @@ struct Canvas(Movable, _GeometryTarget):
             raise error^
 
     def pixel_scale(self) -> Float64:
-        """Window pixels per screen unit: what font size, stroke thickness
-        and image size are scaled by."""
+        """Pixels per screen unit: what font size, stroke thickness and image
+        size are scaled by. On the window's canvas, the frame's pixel density
+        times the design's scale under autoscale."""
         return self._scale
 
     def left(self) -> Float64:

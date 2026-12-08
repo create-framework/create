@@ -184,7 +184,8 @@ So set the frame's style in `update`, every frame, and the lasting settings once
 
 ## The run's settings
 
-`Context`'s settings belong to the run, not the drawing: `design_size`, `autoscale`, `title`,
+`Context`'s settings belong to the run, not the drawing: `design_size`, `autoscale`, `pixel_density`
+(set with `set_pixel_density`; see [Pixel density](coordinates.md#pixel-density)), `title`,
 `window_mode`, `resizable`, `cursor` (see [The cursor](../interaction/mouse.md#the-cursor)),
 `lock_mouse`, `text_input`, `max_frame_rate` (see [Frames](../motion/time.md#frames)), `time_scale`
 and `time_paused` (see [Slowing and pausing time](../motion/time.md#slowing-and-pausing-time)). Like
@@ -202,8 +203,8 @@ var mode = context.autoscale()  # Autoscale.EXTEND
 
 Every `run` argument except `backend` can be changed later: `antialiasing` through
 `canvas.antialiasing`, the rest through a setting here. Not every setting is a `run` argument:
-`cursor`, `max_frame_rate`, `time_scale` and `time_paused` have no argument, so set them from the
-program, in `create` for a setting that should hold from the start.
+`pixel_density`, `cursor`, `max_frame_rate`, `time_scale` and `time_paused` have no argument, so set
+them from the program, in `create` for a setting that should hold from the start.
 
 ## When a change applies
 
@@ -212,10 +213,10 @@ Each setting takes effect at one of three points:
 - **In the frame it is set in**, wherever in `update` it is set: the canvas settings (see [The
   canvas](../drawing/canvas.md#settings-that-outlive-the-frame)), and `title`, `resizable`,
   `cursor`, `lock_mouse` and `text_input`.
-- **From the next frame:** `design_size`, `autoscale` and `window_mode`, which change the frame's
-  size or shape, and `time_scale` and `time_paused`, since the frame being drawn already has its
-  `delta`. Some desktops report a window's new size a frame later still, after a change of window
-  mode.
+- **From the next frame:** `design_size`, `autoscale`, `pixel_density` and `window_mode`, which
+  change the frame's size or shape, and `time_scale` and `time_paused`, since the frame being drawn
+  already has its `delta`. Some desktops report a window's new size a frame later still, after a
+  change of window mode.
 - **When `update` returns:** `max_frame_rate`, `quit()` and `rumble()`.
 
 Reading a setting back gives the new value at once, even before it takes effect. Headless runs

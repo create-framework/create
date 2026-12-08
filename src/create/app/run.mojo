@@ -23,28 +23,49 @@ from create._native import Slot, address, check, entry
 
 
 def _update_dimensions(
-    mut win: Window, mut state: _PersistentCanvasState, context: Context
-) raises:
-    context._set_viewport(state, win.width(), win.height())
+    mut win: Window, mut state: _PersistentCanvasState, mut context: Context
+) raises -> Float64:
+    """Size the pixel buffer for the window and the density, and point the
+    viewport at it; return its pixels per logical pixel.
+
+    The buffer is sized from the drawable, not the window's logical size, so
+    a display scaled above 100% is drawn at its full density, as on the GPU,
+    unless the program lowers it with `set_pixel_density`. The ratio goes to
+    the event arms, which receive pointer positions in logical coordinates.
+
+    A window with no area, such as a minimised one on some platforms, keeps
+    the buffer and viewport it had: a buffer can't be sized to nothing, and
+    the frame it holds is still wanted when the window comes back.
+    """
+    var window = win.window_size()
+    var drawable = win.drawable_size()
+    if min(window[0], window[1], drawable[0], drawable[1]) < 1:
+        return context.pixel_density()
+    context._measure_display(window[0], drawable[0])
+    var frame = context._frame_size(drawable)
+    win.resize(frame[0], frame[1])
+    context._set_viewport(state, frame[0], frame[1], window)
+    return Float64(frame[0]) / Float64(window[0])
 
 
 def _wait_for_dimensions(
-    mut win: Window, mut state: _PersistentCanvasState, context: Context
+    mut win: Window, mut state: _PersistentCanvasState, mut context: Context
 ) raises:
     # For fullscreen, SDL fires a bogus (1, 1) Resized before reporting real
     # dimensions, so pump events until the window reports a usable size.
-    _update_dimensions(win, state, context)
+    _ = _update_dimensions(win, state, context)
     while state._view.width <= 1 or state._view.height <= 1:
         _ = win.events()
-        _update_dimensions(win, state, context)
+        _ = _update_dimensions(win, state, context)
 
 
 def _process_events(
     mut win: Window,
     state: _PersistentCanvasState,
     mut context: Context,
+    px_per_point: Float64,
 ) raises:
-    if apply_events(win.events(), state._view, context):
+    if apply_events(win.events(), state._view, context, px_per_point):
         win.close()
 
 
@@ -71,22 +92,21 @@ def _run_loop(
     while win.is_open() and not context._quit:
         # Dimensions are refreshed before events so pointer positions are
         # mapped with this frame's scale, not the previous one's.
-        _update_dimensions(win, state, context)
-        _process_events(win, state, context)
-        # Re-derive after events: a resize this frame reallocated the pixel
-        # buffer, so the mapping taken above is one frame stale while the
-        # framebuffer is already the new size. Rendering that frame against the
-        # old mapping puts it in a corner of the new buffer: one crooked
-        # frame, and a permanent ghost in a program that never clears.
-        _update_dimensions(win, state, context)
+        var px_per_point = _update_dimensions(win, state, context)
+        _process_events(win, state, context, px_per_point)
+        # Re-derive after events: a resize this frame changed the window, so
+        # the buffer is resized for it here and the mapping taken above is
+        # one frame stale. Rendering that frame against the old mapping puts
+        # it in a corner of the new buffer: one crooked frame, and a
+        # permanent ghost in a program that never clears. A density set with
+        # `set_pixel_density` in the last `update` reaches the buffer here too.
+        _ = _update_dimensions(win, state, context)
         var frame_start = win.ticks()
         context._advance_frame(frame_start)
-        # The Surface is taken here, after events, because Window._resize
-        # reallocates the pixel buffer: one taken before them could point at
-        # freed memory. Its extent comes from the window rather than the
-        # viewport for the same reason: the viewport was measured before the
-        # resize, and a stale width would run the raster loops off the new
-        # buffer.
+        # The Surface is taken in `_present`, after the buffer was last
+        # resized: one taken before could point at freed memory. Its extent
+        # comes from the window's buffer rather than the viewport for the
+        # same reason: a stale width would run the raster loops off it.
         state = step(driver, context, state^)
         _apply_window_dials(win, applied, context)
         _present(win, state)

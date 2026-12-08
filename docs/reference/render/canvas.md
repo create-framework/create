@@ -131,7 +131,7 @@ The rectangle `text` covers when drawn in `style`, applied over the current styl
 def pixel_scale(self) -> Float64
 ```
 
-Window pixels per screen unit: what font size, stroke thickness and image size are scaled by.
+Pixels per screen unit: what font size, stroke thickness and image size are scaled by. On the window's canvas, the frame's pixel density times the design's scale under autoscale.
 
 ### `left`
 
