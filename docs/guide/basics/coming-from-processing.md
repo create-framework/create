@@ -84,7 +84,7 @@ These look like Processing but behave differently, and each one catches people o
 | `mousePressed` (variable) | `context.mouse.down()` |
 | `mousePressed()` (callback) | `if context.mouse.pressed():` in `update` |
 | `keyPressed()`, `keyCode` | `if context.keyboard.pressed(Key.UP):` in `update` |
-| `key` (the character typed) | `context.keyboard.text`, this frame's typed characters |
+| `key` (the character typed) | `context.keyboard.text`, this frame's typed characters, with [text input enabled](../interaction/typing.md#enabling-text-input) |
 
 ### Maths, images and data
 

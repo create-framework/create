@@ -188,8 +188,8 @@ def test_escape_and_a_click_on_nothing_take_focus_away() raises -> None:
 
 def test_typing_reaches_a_field_tab_reached() raises -> None:
     var panel = _Panel()
-    panel.context.text_input(False)
     _ = panel.frame()
+    assert_false(panel.context.text_input())
     for _ in range(5):
         panel.key(Key.TAB)
     assert_equal(panel.focused(), 4)

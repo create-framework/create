@@ -60,6 +60,20 @@ def test_title_resizability_and_mode_change_after_opening() raises -> None:
     assert_true(w.is_open())
 
 
+def test_text_input_starts_off_and_can_be_switched() raises -> None:
+    var window = Window("t", 64, 64)
+    assert_false(_text_input_active(window))
+    window.set_text_input(True)
+    assert_true(_text_input_active(window))
+    window.set_text_input(False)
+    assert_false(_text_input_active(window))
+
+
+def _text_input_active(window: Window) raises -> Bool:
+    ref native = window._native
+    return native.sdl.lib.call["SDL_TextInputActive", Bool](native.handle)
+
+
 def test_cursors_change_hide_and_free_with_the_window() raises -> None:
     """The dummy driver has no cursors, so each is refused: what matters is
     that nothing raises, and that a window whose cursors were asked for
@@ -88,8 +102,6 @@ def test_cursors_change_hide_and_free_with_the_window() raises -> None:
         # The dummy driver has no pointer to lock: refused, never raised.
         w.lock_mouse(True)
         w.lock_mouse(False)
-        w.set_text_input(False)
-        w.set_text_input(True)
         assert_true(w.is_open())
 
 

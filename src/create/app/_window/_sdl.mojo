@@ -349,10 +349,8 @@ struct SDL:
     def start_text_input(self, window: Int) raises:
         """Turns on `SDL_EVENT_TEXT_INPUT` delivery for `window`.
 
-        SDL3 sends no text events until this is called, unlike SDL2. Each
-        window turns it on as it opens, and `context.text_input(False)`
-        turns it off: on a desktop it enables the IME, on a handheld it can
-        raise an on-screen keyboard.
+        SDL sends text events after this call. On some platforms it also
+        activates an input method or shows an on-screen keyboard.
         """
         if not self.lib.call["SDL_StartTextInput", Bool](window):
             raise Error("SDL_StartTextInput failed: " + self.get_error())

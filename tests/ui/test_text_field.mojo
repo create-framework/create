@@ -99,9 +99,8 @@ def test_a_click_places_the_caret() raises -> None:
 
 def test_text_input_follows_focus_and_is_otherwise_left_alone() raises -> None:
     var form = _Form()
-    form.context.text_input(False)  # a game that switched typing off
     form.frame()
-    assert_false(form.context.text_input())  # no field has focus: untouched
+    assert_false(form.context.text_input())  # no field has focus
     form.click(_FIRST.position)
     assert_true(form.context.text_input())
     form.click(_SECOND.position)  # focus moves from one field to the other

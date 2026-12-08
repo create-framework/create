@@ -21,13 +21,21 @@ These two are enough to build a simple text field yourself, but a good one takes
 seems: a caret, a selection, deleting whole characters rather than bytes, copy and paste. A
 `TextField`, below, does all of that.
 
-## Switching text input off
+## Enabling text input
 
-Taking text is on by default, and while it is on, the system may open an input method's window or a
-handheld's on-screen keyboard. So a game played on letter keys should switch it off with
-`context.text_input(False)`. A `TextField` switches it on while it has focus and off again when it
-loses it, and leaves it alone otherwise. Switching it off changes only `text`, which then stays
-empty; `down`, `pressed` and `released` read the keys as before.
+Text input starts off. A `TextField` switches it on while it has focus and off again when it loses
+focus. If you read `context.keyboard.text` directly without a text field, switch text input on
+yourself:
+
+```mojo
+# In `create`, to read typed text throughout the run:
+context.text_input(True)
+```
+
+For a text box that opens and closes, switch text input on when it opens and off with
+`context.text_input(False)` when it closes. While text input is on, the system may open an input
+method's window or a handheld's on-screen keyboard. In a windowed run, `keyboard.text` stays empty
+while text input is off. You can still read keys with `down`, `pressed`, `released` and `typed`.
 
 ## Text fields
 

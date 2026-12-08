@@ -46,7 +46,7 @@ Headless loops re-derive the viewport at the top of every frame, as the windowed
 **Window dials** (`title`, `resizable`, `cursor`, `lock_mouse`, `text_input`, `window_mode`) are
 sent only when they changed: `_AppliedWindow` remembers what the window was last told. It is seeded
 before `create` runs, from `run`'s arguments and from the state `_SDLWindow` opens a window in: the
-default arrow cursor, the pointer free and text input on. So a dial that `create` sets is sent with
+default arrow cursor, the pointer free and text input off. So a dial that `create` sets is sent with
 frame 1. Title, resizability, cursor, pointer lock and text input go before presenting, so they show
 with their frame; the mode goes after, since the frame just presented was laid out for the old size.
 `set_mode` in `_window` leaves the current mode before entering the next; restore and maximize are

@@ -31,8 +31,8 @@ one, where that key is labelled Z. This is what games want: movement on W, A, S 
 the same fingers whatever keyboard the player has.
 
 Because a `Key` is a place on the keyboard, it never tells you which character the player meant to
-type. Characters come from `context.keyboard.text` instead, which applies Shift, the keyboard's
-layout and everything else that turns key presses into text (see [Typing](typing.md)).
+type. With [text input enabled](typing.md#enabling-text-input), read characters from
+`context.keyboard.text`. It includes the effects of Shift, the keyboard layout and the input method.
 
 ## Modifier keys
 

@@ -187,9 +187,11 @@ So set the frame's style in `update`, every frame, and the lasting settings once
 `Context`'s settings belong to the run, not the drawing: `design_size`, `autoscale`, `pixel_density`
 (set with `set_pixel_density`; see [Pixel density](coordinates.md#pixel-density)), `title`,
 `window_mode`, `resizable`, `cursor` (see [The cursor](../interaction/mouse.md#the-cursor)),
-`lock_mouse`, `text_input`, `max_frame_rate` (see [Frames](../motion/time.md#frames)), `time_scale`
-and `time_paused` (see [Slowing and pausing time](../motion/time.md#slowing-and-pausing-time)). Like
-the canvas setters, they are methods, each read back with no arguments:
+`lock_mouse`, `text_input` (see [Enabling text
+input](../interaction/typing.md#enabling-text-input)), `max_frame_rate` (see
+[Frames](../motion/time.md#frames)), `time_scale` and `time_paused` (see [Slowing and pausing
+time](../motion/time.md#slowing-and-pausing-time)). Like the canvas setters, they are methods, each
+read back with no arguments:
 
 ```mojo
 # In `create`:
