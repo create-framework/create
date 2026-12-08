@@ -94,7 +94,7 @@ struct Collisions(Program):
             canvas.draw(self.arc)
 
         with canvas.style(
-            fill=TEXT.with_alpha(60), stroke=TEXT, stroke_thickness=2
+            fill=TEXT.with(alpha=60), stroke=TEXT, stroke_thickness=2
         ):
             canvas.draw(self.probe)
 

@@ -191,7 +191,7 @@ def _clips(mut canvas: Canvas) raises:
         with canvas.clip(Rectangle((-15, 10), 40, 40)):
             canvas.rectangle((-25, 0), 80, 80)
     with canvas.clip(Triangle((5, -40), (55, -40), (30, 40)), invert=True):
-        canvas.set_fill(Color.RED.with_alpha(160))
+        canvas.set_fill(Color.RED.with(alpha=160))
         canvas.circle((30, 0), 35)
 
 
@@ -272,7 +272,7 @@ def _blend_modes(mut canvas: Canvas) raises:
     ]
     for i in range(len(modes)):
         with canvas.style(
-            fill=Color.hsv(Float64(i) * 70, 0.8, 0.9).with_alpha(200),
+            fill=Color.hsv(Float64(i) * 70, 0.8, 0.9).with(alpha=200),
             blend_mode=modes[i],
         ):
             canvas.circle((-40 + 20 * i, 10 - 8 * i), 25)

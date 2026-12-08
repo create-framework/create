@@ -163,7 +163,7 @@ def test_zero_box_paints_the_first_stop() raises -> None:
 def test_opaque_and_visible() raises -> None:
     assert_true(Gradient.linear(Color.RED, Color.BLUE)._opaque())
     assert_false(
-        Gradient.linear(Color.RED, Color.BLUE.with_alpha(254))._opaque()
+        Gradient.linear(Color.RED, Color.BLUE.with(alpha=254))._opaque()
     )
     assert_true(Gradient.linear(Color.TRANSPARENT, Color.RED)._visible())
     assert_false(
@@ -172,7 +172,7 @@ def test_opaque_and_visible() raises -> None:
 
 
 def test_tinted_multiplies_every_stop() raises -> None:
-    var g = Gradient.linear(Color.RED, Color.BLUE.with_alpha(100))._tinted(
+    var g = Gradient.linear(Color.RED, Color.BLUE.with(alpha=100))._tinted(
         Color(128, 255, 255), 0.5
     )
     assert_equal(g._stops[][0][1], Color(128, 0, 0, 127))

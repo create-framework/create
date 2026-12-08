@@ -389,22 +389,44 @@ def test_over_repeated_converges_on_source() raises -> None:
     assert_true(c.red > UInt8(240))
 
 
-def test_with_alpha_keeps_rgb() raises -> None:
-    var c = Color(12, 34, 56, 255).with_alpha(128)
+def test_with_alpha_keeps_the_other_channels() raises -> None:
+    var c = Color(12, 34, 56, 255).with(alpha=128)
     assert_equal(c.red, UInt8(12))
     assert_equal(c.green, UInt8(34))
     assert_equal(c.blue, UInt8(56))
     assert_equal(c.alpha, UInt8(128))
 
 
-def test_with_alpha_replaces_existing_alpha() raises -> None:
-    assert_equal(Color(1, 2, 3, 64).with_alpha(255), Color(1, 2, 3, 255))
+def test_with_replaces_existing_alpha() raises -> None:
+    assert_equal(Color(1, 2, 3, 64).with(alpha=255), Color(1, 2, 3, 255))
 
 
-def test_with_alpha_composites_like_a_spelled_out_color() raises -> None:
-    var a = Color.RED.with_alpha(128).over(Color.BLUE)
+def test_with_composites_like_a_spelled_out_color() raises -> None:
+    var a = Color.RED.with(alpha=128).over(Color.BLUE)
     var b = Color(255, 0, 0, 128).over(Color.BLUE)
     assert_equal(a, b)
+
+
+def test_with_changes_only_the_channels_named() raises -> None:
+    var base = Color(10, 20, 30, 40)
+    assert_equal(base.with(red=200), Color(200, 20, 30, 40))
+    assert_equal(base.with(green=1, blue=2), Color(10, 1, 2, 40))
+    assert_equal(base.with(), base)
+
+
+def test_with_takes_another_colours_channel() raises -> None:
+    var faded = Color(0, 0, 0, 90)
+    assert_equal(Color.RED.with(alpha=faded.alpha), Color(255, 0, 0, 90))
+
+
+def test_with_rounds_and_keeps_a_channel_from_0_to_255() raises -> None:
+    assert_equal(Color.BLACK.with(alpha=0.5 * 255), Color(0, 0, 0, 128))
+    assert_equal(Color.BLACK.with(red=300, green=-5), Color(255, 0, 0))
+
+
+def test_with_gives_a_nan_channel_0() raises -> None:
+    var nan = Float64(0) / Float64(0)
+    assert_equal(Color.WHITE.with(red=nan, alpha=nan), Color(0, 255, 255, 0))
 
 
 def _close(actual: Float64, expected: Float64, within: Float64) -> Bool:

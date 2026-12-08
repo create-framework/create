@@ -109,7 +109,7 @@ struct App(Program):
 
         with canvas.style(
             fill=Gradient.radial(
-                Color.WHITE.with_alpha(220), Color.WHITE.with_alpha(0)
+                Color.WHITE.with(alpha=220), Color.WHITE.with(alpha=0)
             ),
             stroke_enabled=False,
         ):

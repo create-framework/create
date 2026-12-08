@@ -200,7 +200,7 @@ def test_a_translucent_gradient_background_keeps_both() raises -> None:
     # One translucent stop is enough: somewhere, the clear shows through.
     assert_equal(
         _commands_after_background(
-            Gradient.linear(Color.RED, Color.BLUE.with_alpha(254))
+            Gradient.linear(Color.RED, Color.BLUE.with(alpha=254))
         ),
         2,
     )

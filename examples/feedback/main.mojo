@@ -42,7 +42,7 @@ struct Feedback(Program):
                 canvas.width() * GROWTH,
                 canvas.height() * GROWTH,
             )
-            canvas.background(BACKGROUND.with_alpha(FADE))
+            canvas.background(BACKGROUND.with(alpha=FADE))
 
         var t = context.time.elapsed
         var colors = dot_colors()

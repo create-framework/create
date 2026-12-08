@@ -9,7 +9,7 @@ comptime BACKGROUND = COLORS.background
 comptime TEXT = COLORS.on_surface
 comptime GUIDE = COLORS.on_surface
 comptime FILL = COLORS.surface_container_highest
-comptime STROKE = Color.CYAN.with_alpha(150)
+comptime STROKE = Color.CYAN.with(alpha=150)
 
 comptime COLUMN = 400.0
 """How far apart the three columns stand."""

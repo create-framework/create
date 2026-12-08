@@ -200,7 +200,7 @@ def test_opacity_folds_into_the_shadow_color() raises -> None:
 
 def test_opacity_folds_into_the_fill_gradient() raises -> None:
     var s = _ResolvedStyle(
-        fill_gradient=Gradient.linear(Color.RED, Color.BLUE.with_alpha(200)),
+        fill_gradient=Gradient.linear(Color.RED, Color.BLUE.with(alpha=200)),
         opacity=0.5,
     )
     var c = rect_command(Transform(), s, 0.0, 0.0, 1.0, 1.0)

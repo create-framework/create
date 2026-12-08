@@ -66,7 +66,7 @@ struct Scene[n: Int](Program):
             canvas.rectangle((0, 0), 80, 80)
         elif Self.n == TRANSLUCENT_STOP:
             canvas.set_fill(
-                Gradient.linear(Color.RED.with_alpha(128), Color.RED)
+                Gradient.linear(Color.RED.with(alpha=128), Color.RED)
             )
             canvas.rectangle((0, 0), 80, 80)
         elif Self.n == TRIANGLE:
@@ -94,7 +94,7 @@ struct Scene[n: Int](Program):
         elif Self.n == BACKGROUND:
             canvas.background(_RED_TO_BLUE)
         elif Self.n == TRANSLUCENT_BACKGROUND:
-            var half = Color.RED.with_alpha(128)
+            var half = Color.RED.with(alpha=128)
             canvas.background(Gradient.linear(half, half))
         elif Self.n == CAMERA_BACKGROUND:
             # The camera moves and zooms the world; the background stays put.

@@ -50,7 +50,7 @@ def color_wheel() raises -> Image:
             var color = Color.hsv(degrees(offset.angle()), distance / radius, 1)
             # The outermost cell fades out, so the rim is smooth.
             var edge = clamp(radius - distance, 0, 1)
-            buffer.set(x, y, color.with_alpha(UInt8(edge * 255)))
+            buffer.set(x, y, color.with(alpha=edge * 255))
 
     # The buffer is handed over, not copied: it can't be used after this.
     return Image(buffer^)
@@ -86,7 +86,7 @@ struct Images(Program):
             var color = self.wheel.pixel(column, row)
             # Outside the circle the wheel is transparent.
             if color.alpha > 0:
-                tint = color.with_alpha(255)
+                tint = color.with(alpha=255)
 
         canvas.background(BACKGROUND)
 

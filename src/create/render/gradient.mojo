@@ -158,7 +158,7 @@ struct Gradient(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     ```mojo
     var sky = Gradient.linear(Color.hex(0x0B1D3A), Color.hex(0xF4A261))
     canvas.background(sky)
-    canvas.set_fill(Gradient.radial(Color.WHITE, Color.WHITE.with_alpha(0)))
+    canvas.set_fill(Gradient.radial(Color.WHITE, Color.WHITE.with(alpha=0)))
     canvas.circle((0, 0), 80)
     ```
 
