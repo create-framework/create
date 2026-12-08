@@ -2,8 +2,8 @@
 
 Every position in Create is a pair of numbers, an x and a y, and this page explains where those
 numbers land on the screen. It explains Create's coordinate system, the difference between screen,
-world and local space, how the camera moves the view, and how the size a program is written for is
-fitted to a real window.
+world and local space, how the camera moves the view, how the size a program is written for is
+fitted to a real window, and how many pixels the window draws it with.
 
 ## Create's coordinate system
 
@@ -140,10 +140,55 @@ of a different shape is the **autoscale** mode, set with `run(..., autoscale=)`,
 |---|---|
 | `FIT` (default) | Scales the design evenly until it fits, and centres it. Any space left over is filled with bars, as a widescreen film on an old television is (*letterboxing*). `canvas.width()` and `height()` never change |
 | `EXTEND` | Scales the design the same way, but shows more of the world in the space left over instead of bars, so `canvas.width()` or `height()` grows with the window. Place things against the edges |
-| `OFF` | No scaling: one unit is one of the window's pixels |
+| `OFF` | No scaling: one unit is one of the window's logical pixels (see [Pixel density](#pixel-density)) |
 
 The design size and autoscale mode set from `create` take effect from the second frame, so to affect
 the very first frame, pass them to `run` instead. A width or height that isn't more than 0 stops the
 program. Everything scales with the design, including font sizes, stroke thicknesses and images: one
 unit is `canvas.pixel_scale()` of the window's pixels. See
 [examples/window](../../../examples/window/main.mojo).
+
+## Pixel density
+
+Many displays pack more pixels into the same space than an ordinary one, and the system scales
+everything on them up so that it stays a readable size: a 4K laptop screen is often scaled to 200%,
+and a desktop to 125% or 150%. A window then has two sizes. Its **logical** size is the one the
+system lays out and the pointer moves in, and its size in **pixels** is that times the scaling.
+
+**Create draws at the display's full density.** The **pixel density** is how many of the frame's
+pixels there are to each logical pixel. By default it is the display's, so on a display scaled to
+200% each logical pixel is drawn with four, and text and edges are sharp, on either backend.
+`context.display_density()` reads the display's: 2.0 at 200%, 1.25 at 125% and 1.0 on a display that
+isn't scaled.
+
+**Lower it to draw faster.** `context.set_pixel_density(density)` draws the frame at a lower density
+and stretches it over the window, so it is blurrier but has fewer pixels to draw. The CPU backend's
+work grows with the number of pixels: at 200% it draws four times as many as at 1, and at 150% about
+2.25 times as many. A heavy program on the CPU backend can draw at 1 instead, as fast as on a
+display that isn't scaled:
+
+```mojo
+# In `create`: draw a quarter of the pixels on a display scaled to 200%.
+context.set_pixel_density(1)
+```
+
+- **The layout stays the same.** The density changes only how sharp the frame is, not where things
+  are: `canvas.width()`, `context.mouse.position` and every other number in units are the same at
+  any density. `canvas.pixel_scale()`, the frame's pixels to a unit, is the density times the
+  design's scale.
+- **A change applies from the next frame,** which starts cleared, as after the window is resized.
+  Set it in `create` to draw at it from the second frame.
+- **It is never more than the display's.** A higher density is drawn at the display's, and
+  `context.pixel_density()` reads back the density asked for, capped at the display's. The frame's
+  size is rounded to whole pixels, so at a density such as 1.1 the frame's own density can differ
+  from it slightly.
+- **`set_pixel_density(None)` returns to the display's density,** as it is by default, and follows
+  the display from then on: a window moved to a denser display draws at that display's density.
+- **A screenshot has the frame's pixels,** so `save_screenshot` saves a smaller image at a lower
+  density. `save_image` and recordings are sized by the design and `pixel_scale` instead, and are
+  the same at any density.
+- **Headless runs** draw at a density of 1, since they have no display. They ignore
+  `set_pixel_density`, as they ignore the other window settings, though `pixel_density()` still
+  reads back what was set.
+
+A density that isn't more than 0 stops the program.

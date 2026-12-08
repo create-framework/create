@@ -54,10 +54,9 @@ def apply_events(
     this frame's mapping, which the loop has just re-derived.
 
     `px_per_point` converts a pointer position from SDL's logical window
-    coordinates into the framebuffer pixels the viewport was built from. It is
-    1 whenever the two agree (every pixel-buffer `Window`), and the drawable
-    over logical ratio on a scaled display, where the GL loop sizes its
-    viewport from `drawable_size()`.
+    coordinates into the frame's pixels the viewport was built from: the
+    frame's width over the window's logical width. It is the display's
+    density at the default `pixel_density`, and 1 when the two agree.
     """
     context._new_input_frame()
     var quit = False

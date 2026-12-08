@@ -111,12 +111,18 @@ cleared with the edges, which is what a `text_field`'s editing (`ui`'s `_TextBuf
 windowed loops send the queue after presenting (`_finish_frame`), and `_advance_frame` empties it,
 which is also how the headless loop drops it.
 
-**Take the CPU `Surface` after event processing**, sized from the window, never the viewport:
-`Window._resize` reallocates the buffer during events, and a stale extent defeats every raster
-loop's clipping. The result is memory corruption, not a crooked frame.
+**Size the frame from `drawable_size()`, never the logical size.** A window's `width()`/`height()`
+(`window_size()` on the CPU's `Window`) are logical, and differ from its pixels under HiDPI. Both
+loops measure the display's density from the two (`context._measure_display`), then size the frame
+from the drawable with `context._frame_size`: the drawable at the default `pixel_density`, smaller
+below it. The CPU loop resizes its pixel buffer to the frame (`Window.resize`), which SDL stretches
+over the window; the GL loop hands the drawable to `present_gpu`, which stretches the frame over it.
+Pointer positions are mapped by the frame's width over the logical width. Re-read after event
+processing, since a resize changes the drawable.
 
-**Size `glViewport` from `drawable_size()`, never `width()`/`height()`.** Those are logical sizes,
-and differ under HiDPI. Re-read after event processing, for the same reason.
+**Take the CPU `Surface` after the buffer is resized**, sized from the window's buffer, never the
+viewport: `Window.resize` reallocates the buffer, and a stale extent defeats every raster loop's
+clipping. The result is memory corruption, not a crooked frame.
 
 **A window's first reported size can be wrong.** Fullscreen fires a bogus `(1, 1)` resize first,
 which `_wait_for_dimensions` pumps past; on Wayland frame 1 reports the requested size and frame 2
