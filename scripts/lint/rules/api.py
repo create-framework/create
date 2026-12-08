@@ -150,17 +150,26 @@ STATEFUL = {
 }
 
 
-def _is_setter(overload, getters: set) -> bool:
-    """A one-argument setter with a corresponding zero-argument getter."""
-    if len(overload.arguments) != 1:
-        return False
-    if overload.name.startswith("set_"):
-        getter = overload.name.removeprefix("set_")
-        return (overload.path, overload.owner.name, getter) in getters
-    return any(
-        [a for a in sibling["args"] if a["name"] != "self"] == []
-        for sibling in overload.siblings
+def _returns(decl: dict) -> str | None:
+    """The type an overload returns, or `None` if it returns nothing."""
+    return (decl.get("returns") or {}).get("type")
+
+
+def _is_getter(decl: dict) -> bool:
+    """A read of a setting: `self` alone, left as it was, and a value
+    returned."""
+    return (
+        [(a["name"], a["convention"]) for a in decl["args"]] == [("self", "imm")]
+        and _returns(decl) is not None
     )
+
+
+def _is_setter(overload, getters: set) -> bool:
+    """A `set_` method of one argument beside the getter it writes."""
+    if len(overload.arguments) != 1 or not overload.name.startswith("set_"):
+        return False
+    getter = overload.name.removeprefix("set_")
+    return (overload.path, overload.owner.name, getter) in getters
 
 
 @api_rule(
@@ -173,10 +182,7 @@ def value_verbs(api):
     getters = {
         (overload.path, overload.owner.name, overload.name)
         for overload in api.methods()
-        if overload.owner is not None
-        and overload.self_convention == "imm"
-        and not overload.arguments
-        and (overload.decl.get("returns") or {}).get("type")
+        if overload.owner is not None and _is_getter(overload.decl)
     }
     for overload in api.methods():
         owner = overload.owner
@@ -192,6 +198,54 @@ def value_verbs(api):
             f"as it was ({owner.name.lower()} = {owner.name.lower()}."
             f"{overload.name}(...)), or add {owner.name} to the stateful "
             "types in the guide if it holds state over time",
+        )
+
+
+NAMING = GUIDE + "#reading-and-setting"
+
+
+@api_rule(
+    "setter-names",
+    "A method that writes a setting is named `set_` and the getter's name, "
+    "never shared with the getter as an overload",
+    NAMING,
+)
+def setter_names(api):
+    for overload in api.methods():
+        if overload.owner is None or overload.self_convention != "mut":
+            continue
+        if not overload.arguments or _returns(overload.decl) is not None:
+            continue
+        if any(_is_getter(sibling) for sibling in overload.siblings):
+            yield _failure(
+                api, overload, "setter-names",
+                f"name the write {overload.owner.name}.set_{overload.name}, "
+                f"and keep {overload.name}() for the read",
+            )
+
+
+# How a query that answers yes or no may start (src/CONTRIBUTING.md).
+QUERY_PREFIXES = ("is_", "has_", "wants_", "just_")
+
+
+@api_rule(
+    "bool-queries",
+    "A method that answers yes or no with no arguments starts with `is_`, "
+    "`has_`, `wants_` or `just_`, unless it converts to `Bool`",
+    NAMING,
+)
+def bool_queries(api):
+    for overload in api.methods():
+        if overload.owner is None or not _is_getter(overload.decl):
+            continue
+        if _returns(overload.decl) != "Bool" or overload.name == "bool":
+            continue
+        if overload.name.startswith(QUERY_PREFIXES):
+            continue
+        yield _failure(
+            api, overload, "bool-queries",
+            f"name {overload.qualified} by what it reports: is_{overload.name} "
+            f"for a state, just_{overload.name} for what happened this frame",
         )
 
 

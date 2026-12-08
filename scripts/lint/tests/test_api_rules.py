@@ -5,12 +5,14 @@ import unittest
 from scripts.lint.api import Api
 from scripts.lint.core import file_from_text
 from scripts.lint.rules.api import (
+    bool_queries,
     factory_self,
     implicit_pair,
     internal_field_names,
     no_xy_params,
     number_params,
     point_add,
+    setter_names,
     value_verbs,
     writable,
 )
@@ -35,6 +37,7 @@ def argument(name: str, kind: str, convention: str = "imm") -> dict:
 
 
 def overload(*arguments, static=False, implicit=False, returns="Self", self_="imm") -> dict:
+    """An overload returning `returns`, or nothing when it is `None`."""
     found = list(arguments)
     if not static:
         found.append(argument("self", "Self", self_))
@@ -42,7 +45,7 @@ def overload(*arguments, static=False, implicit=False, returns="Self", self_="im
         "args": found,
         "isStatic": static,
         "isImplicitConversion": implicit,
-        "returns": {"type": returns},
+        "returns": {"type": returns} if returns else None,
     }
 
 
@@ -96,7 +99,7 @@ def messages(check, found: Api) -> list:
 
 ALL = (
     factory_self, no_xy_params, implicit_pair, point_add, number_params,
-    value_verbs, writable, internal_field_names,
+    value_verbs, setter_names, bool_queries, writable, internal_field_names,
 )
 
 
@@ -177,12 +180,6 @@ class ApiRulesTest(unittest.TestCase):
         self.assertEqual(len(messages(value_verbs, api(ring(bad)))), 1)
 
     def test_setters_stateful_types_and_widgets_change_in_place(self):
-        zoom = method(
-            "zoom",
-            overload(),
-            overload(argument("value", "Number"), self_="mut"),
-        )
-        self.assertEqual(messages(value_verbs, api(ring(zoom))), [])
         getter = method("zoom", overload(returns="Float64"))
         setter = method("set_zoom", overload(argument("value", "Number"), self_="mut"))
         self.assertEqual(messages(value_verbs, api(ring(getter, setter))), [])
@@ -191,6 +188,48 @@ class ApiRulesTest(unittest.TestCase):
         self.assertEqual(messages(value_verbs, api(ring(play, name="Tween"))), [])
         widget = ring(play, traits=("Widget",))
         self.assertEqual(messages(value_verbs, api(widget)), [])
+
+    def test_a_write_sharing_its_getters_name_fails(self):
+        zoom = method(
+            "zoom",
+            overload(returns="Float64"),
+            overload(argument("value", "Number"), returns=None, self_="mut"),
+        )
+        found = messages(setter_names, api(ring(zoom)))
+        self.assertEqual(len(found), 1)
+        self.assertIn("set_zoom", found[0])
+
+    def test_commands_guards_and_set_methods_pass_the_setter_names(self):
+        functions = [
+            # a command with a read of the same name that takes arguments
+            method(
+                "float",
+                overload(returns="Float64", self_="mut"),
+                overload(argument("high", "Number"), returns="Float64", self_="mut"),
+            ),
+            # a guard, returned by both forms
+            method(
+                "transform",
+                overload(returns="_Guard", self_="mut"),
+                overload(argument("t", "Transform"), returns="_Guard", self_="mut"),
+            ),
+            method("zoom", overload(returns="Float64")),
+            method("set_zoom", overload(argument("value", "Number"), returns=None, self_="mut")),
+        ]
+        self.assertEqual(messages(setter_names, api(ring(*functions, name="Tween"))), [])
+
+    def test_a_yes_or_no_query_is_named_by_what_it_reports(self):
+        bad = method("playing", overload(returns="Bool"))
+        found = messages(bool_queries, api(ring(bad)))
+        self.assertEqual(len(found), 1)
+        self.assertIn("is_playing", found[0])
+        functions = [
+            method(name, overload(returns="Bool"))
+            for name in ("is_playing", "has_focus", "wants_mouse", "just_changed", "bool")
+        ]
+        # a relation, which takes an argument
+        functions.append(method("contains", overload(argument("p", "Point"), returns="Bool")))
+        self.assertEqual(messages(bool_queries, api(ring(*functions))), [])
 
     def test_a_type_that_does_not_print_fails_unless_its_kind_is_named(self):
         self.assertEqual(len(messages(writable, api(ring(traits=())))), 1)
