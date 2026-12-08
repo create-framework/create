@@ -38,8 +38,8 @@ def test_the_presets_and_patterns_print_as_written() raises -> None:
         "StrokeDash(12.0, 4.0, 2.0, 4.0, offset=3.0)",
     )
     assert_equal(
-        String(StrokeDash.DASHED.with_offset(2)),
-        "StrokeDash.DASHED.with_offset(2.0)",
+        String(StrokeDash.DASHED.with(offset=2)),
+        "StrokeDash.DASHED.with(offset=2.0)",
     )
 
 
@@ -53,9 +53,10 @@ def test_equal_patterns_compare_equal() raises -> None:
 
 def test_with_offset_returns_a_new_value() raises -> None:
     var dash = StrokeDash(12, 6)
-    var moved = dash.with_offset(5)
+    var moved = dash.with(offset=5)
     assert_equal(dash.offset(), 0.0)
     assert_equal(moved.offset(), 5.0)
+    assert_equal(moved.with().offset(), 5.0)
 
 
 def test_a_pattern_holds_four_pairs() raises -> None:
@@ -71,7 +72,7 @@ def test_a_pattern_of_no_length_is_solid() raises -> None:
 
 
 def test_a_preset_resolves_against_the_thickness() raises -> None:
-    var dashed = StrokeDash.DASHED.with_offset(1)._resolved(4)
+    var dashed = StrokeDash.DASHED.with(offset=1)._resolved(4)
     assert_equal(dashed._length(0), 12)
     assert_equal(dashed._length(1), 8)
     assert_equal(dashed.offset(), 1)

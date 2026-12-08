@@ -15,7 +15,7 @@ def draw_dashes(mut canvas: Canvas, elapsed: Float64) raises:
     var dashes: List[StrokeDash] = [
         StrokeDash.DASHED,
         StrokeDash.DOTTED,
-        StrokeDash(24, 10, 4, 10).with_offset(elapsed * MARCH_SPEED),
+        StrokeDash(24, 10, 4, 10).with(offset=elapsed * MARCH_SPEED),
     ]
     var names: List[String] = [
         "StrokeDash.DASHED",

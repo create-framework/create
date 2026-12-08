@@ -1,6 +1,7 @@
 from std.reflection import call_location
 from create._stop import _stop
 from create.math.number import Number
+from create.math.optional_number import OptionalNumber
 
 comptime _MAX_LENGTHS = 8
 """The most lengths a pattern holds: four on/off pairs."""
@@ -45,7 +46,7 @@ struct StrokeDash(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     ellipse at its right-most point, both running counter-clockwise. A
     sector starts at its tip, out along its start radius. `offset` starts
     the pattern that far into itself, so raising it every frame marches the
-    dashes backwards along the stroke (`with_offset`). On a closed outline,
+    dashes backwards along the stroke (`with(offset=)`). On a closed outline,
     a dash that runs past the start is one dash with the dash there. Exact
     lengths aren't stretched to fit, so where they come back round, a dash
     can meet a shorter one.
@@ -128,11 +129,12 @@ struct StrokeDash(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         self._offset = _offset
         self._fit = False
 
-    def with_offset(self, offset: Number) -> StrokeDash:
+    def `with`(self, *, offset: OptionalNumber = None) -> StrokeDash:
         """This pattern starting `offset` world units into itself, for
-        marching dashes: `dash.with_offset(context.time.elapsed * 20)`."""
+        marching dashes: `dash.with(offset=context.time.elapsed * 20)`. Left
+        out, the offset is kept."""
         var out = self
-        out._offset = Float64(offset)
+        out._offset = offset.or_else(self._offset)
         return out
 
     def offset(self) -> Float64:
@@ -169,7 +171,7 @@ struct StrokeDash(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             writer.write(")")
             return
         if self._offset != 0.0:
-            writer.write(".with_offset(", self._offset, ")")
+            writer.write(".with(offset=", self._offset, ")")
 
     def _is_solid(self) -> Bool:
         """Whether this draws an unbroken stroke: `SOLID`, or a pattern of

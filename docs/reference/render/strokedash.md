@@ -38,7 +38,7 @@ order. A rectangle starts at its top-left corner and a circle or
 ellipse at its right-most point, both running counter-clockwise. A
 sector starts at its tip, out along its start radius. `offset` starts
 the pattern that far into itself, so raising it every frame marches the
-dashes backwards along the stroke (`with_offset`). On a closed outline,
+dashes backwards along the stroke (`with(offset=)`). On a closed outline,
 a dash that runs past the start is one dash with the dash there. Exact
 lengths aren't stretched to fit, so where they come back round, a dash
 can meet a shorter one.
@@ -82,13 +82,13 @@ An odd number of lengths or more than four pairs stops the program.
 
 ## Methods
 
-### `with_offset`
+### `with`
 
 ```mojo
-def with_offset(self, offset: Number) -> Self
+def with(self, *, offset: OptionalNumber = None) -> Self
 ```
 
-This pattern starting `offset` world units into itself, for marching dashes: `dash.with_offset(context.time.elapsed * 20)`.
+This pattern starting `offset` world units into itself, for marching dashes: `dash.with(offset=context.time.elapsed * 20)`. Left out, the offset is kept.
 
 ### `offset`
 
