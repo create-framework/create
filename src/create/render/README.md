@@ -875,8 +875,9 @@ the current single `glBufferData`. `pixi run benchmark raster` measures CPU rast
 `SDL_GL_GetProcAddress`. A GL context must be current before `GL()` is constructed.
 
 **FFI rules for `_gl.mojo`** (calls go through bitcast `thin abi("C")` pointers; this works):
-1. A `String` whose pointer goes to C must outlive the call: put `_ = s` after it. Check every
-   resolved address against 0.
+1. A `String` whose pointer goes to C must end in a NUL byte and outlive the call. A `String`
+   doesn't end in one, so pass the `unsafe_ptr()` of `_bytes.cstr`'s NUL-terminated copy, and put
+   `_ = copy^` after the call. Check every resolved address against 0.
 2. Read C out-parameters from heap memory (`List`), not a local `InlineArray`, since the optimizer
    may serve the local stale.
 3. Keep the GL context owner alive past the last GL call (`_ = win^` in tests and spikes).
