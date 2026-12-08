@@ -271,7 +271,7 @@ def test_an_unblurred_mask_is_the_stroke_itself() raises -> None:
                 and my < placed.mask.height
             ):
                 covered = placed.mask.pixels[my * placed.mask.width + mx]
-            assert_equal(covered, device.pixel(x, y).a)
+            assert_equal(covered, device.pixel(x, y).alpha)
             if covered > 0:
                 inked += 1
     assert_equal(_mass(placed.mask.pixels), inked * 255)
@@ -362,21 +362,21 @@ def test_two_point_stroke_ends_flush_with_the_segment() raises -> None:
     _stroke_line(mem, 1.0, 1.5, 6.0, 1.5, Color.WHITE, 1)
     assert_equal(mem.pixel(1, 1), Color.WHITE)
     assert_equal(mem.pixel(5, 1), Color.WHITE)
-    assert_equal(mem.pixel(0, 1).a, 0)
-    assert_equal(mem.pixel(6, 1).a, 0)
-    assert_equal(mem.pixel(3, 0).a, 0)
-    assert_equal(mem.pixel(3, 2).a, 0)
+    assert_equal(mem.pixel(0, 1).alpha, 0)
+    assert_equal(mem.pixel(6, 1).alpha, 0)
+    assert_equal(mem.pixel(3, 0).alpha, 0)
+    assert_equal(mem.pixel(3, 2).alpha, 0)
 
 
 def test_two_point_stroke_thickens_with_stroke_thickness() raises -> None:
     var mem = MemorySurface(8, 8)
     _stroke_line(mem, 1.0, 4.5, 6.0, 4.5, Color.WHITE, 3)
     # The band spans y in [3, 6], so rows 3..5.
-    assert_equal(mem.pixel(3, 2).a, 0)
+    assert_equal(mem.pixel(3, 2).alpha, 0)
     assert_equal(mem.pixel(3, 3), Color.WHITE)
     assert_equal(mem.pixel(3, 4), Color.WHITE)
     assert_equal(mem.pixel(3, 5), Color.WHITE)
-    assert_equal(mem.pixel(3, 6).a, 0)
+    assert_equal(mem.pixel(3, 6).alpha, 0)
 
 
 def test_two_point_stroke_measures_thickness_across_the_segment() raises -> (
@@ -387,10 +387,10 @@ def test_two_point_stroke_measures_thickness_across_the_segment() raises -> (
     # x = 10.5, so columns 8..12. An axis-aligned extent would give 4.
     var mem = MemorySurface(20, 20)
     _stroke_line(mem, 2.0, 2.0, 18.0, 18.0, Color.WHITE, 4)
-    assert_equal(mem.pixel(7, 10).a, 0)
+    assert_equal(mem.pixel(7, 10).alpha, 0)
     for x in range(8, 13):
         assert_equal(mem.pixel(x, 10), Color.WHITE)
-    assert_equal(mem.pixel(13, 10).a, 0)
+    assert_equal(mem.pixel(13, 10).alpha, 0)
 
 
 def test_two_point_stroke_paints_nothing_for_a_zero_length_segment() raises -> (
@@ -400,7 +400,7 @@ def test_two_point_stroke_paints_nothing_for_a_zero_length_segment() raises -> (
     _stroke_line(mem, 3.5, 3.5, 3.5, 3.5, Color.WHITE, 3)
     for y in range(8):
         for x in range(8):
-            assert_equal(mem.pixel(x, y).a, 0)
+            assert_equal(mem.pixel(x, y).alpha, 0)
 
 
 def test_two_point_stroke_clips_outside_the_surface() raises -> None:
@@ -408,7 +408,7 @@ def test_two_point_stroke_clips_outside_the_surface() raises -> None:
     _stroke_line(mem, -5.0, 2.5, 9.0, 2.5, Color.WHITE, 1)
     for x in range(4):
         assert_equal(mem.pixel(x, 2), Color.WHITE)
-    assert_equal(mem.pixel(0, 0).a, 0)
+    assert_equal(mem.pixel(0, 0).alpha, 0)
 
 
 def test_two_point_stroke_composites_each_covered_pixel_exactly_once() raises -> (

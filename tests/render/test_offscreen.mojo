@@ -103,7 +103,9 @@ def test_it_antialiases_by_default() raises -> None:
     with canvas.style(fill=Color.BLUE, stroke_enabled=False):
         canvas.circle((0, 0), 20.3)
     var edge = canvas.color_at((20, 0))
-    assert_true(edge.a > 0 and edge.a < 255, "a partly covered edge pixel")
+    assert_true(
+        edge.alpha > 0 and edge.alpha < 255, "a partly covered edge pixel"
+    )
 
 
 def test_a_snapshot_is_the_whole_canvas() raises -> None:

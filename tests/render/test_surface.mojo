@@ -27,10 +27,10 @@ def _loaded(
 
 def _write(mut s: Surface, x: Int, y: Int, c: Color):
     var off = s.offset(x, y)
-    s.px[unsafe_offset=off] = c.r
-    s.px[unsafe_offset=off + 1] = c.g
-    s.px[unsafe_offset=off + 2] = c.b
-    s.px[unsafe_offset=off + 3] = c.a
+    s.px[unsafe_offset=off] = c.red
+    s.px[unsafe_offset=off + 1] = c.green
+    s.px[unsafe_offset=off + 2] = c.blue
+    s.px[unsafe_offset=off + 3] = c.alpha
 
 
 def test_a_new_surface_is_transparent_black() raises -> None:

@@ -2414,7 +2414,7 @@ struct Canvas(Movable, _GeometryTarget):
         self._text(text, position, max(Float64(width), 0.0))
 
     def _text(mut self, text: String, position: Point, wrap: Float64):
-        if self._style.text_color.a == 0:
+        if self._style.text_color.alpha == 0:
             return
         # Deferred whole. Nothing about the layout is decided here: the
         # advances, the line breaks, the alignment and the baseline all come

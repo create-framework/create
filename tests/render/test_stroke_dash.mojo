@@ -564,7 +564,7 @@ def test_a_blurred_shadow_of_a_dashed_circle_renders() raises -> None:
     canvas.set_shadow(Color.BLACK, Vector(0, 0), blur=6)
     canvas.circle((0, 0), 40)
     # The blur reaches a little past the ring.
-    assert_true(canvas.color_at((44, 0)).a > 0)
+    assert_true(canvas.color_at((44, 0)).alpha > 0)
 
 
 def main() raises:

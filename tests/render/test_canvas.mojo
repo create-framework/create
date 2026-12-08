@@ -982,9 +982,9 @@ def test_shadow_keywords_go_through_the_setter_and_restore() raises -> None:
     # Blurred: shadow-tinted past the square, fading, never red.
     var near = m.pixel(37, 62)
     var far = m.pixel(47, 72)
-    assert_equal(near.r, 0)
-    assert_true(near.b > far.b)
-    assert_true(far.b > 0)
+    assert_equal(near.red, 0)
+    assert_true(near.blue > far.blue)
+    assert_true(far.blue > 0)
     assert_equal(m.pixel(90, 65), Color.BLACK)  # restored: off
     assert_equal(m.pixel(140, 65), Color.GREEN)  # on, colour kept
     assert_equal(m.pixel(190, 65), Color.BLACK)  # enabled=False wins
@@ -2092,7 +2092,7 @@ def _assert_strokes_squashed_flat(frame: Image) raises:
     for row in [19, 20, 49, 50]:
         assert_equal(frame.pixel(50, row), Color.WHITE, "row " + String(row))
     var shadow = frame.pixel(50, 60)
-    assert_true(shadow.r > 0 and shadow.g == 0, "the line's shadow")
+    assert_true(shadow.red > 0 and shadow.green == 0, "the line's shadow")
     assert_true(frame.pixel(50, 79) != Color.BLACK, "the dot")
 
 
@@ -2366,8 +2366,8 @@ def test_text_color_is_independent_of_fill() raises -> None:
         for y in range(70, 130):
             var c = m.pixel(x, y)
             if c != Color.BLACK:
-                assert_equal(c.r, 0)
-                assert_equal(c.b, 0)
+                assert_equal(c.red, 0)
+                assert_equal(c.blue, 0)
                 ink_is_green = True
     assert_true(ink_is_green, "no glyph ink was rendered")
 

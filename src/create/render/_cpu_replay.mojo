@@ -159,14 +159,14 @@ def _blurred_shadow[
     )
     var minv = m.inverse()
     var color = sh.paint.shadow_color
-    var full = Float64(color.a)
+    var full = Float64(color.alpha)
     for py in range(max(b[1], s._row_lo), min(b[3], s._row_hi)):
         var row = py * s.width * 4
         var run = -1
         for px in range(b[0], b[2]):
             var l = minv._apply_xy(Float64(px) + 0.5, Float64(py) + 0.5)
             var a = Int(full * shape.coverage(l[0], l[1]) + 0.5)
-            if a >= Int(color.a):
+            if a >= Int(color.alpha):
                 if run < 0:
                     run = px
                 continue
@@ -175,7 +175,9 @@ def _blurred_shadow[
                 run = -1
             if a > 0:
                 blend(
-                    s, row + px * 4, Color(color.r, color.g, color.b, UInt8(a))
+                    s,
+                    row + px * 4,
+                    Color(color.red, color.green, color.blue, UInt8(a)),
                 )
         if run >= 0:
             fill_span(s, row + run * 4, b[2] - run, color)

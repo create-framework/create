@@ -62,7 +62,7 @@ struct Paint(Copyable, ImplicitlyCopyable, Movable):
             return False
         if self.fill_gradient:
             return self.fill_gradient.value()._visible()
-        return self.fill_color.a > 0
+        return self.fill_color.alpha > 0
 
     def _stroke_visible(self) -> Bool:
         """Whether the stroke actually paints anything.
@@ -73,7 +73,7 @@ struct Paint(Copyable, ImplicitlyCopyable, Movable):
         """
         return (
             self.stroke_enabled
-            and self.stroke_color.a > 0
+            and self.stroke_color.alpha > 0
             and self.stroke_thickness > 0
         )
 
@@ -89,7 +89,7 @@ struct Paint(Copyable, ImplicitlyCopyable, Movable):
         kinds cast one (and which ignore `shadow_inset`) is the backends'
         call, not the paint's.
         """
-        return self.shadow_enabled and self.shadow_color.a > 0
+        return self.shadow_enabled and self.shadow_color.alpha > 0
 
 
 @fieldwise_init

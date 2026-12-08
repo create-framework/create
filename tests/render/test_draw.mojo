@@ -263,7 +263,7 @@ def _ink_inside(mut canvas: Canvas, bounds: Rectangle, what: String) raises:
     var reach_bottom = False
     for j in range(image.height()):
         for i in range(image.width()):
-            if image.pixel(i, j).a == 0:
+            if image.pixel(i, j).alpha == 0:
                 continue
             var p = Point(Float64(i) - 59.5, 49.5 - Float64(j))
             assert_true(grown.contains(p), what + ": ink outside " + String(p))

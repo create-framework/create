@@ -42,14 +42,16 @@ def test_source_alpha_scales_how_much_of_the_mode_shows() raises -> None:
     assert_equal(_one_pixel(BlendMode.ADD, half), Color(200, 200, 225))
     # The others lerp from the destination towards the full result.
     var m = _one_pixel(BlendMode.MULTIPLY, half)
-    assert_true(m.r > 78 and m.r < 100, "MULTIPLY at half alpha: " + String(m))
+    assert_true(
+        m.red > 78 and m.red < 100, "MULTIPLY at half alpha: " + String(m)
+    )
     assert_equal(_one_pixel(BlendMode.SCREEN, _SRC.with_alpha(0)), _DST)
 
 
 def test_alpha_composites_source_over_in_every_mode() raises -> None:
     var mem = MemorySurface(1, 1)
     blend(mem.surface()._with_blend_mode(BlendMode.ADD), 0, _SRC.with_alpha(64))
-    assert_equal(mem.pixel(0, 0).a, 64)
+    assert_equal(mem.pixel(0, 0).alpha, 64)
 
 
 def test_a_span_matches_one_pixel_at_a_time_in_every_mode() raises -> None:
@@ -112,7 +114,10 @@ def test_over_a_translucent_pixel_the_mode_shows_as_much_as_it_covers() raises -
     assert_equal(
         mem.pixel(0, 0),
         Color(
-            mix(_SRC.r, full.r), mix(_SRC.g, full.g), mix(_SRC.b, full.b), 255
+            mix(_SRC.red, full.red),
+            mix(_SRC.green, full.green),
+            mix(_SRC.blue, full.blue),
+            255,
         ),
     )
 

@@ -177,13 +177,13 @@ def _assert_tiles(
     for y in range(_SIZE):
         for x in range(_SIZE):
             var color = surface.pixel(x, y)
-            assert_true(color.a == 0 or color == once)
+            assert_true(color.alpha == 0 or color == once)
             var p = Point(back._apply_xy(Float64(x) + 0.5, Float64(y) + 0.5))
             var d = _distance(pieces[0], p)
             if not s.contains(p):
                 d = -d
             if abs(d + grow) > near:
-                assert_equal(color.a != 0, d >= -grow)
+                assert_equal(color.alpha != 0, d >= -grow)
             var seam = _distance(pieces[1], p)
             if (
                 t > 0.0
@@ -191,7 +191,8 @@ def _assert_tiles(
                 and abs(seam - t / 2.0) > near
             ):
                 assert_equal(
-                    fill.pixel(x, y).a != 0, d >= t - grow and seam > t / 2.0
+                    fill.pixel(x, y).alpha != 0,
+                    d >= t - grow and seam > t / 2.0,
                 )
 
 
@@ -338,7 +339,7 @@ def test_every_join_tiles_once() raises -> None:
                 for y in range(_SIZE):
                     for x in range(_SIZE):
                         var color = surface.pixel(x, y)
-                        assert_true(color.a == 0 or color == once)
+                        assert_true(color.alpha == 0 or color == once)
 
 
 def test_a_mitred_inset_star_fills_less_than_a_round_one() raises -> None:

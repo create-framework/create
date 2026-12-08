@@ -73,8 +73,8 @@ def test_gpu_screenshot_has_the_framebuffer_resolution_and_is_opaque() raises ->
     # _force_opaque runs on this path only: every alpha byte must read 255,
     # including under the red square, where the live frame is already
     # opaque, and under the bars, which the CPU screenshot leaves alone.
-    assert_equal(shot.pixel(320, 240).a, 255)
-    assert_equal(shot.pixel(320, 5).a, 255)
+    assert_equal(shot.pixel(320, 240).alpha, 255)
+    assert_equal(shot.pixel(320, 5).alpha, 255)
 
 
 @fieldwise_init

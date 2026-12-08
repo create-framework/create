@@ -1166,7 +1166,7 @@ def _fills(style: _ResolvedStyle) -> Bool:
     """Whether `style` paints a fill that shows: switched on, and either a
     gradient or a colour that isn't transparent."""
     return style.fill_enabled and (
-        Bool(style.fill_gradient) or style.fill_color.a > 0
+        Bool(style.fill_gradient) or style.fill_color.alpha > 0
     )
 
 
@@ -1212,7 +1212,7 @@ def _stepped(base: Color, toward: Color, step: Float64) -> Color:
     var at = base.to_oklch()
     var target = toward.to_oklch()[0]
     var lightness = at[0] + step if target > at[0] else at[0] - step
-    return Color.oklch(lightness, at[1], at[2]).with_alpha(base.a)
+    return Color.oklch(lightness, at[1], at[2]).with_alpha(base.alpha)
 
 
 def _layer_opacity(base: Color, layer: Color, step: Float64) -> Float64:
@@ -1238,7 +1238,7 @@ def _faded(color: Color, opacity: Float64) -> Color:
     """`color` at `opacity` of its own alpha, `opacity` kept between 0 and 1,
     so a `StateLayers` set past either end can't wrap the alpha round."""
     var kept = clamp(opacity, 0.0, 1.0)
-    return color.with_alpha(UInt8(Float64(color.a) * kept + 0.5))
+    return color.with_alpha(UInt8(Float64(color.alpha) * kept + 0.5))
 
 
 def _content_on(colors: ColorScheme, color: Color) -> Color:

@@ -186,7 +186,7 @@ def test_a_disabled_part_is_drawn_faded_and_lets_go_of_focus() raises -> None:
     faded.draw(ui)
     assert_false(ui.is_focused(ok))
     var at = ui[ok].rect.position + Vector(-60, 0)
-    assert_true(faded.color_at(at).a < bright.color_at(at).a)
+    assert_true(faded.color_at(at).alpha < bright.color_at(at).alpha)
 
 
 def main() raises:

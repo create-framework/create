@@ -33,16 +33,16 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 
 ## Fields
 
-- `r: UInt8`
-- `g: UInt8`
-- `b: UInt8`
-- `a: UInt8`
+- `red: UInt8`
+- `green: UInt8`
+- `blue: UInt8`
+- `alpha: UInt8`
 
 ## Constructors
 
 ```mojo
 @staticmethod
-def __init__(out self, r: UInt8, g: UInt8, b: UInt8, a: UInt8 = UInt8(255))
+def __init__(out self, red: UInt8, green: UInt8, blue: UInt8, alpha: UInt8 = UInt8(255))
 @staticmethod
 def __init__(out self, gray: UInt8)
 ```
@@ -133,7 +133,7 @@ def over(self, dst: Self) -> Self
 
 Composite this colour over `dst`, source-over.
 
-`self.a` decides how much of `self` shows through. Compositing over an
+`self.alpha` decides how much of `self` shows through. Compositing over an
 opaque colour yields an opaque colour, so this is what a background
 fill does against the framebuffer.
 
@@ -145,7 +145,7 @@ not darkened towards the transparent colour's channels.
 ### `with_alpha`
 
 ```mojo
-def with_alpha(self, a: UInt8) -> Self
+def with_alpha(self, alpha: UInt8) -> Self
 ```
 
 This colour at a different opacity, 0 (invisible) to 255 (opaque).

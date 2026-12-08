@@ -64,7 +64,7 @@ def test_a_disabled_checkbox_fades() raises -> None:
         pressed=False,
         disabled=True,
     )
-    assert_true(look.box.fill_color.a < theme.colors.on_surface.a)
+    assert_true(look.box.fill_color.alpha < theme.colors.on_surface.alpha)
     assert_equal(look.tick.stroke_color, theme.surface)
 
 
@@ -79,9 +79,9 @@ def test_a_fade_past_either_end_stays_in_range() raises -> None:
     var context = Context()
     var canvas = Canvas(400, 300)
     ui.update(context, canvas)
-    assert_equal(ui[button]._look.text.text_color.a, 255)
-    assert_equal(_faded(Color(10, 20, 30, 200), -0.5).a, 0)
-    assert_equal(_faded(Color(10, 20, 30, 200), 0.5).a, 100)
+    assert_equal(ui[button]._look.text.text_color.alpha, 255)
+    assert_equal(_faded(Color(10, 20, 30, 200), -0.5).alpha, 0)
+    assert_equal(_faded(Color(10, 20, 30, 200), 0.5).alpha, 100)
 
 
 def test_a_step_past_either_end_is_held_there() raises -> None:

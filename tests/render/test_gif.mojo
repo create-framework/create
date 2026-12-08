@@ -58,9 +58,9 @@ def _rgba[
     for y in range(height):
         for x in range(width):
             var c = colour(x, y)
-            out.append(c.r)
-            out.append(c.g)
-            out.append(c.b)
+            out.append(c.red)
+            out.append(c.green)
+            out.append(c.blue)
             out.append(255)
     return out^
 
@@ -207,10 +207,10 @@ def test_transparent_pixels_survive_median_cut_and_dithering() raises -> None:
 def _solid(color: Color, width: Int, height: Int) -> List[UInt8]:
     var out = List[UInt8]()
     for _ in range(width * height):
-        out.append(color.r)
-        out.append(color.g)
-        out.append(color.b)
-        out.append(color.a)
+        out.append(color.red)
+        out.append(color.green)
+        out.append(color.blue)
+        out.append(color.alpha)
     return out^
 
 
@@ -242,9 +242,9 @@ def test_a_partial_frame_is_drawn_over_the_one_kept_before_it() raises -> None:
             var want = Color.RED if red else Color(
                 stripes[o], stripes[o + 1], stripes[o + 2]
             )
-            assert_equal(gif.frames[1].pixels[o], want.r)
-            assert_equal(gif.frames[1].pixels[o + 1], want.g)
-            assert_equal(gif.frames[1].pixels[o + 2], want.b)
+            assert_equal(gif.frames[1].pixels[o], want.red)
+            assert_equal(gif.frames[1].pixels[o + 1], want.green)
+            assert_equal(gif.frames[1].pixels[o + 2], want.blue)
             assert_equal(Int(gif.frames[1].pixels[o + 3]), 255)
 
 
