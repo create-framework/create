@@ -52,13 +52,13 @@ def test_advancing_a_frame_publishes_the_run_clock() raises -> None:
 def test_time_scale_and_pause_default_to_running_at_one() raises -> None:
     var context = Context()
     assert_equal(context.time_scale(), 1.0)
-    assert_false(context.time_paused())
+    assert_false(context.is_time_paused())
 
 
 def test_time_scale_scales_the_next_tick_and_the_run_clock() raises -> None:
     var context = Context()
     context.time._start(0)
-    context.time_scale(0.5)
+    context.set_time_scale(0.5)
     assert_equal(context.time_scale(), 0.5)
     context._advance_frame(200_000_000)
     assert_almost_equal(context.time.delta, 0.1)
@@ -72,14 +72,14 @@ def test_pausing_time_stops_the_scaled_clock_and_keeps_the_scale() raises -> (
 ):
     var context = Context()
     context.time._start(0)
-    context.time_scale(2.0)
-    context.time_paused(True)
-    assert_true(context.time_paused())
+    context.set_time_scale(2.0)
+    context.set_time_paused(True)
+    assert_true(context.is_time_paused())
     context._advance_frame(100_000_000)
     assert_equal(context.time.delta, 0.0)
     assert_equal(_scaled_now(), 0.0)
     assert_almost_equal(_real_now(), 0.1)
-    context.time_paused(False)
+    context.set_time_paused(False)
     context._advance_frame(200_000_000)
     assert_almost_equal(context.time.delta, 0.2)
 
@@ -87,11 +87,11 @@ def test_pausing_time_stops_the_scaled_clock_and_keeps_the_scale() raises -> (
 def test_frame_rate_ignores_the_time_scale() raises -> None:
     var context = Context()
     context.time._start(0)
-    context.time_scale(0.5)
+    context.set_time_scale(0.5)
     for frame in range(1, 5):
         context._advance_frame(frame * 125_000_000)
     assert_almost_equal(context.frame_rate(), 8.0)
-    context.time_paused(True)
+    context.set_time_paused(True)
     for frame in range(1, 3):
         context._advance_frame(500_000_000 + frame * 250_000_000)
     assert_almost_equal(context.frame_rate(), 4.0)
@@ -130,14 +130,14 @@ def test_frame_rate_counts_frames_with_the_same_timestamp() raises -> None:
 
 def test_max_frame_rate_is_recorded_on_the_context() raises -> None:
     var context = Context()
-    context.max_frame_rate(30)
+    context.set_max_frame_rate(30)
     assert_equal(context.max_frame_rate(), 30)
 
 
 def test_max_frame_rate_zero_lifts_the_cap() raises -> None:
     var context = Context()
-    context.max_frame_rate(30)
-    context.max_frame_rate(0)
+    context.set_max_frame_rate(30)
+    context.set_max_frame_rate(0)
     assert_equal(context.max_frame_rate(), 0)
 
 
@@ -212,9 +212,9 @@ def test_a_fractional_density_rounds_the_frame() raises -> None:
 
 def test_the_cursor_reads_back_what_was_set() raises -> None:
     var context = Context()
-    context.cursor(Cursor.CROSSHAIR)
+    context.set_cursor(Cursor.CROSSHAIR)
     assert_equal(context.cursor(), Cursor.CROSSHAIR)
-    context.cursor(Cursor.HIDDEN)
+    context.set_cursor(Cursor.HIDDEN)
     assert_equal(context.cursor(), Cursor.HIDDEN)
 
 
@@ -227,8 +227,8 @@ def test_a_cursor_prints_as_written() raises -> None:
 
 def test_dials_read_back_what_was_set() raises -> None:
     var context = Context()
-    context.design_size(800, 600)
-    context.autoscale(Autoscale.EXTEND)
+    context.set_design_size(800, 600)
+    context.set_autoscale(Autoscale.EXTEND)
     var size = context.design_size()
     assert_equal(size[0], 800)
     assert_equal(size[1], 600)
@@ -238,13 +238,13 @@ def test_dials_read_back_what_was_set() raises -> None:
 def test_window_dials_read_back_what_was_set() raises -> None:
     var context = Context()
     assert_equal(context.title(), "")
-    assert_true(context.resizable())
-    context.title("Score: 3")
-    context.resizable(False)
+    assert_true(context.is_resizable())
+    context.set_title("Score: 3")
+    context.set_resizable(False)
     assert_equal(context.title(), "Score: 3")
-    assert_true(not context.resizable())
+    assert_true(not context.is_resizable())
     assert_equal(context.window_mode(), WindowMode.WINDOWED)
-    context.window_mode(WindowMode.BORDERLESS)
+    context.set_window_mode(WindowMode.BORDERLESS)
     assert_equal(context.window_mode(), WindowMode.BORDERLESS)
 
 
@@ -258,7 +258,7 @@ def test_cursor_from_name() raises -> None:
 def test_clipboard_reads_back_and_follows_the_system() raises -> None:
     var context = Context()
     assert_equal(context.clipboard(), "")
-    context.clipboard("mine")
+    context.set_clipboard("mine")
     assert_equal(context.clipboard(), "mine")
     # Another program's copy arrives as an event.
     var events: List[Event] = [ClipboardChanged("theirs")]

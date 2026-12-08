@@ -29,14 +29,14 @@ yourself:
 
 ```mojo
 # In `create`, to read typed text throughout the run:
-context.text_input(True)
+context.set_text_input_enabled(True)
 ```
 
 For a text box that opens and closes, switch text input on when it opens and off with
-`context.text_input(False)` when it closes. While text input is on, the system may open an input
-method's window or a handheld's on-screen keyboard. In a windowed run, `keyboard.text` stays empty
-while text input is off. You can still read keys with `is_down`, `just_pressed`, `just_released` and
-`just_typed`.
+`context.set_text_input_enabled(False)` when it closes. While text input is on, the system may open
+an input method's window or a handheld's on-screen keyboard. In a windowed run, `keyboard.text`
+stays empty while text input is off. You can still read keys with `is_down`, `just_pressed`,
+`just_released` and `just_typed`.
 
 ## Text fields
 
@@ -71,7 +71,7 @@ keys people expect:
   program's to decide. Escape leaves the field.
 
 Copying and pasting go through the system clipboard, which a program can also use directly:
-`context.clipboard()` reads it and `context.clipboard(text)` sets it.
+`context.clipboard()` reads it and `context.set_clipboard(text)` sets it.
 
 `text()` is what has been typed, and `just_changed()` is true in the frame typing changed it.
 `set_text(text)` replaces it from the program, such as `self.name.set_text("")` to empty the field

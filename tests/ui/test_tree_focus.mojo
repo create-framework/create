@@ -189,17 +189,19 @@ def test_escape_and_a_click_on_nothing_take_focus_away() raises -> None:
 def test_typing_reaches_a_field_tab_reached() raises -> None:
     var panel = _Panel()
     _ = panel.frame()
-    assert_false(panel.context.text_input())
+    assert_false(panel.context.is_text_input_enabled())
     for _ in range(5):
         panel.key(Key.TAB)
     assert_equal(panel.focused(), 4)
-    assert_true(panel.context.text_input())  # switched on for the field
+    assert_true(
+        panel.context.is_text_input_enabled()
+    )  # switched on for the field
     next_frame(panel.context)
     panel.context.keyboard._type_text("hi")
     _ = panel.frame()
     assert_equal(panel.ui[panel.field].text(), "hi")
     panel.key(Key.ESCAPE)
-    assert_false(panel.context.text_input())
+    assert_false(panel.context.is_text_input_enabled())
 
 
 def test_a_disabled_widget_loses_focus() raises -> None:
@@ -245,7 +247,7 @@ def test_a_field_asked_for_focus_itself_takes_the_trees() raises -> None:
     _ = panel.frame()
     assert_equal(panel.focused(), 4)
     assert_true(panel.ui[panel.field].is_focused())
-    assert_true(panel.context.text_input())
+    assert_true(panel.context.is_text_input_enabled())
     panel.ui[panel.field].focus(False)
     _ = panel.frame()
     assert_equal(panel.focused(), -1)

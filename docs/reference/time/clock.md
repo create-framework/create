@@ -7,7 +7,7 @@ struct Clock
 The run's scaled time or its real time, for a playhead to keep time by.
 
 - `SCALED`, the default: `context.time.elapsed`, which
-  `context.time_scale` slows and `context.time_paused` stops. What the
+  `context.set_time_scale` slows and `context.set_time_paused` pauses. What the
   program's own motion moves by, so animation and motion stay in step.
 - `REAL`: `context.time.real_elapsed`, which ignores both. For what must
   keep moving while the program's time stands still, like a pause menu.

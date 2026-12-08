@@ -48,10 +48,10 @@ These look like Processing but behave differently, and each one catches people o
 | `fullScreen()` | `run[P](..., mode=WindowMode.FULLSCREEN)` |
 | `width`, `height` | `canvas.width()`, `canvas.height()`, or the edges `canvas.left()` … `canvas.top()` |
 | `frameCount` | `context.frame_count()` |
-| `frameRate(30)`, `frameRate` | `context.max_frame_rate(30)`, `context.frame_rate()` |
+| `frameRate(30)`, `frameRate` | `context.set_max_frame_rate(30)`, `context.frame_rate()` |
 | `millis()` | `context.time.elapsed`, in seconds |
 | `exit()` | `context.quit()` |
-| `cursor(CROSS)`, `noCursor()` | `context.cursor(Cursor.CROSSHAIR)`, `context.cursor(Cursor.HIDDEN)` |
+| `cursor(CROSS)`, `noCursor()` | `context.set_cursor(Cursor.CROSSHAIR)`, `context.set_cursor(Cursor.HIDDEN)` |
 
 ### Drawing and style
 

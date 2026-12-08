@@ -50,7 +50,7 @@ is asked.
   time. It starts at 0 and shows the first measurable rate while the first sample fills. For an
   overlay, `String(Int(round(context.frame_rate())), " FPS")` rounds the displayed value to a whole
   number. For the duration of a single frame, use `context.time.real_delta`.
-- `context.max_frame_rate(30)` limits the program to at most 30 frames a second, and `0`, the
+- `context.set_max_frame_rate(30)` limits the program to at most 30 frames a second, and `0`, the
   default, removes the limit. Most displays already hold a program to their own refresh rate, often
   60 frames a second, so a limit below that slows the program down to the limit, and one above it
   changes nothing. It applies when `update` returns, and headless runs ignore it. A negative limit
@@ -58,15 +58,15 @@ is asked.
 
 ## Slowing and pausing time
 
-`delta` and `elapsed` are **scaled time**: `context.time_scale(0.5)` runs them at half speed, and
-`context.time_paused(True)` stops them: `delta` reads zero until time is unpaused. Time doesn't run
-backwards, so a negative scale stops the program. What moves by `delta`, and every animator and
-tween, slows and stops together, so slow motion and a pause screen are one call each:
+`delta` and `elapsed` are **scaled time**: `context.set_time_scale(0.5)` runs them at half speed,
+and `context.set_time_paused(True)` stops them: `delta` reads zero until time is unpaused. Time
+doesn't run backwards, so a negative scale stops the program. What moves by `delta`, and every
+animator and tween, slows and stops together, so slow motion and a pause screen are one call each:
 
 ```mojo
 # In `update`:
 if context.keyboard.just_pressed(Key.P):
-    context.time_paused(not context.time_paused())
+    context.set_time_paused(not context.is_time_paused())
 self.position = self.position + self.velocity * context.time.delta  # holds while paused
 ```
 

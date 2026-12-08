@@ -20,15 +20,15 @@ def main() raises:
     var which = String(argv()[1])
     var context = Context()
     if which == "time-scale":
-        context.time_scale(-1)
+        context.set_time_scale(-1)
     elif which == "time-scale-nan":
-        context.time_scale(Float64(0.0) / 0.0)
+        context.set_time_scale(Float64(0.0) / 0.0)
     elif which == "pixel-density":
         context.set_pixel_density(0)
     elif which == "max-frame-rate":
-        context.max_frame_rate(-5)
+        context.set_max_frame_rate(-5)
     elif which == "design-size":
-        context.design_size(0, -10)
+        context.set_design_size(0, -10)
     elif which == "gamepad":
         _ = context.gamepad(-1)
     elif which == "run-size":

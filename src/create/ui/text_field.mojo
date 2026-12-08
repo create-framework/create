@@ -34,7 +34,7 @@ struct TextField(
     A click gives it focus and places the caret under the pointer; while it
     has focus, typing and the editing keys change its text, Enter submits
     it, and a click elsewhere or Escape takes its focus away. It switches
-    `context.text_input` on while it has focus and off when it loses it.
+    text input on while it has focus and off when it loses it.
 
     ```mojo
     # In `create`, building the `name` field:
@@ -94,7 +94,7 @@ struct TextField(
     """What `focus` last asked for, until the next `update`: in a `UI`,
     the tree gives or takes focus for it."""
     var _typing_on: Bool
-    """Whether it last switched `context.text_input` on, on its own: it
+    """Whether it last switched text input on, on its own: it
     switches it off once it no longer has focus, however focus went."""
     var _last_text: String
     var _changed: Bool
@@ -207,11 +207,11 @@ struct TextField(
             elif self._focused and context.keyboard.just_pressed(Key.ESCAPE):
                 self._focused = False
             if self._focused != self._typing_on:
-                context.text_input(self._focused)
+                context.set_text_input_enabled(self._focused)
                 self._typing_on = self._focused
-            elif self._focused and not context.text_input():
+            elif self._focused and not context.is_text_input_enabled():
                 # another field let go after this one took focus
-                context.text_input(True)
+                context.set_text_input_enabled(True)
 
         self._look = theme.text_field(
             self.container,
@@ -319,7 +319,7 @@ struct TextField(
 
     def focus(mut self, focused: Bool = True):
         """Give it focus, or take it away, as a click on it or elsewhere
-        would. It switches `context.text_input` at its next `update`.
+        would. It switches text input at its next `update`.
 
         In a `UI`, `ui[field].focus()` does what `ui.focus(field)` does, at
         the `UI`'s next `update`, and `ui[field].focus(False)` takes focus

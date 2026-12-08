@@ -152,10 +152,10 @@ def run[
     `Autoscale.OFF` is the opt-out, and the only way the size here stops
     meaning anything: the design size goes unused and coordinates become
     the window's own pixels, which is how a program authors against the
-    display rather than against a fixed space. `context.autoscale(mode)`
+    display rather than against a fixed space. `context.set_autoscale(mode)`
     switches it later in the run.
 
-    `context.design_size(w, h)` pins the same space from inside `create`, which
+    `context.set_design_size(w, h)` pins the same space from inside `create`, which
     is where a program with an opinion of its own states it. The size here is
     the shorthand for the common case where the window and the design agree.
 
@@ -246,11 +246,11 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     # break on a display the author never had. `autoscale=Autoscale.OFF` opts
     # back out.
     var context = Context()
-    context.design_size(width, height)
-    context.autoscale(autoscale)
-    context.title(title)
-    context.resizable(resizable)
-    context.window_mode(mode)
+    context.set_design_size(width, height)
+    context.set_autoscale(autoscale)
+    context.set_title(title)
+    context.set_resizable(resizable)
+    context.set_window_mode(mode)
     # The mapping comes from `run`'s arguments and is in place before
     # create(), so a dial create() turns applies from the next frame, as it
     # does from `update`.

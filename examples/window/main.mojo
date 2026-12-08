@@ -66,7 +66,7 @@ struct App(Program):
         canvas.letterbox_color(BARS)
 
         # A window dial set in `create` shows from the first frame.
-        context.cursor(Cursor.CROSSHAIR)
+        context.set_cursor(Cursor.CROSSHAIR)
 
         return App(x=100, dir=1, cap=0, cursor=1)
 
@@ -74,29 +74,29 @@ struct App(Program):
         # Each key changes one of the window's settings.
         if context.keyboard.just_pressed(Key.F11):
             if context.window_mode() == WindowMode.FULLSCREEN:
-                context.window_mode(WindowMode.WINDOWED)
+                context.set_window_mode(WindowMode.WINDOWED)
             else:
-                context.window_mode(WindowMode.FULLSCREEN)
+                context.set_window_mode(WindowMode.FULLSCREEN)
 
         if context.keyboard.just_pressed(Key.SPACE):
             var mode = context.autoscale()
             if mode == Autoscale.FIT:
-                context.autoscale(Autoscale.EXTEND)
+                context.set_autoscale(Autoscale.EXTEND)
             elif mode == Autoscale.EXTEND:
-                context.autoscale(Autoscale.OFF)
+                context.set_autoscale(Autoscale.OFF)
             else:
-                context.autoscale(Autoscale.FIT)
+                context.set_autoscale(Autoscale.FIT)
 
         if context.keyboard.just_pressed(Key.R):
-            context.resizable(not context.resizable())
+            context.set_resizable(not context.is_resizable())
 
         if context.keyboard.just_pressed(Key.F):
             self.cap = (self.cap + 1) % len(frame_caps())
-            context.max_frame_rate(frame_caps()[self.cap])
+            context.set_max_frame_rate(frame_caps()[self.cap])
 
         if context.keyboard.just_pressed(Key.C):
             self.cursor = (self.cursor + 1) % len(cursors())
-            context.cursor(cursors()[self.cursor])
+            context.set_cursor(cursors()[self.cursor])
 
         self.x += self.dir * 200 * context.time.delta
 
@@ -130,7 +130,7 @@ struct App(Program):
                 " x ",
                 Int(canvas.height()),
                 "   Resizable ",
-                context.resizable(),
+                context.is_resizable(),
             ),
             String(
                 "Frame rate ",

@@ -110,7 +110,7 @@ of the game's: `ColorScheme.from_seed(Color.hex(0xE07A2E), error=Color.hex(0xE0B
 ## Sizes and states
 
 The `UI` keeps the rest of what its widgets are drawn with. Each is a setting, set with an argument
-and read back without one, like the run's settings on `Context`:
+and read back without one:
 
 | Setting | Default | What it sets |
 |---|---|---|

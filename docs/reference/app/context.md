@@ -6,13 +6,11 @@ struct Context
 
 The run's state: everything that outlives a frame.
 
-Two directions share it. The loop writes the readings (`time`,
-`keyboard`, `mouse` and the gamepads) before each `update`, for the
-program to read; the program sets the dials, for the
-loop to read. Every dial is a method, like the `Canvas` style setters:
-`context.autoscale(Autoscale.EXTEND)`, `context.max_frame_rate(30)`.
-Called with no arguments, each reads back the value as set, for a debug
-overlay or a settings screen to show.
+Before each `update`, the loop fills in `time`, `keyboard`, `mouse`
+and the gamepads. The program sets the run's settings with `set_`
+methods such as `context.set_autoscale(Autoscale.EXTEND)`. Read them
+with methods such as `context.autoscale()` or, for Boolean settings,
+`context.is_resizable()`.
 
 The dials are the run's, not the drawing's: the autoscale mode and design
 size the next frame's mapping is derived from, the time scale and pause
@@ -58,8 +56,10 @@ def design_size(self) -> Tuple[Int, Int]
 
 The width and height the program is authored in: the size passed to `run` unless set.
 
+### `set_design_size`
+
 ```mojo
-def design_size(mut self, width: Int, height: Int)
+def set_design_size(mut self, width: Int, height: Int)
 ```
 
 Author this program in a fixed world size, scaled to any window.
@@ -68,10 +68,9 @@ Overrides the size passed to `run`, so a program can pin its own
 coordinate space no matter how it is launched, including fullscreen,
 where the window size is the display's rather than the caller's.
 
-Takes effect on the next frame, like every dial here: the frame being
-rendered keeps the mapping it was built with, since one frame cannot
-record under two of them. `run`'s `width`/`height` are the size
-frame 1 is drawn at.
+Takes effect on the next frame. The frame being rendered keeps the
+mapping it was built with. `run`'s `width` and `height` are the
+size frame 1 is drawn at.
 
 A `width` or `height` that isn't more than 0 stops the program.
 
@@ -83,8 +82,10 @@ def autoscale(self) -> Autoscale
 
 How the design size maps onto the window. `FIT` unless set.
 
+### `set_autoscale`
+
 ```mojo
-def autoscale(mut self, mode: Autoscale)
+def set_autoscale(mut self, mode: Autoscale)
 ```
 
 Choose how the design size maps onto the window: see `Autoscale`.
@@ -132,8 +133,10 @@ def title(self) -> String
 
 The window's title: `run`'s `title` unless set.
 
+### `set_title`
+
 ```mojo
-def title(mut self, title: String)
+def set_title(mut self, title: String)
 ```
 
 Retitle the window: a score, a level name, an unsaved mark.
@@ -142,16 +145,18 @@ Shows with the frame it is set in: the loop applies it before
 presenting, and only when it changed, so setting it every frame
 costs nothing. A headless run has no window and ignores it.
 
-### `resizable`
+### `is_resizable`
 
 ```mojo
-def resizable(self) -> Bool
+def is_resizable(self) -> Bool
 ```
 
 Whether the user can resize the window: `run`'s `resizable` unless set.
 
+### `set_resizable`
+
 ```mojo
-def resizable(mut self, enabled: Bool)
+def set_resizable(mut self, enabled: Bool)
 ```
 
 Let the user drag the window's edges to resize it, or stop them.
@@ -167,8 +172,10 @@ def cursor(self) -> Cursor
 
 The mouse cursor over the window: `ARROW` unless set.
 
+### `set_cursor`
+
 ```mojo
-def cursor(mut self, cursor: Cursor)
+def set_cursor(mut self, cursor: Cursor)
 ```
 
 Change the mouse cursor over the window (`Cursor.CROSSHAIR` for aiming, `HAND` over something clickable), or hide it with `Cursor.HIDDEN`, like Processing's `cursor()` and `noCursor()`.
@@ -181,16 +188,18 @@ still reads back the program's own.
 Set it in `create` to have it from the first frame. A headless run
 ignores it, and so does a video driver without cursors.
 
-### `lock_mouse`
+### `is_mouse_locked`
 
 ```mojo
-def lock_mouse(self) -> Bool
+def is_mouse_locked(self) -> Bool
 ```
 
-Whether the pointer is locked to the window: `False` unless set.
+Whether the program has asked to lock the mouse pointer. Starts off and reads back as soon as `set_mouse_locked` returns. The loop applies the request to the window with the frame it was made in.
+
+### `set_mouse_locked`
 
 ```mojo
-def lock_mouse(mut self, enabled: Bool)
+def set_mouse_locked(mut self, enabled: Bool)
 ```
 
 Lock the pointer to the window, for a first-person camera or an endless drag: it is hidden and held in place, and the mouse reports only `context.mouse.movement`, which keeps counting where a free pointer would stop at the screen's edge. `False` lets it go.
@@ -199,16 +208,18 @@ Applied with the frame it is set in, like `title`. Unlock it for a
 pause menu, where the pointer is needed again. A headless run, and a
 video driver without a pointer, ignore it.
 
-### `text_input`
+### `is_text_input_enabled`
 
 ```mojo
-def text_input(self) -> Bool
+def is_text_input_enabled(self) -> Bool
 ```
 
 Whether the window is asked to take typed text. Starts off.
 
+### `set_text_input_enabled`
+
 ```mojo
-def text_input(mut self, enabled: Bool)
+def set_text_input_enabled(mut self, enabled: Bool)
 ```
 
 Take typed text, or stop.
@@ -233,8 +244,10 @@ Read as it changes, so this costs nothing and is the same all frame:
 another program's copy shows from the next frame. A headless run has
 a clipboard of its own, empty to start.
 
+### `set_clipboard`
+
 ```mojo
-def clipboard(mut self, text: String)
+def set_clipboard(mut self, text: String)
 ```
 
 Put `text` on the system clipboard, for pasting anywhere.
@@ -250,8 +263,10 @@ def window_mode(self) -> WindowMode
 
 How the window presents itself: `run`'s `mode` unless set.
 
+### `set_window_mode`
+
 ```mojo
-def window_mode(mut self, mode: WindowMode)
+def set_window_mode(mut self, mode: WindowMode)
 ```
 
 Switch between windowed, fullscreen, borderless and maximized.
@@ -290,8 +305,10 @@ def max_frame_rate(self) -> Int
 
 The frame-rate cap. `0` unless set, meaning uncapped.
 
+### `set_max_frame_rate`
+
 ```mojo
-def max_frame_rate(mut self, fps: Int)
+def set_max_frame_rate(mut self, fps: Int)
 ```
 
 Limit the loop to at most `fps` frames per second, or lift the cap with `0`.
@@ -311,8 +328,10 @@ def time_scale(self) -> Float64
 
 How fast the run's scaled time runs against real time. `1.0` unless set.
 
+### `set_time_scale`
+
 ```mojo
-def time_scale(mut self, scale: Number)
+def set_time_scale(mut self, scale: Number)
 ```
 
 Run the program's time at `scale` times real time: `0.5` is slow motion, `2.0` double speed.
@@ -322,19 +341,21 @@ and `Tween`, which keep time by them; `real_delta` and
 `real_elapsed` are untouched, as are audio and recordings. Applies
 from the next frame's tick: the frame being drawn keeps the delta it
 was given. A negative scale stops the program, since time does not
-run backwards; `0.0` stops time, though `time_paused` is the way to
-pause, as it keeps the scale to resume at.
+run backwards. A scale of `0.0` stops time. Use `set_time_paused`
+to pause and keep the scale to resume at.
 
-### `time_paused`
+### `is_time_paused`
 
 ```mojo
-def time_paused(self) -> Bool
+def is_time_paused(self) -> Bool
 ```
 
 Whether the run's scaled time is paused. `False` unless set.
 
+### `set_time_paused`
+
 ```mojo
-def time_paused(mut self, paused: Bool)
+def set_time_paused(mut self, paused: Bool)
 ```
 
 Pause the program's time, or let it run on.

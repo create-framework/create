@@ -71,8 +71,8 @@ def _run_headless_gl(
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     var context = Context()
-    context.design_size(width, height)
-    context.autoscale(autoscale)
+    context.set_design_size(width, height)
+    context.set_autoscale(autoscale)
     # Before create(), from the arguments, as in the windowed loops.
     context._set_viewport(state, pw, ph)
     first_step(driver, context, state)

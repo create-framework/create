@@ -407,8 +407,8 @@ text field and a number field's field. It shows while the widget is hovered, and
 so a slider dragged past its end keeps the hand.
 
 - **The program's own cursor shows everywhere else**: over labels, panels, disabled widgets and
-  empty space. `context.cursor(...)` keeps reading back the program's own, and the `UI` never
-  changes it, so a crosshair set for a game comes back as soon as the pointer leaves the menu.
+  empty space. `context.cursor()` keeps reading back the program's own, and the `UI` never changes
+  it, so a crosshair set for a game comes back as soon as the pointer leaves the menu.
 - **A hidden cursor or a locked mouse wins**: while the program sets `Cursor.HIDDEN` or locks the
   mouse, the `UI` changes nothing.
 - **`ui.cursors(False)` turns it off**, for a game that draws a cursor of its own.

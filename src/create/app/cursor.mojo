@@ -1,7 +1,7 @@
 # A type of its own, like `WindowMode`: the constructor is not `@implicit`,
 # so a bare number never passes for a cursor.
 struct Cursor(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
-    """The mouse cursor over the window: `context.cursor`'s value.
+    """The mouse cursor over the window: read with `context.cursor()`.
 
     Each is the platform's own system cursor, so it looks native on every
     desktop. `ARROW` is the default. `HIDDEN` hides the cursor over the

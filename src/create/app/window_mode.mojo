@@ -4,7 +4,7 @@
 # value is exactly one mode, which independent bools could not guarantee.
 struct WindowMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """How the window presents itself: `run`'s `mode`, and
-    `context.window_mode`'s value.
+    read with `context.window_mode()`.
 
     `WINDOWED` is the default. Compare modes with `==`.
     """

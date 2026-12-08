@@ -10,7 +10,7 @@ def main() raises:
     var which = String(argv()[1])
     var context = Context()
     var state = _PersistentCanvasState()
-    context.design_size(10, 10)
+    context.set_design_size(10, 10)
     context._set_viewport(state, 10, 10)
     var canvas = context._new_canvas(state^)
     if which == "canvas-width":

@@ -2,7 +2,7 @@ struct Autoscale(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """How the program's design size maps onto the window.
 
     The design size is the coordinate space a program is authored in:
-    the size passed to `run`, or pinned by `context.design_size`. It is a property of
+    the size passed to `run`, or pinned by `context.set_design_size`. It is a property of
     the program, not of the display, and a resize or a fullscreen toggle never
     changes it. What changes is how it lands on the window:
 
@@ -23,7 +23,7 @@ struct Autoscale(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     `run` starts programs in `FIT`, because `OFF` punishes the obvious way to
     write a program: coordinates laid out against the size the author had,
     silently rearranged on any other display. `create` can pass either other
-    mode to `context.autoscale`.
+    mode to `context.set_autoscale`.
 
     `FIT` pins `canvas.width()`/`height()` to the design size, so a rectangle at a
     fixed x is always inside the world by the same margin. `EXTEND` and `OFF`

@@ -744,7 +744,7 @@ struct UI(Drawable, Movable):
         that can be clicked or dragged, and the I-beam over a text field,
         while it is hovered or held. `True` unless set; a game that draws
         a cursor of its own sets it to `False`. The program's own
-        `context.cursor` shows everywhere else, and always while it is
+        The cursor from `context.cursor()` shows everywhere else, and always while it is
         `Cursor.HIDDEN` or the mouse is locked."""
         return self._cursors
 
@@ -1641,7 +1641,7 @@ struct UI(Drawable, Movable):
             and self._describe(self._focused.value()).takes_typing
         )
         if typing != self._typing_was:
-            context.text_input(typing)
+            context.set_text_input_enabled(typing)
             self._typing_was = typing
 
     def _take_focus_requests(mut self):
