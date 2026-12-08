@@ -23,9 +23,9 @@ var animator = Animator(idle)
 
 # In `update`, with `velocity` and `position` fields:
 if self.velocity.x != 0:
-    self.animator.use(self.run)
+    self.animator.set_animation(self.run)
 else:
-    self.animator.use(self.idle)
+    self.animator.set_animation(self.idle)
 canvas.image(self.animator, self.position, 128, 128)
 ```
 
@@ -54,19 +54,18 @@ them. A rate that isn't more than 0 stops the program, as an empty list of frame
 
 An animator starts stopped, on frame 0. There are two ways to drive it, for two kinds of situation:
 
-- **`use(animation)`, every frame, for what should be showing now.** If that animation is already
-  the one playing, paused or finished, `use` changes nothing, so a loop keeps its place instead of
-  restarting. Otherwise it switches to the animation and loops it from frame 0. Decide which
-  animation applies every frame and `use` it, as above.
+- **Call `set_animation(animation)` every frame to choose what should be showing.** Setting the same
+  animation keeps its place while it is playing, paused or finished. A stopped animator or one
+  switching to a different animation starts looping from frame 0.
 - **Commands, for something that just happened**, such as a key press or a hit: `play(animation)`
   plays once and holds the last frame; `loop(animation)` loops forever. Both always start from frame
   0, so calling them every frame keeps the animation stuck on its first frame. Without an argument
   they restart the animation already held. `pause()` freezes it, `resume()` continues from there,
   and `stop()` rewinds to frame 0.
 
-`is_playing()`, `is_finished()` (whether a `play` has shown its last frame) and `frame_index()` read
-an animator back: use them, for example, to start the next move once an attack animation has
-finished.
+Read the selected animation with `animation()` and its current frame with `frame_index()`.
+`is_playing()` tells you whether it is advancing, and `is_finished()` tells you when a one-shot has
+finished, such as when a character can start its next move.
 
 ## Animations and time
 
