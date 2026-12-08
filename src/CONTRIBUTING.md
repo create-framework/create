@@ -42,8 +42,9 @@ types that change in place are those that hold state over time, and their method
 changes one at a time has a `with` method, such as `color.with(alpha=128)`. Its keywords are the
 constructor's, each left out by default, and a part left out keeps its value. It covers what the
 constructor takes, so any of its keywords combine; something worked out from them, such as a
-vector's length, has a `with_` method of its own (`v.with_length(5)`). `with` is a Mojo keyword, so
-the definition puts the name in backticks, ``def `with`(self, *, …)``, and a call needs none.
+vector's magnitude, has a `with_` method of its own (`v.with_magnitude(5)`). `with` is a Mojo
+keyword, so the definition puts the name in backticks, ``def `with`(self, *, …)``, and a call needs
+none.
 
 ## Reading and setting
 

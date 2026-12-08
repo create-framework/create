@@ -56,7 +56,7 @@ for i in range(12):
     canvas.circle((cos(angle) * 150, sin(angle) * 150), 8)
 ```
 
-`Vector.from_angle(angle, length)` does the same and gives a vector, which is usually the more
+`Vector.from_angle(angle, magnitude)` does the same and gives a vector, which is usually the more
 convenient form: `Vector.from_angle(angle, 150)` (see [Points and
 vectors](points-and-vectors.md#angles)).
 

@@ -4,7 +4,7 @@
 struct Vector
 ```
 
-A 2D displacement or direction: arithmetic operators, `magnitude`, `normalize`, `dot`, `distance`, `lerp`, the angle helpers `from_angle`, `angle` and `rotate`, the length helpers `with_length` and `limit`, and an explicit constructor from a `Point`.
+A 2D displacement or direction: arithmetic operators, `magnitude`, `normalize`, `dot`, `distance`, `lerp`, the angle helpers `from_angle`, `angle` and `rotate`, the magnitude helpers `with_magnitude` and `limit`, and an explicit constructor from a `Point`.
 
 Unlike `Point`, a bare tuple does not convert to one implicitly: a
 displacement literal names its type, `rect.move_by(Vector(3, 4))`.
@@ -64,10 +64,10 @@ The displacement from the origin to `p`.
 
 ```mojo
 @staticmethod
-def from_angle(angle: Number, length: Number = SIMD(1)) -> Self
+def from_angle(angle: Number, magnitude: Number = SIMD(1)) -> Self
 ```
 
-The vector of `length` pointing at `angle` radians, counter-clockwise from +x: `from_angle(0)` is `RIGHT`.
+The vector of `magnitude` pointing at `angle` radians, counter-clockwise from +x: `from_angle(0)` is `RIGHT`.
 
 ## Methods
 
@@ -77,7 +77,7 @@ The vector of `length` pointing at `angle` radians, counter-clockwise from +x: `
 def magnitude(self) -> Float64
 ```
 
-How long it is: `Vector(3, 4).magnitude()` is 5, by Pythagoras' theorem.
+How big it is, its length as an arrow: `Vector(3, 4).magnitude()` is 5, by Pythagoras' theorem. A velocity's magnitude is its speed.
 
 ### `magnitude_squared`
 
@@ -85,7 +85,7 @@ How long it is: `Vector(3, 4).magnitude()` is 5, by Pythagoras' theorem.
 def magnitude_squared(self) -> Float64
 ```
 
-The square of `magnitude`, without its square root: a little faster, and enough to compare lengths.
+The square of `magnitude`, without its square root: a little faster, and enough to compare magnitudes.
 
 ### `normalize`
 
@@ -93,7 +93,7 @@ The square of `magnitude`, without its square root: a little faster, and enough 
 def normalize(self) -> Self
 ```
 
-The vector pointing the same way, 1 long: its direction alone. The zero vector has no direction and gives NaN, so check `magnitude()` first where it can be zero.
+The vector pointing the same way, of magnitude 1: its direction alone. The zero vector has no direction and gives NaN, so check `magnitude()` first where it can be zero.
 
 ### `dot`
 
@@ -101,7 +101,7 @@ The vector pointing the same way, 1 long: its direction alone. The zero vector h
 def dot(self, other: Self) -> Float64
 ```
 
-The dot product: how much the two point the same way. For two vectors 1 long, 1 when they point the same way, 0 at right angles and -1 when opposite.
+The dot product: how much the two point the same way. For two vectors of magnitude 1, 1 when they point the same way, 0 at right angles and -1 when opposite.
 
 ### `distance`
 
@@ -109,7 +109,7 @@ The dot product: how much the two point the same way. For two vectors 1 long, 1 
 def distance(self, other: Self) -> Float64
 ```
 
-The length of the difference between the two vectors.
+The magnitude of the difference between the two vectors.
 
 ### `distance_squared`
 
@@ -141,23 +141,23 @@ The heading in radians, counter-clockwise from +x, in `[-PI, PI]`. `0` for the z
 def rotate(self, angle: Number) -> Self
 ```
 
-This vector turned by `angle` radians, counter-clockwise; its length is unchanged.
+This vector turned by `angle` radians, counter-clockwise; its magnitude is unchanged.
 
-### `with_length`
+### `with_magnitude`
 
 ```mojo
-def with_length(self, length: Number) -> Self
+def with_magnitude(self, magnitude: Number) -> Self
 ```
 
-This direction at `length`. The zero vector has no direction and gives NaN, as with `normalize`.
+This direction at `magnitude`. The zero vector has no direction and gives NaN, as with `normalize`.
 
 ### `limit`
 
 ```mojo
-def limit(self, max_length: Number) -> Self
+def limit(self, max_magnitude: Number) -> Self
 ```
 
-This vector, shortened to `max_length` if it is longer: a speed cap. Shorter vectors, the zero vector among them, are unchanged.
+This vector, shortened to `max_magnitude` if its magnitude is more: a speed cap. Smaller vectors, the zero vector among them, are unchanged.
 
 ### `xy`
 

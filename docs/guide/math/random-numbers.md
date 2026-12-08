@@ -48,8 +48,8 @@ A `Random` also picks from a list, shuffles one, and points in a random directio
 |---|---|
 | `choice(items)` | Gives one of `items`, each as likely as the others |
 | `shuffle(items)` | Puts `items` in a random order, as a dealer shuffles a deck of cards |
-| `direction()` | Gives a `Vector` 1 long, pointing any way, every direction as likely as the others |
-| `direction(length)` | The same, `length` long |
+| `direction()` | Gives a `Vector` of magnitude 1, pointing any way, every direction as likely as the others |
+| `direction(magnitude)` | The same, of `magnitude` |
 
 ```mojo
 # In `update`, with `random` and `sparks` fields, and a `colors: List[Color]` field:

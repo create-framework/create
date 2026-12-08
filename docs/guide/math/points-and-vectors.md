@@ -13,7 +13,7 @@ Positions, movements and sizes each have their own kind of value:
 
 - A **location** is a `Point`: where something is. `canvas.circle(position, radius)` takes one, and
   `context.mouse.position` is one.
-- A **displacement** is a `Vector`: a movement, with a direction and a length, but no particular
+- A **displacement** is a `Vector`: a movement, with a direction and a size, but no particular
   starting place. "Three units right and four up" is a vector; so is a velocity, such as "100 units
   a second towards the top-right".
 - An **extent** is a plain number: a `width`, a `height` or a `radius`.
@@ -47,7 +47,7 @@ var to_mouse = context.mouse.position - self.position  # point minus point is a 
 Adding two points, on the other hand, means nothing: "the oak tree plus the old well" isn't a place.
 So `Point` doesn't allow it, and the mistake is caught when the program is compiled rather than
 showing up as a shape in the wrong place. For the same reason, a `Point` has none of the vector
-operations below, such as `magnitude` or `normalize`: a place has no length or direction.
+operations below, such as `magnitude` or `normalize`: a place has no size or direction.
 
 When you really do need to cross between the two, say so with a constructor: `Vector(p)` is the
 movement from the origin to the point `p`, and `Point(v)` is where the movement `v` takes you from
@@ -64,25 +64,28 @@ pair can only be a point. So it gives the vector from `(1, 2)` to `p`. To move `
 Vector(1, 2)`.
 
 Common vectors have names: `Vector.ZERO` (no movement), `ONE` (`(1, 1)`), and the four directions
-`UP`, `DOWN`, `LEFT` and `RIGHT`, each 1 long. Since y increases upwards, `UP` is `(0, 1)` and
-`DOWN` is `(0, -1)`.
+`UP`, `DOWN`, `LEFT` and `RIGHT`, each of magnitude 1 (below). Since y increases upwards, `UP` is
+`(0, 1)` and `DOWN` is `(0, -1)`.
 
-## Length and direction
+## Magnitude and direction
 
-Every vector has a **length**, how far it moves, and a **direction**, which way:
+Every vector has a **magnitude**, how big it is, and a **direction**, which way it points. Drawn as
+an arrow, the magnitude is the arrow's length. What it means depends on what the vector stands for:
+a movement's magnitude is how far it goes, and a velocity's is its speed.
 
-- `v.magnitude()` is the vector's length. The vector `(3, 4)` is 5 long, by Pythagoras' theorem.
-- `v.normalize()` is the vector with the same direction, but 1 long. It is the way to keep only the
-  direction, such as "towards the mouse", and then give it a length of your own.
-- `v.with_length(l)` is the vector with the same direction and length `l`.
-- `v.limit(max)` is the vector made shorter if it is longer than `max`, and left as it is otherwise:
-  the usual way to cap a speed.
+- `v.magnitude()` is the vector's magnitude. The vector `(3, 4)` has a magnitude of 5, by
+  Pythagoras' theorem.
+- `v.normalize()` is the vector with the same direction, but a magnitude of 1. It is the way to keep
+  only the direction, such as "towards the mouse", and then give it a magnitude of your own.
+- `v.with_magnitude(m)` is the vector with the same direction and magnitude `m`.
+- `v.limit(max)` is the vector made smaller if its magnitude is more than `max`, and left as it is
+  otherwise: the usual way to cap a speed.
 
 ```mojo
 # In `update`: move towards the mouse at 200 units a second.
 var to_mouse = context.mouse.position - self.position
 if to_mouse.magnitude() > 1:
-    self.position = self.position + to_mouse.with_length(200) * context.time.delta
+    self.position = self.position + to_mouse.with_magnitude(200) * context.time.delta
 ```
 
 Distances between points have their own method: `a.distance(b)` is how far apart two points are, the
@@ -98,8 +101,8 @@ less than 100 apart.
 A vector's direction can also be given as an angle, in radians, counter-clockwise from the positive
 x axis (see [Angles](angles.md)):
 
-- `Vector.from_angle(angle, length)` builds a vector pointing at `angle`, `length` long (1 if you
-  leave it out). `from_angle(0)` is `RIGHT`, and `from_angle(PI / 2)` is `UP`.
+- `Vector.from_angle(angle, magnitude)` builds a vector pointing at `angle`, of `magnitude` (1 if
+  you leave it out). `from_angle(0)` is `RIGHT`, and `from_angle(PI / 2)` is `UP`.
 - `v.angle()` is the angle a vector points at.
 - `v.rotate(angle)` is the vector turned by `angle`, counter-clockwise.
 
@@ -117,9 +120,9 @@ self.position = self.position + self.velocity * context.time.delta
 ## The dot product
 
 `a.dot(b)`, the **dot product**, measures how much two vectors point the same way. For two vectors
-of length 1, it is 1 when they point the same way, 0 when they are at right angles, and -1 when they
-point in opposite directions. So it answers questions such as whether an enemy is in front of the
-player or behind:
+of magnitude 1, it is 1 when they point the same way, 0 when they are at right angles, and -1 when
+they point in opposite directions. So it answers questions such as whether an enemy is in front of
+the player or behind:
 
 ```mojo
 # In `update`, with `heading` and `position` fields and an `enemy`:

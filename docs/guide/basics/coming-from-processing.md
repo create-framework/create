@@ -93,7 +93,8 @@ These look like Processing but behave differently, and each one catches people o
 |---|---|
 | `PVector` | `Point` for a position, `Vector` for a movement (see [Points and vectors](../math/points-and-vectors.md)) |
 | `random(a, b)` | `random.float(a, b)`, on a `Random` field (see [Random numbers](../math/random-numbers.md)) |
-| `PVector.random2D()` | `random.direction()`, a `Vector` 1 long (see [Lists and directions](../math/random-numbers.md#lists-and-directions)) |
+| `PVector.random2D()` | `random.direction()`, a `Vector` of magnitude 1 (see [Lists and directions](../math/random-numbers.md#lists-and-directions)) |
+| `v.mag()`, `v.setMag(m)`, `v.limit(m)` | `v.magnitude()`, `v.with_magnitude(m)`, `v.limit(m)`, each returning a new value |
 | `IntList.shuffle()` | `random.shuffle(items)`, for a list of any type |
 | `randomGaussian()` | `random.gaussian()`, or `random.gaussian(mean, deviation)` (see [Numbers that cluster](../math/random-numbers.md#numbers-that-cluster)) |
 | `noise(x, y)` | `noise.at((x, y))`, on a `Noise` field (see [Noise](../math/noise.md)) |

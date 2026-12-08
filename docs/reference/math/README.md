@@ -10,7 +10,7 @@ Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`, `Numbe
 | [`Point`](point.md) | A location in world space: `distance`, `lerp`, the affine operators, and an explicit constructor from a `Vector` for crossing between the two. |
 | [`Number`](number.md) | A number given to Create: an `Int`, a `UInt8` or a `Float64`. |
 | [`OptionalNumber`](optionalnumber.md) | A number that may be left out: an `Int`, a `UInt8` or a `Float64`, or `None`. |
-| [`Vector`](vector.md) | A 2D displacement or direction: arithmetic operators, `magnitude`, `normalize`, `dot`, `distance`, `lerp`, the angle helpers `from_angle`, `angle` and `rotate`, the length helpers `with_length` and `limit`, and an explicit constructor from a `Point`. |
+| [`Vector`](vector.md) | A 2D displacement or direction: arithmetic operators, `magnitude`, `normalize`, `dot`, `distance`, `lerp`, the angle helpers `from_angle`, `angle` and `rotate`, the magnitude helpers `with_magnitude` and `limit`, and an explicit constructor from a `Point`. |
 | [`Transform`](transform.md) | A change of position applied to points: moving, turning, scaling, mirroring and shearing, or any combination of them. |
 | [`Matrix`](matrix.md) | A grid of numbers, `rows` by `cols`, sized when the program is compiled: for linear algebra, such as solving equations or working in more dimensions than two. |
 | [`Random`](random.md) | A seeded pseudo-random generator: `.float()`, `.int()`, `.bool()`, `.gaussian()`, `.direction()`, `.choice()` and `.shuffle()`. |

@@ -267,12 +267,12 @@ def test_rotate_leaves_self_alone() raises -> None:
     assert_equal(v, Vector(3.0, 4.0))
 
 
-def test_with_length_keeps_the_direction() raises -> None:
-    _assert_close(Vector(3.0, 4.0).with_length(10.0), Vector(6.0, 8.0))
+def test_with_magnitude_keeps_the_direction() raises -> None:
+    _assert_close(Vector(3.0, 4.0).with_magnitude(10.0), Vector(6.0, 8.0))
 
 
-def test_with_length_of_zero_is_nan() raises -> None:
-    var v = Vector.ZERO.with_length(2.0)
+def test_with_magnitude_of_zero_is_nan() raises -> None:
+    var v = Vector.ZERO.with_magnitude(2.0)
     assert_true(isnan(v.x))
     assert_true(isnan(v.y))
 

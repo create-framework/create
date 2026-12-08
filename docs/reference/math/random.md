@@ -80,10 +80,10 @@ def bool(mut self, chance: Number) -> Bool
 ### `direction`
 
 ```mojo
-def direction(mut self, length: Number = 1) -> Vector
+def direction(mut self, magnitude: Number = 1) -> Vector
 ```
 
-A vector `length` long pointing anywhere, every direction equally likely: a spark's velocity, or a step for something that wanders.
+A vector of `magnitude` pointing anywhere, every direction equally likely: a spark's velocity, or a step for something that wanders.
 
 ### `choice`
 
