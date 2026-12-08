@@ -128,14 +128,14 @@ the CPU, since the compiler builds for the CPU it runs on. Set `CREATE_TARGET_CP
 compiled library and the tests for another CPU, such as `x86-64-v3`, instead: CI does, so that what
 one runner builds and caches serves runners with other CPUs too. The package is built from every
 file under `src/create`. The compiled library is built from `src/native` and the packages its
-imports reach, which leaves out `ui`, `data` and `audio`, so a change to one of those builds only
-the package. A build whose hash is already there copies the result instead, in under a second. So
-only a change to the source costs a build, about 20 s for the package and 10–30 s for the compiled
-library, and a test run, a switch back to a branch or an edit undone costs a copy. A result is only
-ever served for the source it was built from, so it is never stale. The cache keeps the 20 entries
-used last, about 200 MB; set `CREATE_BUILD_CACHE` to another folder to move it, or to nothing to
-build without it. CI keeps the cache between runs, so a push that leaves `src/` alone, or a rerun,
-copies them too.
+imports reach, which leaves out `data` and `audio`, so a change to one of those builds only the
+package. A build whose hash is already there copies the result instead, in under a second. So only a
+change to the source costs a build, about 20 s for the package and 15 s for the compiled library
+(about 50 s for the first build, while the compiler's own cache is empty), and a test run, a switch
+back to a branch or an edit undone costs a copy. A result is only ever served for the source it was
+built from, so it is never stale. The cache keeps the 20 entries used last, about 200 MB; set
+`CREATE_BUILD_CACHE` to another folder to move it, or to nothing to build without it. CI keeps the
+cache between runs, so a push that leaves `src/` alone, or a rerun, copies them too.
 
 **A warning in the library fails its build.** Both builds pass the compiler `--Werror`, so a warning
 anywhere under `src/` stops every task that builds the library, `precompile`, `native` and `test`
