@@ -75,10 +75,10 @@ struct _Slot(Movable):
 
     var stream: Int
     var generation: Int
-    # This playback's own volume, from `volume(id, ...)`; it plays at this times
+    # This playback's own volume, from `set_volume(id, ...)`; it plays at this times
     # `Audio`'s volume.
     var gain: Float64
-    # This playback's speed, from `speed(id, ...)`.
+    # This playback's speed, from `set_speed(id, ...)`.
     var speed: Float64
     var paused: Bool
     var looping: Bool
@@ -147,18 +147,18 @@ struct Audio(Movable):
         """The volume every playback plays at, `1.0` unless set."""
         return self._volume
 
-    def volume(mut self, volume: Number) raises:
+    def set_volume(mut self, volume: Number) raises:
         """Set the volume every playback plays at, `0.0` silent and `1.0` as
         recorded; above `1.0` amplifies, and below `0.0` is silent too.
         Applies at once, to the playbacks already playing as well as later ones;
-        each playback's own `volume(playback, ...)` scales it."""
+        each playback's own `set_volume(playback, ...)` scales it."""
         self._volume = max(Float64(volume), 0.0)
         try:
             for i in range(len(self._slots)):
                 if self._slots[i].stream != 0:
                     self._apply_gain(i)
         except e:
-            raise Error("Audio.volume: ", e)
+            raise Error("Audio.set_volume: ", e)
 
     def _apply_gain(mut self, index: Int) raises:
         # SDL takes its gain as a Float32; the API stays in Float64 like
@@ -356,7 +356,7 @@ struct Audio(Movable):
             return 0.0
         return self._slots[Self._decode(playback._id)[0]].gain
 
-    def volume(mut self, playback: Playback, volume: Number) raises:
+    def set_volume(mut self, playback: Playback, volume: Number) raises:
         """Set `playback`'s own volume, which `volume()` scales: a playback at
         `0.5` under a volume of `0.5` plays at a quarter. Below `0.0` is
         silent, as for `volume()`. No-op if stale."""
@@ -370,7 +370,7 @@ struct Audio(Movable):
             self._apply_gain(index)
         except e:
             self._slots[index].gain = previous
-            raise Error("Audio.volume: ", e)
+            raise Error("Audio.set_volume: ", e)
 
     def speed(self, playback: Playback) -> Float64:
         """`playback`'s speed, `1.0` unless set; `0.0` once it is
@@ -379,7 +379,7 @@ struct Audio(Movable):
             return 0.0
         return self._slots[Self._decode(playback._id)[0]].speed
 
-    def speed(mut self, playback: Playback, speed: Number) raises:
+    def set_speed(mut self, playback: Playback, speed: Number) raises:
         """Set `playback`'s speed: `2.0` plays it twice as fast and an
         octave higher, `0.5` half as fast and an octave lower, as a record
         sped up or slowed down. Clamped to `0.01` to `100.0`. No-op if stale.
@@ -394,7 +394,7 @@ struct Audio(Movable):
                 self._slots[index].stream, Float32(ratio)
             )
         except e:
-            raise Error("Audio.speed: ", e)
+            raise Error("Audio.set_speed: ", e)
         self._slots[index].speed = ratio
 
     def resume(mut self, playback: Playback) raises:
