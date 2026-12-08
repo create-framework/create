@@ -114,8 +114,9 @@ if context.keyboard.just_pressed(Key.ESCAPE) and not self.ui.wants_keyboard(cont
     self.paused = not self.paused
 ```
 
-Text input starts off. A text field switches it on while it has focus and off again when it loses
-focus (see [Enabling text input](../interaction/typing.md#enabling-text-input)).
+Text input starts off. A text field with focus takes typed text whatever the setting says, and when
+it loses focus, text input goes back to what the program set (see [Enabling text
+input](../interaction/typing.md#enabling-text-input)).
 
 ## Several UIs
 
