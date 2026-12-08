@@ -324,9 +324,11 @@ struct SDL:
             flags |= SDL_WINDOW_BORDERLESS
         if maximized:
             flags |= SDL_WINDOW_MAXIMIZED
+        var nul_terminated = title.copy()
         var window = self.lib.call["SDL_CreateWindow", Int](
-            title.unsafe_ptr(), width, height, flags
+            nul_terminated.as_c_string_span().ptr(), width, height, flags
         )
+        _ = nul_terminated^
         if window == 0:
             raise Error("SDL_CreateWindow failed: " + self.get_error())
         return window
@@ -374,9 +376,11 @@ struct SDL:
         """Put `text` on the clipboard. A request: a driver without a
         clipboard keeps its own, process-wide."""
         var nul_terminated = text.copy()
-        return self.lib.call["SDL_SetClipboardText", Bool](
+        var set = self.lib.call["SDL_SetClipboardText", Bool](
             nul_terminated.as_c_string_span().ptr()
         )
+        _ = nul_terminated^
+        return set
 
     def stop_text_input(self, window: Int) -> Bool:
         """Turns `SDL_EVENT_TEXT_INPUT` delivery for `window` back off,
@@ -464,9 +468,12 @@ struct SDL:
             raise Error("SDL_SetWindowFullscreen failed: " + self.get_error())
 
     def set_window_title(self, window: Int, title: String) raises:
-        if not self.lib.call["SDL_SetWindowTitle", Bool](
-            window, title.unsafe_ptr()
-        ):
+        var nul_terminated = title.copy()
+        var set = self.lib.call["SDL_SetWindowTitle", Bool](
+            window, nul_terminated.as_c_string_span().ptr()
+        )
+        _ = nul_terminated^
+        if not set:
             raise Error("SDL_SetWindowTitle failed: " + self.get_error())
 
     def set_window_resizable(self, window: Int, enabled: Bool) -> Bool:
@@ -546,7 +553,12 @@ struct SDL:
         return self.lib.call["SDL_GL_SetSwapInterval", Bool](Int32(interval))
 
     def gl_get_proc_address(self, name: String) raises -> Int:
-        return self.lib.call["SDL_GL_GetProcAddress", Int](name.unsafe_ptr())
+        var nul_terminated = name.copy()
+        var address = self.lib.call["SDL_GL_GetProcAddress", Int](
+            nul_terminated.as_c_string_span().ptr()
+        )
+        _ = nul_terminated^
+        return address
 
 
 def _motor_strength(strength: Float64) -> UInt16:

@@ -60,6 +60,27 @@ def test_title_resizability_and_mode_change_after_opening() raises -> None:
     assert_true(w.is_open())
 
 
+def test_a_built_title_reaches_the_window_whole() raises -> None:
+    """A `String` built at run time has no NUL after its bytes, so SDL
+    would read past its end without one added."""
+    var w = Window("first " + String(1), 64, 64)
+    assert_equal(_title(w), "first 1")
+    for count in range(1, 40):
+        var title = "Typing — phrase " + String(count) + " of 40"
+        w.set_title(title)
+        assert_equal(_title(w), title)
+
+
+def _title(window: Window) raises -> String:
+    ref native = window._native
+    var address = native.sdl.lib.call["SDL_GetWindowTitle", Int](native.handle)
+    return String(
+        unsafe_from_utf8_ptr=Pointer[UInt8, MutUntrackedOrigin](
+            unsafe_from_address=address
+        )
+    )
+
+
 def test_text_input_starts_off_and_can_be_switched() raises -> None:
     var window = Window("t", 64, 64)
     assert_false(_text_input_active(window))
