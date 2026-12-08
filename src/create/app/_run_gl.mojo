@@ -4,10 +4,9 @@ It differs from `run.mojo` in exactly three places, and each is forced:
 
 - the window is a `GLWindow`, so there is a context for `GLRenderer` to bind
   against and no host pixel buffer at all;
-- the viewport is sized from `drawable_size()` rather than `width()`/
-  `height()`, because those are SDL's *logical* size and differ from the
-  backing pixels under HiDPI or fractional scaling: sizing `glViewport` from
-  the logical number stretches or clips the frame;
+- the frame is stretched over the window by the renderer, in `present_gpu`,
+  where the CPU loop resizes its pixel buffer with `Window.resize` and SDL
+  stretches that: the GPU has no host buffer of its own to resize;
 - presenting is `present_gpu` plus `swap_buffers` rather than `present` onto a
   `Surface`.
 
@@ -59,22 +58,29 @@ def _open_window(
 
 
 def _update_dimensions(
-    mut win: GLWindow, mut state: _PersistentCanvasState, context: Context
+    mut win: GLWindow, mut state: _PersistentCanvasState, mut context: Context
 ) raises -> Float64:
-    """Point the viewport at the backing pixels; return pixels per point.
+    """Point the viewport at the frame, the drawable at the density the
+    program draws at; return the frame's pixels per logical pixel.
 
     The ratio goes to the event arms, which receive pointer positions in
     logical coordinates and must map them through a viewport measured in
-    pixels.
+    pixels. `window_size()` is SDL's logical size, which differs from the
+    drawable's under HiDPI or fractional scaling. A window with no area
+    keeps the viewport it had, as on the CPU.
     """
+    var window = win.window_size()
     var drawable = win.drawable_size()
-    context._set_viewport(state, drawable[0], drawable[1])
-    var logical = win.width()
-    return Float64(drawable[0]) / Float64(logical) if logical > 0 else 1.0
+    if min(window[0], window[1], drawable[0], drawable[1]) < 1:
+        return context.pixel_density()
+    context._measure_display(window[0], drawable[0])
+    var frame = context._frame_size(drawable)
+    context._set_viewport(state, frame[0], frame[1], window)
+    return Float64(frame[0]) / Float64(window[0])
 
 
 def _wait_for_dimensions(
-    mut win: GLWindow, mut state: _PersistentCanvasState, context: Context
+    mut win: GLWindow, mut state: _PersistentCanvasState, mut context: Context
 ) raises:
     # Same bogus (1, 1) as the windowed loop: pump until the size is usable.
     _ = _update_dimensions(win, state, context)
@@ -86,9 +92,14 @@ def _wait_for_dimensions(
 def _present(
     mut win: GLWindow, mut gl: GLRenderer, mut state: _PersistentCanvasState
 ) raises:
-    var drawable = win.drawable_size()
+    # The frame's size is the viewport's, taken after events at the top of
+    # the frame; the drawable is re-read, so the stretch reaches its edges.
     state._backend[].present_gpu(
-        gl, drawable[0], drawable[1], state._view.scale
+        gl,
+        state._view.pixel_w,
+        state._view.pixel_h,
+        state._view.scale,
+        drawable=win.drawable_size(),
     )
     win.swap_buffers()
 

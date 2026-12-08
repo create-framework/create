@@ -154,6 +154,62 @@ def test_dials_read_back_their_defaults() raises -> None:
     assert_equal(context.cursor(), Cursor.ARROW)
 
 
+def test_pixel_density_is_the_display_s_unless_set_lower() raises -> None:
+    var context = Context()
+    assert_equal(context.display_density(), 1.0)
+    assert_equal(context.pixel_density(), 1.0)
+    context._measure_display(640, 1280)
+    assert_equal(context.display_density(), 2.0)
+    assert_equal(context.pixel_density(), 2.0)
+    context.set_pixel_density(1.5)
+    assert_equal(context.pixel_density(), 1.5)
+
+
+def test_pixel_density_above_the_display_s_reads_back_as_it() raises -> None:
+    var context = Context()
+    context._measure_display(640, 960)
+    context.set_pixel_density(4)
+    assert_equal(context.pixel_density(), 1.5)
+    # Kept as asked for: a denser display draws at more of it.
+    context._measure_display(640, 1280)
+    assert_equal(context.pixel_density(), 2.0)
+
+
+def test_pixel_density_none_follows_the_display_again() raises -> None:
+    var context = Context()
+    context._measure_display(640, 960)
+    context.set_pixel_density(1)
+    context.set_pixel_density(None)
+    assert_equal(context.pixel_density(), 1.5)
+    # Followed, not pinned: a denser display draws at its density.
+    context._measure_display(640, 1280)
+    assert_equal(context.pixel_density(), 2.0)
+
+
+def test_the_frame_is_the_drawable_at_the_display_s_density() raises -> None:
+    var context = Context()
+    context._measure_display(640, 1280)
+    assert_equal(context._frame_size((1280, 720)), (1280, 720))
+    context.set_pixel_density(1)
+    assert_equal(context._frame_size((1280, 720)), (640, 360))
+    context.set_pixel_density(0.001)
+    assert_equal(context._frame_size((1280, 720)), (1, 1))
+
+
+def test_the_frame_is_never_smaller_than_one_pixel() raises -> None:
+    var context = Context()
+    assert_equal(context._frame_size((0, 0)), (1, 1))
+
+
+def test_a_fractional_density_rounds_the_frame() raises -> None:
+    var context = Context()
+    context._measure_display(800, 1000)  # 125%
+    context.set_pixel_density(1)
+    assert_equal(context._frame_size((1000, 625)), (800, 500))
+    context.set_pixel_density(1.1)
+    assert_equal(context._frame_size((1000, 625)), (880, 550))
+
+
 def test_the_cursor_reads_back_what_was_set() raises -> None:
     var context = Context()
     context.cursor(Cursor.CROSSHAIR)

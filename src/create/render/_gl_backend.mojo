@@ -69,6 +69,7 @@ from ._gl import (
     GL_FRAMEBUFFER_COMPLETE,
     GL_MAX_SAMPLES,
     GL_READ_FRAMEBUFFER,
+    GL_READ_FRAMEBUFFER_BINDING,
     GL_RENDERBUFFER,
     GL_DECR,
     GL_DST_COLOR,
@@ -670,9 +671,18 @@ struct GLRenderer(Movable):
     Phase 8 performance work; it costs one increment a batch."""
     var frame: Optional[_FrameTarget]
     """Where the frame is drawn before it is copied into the destination,
-    sized to the drawable and the sample count of the last frame. Kept
+    sized to the frame and the sample count of the last frame. Kept
     while neither changes, which is what keeps a frame's pixels for the
     next one."""
+    var resolved: Optional[_FrameTarget]
+    """A multisampled frame resolved, single-sampled, at the frame's size,
+    for a frame stretched over a larger drawable: a multisampled
+    framebuffer is only copied at its own size. None while the last frame
+    was neither stretched nor multisampled."""
+    var drawn: Optional[UInt32]
+    """The framebuffer holding the last frame at its own size, which
+    `read_frame` reads: the destination, or `resolved` or `frame` when the
+    frame was stretched. None before the first `render`."""
     var max_samples: Int
     """The driver's `GL_MAX_SAMPLES`, which caps the sample count."""
     var grid: Int
@@ -704,6 +714,8 @@ struct GLRenderer(Movable):
         self.vertices = VertexBuffer()
         self.draw_calls = 0
         self.frame = None
+        self.resolved = None
+        self.drawn = None
         self.max_samples = self.gl.read_int(GL_MAX_SAMPLES)
         self.grid = 1
 
@@ -741,6 +753,8 @@ struct GLRenderer(Movable):
     def __deinit__(deinit self):
         if self.frame:
             self.frame.value().delete(self.gl)
+        if self.resolved:
+            self.resolved.value().delete(self.gl)
         self.gl.delete_program(self.program)
         _delete_object(self.gl.delete_buffers, self.vbo)
         _delete_object(self.gl.delete_vertex_arrays, self.vao)
@@ -904,13 +918,18 @@ struct GLRenderer(Movable):
         height: Int,
         scale: Float64,
         antialiasing: Antialiasing = Antialiasing.OFF,
+        drawable: Optional[Tuple[Int, Int]] = None,
     ) raises:
-        """Replay `cmds` onto the current drawable, `width` x `height` pixels,
-        multisampled as `antialiasing` says.
+        """Replay `cmds` as a frame of `width` x `height` pixels onto the
+        current drawable, multisampled as `antialiasing` says.
 
-        `width`/`height` are the *drawable's*, not the viewport's: under
-        display scaling the two differ, and the letterbox bars have to reach
-        the real edge of the frame.
+        `width`/`height` are the frame's, in pixels, not the design's: the
+        letterbox bars have to reach the real edge of the frame. The frame
+        fills the drawable, which is `drawable` when given: a frame drawn at
+        a lower `pixel_density` is smaller, and is stretched over it,
+        filtered. Afterwards the destination is bound for drawing and
+        reading, and `read_frame(width, height)` reads the frame at its own
+        size, whether stretched or not.
 
         The frame is drawn into the renderer's own `_FrameTarget` and copied
         into the drawable, never straight into it: the target keeps its
@@ -946,8 +965,46 @@ struct GLRenderer(Movable):
         var fbo = self.frame.value().fbo
         self.gl.bind_framebuffer(GL_FRAMEBUFFER, fbo)
         self._render(cmds, clips, images, text, width, height, scale)
-        self.gl.bind_framebuffer(GL_READ_FRAMEBUFFER, fbo)
+        var size = drawable.or_else((width, height))
+        var stretched = size[0] != width or size[1] != height
+        if not stretched or count == 0:
+            self._drop_resolved()
+        var source = fbo
+        if stretched and count > 0:
+            if self.resolved:
+                ref target = self.resolved.value()
+                if target.width != width or target.height != height:
+                    self._drop_resolved()
+            if not self.resolved:
+                self.resolved = _FrameTarget(self.gl, width, height, 0)
+            source = self.resolved.value().fbo
+            self._copy(fbo, source, width, height, width, height)
+        self._copy(source, destination, width, height, size[0], size[1])
+        self.drawn = source if stretched else destination
+        self.gl.bind_framebuffer(GL_FRAMEBUFFER, destination)
+
+    def _drop_resolved(mut self):
+        """Free the resolve target, which only a stretched, multisampled
+        frame needs."""
+        if self.resolved:
+            self.resolved.value().delete(self.gl)
+            self.resolved = None
+
+    def _copy(
+        self,
+        source: UInt32,
+        destination: UInt32,
+        width: Int,
+        height: Int,
+        to_width: Int,
+        to_height: Int,
+    ) raises:
+        """Copy framebuffer `source`'s `width` x `height` pixels into
+        `destination`'s `to_width` x `to_height`, resolving a multisampled
+        source, and filtering when the sizes differ."""
+        self.gl.bind_framebuffer(GL_READ_FRAMEBUFFER, source)
         self.gl.bind_framebuffer(GL_DRAW_FRAMEBUFFER, destination)
+        var stretched = to_width != width or to_height != height
         self.gl.blit_framebuffer(
             0,
             0,
@@ -955,12 +1012,11 @@ struct GLRenderer(Movable):
             Int32(height),
             0,
             0,
-            Int32(width),
-            Int32(height),
+            Int32(to_width),
+            Int32(to_height),
             GL_COLOR_BUFFER_BIT,
-            UInt32(GL_NEAREST),
+            UInt32(GL_LINEAR if stretched else GL_NEAREST),
         )
-        self.gl.bind_framebuffer(GL_FRAMEBUFFER, destination)
 
     def _render(
         mut self,
@@ -1136,7 +1192,10 @@ struct GLRenderer(Movable):
             emit_letterbox(self.vertices, c, width, height)
 
     def read_frame(mut self, width: Int, height: Int) raises -> List[UInt8]:
-        """Read the current drawable back as `width` x `height` RGBA bytes.
+        """Read the last frame `render` drew back as `width` x `height` RGBA
+        bytes, at the frame's own size even when it was stretched over the
+        drawable; the bound read framebuffer before any `render`, which is
+        left bound as it was.
 
         Rows come back top-down, matching every `Surface` in this library;
         `glReadPixels` hands them over bottom-up, so they are flipped here.
@@ -1146,6 +1205,16 @@ struct GLRenderer(Movable):
         the per-frame path: once, on a keypress, it costs one frame's
         latency, which is a different regime from reading every frame back.
         """
+        var bound = UInt32(self.gl.read_int(GL_READ_FRAMEBUFFER_BINDING))
+        if self.drawn:
+            self.gl.bind_framebuffer(GL_READ_FRAMEBUFFER, self.drawn.value())
+        var out = self.read_bound(width, height)
+        self.gl.bind_framebuffer(GL_READ_FRAMEBUFFER, bound)
+        return out^
+
+    def read_bound(self, width: Int, height: Int) raises -> List[UInt8]:
+        """Read the bound read framebuffer back as `width` x `height` RGBA
+        bytes, top-down, whatever `render` last drew into."""
         var flipped = List[UInt8](length=width * height * 4, fill=0)
         self.gl.pixel_storei(GL_PACK_ALIGNMENT, 1)
         self.gl.read_pixels(

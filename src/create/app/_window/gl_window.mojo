@@ -109,6 +109,13 @@ struct GLWindow(NativeWindow):
     def height(self) -> Int:
         return self._native.height
 
+    def window_size(self) raises -> Tuple[Int, Int]:
+        """The window's logical size, which pointer positions are measured
+        in. Asked of SDL, as `drawable_size()` is, so the two agree even
+        before a resize's event is delivered, where `width()` waits for it.
+        """
+        return self._native.sdl.get_window_size(self._native.handle)
+
     def drawable_size(self) raises -> Tuple[Int, Int]:
         """Backing pixel size of the drawable, for `glViewport`.
 

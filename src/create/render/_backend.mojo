@@ -418,7 +418,12 @@ struct Backend(Movable):
         _ = self.resources.expire_images()
 
     def present_gpu(
-        mut self, mut gl: GLRenderer, width: Int, height: Int, scale: Float64
+        mut self,
+        mut gl: GLRenderer,
+        width: Int,
+        height: Int,
+        scale: Float64,
+        drawable: Optional[Tuple[Int, Int]] = None,
     ) raises:
         """The GPU counterpart of `present`, onto the current drawable
         through `gl`, which the GL loop owns: it holds the context's
@@ -426,8 +431,10 @@ struct Backend(Movable):
 
         Same contract: the frame is consumed and the recording left empty with
         its capacity intact. There is no `Surface` because there is no host
-        pixel buffer: `width` and `height` are the drawable's, which is what
-        the letterbox bars and `glViewport` are sized from.
+        pixel buffer: `width` and `height` are the frame's, which is what
+        the letterbox bars and `glViewport` are sized from, and what a
+        screenshot reads. The frame is stretched over `drawable` when it is
+        given and differs, as the CPU's buffer is stretched over the window.
         """
         if self.keep_frames:
             # No host pixels to sample, so the frame is kept as a read
@@ -445,6 +452,7 @@ struct Backend(Movable):
             height,
             scale,
             self.antialiasing,
+            drawable,
         )
         self.captures.flush_screenshot_gpu(gl, width, height)
         self._flush_image(cmds)

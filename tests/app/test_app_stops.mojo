@@ -14,6 +14,14 @@ def test_time_scale_must_not_be_negative() raises:
     )
 
 
+def test_set_pixel_density_must_be_more_than_zero() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "pixel-density",
+        "Context.set_pixel_density: density must be more than 0, got 0.0",
+    )
+
+
 def test_max_frame_rate_must_not_be_negative() raises:
     assert_stops(
         "stops_app.mojo",

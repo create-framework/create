@@ -23,6 +23,8 @@ def main() raises:
         context.time_scale(-1)
     elif which == "time-scale-nan":
         context.time_scale(Float64(0.0) / 0.0)
+    elif which == "pixel-density":
+        context.set_pixel_density(0)
     elif which == "max-frame-rate":
         context.max_frame_rate(-5)
     elif which == "design-size":

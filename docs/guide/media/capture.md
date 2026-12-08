@@ -20,9 +20,9 @@ if context.keyboard.pressed(Key.S):
   design size times `pixel_scale`, without the letterbox bars. It comes out the same on every
   machine and on both backends, so it is the one for artwork, posters and tests. `transparent=True`
   leaves the background out, so wherever nothing was drawn is transparent.
-- **`canvas.save_screenshot(path)`** saves what the user saw: the window's own pixels, letterbox
-  bars included. It depends on the window's size and the machine, so it is the one for a bug report
-  or sharing a running sketch.
+- **`canvas.save_screenshot(path)`** saves what the user saw: the frame's own pixels, letterbox bars
+  included, at the window's [pixel density](../basics/coordinates.md#pixel-density). It depends on
+  the window's size and the machine, so it is the one for a bug report or sharing a running sketch.
 
 Every call saves a file, so a frame can be saved more than once, such as a preview and a print at a
 larger `pixel_scale`. On an offscreen canvas both write at once (see [Drawing into an

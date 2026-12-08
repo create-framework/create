@@ -16,9 +16,9 @@ struct Autoscale(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
       with the window. Layout must anchor to the origin or to
       `canvas.left()`/`right()`/`bottom()`/`top()`, since design coordinates no
       longer describe the edges.
-    - `OFF` does not scale at all: `canvas.width()`/`height()` are window pixels
-      and the design size goes unused, so layout has to survive any
-      window size on its own.
+    - `OFF` does not scale the design: `canvas.width()`/`height()` are the
+      window's logical pixels, the same at any `pixel_density`, and the design
+      size goes unused, so layout has to survive any window size on its own.
 
     `run` starts programs in `FIT`, because `OFF` punishes the obvious way to
     write a program: coordinates laid out against the size the author had,
