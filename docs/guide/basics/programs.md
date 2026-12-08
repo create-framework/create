@@ -184,42 +184,42 @@ So set the frame's style in `update`, every frame, and the lasting settings once
 
 ## The run's settings
 
-`Context`'s settings belong to the run, not the drawing: `design_size`, `autoscale`, `pixel_density`
-(set with `set_pixel_density`; see [Pixel density](coordinates.md#pixel-density)), `title`,
-`window_mode`, `resizable`, `cursor` (see [The cursor](../interaction/mouse.md#the-cursor)),
-`lock_mouse`, `text_input` (see [Enabling text
-input](../interaction/typing.md#enabling-text-input)), `max_frame_rate` (see
-[Frames](../motion/time.md#frames)), `time_scale` and `time_paused` (see [Slowing and pausing
-time](../motion/time.md#slowing-and-pausing-time)). Like the canvas setters, they are methods, each
-read back with no arguments:
+`Context` holds the run's settings, including the design size, the window title and the time scale.
+Write a setting with a `set_` method. Read it with the setting's name, or an `is_` method for a
+setting that is on or off.
 
 ```mojo
 # In `create`:
-context.autoscale(Autoscale.EXTEND)
-context.title("Level 1")
+context.set_autoscale(Autoscale.EXTEND)
+context.set_title("Level 1")
+context.set_resizable(False)
 var mode = context.autoscale()  # Autoscale.EXTEND
+var resizable = context.is_resizable()  # False
 ```
 
 `Context`'s only fields are the readings: `time`, `keyboard` and `mouse`. The gamepads are read with
 `context.gamepad(player)` instead, since there can be several; it returns a copy.
 
-Every `run` argument except `backend` can be changed later: `antialiasing` through
-`canvas.antialiasing`, the rest through a setting here. Not every setting is a `run` argument:
-`pixel_density`, `cursor`, `max_frame_rate`, `time_scale` and `time_paused` have no argument, so set
-them from the program, in `create` for a setting that should hold from the start.
+You can change the settings passed to `run` from the program. Antialiasing is set through
+`canvas.antialiasing`, and the other settings are on `Context`. The backend is chosen at launch.
+
+Set the [pixel density](coordinates.md#pixel-density), [cursor](../interaction/mouse.md#the-cursor),
+[mouse lock](../interaction/mouse.md#locking-the-mouse), [text
+input](../interaction/typing.md#enabling-text-input), [frame-rate cap](../motion/time.md#frames),
+[time scale and pause](../motion/time.md#slowing-and-pausing-time) from the program. Use `create`
+for a setting that should hold from the start.
 
 ## When a change applies
 
 Each setting takes effect at one of three points:
 
-- **In the frame it is set in**, wherever in `update` it is set: the canvas settings (see [The
-  canvas](../drawing/canvas.md#settings-that-outlive-the-frame)), and `title`, `resizable`,
-  `cursor`, `lock_mouse` and `text_input`.
-- **From the next frame:** `design_size`, `autoscale`, `pixel_density` and `window_mode`, which
-  change the frame's size or shape, and `time_scale` and `time_paused`, since the frame being drawn
-  already has its `delta`. Some desktops report a window's new size a frame later still, after a
-  change of window mode.
-- **When `update` returns:** `max_frame_rate`, `quit()` and `rumble()`.
+- The [canvas settings](../drawing/canvas.md#settings-that-outlive-the-frame), window title,
+  resizability, cursor, mouse lock and text input apply in the frame they are set in.
+- Design size, autoscale, pixel density and window mode change the next frame's size or shape. A
+  change to the time scale or pause also applies from the next frame, since the current frame
+  already has its `delta`. Some desktops take an extra frame to report the new size after a change
+  of window mode.
+- The frame-rate cap, `quit()` and `rumble()` take effect when `update` returns.
 
 Reading a setting back gives the new value at once, even before it takes effect. Headless runs
 ignore the window settings and `rumble`.
@@ -228,7 +228,7 @@ ignore the window settings and `rumble`.
 
 A program runs in a window, which `run` opens with the title and size it is given. How the window
 presents itself is its **mode**, set with `run(..., mode=)` or later with
-`context.window_mode(mode)`:
+`context.set_window_mode(mode)`:
 
 | Mode | The window |
 |---|---|
@@ -246,15 +246,15 @@ that switches in and out of full screen is a few lines:
 # In `update`: F11 switches between a window and the full screen.
 if context.keyboard.just_pressed(Key.F11):
     if context.window_mode() == WindowMode.FULLSCREEN:
-        context.window_mode(WindowMode.WINDOWED)
+        context.set_window_mode(WindowMode.WINDOWED)
     else:
-        context.window_mode(WindowMode.FULLSCREEN)
+        context.set_window_mode(WindowMode.FULLSCREEN)
 ```
 
-`context.title(text)` changes the text in the window's title bar, such as to show the level being
-played, and `context.resizable(False)` stops the player from dragging the window's edges to resize
-it. Both show from the frame they are set in, and cost nothing to set every frame, since the window
-is only told when they change.
+`context.set_title(text)` changes the text in the window's title bar, such as to show the level
+being played, and `context.set_resizable(False)` stops the player from dragging the window's edges
+to resize it. Both show from the frame they are set in, and cost nothing to set every frame, since
+the window is only told when they change.
 
 **Ending the run.** The run ends in two ways: when the player closes the window, and when the
 program calls `context.quit()`, once the current `update` returns. Escape is an ordinary key, so a

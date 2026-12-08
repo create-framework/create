@@ -244,7 +244,7 @@ struct _TextBuffer(Copyable, Movable):
         """Put the selection on the clipboard, if there is one."""
         var selected = self.selected_text()
         if selected:
-            context.clipboard(selected)
+            context.set_clipboard(selected)
 
     def cut(mut self, mut context: Context):
         """Put the selection on the clipboard and delete it."""

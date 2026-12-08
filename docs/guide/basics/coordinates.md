@@ -130,11 +130,11 @@ space things were drawn in: `camera.to_world(context.mouse.position)` is the poi
 ## Design size and autoscale
 
 Windows come in every size, but a program is written for one: the **design size**, the `width` and
-`height` passed to `run` (or set later with `context.design_size(width, height)`). It is measured in
-**units**, not pixels. Create scales the design to fit the actual window, so a program written for
-1280 by 720 units looks the same in a small window, a large one or full screen. How it fits a window
-of a different shape is the **autoscale** mode, set with `run(..., autoscale=)`, or later with
-`context.autoscale(mode)`:
+`height` passed to `run` (or set later with `context.set_design_size(width, height)`). It is
+measured in **units**, not pixels. Create scales the design to fit the actual window, so a program
+written for 1280 by 720 units looks the same in a small window, a large one or full screen. How it
+fits a window of a different shape is the **autoscale** mode, set with `run(..., autoscale=)`, or
+later with `context.set_autoscale(mode)`:
 
 | Mode | Effect |
 |---|---|

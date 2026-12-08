@@ -70,9 +70,10 @@ finished.
 
 ## Animations and time
 
-Nothing needs to update an animator each frame: it works out its frame from the run's clock whenever
-it is asked. So it slows down and stops with the rest of the game under `context.time_scale` and
-`time_paused` (see [Slowing and pausing time](time.md#slowing-and-pausing-time)), unless it is built
-on real time with `Animator(animation, clock=Clock.REAL)`, as a pause menu's own animations must be.
+Nothing needs to update an animator each frame. It works out its frame from the run's clock whenever
+it is asked. It follows changes made with `context.set_time_scale` and `context.set_time_paused`
+(see [Slowing and pausing time](time.md#slowing-and-pausing-time)). Use `Animator(animation,
+clock=Clock.REAL)` for a pause menu's own animations, which need to keep playing while the game is
+paused.
 
 See [examples/animations](../../../examples/animations/main.mojo).

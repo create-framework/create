@@ -9,7 +9,7 @@ A field to type a line of text into.
 A click gives it focus and places the caret under the pointer; while it
 has focus, typing and the editing keys change its text, Enter submits
 it, and a click elsewhere or Escape takes its focus away. It switches
-`context.text_input` on while it has focus and off when it loses it.
+text input on while it has focus and off when it loses it.
 
 ```mojo
 # In `create`, building the `name` field:
@@ -130,7 +130,7 @@ Whether it has focus, so typing reaches it.
 def focus(mut self, focused: Bool = True)
 ```
 
-Give it focus, or take it away, as a click on it or elsewhere would. It switches `context.text_input` at its next `update`.
+Give it focus, or take it away, as a click on it or elsewhere would. It switches text input at its next `update`.
 
 In a `UI`, `ui[field].focus()` does what `ui.focus(field)` does, at
 the `UI`'s next `update`, and `ui[field].focus(False)` takes focus

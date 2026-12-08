@@ -33,7 +33,7 @@ struct Mouse(Copyable, Movable, Writable):
     var movement: Vector
     """How far the pointer moved this frame, in screen units, y up: zero on
     a frame it stayed still. It keeps counting where `position` stops (at
-    the screen's edge, and while `context.lock_mouse(True)` holds the
+    the screen's edge, and while `context.set_mouse_locked(True)` holds the
     pointer), so it is what a first-person camera or an endless drag
     turns by."""
     var wheel: Vector

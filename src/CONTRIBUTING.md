@@ -127,13 +127,13 @@ functions trust what they are given.
 
 **A public field holds any value its type allows.** A program can assign a field at any time, so a
 constructor's check can't keep a rule on one, and a check where the value is later used would name
-the wrong line. So a value with a rule is a private field behind a getter and a setter of the same
-name, and the setter checks it, as `Context`'s settings do: `tween.duration()` reads a `Tween`'s
-duration and `tween.duration(2)` sets it, stopping on a duration that isn't more than 0. An asset
-never changes, so it has only the getter, and a value verb gives a copy with another value:
-`animation.fps()` and `animation.with_fps(24)`. A field with no rule stays public: a shape's radius
-can be anything, since a size below 0 draws as 0. Widgets are the exception: `ui[handle].value = …`
-is how a program changes one, so a widget's fields stay public and its `update` checks them.
+the wrong line. So a value with a rule is a private field behind a getter and a setter. For example,
+`context.time_scale()` reads the time scale and `context.set_time_scale(0.5)` sets it. The setter
+checks the scale and stops on a negative value. An asset never changes, so it has only the getter,
+and a value verb gives a copy with another value: `animation.fps()` and `animation.with_fps(24)`. A
+field with no rule stays public: a shape's radius can be anything, since a size below 0 draws as 0.
+Widgets are the exception: `ui[handle].value = …` is how a program changes one, so a widget's fields
+stay public and its `update` checks them.
 
 **Stop on NaN where Create keeps the value.** A setting, a `Tween`'s duration, `Noise`'s parameters
 and an asset's size are kept beyond the call, so a NaN there would spoil every later frame without
@@ -186,11 +186,11 @@ Type.method: what is wrong, got value
 ```
 
 - **The subject** is the public call, named as the API reference names it: `Image.resize`,
-  `Canvas.start_recording`, `Context.time_scale`. A constructor is named by its type, `StrokeDash`,
-  and a free function by its own name, `lerp`. The subject appears exactly once: an internal `_`
-  function raises only what is wrong, and the public function that calls it adds the subject, with
-  `except e: raise Error("Image.load: ", e)`. Don't add a `create:` prefix: it is only for messages
-  no call caused (see [Runtime diagnostics](#runtime-diagnostics)).
+  `Canvas.start_recording`, `Context.set_time_scale`. A constructor is named by its type,
+  `StrokeDash`, and a free function by its own name, `lerp`. The subject appears exactly once: an
+  internal `_` function raises only what is wrong, and the public function that calls it adds the
+  subject, with `except e: raise Error("Image.load: ", e)`. Don't add a `create:` prefix: it is only
+  for messages no call caused (see [Runtime diagnostics](#runtime-diagnostics)).
 - **What is wrong** is the rule the call broke, not the symptom: `width must be 0 or more`, not `bad
   width`. Write it in lower case, in plain words and without a full stop, using the same phrases
   every time: `must be more than 0`, `must be 0 or more`, `must be at most 50`, `must not be empty`,
@@ -212,7 +212,7 @@ Some examples:
 | The failure | Its message |
 |---|---|
 | `Random.int(5, 2)` | `Random.int: high must be more than low, got low=5, high=2`, then the `at` line |
-| A negative time scale | `Context.time_scale: scale must be 0 or more, got -1.0`, then the `at` line |
+| A negative time scale | `Context.set_time_scale: scale must be 0 or more, got -1.0`, then the `at` line |
 | A recording at 60 frames a second | `Canvas.start_recording: fps must be more than 0 and at most 50, got 60.0`, then the `at` line |
 | A corrupt PNG | `Image.load: cannot decode the PNG (corrupt data): /home/me/game/hero.png` |
 | A missing sound | `Sound.load: cannot open the file (no such file or directory): /home/me/game/boom.wav` |

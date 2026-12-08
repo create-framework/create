@@ -64,15 +64,15 @@ How the spaces relate is explained in
 ## Locking the mouse
 
 At the edge of the screen, `position` has to stop, but `movement` keeps counting.
-`context.lock_mouse(True)` puts this to use for a first-person camera: it hides the pointer and
-holds it inside the window, so the player can keep turning in one direction for as long as they
-like, with `movement` saying how far. Unlock it with `context.lock_mouse(False)` when a menu needs
-the pointer back.
+`context.set_mouse_locked(True)` puts this to use for a first-person camera: it hides the pointer
+and holds it inside the window, so the player can keep turning in one direction for as long as they
+like, with `movement` saying how far. Unlock it with `context.set_mouse_locked(False)` when a menu
+needs the pointer back.
 
 ## The cursor
 
-`context.cursor(...)` sets how the pointer looks, like Processing's `cursor()`. Each `Cursor` is the
-system's own cursor for that purpose, so it looks right on every platform:
+`context.set_cursor(...)` sets how the pointer looks, like Processing's `cursor()`. Each `Cursor` is
+the system's own cursor for that purpose, so it looks right on every platform:
 
 | Cursor | Use |
 |---|---|
@@ -92,7 +92,7 @@ window when it changes, so it costs nothing to set it every frame from a hover t
 
 ```mojo
 # In `update`:
-context.cursor(Cursor.HAND if self.button.contains(pointer) else Cursor.ARROW)
+context.set_cursor(Cursor.HAND if self.button.contains(pointer) else Cursor.ARROW)
 ```
 
 A `UI` shows the hand over its buttons and the I-beam over its text fields by itself, over the
