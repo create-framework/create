@@ -67,6 +67,21 @@ comptime DIFFERENT_VERSION = (
 than the library's own: the sign of a library built from other source."""
 
 
+def layout_of[*Ts: AnyType](seed: Int = -3750763034362895579) -> Int:
+    """A number made from the sizes of `Ts`, in order, carried on from
+    `seed`: FNV-1a over them, whose starting value the default is.
+
+    The program passes the number for the values it hands over, and the
+    library compares it with its own. A size can stay the same across a
+    change of layout, such as two fields swapped, so it catches most
+    mismatches, not every one; the stale-source check covers a checkout.
+    """
+    var hash = UInt64(seed)
+    comptime for i in range(len(Ts)):
+        hash = (hash ^ UInt64(size_of[Ts[i]]())) * 1099511628211
+    return Int(hash)
+
+
 def _file_name() -> String:
     comptime if CompilationTarget.is_macos():
         return "libcreate.dylib"
