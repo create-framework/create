@@ -91,14 +91,21 @@ around it, even for a single call.
 As with the setters, naming any part of the fill, stroke or shadow switches that part on when the
 style is applied, unless its `*_enabled` keyword says otherwise, so `Style(fill=Color.RED)` fills.
 
-**`a.over(b)` layers one style over another:** each part `a` sets, and `b`'s for the rest. It is how
-to make a variant of a look without repeating it:
+**`s.with(...)` changes some parts of a style and keeps the rest.** It takes the same keywords as
+`Style`, and is how to make a variant of a look without repeating it:
 
 ```mojo
 # In `create`, building the `card` and `selected` fields:
 var card = Style(fill=Color.WHITE, stroke=Color.GRAY, corner_radius=12)
-var selected = Style(stroke=Color.BLUE, stroke_thickness=3).over(card)
+var selected = card.with(stroke=Color.BLUE, stroke_thickness=3)
 ```
+
+A part left out keeps its value, and so does a part given as `None`. To switch a part off, name its
+switch: `card.with(stroke_enabled=False)`.
+
+**`a.over(b)` layers one style over another:** each part `a` sets, and `b`'s for the rest. It is for
+two styles you already have, such as a highlight kept as a style of its own and laid over several
+looks: `highlight.over(card)`. `s.with(...)` is `Style(...).over(s)`.
 
 Printing a style shows only the parts it sets: `print(Style(fill=Color.RED))` prints
 `Style(fill=Color(255, 0, 0, 255))`.

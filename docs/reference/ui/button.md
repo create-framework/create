@@ -31,8 +31,8 @@ otherwise, and its style changes only what it sets:
 give it a weight, from the main action to the quietest: `Button.FILLED`
 (the look it has unless styled), `Button.TONAL`, `Button.OUTLINED` and
 `Button.TEXT`. Each names its colours by `ColorRole`, so it follows the
-colours it is drawn in, and layers under a style of your own with
-`over`: `Style(corner_radius=0).over(Button.OUTLINED)`. It
+colours it is drawn in, and `with` changes one:
+`Button.OUTLINED.with(corner_radius=0)`. It
 steps lighter or darker while hovered and pressed, and fades while not
 `enabled`, when it reacts to nothing.
 
