@@ -150,11 +150,11 @@ Style(fill=Color.RED)`.
 
 **A button's ready-made styles are where a look of your own starts.** `Button.FILLED`, `TONAL`,
 `OUTLINED` and `TEXT` name their colours by `ColorRole`, so they follow the colours they are drawn
-in, and `over` builds on one. Keep a look you use more than once as a constant:
+in, and `with` builds on one. Keep a look you use more than once as a constant:
 
 ```mojo
 # At the top of the file: a quiet, square button for a toolbar.
-comptime TOOL = Style(corner_radius=0, font_size=14).over(Button.TONAL)
+comptime TOOL = Button.TONAL.with(corner_radius=0, font_size=14)
 
 # In `create`, building the `ui` field:
 var undo = ui.add(Button("Undo", style=TOOL))

@@ -191,6 +191,79 @@ def test_over_is_applying_the_base_then_the_top() raises -> None:
     assert_equal(shaded.fill_gradient.value(), sky)
 
 
+def test_with_changes_only_the_parts_named() raises -> None:
+    var card = Style(fill=Color.WHITE, stroke=Color.BLUE, corner_radius=12)
+    var square = card.with(corner_radius=0, font_size=20)
+    assert_equal(square.fill, Color.WHITE)
+    assert_equal(square.stroke, Color.BLUE)
+    assert_equal(square.corner_radius.value(), 0.0)
+    assert_equal(square.font_size.value(), 20.0)
+    assert_equal(String(card.with()), String(card))
+
+
+def test_with_is_the_same_style_laid_over() raises -> None:
+    # Every keyword but `font`, which needs a file, so one `with` forgets to
+    # pass on fails here.
+    var dash = StrokeDash(4, 2)
+    var changes = Style(
+        fill=Color.RED,
+        fill_enabled=True,
+        stroke=Color.BLUE,
+        stroke_thickness=3,
+        stroke_enabled=True,
+        stroke_alignment=StrokeAlign.INSIDE,
+        stroke_cap=StrokeCap.ROUND,
+        stroke_join=StrokeJoin.BEVEL,
+        stroke_dash=dash,
+        corner_radius=6,
+        text_color=Color.GREEN,
+        font_size=18,
+        font_weight=FontWeight.BOLD,
+        font_italic=True,
+        text_alignment=Align.TOP_LEFT,
+        tint=Color.YELLOW,
+        opacity=0.5,
+        blend_mode=BlendMode.ADD,
+        shadow=Color.BLACK,
+        shadow_offset=Vector(2, -2),
+        shadow_blur=8,
+        shadow_spread=1,
+        shadow_inset=True,
+        shadow_follows_transform=False,
+        shadow_enabled=True,
+    )
+    var base = Style(fill=Color.WHITE, stroke_enabled=False)
+    var changed = base.with(
+        fill=Color.RED,
+        fill_enabled=True,
+        stroke=Color.BLUE,
+        stroke_thickness=3,
+        stroke_enabled=True,
+        stroke_alignment=StrokeAlign.INSIDE,
+        stroke_cap=StrokeCap.ROUND,
+        stroke_join=StrokeJoin.BEVEL,
+        stroke_dash=dash,
+        corner_radius=6,
+        text_color=Color.GREEN,
+        font_size=18,
+        font_weight=FontWeight.BOLD,
+        font_italic=True,
+        text_alignment=Align.TOP_LEFT,
+        tint=Color.YELLOW,
+        opacity=0.5,
+        blend_mode=BlendMode.ADD,
+        shadow=Color.BLACK,
+        shadow_offset=Vector(2, -2),
+        shadow_blur=8,
+        shadow_spread=1,
+        shadow_inset=True,
+        shadow_follows_transform=False,
+        shadow_enabled=True,
+    )
+    assert_equal(String(changed), String(changes.over(base)))
+    assert_equal(String(changed), String(changes))
+
+
 def test_style_writes_only_what_it_sets() raises -> None:
     assert_equal(
         String(Style(fill=Color.RED, corner_radius=4)),
