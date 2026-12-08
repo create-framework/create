@@ -15,6 +15,7 @@ def test_takes_every_kind_of_number() raises -> None:
     assert_equal(given(count), 3.0)
     assert_equal(given(count * 2), 6.0)
     assert_equal(given(size), 1.5)
+    assert_equal(given(UInt8(200)), 200.0)  # a colour's channel
 
 
 def test_becomes_an_optional_number() raises -> None:
