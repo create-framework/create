@@ -91,10 +91,10 @@ def test_blends_between_stops() raises -> None:
 def test_fade_to_transparent_is_not_grey() raises -> None:
     var g = Gradient.linear(Color.RED, Color.TRANSPARENT)
     var mid = g._at(0.5)
-    assert_equal(mid.r, 255)
-    assert_equal(mid.g, 0)
-    assert_equal(mid.b, 0)
-    assert_equal(mid.a, 128)
+    assert_equal(mid.red, 255)
+    assert_equal(mid.green, 0)
+    assert_equal(mid.blue, 0)
+    assert_equal(mid.alpha, 128)
 
 
 def test_default_direction_runs_top_to_bottom() raises -> None:
@@ -268,8 +268,8 @@ def test_sample_dithers_between_levels() raises -> None:
     for y in range(4):
         for x in range(4):
             var c = g._sample(t, x, y)
-            assert_true(c.r == 100 or c.r == 101)
-            if c.r == 101:
+            assert_true(c.red == 100 or c.red == 101)
+            if c.red == 101:
                 high += 1
     assert_equal(high, 8)
 

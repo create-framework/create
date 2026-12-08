@@ -294,11 +294,11 @@ def _check(kind: Int, backend: String, m: Image) raises:
     var greenest = 0
     for y in range(m.height()):
         for x in range(m.width()):
-            var r = Int(m.pixel(x, y).r)
+            var r = Int(m.pixel(x, y).red)
             if r > 0:
                 inked += 1
             deepest = max(deepest, r)
-            greenest = max(greenest, Int(m.pixel(x, y).g))
+            greenest = max(greenest, Int(m.pixel(x, y).green))
     var name = _name(kind) + " on " + backend
     assert_equal(greenest, 0, name + ": not recoloured")
     assert_true(inked > 100, name + ": nothing drawn")

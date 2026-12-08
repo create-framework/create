@@ -76,8 +76,8 @@ def test_fill_pixels_is_half_open() raises -> None:
     assert_equal(mem.pixel(1, 1), Color.WHITE)
     assert_equal(mem.pixel(2, 2), Color.WHITE)
     # x1/y1 are exclusive.
-    assert_equal(mem.pixel(3, 3).a, 0)
-    assert_equal(mem.pixel(0, 0).a, 0)
+    assert_equal(mem.pixel(3, 3).alpha, 0)
+    assert_equal(mem.pixel(0, 0).alpha, 0)
 
 
 def test_fill_pixels_clips_at_every_edge() raises -> None:
@@ -97,7 +97,7 @@ def test_fill_pixels_clips_at_every_edge() raises -> None:
     for y in range(4):
         assert_equal(edge.pixel(0, y), Color.WHITE, "pixel 0," + String(y))
         # A wrapped row would light up the right-hand column.
-        assert_equal(edge.pixel(3, y).a, 0, "pixel 3," + String(y))
+        assert_equal(edge.pixel(3, y).alpha, 0, "pixel 3," + String(y))
 
 
 def test_fill_pixels_wholly_outside_writes_nothing() raises -> None:
@@ -107,7 +107,7 @@ def test_fill_pixels_wholly_outside_writes_nothing() raises -> None:
     for y in range(4):
         for x in range(4):
             assert_equal(
-                mem.pixel(x, y).a, 0, "pixel " + String(x) + "," + String(y)
+                mem.pixel(x, y).alpha, 0, "pixel " + String(x) + "," + String(y)
             )
 
 
@@ -117,8 +117,8 @@ def test_fill_triangle_covers_its_interior_not_its_outside() raises -> None:
     assert_equal(mem.pixel(1, 1), Color.WHITE)
     assert_equal(mem.pixel(0, 0), Color.WHITE)
     # Beyond the hypotenuse.
-    assert_equal(mem.pixel(5, 5).a, 0)
-    assert_equal(mem.pixel(7, 7).a, 0)
+    assert_equal(mem.pixel(5, 5).alpha, 0)
+    assert_equal(mem.pixel(7, 7).alpha, 0)
 
 
 def test_fill_triangle_zero_height_paints_nothing() raises -> None:
@@ -126,7 +126,7 @@ def test_fill_triangle_zero_height_paints_nothing() raises -> None:
     fill_triangle(mem.surface(), 1.0, 3.0, 6.0, 3.0, 2.0, 3.0, Color.WHITE)
     for row in range(8):
         for col in range(8):
-            assert_equal(mem.pixel(col, row).a, 0)
+            assert_equal(mem.pixel(col, row).alpha, 0)
 
 
 def test_fill_triangle_zero_width_paints_a_thin_column() raises -> None:
@@ -134,8 +134,8 @@ def test_fill_triangle_zero_width_paints_a_thin_column() raises -> None:
     fill_triangle(mem.surface(), 3.0, 1.0, 3.0, 6.0, 3.0, 3.0, Color.WHITE)
     for row in range(1, 7):
         assert_equal(mem.pixel(3, row), Color.WHITE)
-    assert_equal(mem.pixel(2, 3).a, 0)
-    assert_equal(mem.pixel(4, 3).a, 0)
+    assert_equal(mem.pixel(2, 3).alpha, 0)
+    assert_equal(mem.pixel(4, 3).alpha, 0)
 
 
 def test_fill_triangle_collinear_vertices_do_not_crash() raises -> None:
@@ -143,8 +143,8 @@ def test_fill_triangle_collinear_vertices_do_not_crash() raises -> None:
     fill_triangle(mem.surface(), 0.0, 0.0, 3.0, 3.0, 6.0, 6.0, Color.WHITE)
     # A zero-area triangle: whatever it paints, it must not touch pixels far
     # off the line it degenerates to.
-    assert_equal(mem.pixel(0, 7).a, 0)
-    assert_equal(mem.pixel(7, 0).a, 0)
+    assert_equal(mem.pixel(0, 7).alpha, 0)
+    assert_equal(mem.pixel(7, 0).alpha, 0)
 
 
 def test_fill_triangle_off_surface_vertices_clip_instead_of_crashing() raises -> (
@@ -156,8 +156,8 @@ def test_fill_triangle_off_surface_vertices_clip_instead_of_crashing() raises ->
     fill_triangle(mem.surface(), -20.0, 2.0, 20.0, 4.0, -20.0, 6.0, Color.WHITE)
     assert_equal(mem.pixel(0, 4), Color.WHITE)
     assert_equal(mem.pixel(7, 4), Color.WHITE)
-    assert_equal(mem.pixel(7, 7).a, 0)
-    assert_equal(mem.pixel(0, 0).a, 0)
+    assert_equal(mem.pixel(7, 7).alpha, 0)
+    assert_equal(mem.pixel(0, 0).alpha, 0)
 
 
 def _brute_triangle[
@@ -208,24 +208,24 @@ def _assert_dilation_bound(
     var H = a.height
     for row in range(H):
         for col in range(W):
-            if a.pixel(col, row).a > 0:
+            if a.pixel(col, row).alpha > 0:
                 var found = False
                 for dy in range(-bound, bound + 1):
                     for dx in range(-bound, bound + 1):
                         var nx = col + dx
                         var ny = row + dy
                         if 0 <= nx < W and 0 <= ny < H:
-                            if b.pixel(nx, ny).a > 0:
+                            if b.pixel(nx, ny).alpha > 0:
                                 found = True
                 assert_true(found)
-            if b.pixel(col, row).a > 0:
+            if b.pixel(col, row).alpha > 0:
                 var found = False
                 for dy in range(-bound, bound + 1):
                     for dx in range(-bound, bound + 1):
                         var nx = col + dx
                         var ny = row + dy
                         if 0 <= nx < W and 0 <= ny < H:
-                            if a.pixel(nx, ny).a > 0:
+                            if a.pixel(nx, ny).alpha > 0:
                                 found = True
                 assert_true(found)
 
@@ -268,8 +268,8 @@ def test_blit_image_one_to_one() raises -> None:
     )
     assert_equal(mem.pixel(1, 1), Color(255, 0, 0, 255))
     assert_equal(mem.pixel(2, 2), Color(255, 0, 0, 255))
-    assert_equal(mem.pixel(0, 0).a, 0)
-    assert_equal(mem.pixel(3, 3).a, 0)
+    assert_equal(mem.pixel(0, 0).alpha, 0)
+    assert_equal(mem.pixel(3, 3).alpha, 0)
 
 
 def _turned_blit(grid: Int) raises -> MemorySurface:
@@ -300,7 +300,7 @@ def test_a_turned_image_is_hard_edged_without_antialiasing() raises -> None:
     var mem = _turned_blit(1)
     for y in range(40):
         for x in range(40):
-            var a = mem.pixel(x, y).a
+            var a = mem.pixel(x, y).alpha
             assert_true(a == 0 or a == 255, "a partly covered pixel")
 
 
@@ -310,7 +310,7 @@ def test_a_turned_image_antialiases_its_edge() raises -> None:
     var mass = 0
     for y in range(40):
         for x in range(40):
-            var a = Int(mem.pixel(x, y).a)
+            var a = Int(mem.pixel(x, y).alpha)
             mass += a
             if a != 0 and a != 255:
                 partial += 1
@@ -345,7 +345,7 @@ def test_blit_image_downscale_keeps_both_halves() raises -> None:
     )
     assert_equal(mem.pixel(0, 0), Color(255, 0, 0, 255))
     assert_equal(mem.pixel(1, 0), Color(0, 0, 255, 255))
-    assert_equal(mem.pixel(0, 2).a, 0)
+    assert_equal(mem.pixel(0, 2).alpha, 0)
 
 
 def _stripes(width: Int, height: Int) raises -> PixelBuffer:
@@ -465,9 +465,9 @@ def test_blit_image_silhouette_paints_its_colour() raises -> None:
     # The silhouette's colour, never the texel's; its alpha scaled by the
     # texel's.
     assert_equal(mem.pixel(0, 0), Color(0, 0, 200, 255))
-    assert_equal(mem.pixel(1, 0).r, 0)
-    assert_equal(mem.pixel(1, 0).g, 0)
-    assert_true(mem.pixel(1, 0).b >= 99 and mem.pixel(1, 0).b <= 101)
+    assert_equal(mem.pixel(1, 0).red, 0)
+    assert_equal(mem.pixel(1, 0).green, 0)
+    assert_true(mem.pixel(1, 0).blue >= 99 and mem.pixel(1, 0).blue <= 101)
     assert_equal(mem.pixel(2, 0), Color(0, 0, 0, 255))
 
 
@@ -504,7 +504,7 @@ def test_blit_image_clips_against_every_edge() raises -> None:
     )
     assert_equal(mem.pixel(0, 0), Color.WHITE)
     assert_equal(mem.pixel(1, 1), Color.WHITE)
-    assert_equal(mem.pixel(2, 2).a, 0)
+    assert_equal(mem.pixel(2, 2).alpha, 0)
 
     var far = MemorySurface(4, 4)
     blit_image(
@@ -519,7 +519,7 @@ def test_blit_image_clips_against_every_edge() raises -> None:
     )
     assert_equal(far.pixel(3, 3), Color.WHITE)
     # A wrapped row would light up column 0.
-    assert_equal(far.pixel(0, 3).a, 0)
+    assert_equal(far.pixel(0, 3).alpha, 0)
 
 
 def _glyph(width: Int, height: Int, coverage: UInt8) raises -> _GlyphInfo:
@@ -555,12 +555,12 @@ def test_blit_glyph_clips_against_the_surface() raises -> None:
     blit_glyph(mem.surface(), g, -2, -2, Color.WHITE)
     assert_equal(mem.pixel(0, 0), Color.WHITE)
     assert_equal(mem.pixel(1, 1), Color.WHITE)
-    assert_equal(mem.pixel(2, 2).a, 0)
+    assert_equal(mem.pixel(2, 2).alpha, 0)
 
     var far = MemorySurface(4, 4)
     blit_glyph(far.surface(), g, 3, 3, Color.WHITE)
     assert_equal(far.pixel(3, 3), Color.WHITE)
-    assert_equal(far.pixel(0, 3).a, 0)
+    assert_equal(far.pixel(0, 3).alpha, 0)
 
 
 def _blend_span_reference(
@@ -578,8 +578,8 @@ def test_fill_span_is_half_open() raises -> None:
     fill_span(mem.surface(), (1 * 4 + 1) * 4, 2, Color.WHITE)
     assert_equal(mem.pixel(1, 1), Color.WHITE)
     assert_equal(mem.pixel(2, 1), Color.WHITE)
-    assert_equal(mem.pixel(3, 1).a, 0)
-    assert_equal(mem.pixel(0, 1).a, 0)
+    assert_equal(mem.pixel(3, 1).alpha, 0)
+    assert_equal(mem.pixel(0, 1).alpha, 0)
 
 
 def test_fill_span_opaque_matches_blend() raises -> None:
@@ -615,7 +615,7 @@ def test_fill_span_alpha_matches_over_exhaustively() raises -> None:
     """Every 8-bit alpha value must blend identically through the SIMD span
     path and through `Color.over` — not just the handful of values the other
     tests happen to exercise. `fill_span` widens to `uint32` lanes with the
-    source alpha lane set to 255 rather than `c.a`; this is the test that
+    source alpha lane set to 255 rather than `c.alpha`; this is the test that
     the resulting `(src*a + dst*ia) // 255` agrees with `Color.over`'s
     scalar formula at every value, including the a=0 and a=255 edges routed
     through different branches entirely.
@@ -623,7 +623,7 @@ def test_fill_span_alpha_matches_over_exhaustively() raises -> None:
     var dst = Color(200, 150, 50, 255)
     var src_rgb = Color(10, 90, 180, 0)
     for a in range(256):
-        var c = Color(src_rgb.r, src_rgb.g, src_rgb.b, UInt8(a))
+        var c = Color(src_rgb.red, src_rgb.green, src_rgb.blue, UInt8(a))
         var expected = c.over(dst)
         var mem = _filled(4, 1, dst)
         fill_span(mem.surface(), 0, 4, c)
@@ -775,7 +775,7 @@ def test_a_window_is_cut_to_the_surface() raises -> None:
     assert_equal(empty._row_hi, 3)
     fill_all(empty, Color.WHITE)
     for i in range(12):
-        assert_equal(mem.pixel(i % 3, i // 3).a, 0)
+        assert_equal(mem.pixel(i % 3, i // 3).alpha, 0)
 
 
 def test_a_window_of_the_whole_surface_changes_nothing() raises -> None:
@@ -801,10 +801,10 @@ def _assert_window(
             var at = "pixel " + String(x) + "," + String(y)
             if y >= lo and y < hi:
                 assert_equal(part.pixel(x, y), whole.pixel(x, y), at)
-                if whole.pixel(x, y).a > 0:
+                if whole.pixel(x, y).alpha > 0:
                     inside += 1
             else:
-                assert_equal(part.pixel(x, y).a, 0, at)
+                assert_equal(part.pixel(x, y).alpha, 0, at)
     assert_true(inside > 0, "nothing drawn inside the window")
 
 

@@ -141,13 +141,13 @@ def _assert_tiles(
     for y in range(_SIZE):
         for x in range(_SIZE):
             var color = surface.pixel(x, y)
-            assert_true(color.a == 0 or color == once)
+            assert_true(color.alpha == 0 or color == once)
             var p = Point(back._apply_xy(Float64(x) + 0.5, Float64(y) + 0.5))
             var d = _signed_distance(s, p)
             if abs(d + grow) > near:
-                assert_equal(color.a != 0, d >= -grow)
+                assert_equal(color.alpha != 0, d >= -grow)
             if t > 0.0 and abs(d + grow - t) > near:
-                assert_equal(fill.pixel(x, y).a != 0, d >= t - grow)
+                assert_equal(fill.pixel(x, y).alpha != 0, d >= t - grow)
 
 
 def _convex(corners: List[Point], i: Int) -> Bool:
@@ -297,10 +297,10 @@ def test_a_mitred_grown_sector_keeps_its_points() raises -> None:
         for y in range(_SIZE):
             for x in range(_SIZE):
                 var color = surface.pixel(x, y)
-                assert_true(color.a == 0 or color == once)
+                assert_true(color.alpha == 0 or color == once)
         # The pixel centred on (-11.5, -11.5), 3.5√2 ≈ 4.9 from the tip:
         # inside the mitre, outside the round tip and the bevel.
-        assert_equal(surface.pixel(20, 20).a != 0, join == StrokeJoin.MITER)
+        assert_equal(surface.pixel(20, 20).alpha != 0, join == StrokeJoin.MITER)
 
 
 def test_shrunk_to_nothing_gives_no_quads() raises -> None:

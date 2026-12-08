@@ -72,13 +72,13 @@ struct Pixels(Program):
         ):
             canvas.text(
                 "Red: "
-                + String(picked.r)
+                + String(picked.red)
                 + "\nGreen: "
-                + String(picked.g)
+                + String(picked.green)
                 + "\nBlue: "
-                + String(picked.b)
+                + String(picked.blue)
                 + "\nAlpha: "
-                + String(picked.a),
+                + String(picked.alpha),
                 (SWATCH.position.x, SWATCH.bottom() - 30),
             )
 

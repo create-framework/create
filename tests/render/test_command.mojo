@@ -128,8 +128,8 @@ def test_text_owns_its_string() raises -> None:
 def test_clear_carries_its_colour_in_the_fill() raises -> None:
     var c = clear_command(Color(1, 2, 3, 4))
     assert_true(c.payload.isa[ClearPayload]())
-    assert_equal(c.paint.fill_color.r, 1)
-    assert_equal(c.paint.fill_color.a, 4)
+    assert_equal(c.paint.fill_color.red, 1)
+    assert_equal(c.paint.fill_color.alpha, 4)
     assert_true(c.paint.fill_enabled)
 
 
@@ -138,7 +138,7 @@ def test_letterbox_carries_the_device_content_rect() raises -> None:
     assert_true(c.payload.isa[LetterboxPayload]())
     assert_equal(c.payload[LetterboxPayload].x0, 10.0)
     assert_equal(c.payload[LetterboxPayload].y1, 220.0)
-    assert_equal(c.paint.fill_color.g, 9)
+    assert_equal(c.paint.fill_color.green, 9)
 
 
 def test_the_transform_is_kept_whole_not_applied() raises -> None:
@@ -159,7 +159,7 @@ def test_the_style_is_resolved_at_record_time() raises -> None:
     s.fill_color = Color(200, 200, 200)
     s.stroke_thickness = 99
     s.font_size = 99
-    assert_equal(c.paint.fill_color.r, 10)
+    assert_equal(c.paint.fill_color.red, 10)
     assert_equal(c.paint.stroke_thickness, 3)
     var t = text_command(Transform(), _styled(), 0.0, 0.0, String("hi"))
     assert_equal(t.payload[TextPayload].style[].font_size, 21)
@@ -195,7 +195,7 @@ def test_opacity_folds_into_the_shadow_color() raises -> None:
     var s = _ResolvedStyle(opacity=0.5)
     s.shadow_color = Color(0, 0, 0, 200)
     var c = rect_command(Transform(), s, 0.0, 0.0, 1.0, 1.0)
-    assert_equal(c.paint.shadow_color.a, 100)
+    assert_equal(c.paint.shadow_color.alpha, 100)
 
 
 def test_opacity_folds_into_the_fill_gradient() raises -> None:
@@ -205,10 +205,10 @@ def test_opacity_folds_into_the_fill_gradient() raises -> None:
     )
     var c = rect_command(Transform(), s, 0.0, 0.0, 1.0, 1.0)
     ref stops = c.paint.fill_gradient.value()._stops[]
-    assert_equal(stops[0][1].a, 127)
-    assert_equal(stops[1][1].a, 100)
+    assert_equal(stops[0][1].alpha, 127)
+    assert_equal(stops[1][1].alpha, 100)
     # The style it was recorded from still holds the full-alpha stops.
-    assert_equal(s.fill_gradient.value()._stops[][0][1].a, 255)
+    assert_equal(s.fill_gradient.value()._stops[][0][1].alpha, 255)
 
 
 def test_tint_folds_into_every_colour() raises -> None:

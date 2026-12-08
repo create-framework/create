@@ -18,9 +18,12 @@ normalising a vector like `Vector(1e-300, 0)` loses precision."""
 
 
 def _premultiplied(c: Color) -> SIMD[DType.float64, 4]:
-    var a = Float64(Int(c.a)) / 255.0
+    var a = Float64(Int(c.alpha)) / 255.0
     return SIMD[DType.float64, 4](
-        Float64(Int(c.r)) * a, Float64(Int(c.g)) * a, Float64(Int(c.b)) * a, a
+        Float64(Int(c.red)) * a,
+        Float64(Int(c.green)) * a,
+        Float64(Int(c.blue)) * a,
+        a,
     )
 
 
@@ -343,8 +346,12 @@ struct Gradient(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         var fraction = Int32(position - (i << _FRACTION_BITS))
         var a = ramp[i]
         var b = ramp[i + 1]
-        var lo = SIMD[DType.uint8, 4](a.r, a.g, a.b, a.a).cast[DType.int32]()
-        var hi = SIMD[DType.uint8, 4](b.r, b.g, b.b, b.a).cast[DType.int32]()
+        var lo = SIMD[DType.uint8, 4](a.red, a.green, a.blue, a.alpha).cast[
+            DType.int32
+        ]()
+        var hi = SIMD[DType.uint8, 4](b.red, b.green, b.blue, b.alpha).cast[
+            DType.int32
+        ]()
         var c = _dithered[4](
             lo,
             hi,
@@ -419,7 +426,10 @@ struct Gradient(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             var c = stop[1]
             h = h * 1000003 ^ Int(stop[0] * 65536.0)
             h = h * 1000003 ^ (
-                Int(c.r) << 24 | Int(c.g) << 16 | Int(c.b) << 8 | Int(c.a)
+                Int(c.red) << 24
+                | Int(c.green) << 16
+                | Int(c.blue) << 8
+                | Int(c.alpha)
             )
         return h
 
@@ -440,7 +450,7 @@ struct Gradient(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         if len(stops) == 0:
             return False
         for i in range(len(stops)):
-            if stops[i][1].a != 255:
+            if stops[i][1].alpha != 255:
                 return False
         return True
 
@@ -448,7 +458,7 @@ struct Gradient(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         """Whether it paints anything at all: some stop isn't transparent."""
         ref stops = self._stops[]
         for i in range(len(stops)):
-            if stops[i][1].a > 0:
+            if stops[i][1].alpha > 0:
                 return True
         return False
 

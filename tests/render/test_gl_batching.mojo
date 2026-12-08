@@ -233,9 +233,9 @@ struct BlendModes(Program):
 def _near(a: Color, b: Color) -> Bool:
     """Within one step per channel: GL rounds where the CPU truncates."""
     return (
-        abs(Int(a.r) - Int(b.r)) <= 1
-        and abs(Int(a.g) - Int(b.g)) <= 1
-        and abs(Int(a.b) - Int(b.b)) <= 1
+        abs(Int(a.red) - Int(b.red)) <= 1
+        and abs(Int(a.green) - Int(b.green)) <= 1
+        and abs(Int(a.blue) - Int(b.blue)) <= 1
     )
 
 
@@ -629,7 +629,7 @@ def _a_full_glyph_atlas_starts_over(mut win: GLWindow) raises:
     var error = 0
     for y in range(200):
         for x in range(600):
-            error += abs(Int(swept.pixel(x, y).r) - Int(cpu.pixel(x, y).r))
+            error += abs(Int(swept.pixel(x, y).red) - Int(cpu.pixel(x, y).red))
     assert_true(
         Float64(error) / (600.0 * 200.0) < 2.0,
         "swept text blur: the last frame strays from the CPU's",

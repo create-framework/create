@@ -44,7 +44,7 @@ def _ink_box(m: MemorySurface) -> Tuple[Int, Int, Int, Int]:
     var y1 = -1
     for y in range(m.height):
         for x in range(m.width):
-            if m.pixel(x, y).a > 0:
+            if m.pixel(x, y).alpha > 0:
                 x0 = min(x0, x)
                 y0 = min(y0, y)
                 x1 = max(x1, x)
@@ -366,7 +366,7 @@ def _alpha_column_peak(m: MemorySurface, y: Int) -> Int:
     """The column where row `y` is most opaque."""
     var best = 0
     for x in range(m.width):
-        if m.pixel(x, y).a > m.pixel(best, y).a:
+        if m.pixel(x, y).alpha > m.pixel(best, y).alpha:
             best = x
     return best
 
@@ -387,7 +387,7 @@ def test_a_blurred_glyph_peaks_under_its_stem() raises -> None:
     var stem = (box[0] + box[2]) // 2
     assert_true(abs(_alpha_column_peak(blurred, mid) - stem) <= 1)
     assert_true(wide[0] < box[0] and wide[2] > box[2], "the blur didn't spread")
-    assert_true(blurred.pixel(stem, mid).a < 255, "the stem stayed hard")
+    assert_true(blurred.pixel(stem, mid).alpha < 255, "the stem stayed hard")
 
 
 def test_a_repeated_blurred_render_hits_the_cache() raises -> None:
@@ -563,7 +563,7 @@ def _ink_centroid(m: MemorySurface) -> Tuple[Float64, Float64]:
     var sy = 0.0
     for y in range(m.height):
         for x in range(m.width):
-            var a = Float64(m.pixel(x, y).a)
+            var a = Float64(m.pixel(x, y).alpha)
             total += a
             sx += a * Float64(x)
             sy += a * Float64(y)

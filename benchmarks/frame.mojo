@@ -95,7 +95,7 @@ struct Bench(Program):
                 var size = rng.float(8.0, 34.0)
                 var phase = self.t + rng.float(0.0, 6.283)
                 var hue = Color.hsv(rng.float(0.0, 360.0), 0.7, 1.0)
-                canvas.set_fill(Color(hue.r, hue.g, hue.b, 0xC0))
+                canvas.set_fill(Color(hue.red, hue.green, hue.blue, 0xC0))
                 var kind = i % 3
                 if kind == 0:
                     canvas.rectangle(

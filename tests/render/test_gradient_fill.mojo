@@ -147,10 +147,10 @@ def _render[n: Int]() raises -> Image:
 
 def _near(got: Color, want: Color, tolerance: Int = 3) raises:
     var ok = (
-        abs(Int(got.r) - Int(want.r)) <= tolerance
-        and abs(Int(got.g) - Int(want.g)) <= tolerance
-        and abs(Int(got.b) - Int(want.b)) <= tolerance
-        and abs(Int(got.a) - Int(want.a)) <= tolerance
+        abs(Int(got.red) - Int(want.red)) <= tolerance
+        and abs(Int(got.green) - Int(want.green)) <= tolerance
+        and abs(Int(got.blue) - Int(want.blue)) <= tolerance
+        and abs(Int(got.alpha) - Int(want.alpha)) <= tolerance
     )
     assert_true(ok, String("got ", got, ", want about ", want))
 
@@ -159,8 +159,8 @@ def _assert_runs_down(m: Image, x: Int, top: Int, bottom: Int) raises:
     """Red at row `top`, blue at row `bottom`, in column `x`."""
     var hi = m.pixel(x, top)
     var lo = m.pixel(x, bottom)
-    assert_true(hi.r > 200 and hi.b < 55, String("top is ", hi))
-    assert_true(lo.b > 200 and lo.r < 55, String("bottom is ", lo))
+    assert_true(hi.red > 200 and hi.blue < 55, String("top is ", hi))
+    assert_true(lo.blue > 200 and lo.red < 55, String("bottom is ", lo))
 
 
 def test_a_rect_runs_top_to_bottom_by_default() raises -> None:
@@ -182,7 +182,7 @@ def test_a_radial_gradient_runs_out_to_the_rim() raises -> None:
     var m = _render[RADIAL_CIRCLE]()
     _near(m.pixel(50, 50), Color.WHITE, tolerance=6)
     var rim = m.pixel(50, 12)
-    assert_true(rim.r < 20, String("rim is ", rim))
+    assert_true(rim.red < 20, String("rim is ", rim))
     # Round: as far out sideways as upwards.
     _near(m.pixel(70, 50), m.pixel(50, 29), tolerance=2)
 
@@ -221,7 +221,7 @@ def test_a_sector_spans_its_whole_circle() raises -> None:
     # The lower half disc starts mid-way down the circle's gradient.
     _near(m.pixel(50, 52), Color(120, 0, 135), tolerance=2)
     var lo = m.pixel(50, 88)
-    assert_true(lo.b > 200 and lo.r < 55, String("bottom is ", lo))
+    assert_true(lo.blue > 200 and lo.red < 55, String("bottom is ", lo))
 
 
 def test_a_polygon_spans_its_vertices() raises -> None:
@@ -289,7 +289,7 @@ def test_a_transparent_capture_drops_the_background() raises -> None:
     def px(x: Int, y: Int) {imm img} -> Color:
         return img.pixel(x, y)
 
-    assert_equal(px(5, 5).a, 0)
+    assert_equal(px(5, 5).alpha, 0)
     assert_equal(px(50, 50), Color.GREEN)
 
 
@@ -332,9 +332,9 @@ def _gpu_matches_cpu_for[
             var a = cpu.pixel(x, y)
             var b = gpu.pixel(x, y)
             var ok = (
-                abs(Int(a.r) - Int(b.r)) <= 1
-                and abs(Int(a.g) - Int(b.g)) <= 1
-                and abs(Int(a.b) - Int(b.b)) <= 1
+                abs(Int(a.red) - Int(b.red)) <= 1
+                and abs(Int(a.green) - Int(b.green)) <= 1
+                and abs(Int(a.blue) - Int(b.blue)) <= 1
             )
             assert_true(
                 ok,

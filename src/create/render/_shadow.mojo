@@ -72,7 +72,7 @@ def casts_outer_shadow(c: RenderCommand) -> Bool:
     if c.payload.isa[LinePayload]() or c.payload.isa[CurvesPayload]():
         return _strokes_something(c)
     if c.payload.isa[TextPayload]():
-        return c.payload[TextPayload].style[].text_color.a > 0
+        return c.payload[TextPayload].style[].text_color.alpha > 0
     return c.payload.isa[ImagePayload]()
 
 
@@ -89,7 +89,7 @@ def casts_inset_shadow(c: RenderCommand) -> Bool:
     if c.payload.isa[LinePayload]() or c.payload.isa[CurvesPayload]():
         return _strokes_something(c)
     if c.payload.isa[TextPayload]():
-        return c.payload[TextPayload].style[].text_color.a > 0
+        return c.payload[TextPayload].style[].text_color.alpha > 0
     return c.is_region() or c.payload.isa[ImagePayload]()
 
 

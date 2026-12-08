@@ -329,7 +329,7 @@ def _shadowed(
     var width = ink.pixels.width
     var dx = ink.x - silhouette.x
     var dy = ink.y - silhouette.y
-    var sigma = Float64(shadow.a) / 255.0
+    var sigma = Float64(shadow.alpha) / 255.0
     for i in range(width * ink.pixels.height):
         var inside = Float64(interior.mask.pixels[i]) / 255.0
         if inside <= 0.0:
@@ -348,7 +348,8 @@ def _shadowed(
             continue
         for ch in range(3):
             var shadow_ch = Float64(
-                shadow.r if ch == 0 else (shadow.g if ch == 1 else shadow.b)
+                shadow.red if ch
+                == 0 else (shadow.green if ch == 1 else shadow.blue)
             )
             var mixed = (
                 Float64(data[i * 4 + ch]) * alpha * (1.0 - a)

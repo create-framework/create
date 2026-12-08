@@ -118,8 +118,8 @@ def test_an_inset_shadow_edge_is_partly_covered() raises -> None:
                 )
             for x in range(36, 44):  # the band, 4 deep from 40.25
                 assert_equal(
-                    Int(shadowed.pixel(x, 50).r),
-                    Int(plain.pixel(x, 50).r),
+                    Int(shadowed.pixel(x, 50).red),
+                    Int(plain.pixel(x, 50).red),
                     String(x),
                 )
 
@@ -162,7 +162,9 @@ struct WhollyShadowed[kind: Int](Program):
 def _no_cyan(image: Image, name: String) raises:
     for y in range(100):
         for x in range(100):
-            assert_equal(Int(image.pixel(x, y).g), 0, name + String(x, ",", y))
+            assert_equal(
+                Int(image.pixel(x, y).green), 0, name + String(x, ",", y)
+            )
 
 
 def test_an_inset_shadow_lets_nothing_through_at_the_edge() raises -> None:
@@ -237,7 +239,7 @@ def test_fill_and_stroke_meet_without_a_seam() raises -> None:
     # The outer edge itself is soft: something between black and red.
     var soft = 0
     for x in range(50, 100):
-        var r = m.pixel(x, 50).r
+        var r = m.pixel(x, 50).red
         if r > 0 and r < 255:
             soft += 1
     assert_true(soft >= 1, "the outer edge came out hard")

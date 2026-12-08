@@ -79,7 +79,8 @@ def strokes_over_itself(c: RenderCommand) -> Bool:
     if not (c.payload.isa[CurvesPayload]() or c.paint._stroke_dashed()):
         return False
     return (
-        c.paint.stroke_color.a < 255 or c.paint.blend_mode != BlendMode.NORMAL
+        c.paint.stroke_color.alpha < 255
+        or c.paint.blend_mode != BlendMode.NORMAL
     )
 
 

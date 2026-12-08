@@ -84,8 +84,8 @@ def test_gradient_spans_its_bounds() raises -> None:
     canvas.capsule((-30, 0), (30, 0), 15)
     var left = canvas.color_at((-44.5, 0.5))
     var right = canvas.color_at((44.5, 0.5))
-    assert_true(left.r > 245 and left.b < 10, String(left))
-    assert_true(right.b > 245 and right.r < 10, String(right))
+    assert_true(left.red > 245 and left.blue < 10, String(left))
+    assert_true(right.blue > 245 and right.red < 10, String(right))
 
 
 def test_a_point_capsule_covers_its_circle() raises -> None:
