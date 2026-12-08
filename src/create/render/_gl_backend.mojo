@@ -36,6 +36,7 @@ translucent one is a full-drawable quad in the batch, which blends, and an
 from std.collections import Dict, Optional
 from std.memory import unsafe_memcpy
 
+from create._bytes import cstr
 from create.math.transform import Transform
 
 from ._command import (
@@ -511,15 +512,30 @@ def _info_log(
     return out^
 
 
+def _uniform_location(gl: GL, program: UInt32, name: String) -> Int32:
+    """Where the program keeps the uniform `name`, or -1 if it has none.
+
+    The name is passed NUL-terminated and kept alive across the call: rule 1.
+    """
+    var nul_terminated = cstr(name)
+    var location = gl.get_uniform_location(
+        program, _Bytes(unsafe_from_address=Int(nul_terminated.unsafe_ptr()))
+    )
+    _ = nul_terminated^
+    return location
+
+
 def _compile(gl: GL, kind: UInt32, src: String) raises -> UInt32:
     """One compiled shader, or an error carrying the driver's log.
 
     The source is passed NUL-terminated with a null length array, and
-    `_ = src` keeps it alive across the call: rule 1.
+    `_ = nul_terminated^` keeps it alive across the call: rule 1.
     """
     var shader = gl.create_shader(kind)
+    var nul_terminated = cstr(src)
     var ptrs = List[_Bytes](
-        length=1, fill=_Bytes(unsafe_from_address=Int(src.unsafe_ptr()))
+        length=1,
+        fill=_Bytes(unsafe_from_address=Int(nul_terminated.unsafe_ptr())),
     )
     gl.shader_source(
         shader,
@@ -528,7 +544,7 @@ def _compile(gl: GL, kind: UInt32, src: String) raises -> UInt32:
         0,
     )
     _ = ptrs^
-    _ = src
+    _ = nul_terminated^
     gl.compile_shader(shader)
 
     var status = List[Int32](length=1, fill=0)
@@ -719,17 +735,10 @@ struct GLRenderer(Movable):
         self.max_samples = self.gl.read_int(GL_MAX_SAMPLES)
         self.grid = 1
 
-        var name = String("u_viewport")
-        self.u_viewport = self.gl.get_uniform_location(
-            self.program, _Bytes(unsafe_from_address=Int(name.unsafe_ptr()))
+        self.u_viewport = _uniform_location(self.gl, self.program, "u_viewport")
+        self.u_premultiply = _uniform_location(
+            self.gl, self.program, "u_premultiply"
         )
-        _ = name
-        var premultiply = String("u_premultiply")
-        self.u_premultiply = self.gl.get_uniform_location(
-            self.program,
-            _Bytes(unsafe_from_address=Int(premultiply.unsafe_ptr())),
-        )
-        _ = premultiply
         self.blend_mode = BlendMode.NORMAL
         self._setup_vertex_array()
         self._setup_atlas()
@@ -902,10 +911,7 @@ struct GLRenderer(Movable):
 
     def _sampler_unit(mut self, name: String, unit: Int32) raises:
         """Point one sampler uniform at a texture unit, for good."""
-        var location = self.gl.get_uniform_location(
-            self.program, _Bytes(unsafe_from_address=Int(name.unsafe_ptr()))
-        )
-        _ = name
+        var location = _uniform_location(self.gl, self.program, name)
         self.gl.uniform_1i(location, unit)
 
     def render(

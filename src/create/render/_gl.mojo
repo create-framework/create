@@ -14,12 +14,14 @@ guarantees it by creating its `GLWindow` first.
 Three FFI lifetime rules are encoded here, and getting any of them wrong
 looks like a compiler fault rather than the ordinary mistake it is:
 
-1. **A `String` whose pointer is handed to C must outlive the call.**
-   `unsafe_ptr()` erases the origin, so the optimizer may destroy the string
-   before the callee reads it; `dlsym` then reads garbage and returns null,
-   and calling address 0 segfaults. Hence the `_ = name` in `_proc_address`,
-   and the null check that turns a mis-resolved symbol into a named error
-   instead of a crash.
+1. **A `String` handed to C must end in a NUL byte and outlive the call.**
+   A `String` doesn't end in one, so C reads past its end through
+   `unsafe_ptr()`; pass the `unsafe_ptr()` of `_bytes.cstr`'s copy instead.
+   The call's address carries no origin, so the optimizer may destroy the
+   copy before the callee reads it; `dlsym` then reads garbage and returns
+   null, and calling address 0 segfaults. Hence the `_ = nul_terminated^` in
+   `_proc_address`, and the null check that turns a mis-resolved symbol into
+   a named error instead of a crash.
 2. **Read a C out-parameter back from heap memory, not a local
    `Array`.** The write lands either way, but `MutUntrackedOrigin` gives
    the optimizer no aliasing information, so a read from a local array can be
@@ -33,6 +35,7 @@ looks like a compiler fault rather than the ordinary mistake it is:
 
 from std.ffi import _DLHandle
 
+from create._bytes import cstr
 from create._library import load_library
 
 
@@ -236,9 +239,9 @@ def _sdl() raises -> _DLHandle:
 def _proc_address(lib: _DLHandle, name: String) raises -> Int:
     """Resolve one GL entry point, raising rather than returning null.
 
-    `_ = name` is rule 1: without it the string may be destroyed before SDL
-    reads it, and the null that comes back is indistinguishable from a symbol
-    the driver genuinely lacks.
+    The NUL-terminated copy and `_ = nul_terminated^` are rule 1: without
+    them SDL reads past the name or after it is destroyed, and the null that
+    comes back is indistinguishable from a symbol the driver genuinely lacks.
 
     A null here means no context is current, or a loader that reports absence
     honestly. It does **not** mean much on the other side: glX hands back a
@@ -246,8 +249,11 @@ def _proc_address(lib: _DLHandle, name: String) raises -> Int:
     `"glNoSuchEntryPoint"` resolves), so this check cannot be what proves the
     entry points exist. `GL.__init__`'s version gate is what does that.
     """
-    var addr = lib.call["SDL_GL_GetProcAddress", Int](name.unsafe_ptr())
-    _ = name
+    var nul_terminated = cstr(name)
+    var addr = lib.call["SDL_GL_GetProcAddress", Int](
+        nul_terminated.unsafe_ptr()
+    )
+    _ = nul_terminated^
     if addr == 0:
         raise Error(
             "GL function not available: " + name + ". Is a GL context current?"
