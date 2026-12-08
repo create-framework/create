@@ -28,7 +28,7 @@ from create.render._backend import Backend
 from create.render._backend_handle import free_backend, new_backend
 from create.render.canvas import Canvas, _RecordingRequest, intern_image
 from create.render.file_naming import _numbered_path_here
-from create.ui.ui import UI
+from create.ui.ui import UI, _UI_LAYOUT
 
 
 @export
@@ -211,9 +211,9 @@ def create_run_headless(
 
 @export
 def create_ui_update(
-    ui: Int, context: Int, canvas: Int, location: Int, size: Int, error: Int
+    ui: Int, context: Int, canvas: Int, location: Int, layout: Int, error: Int
 ) abi("C") -> Bool:
-    if size != size_of[UI]():
+    if layout != _UI_LAYOUT:
         at[String](error) = DIFFERENT_VERSION
         return False
     try:
@@ -226,3 +226,11 @@ def create_ui_update(
     except e:
         at[String](error) = String(e)
         return False
+
+
+@export
+def create_ui_draw(ui: Int, canvas: Int, layout: Int) abi("C") -> Bool:
+    if layout != _UI_LAYOUT:
+        return False
+    at[UI](ui)._draw_here(at[Canvas](canvas))
+    return True

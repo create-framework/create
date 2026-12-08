@@ -15,9 +15,14 @@ callback catches it and passes its message back, and the driver raises it
 again on the library's side, from where it ends the run as before.
 """
 
-from std.sys import size_of
-
-from create._native import DIFFERENT_VERSION, Slot, address, at, check
+from create._native import (
+    DIFFERENT_VERSION,
+    Slot,
+    address,
+    at,
+    check,
+    layout_of,
+)
 from create.render.antialiasing import Antialiasing
 from create.render.autoscale import Autoscale
 from create.render.canvas import Canvas
@@ -117,8 +122,8 @@ struct _RunSettings(Movable):
     """Headless only: how many `update`s to run."""
     var window_size: Optional[Tuple[Int, Int]]
     """Headless only: the pixel size of the window it stands in for."""
-    var layout: Tuple[Int, Int]
-    """`Context`'s and `Canvas`'s sizes in the program, which the library
+    var layout: Int
+    """`_RUN_LAYOUT` in the program, which the library
     checks against its own: a library built from other source would
     misread them."""
 
@@ -145,17 +150,17 @@ struct _RunSettings(Movable):
         self.autoscale = autoscale
         self.frames = frames
         self.window_size = window_size
-        self.layout = _layout()
+        self.layout = _RUN_LAYOUT
 
     def check_layout(self) raises:
         """Raise unless the program was compiled against this library's
         layouts."""
-        if self.layout != _layout():
+        if self.layout != _RUN_LAYOUT:
             raise Error(DIFFERENT_VERSION)
 
 
-def _layout() -> Tuple[Int, Int]:
-    return (size_of[Context](), size_of[Canvas]())
+comptime _RUN_LAYOUT = layout_of[Context, Canvas]()
+"""The sizes of `Context` and `Canvas`, as one number."""
 
 
 comptime _Run = def(Int, Int, Int) thin abi("C") -> Bool

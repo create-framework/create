@@ -5,15 +5,23 @@ reacting to it.
 
 from std.math import isnan
 from std.memory import ArcPointer, OwnedPointer
+from std.os import abort
 from std.reflection import SourceLocation, call_location
-from std.sys import size_of
 
 from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
 from create.input import GamepadButton, Key
 from create.math import Number, OptionalNumber, Point, Vector, clamp
 from create.render import Align, Canvas, Drawable, Style, Text
-from create._native import IN_LIBRARY, Slot, address, check, entry
+from create._native import (
+    DIFFERENT_VERSION,
+    IN_LIBRARY,
+    Slot,
+    address,
+    check,
+    entry,
+    layout_of,
+)
 from create._stop import _stop
 from ._frame import (
     _frame_transform,
@@ -64,9 +72,23 @@ from ._theme import (
 
 comptime _UpdateUI = def(Int, Int, Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_ui_update`: the `UI`'s, the `Context`'s and the `Canvas`'s
-addresses, a `Slot[SourceLocation]`'s with the program's line, the size of
-`UI` the program was compiled with and an error `String`'s address; `False`,
-with the error written, if the update raised or the sizes differ."""
+addresses, a `Slot[SourceLocation]`'s with the program's line, the program's
+`_UI_LAYOUT` and an error `String`'s address; `False`, with the error
+written, if the update raised or the layouts differ."""
+
+comptime _DrawUI = def(Int, Int, Int) thin abi("C") -> Bool
+"""`create_ui_draw`: the `UI`'s and the `Canvas`'s addresses and the
+program's `_UI_LAYOUT`; `False`, having drawn nothing, if the layouts
+differ."""
+
+
+comptime _UI_LAYOUT = layout_of[*_Widget.Ts](
+    layout_of[UI, _Node, _Styles, Style, _Tooltip]()
+)
+"""The sizes of `UI` and of what it keeps behind pointers, its nodes, styles
+and every kind of widget, as one number. The program passes its own to the
+library, which refuses a `UI` whose number differs from its own: the sign of
+a library built from other source."""
 
 comptime _TOOLTIP_DELAY = 0.5
 """How long, in seconds, the pointer rests on a widget before its tooltip
@@ -980,7 +1002,7 @@ struct UI(Drawable, Movable):
                 address(context),
                 address(canvas),
                 location.address(),
-                size_of[UI](),
+                _UI_LAYOUT,
                 error.address(),
             )
             _ = location^  # passed by address only: kept alive past the call
@@ -1435,6 +1457,24 @@ struct UI(Drawable, Movable):
         return order^
 
     def draw_to(self, mut canvas: Canvas):
+        comptime if IN_LIBRARY:
+            self._draw_here(canvas)
+        else:
+            # `draw_to` can't raise, as `Drawable` asks, so a library that
+            # can't draw this `UI` ends the program, with the message `update`
+            # would have raised.
+            var message: String
+            try:
+                if entry[_DrawUI, "create_ui_draw"]()(
+                    address(self), address(canvas), _UI_LAYOUT
+                ):
+                    return
+                message = DIFFERENT_VERSION
+            except e:
+                message = String(e)
+            abort(message)
+
+    def _draw_here(self, mut canvas: Canvas):
         for root in self._roots:
             self._draw_from(root, canvas)
         # what widgets draw over everything, such as an open dropdown's
