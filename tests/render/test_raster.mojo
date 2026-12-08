@@ -3,12 +3,15 @@ from std.testing import TestSuite, assert_equal, assert_true
 from create.math.point import Point
 from create.math.vector import Vector
 from create.math.transform import Transform
+from create.color.blend_mode import BlendMode
 from create.color.color import Color
 from create.render.gradient import Gradient, _DeviceMapping
 from create.render._coverage import CoverageScratch, composite_coverage
 from create.render._raster import (
     FillPaint,
     _color_key,
+    _kept,
+    _shade_span,
     blit_alpha_mapped,
     blit_image_mapped,
     blend,
@@ -948,6 +951,128 @@ def test_a_pixel_one_paint_covers_ignores_the_shapes_other_paints() raises -> (
     var red = Color(255, 0, 0, 32)  # 255 * 2 / 16, rounded
     assert_equal(_covered_corner(False), red)
     assert_equal(_covered_corner(True), red)
+
+
+def _modes() -> List[BlendMode]:
+    return [
+        BlendMode.NORMAL,
+        BlendMode.ADD,
+        BlendMode.MULTIPLY,
+        BlendMode.SUBTRACT,
+        BlendMode.SCREEN,
+    ]
+
+
+def _mixed_under(width: Int, height: Int = 1) raises -> MemorySurface:
+    """`width` by `height` pixels, opaque, translucent and transparent mixed, so
+    a group of four is sometimes all opaque and sometimes not."""
+    var under = [
+        Color(200, 150, 50, 255),
+        Color(10, 200, 90, 255),
+        Color(30, 60, 90, 255),
+        Color(90, 10, 200, 255),
+        Color(0, 0, 0, 0),
+        Color(90, 10, 200, 100),
+        Color(220, 220, 20, 255),
+        Color(5, 5, 5, 255),
+        Color(60, 120, 180, 255),
+        Color(250, 128, 3, 200),
+        Color(128, 128, 128, 255),
+        Color(40, 40, 240, 255),
+    ]
+    var mem = MemorySurface(width, height)
+    for i in range(width * height):
+        blend(mem.surface(), i * 4, under[i % len(under)])
+    return mem^
+
+
+def test_fill_span_matches_blend_in_every_mode() raises -> None:
+    # Runs of four and their tails, over opaque and translucent pixels,
+    # composite as `blend` does one pixel at a time.
+    var colors = [Color(10, 90, 180, 128), Color(250, 30, 60, 255)]
+    for mode in _modes():
+        for c in colors:
+            var got = _mixed_under(11)
+            var want = _mixed_under(11)
+            fill_span(got.surface()._with_blend_mode(mode), 4, 9, c)
+            for x in range(1, 10):
+                blend(want.surface()._with_blend_mode(mode), x * 4, c)
+            for x in range(11):
+                assert_equal(
+                    got.pixel(x, 0),
+                    want.pixel(x, 0),
+                    String(mode, " ", c, " pixel ", x),
+                )
+
+
+def test_a_gradient_span_paints_what_each_pixel_samples() raises -> None:
+    # Shaded four pixels at a time, a run gives each pixel the colour
+    # `Gradient._sample` gives it at its centre, composited as `blend`
+    # composites it: from every column a group can start at, for runs
+    # with and without a tail, under every mode and a clip's cover. A cover
+    # of 0 leaves every pixel alone, the transparent ones included.
+    var gradients = [
+        Gradient.linear(Color.ORANGE, Color.BLUE),
+        Gradient.linear(
+            Color(255, 200, 60, 220),
+            Color(0, 0, 0, 0),
+            Color(60, 120, 255, 90),
+        ),
+        Gradient.radial(Color.WHITE, Color(20, 200, 90, 40)),
+    ]
+    # Steep enough that a row of 16 runs past both ends of the ramp.
+    var u = SIMD[DType.float64, 4](0.083, 0.011, -0.31, 0.0)
+    var v = SIMD[DType.float64, 4](0.007, 0.061, -0.42, 0.0)
+    var width = 16
+    var row = 1
+    for g in gradients:
+        var mapping = _DeviceMapping(u, v, g._kind == 1)
+        var paint = FillPaint(g, mapping)
+        for mode in _modes():
+            for cover in [255, 97, 1, 0]:
+                for start in range(5):
+                    for count in range(1, 10):
+                        var got = _mixed_under(width, 3)
+                        var want = _mixed_under(width, 3)
+                        # The run on the middle row of a 16-wide surface.
+                        var off = (row * width + start) * 4
+                        _shade_span(
+                            got.surface()._with_blend_mode(mode),
+                            off,
+                            count,
+                            paint,
+                            cover,
+                        )
+                        for i in range(count):
+                            var x = start + i
+                            var c = g._sample(
+                                mapping.t(Float64(x) + 0.5, Float64(row) + 0.5),
+                                x,
+                                row,
+                            )
+                            blend(
+                                want.surface()._with_blend_mode(mode),
+                                off + i * 4,
+                                _kept(c, cover),
+                            )
+                        for x in range(width * 3):
+                            assert_equal(
+                                got.pixel(x % width, x // width),
+                                want.pixel(x % width, x // width),
+                                String(
+                                    g,
+                                    " ",
+                                    mode,
+                                    " cover ",
+                                    cover,
+                                    " start ",
+                                    start,
+                                    " count ",
+                                    count,
+                                    " pixel ",
+                                    x,
+                                ),
+                            )
 
 
 def main() raises:
