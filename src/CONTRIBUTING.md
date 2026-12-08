@@ -38,6 +38,35 @@ types that change in place are those that hold state over time, and their method
 (`tween.play()`, `table.sort(...)`): `Tween`, `Animator`, `Audio`, `UI` and its widgets, `Random`,
 `Table` and its `TableRow`, `PixelBuffer`, `Canvas` and `Context`.
 
+## Reading and setting
+
+A method's name says whether it reads, writes or reports, so a program can tell them apart without
+reading the docs:
+
+- **A setting is read by its name and written with `set_`:** `camera.zoom()` and
+  `camera.set_zoom(2)`, `context.title()` and `context.set_title("Level 1")`, `tween.duration()` and
+  `tween.set_duration(0.5)`. The write never shares the read's name as an overload, whatever the
+  value's type, and however many arguments it takes: `ui.set_enabled(handle, False)`. A `set_`
+  method with no argument, such as `canvas.set_fill()`, turns its setting on.
+- **A yes-or-no state starts with `is_`:** `tween.is_playing()`, `context.is_resizable()`,
+  `canvas.is_recording()`. So does the read of a setting that is on or off, paired with its `set_`
+  method: `context.is_time_paused()` and `context.set_time_paused(True)`. The two share the
+  setting's name, so a setting named by a noun takes `_enabled` in both, which makes the read a
+  question: `context.is_text_input_enabled()` and `context.set_text_input_enabled(True)`.
+- **Something that happened starts with `just_`:** `keyboard.just_pressed(Key.SPACE)`,
+  `button.just_released()`, `slider.just_changed()`. It is true in the frame it happened in, or
+  after the widget's `update` that saw it, and false after that. `is_down` is the held state beside
+  it.
+- **`has_` and `wants_` say what something holds or asks for:** `table.has_column("name")`,
+  `ui.wants_keyboard(context)`. A relation between two values keeps its own verb: `contains`,
+  `overlaps`.
+- **A command keeps its verb,** even beside a setting it changes: `tween.play()`,
+  `audio.stop_all()`, `context.quit()`. So does a conversion, such as `json.bool()`, and a `with`
+  guard, such as `canvas.transform(t)`.
+
+A public field needs none of this: it is read and assigned as a field (see [Raise, stop or
+assert](#raise-stop-or-assert) for when a value becomes a getter and a setter instead).
+
 ## Locations, displacements and extents
 
 Use `Point` for new locations, `Vector` for displacements and scalars for extents;
