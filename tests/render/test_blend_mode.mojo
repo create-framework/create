@@ -37,7 +37,7 @@ def test_each_mode_composites_an_opaque_source_by_its_formula() raises -> None:
 
 
 def test_source_alpha_scales_how_much_of_the_mode_shows() raises -> None:
-    var half = _SRC.with_alpha(128)
+    var half = _SRC.with(alpha=128)
     # `ADD` adds `s * a`: 100 + 100, 150 + 50, 200 + 25.
     assert_equal(_one_pixel(BlendMode.ADD, half), Color(200, 200, 225))
     # The others lerp from the destination towards the full result.
@@ -45,12 +45,12 @@ def test_source_alpha_scales_how_much_of_the_mode_shows() raises -> None:
     assert_true(
         m.red > 78 and m.red < 100, "MULTIPLY at half alpha: " + String(m)
     )
-    assert_equal(_one_pixel(BlendMode.SCREEN, _SRC.with_alpha(0)), _DST)
+    assert_equal(_one_pixel(BlendMode.SCREEN, _SRC.with(alpha=0)), _DST)
 
 
 def test_alpha_composites_source_over_in_every_mode() raises -> None:
     var mem = MemorySurface(1, 1)
-    blend(mem.surface()._with_blend_mode(BlendMode.ADD), 0, _SRC.with_alpha(64))
+    blend(mem.surface()._with_blend_mode(BlendMode.ADD), 0, _SRC.with(alpha=64))
     assert_equal(mem.pixel(0, 0).alpha, 64)
 
 
@@ -64,7 +64,7 @@ def test_a_span_matches_one_pixel_at_a_time_in_every_mode() raises -> None:
     ]
     for mode in modes:
         for a in [255, 128, 7]:
-            var src = _SRC.with_alpha(UInt8(a))
+            var src = _SRC.with(alpha=a)
             var mem = MemorySurface(7, 1)
             fill_all(mem.surface(), _DST)
             fill_span(mem.surface()._with_blend_mode(mode), 0, 7, src)
@@ -91,7 +91,7 @@ def test_every_mode_over_a_transparent_pixel_gives_the_source() raises -> None:
     # rather than blended with the transparent pixel's black.
     for mode in _modes():
         for a in [255, 128, 7]:
-            var src = _SRC.with_alpha(UInt8(a))
+            var src = _SRC.with(alpha=a)
             var mem = MemorySurface(1, 1)
             blend(mem.surface()._with_blend_mode(mode), 0, src)
             assert_equal(mem.pixel(0, 0), src, String(mode, " alpha ", a))
@@ -103,7 +103,7 @@ def test_over_a_translucent_pixel_the_mode_shows_as_much_as_it_covers() raises -
     # An opaque source over a half-transparent pixel: half of it shows the
     # mode's result over the pixel, and the other half the source itself.
     var mem = MemorySurface(1, 1)
-    blend(mem.surface(), 0, _DST.with_alpha(128))
+    blend(mem.surface(), 0, _DST.with(alpha=128))
     blend(mem.surface()._with_blend_mode(BlendMode.MULTIPLY), 0, _SRC)
     var full = _one_pixel(BlendMode.MULTIPLY, _SRC)
 
@@ -130,14 +130,14 @@ def test_a_span_over_translucent_pixels_matches_one_pixel_at_a_time() raises -> 
     var under = [
         _DST,
         Color(0, 0, 0, 0),
-        _DST.with_alpha(100),
+        _DST.with(alpha=100),
         _DST,
-        _DST.with_alpha(200),
+        _DST.with(alpha=200),
         Color(0, 0, 0, 0),
     ]
     for mode in _modes():
         for a in [255, 128]:
-            var src = _SRC.with_alpha(UInt8(a))
+            var src = _SRC.with(alpha=a)
             var mem = MemorySurface(len(under), 1)
             var alone = MemorySurface(len(under), 1)
             for x in range(len(under)):

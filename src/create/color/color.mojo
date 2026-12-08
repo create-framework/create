@@ -1,5 +1,5 @@
 from std.math import abs, atan2, cos, max, min, pi, sin, sqrt
-from create.math import Number
+from create.math import Number, OptionalNumber
 
 
 def _channel(v: Float64) -> UInt8:
@@ -76,6 +76,18 @@ def _mix(a: UInt8, b: UInt8, t: Float64) -> UInt8:
 
 
 @always_inline
+def _byte(channel: OptionalNumber, kept: UInt8) -> UInt8:
+    """A channel given to `Color.with`, rounded and kept from 0 to 255 (NaN
+    gives 0), or `kept` when none was given."""
+    if not channel:
+        return kept
+    var value = channel.value()
+    if not (value >= 0.0):  # negative or NaN
+        return 0
+    return UInt8(Int(min(value, 255.0) + 0.5))
+
+
+@always_inline
 def _multiplied(c: UInt8, t: UInt8) -> UInt8:
     """One channel `c` scaled by `t / 255`, rounded; exact for `t == 255`."""
     return UInt8((UInt32(c) * UInt32(t) + 127) // 255)
@@ -100,7 +112,7 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     `Color(200)` is a gray. Build one from text with `hex`, or from hue,
     saturation and value with `hsv`; the named colours (`RED`, `TRANSPARENT`,
-    …) are constants. `with_alpha` and `lerp` derive new colours.
+    …) are constants. `with` and `lerp` derive new colours.
     """
 
     # The CPU replay reads a gradient's ramp of colours as bytes in this
@@ -224,14 +236,27 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             UInt8(a + Int(dst.alpha) * ia // 255),
         )
 
-    def with_alpha(self, alpha: UInt8) -> Color:
-        """This colour at a different opacity, 0 (invisible) to 255 (opaque).
+    def `with`(
+        self,
+        *,
+        red: OptionalNumber = None,
+        green: OptionalNumber = None,
+        blue: OptionalNumber = None,
+        alpha: OptionalNumber = None,
+    ) -> Color:
+        """This colour with the channels named changed, and the rest kept.
 
-        The RGB channels are carried over untouched, so a named constant or a
-        computed color stays spelled once: `Color.RED.with_alpha(128)` rather
-        than respelling all three channels to change the fourth.
+        `Color.RED.with(alpha=128)` is red, half transparent, and
+        `base.with(red=200)` is `base` with more red. A channel is rounded to
+        a whole number and kept from 0 to 255, so `alpha=opacity * 255`
+        works for an `opacity` from 0 to 1.
         """
-        return Color(self.red, self.green, self.blue, alpha)
+        return Color(
+            _byte(red, self.red),
+            _byte(green, self.green),
+            _byte(blue, self.blue),
+            _byte(alpha, self.alpha),
+        )
 
     @staticmethod
     def hex(rgb: Int) -> Color:

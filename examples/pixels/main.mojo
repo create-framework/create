@@ -40,8 +40,8 @@ struct Pixels(Program):
 
         var shade = Gradient.linear(
             Color.WHITE,
-            Color.WHITE.with_alpha(0),
-            Color.BLACK.with_alpha(0),
+            Color.WHITE.with(alpha=0),
+            Color.BLACK.with(alpha=0),
             Color.BLACK,
         )
 

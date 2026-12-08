@@ -100,10 +100,10 @@ struct App(Program):
 
         # Translucent fills under a translucent stroke: where a fill blended
         # twice under its own stroke would show.
-        with canvas.style(stroke=OUTLINE.with_alpha(0x99), stroke_thickness=6):
-            canvas.set_fill(Color.CYAN.with_alpha(0x99))
+        with canvas.style(stroke=OUTLINE.with(alpha=0x99), stroke_thickness=6):
+            canvas.set_fill(Color.CYAN.with(alpha=0x99))
             canvas.circle(centers[1] - Vector(24, 0), 44)
-            canvas.set_fill(Color.MAGENTA.with_alpha(0x99))
+            canvas.set_fill(Color.MAGENTA.with(alpha=0x99))
             canvas.circle(centers[1] + Vector(24, 0), 44)
 
         # A turning square: the transform is baked per vertex, so the stroke

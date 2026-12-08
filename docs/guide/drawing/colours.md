@@ -40,11 +40,14 @@ The common colours have names, so you don't need to remember their numbers: `BLA
 ```mojo
 # In `update`:
 canvas.set_fill(Color.RED)
-canvas.set_fill(Color.RED.with_alpha(64))  # red, mostly transparent
+canvas.set_fill(Color.RED.with(alpha=64))  # red, mostly transparent
 ```
 
-`with_alpha(alpha)` gives the same colour at another opacity. Like every method of a value in
-Create, it returns a new colour and leaves the one it was called on as it was.
+`with(alpha=...)` gives the same colour at another opacity. It takes `red=`, `green=` and `blue=`
+too, and changes only the channels you name, so `base.with(red=200)` is `base` with more red. A
+channel is rounded to a whole number and kept from 0 to 255, so `color.with(alpha=opacity * 255)`
+works for an `opacity` from 0 to 1. Like every method of a value in Create, `with` returns a new
+colour and leaves the one it was called on as it was.
 
 ## Hex codes
 

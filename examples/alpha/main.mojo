@@ -34,11 +34,11 @@ struct App(Program):
         canvas.rectangle(CARD, 300, 240, corner_radius=16)
 
         # Overlapping translucent colours mix where they cross.
-        canvas.set_fill(Color.RED.with_alpha(128))
+        canvas.set_fill(Color.RED.with(alpha=128))
         canvas.circle((-225, -5), 60)
-        canvas.set_fill(Color.GREEN.with_alpha(128))
+        canvas.set_fill(Color.GREEN.with(alpha=128))
         canvas.circle((-145, -5), 60)
-        canvas.set_fill(Color.BLUE.with_alpha(128))
+        canvas.set_fill(Color.BLUE.with(alpha=128))
         canvas.circle((-185, 65), 60)
 
         # One value fades fill, stroke, text and image alike. Each shape
