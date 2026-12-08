@@ -49,10 +49,10 @@ struct App(Program):
 
         self.angle += 0.5 * context.time.delta
 
-        canvas.stroke(OUTLINE, thickness=2)
+        canvas.set_stroke(OUTLINE, thickness=2)
 
         # Left to right.
-        canvas.fill(
+        canvas.set_fill(
             Gradient.linear(
                 Color.MAGENTA,
                 Color.BLUE,
@@ -62,7 +62,7 @@ struct App(Program):
         canvas.rectangle((-450, 120), 160, 110)
 
         # Lit from the top left: a radial off the box's centre.
-        canvas.fill(
+        canvas.set_fill(
             Gradient.radial(
                 Color.WHITE,
                 Color.CYAN,
@@ -73,7 +73,7 @@ struct App(Program):
         canvas.circle((-220, 120), 65)
 
         # Corner to corner, with no trigonometry.
-        canvas.fill(
+        canvas.set_fill(
             Gradient.linear(
                 Color.YELLOW,
                 Color.RED,
@@ -83,7 +83,7 @@ struct App(Program):
         canvas.triangle((-60, 55), (60, 55), (0, 185))
 
         # A sector spans its whole circle, so the slice shows part of it.
-        canvas.fill(
+        canvas.set_fill(
             Gradient.linear(
                 Color.GREEN,
                 Color.CYAN,
@@ -93,7 +93,7 @@ struct App(Program):
         canvas.sector((220, 120), 65, 0.5, 1.6 * PI)
 
         # Two colours on their own run from top to bottom.
-        canvas.fill(Gradient.linear(Color.MAGENTA, Color.RED))
+        canvas.set_fill(Gradient.linear(Color.MAGENTA, Color.RED))
         canvas.draw(Polygon.star((450, 120), 70, 30, 5))
 
         # The card turns, and its gradient turns with it.

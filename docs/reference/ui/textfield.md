@@ -112,9 +112,13 @@ def max_length(self) -> Optional[Int]
 
 The most characters typing and pasting can bring it to; `None` for no limit.
 
+### `set_max_length`
+
 ```mojo
-def max_length(mut self, length: Optional[Int])
+def set_max_length(mut self, length: Optional[Int])
 ```
+
+Limit what typing and pasting can add. `None` removes the limit. The field keeps the text it already holds.
 
 ### `is_focused`
 

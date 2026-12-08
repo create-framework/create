@@ -11,8 +11,8 @@ from create import *
 
 def _canvas() raises -> Canvas:
     var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
-    canvas.fill(Color(0x40, 0x80, 0xFF))
-    canvas.stroke(Color.BLACK, thickness=3)
+    canvas.set_fill(Color(0x40, 0x80, 0xFF))
+    canvas.set_stroke(Color.BLACK, thickness=3)
     return canvas^
 
 
@@ -145,10 +145,10 @@ def test_a_generic_helper_draws_any_geometry() raises -> None:
 
 def test_draw_uses_the_current_style() raises -> None:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.stroke_enabled(False)
+    canvas.set_stroke_enabled(False)
     with canvas.style(fill=Color.RED):
         canvas.draw(Rectangle((0.0, 0.0), 40.0, 40.0))
-    canvas.fill(Color.GREEN)
+    canvas.set_fill(Color.GREEN)
     canvas.draw(Circle((35.0, 35.0), 8.0))
     assert_equal(canvas.color_at((0.0, 0.0)), Color.RED)
     assert_equal(canvas.color_at((35.0, 35.0)), Color.GREEN)
@@ -156,8 +156,8 @@ def test_draw_uses_the_current_style() raises -> None:
 
 def test_draw_in_a_style_applies_it_for_that_call_alone() raises -> None:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.stroke_enabled(False)
-    canvas.fill(Color.GREEN)
+    canvas.set_stroke_enabled(False)
+    canvas.set_fill(Color.GREEN)
     canvas.draw(
         Rectangle((-25.0, 0.0), 40.0, 40.0), style=Style(fill=Color.RED)
     )
@@ -168,8 +168,8 @@ def test_draw_in_a_style_applies_it_for_that_call_alone() raises -> None:
 
 def test_draw_in_a_style_keeps_the_parts_it_leaves_unset() raises -> None:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.fill(Color.GREEN)
-    canvas.stroke_enabled(False)
+    canvas.set_fill(Color.GREEN)
+    canvas.set_stroke_enabled(False)
     # names only the stroke: the fill stays green
     canvas.draw(
         Rectangle((0.0, 0.0), 60.0, 60.0),
@@ -194,8 +194,8 @@ struct _Target(Drawable):
 
 def test_styles_nest_through_a_drawable() raises -> None:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.stroke_enabled(False)
-    canvas.fill(Color.GREEN)
+    canvas.set_stroke_enabled(False)
+    canvas.set_fill(Color.GREEN)
     var target = _Target(Circle((0.0, 0.0), 40.0), Circle((0.0, 0.0), 10.0))
     canvas.draw(target, style=Style(fill=Color.RED))
     canvas.draw(Circle((40.0, 40.0), 5.0))
@@ -206,8 +206,8 @@ def test_styles_nest_through_a_drawable() raises -> None:
 
 def _text_canvas() raises -> Canvas:
     var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
-    canvas.text_color(Color.BLACK)
-    canvas.font_size(14)
+    canvas.set_text_color(Color.BLACK)
+    canvas.set_font_size(14)
     return canvas^
 
 
@@ -216,8 +216,8 @@ def test_text_draws_what_canvas_text_draws() raises -> None:
     var named = _text_canvas()
     drawn.draw(Text("Hello", (0.0, 20.0)))
     named.text("Hello", (0.0, 20.0))
-    drawn.text_alignment(Align.TOP_LEFT)
-    named.text_alignment(Align.TOP_LEFT)
+    drawn.set_text_alignment(Align.TOP_LEFT)
+    named.set_text_alignment(Align.TOP_LEFT)
     drawn.draw(Text("one two three four", (-55.0, 0.0), width=60))
     named.text("one two three four", (-55.0, 0.0), 60.0)
     _assert_same(drawn, named, "text")
@@ -284,9 +284,9 @@ def test_bounds_cover_the_drawn_text_under_each_alignment() raises -> None:
     for align in alignments:
         var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
         canvas.background(Color.TRANSPARENT)
-        canvas.text_color(Color.BLACK)
-        canvas.font_size(16)
-        canvas.text_alignment(align)
+        canvas.set_text_color(Color.BLACK)
+        canvas.set_font_size(16)
+        canvas.set_text_alignment(align)
         var text = Text("Hilly", (5.0, -5.0))
         canvas.draw(text)
         _ink_inside(canvas, canvas.bounds(text), String(align))
@@ -295,13 +295,13 @@ def test_bounds_cover_the_drawn_text_under_each_alignment() raises -> None:
 def test_bounds_follow_the_alignment() raises -> None:
     var canvas = _text_canvas()
     var text = Text("Hello", (10.0, 20.0))
-    canvas.text_alignment(Align.TOP_LEFT)
+    canvas.set_text_alignment(Align.TOP_LEFT)
     var corner = canvas.bounds(text)
     assert_equal(corner.left(), 10.0)
     assert_equal(corner.top(), 20.0)
     assert_equal(corner.width, canvas.text_width("Hello"))
     assert_equal(corner.height, canvas.text_height("Hello"))
-    canvas.text_alignment(Align.CENTER)
+    canvas.set_text_alignment(Align.CENTER)
     assert_equal(canvas.bounds(text).position, Point(10.0, 20.0))
 
 

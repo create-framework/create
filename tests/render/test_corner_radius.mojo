@@ -11,8 +11,8 @@ from create import *
 
 def _canvas() raises -> Canvas:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.fill(Color.RED)
-    canvas.stroke_enabled(False)
+    canvas.set_fill(Color.RED)
+    canvas.set_stroke_enabled(False)
     return canvas^
 
 
@@ -121,12 +121,12 @@ def test_a_rounded_sector_keeps_its_circle_for_a_gradient() raises -> None:
         Color.RED, Color.BLUE, direction=Vector.RIGHT
     )
     var sharp = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    sharp.stroke_enabled(False)
-    sharp.fill(gradient)
+    sharp.set_stroke_enabled(False)
+    sharp.set_fill(gradient)
     sharp.sector((0.0, 0.0), 45.0, 0.2, 1.2)
     var rounded = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    rounded.stroke_enabled(False)
-    rounded.fill(gradient)
+    rounded.set_stroke_enabled(False)
+    rounded.set_fill(gradient)
     rounded.sector((0.0, 0.0), 45.0, 0.2, 1.2, corner_radius=8.0)
     # Away from the corners, the same colour: both span the whole circle.
     for p in [Point(20.0, 15.0), Point(30.0, 25.0), Point(12.0, 30.0)]:
@@ -170,7 +170,7 @@ def _same(mut a: Canvas, mut b: Canvas) raises -> Bool:
 
 def test_the_style_rounds_shapes_built_from_numbers() raises -> None:
     var styled = _canvas()
-    styled.corner_radius(8)
+    styled.set_corner_radius(8)
     styled.rectangle((-20.0, 20.0), 40.0, 30.0)
     styled.triangle((10.0, 5.0), (45.0, 5.0), (28.0, 40.0))
     styled.polygon((-45.0, -45.0), (-5.0, -45.0), (-5.0, -10.0), (-45.0, -10.0))
@@ -195,14 +195,14 @@ def test_the_style_rounds_shapes_built_from_numbers() raises -> None:
     var sharp = _canvas()
     sharp.rectangle((-20.0, 20.0), 40.0, 30.0)
     var rounded = _canvas()
-    rounded.corner_radius(8)
+    rounded.set_corner_radius(8)
     rounded.rectangle((-20.0, 20.0), 40.0, 30.0)
     assert_false(_same(sharp, rounded))
 
 
 def test_a_named_radius_beats_the_style() raises -> None:
     var named = _canvas()
-    named.corner_radius(12)
+    named.set_corner_radius(12)
     named.rectangle((0.0, 0.0), 60.0, 40.0, corner_radius=0)
     named.rectangle((0.0, 0.0), 30.0, 20.0, corner_radius=3)
     var shapes = _canvas()
@@ -229,13 +229,13 @@ def test_a_float_radius_reaches_every_keyword() raises -> None:
 
 def test_draw_and_clip_ignore_the_style_radius() raises -> None:
     var styled = _canvas()
-    styled.corner_radius(15)
+    styled.set_corner_radius(15)
     styled.draw(Rectangle((0.0, 0.0), 60.0, 40.0))
     var sharp = _canvas()
     sharp.draw(Rectangle((0.0, 0.0), 60.0, 40.0))
     assert_true(_same(styled, sharp))
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.corner_radius(20)
+    canvas.set_corner_radius(20)
     with canvas.clip(Rectangle((0.0, 0.0), 60.0, 60.0)):
         canvas.background(Color.RED)
     # A sharp clip keeps its corner.

@@ -93,7 +93,7 @@ the widget.
 - **Tabs** switch between pages of a menu. The tabs share the width equally, and the selected one's
   text is in the accent colour, with a line beneath it. A click selects a tab, and in a `UI` the
   left and right arrows and a gamepad's push move the selection while it has focus. Tabs only report
-  which is selected: show each tab's page with `ui.visible`, as [Switching
+  which is selected: show each tab's page with `ui.set_visible`, as [Switching
   pages](#switching-pages-with-tabs) shows.
 - **A dropdown** chooses one of many options, such as a screen resolution, where a choice group
   would take too much room. A click on its field opens a list of the options; a click on one chooses
@@ -193,7 +193,7 @@ above a treasure chest is drawn without it, under the camera, and moves and zoom
 
 ```mojo
 # In `update`, with `menu: UI` and `chest_ui: UI` fields and a `camera: Camera`:
-canvas.camera(self.camera)
+canvas.set_camera(self.camera)
 self.chest_ui.update(context, canvas)  # in the world, through the camera
 canvas.draw(self.chest_ui)
 with canvas.overlay():  # on the screen, whatever the camera is doing
@@ -332,13 +332,13 @@ var general = ui.add(Column(), column)
 _ = ui.add(TextField(placeholder="Your name"), general)
 var audio = ui.add(Column(), column)
 _ = ui.add(Slider(0.8, 0, 1), audio)
-ui.visible(audio, False)
+ui.set_visible(audio, False)
 
 # In `update`, after the tree's `update`:
 if self.ui[self.tabs].just_changed():
     var selected = self.ui[self.tabs].selected
-    self.ui.visible(self.general, selected == 0)
-    self.ui.visible(self.audio, selected == 1)
+    self.ui.set_visible(self.general, selected == 0)
+    self.ui.set_visible(self.audio, selected == 1)
 ```
 
 ## Turning widgets
@@ -376,14 +376,14 @@ To turn a whole `UI` at once, as for a menu that tilts in, update and draw it in
 
 ## Tooltips
 
-**`ui.tooltip(handle, text)` shows `text` near a widget** while the pointer rests on it for half a
-second, such as to say what a setting does. It also shows at once while the widget has focus from
-the keyboard or a gamepad, so it can be read without a mouse. `ui.tooltip(handle, None)` takes it
-away, and `ui.tooltip(handle)` reads it back.
+**`ui.set_tooltip(handle, text)` shows `text` near a widget** while the pointer rests on it for half
+a second, such as to say what a setting does. It also shows at once while the widget has focus from
+the keyboard or a gamepad, so it can be read without a mouse. `ui.set_tooltip(handle, None)` takes
+it away, and `ui.tooltip(handle)` reads it back.
 
 ```mojo
 # In `create`, after adding the `difficulty` choice group:
-ui.tooltip(difficulty, "How hard the enemies hit")
+ui.set_tooltip(difficulty, "How hard the enemies hit")
 ```
 
 - **It is drawn over everything**, below the widget or above it where that leaves more room, and
@@ -396,8 +396,8 @@ ui.tooltip(difficulty, "How hard the enemies hit")
   label.
 - **A widget with no tooltip of its own** shows the one of the column, row or panel it is in, so a
   tooltip given to a column shows over every widget in it.
-- **Its look** is set with `ui.style(tooltip=...)`: a small box, in the text colour with its text in
-  the surface colour unless styled, so it stands out from what it covers.
+- **Its look** is set with `ui.set_style(tooltip=...)`: a small box, in the text colour with its
+  text in the surface colour unless styled, so it stands out from what it covers.
 
 ## The cursor
 
@@ -411,7 +411,7 @@ so a slider dragged past its end keeps the hand.
   it, so a crosshair set for a game comes back as soon as the pointer leaves the menu.
 - **A hidden cursor or a locked mouse wins**: while the program sets `Cursor.HIDDEN` or locks the
   mouse, the `UI` changes nothing.
-- **`ui.cursors(False)` turns it off**, for a game that draws a cursor of its own.
+- **`ui.set_cursors_enabled(False)` turns it off**, for a game that draws a cursor of its own.
 
 ## Drawing your own things
 
@@ -439,12 +439,12 @@ can't be added to a `UI` yet, which holds only the built-in kinds: keep it in a 
 
 **A widget whose `enabled` is `False` is drawn faded and reacts to nothing.** It never reports a
 click or a change, and takes no focus, but still covers what is beneath it, so a click on it doesn't
-fall through. In a `UI`, **`ui.enabled(handle, False)`** disables a widget and everything inside it,
-such as a whole panel, without changing each widget's own `enabled`:
+fall through. In a `UI`, **`ui.set_enabled(handle, False)`** disables a widget and everything inside
+it, such as a whole panel, without changing each widget's own `enabled`:
 
 ```mojo
 # In `update`: grey the online section out while offline.
-self.ui.enabled(self.online_panel, self.connected)
+self.ui.set_enabled(self.online_panel, self.connected)
 ```
 
 Labels and pictures in a disabled part of a `UI` fade along with the widgets, so the whole section
@@ -452,16 +452,16 @@ looks switched off.
 
 ## Hiding and removing widgets
 
-**`ui.visible(handle, False)` hides a widget and everything inside it** until `ui.visible(handle,
-True)` shows them again. A hidden part of the tree isn't drawn, reacts to nothing and takes no
-focus; a widget that had focus loses it. It takes no room either, so the widgets after it in a
-column or row close up. Each widget keeps its fields while hidden, so a slider comes back at the
-value it had:
+**`ui.set_visible(handle, False)` hides a widget and everything inside it** until
+`ui.set_visible(handle, True)` shows them again. A hidden part of the tree isn't drawn, reacts to
+nothing and takes no focus; a widget that had focus loses it. It takes no room either, so the
+widgets after it in a column or row close up. Each widget keeps its fields while hidden, so a slider
+comes back at the value it had:
 
 ```mojo
 # In `update`: the advanced settings show while their box is ticked.
 var ticked = self.ui[self.advanced].checked
-self.ui.visible(self.advanced_settings, ticked)
+self.ui.set_visible(self.advanced_settings, ticked)
 ```
 
 **`ui.remove(handle)` takes a widget and everything inside it out of the `UI` for good**, such as an

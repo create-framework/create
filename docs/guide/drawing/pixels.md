@@ -30,10 +30,10 @@ struct Picker(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
-        canvas.fill(self.spectrum)
+        canvas.set_fill(self.spectrum)
         canvas.rectangle((0, 50), 500, 150)
         var picked = canvas.color_at(context.mouse.position)
-        canvas.fill(picked)
+        canvas.set_fill(picked)
         canvas.rectangle((0, -120), 100, 100)  # the colour under the mouse
 
 
@@ -60,11 +60,11 @@ again on the CPU, as [`save_image`](../media/capture.md#saving-images) does. See
   last read, so many `color_at` calls in a row cost the same as one. Drawing the frame again takes
   about as long as drawing a frame on the CPU, which is fine for picking a colour, a snapshot or a
   feedback effect. Read once per frame, though, rather than once for every object.
-- **With `canvas.autoclear(False)`**, the screen keeps the drawing of earlier frames, and reads see
-  it too, except for the very first read a program makes. A read draws the frame again on the CPU,
-  and the CPU starts keeping its own copy of earlier frames only at that first read, so the first
-  read sees only its own frame's drawing. A recording keeps its copy from its first frame on (see
-  [Recording](../media/capture.md#recording)).
+- **With `canvas.set_autoclear_enabled(False)`**, the screen keeps the drawing of earlier frames,
+  and reads see it too, except for the very first read a program makes. A read draws the frame again
+  on the CPU, and the CPU starts keeping its own copy of earlier frames only at that first read, so
+  the first read sees only its own frame's drawing. A recording keeps its copy from its first frame
+  on (see [Recording](../media/capture.md#recording)).
 
 ## Building an image pixel by pixel
 

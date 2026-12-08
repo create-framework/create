@@ -183,6 +183,10 @@ class ApiRulesTest(unittest.TestCase):
             overload(argument("value", "Number"), self_="mut"),
         )
         self.assertEqual(messages(value_verbs, api(ring(zoom))), [])
+        getter = method("zoom", overload(returns="Float64"))
+        setter = method("set_zoom", overload(argument("value", "Number"), self_="mut"))
+        self.assertEqual(messages(value_verbs, api(ring(getter, setter))), [])
+        self.assertEqual(len(messages(value_verbs, api(ring(setter)))), 1)
         play = method("play", overload(self_="mut"))
         self.assertEqual(messages(value_verbs, api(ring(play, name="Tween"))), [])
         widget = ring(play, traits=("Widget",))

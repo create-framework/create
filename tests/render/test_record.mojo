@@ -60,7 +60,7 @@ struct Recorder[scenario: Int](Program):
             canvas.start_recording(_path(41), frames=3)
         canvas.background(Color(UInt8(frame * 8), UInt8(frame * 8), 100))
         with canvas.style(
-            fill=Color.GREEN if canvas.recording() else Color.BLUE,
+            fill=Color.GREEN if canvas.is_recording() else Color.BLUE,
             stroke_enabled=False,
         ):
             canvas.rectangle((canvas.left() + 4, canvas.top() - 4), 8, 8)
@@ -87,7 +87,7 @@ struct Painter[scenario: Int](Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Self:
-        canvas.autoclear(False)
+        canvas.set_autoclear_enabled(False)
         canvas.background(Color.WHITE)
         _square(canvas, 0)
         if Self.scenario == 0 or Self.scenario == 2:

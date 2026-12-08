@@ -227,7 +227,7 @@ def test_a_style_prints_a_role_by_its_name() raises -> None:
 
 def test_a_canvas_draws_a_role_in_its_colours() raises -> None:
     var canvas = Canvas(40, 40, antialiasing=Antialiasing.OFF)
-    canvas.colors(ColorScheme.dark())
+    canvas.set_colors(ColorScheme.dark())
     with canvas.style(Style(fill=ColorRole.PRIMARY, stroke_enabled=False)):
         canvas.rectangle((-10, 0), 20, 40)
     with canvas.style(fill=ColorRole.TERTIARY, stroke_enabled=False):

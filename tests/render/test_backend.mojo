@@ -676,8 +676,8 @@ struct RotatedRect(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.stroke_enabled(False)
-        canvas.fill(Color.RED)
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color.RED)
         with canvas.transform(Transform(rotation=_ANGLE)):
             canvas.rectangle((12.0, 6.0), _RECT_W, _RECT_H)
 

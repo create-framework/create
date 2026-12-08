@@ -75,7 +75,7 @@ struct CommandBuffer(Movable):
         immediately before it (with no render in between to survive) paints
         nothing. Dropping it here rather than at replay keeps both backends
         and both captures agreeing, and costs the common case nothing: a
-        program that keeps `canvas.autoclear` on and also opens `update` with
+        program that keeps `canvas.set_autoclear_enabled` on and also opens `update` with
         `background()` records one clear, not two. A clipped clear covers only
         its clip, so it replaces nothing.
         """

@@ -27,10 +27,10 @@ def volume_bar(mut canvas: Canvas, label: String, level: Float64, y: Float64):
     """A labelled bar, filled to `level` of its width."""
     var left = -BAR_WIDTH / 2.0
     with canvas.style(stroke_enabled=False):
-        canvas.fill(TRACK)
+        canvas.set_fill(TRACK)
         canvas.rectangle((0, y), BAR_WIDTH, 14, corner_radius=7)
         if level > 0:
-            canvas.fill(LEVEL)
+            canvas.set_fill(LEVEL)
             var w = BAR_WIDTH * level
             canvas.rectangle((left + w / 2, y), w, 14, corner_radius=7)
 

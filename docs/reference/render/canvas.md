@@ -46,7 +46,7 @@ A render call touches no pixels: it appends a `RenderCommand` to the backend's
 recording, and the backend replays the whole frame afterwards. So a
 `Canvas` is a recorder, and the geometry it records is *local* (the shape
 as the program asked for it, paired with the current transform), never
-device pixels. A style is resolved at record time, so a later `fill()`
+device pixels. A style is resolved at record time, so a later `set_fill()`
 cannot reach back and change what an earlier command paints.
 
 Every pixel write blends source-over, so a fill, stroke, image, glyph or
@@ -279,9 +279,9 @@ Scope style changes to a `with` block, restoring the previous style on exit.
 
 Each keyword applied goes through the setter of the same name, so it
 behaves exactly like calling that setter; the rest of the style is kept.
-`fill=` takes a colour, a role or a `Gradient`, as the `fill` setter
+`fill=` takes a colour, a role or a `Gradient`, as the `set_fill` setter
 does. With no keywords it only scopes: for helpers that set style before
-rendering, where without it a callee's `stroke_enabled(False)`
+rendering, where without it a callee's `set_stroke_enabled(False)`
 silently applies to whatever the caller renders next.
 
 ```mojo
@@ -356,16 +356,16 @@ every local point onto a line or a point, so no local point answers
 for `screen`: the result is then `Point(nan, nan)`, which no shape
 contains.
 
-### `camera`
+### `set_camera`
 
 ```mojo
-def camera(mut self, camera: Camera)
+def set_camera(mut self, camera: Camera)
 ```
 
 Set the active camera. Applies to every render call and every nested `transform()` from here on, until changed again or `canvas.overlay()` suspends it, and resets to identity next frame, like the rest of the transform state.
 
 ```mojo
-canvas.camera(self.camera)
+canvas.set_camera(self.camera)
 canvas.image(self.player.position, ...)  # world-space coordinates
 with canvas.overlay():
     canvas.text("Score: " + str(self.score), (0, canvas.top() - 20))
@@ -382,90 +382,94 @@ Suspend the camera and any active transform for a `with` block, so what's render
 Pops back to whatever camera and transform were active on exit,
 including on an early return or a raise.
 
-### `fill`
+### `set_fill`
 
 ```mojo
-def fill(mut self, color: Optional[Color] = None)
+def set_fill(mut self, color: Optional[Color] = None)
 ```
 
-Paint the inside of shapes, switching the fill on. A `color` replaces any gradient; left unset, the current fill is kept, colour or gradient, so `fill()` alone brings back the last fill. The fill is *off* by default, in white, so `fill()` on a fresh frame paints shapes white.
+Paint the inside of shapes, switching the fill on. A `color` replaces any gradient; left unset, the current fill is kept, colour or gradient, so `set_fill()` alone brings back the last fill. The fill is *off* by default, in white, so `set_fill()` on a fresh frame paints shapes white.
 
 Holds until changed or until the frame ends: every frame starts from
 the `Style` defaults, so nothing set here leaks into the next one.
 
 ```mojo
-def fill(mut self, gradient: Gradient)
+def set_fill(mut self, gradient: Gradient)
 ```
 
 Paint the inside of shapes with `gradient`, switching the fill on. It spans each shape's own bounding box, so it moves and turns with the shape; see `Gradient`. Only fills take one: strokes, text and shadows keep their colours.
 
-Holds until a `fill(color)` replaces it or the frame ends. The fill
-colour is kept meanwhile, so `fill(color)` alone brings a solid back.
+Holds until a `set_fill(color)` replaces it or the frame ends. The fill
+colour is kept meanwhile, so `set_fill(color)` alone brings a solid back.
 
-### `stroke`
+### `set_stroke`
 
 ```mojo
-def stroke(mut self, color: Optional[Color] = None, thickness: OptionalNumber = None)
+def set_stroke(
+    mut self,
+    color: Optional[Color] = None,
+    thickness: OptionalNumber = None,
+)
 ```
 
-Stroke shapes, switching the stroke on if `stroke_enabled(False)` had turned it off. `color`/`thickness` left unset keep their current values. Worth knowing stroke is *on* by default, in black, 1 unit thick: a `rectangle` rendered without `stroke_enabled(False)` gets one nobody asked for.
+Stroke shapes, switching the stroke on if `set_stroke_enabled(False)` had turned it off. `color`/`thickness` left unset keep their current values. Worth knowing stroke is *on* by default, in black, 1 unit thick: a `rectangle` rendered without `set_stroke_enabled(False)` gets one nobody asked for.
 
 Thickness is in world units, scaled by autoscale like every other
 coordinate. A thickness of 0 or less draws no stroke. A positive
 thickness rounds to whole pixels once scaled, with a minimum of one.
 
-### `fill_enabled`
+### `set_fill_enabled`
 
 ```mojo
-def fill_enabled(mut self, enabled: Bool)
+def set_fill_enabled(mut self, enabled: Bool)
 ```
 
-Switch the fill off or back on. The fill colour and any gradient are kept while off, so `fill_enabled(True)` brings back the same fill; `fill(...)` switches it on too.
+Switch the fill off or back on. The fill colour and any gradient are kept while off, so `set_fill_enabled(True)` brings back the same fill; `set_fill(...)` switches it on too.
 
-### `stroke_enabled`
+### `set_stroke_enabled`
 
 ```mojo
-def stroke_enabled(mut self, enabled: Bool)
+def set_stroke_enabled(mut self, enabled: Bool)
 ```
 
-Switch the stroke off or back on. Color and thickness are kept while off, so `stroke_enabled(True)` brings back the same stroke; `stroke(...)` switches it on too.
+Switch the stroke off or back on. Color and thickness are kept while off, so `set_stroke_enabled(True)` brings back the same stroke; `set_stroke(...)` switches it on too.
 
-### `stroke_alignment`
+### `set_stroke_alignment`
 
 ```mojo
-def stroke_alignment(mut self, alignment: StrokeAlign)
+def set_stroke_alignment(mut self, alignment: StrokeAlign)
 ```
 
 Place the stroke of every region inside its edge (`StrokeAlign.INSIDE`, the default), centred on it (`CENTER`) or around it (`OUTSIDE`). The fill meets the stroke's inner edge. Lines and curves have no inside and are always stroked centred, so it changes nothing there. Doesn't switch the stroke on.
 
-### `stroke_cap`
+### `set_stroke_cap`
 
 ```mojo
-def stroke_cap(mut self, cap: StrokeCap)
+def set_stroke_cap(mut self, cap: StrokeCap)
 ```
 
 Finish the open ends of lines and curves with `cap`: `StrokeCap.BUTT` (the default) flush with the end point, `ROUND` a half disc, `SQUARE` pushed out by half the thickness. A region's stroke and a closed curve have no ends, so it changes nothing there unless the stroke is dashed, when it finishes every dash. Doesn't switch the stroke on.
 
-### `stroke_join`
+### `set_stroke_join`
 
 ```mojo
-def stroke_join(mut self, join: StrokeJoin)
+def set_stroke_join(mut self, join: StrokeJoin)
 ```
 
 Turn every corner a stroke makes with `join`: `StrokeJoin.MITER` (the default) in a point, bevelled once its point would reach more than twice the thickness past it (sharper than about 29°), `ROUND` with an arc, `BEVEL` with a straight cut. A region's stroke sits inside its edge by default, so its convex corners stay sharp there; see `StrokeJoin`. Doesn't switch the stroke on.
 
-### `stroke_dash`
+### `set_stroke_dash`
 
 ```mojo
-def stroke_dash(mut self, dash: StrokeDash)
+def set_stroke_dash(mut self, dash: StrokeDash)
 ```
 
 Break every stroke into dashes: `StrokeDash.DASHED` or `DOTTED`, scaled to the stroke's thickness, or exact lengths in world units such as `StrokeDash(12, 6)`. `StrokeDash.SOLID` (the default) draws it unbroken again. Each dash's ends take `stroke_cap`, a region's too; see `StrokeDash` for where a pattern starts. Doesn't switch the stroke on.
 
-### `corner_radius`
+### `set_corner_radius`
 
 ```mojo
-def corner_radius(mut self, radius: Number)
+def set_corner_radius(mut self, radius: Number)
 ```
 
 Round the shapes built from numbers by `rectangle`, `triangle`, `polygon` and `sector`, in world units, unless a call names its own `corner_radius`. A shape value carries its own radius, so `draw(shape)` and `clip(shape)` ignore this one: what is drawn from a shape is what its `contains` tests. Clamped per shape as the shape describes.
@@ -497,7 +501,7 @@ Paint the whole framebuffer: the usual first call in `update`.
 A translucent colour blends instead of clearing, which is how motion
 trails are rendered: `canvas.background(Color(0x11, 0x11, 0x11, 24))`
 fades the previous frame a little further each time. Trails need
-`canvas.autoclear(False)` set in `create`, or the frame's own clear wipes
+`canvas.set_autoclear_enabled(False)` set in `create`, or the frame's own clear wipes
 what they were fading.
 
 An opaque colour replaces the autoclear rather than
@@ -585,7 +589,7 @@ write at scale 1, on either backend, without the letterbox. Reading
 replays the frame on the CPU once, and again only after something
 more is drawn, so many reads in a row cost one replay.
 
-With `canvas.autoclear(False)`, a read starts from the last frame's
+With `canvas.set_autoclear_enabled(False)`, a read starts from the last frame's
 pixels, as the frame did: from the second frame that reads on; the
 first sees only what it drew itself. That needs the CPU backend,
 which is also the only one that accumulates.
@@ -751,10 +755,10 @@ def cancel_recording(mut self) raises
 
 End the recording in progress without saving it: no file appears at its path, and a file already there is left as it was. Nothing happens when nothing is being recorded.
 
-### `recording`
+### `is_recording`
 
 ```mojo
-def recording(self) -> Bool
+def is_recording(self) -> Bool
 ```
 
 Whether a recording started by `start_recording` is in progress.
@@ -886,7 +890,7 @@ Draw the polygon through `vertices`, a list built at run time: otherwise as the 
 def line(mut self, start: Point, end: Point)
 ```
 
-Stroke the line from `start` to `end` in the stroke colour and thickness, its ends finished as `stroke_cap` says. A line has no interior, so `fill` never applies; a line of no length is a dot under `StrokeCap.ROUND` or `SQUARE` and nothing under `BUTT`.
+Stroke the line from `start` to `end` in the stroke colour and thickness, its ends finished as `stroke_cap` says. A line has no interior, so `set_fill` never applies; a line of no length is a dot under `StrokeCap.ROUND` or `SQUARE` and nothing under `BUTT`.
 
 ### `point`
 
@@ -904,7 +908,7 @@ def bezier(mut self, start: Point, control1: Point, control2: Point, end: Point)
 
 Stroke the cubic Bézier from `start` to `end`, shaped by the two controls, in the stroke colour and thickness.
 
-A curve, like a line, has no interior: `fill` never applies, and with
+A curve, like a line, has no interior: `set_fill` never applies, and with
 the stroke off nothing is drawn. The curve is flattened at replay,
 in device pixels, so it stays smooth under any camera zoom; its ends
 are finished as `stroke_cap` says, like a line's, unless `end` is
@@ -1045,42 +1049,42 @@ def image(mut self, animator: Animator, position: Point, width: Number, height: 
 
 Draw the animator's current frame centred on `position`, stretched to `width` by `height`. A width or height of 0 or less draws nothing.
 
-### `text_color`
+### `set_text_color`
 
 ```mojo
-def text_color(mut self, color: Color)
+def set_text_color(mut self, color: Color)
 ```
 
-Paint glyphs in `color`. Separate from `fill`, so a shape colour and a label colour do not have to be set in turn; a fully transparent one skips the text entirely.
+Paint glyphs in `color`. Separate from `set_fill`, so a shape colour and a label colour do not have to be set in turn; a fully transparent one skips the text entirely.
 
-### `font_size`
+### `set_font_size`
 
 ```mojo
-def font_size(mut self, size: Number)
+def set_font_size(mut self, size: Number)
 ```
 
 Text height in world units, scaled by autoscale like a coordinate. Glyphs are rasterised at whole pixel sizes, so a fractional size rounds once scaled.
 
-### `font_weight`
+### `set_font_weight`
 
 ```mojo
-def font_weight(mut self, weight: FontWeight)
+def set_font_weight(mut self, weight: FontWeight)
 ```
 
 Stroke weight of the face, a `FontWeight`. The packaged Noto faces are variable, so this interpolates rather than swapping files.
 
-### `font_italic`
+### `set_font_italic`
 
 ```mojo
-def font_italic(mut self, enabled: Bool)
+def set_font_italic(mut self, enabled: Bool)
 ```
 
 Draw text in the face's italic: the font's `italic_path` file where it has one (the packaged Noto Sans does), otherwise its own italic axis, otherwise its upright glyphs slanted.
 
-### `tint`
+### `set_tint`
 
 ```mojo
-def tint(mut self, color: Color)
+def set_tint(mut self, color: Color)
 ```
 
 Multiply whatever is rendered next by `color`, channel by channel.
@@ -1088,7 +1092,7 @@ Multiply whatever is rendered next by `color`, channel by channel.
 Reaches fill, gradient, stroke, text, image and shadow alike, never
 `background`. `Color.WHITE` (the default) leaves it untouched; a
 colour recolours and darkens, and its alpha fades like `opacity`,
-which it stacks with. Tints a whole look at once, where `fill`,
+which it stacks with. Tints a whole look at once, where `set_fill`,
 `stroke` and `text_color` each set one part:
 
 ```mojo
@@ -1098,28 +1102,28 @@ with canvas.style(tint=Color(255, 90, 90)):
 
 Resolved at record time, like every other style setting.
 
-### `opacity`
+### `set_opacity`
 
 ```mojo
-def opacity(mut self, value: Number)
+def set_opacity(mut self, value: Number)
 ```
 
 Fade whatever is rendered next: fill, gradient, stroke, text, image and shadow alike, never `background`. `1.0` (the default) leaves it untouched; `0.0` renders nothing visible. Each shape composites once, so a translucent one is evenly translucent, stroke and fill included. Resolved at record time, like every other style setting: it cannot reach back and fade what was already rendered.
 
-### `blend_mode`
+### `set_blend_mode`
 
 ```mojo
-def blend_mode(mut self, mode: BlendMode)
+def set_blend_mode(mut self, mode: BlendMode)
 ```
 
 Combine whatever is rendered next with what is already there by `mode` (`BlendMode.ADD` for glows, `MULTIPLY` for shadows), instead of painting over it. `BlendMode.NORMAL` (the default) paints over.
 
 Applies to shapes, text and images, never to `background`.
 
-### `shadow`
+### `set_shadow`
 
 ```mojo
-def shadow(
+def set_shadow(
     mut self,
     color: Optional[Color] = None,
     offset: Optional[Vector] = None,
@@ -1129,7 +1133,7 @@ def shadow(
 )
 ```
 
-Cast a shadow behind what is rendered next, switching shadows on. Parts left unset keep their current values, so `shadow()` alone brings back the last shadow, and `shadow(blur=12)` changes only the blur; a fresh frame starts at a translucent black, an offset of `(4, -4)` (down and right, since y is up), a blur of 8 and no spread.
+Cast a shadow behind what is rendered next, switching shadows on. Parts left unset keep their current values, so `set_shadow()` alone brings back the last shadow, and `set_shadow(blur=12)` changes only the blur; a fresh frame starts at a translucent black, an offset of `(4, -4)` (down and right, since y is up), a blur of 8 and no spread.
 
 Works like CSS `drop-shadow`: the shadow is the shape's whole
 silhouette, fill and stroke together, cast once, so a translucent
@@ -1147,27 +1151,27 @@ text's is its letters and an image's its opaque pixels, which
 `spread` leaves as they are.
 
 The offset is fixed to the screen, so a rotated shape's shadow still
-falls the same way; see `shadow_follows_transform`. The shadow
+falls the same way; see `set_shadow_follows_transform`. The shadow
 combines with what is beneath it by the style's `blend_mode`, like
 the shape itself.
 
 ```mojo
-canvas.shadow(Color(0, 0, 0, 96), offset=Vector(6, -6), blur=12)
+canvas.set_shadow(Color(0, 0, 0, 96), offset=Vector(6, -6), blur=12)
 canvas.rectangle((0, 0), 120, 80)
 ```
 
-### `shadow_enabled`
+### `set_shadow_enabled`
 
 ```mojo
-def shadow_enabled(mut self, enabled: Bool)
+def set_shadow_enabled(mut self, enabled: Bool)
 ```
 
-Switch shadows off or back on. Colour, offset, blur, spread and inset are kept while off, so `shadow_enabled(True)` brings back the same shadow; `shadow(color)` switches it on too. Off by default.
+Switch shadows off or back on. Colour, offset, blur, spread and inset are kept while off, so `set_shadow_enabled(True)` brings back the same shadow; `set_shadow(color)` switches it on too. Off by default.
 
-### `shadow_follows_transform`
+### `set_shadow_follows_transform`
 
 ```mojo
-def shadow_follows_transform(mut self, follows: Bool)
+def set_shadow_follows_transform(mut self, follows: Bool)
 ```
 
 Whether the shadow's offset turns with the transform.
@@ -1179,10 +1183,10 @@ Camera zoom and autoscale still scale it, so it stays in proportion.
 transform, so it rotates and shears with the shape, as a CSS
 shadow does under a CSS transform.
 
-### `text_alignment`
+### `set_text_alignment`
 
 ```mojo
-def text_alignment(mut self, align: Align)
+def set_text_alignment(mut self, align: Align)
 ```
 
 Anchor the next text at one of the nine points of its box.
@@ -1201,8 +1205,10 @@ def antialiasing(self) -> Antialiasing
 
 How smooth shape edges are: `run`'s `antialiasing` unless set.
 
+### `set_antialiasing`
+
 ```mojo
-def antialiasing(mut self, level: Antialiasing)
+def set_antialiasing(mut self, level: Antialiasing)
 ```
 
 Smooth shape edges at `level`: `OFF` for hard pixels.
@@ -1213,16 +1219,18 @@ those drawn before the call, and lasts until changed. `run`'s
 `antialiasing` argument is the starting level; set it here, in
 `create` or any frame, to change it. See `Antialiasing`.
 
-### `autoclear`
+### `is_autoclear_enabled`
 
 ```mojo
-def autoclear(self) -> Bool
+def is_autoclear_enabled(self) -> Bool
 ```
 
 Whether frames open with the clear to grey 200. On unless set.
 
+### `set_autoclear_enabled`
+
 ```mojo
-def autoclear(mut self, enabled: Bool)
+def set_autoclear_enabled(mut self, enabled: Bool)
 ```
 
 Switch the clear each frame opens with off or back on.
@@ -1247,8 +1255,10 @@ def colors(self) -> ColorScheme
 
 The colour scheme a style's colour roles are taken from. The light one unless set.
 
+### `set_colors`
+
 ```mojo
-def colors(mut self, scheme: ColorScheme)
+def set_colors(mut self, scheme: ColorScheme)
 ```
 
 Take a style's colour roles, such as `ColorRole.PRIMARY`, from `scheme` from now on, and draw a `UI` and a widget in it unless they are given colours of their own.
@@ -1259,7 +1269,7 @@ changed, so set it once in `create`:
 
 ```mojo
 # In `create`:
-canvas.colors(ColorScheme.dark())
+canvas.set_colors(ColorScheme.dark())
 
 # In `update`:
 canvas.background(canvas.colors().background)
@@ -1275,8 +1285,10 @@ def letterbox_color(self) -> Color
 
 The colour of the bars outside the design area. Black unless set.
 
+### `set_letterbox_color`
+
 ```mojo
-def letterbox_color(mut self, color: Color)
+def set_letterbox_color(mut self, color: Color)
 ```
 
 Colour the bars outside the design area under `Autoscale.FIT`.
@@ -1286,15 +1298,15 @@ so this frame's bars take it wherever in the frame it is called, and
 it lasts until changed: set it once in `create`. Not part of a
 style. No effect on an offscreen canvas, which has no window to bar.
 
-### `font`
+### `set_font`
 
 ```mojo
-def font(mut self, font: Font)
+def set_font(mut self, font: Font)
 ```
 
 Draw the next text in `font`, a face from `Font.load`.
 
-Part of the style, like `fill`: it holds for the rest of the frame,
+Part of the style, like `set_fill`: it holds for the rest of the frame,
 or for a `with canvas.style(font=...)` block, and each `text` call
 keeps the face it was drawn with. The next frame starts in the
 packaged Noto Sans again, so a font for the whole program is a

@@ -75,10 +75,10 @@ struct _Node(Movable):
     """Added with no size of its own: the tree gives it the size it prefers
     every frame, unless what it is in places it."""
     var enabled: Bool
-    """Whether the tree lets it and what is inside it react: `ui.enabled`
+    """Whether the tree lets it and what is inside it react: `ui.set_enabled`
     sets it, apart from each widget's own `enabled`."""
     var visible: Bool
-    """Whether it and what is inside it are shown: `ui.visible` sets it."""
+    """Whether it and what is inside it are shown: `ui.set_visible` sets it."""
     var generation: Int
     """How many nodes had been at its place in the list before it."""
     var removed: Bool
@@ -93,7 +93,7 @@ struct _Node(Movable):
     none."""
     var tooltip: Optional[String]
     """The text shown near it while the pointer rests on it, or while it
-    has focus from the keyboard or a gamepad: `ui.tooltip` sets it."""
+    has focus from the keyboard or a gamepad: `ui.set_tooltip` sets it."""
     var local: Optional[Rectangle]
     """Where a widget placed by hand goes, measured from what it is in:
     from its centre, in its upright frame, or from the origin at the top

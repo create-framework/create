@@ -25,7 +25,7 @@ internals](#package-internals).
 | `text` | `src/create/text/` | `Font` (FreeType faces, glyph rasterisation), `FontWeight`, the packaged Noto faces (compiled in: `_noto.mojo`, generated from `fonts/`) |
 | `audio` | `src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device), `Playback` |
 | `data` | `src/create/data/` | `Table`/`TableRow` (CSV/TSV), `JSON`, `JSONKind` |
-| `ui` | `src/create/ui/` | The widgets, each a value a program updates and draws with `canvas.draw` (`Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Slider`, `ProgressBar`, `TextField`, `NumberField`, `Dropdown`, `Label`, `Panel`), and the traits they share (`Widget`, `Hoverable`, `Clickable`); `UI`, the tree that keeps widgets together, lays them out (`Column`, `Row`, `Space`, with `grow`, `width`, `height` and `align` given to `ui.add`; panels and scroll areas stacking as a column does; a widget placed by hand measured from what it is in, and moved with `ui.place` or by setting its `rect`) and scrolls them (`ScrollArea`), draws popups such as a dropdown's list and tooltips (`ui.tooltip`) over everything, moves focus between them and shares the devices with other `UI`s, reached through `WidgetHandle`s; `StateLayers` and `FocusRing`; the theme a widget's look is resolved from, and the text editing behind `TextField` (`_TextBuffer`) |
+| `ui` | `src/create/ui/` | The widgets, each a value a program updates and draws with `canvas.draw` (`Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Slider`, `ProgressBar`, `TextField`, `NumberField`, `Dropdown`, `Label`, `Panel`), and the traits they share (`Widget`, `Hoverable`, `Clickable`); `UI`, the tree that keeps widgets together, lays them out (`Column`, `Row`, `Space`, with `grow`, `width`, `height` and `align` given to `ui.add`; panels and scroll areas stacking as a column does; a widget placed by hand measured from what it is in, and moved with `ui.place` or by setting its `rect`) and scrolls them (`ScrollArea`), draws popups such as a dropdown's list and tooltips (`ui.set_tooltip`) over everything, moves focus between them and shares the devices with other `UI`s, reached through `WidgetHandle`s; `StateLayers` and `FocusRing`; the theme a widget's look is resolved from, and the text editing behind `TextField` (`_TextBuffer`) |
 | `_bytes` | `src/create/_bytes.mojo` | Internal leaf: little-endian integers, C strings, base64 |
 | `_path` | `src/create/_path.mojo` | Internal leaf: `_caller_relative`, how every public function taking a file path resolves it against the caller's source file |
 | `_library` | `src/create/_library.mojo` | Internal leaf: `load_library`, every FFI binding's way to open a shared library (by soname, `.so.N`/`.N.dylib`, the pixi environment first) |
@@ -196,8 +196,8 @@ The rules behind it, and what each one buys:
   `_PersistentCanvasState` itself.
 - **`render` uses `image`, `animation` and `text` only by name.** Only `canvas.image`'s overloads,
   `canvas.snapshot` and `Picture`, which holds the `Image` it draws, name `Image`, and
-  `canvas.image(animator, …)` names `Animator`. `Style`, `canvas.font` and text layout refer to the
-  `Font` type, and `_raster.blit_glyph` takes a `_GlyphInfo` by its internal path. A `render`
+  `canvas.image(animator, …)` names `Animator`. `Style`, `canvas.set_font` and text layout refer to
+  the `Font` type, and `_raster.blit_glyph` takes a `_GlyphInfo` by its internal path. A `render`
   function that needs pixels takes a pointer plus width/height, not an image type.
 - **`animation`** holds the playheads: `Tween`, and `Animator` with the asset it plays, `Animation`.
   This mirrors `audio`, which holds `Playback` beside the `Sound` it plays. It is the only package

@@ -294,7 +294,7 @@ def test_ui_style_colours_the_thumb() raises -> None:
     var ui = UI()
     var window = ui.add(ScrollArea(Rectangle((0, 0), 200, 100)))
     _ = _list(ui, window)
-    ui.style(scroll_area_thumb=Style(stroke=Color.RED))
+    ui.set_style(scroll_area_thumb=Style(stroke=Color.RED))
     var context = Context()
     point_at(context, (180, 140))
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)

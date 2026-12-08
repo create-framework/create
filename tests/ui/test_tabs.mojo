@@ -102,19 +102,19 @@ def test_tabs_switch_pages_shown_with_ui_visible() raises -> None:
     var name = ui.add(Button("Name"), general)
     var audio = ui.add(Column(), column)
     var volume = ui.add(Slider(0.5, 0, 1), audio)
-    ui.visible(audio, False)
+    ui.set_visible(audio, False)
     var context = Context()
     point_at(context, (300, 300))
     var canvas = Canvas(400, 300)
     ui.update(context, canvas)
     var page_top = ui[name].rect.top()
     ui[tabs].selected = 1  # as a click on Audio would
-    ui.visible(general, ui[tabs].selected == 0)
-    ui.visible(audio, ui[tabs].selected == 1)
+    ui.set_visible(general, ui[tabs].selected == 0)
+    ui.set_visible(audio, ui[tabs].selected == 1)
     next_frame(context)
     ui.update(context, canvas)
     assert_equal(ui[volume].rect.top(), page_top)  # in the page's place
-    assert_false(ui.visible(general))
+    assert_false(ui.is_visible(general))
 
 
 def main() raises:

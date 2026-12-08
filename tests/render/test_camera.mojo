@@ -20,9 +20,9 @@ struct IdentityCameraRect(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.camera(Camera())
-        canvas.stroke_enabled(False)
-        canvas.fill(Color.RED)
+        canvas.set_camera(Camera())
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
 
@@ -48,9 +48,9 @@ struct PannedCameraRect(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.camera(Camera(Point(20.0, 0.0), 1.0))
-        canvas.stroke_enabled(False)
-        canvas.fill(Color.RED)
+        canvas.set_camera(Camera(Point(20.0, 0.0), 1.0))
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
 
@@ -74,9 +74,9 @@ struct ZoomedCameraRect(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.camera(Camera(Point(0.0, 0.0), 2.0))
-        canvas.stroke_enabled(False)
-        canvas.fill(Color.RED)
+        canvas.set_camera(Camera(Point(0.0, 0.0), 2.0))
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
 
@@ -100,9 +100,9 @@ struct OverlayIgnoresCamera(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.camera(Camera(Point(50.0, 0.0), 1.0))
-        canvas.stroke_enabled(False)
-        canvas.fill(Color.RED)
+        canvas.set_camera(Camera(Point(50.0, 0.0), 1.0))
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color.RED)
         with canvas.overlay():
             canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
@@ -127,9 +127,9 @@ struct OverlayRestoresCamera(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.camera(Camera(Point(20.0, 0.0), 1.0))
-        canvas.stroke_enabled(False)
-        canvas.fill(Color.RED)
+        canvas.set_camera(Camera(Point(20.0, 0.0), 1.0))
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color.RED)
         with canvas.overlay():
             pass
         # The camera set before overlay() must still be active afterwards.
@@ -169,7 +169,7 @@ def test_camera_writes_keyword_form() raises -> None:
 def test_setting_zoom_changes_the_view() raises:
     var camera = Camera()
     assert_equal(camera.zoom(), 1.0)
-    camera.zoom(2)
+    camera.set_zoom(2)
     assert_equal(camera.zoom(), 2.0)
     assert_equal(camera.to_screen(Point(2, 3)), Point(4, 6))
 

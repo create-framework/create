@@ -34,7 +34,9 @@ struct NoAutoclear(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> NoAutoclear:
-        canvas.autoclear(False)
+        assert_true(canvas.is_autoclear_enabled())
+        canvas.set_autoclear_enabled(False)
+        assert_equal(canvas.is_autoclear_enabled(), False)
         return NoAutoclear(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
@@ -49,9 +51,9 @@ struct InkOnFirstFrameOnly(Program):
     def create(
         mut context: Context, mut canvas: Canvas
     ) raises -> InkOnFirstFrameOnly:
-        canvas.autoclear(False)
-        canvas.stroke_enabled(False)
-        canvas.fill(Color.RED)
+        canvas.set_autoclear_enabled(False)
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color.RED)
         canvas.rectangle((0, 0), 40, 40)
         return InkOnFirstFrameOnly(0)
 
@@ -137,8 +139,8 @@ def test_switching_off_mid_frame_takes_the_opening_clear_out() raises -> None:
     var context = Context()
     var canvas = _frame(context)
     _ = canvas.color_at((0, 0))
-    canvas.autoclear(False)
-    assert_true(not canvas.autoclear())
+    canvas.set_autoclear_enabled(False)
+    assert_true(not canvas.is_autoclear_enabled())
     var out = canvas^._release()
     assert_equal(len(out._backend[].buffer.commands), 0)
     assert_true(not out.autoclear, "lasts into later frames")
@@ -148,7 +150,7 @@ def test_switching_off_keeps_an_opaque_background() raises -> None:
     var context = Context()
     var canvas = _frame(context)
     canvas.background(Color.BLUE)
-    canvas.autoclear(False)
+    canvas.set_autoclear_enabled(False)
     var out = canvas^._release()
     assert_equal(len(out._backend[].buffer.commands), 1)
     assert_true(out._backend[].buffer.commands[0].payload.isa[ClearPayload]())
@@ -157,9 +159,9 @@ def test_switching_off_keeps_an_opaque_background() raises -> None:
 def test_switching_off_then_on_again_clears_once() raises -> None:
     var context = Context()
     var canvas = _frame(context)
-    canvas.autoclear(False)
-    canvas.autoclear(True)
-    canvas.autoclear(True)
+    canvas.set_autoclear_enabled(False)
+    canvas.set_autoclear_enabled(True)
+    canvas.set_autoclear_enabled(True)
     var out = canvas^._release()
     assert_equal(len(out._backend[].buffer.commands), 1)
     assert_true(out._backend[].buffer.commands[0].payload.isa[ClearPayload]())
@@ -173,7 +175,7 @@ def test_switching_on_mid_frame_clears_under_what_is_drawn() raises -> None:
     var canvas = context._new_canvas(state^)
     with canvas.style(fill=Color.RED, stroke_enabled=False):
         canvas.rectangle((0, 0), 20, 20)
-    canvas.autoclear(True)
+    canvas.set_autoclear_enabled(True)
     assert_equal(canvas.color_at((0, 0)), Color.RED)
     assert_equal(canvas.color_at((50, 0)), Color(200))
 
@@ -212,7 +214,7 @@ struct Dots(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Dots:
-        canvas.autoclear(False)
+        canvas.set_autoclear_enabled(False)
         canvas.background(Color.BLACK)
         return Dots(0)
 
@@ -243,7 +245,7 @@ struct OffPartway(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         assert_equal(canvas.color_at((0, 0)), Color(200), "cleared so far")
-        canvas.autoclear(False)
+        canvas.set_autoclear_enabled(False)
         # The read is replayed, not cached: this frame no longer clears.
         assert_true(canvas.color_at((0, 0)) != Color(200), "read again")
 

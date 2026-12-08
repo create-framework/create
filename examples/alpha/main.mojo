@@ -26,19 +26,19 @@ struct App(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
-        canvas.stroke_enabled(False)
+        canvas.set_stroke_enabled(False)
 
         # A panel behind each demonstration.
-        canvas.fill(PANEL)
+        canvas.set_fill(PANEL)
         canvas.rectangle((-185, 20), 300, 240, corner_radius=16)
         canvas.rectangle(CARD, 300, 240, corner_radius=16)
 
         # Overlapping translucent colours mix where they cross.
-        canvas.fill(Color.RED.with_alpha(128))
+        canvas.set_fill(Color.RED.with_alpha(128))
         canvas.circle((-225, -5), 60)
-        canvas.fill(Color.GREEN.with_alpha(128))
+        canvas.set_fill(Color.GREEN.with_alpha(128))
         canvas.circle((-145, -5), 60)
-        canvas.fill(Color.BLUE.with_alpha(128))
+        canvas.set_fill(Color.BLUE.with_alpha(128))
         canvas.circle((-185, 65), 60)
 
         # One value fades fill, stroke, text and image alike. Each shape

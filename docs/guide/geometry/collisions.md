@@ -26,19 +26,19 @@ struct Collisions(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
-        canvas.fill(Color.GRAY)
+        canvas.set_fill(Color.GRAY)
         canvas.draw(self.wall)
-        canvas.stroke(Color.BLUE, 4)
+        canvas.set_stroke(Color.BLUE, 4)
         canvas.draw(self.laser)
 
         var player = Circle(context.mouse.position, 30)
-        canvas.stroke(Color.BLACK, 1)
+        canvas.set_stroke(Color.BLACK, 1)
         if player.overlaps(self.wall):  # two shapes touch
-            canvas.fill(Color.RED)
+            canvas.set_fill(Color.RED)
         elif self.laser.intersects(player):  # a curve crosses a shape
-            canvas.fill(Color.ORANGE)
+            canvas.set_fill(Color.ORANGE)
         else:
-            canvas.fill(Color.GREEN)
+            canvas.set_fill(Color.GREEN)
         canvas.draw(player)
 
         if self.wall.contains(context.mouse.position):  # a point is inside a shape

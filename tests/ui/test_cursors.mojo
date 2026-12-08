@@ -112,7 +112,9 @@ def test_a_hidden_cursor_or_a_locked_mouse_wins() raises -> None:
 
 def test_a_ui_with_cursors_off_asks_for_nothing() raises -> None:
     var ui = UI()
-    ui.cursors(False)
+    assert_equal(ui.is_cursors_enabled(), True)
+    ui.set_cursors_enabled(False)
+    assert_equal(ui.is_cursors_enabled(), False)
     _ = ui.add(Button("Play", _LEFT))
     var context = Context()
     assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.ARROW)

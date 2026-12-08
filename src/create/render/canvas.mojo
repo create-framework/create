@@ -106,7 +106,7 @@ struct _PersistentCanvasState(Movable):
     images) is moved out at the end of one frame and into
     the next. The transform stack and the style are deliberately absent: both
     start fresh every frame by construction, so a missing pop or a forgotten
-    `stroke_enabled(False)` cannot leak into the next frame.
+    `set_stroke_enabled(False)` cannot leak into the next frame.
 
     It also holds the frame-wide settings a program sets once and keeps
     (the autoclear, the letterbox colour and the antialiasing), so they can be
@@ -126,10 +126,10 @@ struct _PersistentCanvasState(Movable):
     does not write it back, which would undo the loop's own resize handling."""
     var letterbox_color: Color
     """The colour of the bars outside the design area under `Autoscale.FIT`,
-    set through `canvas.letterbox_color`."""
+    set through `canvas.set_letterbox_color`."""
     var autoclear: Bool
     """Whether each frame opens with a clear, set through
-    `canvas.autoclear`."""
+    `canvas.set_autoclear_enabled`."""
     var colors: ColorScheme
     """The colour scheme a style's colour roles are taken from, set through
     `canvas.colors`."""
@@ -322,7 +322,7 @@ struct Canvas(Movable, _GeometryTarget):
     recording, and the backend replays the whole frame afterwards. So a
     `Canvas` is a recorder, and the geometry it records is *local* (the shape
     as the program asked for it, paired with the current transform), never
-    device pixels. A style is resolved at record time, so a later `fill()`
+    device pixels. A style is resolved at record time, so a later `set_fill()`
     cannot reach back and change what an earlier command paints.
 
     Every pixel write blends source-over, so a fill, stroke, image, glyph or
@@ -678,9 +678,9 @@ struct Canvas(Movable, _GeometryTarget):
 
         Each keyword applied goes through the setter of the same name, so it
         behaves exactly like calling that setter; the rest of the style is kept.
-        `fill=` takes a colour, a role or a `Gradient`, as the `fill` setter
+        `fill=` takes a colour, a role or a `Gradient`, as the `set_fill` setter
         does. With no keywords it only scopes: for helpers that set style before
-        rendering, where without it a callee's `stroke_enabled(False)`
+        rendering, where without it a callee's `set_stroke_enabled(False)`
         silently applies to whatever the caller renders next.
 
         ```mojo
@@ -691,48 +691,48 @@ struct Canvas(Movable, _GeometryTarget):
         var guard = _StyleGuard[origin_of(self)](_canvas=self)
         var colors = self._state.colors
         if fill._gradient:
-            self.fill(fill._gradient.value())
+            self.set_fill(fill._gradient.value())
         elif fill:
-            self.fill(fill._color.resolve(colors))
+            self.set_fill(fill._color.resolve(colors))
         if stroke or stroke_thickness:
             var color: Optional[Color] = None
             if stroke:
                 color = stroke.resolve(colors)
-            self.stroke(color, stroke_thickness)
+            self.set_stroke(color, stroke_thickness)
         # After the colors, which switch fill and stroke on: an explicit
         # `*_enabled=False` beside a colour wins.
         if fill_enabled:
-            self.fill_enabled(fill_enabled.value())
+            self.set_fill_enabled(fill_enabled.value())
         if stroke_enabled:
-            self.stroke_enabled(stroke_enabled.value())
+            self.set_stroke_enabled(stroke_enabled.value())
         if stroke_alignment:
-            self.stroke_alignment(stroke_alignment.value())
+            self.set_stroke_alignment(stroke_alignment.value())
         if stroke_cap:
-            self.stroke_cap(stroke_cap.value())
+            self.set_stroke_cap(stroke_cap.value())
         if stroke_join:
-            self.stroke_join(stroke_join.value())
+            self.set_stroke_join(stroke_join.value())
         if stroke_dash:
-            self.stroke_dash(stroke_dash.value())
+            self.set_stroke_dash(stroke_dash.value())
         if corner_radius:
-            self.corner_radius(corner_radius.value())
+            self.set_corner_radius(corner_radius.value())
         if text_color:
-            self.text_color(text_color.resolve(colors))
+            self.set_text_color(text_color.resolve(colors))
         if font:
-            self.font(font.value())
+            self.set_font(font.value())
         if font_size:
-            self.font_size(font_size.value())
+            self.set_font_size(font_size.value())
         if font_weight:
-            self.font_weight(font_weight.value())
+            self.set_font_weight(font_weight.value())
         if font_italic:
-            self.font_italic(font_italic.value())
+            self.set_font_italic(font_italic.value())
         if text_alignment:
-            self.text_alignment(text_alignment.value())
+            self.set_text_alignment(text_alignment.value())
         if tint:
-            self.tint(tint.resolve(colors))
+            self.set_tint(tint.resolve(colors))
         if opacity:
-            self.opacity(opacity.value())
+            self.set_opacity(opacity.value())
         if blend_mode:
-            self.blend_mode(blend_mode.value())
+            self.set_blend_mode(blend_mode.value())
         if (
             shadow
             or shadow_offset
@@ -743,15 +743,15 @@ struct Canvas(Movable, _GeometryTarget):
             var color: Optional[Color] = None
             if shadow:
                 color = shadow.resolve(colors)
-            self.shadow(
+            self.set_shadow(
                 color, shadow_offset, shadow_blur, shadow_spread, shadow_inset
             )
         if shadow_follows_transform:
-            self.shadow_follows_transform(shadow_follows_transform.value())
+            self.set_shadow_follows_transform(shadow_follows_transform.value())
         # After the shadow parts, which switch it on: an explicit
         # `shadow_enabled=False` beside them wins.
         if shadow_enabled:
-            self.shadow_enabled(shadow_enabled.value())
+            self.set_shadow_enabled(shadow_enabled.value())
         return guard^
 
     def style(mut self, style: Style) -> _StyleGuard[origin_of(self)]:
@@ -860,14 +860,14 @@ struct Canvas(Movable, _GeometryTarget):
             return Point(nan[DType.float64](), nan[DType.float64]())
         return self._user_inv.apply(self._camera.to_world(screen))
 
-    def camera(mut self, camera: Camera):
+    def set_camera(mut self, camera: Camera):
         """Set the active camera. Applies to every render call and every nested
         `transform()` from here on, until changed again or `canvas.overlay()`
         suspends it, and resets to identity next frame, like the rest of the
         transform state.
 
         ```mojo
-        canvas.camera(self.camera)
+        canvas.set_camera(self.camera)
         canvas.image(self.player.position, ...)  # world-space coordinates
         with canvas.overlay():
             canvas.text("Score: " + str(self.score), (0, canvas.top() - 20))
@@ -886,10 +886,10 @@ struct Canvas(Movable, _GeometryTarget):
         """
         return _OverlayGuard[origin_of(self)](_canvas=self)
 
-    def fill(mut self, color: Optional[Color] = None):
+    def set_fill(mut self, color: Optional[Color] = None):
         """Paint the inside of shapes, switching the fill on. A `color`
         replaces any gradient; left unset, the current fill is kept, colour
-        or gradient, so `fill()` alone brings back the last fill. The fill is *off* by default, in white, so `fill()` on a fresh
+        or gradient, so `set_fill()` alone brings back the last fill. The fill is *off* by default, in white, so `set_fill()` on a fresh
         frame paints shapes white.
 
         Holds until changed or until the frame ends: every frame starts from
@@ -900,27 +900,27 @@ struct Canvas(Movable, _GeometryTarget):
             self._style.fill_gradient = None
         self._style.fill_enabled = True
 
-    def fill(mut self, gradient: Gradient):
+    def set_fill(mut self, gradient: Gradient):
         """Paint the inside of shapes with `gradient`, switching the fill on.
         It spans each shape's own bounding box, so it moves and turns with
         the shape; see `Gradient`. Only fills take one: strokes, text and
         shadows keep their colours.
 
-        Holds until a `fill(color)` replaces it or the frame ends. The fill
-        colour is kept meanwhile, so `fill(color)` alone brings a solid back.
+        Holds until a `set_fill(color)` replaces it or the frame ends. The fill
+        colour is kept meanwhile, so `set_fill(color)` alone brings a solid back.
         """
         self._style.fill_gradient = gradient
         self._style.fill_enabled = True
 
-    def stroke(
+    def set_stroke(
         mut self,
         color: Optional[Color] = None,
         thickness: OptionalNumber = None,
     ):
-        """Stroke shapes, switching the stroke on if `stroke_enabled(False)`
+        """Stroke shapes, switching the stroke on if `set_stroke_enabled(False)`
         had turned it off. `color`/`thickness` left unset keep their current
         values. Worth knowing stroke is *on* by default, in black, 1 unit
-        thick: a `rectangle` rendered without `stroke_enabled(False)` gets
+        thick: a `rectangle` rendered without `set_stroke_enabled(False)` gets
         one nobody asked for.
 
         Thickness is in world units, scaled by autoscale like every other
@@ -933,19 +933,19 @@ struct Canvas(Movable, _GeometryTarget):
             self._style.stroke_thickness = thickness.value()
         self._style.stroke_enabled = True
 
-    def fill_enabled(mut self, enabled: Bool):
+    def set_fill_enabled(mut self, enabled: Bool):
         """Switch the fill off or back on. The fill colour and any gradient
-        are kept while off, so `fill_enabled(True)` brings back the same
-        fill; `fill(...)` switches it on too."""
+        are kept while off, so `set_fill_enabled(True)` brings back the same
+        fill; `set_fill(...)` switches it on too."""
         self._style.fill_enabled = enabled
 
-    def stroke_enabled(mut self, enabled: Bool):
+    def set_stroke_enabled(mut self, enabled: Bool):
         """Switch the stroke off or back on. Color and thickness are kept
-        while off, so `stroke_enabled(True)` brings back the same stroke;
-        `stroke(...)` switches it on too."""
+        while off, so `set_stroke_enabled(True)` brings back the same stroke;
+        `set_stroke(...)` switches it on too."""
         self._style.stroke_enabled = enabled
 
-    def stroke_alignment(mut self, alignment: StrokeAlign):
+    def set_stroke_alignment(mut self, alignment: StrokeAlign):
         """Place the stroke of every region inside its edge
         (`StrokeAlign.INSIDE`, the default), centred on it (`CENTER`) or
         around it (`OUTSIDE`). The fill meets the stroke's inner edge. Lines
@@ -953,7 +953,7 @@ struct Canvas(Movable, _GeometryTarget):
         changes nothing there. Doesn't switch the stroke on."""
         self._style.stroke_alignment = alignment
 
-    def stroke_cap(mut self, cap: StrokeCap):
+    def set_stroke_cap(mut self, cap: StrokeCap):
         """Finish the open ends of lines and curves with `cap`:
         `StrokeCap.BUTT` (the default) flush with the end point, `ROUND` a
         half disc, `SQUARE` pushed out by half the thickness. A region's
@@ -962,7 +962,7 @@ struct Canvas(Movable, _GeometryTarget):
         Doesn't switch the stroke on."""
         self._style.stroke_cap = cap
 
-    def stroke_join(mut self, join: StrokeJoin):
+    def set_stroke_join(mut self, join: StrokeJoin):
         """Turn every corner a stroke makes with `join`: `StrokeJoin.MITER`
         (the default) in a point, bevelled once its point would reach more
         than twice the thickness past it (sharper than about 29°), `ROUND`
@@ -971,7 +971,7 @@ struct Canvas(Movable, _GeometryTarget):
         sharp there; see `StrokeJoin`. Doesn't switch the stroke on."""
         self._style.stroke_join = join
 
-    def stroke_dash(mut self, dash: StrokeDash):
+    def set_stroke_dash(mut self, dash: StrokeDash):
         """Break every stroke into dashes: `StrokeDash.DASHED` or `DOTTED`,
         scaled to the stroke's thickness, or exact lengths in world units
         such as `StrokeDash(12, 6)`. `StrokeDash.SOLID` (the default) draws
@@ -980,7 +980,7 @@ struct Canvas(Movable, _GeometryTarget):
         the stroke on."""
         self._style.stroke_dash = dash
 
-    def corner_radius(mut self, radius: Number):
+    def set_corner_radius(mut self, radius: Number):
         """Round the shapes built from numbers by `rectangle`, `triangle`,
         `polygon` and `sector`, in world units, unless a call names its own
         `corner_radius`. A shape value carries its own radius, so
@@ -1012,7 +1012,7 @@ struct Canvas(Movable, _GeometryTarget):
         A translucent colour blends instead of clearing, which is how motion
         trails are rendered: `canvas.background(Color(0x11, 0x11, 0x11, 24))`
         fades the previous frame a little further each time. Trails need
-        `canvas.autoclear(False)` set in `create`, or the frame's own clear wipes
+        `canvas.set_autoclear_enabled(False)` set in `create`, or the frame's own clear wipes
         what they were fading.
 
         An opaque colour replaces the autoclear rather than
@@ -1157,7 +1157,7 @@ struct Canvas(Movable, _GeometryTarget):
         replays the frame on the CPU once, and again only after something
         more is drawn, so many reads in a row cost one replay.
 
-        With `canvas.autoclear(False)`, a read starts from the last frame's
+        With `canvas.set_autoclear_enabled(False)`, a read starts from the last frame's
         pixels, as the frame did: from the second frame that reads on; the
         first sees only what it drew itself. That needs the CPU backend,
         which is also the only one that accumulates.
@@ -1617,7 +1617,7 @@ struct Canvas(Movable, _GeometryTarget):
         var ok = entry[_CanvasCall, name]()(address(self), error.address())
         check(ok, error^)
 
-    def recording(self) -> Bool:
+    def is_recording(self) -> Bool:
         """Whether a recording started by `start_recording` is in progress."""
         return Bool(self._state._backend[].captures.recording)
 
@@ -1767,7 +1767,7 @@ struct Canvas(Movable, _GeometryTarget):
     def line(mut self, start: Point, end: Point):
         """Stroke the line from `start` to `end` in the stroke colour and
         thickness, its ends finished as `stroke_cap` says. A line has no
-        interior, so `fill` never applies; a line of no length is a dot under
+        interior, so `set_fill` never applies; a line of no length is a dot under
         `StrokeCap.ROUND` or `SQUARE` and nothing under `BUTT`."""
         self.draw(Line(start, end))
 
@@ -1794,7 +1794,7 @@ struct Canvas(Movable, _GeometryTarget):
         """Stroke the cubic Bézier from `start` to `end`, shaped by the two
         controls, in the stroke colour and thickness.
 
-        A curve, like a line, has no interior: `fill` never applies, and with
+        A curve, like a line, has no interior: `set_fill` never applies, and with
         the stroke off nothing is drawn. The curve is flattened at replay,
         in device pixels, so it stays smooth under any camera zoom; its ends
         are finished as `stroke_cap` says, like a line's, unless `end` is
@@ -2048,36 +2048,36 @@ struct Canvas(Movable, _GeometryTarget):
             height,
         )
 
-    def text_color(mut self, color: Color):
-        """Paint glyphs in `color`. Separate from `fill`, so a shape colour and
+    def set_text_color(mut self, color: Color):
+        """Paint glyphs in `color`. Separate from `set_fill`, so a shape colour and
         a label colour do not have to be set in turn; a fully transparent one
         skips the text entirely."""
         self._style.text_color = color
 
-    def font_size(mut self, size: Number):
+    def set_font_size(mut self, size: Number):
         """Text height in world units, scaled by autoscale like a coordinate.
         Glyphs are rasterised at whole pixel sizes, so a fractional size rounds
         once scaled."""
         self._style.font_size = Float64(size)
 
-    def font_weight(mut self, weight: FontWeight):
+    def set_font_weight(mut self, weight: FontWeight):
         """Stroke weight of the face, a `FontWeight`. The packaged Noto
         faces are variable, so this interpolates rather than swapping files."""
         self._style.font_weight = weight
 
-    def font_italic(mut self, enabled: Bool):
+    def set_font_italic(mut self, enabled: Bool):
         """Draw text in the face's italic: the font's `italic_path` file where
         it has one (the packaged Noto Sans does), otherwise its own italic
         axis, otherwise its upright glyphs slanted."""
         self._style.font_italic = enabled
 
-    def tint(mut self, color: Color):
+    def set_tint(mut self, color: Color):
         """Multiply whatever is rendered next by `color`, channel by channel.
 
         Reaches fill, gradient, stroke, text, image and shadow alike, never
         `background`. `Color.WHITE` (the default) leaves it untouched; a
         colour recolours and darkens, and its alpha fades like `opacity`,
-        which it stacks with. Tints a whole look at once, where `fill`,
+        which it stacks with. Tints a whole look at once, where `set_fill`,
         `stroke` and `text_color` each set one part:
 
         ```mojo
@@ -2088,7 +2088,7 @@ struct Canvas(Movable, _GeometryTarget):
         Resolved at record time, like every other style setting."""
         self._style.tint = color
 
-    def opacity(mut self, value: Number):
+    def set_opacity(mut self, value: Number):
         """Fade whatever is rendered next: fill, gradient, stroke, text,
         image and shadow alike, never `background`. `1.0` (the default)
         leaves it untouched; `0.0` renders nothing visible. Each shape
@@ -2097,7 +2097,7 @@ struct Canvas(Movable, _GeometryTarget):
         setting: it cannot reach back and fade what was already rendered."""
         self._style.opacity = Float64(value)
 
-    def blend_mode(mut self, mode: BlendMode):
+    def set_blend_mode(mut self, mode: BlendMode):
         """Combine whatever is rendered next with what is already there by
         `mode` (`BlendMode.ADD` for glows, `MULTIPLY` for shadows), instead
         of painting over it. `BlendMode.NORMAL` (the default) paints over.
@@ -2106,7 +2106,7 @@ struct Canvas(Movable, _GeometryTarget):
         """
         self._style.blend_mode = mode
 
-    def shadow(
+    def set_shadow(
         mut self,
         color: Optional[Color] = None,
         offset: Optional[Vector] = None,
@@ -2115,8 +2115,8 @@ struct Canvas(Movable, _GeometryTarget):
         inset: Optional[Bool] = None,
     ):
         """Cast a shadow behind what is rendered next, switching shadows on.
-        Parts left unset keep their current values, so `shadow()` alone
-        brings back the last shadow, and `shadow(blur=12)` changes only the
+        Parts left unset keep their current values, so `set_shadow()` alone
+        brings back the last shadow, and `set_shadow(blur=12)` changes only the
         blur; a fresh frame starts at a translucent black, an offset of
         `(4, -4)` (down and right, since y is up), a blur of 8 and no spread.
 
@@ -2136,12 +2136,12 @@ struct Canvas(Movable, _GeometryTarget):
         `spread` leaves as they are.
 
         The offset is fixed to the screen, so a rotated shape's shadow still
-        falls the same way; see `shadow_follows_transform`. The shadow
+        falls the same way; see `set_shadow_follows_transform`. The shadow
         combines with what is beneath it by the style's `blend_mode`, like
         the shape itself.
 
         ```mojo
-        canvas.shadow(Color(0, 0, 0, 96), offset=Vector(6, -6), blur=12)
+        canvas.set_shadow(Color(0, 0, 0, 96), offset=Vector(6, -6), blur=12)
         canvas.rectangle((0, 0), 120, 80)
         ```
         """
@@ -2157,13 +2157,13 @@ struct Canvas(Movable, _GeometryTarget):
             self._style.shadow_inset = inset.value()
         self._style.shadow_enabled = True
 
-    def shadow_enabled(mut self, enabled: Bool):
+    def set_shadow_enabled(mut self, enabled: Bool):
         """Switch shadows off or back on. Colour, offset, blur, spread and
-        inset are kept while off, so `shadow_enabled(True)` brings back the
-        same shadow; `shadow(color)` switches it on too. Off by default."""
+        inset are kept while off, so `set_shadow_enabled(True)` brings back the
+        same shadow; `set_shadow(color)` switches it on too. Off by default."""
         self._style.shadow_enabled = enabled
 
-    def shadow_follows_transform(mut self, follows: Bool):
+    def set_shadow_follows_transform(mut self, follows: Bool):
         """Whether the shadow's offset turns with the transform.
 
         `False` (the default) keeps it fixed to the screen, as a light
@@ -2175,7 +2175,7 @@ struct Canvas(Movable, _GeometryTarget):
         """
         self._style.shadow_follows_transform = follows
 
-    def text_alignment(mut self, align: Align):
+    def set_text_alignment(mut self, align: Align):
         """Anchor the next text at one of the nine points of its box.
 
         One argument covers both axes: `Align.CENTER` (the default) centres
@@ -2190,7 +2190,7 @@ struct Canvas(Movable, _GeometryTarget):
         """How smooth shape edges are: `run`'s `antialiasing` unless set."""
         return self._state._backend[].antialiasing
 
-    def antialiasing(mut self, level: Antialiasing):
+    def set_antialiasing(mut self, level: Antialiasing):
         """Smooth shape edges at `level`: `OFF` for hard pixels.
 
         A frame-wide setting: both backends rasterise the frame when it is
@@ -2203,11 +2203,11 @@ struct Canvas(Movable, _GeometryTarget):
         # A read cached under the old level is stale now.
         self._state._backend[].buffer.recorded += 1
 
-    def autoclear(self) -> Bool:
+    def is_autoclear_enabled(self) -> Bool:
         """Whether frames open with the clear to grey 200. On unless set."""
         return self._state.autoclear
 
-    def autoclear(mut self, enabled: Bool):
+    def set_autoclear_enabled(mut self, enabled: Bool):
         """Switch the clear each frame opens with off or back on.
 
         On by default, clearing to grey 200 so the default style is visible
@@ -2234,7 +2234,7 @@ struct Canvas(Movable, _GeometryTarget):
         light one unless set."""
         return self._state.colors
 
-    def colors(mut self, scheme: ColorScheme):
+    def set_colors(mut self, scheme: ColorScheme):
         """Take a style's colour roles, such as `ColorRole.PRIMARY`, from
         `scheme` from now on, and draw a `UI` and a widget in it unless they
         are given colours of their own.
@@ -2245,7 +2245,7 @@ struct Canvas(Movable, _GeometryTarget):
 
         ```mojo
         # In `create`:
-        canvas.colors(ColorScheme.dark())
+        canvas.set_colors(ColorScheme.dark())
 
         # In `update`:
         canvas.background(canvas.colors().background)
@@ -2259,7 +2259,7 @@ struct Canvas(Movable, _GeometryTarget):
         """The colour of the bars outside the design area. Black unless set."""
         return self._state.letterbox_color
 
-    def letterbox_color(mut self, color: Color):
+    def set_letterbox_color(mut self, color: Color):
         """Colour the bars outside the design area under `Autoscale.FIT`.
 
         A frame-wide setting: the bars are painted after the frame is drawn,
@@ -2269,10 +2269,10 @@ struct Canvas(Movable, _GeometryTarget):
         """
         self._state.letterbox_color = color
 
-    def font(mut self, font: Font):
+    def set_font(mut self, font: Font):
         """Draw the next text in `font`, a face from `Font.load`.
 
-        Part of the style, like `fill`: it holds for the rest of the frame,
+        Part of the style, like `set_fill`: it holds for the rest of the frame,
         or for a `with canvas.style(font=...)` block, and each `text` call
         keeps the face it was drawn with. The next frame starts in the
         packaged Noto Sans again, so a font for the whole program is a

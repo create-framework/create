@@ -132,7 +132,7 @@ def test_with_the_autoclear_off_reads_start_from_the_last_frame() raises -> (
     var context = Context()
     var mem = MemorySurface(200, 100)
     var canvas = _canvas(context)
-    canvas.autoclear(False)
+    canvas.set_autoclear_enabled(False)
     canvas.background(Color.RED)
     # The first read switches keeping frames on; it sees only this frame.
     assert_equal(canvas.color_at((0, 0)), Color.RED)
@@ -174,7 +174,7 @@ def test_with_the_autoclear_off_clear_returns_to_the_last_frame() raises -> (
     var context = Context()
     var mem = MemorySurface(200, 100)
     var canvas = _canvas(context)
-    canvas.autoclear(False)
+    canvas.set_autoclear_enabled(False)
     canvas.background(Color.RED)
     canvas = _present(context, canvas^, mem)
     _square(canvas, (0, 0), Color.BLUE)

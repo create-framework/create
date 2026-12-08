@@ -14,7 +14,7 @@ struct StrokeCap(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     length draws a dot under `ROUND`, a square lined up with the local axes
     under `SQUARE`, and nothing under `BUTT`.
 
-    Set with `canvas.stroke_cap(cap)`, `Style(stroke_cap=)` or
+    Set with `canvas.set_stroke_cap(cap)`, `Style(stroke_cap=)` or
     `canvas.style(stroke_cap=)`; like all style it resets each frame. A
     type of its own, so a bare number never passes for one.
     """

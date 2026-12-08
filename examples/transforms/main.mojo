@@ -39,8 +39,8 @@ struct Transforms(Program):
         var sun = Circle((0, 0), 40)
         var sun_hovered = sun.contains(canvas.to_local(context.mouse.position))
 
-        canvas.stroke_enabled(False)
-        canvas.fill(HOVERED_SUN if sun_hovered else SUN)
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(HOVERED_SUN if sun_hovered else SUN)
         canvas.draw(sun)
 
         # The planet: turn, then move out along the turned x axis, so it
@@ -50,26 +50,26 @@ struct Transforms(Program):
             canvas.translate(Vector(160, 0))
 
             # The moon's orbit, drawn in the planet's space.
-            canvas.stroke(ORBIT, thickness=1)
-            canvas.fill_enabled(False)
+            canvas.set_stroke(ORBIT, thickness=1)
+            canvas.set_fill_enabled(False)
             canvas.circle((0, 0), 45)
 
-            canvas.stroke_enabled(False)
-            canvas.fill(PLANET)
+            canvas.set_stroke_enabled(False)
+            canvas.set_fill(PLANET)
             canvas.circle((0, 0), 18)
 
             # The moon orbits the planet.
             with canvas.transform():
                 canvas.rotate(moon_angle)
                 canvas.translate(Vector(45, 0))
-                canvas.fill(MOON)
+                canvas.set_fill(MOON)
                 canvas.circle((0, 0), 8)
 
         # Spinning rectangles: the same nesting, with another shape.
         # Below and left of centre, so both coordinates are negative.
         with canvas.transform(Transform(translation=Vector(-232, -165))):
-            canvas.stroke_enabled(False)
-            canvas.fill(HUB)
+            canvas.set_stroke_enabled(False)
+            canvas.set_fill(HUB)
             canvas.circle((0, 0), 8)
 
             for i in range(6):
@@ -83,7 +83,7 @@ struct Transforms(Program):
                     canvas.rotate(-arm_angle)
 
                     var t = (sin(elapsed * 2 + Float64(i)) + 1) / 2
-                    canvas.fill(COOL.lerp(WARM, t))
+                    canvas.set_fill(COOL.lerp(WARM, t))
                     canvas.rectangle((0, 0), 36, 18)
 
         # A turning fan of triangles.
@@ -92,8 +92,8 @@ struct Transforms(Program):
                 var a = elapsed * 0.6 + Float64(i) * TAU / 5
                 with canvas.transform():
                     canvas.rotate(a)
-                    canvas.stroke_enabled(False)
-                    canvas.fill(COOL.lerp(WARM, Float64(i) / 4))
+                    canvas.set_stroke_enabled(False)
+                    canvas.set_fill(COOL.lerp(WARM, Float64(i) / 4))
                     canvas.triangle((0, 0), (60, 15), (60, -15))
 
 

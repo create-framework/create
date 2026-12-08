@@ -29,7 +29,7 @@ struct App(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
-        canvas.fill_enabled(False)
+        canvas.set_fill_enabled(False)
 
         # Two progress rings off one tween. Angles count counter-clockwise
         # from +x because y is up, so the clockwise ring (cyan, like a
@@ -38,22 +38,22 @@ struct App(Program):
         var clockwise = Point(-200, -20)
         var counter = Point(200, -20)
 
-        canvas.stroke(TRACK, thickness=RING_THICKNESS)
+        canvas.set_stroke(TRACK, thickness=RING_THICKNESS)
         canvas.arc(clockwise, RING_RADIUS, 0, TAU)
         canvas.arc(counter, RING_RADIUS, 0, TAU)
 
         # The progress, drawn over the tracks.
-        canvas.stroke(CLOCKWISE)
+        canvas.set_stroke(CLOCKWISE)
         canvas.arc(clockwise, RING_RADIUS, PI / 2, -sweep)
-        canvas.stroke(COUNTER)
+        canvas.set_stroke(COUNTER)
         canvas.arc(counter, RING_RADIUS, PI / 2, sweep)
 
-        canvas.text_color(TEXT)
-        canvas.font_size(30)
-        canvas.text_alignment(Align.TOP)
+        canvas.set_text_color(TEXT)
+        canvas.set_font_size(30)
+        canvas.set_text_alignment(Align.TOP)
         canvas.text("Arcs", (0, canvas.top() - 38))
 
-        canvas.font_size(18)
+        canvas.set_font_size(18)
         canvas.text(
             "One tween, swept clockwise and counter-clockwise from the top",
             (0, canvas.top() - 78),

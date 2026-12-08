@@ -143,7 +143,7 @@ def test_camera_arguments() raises:
     assert_stops(
         "stops_render.mojo",
         "camera-set-zoom",
-        "Camera.zoom: zoom must be more than 0, got -2.0",
+        "Camera.set_zoom: zoom must be more than 0, got -2.0",
     )
 
 
@@ -166,7 +166,7 @@ def test_a_nan_that_would_be_kept_stops() raises:
     assert_stops(
         "stops_render.mojo",
         "camera-nan-zoom",
-        "Camera.zoom: zoom must be more than 0, got nan",
+        "Camera.set_zoom: zoom must be more than 0, got nan",
     )
 
 

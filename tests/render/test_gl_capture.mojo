@@ -32,8 +32,8 @@ def _scene(mut canvas: Canvas):
     layout `test_canvas.mojo`'s capture tests use, so the sample points
     below are proven-safe coordinates rather than newly guessed ones."""
     canvas.background(Color.BLACK)
-    canvas.stroke_enabled(False)
-    canvas.fill(Color.RED)
+    canvas.set_stroke_enabled(False)
+    canvas.set_fill(Color.RED)
     canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
 
@@ -215,7 +215,7 @@ struct PaintAcrossARestart(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Self:
-        canvas.autoclear(False)
+        canvas.set_autoclear_enabled(False)
         canvas.background(Color.WHITE)
         PaintAcrossARestart._square(canvas, 0)
         canvas.start_recording(_GIF_RESTART, frames=4, fps=50)
@@ -230,7 +230,7 @@ struct PaintAcrossARestart(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         if context.frame_count() == 3:
-            canvas.antialiasing(Antialiasing.OFF)
+            canvas.set_antialiasing(Antialiasing.OFF)
         PaintAcrossARestart._square(canvas, context.frame_count() - 1)
 
 
@@ -279,7 +279,7 @@ struct PaintThenRecord(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Self:
-        canvas.autoclear(False)
+        canvas.set_autoclear_enabled(False)
         canvas.background(Color.WHITE)
         PaintAcrossARestart._square(canvas, 0)
         return Self(0)

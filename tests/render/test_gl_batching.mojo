@@ -50,13 +50,13 @@ struct ClearMidFrame(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.stroke_enabled(False)
-        canvas.fill(Color.BLUE)
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color.BLUE)
         canvas.rectangle((0.0, 0.0), 40.0, 40.0)
         # An opaque clear must flush the blue rect to the framebuffer before
         # wiping it, not queue it behind the clear where it would survive.
         canvas.background(Color.RED)
-        canvas.fill(Color.GREEN)
+        canvas.set_fill(Color.GREEN)
         canvas.rectangle((10.0, 10.0), 16.0, 16.0)
 
 
@@ -88,9 +88,9 @@ struct TextAndImage(Program):
         canvas.background(Color.BLACK)
         var img = Image.solid(2, 2, Color(255, 0, 0))
         canvas.image(img, (-30, 0), 16, 16)
-        canvas.text_color(Color.WHITE)
-        canvas.font_size(24)
-        canvas.text_alignment(Align.TOP_LEFT)
+        canvas.set_text_color(Color.WHITE)
+        canvas.set_font_size(24)
+        canvas.set_text_alignment(Align.TOP_LEFT)
         canvas.text("Hi", (0.0, 20.0))
 
 
@@ -104,11 +104,11 @@ struct ManyShapes(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.stroke_enabled(False)
+        canvas.set_stroke_enabled(False)
         for gy in range(_GRID):
             for gx in range(_GRID):
                 var idx = gy * _GRID + gx
-                canvas.fill(Color.RED if idx % 2 == 0 else Color.BLUE)
+                canvas.set_fill(Color.RED if idx % 2 == 0 else Color.BLUE)
                 var wx = (
                     Float64(gx) - Float64(_GRID) / 2.0
                 ) * _CELL + _CELL / 2.0
@@ -132,7 +132,7 @@ struct RectsAround[bezier: Bool](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.fill(Color.RED)
+        canvas.set_fill(Color.RED)
         canvas.rectangle((-30.0, 0.0), 20.0, 20.0)
         comptime if Self.bezier:
             canvas.bezier((-30, -30), (-10, 30), (10, -30), (30, 30))
@@ -154,17 +154,17 @@ struct GradientsAmongSolids[gradients: Bool](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.stroke_enabled(False)
+        canvas.set_stroke_enabled(False)
         for i in range(8):
             comptime if Self.gradients:
                 if i % 2 == 1:
-                    canvas.fill(
+                    canvas.set_fill(
                         Gradient.linear(Color(UInt8(i * 30), 0, 0), Color.BLUE)
                     )
                 else:
-                    canvas.fill(Color.RED)
+                    canvas.set_fill(Color.RED)
             else:
-                canvas.fill(Color.RED)
+                canvas.set_fill(Color.RED)
             canvas.rectangle((Float64(i) * 12.0 - 42.0, 0.0), 10.0, 40.0)
 
 
@@ -191,11 +191,11 @@ struct ManyGradients(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.stroke_enabled(False)
+        canvas.set_stroke_enabled(False)
         for gy in range(_RAMP_CELLS_Y):
             for gx in range(_RAMP_CELLS_X):
                 var c = _ramp_cell_color(gy * _RAMP_CELLS_X + gx)
-                canvas.fill(Gradient.linear(c, c))
+                canvas.set_fill(Gradient.linear(c, c))
                 canvas.rectangle(
                     (Float64(gx) * 10.0 - 95.0, 70.0 - Float64(gy) * 10.0),
                     8.0,
@@ -216,8 +216,8 @@ struct BlendModes(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color(100, 150, 200))
-        canvas.stroke_enabled(False)
-        canvas.fill(Color(200, 100, 50))
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color(200, 100, 50))
         var modes = [
             BlendMode.ADD,
             BlendMode.SUBTRACT,
@@ -319,7 +319,7 @@ struct BlurredBezier[shadows: Bool](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.fill(Color.RED)
+        canvas.set_fill(Color.RED)
         canvas.rectangle((-30.0, 0.0), 20.0, 20.0)
         var st = Style(stroke=Color.GREEN, stroke_thickness=4)
         st.shadow_enabled = Self.shadows

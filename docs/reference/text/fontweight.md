@@ -4,7 +4,7 @@
 struct FontWeight
 ```
 
-A stroke weight, for `canvas.font_weight`.
+A stroke weight, for `canvas.set_font_weight`.
 
 Design-space values on the packaged variable faces, so they interpolate
 rather than selecting a file: any number in 100..900 is valid, the

@@ -36,7 +36,7 @@ struct App(Program):
         # edge methods, so the field fills whatever the canvas reports.
         var cell_w = (canvas.right() - canvas.left()) / Float64(COLUMNS)
         var cell_h = (canvas.top() - canvas.bottom()) / Float64(ROWS)
-        canvas.stroke_enabled(False)
+        canvas.set_stroke_enabled(False)
         for column in range(COLUMNS):
             for row in range(ROWS):
                 var center = Point(
@@ -47,7 +47,7 @@ struct App(Program):
                 var height = self.terrain.at(center, time=t * 0.3)
                 # Layered octaves average towards 0.5, so stretch the middle
                 # of the range across the whole gradient.
-                canvas.fill(WATER.lerp(GRASS, smoothstep(0.3, 0.7, height)))
+                canvas.set_fill(WATER.lerp(GRASS, smoothstep(0.3, 0.7, height)))
                 canvas.rectangle(center, cell_w, cell_h)
 
 

@@ -13,8 +13,8 @@ comptime _FILL = Color(0x40, 0x80, 0xFF)
 
 def _canvas() raises -> Canvas:
     var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
-    canvas.fill(_FILL)
-    canvas.stroke_enabled(False)
+    canvas.set_fill(_FILL)
+    canvas.set_stroke_enabled(False)
     return canvas^
 
 
@@ -37,8 +37,8 @@ def test_fill_reaches_both_axes_and_no_further() raises -> None:
 def test_draw_matches_the_named_method() raises -> None:
     var drawn = _canvas()
     var named = _canvas()
-    drawn.stroke(Color.BLACK, 3)
-    named.stroke(Color.BLACK, 3)
+    drawn.set_stroke(Color.BLACK, 3)
+    named.set_stroke(Color.BLACK, 3)
     drawn.draw(Ellipse((10.0, -5.0), 70.0, 30.0))
     named.ellipse((10.0, -5.0), 70.0, 30.0)
     var a = drawn.snapshot()
@@ -53,8 +53,8 @@ def test_stroke_is_as_thick_all_round() raises -> None:
     # in between, where a ring between the ellipse and one 6 smaller each
     # way would be thinner.
     var canvas = _canvas()
-    canvas.fill_enabled(False)
-    canvas.stroke(Color.BLACK, 6)
+    canvas.set_fill_enabled(False)
+    canvas.set_stroke(Color.BLACK, 6)
     canvas.ellipse((0, 0), 80, 40)
     assert_true(_inked(canvas, (36.5, 0.5)), "stroke along the width")
     assert_true(not _inked(canvas, (32.5, 0.5)), "inside the stroke, width")
@@ -69,8 +69,8 @@ def test_stroke_is_as_thick_all_round() raises -> None:
 
 def test_outside_stroke_grows_the_ellipse() raises -> None:
     var canvas = _canvas()
-    canvas.stroke(Color.BLACK, 6)
-    canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+    canvas.set_stroke(Color.BLACK, 6)
+    canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
     canvas.ellipse((0, 0), 80, 40)
     assert_equal(canvas.color_at((38.5, 0.5)), _FILL)
     assert_equal(canvas.color_at((43.5, 0.5)), Color.BLACK)
@@ -96,8 +96,8 @@ def test_equal_axes_cover_the_circle() raises -> None:
 def test_flat_ellipse_draws_as_its_bounds() raises -> None:
     var flat = _canvas()
     var rect = _canvas()
-    flat.stroke(Color.BLACK, 2)
-    rect.stroke(Color.BLACK, 2)
+    flat.set_stroke(Color.BLACK, 2)
+    rect.set_stroke(Color.BLACK, 2)
     flat.ellipse((0, 0), 60, 0)
     rect.rectangle((0, 0), 60, 0)
     var a = flat.snapshot()
@@ -127,10 +127,10 @@ def test_turned_ellipse_follows_the_transform() raises -> None:
 
 def _turned_canvas() raises -> Canvas:
     var canvas = Canvas(120, 100)
-    canvas.fill(
+    canvas.set_fill(
         Gradient.linear(Color.YELLOW, Color.BLUE, direction=Vector.RIGHT)
     )
-    canvas.stroke(Color.RED, thickness=3)
+    canvas.set_stroke(Color.RED, thickness=3)
     return canvas^
 
 
@@ -166,8 +166,8 @@ def test_turned_ellipse_draws_as_the_upright_one_turned() raises -> None:
 def test_turned_flat_ellipse_draws_as_its_turned_segment() raises -> None:
     var flat = _canvas()
     var rect = _canvas()
-    flat.stroke(Color.BLACK, 2)
-    rect.stroke(Color.BLACK, 2)
+    flat.set_stroke(Color.BLACK, 2)
+    rect.set_stroke(Color.BLACK, 2)
     flat.ellipse((0, 0), 60, 0, rotation=0.6)
     rect.rectangle((0, 0), 60, 0, rotation=0.6)
     _assert_same_pixels(flat, rect)

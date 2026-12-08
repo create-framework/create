@@ -130,10 +130,10 @@ struct App(Program):
             stroke_alignment=StrokeAlign.OUTSIDE,
         ):
             if len(self.points) > 0:
-                canvas.fill(DOT)
+                canvas.set_fill(DOT)
                 canvas.circle(dot, 13)
 
-            canvas.fill(POINT)
+            canvas.set_fill(POINT)
             for point in self.points:
                 canvas.circle(point, 9)
 
@@ -145,9 +145,9 @@ struct App(Program):
         else:
             kind = "chordal"
 
-        canvas.text_color(TEXT)
-        canvas.font_size(30)
-        canvas.text_alignment(Align.TOP)
+        canvas.set_text_color(TEXT)
+        canvas.set_font_size(30)
+        canvas.set_text_alignment(Align.TOP)
         canvas.text(
             String(
                 "Spline, ",
@@ -160,7 +160,7 @@ struct App(Program):
             (0, canvas.top() - 38),
         )
 
-        canvas.font_size(18)
+        canvas.set_font_size(18)
         canvas.text(
             (
                 "Click to add a point, drag to move, right-click to remove;"

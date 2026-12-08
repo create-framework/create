@@ -213,16 +213,16 @@ struct Logo(Program):
         # Hold the finished logo on screen a while, then stop recording.
         if landed:
             self.shown += context.time.delta
-            if canvas.recording() and self.shown >= HOLD_SECONDS:
+            if canvas.is_recording() and self.shown >= HOLD_SECONDS:
                 canvas.stop_recording()
 
         canvas.background(PAPER)
         canvas.image(self.picture, (0, 0), canvas.width(), canvas.height())
-        canvas.stroke_enabled(False)
+        canvas.set_stroke_enabled(False)
 
         if landed:
             # Under the landed pieces, so no seam shows where two meet.
-            canvas.fill(Color.BLACK)
+            canvas.set_fill(Color.BLACK)
             canvas.triangle(corner(0, 0), corner(4, 0), corner(4, 4))
             # The gap's edges lie under the coloured pieces around it, and
             # antialiased, they'd leave a dark rim inside those pieces'
@@ -231,7 +231,7 @@ struct Logo(Program):
             var gap = Triangle(corner(2, 1), corner(3, 1), corner(3, 2))
             var middle = gap.center()
             comptime grow = 1.04
-            canvas.fill(PAPER)
+            canvas.set_fill(PAPER)
             canvas.triangle(
                 middle + (gap.a - middle) * grow,
                 middle + (gap.b - middle) * grow,
@@ -249,7 +249,7 @@ struct Logo(Program):
             with canvas.transform(
                 Transform(translation=Vector(piece.home), scale=size)
             ):
-                canvas.fill(piece.color)
+                canvas.set_fill(piece.color)
                 canvas.draw(piece.shape)
 
 

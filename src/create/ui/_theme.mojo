@@ -1,7 +1,7 @@
 """Internal: `_Theme`, everything that decides how a widget looks, and the
 looks it resolves for each kind of widget.
 
-A widget's look depends on the colours, the `ui.style` styles, the settings
+A widget's look depends on the colours, the `ui.set_style` styles, the settings
 and the surface it sits on, and on its state: hovered, pressed, dragged,
 focused or disabled. `_Theme` holds the first four as one value, and each of
 its widget methods turns a widget's own styles and state into the resolved
@@ -58,7 +58,7 @@ comptime _PRESSED_SHADOW = Color(0, 0, 0, 45)
 
 
 struct _Styles(Copyable, Movable):
-    """What `ui.style` sets for every widget of a kind: each widget's own style
+    """What `ui.set_style` sets for every widget of a kind: each widget's own style
     sits over these. One for each kind of part, read by its constant:
     `styles[_Styles.SLIDER_TRACK]`.
 
@@ -269,12 +269,12 @@ struct _TextFieldLook(Copyable, Movable):
 @fieldwise_init
 struct _Theme(Copyable, Movable):
     """Everything that decides how a widget looks but its own style and
-    state: the colours, the `ui.style` styles, the settings, and the
+    state: the colours, the `ui.set_style` styles, the settings, and the
     surface it sits on with the colour for text there."""
 
     var colors: ColorScheme
     var styles: ArcPointer[_Styles]
-    """What `ui.style` sets, shared rather than copied: the styles are
+    """What `ui.set_style` sets, shared rather than copied: the styles are
     large, and a theme is copied for every panel and widget a `UI`
     updates."""
     var corner_radius: Float64
@@ -867,7 +867,7 @@ struct _Theme(Copyable, Movable):
         )
 
     def tooltip(self) -> _TooltipLook:
-        """A tooltip's look, from `ui.style(tooltip=)` over the default: a
+        """A tooltip's look, from `ui.set_style(tooltip=)` over the default: a
         small box in the text colour, with its text in the surface colour,
         so it stands out from whatever it covers."""
         var colors = self.colors

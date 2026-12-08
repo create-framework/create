@@ -48,7 +48,7 @@ def test_a_maximum_below_the_minimum_runs_it_the_other_way() raises -> None:
 def test_a_ui_sizes_it_and_styles_it() raises -> None:
     var ui = UI()
     var loading = ui.add(ProgressBar(1))
-    ui.style(progress_bar_indicator=Style(stroke=Color.RED))
+    ui.set_style(progress_bar_indicator=Style(stroke=Color.RED))
     var context = Context()
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
     ui.update(context, canvas)

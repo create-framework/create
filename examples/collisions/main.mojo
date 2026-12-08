@@ -67,24 +67,30 @@ struct Collisions(Program):
 
         # Regions: filled, lit while they overlap the probe.
         with canvas.style(stroke_enabled=False):
-            canvas.fill(HIT if self.rectangle.overlaps(self.probe) else SHAPE)
+            canvas.set_fill(
+                HIT if self.rectangle.overlaps(self.probe) else SHAPE
+            )
             canvas.draw(self.rectangle)
-            canvas.fill(HIT if self.circle.overlaps(self.probe) else SHAPE)
+            canvas.set_fill(HIT if self.circle.overlaps(self.probe) else SHAPE)
             canvas.draw(self.circle)
-            canvas.fill(HIT if self.triangle.overlaps(self.probe) else SHAPE)
+            canvas.set_fill(
+                HIT if self.triangle.overlaps(self.probe) else SHAPE
+            )
             canvas.draw(self.triangle)
-            canvas.fill(HIT if self.star.overlaps(self.probe) else SHAPE)
+            canvas.set_fill(HIT if self.star.overlaps(self.probe) else SHAPE)
             canvas.draw(self.star)
-            canvas.fill(HIT if self.ellipse.overlaps(self.probe) else SHAPE)
+            canvas.set_fill(HIT if self.ellipse.overlaps(self.probe) else SHAPE)
             canvas.draw(self.ellipse)
-            canvas.fill(HIT if self.capsule.overlaps(self.probe) else SHAPE)
+            canvas.set_fill(HIT if self.capsule.overlaps(self.probe) else SHAPE)
             canvas.draw(self.capsule)
 
         # Curves: stroked, lit while they cross the probe.
         with canvas.style(stroke_thickness=8):
-            canvas.stroke(HIT if self.line.intersects(self.probe) else SHAPE)
+            canvas.set_stroke(
+                HIT if self.line.intersects(self.probe) else SHAPE
+            )
             canvas.draw(self.line)
-            canvas.stroke(HIT if self.arc.intersects(self.probe) else SHAPE)
+            canvas.set_stroke(HIT if self.arc.intersects(self.probe) else SHAPE)
             canvas.draw(self.arc)
 
         with canvas.style(

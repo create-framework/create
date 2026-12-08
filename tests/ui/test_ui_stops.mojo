@@ -28,27 +28,27 @@ def test_the_settings_stop_on_a_value_they_cannot_use() raises:
     assert_stops(
         "stops_ui.mojo",
         "corner-radius",
-        "UI.corner_radius: radius must be 0 or more, got -1.0",
+        "UI.set_corner_radius: radius must be 0 or more, got -1.0",
     )
     assert_stops(
         "stops_ui.mojo",
         "nan-spacing",
-        "UI.spacing: spacing must be 0 or more, got nan",
+        "UI.set_spacing: spacing must be 0 or more, got nan",
     )
     assert_stops(
         "stops_ui.mojo",
         "control-height",
-        "UI.control_height: height must be more than 0, got 0.0",
+        "UI.set_control_height: height must be more than 0, got 0.0",
     )
     assert_stops(
         "stops_ui.mojo",
         "focus-ring",
-        "UI.focus_ring: gap must be 0 or more, got nan",
+        "UI.set_focus_ring: gap must be 0 or more, got nan",
     )
     assert_stops(
         "stops_ui.mojo",
         "state-layers",
-        "UI.state_layers: pressed must be a number, got nan",
+        "UI.set_state_layers: pressed must be a number, got nan",
     )
 
 
@@ -95,17 +95,32 @@ def test_every_handle_method_stops_on_a_removed_widget() raises:
     assert_stops(
         "stops_ui.mojo",
         "stale-visible",
-        "UI.visible: the WidgetHandle's widget was removed from the UI",
+        "UI.is_visible: the WidgetHandle's widget was removed from the UI",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "stale-set-visible",
+        "UI.set_visible: the WidgetHandle's widget was removed from the UI",
     )
     assert_stops(
         "stops_ui.mojo",
         "stale-enabled",
-        "UI.enabled: the WidgetHandle's widget was removed from the UI",
+        "UI.is_enabled: the WidgetHandle's widget was removed from the UI",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "stale-set-enabled",
+        "UI.set_enabled: the WidgetHandle's widget was removed from the UI",
     )
     assert_stops(
         "stops_ui.mojo",
         "stale-tooltip",
         "UI.tooltip: the WidgetHandle's widget was removed from the UI",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "stale-set-tooltip",
+        "UI.set_tooltip: the WidgetHandle's widget was removed from the UI",
     )
     assert_stops(
         "stops_ui.mojo",

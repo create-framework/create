@@ -10,9 +10,9 @@ def hint[
     """Give the widget `handle` names `text` as its tooltip while `shown`,
     and no tooltip otherwise."""
     if shown:
-        ui.tooltip(handle, text)
+        ui.set_tooltip(handle, text)
     else:
-        ui.tooltip(handle, None)
+        ui.set_tooltip(handle, None)
 
 
 def hint_labels(

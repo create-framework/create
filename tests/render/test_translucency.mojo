@@ -104,7 +104,7 @@ def _draw(mut canvas: Canvas, kind: Int) raises:
         with canvas.transform(Transform(scale_x=2.0, scale_y=1.0)):
             canvas.rectangle((0, 0), 30, 40, corner_radius=8)
     elif kind == 5:
-        canvas.fill(Gradient.linear(Color.RED, Color.RED))
+        canvas.set_fill(Gradient.linear(Color.RED, Color.RED))
         canvas.rectangle((0, 0), 40, 40)
     elif kind == 6:
         canvas.circle((0, 0), 20)
@@ -114,8 +114,8 @@ def _draw(mut canvas: Canvas, kind: Int) raises:
     elif kind == 8:
         canvas.triangle((-20, -20), (20, -20), (0, 20))
     elif kind == 9:
-        canvas.fill_enabled(False)
-        canvas.stroke(Color.RED, 10)
+        canvas.set_fill_enabled(False)
+        canvas.set_stroke(Color.RED, 10)
         canvas.triangle((-30, -25), (30, -25), (0, 25))
     elif kind == 10:
         # Corners far past the miter limit: bevelled.
@@ -123,7 +123,7 @@ def _draw(mut canvas: Canvas, kind: Int) raises:
     elif kind == 11:
         canvas.triangle((-25, -20), (25, -20), (0, 25), corner_radius=6)
     elif kind == 12:
-        canvas.stroke(Color.RED, 10)
+        canvas.set_stroke(Color.RED, 10)
         canvas.triangle((-30, -25), (30, -25), (0, 25), corner_radius=3)
     elif kind == 13:
         var shear = Transform()
@@ -144,112 +144,112 @@ def _draw(mut canvas: Canvas, kind: Int) raises:
             tips[0], tips[2], tips[4], tips[1], tips[3], corner_radius=3
         )
     elif kind == 19:
-        canvas.stroke(Color.RED, 14)
-        canvas.stroke_cap(StrokeCap.ROUND)
+        canvas.set_stroke(Color.RED, 14)
+        canvas.set_stroke_cap(StrokeCap.ROUND)
         with canvas.transform(Transform(rotation=0.3)):
             canvas.line((-50, 0), (50, 0))
     elif kind == 20:
-        canvas.stroke(Color.RED, 14)
-        canvas.stroke_cap(StrokeCap.SQUARE)
+        canvas.set_stroke(Color.RED, 14)
+        canvas.set_stroke_cap(StrokeCap.SQUARE)
         with canvas.transform(Transform(rotation=0.3)):
             canvas.line((-50, 0), (50, 0))
     elif kind == 21:
-        canvas.stroke(Color.RED, 14)
-        canvas.stroke_cap(StrokeCap.ROUND)
+        canvas.set_stroke(Color.RED, 14)
+        canvas.set_stroke_cap(StrokeCap.ROUND)
         canvas.bezier((-60, -20), (-20, 40), (20, -40), (60, 20))
     elif kind == 22:
-        canvas.stroke(Color.RED, 14)
-        canvas.stroke_cap(StrokeCap.ROUND)
+        canvas.set_stroke(Color.RED, 14)
+        canvas.set_stroke_cap(StrokeCap.ROUND)
         canvas.arc((0, 0), 30, 0.5, 4.0)
     elif kind == 23:
-        canvas.stroke(Color.RED, 14)
-        canvas.stroke_cap(StrokeCap.SQUARE)
+        canvas.set_stroke(Color.RED, 14)
+        canvas.set_stroke_cap(StrokeCap.SQUARE)
         canvas.spline([(-60, -20), (-20, 25), (20, -25), (60, 20)])
     elif kind == 24:
-        canvas.stroke(Color.RED, 20)
-        canvas.stroke_cap(StrokeCap.ROUND)
+        canvas.set_stroke(Color.RED, 20)
+        canvas.set_stroke_cap(StrokeCap.ROUND)
         canvas.line((0, 0), (0, 0))
     elif kind == 25:
-        canvas.stroke_alignment(StrokeAlign.CENTER)
+        canvas.set_stroke_alignment(StrokeAlign.CENTER)
         canvas.rectangle((0, 0), 40, 40)
     elif kind == 26:
-        canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+        canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
         canvas.rectangle((0, 0), 40, 40, corner_radius=8)
     elif kind == 27:
-        canvas.stroke_alignment(StrokeAlign.CENTER)
+        canvas.set_stroke_alignment(StrokeAlign.CENTER)
         canvas.circle((0, 0), 20)
     elif kind == 28:
-        canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+        canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
         with canvas.transform(Transform(scale_x=2.0, scale_y=1.0)):
             canvas.circle((0, 0), 20)
     elif kind == 29:
-        canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+        canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
         canvas.sector((0, 0), 30, 0.0, 2.0)
     elif kind == 30:
-        canvas.stroke_alignment(StrokeAlign.CENTER)
+        canvas.set_stroke_alignment(StrokeAlign.CENTER)
         canvas.polygon((-20, -20), (20, -20), (20, 20), (-20, 20))
     elif kind == 31:
-        canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+        canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
         canvas.draw(Polygon.star((0, 0), 30, 13, 5, corner_radius=4))
     elif kind == 32:
-        canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+        canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
         with canvas.transform(Transform(rotation=0.4)):
             canvas.rectangle((0, 0), 40, 40, corner_radius=8)
     elif kind == 33:
-        canvas.stroke_alignment(StrokeAlign.CENTER)
+        canvas.set_stroke_alignment(StrokeAlign.CENTER)
         canvas.triangle((-30, -25), (30, -25), (0, 30))
     elif kind == 34:
-        canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+        canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
         canvas.triangle((-30, -25), (30, -25), (0, 30), corner_radius=6)
     elif kind == 35:
         canvas.ellipse((0, 0), 70, 36)
     elif kind == 36:
-        canvas.fill_enabled(False)
-        canvas.stroke(Color.RED, 10)
+        canvas.set_fill_enabled(False)
+        canvas.set_stroke(Color.RED, 10)
         canvas.ellipse((0, 0), 80, 40)
     elif kind == 37:
-        canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+        canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
         with canvas.transform(Transform(rotation=0.5)):
             canvas.ellipse((0, 0), 70, 36)
     elif kind == 38:
         canvas.capsule((-35, -10), (35, 10), 16)
     elif kind == 39:
-        canvas.fill_enabled(False)
-        canvas.stroke(Color.RED, 10)
+        canvas.set_fill_enabled(False)
+        canvas.set_stroke(Color.RED, 10)
         canvas.capsule((-35, -10), (35, 10), 16)
     elif kind == 40:
-        canvas.stroke_alignment(StrokeAlign.CENTER)
+        canvas.set_stroke_alignment(StrokeAlign.CENTER)
         canvas.capsule((0, -20), (0, 20), 14)
     elif kind == 41:
-        canvas.stroke_join(StrokeJoin.BEVEL)
-        canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+        canvas.set_stroke_join(StrokeJoin.BEVEL)
+        canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
         canvas.rectangle((0, 0), 40, 40)
     elif kind == 42:
-        canvas.stroke_join(StrokeJoin.ROUND)
-        canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+        canvas.set_stroke_join(StrokeJoin.ROUND)
+        canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
         canvas.triangle((-30, -25), (30, -25), (0, 30))
     elif kind == 43:
-        canvas.stroke_join(StrokeJoin.BEVEL)
-        canvas.stroke_alignment(StrokeAlign.CENTER)
+        canvas.set_stroke_join(StrokeJoin.BEVEL)
+        canvas.set_stroke_alignment(StrokeAlign.CENTER)
         canvas.draw(Polygon.star((0, 0), 30, 13, 5))
     elif kind == 44:
         canvas.sector((0, 0), 30, 0.0, 4.5)
     elif kind == 45:
-        canvas.stroke_join(StrokeJoin.ROUND)
-        canvas.stroke_alignment(StrokeAlign.CENTER)
-        canvas.stroke_dash(StrokeDash(25, 10))
+        canvas.set_stroke_join(StrokeJoin.ROUND)
+        canvas.set_stroke_alignment(StrokeAlign.CENTER)
+        canvas.set_stroke_dash(StrokeDash(25, 10))
         canvas.rectangle((0, 0), 40, 40)
     elif kind == _SHARP_BEND:
         # Both controls on the tip, so the curve turns there more tightly
         # than half the stroke, which would fold the stroke over itself.
-        canvas.stroke(Color.RED, 20)
+        canvas.set_stroke(Color.RED, 20)
         canvas.bezier((-70, -40), (70, 0), (70, 0), (-70, 40))
     elif kind >= _CROSSING and kind < _CROSSING + 3:
         # A figure 8, crossing itself in the middle and in a tight loop at
         # its right end.
-        canvas.stroke(Color.RED, 12)
+        canvas.set_stroke(Color.RED, 12)
         if kind == _CROSSING + 1:
-            canvas.stroke_dash(StrokeDash(20, 6))
+            canvas.set_stroke_dash(StrokeDash(20, 6))
         var curve = Bezier((-80, -40), (80, 60), (80, -60), (-80, 40))
         if kind == _CROSSING + 2:
             with canvas.clip(Rectangle((40, 0), 100, 100)):
@@ -257,7 +257,7 @@ def _draw(mut canvas: Canvas, kind: Int) raises:
         else:
             canvas.draw(curve)
     elif kind == 50:
-        canvas.font_size(40)
+        canvas.set_font_size(40)
         canvas.text("WM", (0, 0))
     else:
         canvas.image(Image.solid(30, 30, Color(255, 0, 0)), (0, 0))
@@ -276,15 +276,15 @@ struct HalfRed[kind: Int, tinted: Bool = False](Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         comptime if Self.tinted:
-            canvas.fill(Color.WHITE)
-            canvas.stroke(Color.WHITE, 6)
-            canvas.text_color(Color.WHITE)
-            canvas.tint(Color(255, 0, 0, 128))
+            canvas.set_fill(Color.WHITE)
+            canvas.set_stroke(Color.WHITE, 6)
+            canvas.set_text_color(Color.WHITE)
+            canvas.set_tint(Color(255, 0, 0, 128))
         else:
-            canvas.fill(Color.RED)
-            canvas.stroke(Color.RED, 6)
-            canvas.text_color(Color.RED)
-            canvas.opacity(0.5)
+            canvas.set_fill(Color.RED)
+            canvas.set_stroke(Color.RED, 6)
+            canvas.set_text_color(Color.RED)
+            canvas.set_opacity(0.5)
         _draw(canvas, Self.kind)
 
 
@@ -378,8 +378,8 @@ struct WideRect(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.stroke_enabled(False)
-        canvas.fill(Color.RED)
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color.RED)
         # Stretched, so the general path; 20 units wide is 40 pixels.
         with canvas.transform(Transform(scale_x=2.0, scale_y=1.0)):
             canvas.rectangle((0, 0), 20, 20, corner_radius=4)
@@ -409,8 +409,8 @@ struct FadedImageShadow(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.opacity(0.5)
-        canvas.shadow(color=Color.GREEN, offset=Vector(40, 0), blur=0)
+        canvas.set_opacity(0.5)
+        canvas.set_shadow(color=Color.GREEN, offset=Vector(40, 0), blur=0)
         canvas.image(Image.solid(20, 20, Color(255, 0, 0)), (0, 0))
 
 
@@ -432,7 +432,9 @@ struct TintedImageShadow(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.shadow(color=Color(200, 200, 200), offset=Vector(40, 0), blur=0)
+        canvas.set_shadow(
+            color=Color(200, 200, 200), offset=Vector(40, 0), blur=0
+        )
         with canvas.style(tint=Color(255, 128, 0)):
             canvas.image(Image.solid(20, 20, Color(200, 100, 255)), (0, 0))
 

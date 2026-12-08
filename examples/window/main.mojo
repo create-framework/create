@@ -63,7 +63,7 @@ struct App(Program):
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> App:
         # A canvas setting that outlives the frame: set once, kept.
-        canvas.letterbox_color(BARS)
+        canvas.set_letterbox_color(BARS)
 
         # A window dial set in `create` shows from the first frame.
         context.set_cursor(Cursor.CROSSHAIR)
@@ -112,9 +112,9 @@ struct App(Program):
         canvas.background(BACKGROUND)
 
         with canvas.style(stroke_enabled=False):
-            canvas.fill(BALL)
+            canvas.set_fill(BALL)
             canvas.circle((self.x, 150), 40)
-            canvas.fill(BOX)
+            canvas.set_fill(BOX)
             canvas.rectangle((0, 40), 200, 120, corner_radius=12)
 
         # The origin is the middle of the design area and y grows upward, so

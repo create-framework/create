@@ -112,7 +112,7 @@ def test_text_on_a_dark_panel_takes_its_content_color() raises -> None:
 
 def test_the_shared_style_and_colors_reach_every_widget() raises -> None:
     var ui = UI()
-    ui.style(button=Style(fill=Color.RED))
+    ui.set_style(button=Style(fill=Color.RED))
     _ = ui.add(Button("A", Rectangle((-60, 0), 80, 40)))
     _ = ui.add(
         Button("B", Rectangle((60, 0), 80, 40), style=Style(fill=Color.BLUE))
@@ -124,8 +124,8 @@ def test_the_shared_style_and_colors_reach_every_widget() raises -> None:
     canvas.draw(ui)
     assert_equal(canvas.color_at((-95, 0)), Color.RED)
     assert_equal(canvas.color_at((25, 0)), Color.BLUE)  # its own style wins
-    ui.colors(ColorScheme.dark())
-    ui.style(button=Style())  # cleared
+    ui.set_colors(ColorScheme.dark())
+    ui.set_style(button=Style())  # cleared
     var dark = _canvas()
     ui.update(context, dark)
     dark.draw(ui)
@@ -138,18 +138,18 @@ def test_it_follows_the_canvas_colours_unless_given_its_own() raises -> None:
     var context = Context()
     point_at(context, (140, 90))
     var canvas = _canvas()
-    canvas.colors(ColorScheme.dark())
+    canvas.set_colors(ColorScheme.dark())
     ui.update(context, canvas)
     canvas.draw(ui)
     assert_equal(canvas.color_at((-35, 0)), ColorScheme.dark().primary)
     assert_equal(ui.colors().primary, ColorScheme.dark().primary)
-    ui.colors(ColorScheme.light())  # its own, whatever the canvas's
+    ui.set_colors(ColorScheme.light())  # its own, whatever the canvas's
     var light = _canvas()
-    light.colors(ColorScheme.dark())
+    light.set_colors(ColorScheme.dark())
     ui.update(context, light)
     light.draw(ui)
     assert_equal(light.color_at((-35, 0)), ColorScheme.light().primary)
-    ui.colors(None)  # the canvas's again
+    ui.set_colors(None)  # the canvas's again
     assert_equal(ui.colors().primary, ColorScheme.dark().primary)
 
 
@@ -158,7 +158,7 @@ def test_under_a_camera_the_tree_is_hit_where_it_is_drawn() raises -> None:
     var play = ui.add(Button("Play", Rectangle((300, 0), 100, 40)))
     var context = Context()
     var canvas = _canvas()
-    canvas.camera(Camera(Point(300, 0)))
+    canvas.set_camera(Camera(Point(300, 0)))
     point_at(context, (0, 0))
     ui.update(context, canvas)
     assert_true(ui[play].is_hovered())
@@ -197,11 +197,11 @@ def test_get_reads_several_widgets_in_one_expression() raises -> None:
 
 def test_each_style_call_keeps_the_kinds_it_leaves_out() raises -> None:
     var ui = UI()
-    ui.style(button=Style(fill=Color.RED))
-    ui.style(label=Style(font_size=30))
+    ui.set_style(button=Style(fill=Color.RED))
+    ui.set_style(label=Style(font_size=30))
     assert_equal(ui._styles[][_Styles.BUTTON].fill, Color.RED)
     assert_equal(ui._styles[][_Styles.LABEL].font_size.value(), 30.0)
-    ui.style(button=Style())
+    ui.set_style(button=Style())
     assert_false(Bool(ui._styles[][_Styles.BUTTON].fill))
     assert_equal(ui._styles[][_Styles.LABEL].font_size.value(), 30.0)
 
@@ -225,7 +225,7 @@ def test_a_picture_in_a_disabled_part_of_the_tree_is_faded() raises -> None:
     var row = ui.add(Row(Rectangle((0, 0), 100, 100)), column)
     _ = ui.add(Picture(Image.solid(4, 4, Color.RED), (0, 0), 40, 40), row)
     _ = ui.add(Picture(Image.solid(4, 4, Color.RED), (60, 0), 40, 40))
-    ui.enabled(column, False)
+    ui.set_enabled(column, False)
     var context = Context()
     var canvas = _canvas()
     ui.update(context, canvas)

@@ -31,7 +31,7 @@ the stroke is moved out with `StrokeAlign.CENTER` or `OUTSIDE`. A
 shadow's spread grows the shape's corners the same way, so a mitred
 shape's shadow keeps its points.
 
-Set with `canvas.stroke_join(join)`, `Style(stroke_join=)` or
+Set with `canvas.set_stroke_join(join)`, `Style(stroke_join=)` or
 `canvas.style(stroke_join=)`; like all style it resets each frame. A
 type of its own, so a bare number never passes for one.
 

@@ -49,7 +49,7 @@ struct Feedback(Program):
         with canvas.style(stroke_enabled=False):
             for i in range(len(colors)):
                 var angle = t * (0.7 + 0.3 * Float64(i)) + Float64(i) * 2.1
-                canvas.fill(colors[i])
+                canvas.set_fill(colors[i])
                 canvas.circle(
                     (cos(angle) * 180, sin(angle * 1.3) * 120), DOT_RADIUS
                 )

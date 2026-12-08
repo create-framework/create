@@ -150,11 +150,13 @@ STATEFUL = {
 }
 
 
-def _is_setter(overload) -> bool:
-    """A setter of a private field: one argument, beside a getter of the
-    same name that takes none."""
+def _is_setter(overload, getters: set) -> bool:
+    """A one-argument setter with a corresponding zero-argument getter."""
     if len(overload.arguments) != 1:
         return False
+    if overload.name.startswith("set_"):
+        getter = overload.name.removeprefix("set_")
+        return (overload.path, overload.owner.name, getter) in getters
     return any(
         [a for a in sibling["args"] if a["name"] != "self"] == []
         for sibling in overload.siblings
@@ -168,13 +170,21 @@ def _is_setter(overload) -> bool:
     GUIDE + "#verbs-on-values",
 )
 def value_verbs(api):
+    getters = {
+        (overload.path, overload.owner.name, overload.name)
+        for overload in api.methods()
+        if overload.owner is not None
+        and overload.self_convention == "imm"
+        and not overload.arguments
+        and (overload.decl.get("returns") or {}).get("type")
+    }
     for overload in api.methods():
         owner = overload.owner
         if owner is None or overload.name.startswith("_"):
             continue
         if owner.name in STATEFUL or "Widget" in owner.traits:
             continue
-        if overload.self_convention != "mut" or _is_setter(overload):
+        if overload.self_convention != "mut" or _is_setter(overload, getters):
             continue
         yield _failure(
             api, overload, "value-verbs",

@@ -26,9 +26,9 @@ struct Shapes(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color(200, 230, 255))
-        canvas.fill(Color.YELLOW)
+        canvas.set_fill(Color.YELLOW)
         canvas.draw(self.sun)  # a shape value
-        canvas.fill(Color.GREEN)
+        canvas.set_fill(Color.GREEN)
         canvas.rectangle((0, -150), 640, 120)  # built from numbers
         canvas.line((-200, -90), (-200, 40))
 
@@ -54,7 +54,7 @@ A point has no fill, so it draws nothing while the stroke is off:
 
 ```mojo
 # In `update`: a star at each of the `stars` field's points.
-canvas.stroke(Color.WHITE, 3)
+canvas.set_stroke(Color.WHITE, 3)
 for star in self.stars:
     canvas.point(star)
 ```
@@ -121,10 +121,11 @@ before anything else you draw:
 
 - A translucent `background()` blends over that grey, not over the last frame, so fading trails need
   the autoclear off (below). An opaque one costs nothing extra: it replaces the clear.
-- `canvas.autoclear(False)` switches the clear off, so ink accumulates from frame to frame, as in a
-  painting program. It applies to the whole frame it is called in, wherever in `update` it is
-  called, and lasts until changed, so set it once in `create`. Resizing the window starts the
-  drawing over from transparent, and on the GPU backend so does changing `canvas.antialiasing`.
+- `canvas.set_autoclear_enabled(False)` switches the clear off, so ink accumulates from frame to
+  frame, as in a painting program. It applies to the whole frame it is called in, wherever in
+  `update` it is called, and lasts until changed, so set it once in `create`. Resizing the window
+  starts the drawing over from transparent, and on the GPU backend so does changing
+  `canvas.set_antialiasing`.
 
 **Starting over.** `canvas.clear()` discards everything drawn so far, back to how the canvas
 started: an [offscreen canvas](../media/images.md#drawing-into-an-image) becomes transparent again,
@@ -139,16 +140,17 @@ frame instead and last until changed, so set them once in `create`. Everything t
 how long, is listed in [What lasts how long](../basics/programs.md#what-lasts-how-long). The canvas
 settings are:
 
-- `autoclear`, above.
-- `letterbox_color`, the bars outside the design under `FIT` (see
+- `set_autoclear_enabled`, above.
+- `set_letterbox_color`, the bars outside the design under `FIT` (see
   [Coordinates](../basics/coordinates.md#design-size-and-autoscale)), black by default.
-- `antialiasing`, below.
-- `colors`, the colour scheme a style's colour roles are taken from, and widgets are drawn in (see
-  [Style](style.md#colours-by-role)), `ColorScheme.light()` by default.
+- `set_antialiasing`, below.
+- `set_colors`, the colour scheme a style's colour roles are taken from, and widgets are drawn in
+  (see [Style](style.md#colours-by-role)), `ColorScheme.light()` by default.
 
-Each reads back with no arguments (`canvas.antialiasing()`). Each but `colors` applies to the whole
-frame it is set in, not only to what is drawn after it; `colors` applies to the styles applied after
-it, since a role becomes a colour when its style is applied.
+Read these settings with `is_autoclear_enabled()`, `letterbox_color()`, `antialiasing()` and
+`colors()`. The clear, letterbox colour and antialiasing apply to the whole frame they are set in.
+The colour scheme applies to styles set after the call. A role becomes a colour when its style is
+applied.
 
 ## Transforms and guards
 
@@ -184,7 +186,7 @@ as long as the canvas is kept.
 A screen is a grid of square pixels, so a slanted or curved edge drawn with whole pixels looks like
 a staircase. **Antialiasing** smooths the staircase away, by colouring the pixels along an edge
 partway between the shape and what is behind it. `run(..., antialiasing=Antialiasing.MEDIUM)` is the
-starting level; `OFF`, `LOW` and `HIGH` are the others. `canvas.antialiasing(level)` changes it,
+starting level; `OFF`, `LOW` and `HIGH` are the others. `canvas.set_antialiasing(level)` changes it,
 starting with the whole of the frame it is called in.
 
 It is one setting for both backends. A pixel along an edge is coloured by how much of it the shape

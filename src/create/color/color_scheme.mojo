@@ -9,7 +9,7 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
     """The colours widgets are drawn in, as pairs of roles: each colour a
     widget is filled with, and the `on_` colour for text and icons drawn on
     it, chosen to read well together. A program gives its scheme to the
-    canvas with `canvas.colors(scheme)`, which widgets are drawn in, and
+    canvas with `canvas.set_colors(scheme)`, which widgets are drawn in, and
     draws its own things in it too, such as
     `canvas.background(scheme.background)`. A style names a role with
     `ColorRole`, such as `Style(fill=ColorRole.PRIMARY)`, and `scheme[role]`

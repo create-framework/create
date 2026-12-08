@@ -31,7 +31,7 @@ struct Strokes(Program):
     def create(mut context: Context, mut canvas: Canvas) raises -> Strokes:
         # The tabs take their colours from the canvas's scheme, which lasts
         # until it is changed.
-        canvas.colors(COLORS)
+        canvas.set_colors(COLORS)
         var ui = UI()
         var tabs = ui.add(Tabs(["Caps", "Joins", "Alignment", "Dashes"], TABS))
         return Strokes(ui^, tabs)

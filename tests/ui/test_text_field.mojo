@@ -135,7 +135,7 @@ def test_editing_methods_edit_it_and_count_as_a_change() raises -> None:
 
 def test_max_length_caps_typing() raises -> None:
     var form = _Form()
-    form.fields[0].max_length(3)
+    form.fields[0].set_max_length(3)
     form.click(_FIRST.position)
     form.type("abcdef")
     assert_equal(form.fields[0].text(), "abc")

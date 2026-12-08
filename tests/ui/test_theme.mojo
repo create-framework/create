@@ -74,7 +74,7 @@ def test_a_fade_past_either_end_stays_in_range() raises -> None:
     var layers = StateLayers()
     layers.disabled_content = 1.5
     var ui = UI()
-    ui.state_layers(layers)
+    ui.set_state_layers(layers)
     var button = ui.add(Button("B", Rectangle((0, 0), 100, 40), enabled=False))
     var context = Context()
     var canvas = Canvas(400, 300)
@@ -90,7 +90,7 @@ def test_a_step_past_either_end_is_held_there() raises -> None:
     layers.pressed = 1.5
     layers.disabled_container = -1
     var ui = UI()
-    ui.state_layers(layers)
+    ui.set_state_layers(layers)
     assert_equal(ui.state_layers().hovered, 0.0)
     assert_equal(ui.state_layers().pressed, 1.0)
     assert_equal(ui.state_layers().dragged, 0.1)

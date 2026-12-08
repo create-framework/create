@@ -26,7 +26,7 @@ trait Program(Deinitable, Movable):
 
         Where resources the program drives on its own schedule are
         constructed (images, fonts, sounds, an `Audio` device), and where
-        canvas settings that outlive the frame, such as `canvas.autoclear`,
+        canvas settings that outlive the frame, such as `canvas.set_autoclear_enabled`,
         are set once.
 
         `canvas` is a real frame, presented like every later one: what is

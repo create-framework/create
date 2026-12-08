@@ -37,14 +37,14 @@ struct Chart(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(self.background)
-        canvas.text_color(self.text)
+        canvas.set_text_color(self.text)
 
-        canvas.font_size(32)
+        canvas.set_font_size(32)
         canvas.text(self.title, (0, canvas.top() - 50))
 
         # Each bar's label, measured first so the bars leave room for the
         # widest.
-        canvas.font_size(18)
+        canvas.set_font_size(18)
         var labels = List[String]()
         var widest = 0.0
         for ref row in self.scores.rows():
@@ -63,13 +63,13 @@ struct Chart(Program):
         var bar_start = canvas.left() + 180
         var bar_room = canvas.right() - 40 - widest - 12 - bar_start
 
-        canvas.stroke_enabled(False)
+        canvas.set_stroke_enabled(False)
         for i in range(self.scores.row_count()):
             ref row = self.scores.row(i)
             var y = canvas.top() - 120 - (Float64(i) + 0.5) * row_height
             var w = bar_room * row.float("score") / top_score
 
-            canvas.fill(self.best if i == 0 else self.bar)
+            canvas.set_fill(self.best if i == 0 else self.bar)
             canvas.rectangle((bar_start + w / 2, y), w, row_height * 0.7)
 
             with canvas.style(text_alignment=Align.RIGHT):

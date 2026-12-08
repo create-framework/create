@@ -34,9 +34,9 @@ struct Example(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         if context.mouse.is_down():  # held this frame; the left button by default
-            canvas.fill(Color.ORANGE)
+            canvas.set_fill(Color.ORANGE)
         else:
-            canvas.fill(Color.BLUE)
+            canvas.set_fill(Color.BLUE)
         canvas.circle(context.mouse.position, 40)
 
 
@@ -201,7 +201,7 @@ var resizable = context.is_resizable()  # False
 `context.gamepad(player)` instead, since there can be several; it returns a copy.
 
 You can change the settings passed to `run` from the program. Antialiasing is set through
-`canvas.antialiasing`, and the other settings are on `Context`. The backend is chosen at launch.
+`canvas.set_antialiasing`, and the other settings are on `Context`. The backend is chosen at launch.
 
 Set the [pixel density](coordinates.md#pixel-density), [cursor](../interaction/mouse.md#the-cursor),
 [mouse lock](../interaction/mouse.md#locking-the-mouse), [text

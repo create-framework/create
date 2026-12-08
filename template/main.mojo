@@ -13,7 +13,7 @@ struct MyApp(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.image(self.logo, (0, 50))
-        canvas.font_size(48)
+        canvas.set_font_size(48)
         canvas.text("Create", (0, -100))
 
 

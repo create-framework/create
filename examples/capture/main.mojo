@@ -74,7 +74,7 @@ struct Capture(Program):
         elif context.keyboard.just_pressed(Key.R):
             # Recording runs on by itself, frame after frame, until its
             # limit or a stop; the file is complete once it ends.
-            if canvas.recording():
+            if canvas.is_recording():
                 canvas.stop_recording()
                 self.saved = "recording.gif"
             else:
@@ -84,7 +84,7 @@ struct Capture(Program):
                     transparent=transparent,
                 )
                 self.saved = ""
-        elif context.keyboard.just_pressed(Key.X) and canvas.recording():
+        elif context.keyboard.just_pressed(Key.X) and canvas.is_recording():
             canvas.cancel_recording()
             self.saved = ""
 
@@ -98,7 +98,7 @@ struct Capture(Program):
         with canvas.style(stroke_enabled=False):
             for i in range(len(colors)):
                 var turn = self.angle + Float64(i) * TAU / 3
-                canvas.fill(colors[i])
+                canvas.set_fill(colors[i])
                 canvas.circle(Point(0, 0) + Vector.from_angle(turn, 80), 60)
 
         with canvas.style(
@@ -112,7 +112,7 @@ struct Capture(Program):
             )
 
         with canvas.style(text_color=TEXT, font_size=20):
-            if canvas.recording():
+            if canvas.is_recording():
                 var label = String("Recording; R to stop, X to discard")
                 # Drawn like everything else, so it is in the recording too.
                 var dot = -canvas.text_width(label) / 2 - 16

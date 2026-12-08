@@ -116,12 +116,12 @@ struct Game(Program):
 
         canvas.background(BACKGROUND)
 
-        canvas.stroke_enabled(False)
+        canvas.set_stroke_enabled(False)
 
         # The ground runs from its surface all the way to the bottom edge, so
         # it never floats over the background however tall the window is.
         var height = GROUND - canvas.bottom()
-        canvas.fill(GROUND_COLOR)
+        canvas.set_fill(GROUND_COLOR)
         canvas.rectangle(
             (0, canvas.bottom() + height / 2), canvas.right() * 2, height
         )
@@ -135,9 +135,9 @@ struct Game(Program):
             SIZE,
         )
 
-        canvas.text_color(HINT)
-        canvas.text_alignment(Align.TOP)
-        canvas.font_size(20)
+        canvas.set_text_color(HINT)
+        canvas.set_text_alignment(Align.TOP)
+        canvas.set_font_size(20)
         canvas.text(
             "A/D: run   Space: spin   Up/Down: time scale   P: pause",
             (0, 140),
@@ -149,8 +149,10 @@ struct Game(Program):
         )
 
         if context.is_time_paused():
-            canvas.text_color(HINT.lerp(COLORS.on_surface, self.pulse.value()))
-            canvas.font_size(40)
+            canvas.set_text_color(
+                HINT.lerp(COLORS.on_surface, self.pulse.value())
+            )
+            canvas.set_font_size(40)
             canvas.text("Paused", (0, 40))
 
 
