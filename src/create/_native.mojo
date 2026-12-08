@@ -58,6 +58,14 @@ comptime IN_LIBRARY = is_defined["CREATE_LIBRARY_BUILD"]()
 """Whether this is the library's own build, where call sites call the
 machinery directly rather than through `entry`."""
 
+comptime DIFFERENT_VERSION = (
+    "create: the compiled library was built from a different version of"
+    " Create than this program. Rebuild it (pixi run native) or point"
+    " CREATE_LIBRARY at the matching one."
+)
+"""What the library says when a value the program passes has another size
+than the library's own: the sign of a library built from other source."""
+
 
 def _file_name() -> String:
     comptime if CompilationTarget.is_macos():

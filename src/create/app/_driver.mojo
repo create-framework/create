@@ -17,7 +17,7 @@ again on the library's side, from where it ends the run as before.
 
 from std.sys import size_of
 
-from create._native import Slot, address, at, check
+from create._native import DIFFERENT_VERSION, Slot, address, at, check
 from create.render.antialiasing import Antialiasing
 from create.render.autoscale import Autoscale
 from create.render.canvas import Canvas
@@ -151,11 +151,7 @@ struct _RunSettings(Movable):
         """Raise unless the program was compiled against this library's
         layouts."""
         if self.layout != _layout():
-            raise Error(
-                "create: the compiled library was built from a different"
-                " version of Create than this program. Rebuild it (pixi run"
-                " native) or point CREATE_LIBRARY at the matching one."
-            )
+            raise Error(DIFFERENT_VERSION)
 
 
 def _layout() -> Tuple[Int, Int]:

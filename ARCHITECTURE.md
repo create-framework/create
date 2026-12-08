@@ -79,7 +79,7 @@ further in and from the leaves; within a layer, `app` imports `input` and `anima
 
 | Layer | Packages | Import from `create` |
 |---|---|---|
-| UI | `ui` | `app`, `render`, `input`, `geometry`, `color`, `text`, `math`, `_stop` |
+| UI | `ui` | `app`, `render`, `input`, `geometry`, `color`, `text`, `math`, `_native`, `_stop` |
 | Application | `app`, `input` | `app`: `input`, `render`, `image`, `math`, `time`, `_native`, `_stop`; `input`: `math` |
 | Rendering | `render` | `geometry`, `color`, `image`, `animation`, `text`, `math`, `_bytes`, `_library`, `_path`, `_native`, `_stop` |
 | Media and data | `image`, `text`, `audio`, `animation`, `data`, `files` | `animation`: `image`, `math`, `time`, `_path`, `_stop`; `image`: `color`, `_bytes`, `_library`, `_path`, `_stop`; `audio`: `math`, `_bytes`, `_library`, `_path`, `_stop`; `text`: `_bytes`, `_library`, `_path`; `data` and `files`: `_path`, `_stop` |

@@ -19,7 +19,10 @@ LAYERS = [
 
 # What each package may import from `create`, besides itself.
 ALLOWED = {
-    "ui": {"app", "render", "input", "geometry", "color", "text", "math", "_stop"},
+    "ui": {
+        "app", "render", "input", "geometry", "color", "text", "math",
+        "_native", "_stop",
+    },
     "app": {"input", "render", "image", "math", "time", "_native", "_stop"},
     "input": {"math"},
     "render": {

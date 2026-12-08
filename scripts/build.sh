@@ -41,7 +41,7 @@
 # The package is compiled from every file under src/create. The library is
 # compiled from src/native and the packages it reaches through their imports,
 # found by following every `from create.<package>` from src/native on, so a
-# change to a package it doesn't reach, such as ui, leaves its key alone.
+# change to a package it doesn't reach, such as data, leaves its key alone.
 #
 # The cache is CREATE_BUILD_CACHE, ~/.cache/create by default; set it empty to
 # build without one. It keeps the 20 entries used last, about 200 MB.
