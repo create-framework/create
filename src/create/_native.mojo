@@ -1,14 +1,14 @@
 """The compiled half of the library, `libcreate`, and how a program reaches it.
 
-Most of Create is machinery a program never names: the run loops, the
-window, both replays, text layout and the capture encoders. Compiled from
-source into every program, it took most of each build, and the compiler's
-cache could not help, since a cache entry is per program and any edit to the
-program misses it. So that machinery is compiled once, into a shared library
-(`src/native/libcreate.mojo`, built by `pixi run native`), and a program
-calls into it through the few entry points this module wraps. What a program
-does name, such as the value types and `Canvas`'s recording calls, stays Mojo
-source, so the compiler inlines and specialises it as before.
+Most of Create is machinery a program never names: the run loops, the window,
+both replays, text layout, the capture encoders and a `UI` tree's update and
+drawing. Compiled from source into every program, it took most of each build,
+and the compiler's cache could not help, since a cache entry is per program and
+any edit to the program misses it. So that machinery is compiled once, into a
+shared library (`src/native/libcreate.mojo`, built by `pixi run native`), and a
+program calls into it through the few entry points this module wraps. What a
+program does name, such as the value types and `Canvas`'s recording calls,
+stays Mojo source, so the compiler inlines and specialises it as before.
 
 **Both halves are built from the same source,** so a struct has the same
 layout in each, and a value crosses the boundary as a plain address: the
@@ -17,7 +17,8 @@ there. Both allocate through the Mojo runtime's shared allocator, and its
 named globals (`_Global`) are process-wide, so a value allocated on one side
 may be freed on the other and the run clock is one clock. The library
 refuses a program whose `Context`, `Canvas` or `Backend` has another size,
-the sign of a library built from other source.
+or whose `UI` tree's types do (`create.ui.ui._UI_LAYOUT`), the sign of a
+library built from other source.
 
 **A call site picks its half at compile time.** The library is built with
 `-D CREATE_LIBRARY_BUILD`, so `IN_LIBRARY` is true there: a call site that
@@ -63,8 +64,9 @@ comptime DIFFERENT_VERSION = (
     " Create than this program. Rebuild it (pixi run native) or point"
     " CREATE_LIBRARY at the matching one."
 )
-"""What the library says when a value the program passes has another size
-than the library's own: the sign of a library built from other source."""
+"""What the library says when a value the program passes is laid out
+differently from the library's own: the sign of a library built from other
+source."""
 
 
 def layout_of[*Ts: AnyType](seed: Int = -3750763034362895579) -> Int:
