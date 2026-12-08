@@ -107,7 +107,7 @@ with the stroke's thickness, so they look the same on a thin stroke and a thick 
 
 ```mojo
 # In `update`: marching ants round a selection.
-var ants = StrokeDash(6, 6).with_offset(context.time.elapsed * 20)
+var ants = StrokeDash(6, 6).with(offset=context.time.elapsed * 20)
 with canvas.style(stroke=Color.BLACK, fill_enabled=False, stroke_dash=ants):
     canvas.draw(self.selection)
 ```
@@ -131,10 +131,10 @@ whatever the cap. Caps that reach into each other overlap, which shows on a tran
   counter-clockwise;
 - a sector from its tip, out along its start radius.
 
-`with_offset(offset)` starts the pattern that far into it, so raising the offset a little every
-frame moves the dashes back along the stroke, as the marching ants above do. On a closed outline, a
-dash that runs past the start is one dash with the dash there. Exact lengths aren't stretched to
-fit, so where they come round to the start, a dash can meet a shorter one; the presets always fit.
+`with(offset=...)` starts the pattern that far into it, so raising the offset a little every frame
+moves the dashes back along the stroke, as the marching ants above do. On a closed outline, a dash
+that runs past the start is one dash with the dash there. Exact lengths aren't stretched to fit, so
+where they come round to the start, a dash can meet a shorter one; the presets always fit.
 
 A few more details:
 
