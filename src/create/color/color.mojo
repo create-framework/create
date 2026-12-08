@@ -85,11 +85,11 @@ def _tinted(color: Color, tint: Color, opacity: Float64 = 1.0) -> Color:
     """`color` multiplied channel by channel by `tint`, its alpha also by
     `opacity`, clamped to `UInt8`. A white `tint` and an `opacity` of 1 leave
     it exactly as it was."""
-    var a = Float64(color.a) * (opacity * (Float64(tint.a) / 255.0))
+    var a = Float64(color.alpha) * (opacity * (Float64(tint.alpha) / 255.0))
     return Color(
-        _multiplied(color.r, tint.r),
-        _multiplied(color.g, tint.g),
-        _multiplied(color.b, tint.b),
+        _multiplied(color.red, tint.red),
+        _multiplied(color.green, tint.green),
+        _multiplied(color.blue, tint.blue),
         UInt8(max(0.0, min(255.0, a))),
     )
 
@@ -104,27 +104,29 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """
 
     # The CPU replay reads a gradient's ramp of colours as bytes in this
-    # order (`_raster._shade_gradient`), so keep it r, g, b, a.
-    var r: UInt8
-    var g: UInt8
-    var b: UInt8
-    var a: UInt8
+    # order (`_raster._shade_gradient`), so keep it red, green, blue, alpha.
+    var red: UInt8
+    var green: UInt8
+    var blue: UInt8
+    var alpha: UInt8
 
-    def __init__(out self, r: UInt8, g: UInt8, b: UInt8, a: UInt8 = 255):
-        self.r = r
-        self.g = g
-        self.b = b
-        self.a = a
+    def __init__(
+        out self, red: UInt8, green: UInt8, blue: UInt8, alpha: UInt8 = 255
+    ):
+        self.red = red
+        self.green = green
+        self.blue = blue
+        self.alpha = alpha
 
     def __init__(out self, gray: UInt8):
         self = Color(gray, gray, gray)
 
     def __eq__(self, other: Color) -> Bool:
         return (
-            self.r == other.r
-            and self.g == other.g
-            and self.b == other.b
-            and self.a == other.a
+            self.red == other.red
+            and self.green == other.green
+            and self.blue == other.blue
+            and self.alpha == other.alpha
         )
 
     def __ne__(self, other: Color) -> Bool:
@@ -132,7 +134,15 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
-            "Color(", self.r, ", ", self.g, ", ", self.b, ", ", self.a, ")"
+            "Color(",
+            self.red,
+            ", ",
+            self.green,
+            ", ",
+            self.blue,
+            ", ",
+            self.alpha,
+            ")",
         )
 
     def luminance(self) -> Float64:
@@ -142,9 +152,9 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         black or white text against it, with 0.18 as the crossover.
         """
         return (
-            0.2126 * _linear(self.r)
-            + 0.7152 * _linear(self.g)
-            + 0.0722 * _linear(self.b)
+            0.2126 * _linear(self.red)
+            + 0.7152 * _linear(self.green)
+            + 0.0722 * _linear(self.blue)
         )
 
     def to_hsv(self) -> Tuple[Float64, Float64, Float64]:
@@ -152,9 +162,9 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
         Hue is 0.0 for grays, which have none.
         """
-        var r = Float64(Int(self.r)) / 255.0
-        var g = Float64(Int(self.g)) / 255.0
-        var b = Float64(Int(self.b)) / 255.0
+        var r = Float64(Int(self.red)) / 255.0
+        var g = Float64(Int(self.green)) / 255.0
+        var b = Float64(Int(self.blue)) / 255.0
         var mx = max(r, max(g, b))
         var mn = min(r, min(g, b))
         var d = mx - mn
@@ -174,7 +184,7 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     def over(self, dst: Color) -> Color:
         """Composite this colour over `dst`, source-over.
 
-        `self.a` decides how much of `self` shows through. Compositing over an
+        `self.alpha` decides how much of `self` shows through. Compositing over an
         opaque colour yields an opaque colour, so this is what a background
         fill does against the framebuffer.
 
@@ -183,41 +193,45 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         uncovered. So a translucent colour over a transparent one is itself,
         not darkened towards the transparent colour's channels.
         """
-        if self.a == 255 or dst.a == 0:
+        if self.alpha == 255 or dst.alpha == 0:
             return self
-        if self.a == 0:
+        if self.alpha == 0:
             return dst
-        var a = Int(self.a)
+        var a = Int(self.alpha)
         var ia = 255 - a
-        if dst.a == 255:
+        if dst.alpha == 255:
             return Color(
-                UInt8((Int(self.r) * a + Int(dst.r) * ia) // 255),
-                UInt8((Int(self.g) * a + Int(dst.g) * ia) // 255),
-                UInt8((Int(self.b) * a + Int(dst.b) * ia) // 255),
+                UInt8((Int(self.red) * a + Int(dst.red) * ia) // 255),
+                UInt8((Int(self.green) * a + Int(dst.green) * ia) // 255),
+                UInt8((Int(self.blue) * a + Int(dst.blue) * ia) // 255),
                 255,
             )
         # Each side's weight, in 255ths of 255ths: `self`'s alpha, and what
         # of `dst`'s alpha `self` leaves showing. Their sum is the result's
         # alpha, which the weighted channels are divided back out of.
         var top = a * 255
-        var under = Int(dst.a) * ia
+        var under = Int(dst.alpha) * ia
         var total = top + under
         var half = total // 2
         return Color(
-            UInt8((Int(self.r) * top + Int(dst.r) * under + half) // total),
-            UInt8((Int(self.g) * top + Int(dst.g) * under + half) // total),
-            UInt8((Int(self.b) * top + Int(dst.b) * under + half) // total),
-            UInt8(a + Int(dst.a) * ia // 255),
+            UInt8((Int(self.red) * top + Int(dst.red) * under + half) // total),
+            UInt8(
+                (Int(self.green) * top + Int(dst.green) * under + half) // total
+            ),
+            UInt8(
+                (Int(self.blue) * top + Int(dst.blue) * under + half) // total
+            ),
+            UInt8(a + Int(dst.alpha) * ia // 255),
         )
 
-    def with_alpha(self, a: UInt8) -> Color:
+    def with_alpha(self, alpha: UInt8) -> Color:
         """This colour at a different opacity, 0 (invisible) to 255 (opaque).
 
         The RGB channels are carried over untouched, so a named constant or a
         computed color stays spelled once: `Color.RED.with_alpha(128)` rather
         than respelling all three channels to change the fourth.
         """
-        return Color(self.r, self.g, self.b, a)
+        return Color(self.red, self.green, self.blue, alpha)
 
     @staticmethod
     def hex(rgb: Int) -> Color:
@@ -367,9 +381,9 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         """Inverse of `oklch`: perceived lightness from 0 to 1, chroma, and
         hue in degrees from 0 to 360. Hue is 0.0 for greys, which have none.
         """
-        var r = _linear(self.r)
-        var g = _linear(self.g)
-        var b = _linear(self.b)
+        var r = _linear(self.red)
+        var g = _linear(self.green)
+        var b = _linear(self.blue)
         var l_ = _cube_root(
             0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
         )
@@ -401,10 +415,10 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         swatches."""
         var tt = min(max(Float64(t), 0.0), 1.0)
         return Color(
-            _mix(self.r, other.r, tt),
-            _mix(self.g, other.g, tt),
-            _mix(self.b, other.b, tt),
-            _mix(self.a, other.a, tt),
+            _mix(self.red, other.red, tt),
+            _mix(self.green, other.green, tt),
+            _mix(self.blue, other.blue, tt),
+            _mix(self.alpha, other.alpha, tt),
         )
 
     comptime TRANSPARENT = Color(0, 0, 0, 0)

@@ -106,7 +106,7 @@ def test_text_on_a_dark_panel_takes_its_content_color() raises -> None:
     canvas.draw(ui)
     var lightest = 0
     for x in range(-15, 15):
-        lightest = max(lightest, Int(canvas.color_at((Float64(x), 0.0)).r))
+        lightest = max(lightest, Int(canvas.color_at((Float64(x), 0.0)).red))
     assert_true(lightest > 200)
 
 
@@ -231,7 +231,7 @@ def test_a_picture_in_a_disabled_part_of_the_tree_is_faded() raises -> None:
     ui.update(context, canvas)
     canvas.draw(ui)
     var faded = canvas.color_at((-60, 0))
-    assert_true(faded.a > 0 and faded.a < 255)  # drawn, but see-through
+    assert_true(faded.alpha > 0 and faded.alpha < 255)  # drawn, but see-through
     assert_equal(canvas.color_at((60, 0)), Color.RED)
 
 

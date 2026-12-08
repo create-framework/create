@@ -63,8 +63,9 @@ These look like Processing but behave differently, and each one catches people o
 | `fill(c)`, `noFill()` | `canvas.set_fill(c)`, `canvas.set_fill_enabled(False)` |
 | `stroke(c)`, `strokeWeight(w)`, `noStroke()` | `canvas.set_stroke(c, w)`, `canvas.set_stroke_enabled(False)` |
 | `strokeCap(ROUND)`, `strokeJoin(BEVEL)` | `canvas.set_stroke_cap(StrokeCap.ROUND)`, `canvas.set_stroke_join(StrokeJoin.BEVEL)` (see [Strokes](../drawing/strokes.md)) |
-| `color(r, g, b)`, `colorMode(HSB)` | `Color(r, g, b)`, `Color.hsv(h, s, v)` (see [Colours](../drawing/colours.md)) |
+| `color(r, g, b)`, `colorMode(HSB)` | `Color(red, green, blue)`, `Color.hsv(h, s, v)` (see [Colours](../drawing/colours.md)) |
 | `lerpColor(a, b, t)` | `a.lerp(b, t)` |
+| `red(c)`, `green(c)`, `blue(c)`, `alpha(c)` | `c.red`, `c.green`, `c.blue`, `c.alpha` |
 | `translate(x, y)`, `rotate(a)`, `scale(s)` | `canvas.translate(Vector(x, y))`, `canvas.rotate(a)`, `canvas.scale(s)`, in the same order (see [Transforms](../math/transforms.md)) |
 | `pushMatrix()` / `popMatrix()` | `with canvas.transform():` |
 | `push()` / `pop()` for style | `with canvas.style(...):` |

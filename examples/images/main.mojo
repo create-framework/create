@@ -85,7 +85,7 @@ struct Images(Program):
         if 0 <= column < WHEEL_CELLS and 0 <= row < WHEEL_CELLS:
             var color = self.wheel.pixel(column, row)
             # Outside the circle the wheel is transparent.
-            if color.a > 0:
+            if color.alpha > 0:
                 tint = color.with_alpha(255)
 
         canvas.background(BACKGROUND)

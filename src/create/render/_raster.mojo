@@ -79,10 +79,12 @@ def _blend_pixel[
 ](s: Surface[o], off: Int, c: Color, mode: BlendMode):
     """Composite one pixel by a non-`NORMAL` mode, through `_blend_lanes`."""
     var px = s.px
-    var src = SIMD[DType.uint8, 4](c.r, c.g, c.b, 255).cast[DType.uint32]()
+    var src = SIMD[DType.uint8, 4](c.red, c.green, c.blue, 255).cast[
+        DType.uint32
+    ]()
     var dst = px.unsafe_load[width=4](offset=off).cast[DType.uint32]()
     var out = _blend_lanes[4](
-        src, dst, SIMD[DType.uint32, 4](UInt32(c.a)), mode
+        src, dst, SIMD[DType.uint32, 4](UInt32(c.alpha)), mode
     )
     px.unsafe_store[width=4](offset=off, val=out.cast[DType.uint8]())
 
@@ -106,7 +108,7 @@ def blend[
     loop that has clamped its rows to the window once: the test alone
     doubled the cost of an image blit.
     """
-    if c.a == 0:
+    if c.alpha == 0:
         return
     comptime if windowed:
         if off < s._row_lo * s.width * 4 or off >= s._row_hi * s.width * 4:
@@ -119,10 +121,10 @@ def blend[
         _blend_pixel(s, off, c, s._blend_mode)
         return
     var px = s.px
-    if c.a == 255:
-        px[unsafe_offset=off] = c.r
-        px[unsafe_offset=off + 1] = c.g
-        px[unsafe_offset=off + 2] = c.b
+    if c.alpha == 255:
+        px[unsafe_offset=off] = c.red
+        px[unsafe_offset=off + 1] = c.green
+        px[unsafe_offset=off + 2] = c.blue
         px[unsafe_offset=off + 3] = 255
         return
     var out = c.over(
@@ -133,10 +135,10 @@ def blend[
             px[unsafe_offset=off + 3],
         )
     )
-    px[unsafe_offset=off] = out.r
-    px[unsafe_offset=off + 1] = out.g
-    px[unsafe_offset=off + 2] = out.b
-    px[unsafe_offset=off + 3] = out.a
+    px[unsafe_offset=off] = out.red
+    px[unsafe_offset=off + 1] = out.green
+    px[unsafe_offset=off + 2] = out.blue
+    px[unsafe_offset=off + 3] = out.alpha
 
 
 @no_inline
@@ -162,7 +164,7 @@ def _kept(c: Color, cover: Int) -> Color:
     """`c` with its alpha scaled by a clip's `cover`, 255 keeping it all."""
     if cover >= 255:
         return c
-    return Color(c.r, c.g, c.b, UInt8(Int(c.a) * cover // 255))
+    return Color(c.red, c.green, c.blue, UInt8(Int(c.alpha) * cover // 255))
 
 
 @always_inline
@@ -179,7 +181,7 @@ def fill_span[
     alpha path widens both source and destination to `uint32`
     lanes, computes `(src*a + dst*ia) // 255` across all sixteen bytes at
     once, and narrows back. The source vector's alpha lane carries `255`
-    rather than `c.a`, which is what makes one blend formula correct for
+    rather than `c.alpha`, which is what makes one blend formula correct for
     both the colour lanes and the alpha lane: see
     `test_fill_span_alpha_matches_over_exhaustively`. That formula holds
     only over opaque pixels, so a group of four that isn't wholly opaque
@@ -200,7 +202,7 @@ def fill_span[
     `Surface._clip`. On a clipped or recording surface, the run must lie
     within one row.
     """
-    if c.a == 0:
+    if c.alpha == 0:
         return
     if s._recording:
         _fill_span_clipped(s, off, count, c)
@@ -246,7 +248,7 @@ def _fill_span_clipped[
         var lo = max(x0, rows.spans[2 * k])
         var hi = min(x0 + count, rows.spans[2 * k + 1])
         var kept = _kept(c, rows.covers[k])
-        if hi > lo and kept.a > 0:
+        if hi > lo and kept.alpha > 0:
             _fill_run(s, (row * s.width + lo) * 4, hi - lo, kept)
 
 
@@ -257,7 +259,12 @@ solid colour's is `_color_key` of it, never negative."""
 
 def _color_key(c: Color) -> Int:
     """`c` as a recorded run's paint key, which `_key_color` reverses."""
-    return (Int(c.r) << 24) | (Int(c.g) << 16) | (Int(c.b) << 8) | Int(c.a)
+    return (
+        (Int(c.red) << 24)
+        | (Int(c.green) << 16)
+        | (Int(c.blue) << 8)
+        | Int(c.alpha)
+    )
 
 
 def _key_color(key: Int) -> Color:
@@ -287,18 +294,18 @@ def _fill_run[
     """`fill_span`'s loops, for a run already inside the clip."""
     var px = s.px
     var mode = s._blend_mode
-    var one = SIMD[DType.uint8, 4](c.r, c.g, c.b, 255)
+    var one = SIMD[DType.uint8, 4](c.red, c.green, c.blue, 255)
     var two = one.join(one)
     var src = two.join(two).cast[DType.uint32]()
     var i = 0
-    if c.a == 255 and mode == BlendMode.NORMAL:
+    if c.alpha == 255 and mode == BlendMode.NORMAL:
         # Opaque: stored outright, with nothing to read back.
         var bytes = src.cast[DType.uint8]()
         while i + 4 <= count:
             px.unsafe_store[width=16](offset=off + i * 4, val=bytes)
             i += 4
     else:
-        var a = SIMD[DType.uint32, 16](UInt32(c.a))
+        var a = SIMD[DType.uint32, 16](UInt32(c.alpha))
         while i + 4 <= count:
             _composite_lanes(px, off + i * 4, src, a, mode)
             i += 4
@@ -370,10 +377,10 @@ def _over_pixel[o: Origin[mut=True]](px: Pointer[UInt8, o], off: Int, c: Color):
             px[unsafe_offset=off + 3],
         )
     )
-    px[unsafe_offset=off] = out.r
-    px[unsafe_offset=off + 1] = out.g
-    px[unsafe_offset=off + 2] = out.b
-    px[unsafe_offset=off + 3] = out.a
+    px[unsafe_offset=off] = out.red
+    px[unsafe_offset=off + 1] = out.green
+    px[unsafe_offset=off + 2] = out.blue
+    px[unsafe_offset=off + 3] = out.alpha
 
 
 @fieldwise_init
@@ -402,8 +409,10 @@ struct _InsetShade(Copyable, ImplicitlyCopyable, Movable):
         var uncovered = 255
         if mx >= 0 and my >= 0 and mx < mask.width and my < mask.height:
             uncovered = Int(mask.pixels[my * mask.width + mx])
-        var a = (Int(self.color.a) * uncovered + 127) // 255
-        return Color(self.color.r, self.color.g, self.color.b, UInt8(a))
+        var a = (Int(self.color.alpha) * uncovered + 127) // 255
+        return Color(
+            self.color.red, self.color.green, self.color.blue, UInt8(a)
+        )
 
 
 struct FillPaint(Copyable, ImplicitlyCopyable, Movable):
@@ -470,7 +479,7 @@ struct FillPaint(Copyable, ImplicitlyCopyable, Movable):
             return False
         if self.shader:
             return not self.shader.value().gradient._visible()
-        return self.color.a == 0
+        return self.color.alpha == 0
 
 
 def _shade_span[
@@ -884,8 +893,8 @@ def fill_triangle[
 
 def _silhouette(tint: Color, alpha: UInt8) -> Color:
     """`tint` with its alpha scaled by a texel's, rounded like `blend`."""
-    var a = (UInt32(tint.a) * UInt32(alpha) + 127) // 255
-    return Color(tint.r, tint.g, tint.b, UInt8(a))
+    var a = (UInt32(tint.alpha) * UInt32(alpha) + 127) // 255
+    return Color(tint.red, tint.green, tint.blue, UInt8(a))
 
 
 @always_inline
@@ -918,14 +927,14 @@ def _texel[
 def _tinted(c: Color, tint: Color, recolored: Bool) -> Color:
     """`c` multiplied by `tint`: its colour channels only if `recolored`, its
     alpha always."""
-    var r = c.r
-    var g = c.g
-    var b = c.b
+    var r = c.red
+    var g = c.green
+    var b = c.blue
     if recolored:
-        r = _multiplied(r, tint.r)
-        g = _multiplied(g, tint.g)
-        b = _multiplied(b, tint.b)
-    return Color(r, g, b, _faded(c.a, tint.a))
+        r = _multiplied(r, tint.red)
+        g = _multiplied(g, tint.green)
+        b = _multiplied(b, tint.blue)
+    return Color(r, g, b, _faded(c.alpha, tint.alpha))
 
 
 def _averaged[
@@ -1070,7 +1079,7 @@ def _blit_image[
     var one_to_one = dw == sw and dh == sh
     var silhouetted = Bool(silhouette)
     var t = silhouette.value() if silhouette else Color.WHITE
-    var recolored = tint.r != 255 or tint.g != 255 or tint.b != 255
+    var recolored = tint.red != 255 or tint.green != 255 or tint.blue != 255
 
     var row_lo = max(0, s._row_lo - y0)
     var row_hi = min(dh, s._row_hi - y0)
@@ -1108,11 +1117,11 @@ def _blit_image[
                 var texel = _averaged(
                     sp, sw, columns[col * 2], columns[col * 2 + 1], y_lo, y_hi
                 )
-                if texel.a != 0:
+                if texel.alpha != 0:
                     blend[clipped=clipped, windowed=False](
                         s,
                         dst_row_off + (x0 + col) * 4,
-                        _silhouette(t, texel.a) if silhouetted else _tinted(
+                        _silhouette(t, texel.alpha) if silhouetted else _tinted(
                             texel, tint, recolored
                         ),
                     )
@@ -1209,7 +1218,7 @@ def _blit_image_mapped[
     var W = s.width
     var silhouetted = Bool(silhouette)
     var t = silhouette.value() if silhouette else Color.WHITE
-    var recolored = tint.r != 255 or tint.g != 255 or tint.b != 255
+    var recolored = tint.red != 255 or tint.green != 255 or tint.blue != 255
     var fw = Float64(sw)
     var fh = Float64(sh)
     var reach_u = (abs(mapping.u_dx) + abs(mapping.u_dy)) / 2.0
@@ -1273,13 +1282,15 @@ def _blit_image_mapped[
                         src[unsafe_offset=src_off + 2],
                         src[unsafe_offset=src_off + 3],
                     )
-                if texel.a != 0:
+                if texel.alpha != 0:
                     var shade: Color
                     if silhouetted:
-                        shade = _silhouette(t, _faded(texel.a, UInt8(cover)))
+                        shade = _silhouette(
+                            t, _faded(texel.alpha, UInt8(cover))
+                        )
                     else:
                         var faded = tint
-                        faded.a = _faded(tint.a, UInt8(cover))
+                        faded.alpha = _faded(tint.alpha, UInt8(cover))
                         shade = _tinted(texel, faded, recolored)
                     blend[clipped=clipped, windowed=False](
                         s, dst_row_off + col * 4, shade
@@ -1337,7 +1348,7 @@ def _blit_alpha_mapped[
     before interpolating.
     """
     var W = s.width
-    var ca = Float64(c.a)
+    var ca = Float64(c.alpha)
     var fw = Float64(width)
     var fh = Float64(height)
 
@@ -1373,7 +1384,7 @@ def _blit_alpha_mapped[
                     blend[clipped=clipped, windowed=False](
                         s,
                         dst_row_off + col * 4,
-                        Color(c.r, c.g, c.b, UInt8(min(a, 255))),
+                        Color(c.red, c.green, c.blue, UInt8(min(a, 255))),
                     )
             u += mapping.u_dx
             v += mapping.v_dx
@@ -1428,7 +1439,7 @@ def _blit_alpha[
     run), so it keeps `blend` rather than moving to `fill_span`.
     """
     var W = s.width
-    var ca = Int(c.a)
+    var ca = Int(c.alpha)
     var gp = src
 
     var row_lo = max(0, s._row_lo - y0)
@@ -1448,5 +1459,5 @@ def _blit_alpha[
             blend[clipped=clipped, windowed=False](
                 s,
                 dst_row_off + (x0 + col) * 4,
-                Color(c.r, c.g, c.b, UInt8(cov * ca // 255)),
+                Color(c.red, c.green, c.blue, UInt8(cov * ca // 255)),
             )

@@ -28,9 +28,9 @@ def test_a_label_is_placed_by_its_alignment() raises -> None:
     # inked near the left edge, and not at the far right
     var inked_left = False
     for x in range(-70, -55):
-        inked_left = inked_left or canvas.color_at((Float64(x), 10.0)).a > 0
+        inked_left = inked_left or canvas.color_at((Float64(x), 10.0)).alpha > 0
     assert_true(inked_left)
-    assert_equal(canvas.color_at((60.0, 10.0)).a, 0)
+    assert_equal(canvas.color_at((60.0, 10.0)).alpha, 0)
 
 
 def test_text_on_a_dark_panel_takes_its_content_color() raises -> None:
@@ -52,7 +52,7 @@ def test_text_on_a_dark_panel_takes_its_content_color() raises -> None:
     var lightest = 0
     for x in range(-20, 20):
         var c = canvas.color_at((Float64(x), 10.0))
-        lightest = max(lightest, Int(c.r))
+        lightest = max(lightest, Int(c.red))
     assert_true(lightest > 200)
 
 

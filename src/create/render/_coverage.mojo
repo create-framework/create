@@ -74,8 +74,8 @@ def _mixed(
             covering += 1
     if covering == 1:
         var c = paints[only]._at(x, y)
-        var alpha = (Int(c.a) * coverage[only] * 2 + full) // (2 * full)
-        return Color(c.r, c.g, c.b, UInt8(alpha))
+        var alpha = (Int(c.alpha) * coverage[only] * 2 + full) // (2 * full)
+        return Color(c.red, c.green, c.blue, UInt8(alpha))
     var red = 0.0
     var green = 0.0
     var blue = 0.0
@@ -85,10 +85,10 @@ def _mixed(
         if samples <= 0:
             continue
         var c = paints[k]._at(x, y)
-        var w = Float64(samples) * Float64(c.a)
-        red += w * Float64(c.r)
-        green += w * Float64(c.g)
-        blue += w * Float64(c.b)
+        var w = Float64(samples) * Float64(c.alpha)
+        red += w * Float64(c.red)
+        green += w * Float64(c.green)
+        blue += w * Float64(c.blue)
         weight += w
     if weight <= 0.0:
         return Color.TRANSPARENT

@@ -1353,9 +1353,9 @@ def _mask(pixels: List[UInt8]) -> List[Bool]:
     for y in range(_CONTENT_Y0, _CONTENT_Y1):
         for x in range(_CONTENT_X0, _CONTENT_X1):
             var i = y * _PIXEL_W + x
-            var dr = Int(pixels[i * 4]) - Int(_BACKGROUND.r)
-            var dg = Int(pixels[i * 4 + 1]) - Int(_BACKGROUND.g)
-            var db = Int(pixels[i * 4 + 2]) - Int(_BACKGROUND.b)
+            var dr = Int(pixels[i * 4]) - Int(_BACKGROUND.red)
+            var dg = Int(pixels[i * 4 + 1]) - Int(_BACKGROUND.green)
+            var db = Int(pixels[i * 4 + 2]) - Int(_BACKGROUND.blue)
             m[i] = max(max(abs(dr), abs(dg)), abs(db)) > _INK_THRESHOLD
     return m^
 

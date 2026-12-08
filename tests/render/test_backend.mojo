@@ -862,11 +862,13 @@ def test_blurred_rect_shadow_follows_the_box_profile() raises -> None:
         var want = 255.0 * box_coverage(
             (x - 70.0) / 4.0, (90.0 - x) / 4.0, 1e9, 1e9
         )
-        assert_true(_near(m.pixel(px, 50).r, want), String(px))
+        assert_true(_near(m.pixel(px, 50).red, want), String(px))
     # Half on the silhouette's edge, symmetric about it.
-    assert_true(abs(Int(m.pixel(70, 50).r) + Int(m.pixel(69, 50).r) - 255) <= 2)
+    assert_true(
+        abs(Int(m.pixel(70, 50).red) + Int(m.pixel(69, 50).red) - 255) <= 2
+    )
     # A hard shadow would stop at 90; this one fades to nothing by 4 sigma.
-    assert_true(m.pixel(96, 50).r > 0)
+    assert_true(m.pixel(96, 50).red > 0)
     for px in range(90 + 16, 100):
         assert_equal(m.pixel(px, 50), Color.BLACK)
 
@@ -882,7 +884,7 @@ def test_blurred_ring_shadow_is_hollow() raises -> None:
     cmds.append(rect_command(_base(), s, -30.0, 0.0, 30.0, 30.0))
     var m = _replay(cmds)
     # Shadow spans columns 65..95; its ring's middle is at 67, its hole at 80.
-    assert_true(m.pixel(67, 50).r > 200)
+    assert_true(m.pixel(67, 50).red > 200)
     assert_equal(m.pixel(80, 50), Color.BLACK)
 
 
@@ -911,10 +913,10 @@ def test_every_shape_kind_casts_a_blurred_shadow() raises -> None:
     cmds.append(line_command(_base(), ls, -40.0, -35.0, -20.0, -35.0))
     var m = _replay(cmds)
     # Each shadow's middle is solid, and it softens away from it.
-    assert_true(m.pixel(80, 20).r > 240)  # circle, centre (80, 20)
-    assert_true(m.pixel(80, 51).r > 200)  # triangle, centroid near (80, 53)
-    assert_true(m.pixel(80, 85).r > 150)  # line, row 85
-    assert_true(m.pixel(80, 92).r < 20)
+    assert_true(m.pixel(80, 20).red > 240)  # circle, centre (80, 20)
+    assert_true(m.pixel(80, 51).red > 200)  # triangle, centroid near (80, 53)
+    assert_true(m.pixel(80, 85).red > 150)  # line, row 85
+    assert_true(m.pixel(80, 92).red < 20)
     assert_equal(m.pixel(80, 0), Color.BLACK)
 
 
@@ -938,11 +940,11 @@ def test_a_blurred_image_shadow_softens_past_its_silhouette() raises -> None:
     var mem = MemorySurface(_W, _H)
     _blurred_image_frame(backend, mem, image)
     # The silhouette spans columns 70..89 on row 50 (image at 30..49).
-    assert_true(mem.pixel(80, 50).r > 240, "the middle isn't solid")
-    var edge = Int(mem.pixel(89, 50).r) + Int(mem.pixel(90, 50).r)
+    assert_true(mem.pixel(80, 50).red > 240, "the middle isn't solid")
+    var edge = Int(mem.pixel(89, 50).red) + Int(mem.pixel(90, 50).red)
     assert_true(abs(edge - 255) <= 40, "the edge isn't half covered")
-    assert_true(mem.pixel(94, 50).r > 0, "the blur stops at the edge")
-    assert_true(mem.pixel(94, 50).r < 128)
+    assert_true(mem.pixel(94, 50).red > 0, "the blur stops at the edge")
+    assert_true(mem.pixel(94, 50).red < 128)
     # Once the frame is cached, a repeat blurs nothing new.
     assert_equal(len(backend.cpu.shadow_masks), 1)
     _blurred_image_frame(backend, mem, image)
@@ -976,7 +978,7 @@ def test_image_shadows_past_the_cache_limit_all_draw() raises -> None:
         var px = 30 + 60 * (i % 20) + 14
         var py = 20 + 40 * (i // 20)
         assert_true(
-            mem.pixel(px, py).g > 128, String("shadow ", i, " is missing")
+            mem.pixel(px, py).green > 128, String("shadow ", i, " is missing")
         )
     assert_true(len(backend.cpu.shadow_masks) < count, "the cache didn't empty")
 
@@ -1007,10 +1009,10 @@ def test_a_blurred_shadow_turns_with_its_image() raises -> None:
         )
     )
     backend.replay(mem.surface(), cmds, 1.0)
-    assert_true(mem.pixel(90, 50).r > 240, "the middle isn't solid")
+    assert_true(mem.pixel(90, 50).red > 240, "the middle isn't solid")
     # Its tips reach further than the corners of an upright square would.
-    assert_true(mem.pixel(90, 39).r > 128, "the top tip is missing")
-    assert_true(mem.pixel(99, 41).r < 64, "the square's corner is shaded")
+    assert_true(mem.pixel(90, 39).red > 128, "the top tip is missing")
+    assert_true(mem.pixel(99, 41).red < 64, "the square's corner is shaded")
     # A turned image's mask isn't cached.
     assert_equal(len(backend.cpu.shadow_masks), 0)
 
@@ -1037,9 +1039,9 @@ def test_a_blurred_text_shadow_is_softer_than_a_hard_one() raises -> None:
     var spill_soft = 0
     for y in range(_H):
         for x in range(_W):
-            if ma.pixel(x, y).g == 0 and ma.pixel(x, y).r > 0:
+            if ma.pixel(x, y).green == 0 and ma.pixel(x, y).red > 0:
                 spill_hard += 1
-            if mb.pixel(x, y).g == 0 and mb.pixel(x, y).r > 0:
+            if mb.pixel(x, y).green == 0 and mb.pixel(x, y).red > 0:
                 spill_soft += 1
     assert_equal(spill_hard, 0)
     assert_true(spill_soft > 50)
@@ -1068,12 +1070,12 @@ def test_a_blurred_bezier_shadow_fades_past_the_stroke() raises -> None:
     var brightest = 0
     for y in range(_H):
         for x in range(_W):
-            if ma.pixel(x, y).g == 0 and ma.pixel(x, y).r > 0:
+            if ma.pixel(x, y).green == 0 and ma.pixel(x, y).red > 0:
                 spill_hard += 1
             var p = mb.pixel(x, y)
-            if p.g == 0 and p.r > 0:
+            if p.green == 0 and p.red > 0:
                 spill_soft += 1
-                brightest = max(brightest, Int(p.r))
+                brightest = max(brightest, Int(p.red))
     assert_equal(spill_hard, 0)
     assert_true(spill_soft > 100, "the blur doesn't spill past the stroke")
     # Spilled shadow is a fade, never the solid shadow colour.
@@ -1137,9 +1139,9 @@ def test_an_inset_shadow_stays_inside_the_stroke() raises -> None:
         # The band starts at the stroke's inner edge: red over the white
         # fill, not blue.
         var band = m.pixel(33, 50)
-        assert_equal(band.r, 255)
-        assert_equal(band.g, band.b)
-        assert_true(band.g < 255)
+        assert_equal(band.red, 255)
+        assert_equal(band.green, band.blue)
+        assert_true(band.green < 255)
 
 
 def test_a_blurred_inset_shadow_fades_inwards() raises -> None:
@@ -1159,15 +1161,17 @@ def test_a_blurred_inset_shadow_fades_inwards() raises -> None:
     # Left edge at column 20; the silhouette's edge at 24, sigma 4.
     var last = 256
     for x in range(20, 45):
-        var r = Int(m.pixel(x, 50).r)
+        var r = Int(m.pixel(x, 50).red)
         assert_true(r <= last, String(x))
         last = r
     # Half on the silhouette's edge, symmetric about it.
-    assert_true(abs(Int(m.pixel(23, 50).r) + Int(m.pixel(24, 50).r) - 255) <= 2)
+    assert_true(
+        abs(Int(m.pixel(23, 50).red) + Int(m.pixel(24, 50).red) - 255) <= 2
+    )
     assert_equal(m.pixel(50, 50), Color.BLACK)
     # The side the offset moves towards stays mostly under the silhouette:
     # four pixels further from its edge than the far side's mirror pixel.
-    assert_true(Int(m.pixel(78, 50).r) * 4 < Int(m.pixel(21, 50).r))
+    assert_true(Int(m.pixel(78, 50).red) * 4 < Int(m.pixel(21, 50).red))
 
 
 def test_spread_shrinks_an_inset_silhouette_all_round() raises -> None:

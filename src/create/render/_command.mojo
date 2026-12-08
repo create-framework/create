@@ -497,7 +497,7 @@ def _clear_is_opaque(c: RenderCommand) -> Bool:
     """Whether the clear `c` hides everything under it."""
     if c.paint.fill_gradient:
         return c.paint.fill_gradient.value()._opaque()
-    return c.paint.fill_color.a == 255
+    return c.paint.fill_color.alpha == 255
 
 
 def rect_command(

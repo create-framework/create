@@ -452,7 +452,7 @@ def test_partial_frames_stay_close_to_a_many_coloured_picture() raises -> None:
     for y in range(_HEIGHT):
         for x in range(_WIDTH):
             var c = last.pixel(x, y)
-            colours.add((Int(c.r) << 16) | (Int(c.g) << 8) | Int(c.b))
+            colours.add((Int(c.red) << 16) | (Int(c.green) << 8) | Int(c.blue))
     assert_true(len(colours) > 256, "the picture must need median cut")
     var gif = decode_gif(_path(32))
     assert_true(gif.frames[1].width < _WIDTH, "a partial frame")
@@ -461,9 +461,9 @@ def test_partial_frames_stay_close_to_a_many_coloured_picture() raises -> None:
         for x in range(_WIDTH):
             var c = last.pixel(x, y)
             var o = (y * _WIDTH + x) * 4
-            assert_true(abs(Int(shown[o]) - Int(c.r)) <= 24)
-            assert_true(abs(Int(shown[o + 1]) - Int(c.g)) <= 24)
-            assert_true(abs(Int(shown[o + 2]) - Int(c.b)) <= 24)
+            assert_true(abs(Int(shown[o]) - Int(c.red)) <= 24)
+            assert_true(abs(Int(shown[o + 1]) - Int(c.green)) <= 24)
+            assert_true(abs(Int(shown[o + 2]) - Int(c.blue)) <= 24)
     remove(_path(32))
 
 

@@ -149,10 +149,10 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         var ptr = buffer._data.unsafe_ptr()
         for i in range(width * height):
             var off = i * 4
-            ptr[unsafe_offset=off] = color.r
-            ptr[unsafe_offset=off + 1] = color.g
-            ptr[unsafe_offset=off + 2] = color.b
-            ptr[unsafe_offset=off + 3] = color.a
+            ptr[unsafe_offset=off] = color.red
+            ptr[unsafe_offset=off + 1] = color.green
+            ptr[unsafe_offset=off + 2] = color.blue
+            ptr[unsafe_offset=off + 3] = color.alpha
         return Image(buffer^)
 
     @staticmethod

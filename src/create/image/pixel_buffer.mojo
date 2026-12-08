@@ -69,10 +69,10 @@ struct PixelBuffer(Movable):
         if x < 0 or y < 0 or x >= self._width or y >= self._height:
             return
         var off = (y * self._width + x) * 4
-        self._data[off] = color.r
-        self._data[off + 1] = color.g
-        self._data[off + 2] = color.b
-        self._data[off + 3] = color.a
+        self._data[off] = color.red
+        self._data[off + 1] = color.green
+        self._data[off + 2] = color.blue
+        self._data[off + 3] = color.alpha
 
 
 def _fits_rgba(width: Int, height: Int) -> Bool:

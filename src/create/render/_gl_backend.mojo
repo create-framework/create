@@ -889,10 +889,10 @@ struct GLRenderer(Movable):
         self.ramp_rows[key].append(row)
         var texels = List[UInt8](capacity=_RAMP_SIZE * 4)
         for ref color in gradient._ramp[]:
-            texels.append(color.r)
-            texels.append(color.g)
-            texels.append(color.b)
-            texels.append(color.a)
+            texels.append(color.red)
+            texels.append(color.green)
+            texels.append(color.blue)
+            texels.append(color.alpha)
         # An upload targets whatever is bound, so name the ramps' unit.
         self.gl.active_texture(GL_TEXTURE2)
         self.gl.tex_sub_image_2d(
@@ -1260,7 +1260,7 @@ struct GLRenderer(Movable):
         the same atlas beside the sharp ones, so they cost no draw call.
         """
         ref text_style = c.payload[TextPayload].style[]
-        if text_style.text_color.a == 0:
+        if text_style.text_color.alpha == 0:
             return
         if text.atlas_generation != self.atlas_generation:
             # The renderer handed its font slots out afresh, so the packed
@@ -1627,16 +1627,16 @@ struct GLRenderer(Movable):
 
         `glClear` ignores the stencil test, so a clipped clear is always a
         quad, opaque or not."""
-        if color.a == 0:
+        if color.alpha == 0:
             return
-        if color.a == 255 and not clipped:
+        if color.alpha == 255 and not clipped:
             # Opaque: the cheap path, but it wipes the framebuffer, so
             # anything already batched has to land first.
             self._flush()
             self.gl.clear_color(
-                Float32(Int(color.r)) / 255.0,
-                Float32(Int(color.g)) / 255.0,
-                Float32(Int(color.b)) / 255.0,
+                Float32(Int(color.red)) / 255.0,
+                Float32(Int(color.green)) / 255.0,
+                Float32(Int(color.blue)) / 255.0,
                 1.0,
             )
             self.gl.clear(GL_COLOR_BUFFER_BIT)

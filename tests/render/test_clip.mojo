@@ -201,7 +201,7 @@ def _all[backend: RenderBackend]() raises -> List[Image]:
 def _same_rgb(a: Image, b: Image, x: Int, y: Int) -> Bool:
     var p = a.pixel(x, y)
     var q = b.pixel(x, y)
-    return p.r == q.r and p.g == q.g and p.b == q.b
+    return p.red == q.red and p.green == q.green and p.blue == q.blue
 
 
 def _flat(m: Image, x: Int, y: Int) -> Bool:
@@ -216,7 +216,7 @@ def _flat(m: Image, x: Int, y: Int) -> Bool:
 def _rgb_equal(m: Image, x0: Int, y0: Int, x1: Int, y1: Int) -> Bool:
     var p = m.pixel(x0, y0)
     var q = m.pixel(x1, y1)
-    return p.r == q.r and p.g == q.g and p.b == q.b
+    return p.red == q.red and p.green == q.green and p.blue == q.blue
 
 
 def test_cpu_clips() raises -> None:

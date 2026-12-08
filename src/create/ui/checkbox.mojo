@@ -197,7 +197,7 @@ struct Checkbox(
 
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
         var box = _checkbox_box(rect, self._look.box.corner_radius)
-        if self._look.halo.fill_color.a > 0:
+        if self._look.halo.fill_color.alpha > 0:
             with canvas._with_style(self._look.halo):
                 canvas.draw(Circle(box.position, _HALO_RADIUS))
         with canvas._with_style(self._look.box):

@@ -21,6 +21,16 @@ canvas.set_fill(Color(200))  # one number is a grey: Color(200, 200, 200)
 
 A translucent colour lets what is behind it show through, blended with it by its alpha.
 
+The four numbers are the colour's fields, `red`, `green`, `blue` and `alpha`, so you can read each
+one, such as to check whether a pixel is transparent:
+
+```mojo
+# In `update`, with an `image` field:
+var color = self.image.pixel(0, 0)
+if color.alpha == 0:
+    print("the corner is transparent")
+```
+
 ## Named colours
 
 The common colours have names, so you don't need to remember their numbers: `BLACK`, `WHITE`,
@@ -33,8 +43,8 @@ canvas.set_fill(Color.RED)
 canvas.set_fill(Color.RED.with_alpha(64))  # red, mostly transparent
 ```
 
-`with_alpha(a)` gives the same colour at another opacity. Like every method of a value in Create, it
-returns a new colour and leaves the one it was called on as it was.
+`with_alpha(alpha)` gives the same colour at another opacity. Like every method of a value in
+Create, it returns a new colour and leaves the one it was called on as it was.
 
 ## Hex codes
 
