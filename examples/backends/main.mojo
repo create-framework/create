@@ -63,7 +63,7 @@ struct App(Program):
         if context.keyboard.just_pressed(Key.A):
             # The level is the canvas's: it lasts until changed, and covers
             # this whole frame.
-            canvas.antialiasing(
+            canvas.set_antialiasing(
                 Antialiasing((canvas.antialiasing().value + 1) % 4)
             )
 
@@ -101,9 +101,9 @@ struct App(Program):
         # Translucent fills under a translucent stroke: where a fill blended
         # twice under its own stroke would show.
         with canvas.style(stroke=OUTLINE.with_alpha(0x99), stroke_thickness=6):
-            canvas.fill(Color.CYAN.with_alpha(0x99))
+            canvas.set_fill(Color.CYAN.with_alpha(0x99))
             canvas.circle(centers[1] - Vector(24, 0), 44)
-            canvas.fill(Color.MAGENTA.with_alpha(0x99))
+            canvas.set_fill(Color.MAGENTA.with_alpha(0x99))
             canvas.circle(centers[1] + Vector(24, 0), 44)
 
         # A turning square: the transform is baked per vertex, so the stroke
@@ -124,10 +124,10 @@ struct App(Program):
                 canvas.line(corner, corner + direction)
 
         # A radial gradient, lit from the top left, inside a sweeping arc.
-        canvas.fill(
+        canvas.set_fill(
             Gradient.radial(Color.CYAN, Color.BLUE, center=(-0.35, 0.35))
         )
-        canvas.stroke_enabled(False)
+        canvas.set_stroke_enabled(False)
         canvas.circle(centers[4], 46)
 
         with canvas.style(
@@ -139,7 +139,7 @@ struct App(Program):
 
         var backend = "GPU" if self.backend == RenderBackend.GPU else "CPU"
         with canvas.style(text_color=TEXT, font_size=20):
-            canvas.text_alignment(Align.TOP_LEFT)
+            canvas.set_text_alignment(Align.TOP_LEFT)
             canvas.text(
                 "Render backend: "
                 + backend

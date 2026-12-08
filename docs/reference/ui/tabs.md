@@ -11,13 +11,13 @@ A row of tabs, one of them selected, for switching between pages of a menu: the 
 var tabs = ui.add(Tabs(["General", "Audio"]), column)
 var general = ui.add(Column(), column)
 var audio = ui.add(Column(), column)
-ui.visible(audio, False)
+ui.set_visible(audio, False)
 
 # In `update`: show the selected tab's page.
 if self.ui[self.tabs].just_changed():
     var selected = self.ui[self.tabs].selected
-    self.ui.visible(self.general, selected == 0)
-    self.ui.visible(self.audio, selected == 1)
+    self.ui.set_visible(self.general, selected == 0)
+    self.ui.set_visible(self.audio, selected == 1)
 ```
 
 A click on a tab selects it. In a `UI`, the left and right arrows and

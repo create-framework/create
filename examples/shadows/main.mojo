@@ -71,7 +71,7 @@ struct Shadows(Program):
         # The panel of widgets on the left, each setting one part of the
         # shadow. `update` places the panel, which stacks them.
         var ui = UI()
-        ui.colors(COLORS)
+        ui.set_colors(COLORS)
         var panel = ui.add(Panel())
         _ = ui.add(Label("Shadows", style=Style(font_size=28)), panel)
         _ = ui.add(Space(), panel)

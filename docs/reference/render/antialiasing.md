@@ -6,7 +6,7 @@ struct Antialiasing
 
 How smoothly the edges of shapes are drawn.
 
-`run`'s `antialiasing` argument is the starting level; `canvas.antialiasing`
+`run`'s `antialiasing` argument is the starting level; `canvas.set_antialiasing`
 changes it for the whole frame it is called in and every later one.
 
 The levels name a quality, not a technique, because each backend reaches

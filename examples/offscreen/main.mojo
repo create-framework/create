@@ -31,8 +31,8 @@ def brush() raises -> Image:
     design density so it stays smooth on a window scaled up to 2x. White,
     so a tint gives it any colour."""
     var canvas = Canvas(BRUSH_SIZE, BRUSH_SIZE, pixel_scale=2)
-    canvas.fill(Gradient.radial(Color.WHITE, Color.WHITE.with_alpha(0)))
-    canvas.stroke_enabled(False)
+    canvas.set_fill(Gradient.radial(Color.WHITE, Color.WHITE.with_alpha(0)))
+    canvas.set_stroke_enabled(False)
     canvas.circle((0, 0), BRUSH_SIZE / 2)
 
     return canvas.snapshot(pixel_scale=canvas.pixel_scale())

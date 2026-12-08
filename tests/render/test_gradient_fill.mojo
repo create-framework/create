@@ -40,32 +40,34 @@ struct Scene[n: Int](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.stroke_enabled(False)
-        canvas.fill(_RED_TO_BLUE)
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(_RED_TO_BLUE)
         comptime if Self.n == RECT_DOWN:
             canvas.rectangle((0, 0), 80, 80)
         elif Self.n == RECT_RIGHT:
-            canvas.fill(
+            canvas.set_fill(
                 Gradient.linear(Color.RED, Color.BLUE, direction=Vector.RIGHT)
             )
             canvas.rectangle((0, 0), 80, 80)
         elif Self.n == RADIAL_CIRCLE:
-            canvas.fill(Gradient.radial(Color.WHITE, Color.BLACK))
+            canvas.set_fill(Gradient.radial(Color.WHITE, Color.BLACK))
             canvas.circle((0, 0), 40)
         elif Self.n == ROTATED_RECT:
             # A quarter turn counter-clockwise takes "down" to "right".
             with canvas.transform(Transform(rotation=PI / 2.0)):
                 canvas.rectangle((0, 0), 80, 80)
         elif Self.n == ZERO_DIRECTION:
-            canvas.fill(
+            canvas.set_fill(
                 Gradient.linear(Color.RED, Color.BLUE, direction=Vector.ZERO)
             )
             canvas.rectangle((0, 0), 80, 80)
         elif Self.n == STROKED:
-            canvas.stroke(Color.GREEN, thickness=4)
+            canvas.set_stroke(Color.GREEN, thickness=4)
             canvas.rectangle((0, 0), 80, 80)
         elif Self.n == TRANSLUCENT_STOP:
-            canvas.fill(Gradient.linear(Color.RED.with_alpha(128), Color.RED))
+            canvas.set_fill(
+                Gradient.linear(Color.RED.with_alpha(128), Color.RED)
+            )
             canvas.rectangle((0, 0), 80, 80)
         elif Self.n == TRIANGLE:
             canvas.triangle((-40, 40), (40, 40), (0, -40))
@@ -77,15 +79,15 @@ struct Scene[n: Int](Program):
             canvas.polygon((-40, -40), (40, -40), (40, 40), (-40, 40))
         elif Self.n == ADDED:
             canvas.background(Color(0, 0, 100))
-            canvas.blend_mode(BlendMode.ADD)
-            canvas.fill(Gradient.linear(Color(100, 0, 0), Color(100, 0, 0)))
+            canvas.set_blend_mode(BlendMode.ADD)
+            canvas.set_fill(Gradient.linear(Color(100, 0, 0), Color(100, 0, 0)))
             canvas.rectangle((0, 0), 80, 80)
         elif Self.n == SHADOWED:
-            canvas.shadow(Color.GREEN, offset=Vector(10, -10), blur=0)
+            canvas.set_shadow(Color.GREEN, offset=Vector(10, -10), blur=0)
             canvas.rectangle((0, 0), 60, 60)
         elif Self.n == HALF_OPACITY:
-            canvas.opacity(0.5)
-            canvas.fill(Gradient.linear(Color.RED, Color.RED))
+            canvas.set_opacity(0.5)
+            canvas.set_fill(Gradient.linear(Color.RED, Color.RED))
             canvas.rectangle((0, 0), 80, 80)
         elif Self.n == ROUNDED_RECT:
             canvas.rectangle((0, 0), 80, 80, corner_radius=10)
@@ -96,7 +98,7 @@ struct Scene[n: Int](Program):
             canvas.background(Gradient.linear(half, half))
         elif Self.n == CAMERA_BACKGROUND:
             # The camera moves and zooms the world; the background stays put.
-            canvas.camera(Camera((50, 20), zoom=3.0))
+            canvas.set_camera(Camera((50, 20), zoom=3.0))
             canvas.background(_RED_TO_BLUE)
 
 
@@ -133,8 +135,8 @@ struct TransparentCapture(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(_RED_TO_BLUE)
-        canvas.stroke_enabled(False)
-        canvas.fill(Color.GREEN)
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color.GREEN)
         canvas.rectangle((0, 0), 20, 20)
         canvas.save_image(_IMG_TRANSPARENT, transparent=True)
 

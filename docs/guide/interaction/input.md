@@ -48,7 +48,7 @@ struct Mover(Program):
             self.size = 80 if self.size == 40 else 40
         if context.mouse.just_pressed():  # the left button by default
             self.position = context.mouse.position
-        canvas.fill(Color.PURPLE)
+        canvas.set_fill(Color.PURPLE)
         canvas.rectangle(self.position, self.size, self.size)
 
 

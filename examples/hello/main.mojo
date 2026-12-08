@@ -16,7 +16,7 @@ struct MyApp(Program):
         return MyApp("Hello, world!", (0, 0))
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        canvas.font_size(48)
+        canvas.set_font_size(48)
         canvas.text(self.greeting, self.position)
 
 

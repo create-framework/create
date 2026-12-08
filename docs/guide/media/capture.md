@@ -108,8 +108,8 @@ See [examples/capture](../../../examples/capture/main.mojo).
   - `canvas.stop_recording()` is called, and the file is complete when it returns;
   - the run ends.
 
-  `canvas.cancel_recording()` ends it without saving. `canvas.recording()` is whether a recording is
-  running, and starting a new one finishes the one in progress first.
+  `canvas.cancel_recording()` ends it without saving. `canvas.is_recording()` is whether a recording
+  is running, and starting a new one finishes the one in progress first.
 - **It is written to a separate file first**, the file's name with `.partial` added, which replaces
   the file only when the recording finishes. So a file already there survives a cancelled recording,
   and a crash leaves a `.partial` file rather than a broken GIF.

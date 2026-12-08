@@ -22,8 +22,8 @@ struct OverflowingRect(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.stroke_enabled(False)
-        canvas.fill(Color.GREEN)
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color.GREEN)
         # Far larger than the 100x50 design — if the raster loop didn't
         # already clip to the framebuffer, this alone would prove nothing, so
         # the value is entirely in what happens after render.
@@ -51,7 +51,7 @@ struct RedBarsFromCreate(Program):
     def create(
         mut context: Context, mut canvas: Canvas
     ) raises -> RedBarsFromCreate:
-        canvas.letterbox_color(Color.RED)
+        canvas.set_letterbox_color(Color.RED)
         canvas.background(Color.GREEN)
         return RedBarsFromCreate(0)
 
@@ -88,7 +88,7 @@ struct BarsChangedLate(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.GREEN)
         assert_equal(canvas.letterbox_color(), Color.BLACK)
-        canvas.letterbox_color(Color.BLUE)
+        canvas.set_letterbox_color(Color.BLUE)
 
 
 def test_a_letterbox_colour_set_mid_frame_paints_that_frame() raises -> None:

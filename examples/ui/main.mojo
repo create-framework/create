@@ -73,7 +73,7 @@ struct Menu(Program):
         var pages = List[WidgetHandle[Column]]()
         for i in range(4):
             pages.append(ui.add(Column(), panel))
-            ui.visible(pages[i], i == 0)
+            ui.set_visible(pages[i], i == 0)
 
         var buttons = ButtonsPage(ui, pages[0])
         var toggles = TogglesPage(ui, pages[1])
@@ -123,7 +123,7 @@ struct Menu(Program):
         # The dark theme switch picks the colours of the canvas, which the
         # menu and everything styled with a `ColorRole` follow.
         var dark = self.toggles.dark_theme(self.ui)
-        canvas.colors(ColorScheme.dark() if dark else ColorScheme.light())
+        canvas.set_colors(ColorScheme.dark() if dark else ColorScheme.light())
         canvas.background(canvas.colors().background)
 
         self.ui.update(context, canvas)
@@ -133,7 +133,7 @@ struct Menu(Program):
         if self.ui[self.tabs].just_changed():
             var selected = self.ui[self.tabs].selected
             for i in range(len(self.pages)):
-                self.ui.visible(self.pages[i], i == selected)
+                self.ui.set_visible(self.pages[i], i == selected)
 
         # Each page reports what the player did to it, if anything.
         var reports = [

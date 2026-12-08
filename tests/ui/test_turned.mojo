@@ -527,7 +527,7 @@ def test_a_turned_picture_in_a_ui_is_drawn_and_tipped_turned() raises -> None:
     var picture = ui.add(
         Picture(Image.solid(4, 4, Color.RED), (0, 0), 200, 40, rotation=PI / 2)
     )
-    ui.tooltip(picture, String("Picture"))
+    ui.set_tooltip(picture, String("Picture"))
     var context = _away()
     point_at(context, (0, 90))
     var canvas = _canvas()
@@ -870,7 +870,7 @@ def _tipped(var button: Button) raises -> UI:
     on it."""
     var ui = UI()
     var handle = ui.add(button^)
-    ui.tooltip(handle, String("Button: a tip"))
+    ui.set_tooltip(handle, String("Button: a tip"))
     var context = _away()
     point_at(context, ui[handle].rect.position)
     var canvas = _canvas()
@@ -909,7 +909,7 @@ def test_a_turned_tooltips_text_runs_along_its_box() raises -> None:
     # not across it, wherever the box is turned.
     var ui = UI()
     var button = ui.add(Button("Up", _UP))
-    ui.tooltip(button, String("WWWWWWWWWWWW"))
+    ui.set_tooltip(button, String("WWWWWWWWWWWW"))
     var context = _away()
     point_at(context, (0, 0))
     var canvas = _canvas()

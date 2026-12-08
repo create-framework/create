@@ -27,11 +27,11 @@ struct OffGrid[gradient: Bool](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.stroke_enabled(False)
+        canvas.set_stroke_enabled(False)
         comptime if Self.gradient:
-            canvas.fill(Gradient.linear(Color.RED, Color.RED))
+            canvas.set_fill(Gradient.linear(Color.RED, Color.RED))
         else:
-            canvas.fill(Color.RED)
+            canvas.set_fill(Color.RED)
         canvas.rectangle((0.25, 0.0), 20.0, 20.0)
 
 
@@ -72,13 +72,13 @@ struct InsetOffGrid[triangle: Bool, shadowed: Bool = True](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.stroke_enabled(False)
+        canvas.set_stroke_enabled(False)
         comptime if Self.shadowed:
-            canvas.fill(Color.BLACK)
-            canvas.shadow(Color.RED, offset=Vector(0, 0), blur=0, spread=4)
-            canvas.shadow(inset=True)
+            canvas.set_fill(Color.BLACK)
+            canvas.set_shadow(Color.RED, offset=Vector(0, 0), blur=0, spread=4)
+            canvas.set_shadow(inset=True)
         else:
-            canvas.fill(Color.RED)
+            canvas.set_fill(Color.RED)
         comptime if Self.triangle:
             canvas.triangle((-9.75, -30.0), (20.0, -30.0), (-9.75, 30.0))
         else:
@@ -140,18 +140,18 @@ struct WhollyShadowed[kind: Int](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.fill(Color(0, 255, 255))
-        canvas.stroke(Color(0, 255, 255), 12)
-        canvas.text_color(Color(0, 255, 255))
-        canvas.font_size(60)
-        canvas.shadow(Color.BLACK, offset=Vector(500, -500), blur=0)
-        canvas.shadow(inset=True)
+        canvas.set_fill(Color(0, 255, 255))
+        canvas.set_stroke(Color(0, 255, 255), 12)
+        canvas.set_text_color(Color(0, 255, 255))
+        canvas.set_font_size(60)
+        canvas.set_shadow(Color.BLACK, offset=Vector(500, -500), blur=0)
+        canvas.set_shadow(inset=True)
         with canvas.transform(Transform(rotation=0.3)):
             comptime if Self.kind == 0:
-                canvas.stroke_enabled(False)
+                canvas.set_stroke_enabled(False)
                 canvas.circle((0.3, 0.0), 30.0)
             elif Self.kind == 1:
-                canvas.stroke_enabled(False)
+                canvas.set_stroke_enabled(False)
                 canvas.triangle((-30, -25), (30, -25), (0, 30), corner_radius=6)
             elif Self.kind == 2:
                 canvas.bezier((-40, -30), (-40, 60), (40, -60), (40, 30))
@@ -187,8 +187,8 @@ struct OnGrid(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.fill(Color.RED)
-        canvas.stroke(Color.WHITE, 3)
+        canvas.set_fill(Color.RED)
+        canvas.set_stroke(Color.WHITE, 3)
         canvas.rectangle((0.0, 0.0), 40.0, 20.0)
         canvas.rectangle((-30.0, 30.0), 10.0, 10.0)
 
@@ -216,8 +216,8 @@ struct SameColorRing(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.fill(Color.RED)
-        canvas.stroke(Color.RED, 3)
+        canvas.set_fill(Color.RED)
+        canvas.set_stroke(Color.RED, 3)
         canvas.circle((0.0, 0.0), 30.3)
 
 
@@ -261,13 +261,13 @@ struct SwitchedOffLate[backend: Int](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.stroke_enabled(False)
-        canvas.fill(Color.RED)
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color.RED)
         canvas.rectangle((0.25, 0.0), 20.0, 20.0)
         comptime if Self.backend == 0:
             # Column 40, a quarter uncovered: read at MEDIUM, then again.
             assert_equal(canvas.color_at((-9.6, 0.0)), Color(191, 0, 0, 255))
-        canvas.antialiasing(Antialiasing.OFF)
+        canvas.set_antialiasing(Antialiasing.OFF)
         assert_equal(canvas.antialiasing(), Antialiasing.OFF)
         comptime if Self.backend == 0:
             assert_equal(canvas.color_at((-9.6, 0.0)), Color.RED, "read again")
@@ -302,13 +302,13 @@ struct OffFromCreate(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Self:
-        canvas.antialiasing(Antialiasing.OFF)
+        canvas.set_antialiasing(Antialiasing.OFF)
         return Self(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.stroke_enabled(False)
-        canvas.fill(Color.RED)
+        canvas.set_stroke_enabled(False)
+        canvas.set_fill(Color.RED)
         canvas.rectangle((0.25, 0.0), 20.0, 20.0)
 
 

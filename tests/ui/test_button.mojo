@@ -112,7 +112,9 @@ def test_under_a_camera_it_is_hit_where_it_is_drawn() raises -> None:
     var button = Button("OK", Rectangle((300, 0), 100, 40))
     var context = Context()
     var canvas = _canvas()
-    canvas.camera(Camera(Point(300, 0)))  # the button at the screen's centre
+    canvas.set_camera(
+        Camera(Point(300, 0))
+    )  # the button at the screen's centre
     point_at(context, (0, 0))
     button.update(context, canvas)
     assert_true(button.is_hovered())
@@ -136,7 +138,7 @@ def test_it_is_drawn_in_the_canvas_colours() raises -> None:
         var button = Button("OK", _RECT)
         var canvas = _canvas()
         if dark:
-            canvas.colors(colors)
+            canvas.set_colors(colors)
         button.update(context, canvas)  # the light colours unless set
         canvas.draw(button)
         assert_equal(canvas.color_at(_EDGE), colors.primary)
@@ -147,7 +149,7 @@ def test_a_ready_made_style_follows_the_colours() raises -> None:
     point_at(context, (0, 90))  # away, so it isn't hovered
     var button = Button("OK", _RECT, style=Button.TONAL)
     var canvas = _canvas()
-    canvas.colors(ColorScheme.dark())
+    canvas.set_colors(ColorScheme.dark())
     button.update(context, canvas)
     canvas.draw(button)
     assert_equal(canvas.color_at(_EDGE), ColorScheme.dark().primary_container)

@@ -211,7 +211,7 @@ struct RenderCommand(Copyable, Movable):
     var transform: Transform
     var paint: Paint
     """The style's fill, stroke, shadow and blend mode, resolved at record
-    time with its tint and opacity folded in. A later `canvas.fill()` cannot
+    time with its tint and opacity folded in. A later `canvas.set_fill()` cannot
     reach back and change what an already-recorded command paints."""
     var clip: Int
     """The id of the innermost `canvas.clip` this was rendered under (an

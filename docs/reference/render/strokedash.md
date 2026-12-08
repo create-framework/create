@@ -27,7 +27,7 @@ always round, while `StrokeDash(0, 8)` takes `stroke_cap`, so it draws
 dots under `ROUND`, squares under `SQUARE` and nothing under `BUTT`.
 
 ```mojo
-canvas.stroke_dash(StrokeDash.DASHED)
+canvas.set_stroke_dash(StrokeDash.DASHED)
 with canvas.style(stroke_dash=StrokeDash(12, 4, 2, 4)):  # dash-dot
     canvas.circle((0, 0), 80)
 ```
@@ -51,7 +51,7 @@ middle of the stroke, after `stroke_alignment` has placed it. The fill
 still meets the stroke's inner edge, so a gap shows what is behind the
 shape; `StrokeAlign.OUTSIDE` puts the fill under the gaps instead.
 
-Set with `canvas.stroke_dash(dash)`, `Style(stroke_dash=)` or
+Set with `canvas.set_stroke_dash(dash)`, `Style(stroke_dash=)` or
 `canvas.style(stroke_dash=)`; like all style it resets each frame.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
