@@ -117,10 +117,11 @@ def test_count_that_would_overflow_the_end_raises() raises -> None:
 
 def test_with_fps_shares_the_frames_at_another_rate() raises -> None:
     var anim = Animation.from_sheet(_sheet(2, 2, 3), 3, 3)
-    var fast = anim.with_fps(24)
+    var fast = anim.with(fps=24)
     assert_equal(fast.fps(), 24.0)
     assert_equal(anim.fps(), 12.0)
     assert_true(fast._frames.ptr() == anim._frames.ptr())
+    assert_equal(fast.with().fps(), 24.0)
 
 
 def test_from_folder_frame_count() raises -> None:

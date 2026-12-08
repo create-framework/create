@@ -1,6 +1,6 @@
 from std.memory import ArcPointer
 
-from create.math import Number
+from create.math import Number, OptionalNumber
 from create._path import _caller_relative, _sorted_names
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
@@ -79,12 +79,15 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
         return self._fps
 
     @always_inline
-    def with_fps(self, fps: Number) -> Self:
+    def `with`(self, *, fps: OptionalNumber = None) -> Self:
         """This animation at another frame rate: the same frames, shared
-        rather than copied, shown `fps` times a second. An `fps` that isn't
+        rather than copied, shown `fps` times a second:
+        `walk.with(fps=24)`. Left out, the rate is kept. An `fps` that isn't
         more than 0 stops the program."""
-        _check_fps("Animation.with_fps", Float64(fps), call_location())
-        return Self(_frames=self._frames, _fps=Float64(fps))
+        if not fps:
+            return self
+        _check_fps("Animation.with", fps.value(), call_location())
+        return Self(_frames=self._frames, _fps=fps.value())
 
     def frame_duration(self) -> Float64:
         """Seconds each frame is held."""
