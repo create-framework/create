@@ -23,9 +23,9 @@ seems: a caret, a selection, deleting whole characters rather than bytes, copy a
 
 ## Enabling text input
 
-Text input starts off. A `TextField` switches it on while it has focus and off again when it loses
-focus. If you read `context.keyboard.text` directly without a text field, switch text input on
-yourself:
+Text input starts off. A `TextField` with focus takes typed text whatever the setting says, and when
+it loses focus, text input goes back to what the program set. If you read `context.keyboard.text`
+directly without a text field, switch text input on yourself:
 
 ```mojo
 # In `create`, to read typed text throughout the run:

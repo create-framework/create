@@ -1,6 +1,6 @@
 """`TextField` as a value: a click gives it focus, typing reaches only the
-field with focus, Enter submits, and it switches `text_input` as its focus
-comes and goes, with no `UI`."""
+field with focus, Enter submits, and it takes typed text while it has
+focus, with no `UI`."""
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
@@ -97,18 +97,18 @@ def test_a_click_places_the_caret() raises -> None:
     assert_equal(form.fields[0].text(), "Xhello")
 
 
-def test_text_input_follows_focus_and_is_otherwise_left_alone() raises -> None:
+def test_text_input_follows_focus() raises -> None:
     var form = _Form()
     form.frame()
-    assert_false(form.context.is_text_input_enabled())  # no field has focus
+    assert_false(form.context._takes_text_input())  # no field has focus
     form.click(_FIRST.position)
-    assert_true(form.context.is_text_input_enabled())
+    assert_true(form.context._takes_text_input())
     form.click(_SECOND.position)  # focus moves from one field to the other
     next_frame(form.context)
     form.frame()
-    assert_true(form.context.is_text_input_enabled())
+    assert_true(form.context._takes_text_input())
     form.click((0, 95))
-    assert_false(form.context.is_text_input_enabled())
+    assert_false(form.context._takes_text_input())
 
 
 def test_a_disabled_field_ignores_typing() raises -> None:
@@ -203,25 +203,31 @@ def test_the_focused_look_is_layered_over_the_container() raises -> None:
     assert_equal(canvas.color_at((0, 50)), Color.WHITE)
 
 
-def test_focus_taken_away_by_the_program_switches_typing_off() raises -> None:
+def test_a_focused_field_takes_text_over_the_programs_setting() raises -> None:
     var field = TextField(rect=_FIRST)
     var context = Context()
     var canvas = Canvas(400, 200)
     field.focus()
     field.update(context, canvas)
-    assert_true(context.is_text_input_enabled())
-    context.set_text_input_enabled(
-        False
-    )  # a game switches typing off for its keys
+    assert_true(context._takes_text_input())
+    context.set_text_input_enabled(False)  # a game switches typing off
     next_frame(context)
     field.update(context, canvas)
-    assert_true(
-        context.is_text_input_enabled()
-    )  # the focused field switches it back
+    assert_true(context._takes_text_input())  # the focused field still types
     field.focus(False)
     next_frame(context)
     field.update(context, canvas)
-    assert_false(context.is_text_input_enabled())
+    assert_false(context._takes_text_input())
+
+
+def test_a_field_leaves_the_programs_text_input_on() raises -> None:
+    var form = _Form()
+    form.context.set_text_input_enabled(True)  # the program reads typed text
+    form.frame()
+    form.click(_FIRST.position)
+    form.click((0, 95))  # focus goes nowhere
+    assert_true(form.context.is_text_input_enabled())
+    assert_true(form.context._takes_text_input())
 
 
 def test_the_caret_blinks_while_the_game_is_paused() raises -> None:

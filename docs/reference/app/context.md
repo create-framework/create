@@ -225,9 +225,10 @@ def set_text_input_enabled(mut self, enabled: Bool)
 Take typed text, or stop.
 
 Off by default. Switch it on to read `context.keyboard.text` in a
-windowed run. A `TextField` switches it on while it has focus and
-off again when it loses focus. While it is on, the system may show
-an input method's composition window or an on-screen keyboard.
+windowed run. A `TextField` with focus takes typed text whatever
+this says, and leaves it as the program set it when focus moves
+away. While text input is on, the system may show an input
+method's composition window or an on-screen keyboard.
 
 Applied with the frame it is set in, like `title`. A headless run
 ignores it: there, text is whatever the program feeds in.

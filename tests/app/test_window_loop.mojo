@@ -276,6 +276,21 @@ def test_text_input_is_switched_only_when_changed() raises -> None:
     assert_equal(win.text_input, False)
 
 
+def test_a_widgets_text_input_request_lasts_its_frame() raises -> None:
+    var context = Context()
+    var applied = _AppliedWindow(context)
+    var win = CountingWindow()
+    context._count_frame()
+    context._request_text_input()  # a text field with focus
+    _apply_window_dials(win, applied, context)
+    assert_equal(win.text_input, True)
+    assert_equal(context.is_text_input_enabled(), False)  # still the program's
+    context._count_frame()  # the field lost focus, so asks no more
+    _apply_window_dials(win, applied, context)
+    assert_equal(win.text_input, False)
+    assert_equal(win.text_input_changes, 2)
+
+
 def test_each_clipboard_write_is_sent_once() raises -> None:
     var context = Context()
     var applied = _AppliedWindow(context)

@@ -8,8 +8,9 @@ A field to type a line of text into.
 
 A click gives it focus and places the caret under the pointer; while it
 has focus, typing and the editing keys change its text, Enter submits
-it, and a click elsewhere or Escape takes its focus away. It switches
-text input on while it has focus and off when it loses it.
+it, and a click elsewhere or Escape takes its focus away. While it has
+focus it takes typed text, whatever `context.set_text_input_enabled`
+last set; when it loses focus, text input goes back to that setting.
 
 ```mojo
 # In `create`, building the `name` field:

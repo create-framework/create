@@ -78,6 +78,9 @@ struct Context(Copyable, Movable):
     var _cursor_request_frame: Int
     var _lock_mouse: Bool
     var _text_input: Bool
+    var _text_input_request_frame: Int
+    """The frame a widget with focus last asked for text input in; see
+    `_takes_text_input`."""
     var _clipboard: String
     # Counts `clipboard(text)` calls, so the windowed loops send each one
     # once, without the dial-sending code needing to write to the context.
@@ -119,6 +122,7 @@ struct Context(Copyable, Movable):
         self._cursor_request_frame = -1
         self._lock_mouse = False
         self._text_input = False
+        self._text_input_request_frame = -1
         self._clipboard = ""
         self._clipboard_writes = 0
         self._window_mode = WindowMode.WINDOWED
@@ -324,14 +328,30 @@ struct Context(Copyable, Movable):
         """Take typed text, or stop.
 
         Off by default. Switch it on to read `context.keyboard.text` in a
-        windowed run. A `TextField` switches it on while it has focus and
-        off again when it loses focus. While it is on, the system may show
-        an input method's composition window or an on-screen keyboard.
+        windowed run. A `TextField` with focus takes typed text whatever
+        this says, and leaves it as the program set it when focus moves
+        away. While text input is on, the system may show an input
+        method's composition window or an on-screen keyboard.
 
         Applied with the frame it is set in, like `title`. A headless run
         ignores it: there, text is whatever the program feeds in.
         """
         self._text_input = enabled
+
+    def _request_text_input(mut self):
+        """Take typed text for this frame only, over the program's own
+        setting: a `TextField` with focus asks every frame. It lapses when
+        the frame ends, so text input goes back to the program's setting by
+        itself, and `is_text_input_enabled()` keeps reading the program's."""
+        self._text_input_request_frame = self._frame_count
+
+    def _takes_text_input(self) -> Bool:
+        """Whether the window takes typed text this frame: the program
+        switched it on, or a widget with focus asked for it."""
+        return (
+            self._text_input
+            or self._text_input_request_frame == self._frame_count
+        )
 
     def clipboard(self) -> String:
         """The system clipboard's text, empty when it holds none.
