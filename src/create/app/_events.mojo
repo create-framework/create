@@ -118,16 +118,29 @@ def apply_events(
             ref added = event[GamepadAdded]
             context._gamepads._connect(added.id, added.name)
         elif event.isa[GamepadRemoved]():
-            context._gamepads._disconnect(event[GamepadRemoved].id)
+            ref removed = event[GamepadRemoved]
+            context._gamepads._disconnect(
+                removed.id, context.time._seconds_at(removed.timestamp)
+            )
         elif event.isa[GamepadAxisMoved]():
             var e = event[GamepadAxisMoved]
-            context._gamepads._axis_moved(e.id, e.axis, e.value)
+            context._gamepads._axis_moved(
+                e.id, e.axis, e.value, context.time._seconds_at(e.timestamp)
+            )
         elif event.isa[GamepadButtonDown]():
             var e = event[GamepadButtonDown]
-            context._gamepads._button_down(e.id, GamepadButton(e.button))
+            context._gamepads._button_down(
+                e.id,
+                GamepadButton(e.button),
+                context.time._seconds_at(e.timestamp),
+            )
         elif event.isa[GamepadButtonUp]():
             var e = event[GamepadButtonUp]
-            context._gamepads._button_up(e.id, GamepadButton(e.button))
+            context._gamepads._button_up(
+                e.id,
+                GamepadButton(e.button),
+                context.time._seconds_at(e.timestamp),
+            )
         elif event.isa[ClipboardChanged]():
             context._clipboard = event[ClipboardChanged].text
         elif event.isa[FocusLost]():

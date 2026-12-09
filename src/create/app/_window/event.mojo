@@ -216,9 +216,16 @@ struct GamepadAdded(ImplicitlyCopyable, Movable):
     var name: String
 
 
-@fieldwise_init
 struct GamepadRemoved(ImplicitlyCopyable, Movable):
     var id: Int
+
+    var timestamp: Int
+    """When SDL saw it, in nanoseconds since SDL started: the window clock.
+    0 where nothing stamped it."""
+
+    def __init__(out self, id: Int, *, timestamp: Int = 0):
+        self.id = id
+        self.timestamp = timestamp
 
 
 struct GamepadAxisMoved(ImplicitlyCopyable, Movable):
@@ -407,5 +414,7 @@ def translate_gamepad_device(
     elif kind == SDL_EVENT_GAMEPAD_REMOVED:
         var id = gamepad_id(ptr)
         sdl.close_gamepad(id)
-        return Event(GamepadRemoved(Int(id)))
+        return Event(
+            GamepadRemoved(Int(id), timestamp=Int(event_timestamp(ptr)))
+        )
     return None

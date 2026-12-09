@@ -1,6 +1,6 @@
 # create.input
 
-The input devices `Context` holds: `Keyboard`, `Mouse` and `Gamepad`, the `Key`, `MouseButton` and `GamepadButton` they are read with, and the events each keeps in the order they came (`KeyboardEvent`, `MouseEvent`).
+The input devices `Context` holds: `Keyboard`, `Mouse` and `Gamepad`, the `Key`, `MouseButton` and `GamepadButton` they are read with, and the events each keeps in the order they came (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`).
 
 ## Types
 
@@ -15,4 +15,7 @@ The input devices `Context` holds: `Keyboard`, `Mouse` and `Gamepad`, the `Key`,
 | [`MouseEventKind`](mouseeventkind.md) | What happened in a `MouseEvent`: the pointer moving, a button going down or coming up, or the wheel turning. Compare kinds with `==`: `event.kind == MouseEventKind.MOVE`. |
 | [`MouseButton`](mousebutton.md) | A mouse button, for `Mouse.is_down`/`just_pressed`/`just_released`. |
 | [`Gamepad`](gamepad.md) | One gamepad's state for one frame, read as `context.gamepad(player)`. |
+| [`GamepadAxis`](gamepadaxis.md) | One of a gamepad's analogue axes: a stick's x or y, or a trigger. A `GamepadEvent` of kind `AXIS` names the axis that moved. |
+| [`GamepadEvent`](gamepadevent.md) | One thing a gamepad did this frame: a button going down or coming up, or a stick or trigger moving. `context.gamepad(player).events()` lists that pad's events in the order they came. |
+| [`GamepadEventKind`](gamepadeventkind.md) | What happened in a `GamepadEvent`: a button going down or coming up, or an axis moving. Compare kinds with `==`: `event.kind == GamepadEventKind.AXIS`. |
 | [`GamepadButton`](gamepadbutton.md) | A gamepad button, for `Gamepad.is_down`/`just_pressed`/`just_released`. |

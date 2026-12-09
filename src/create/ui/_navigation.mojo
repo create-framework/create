@@ -2,7 +2,7 @@
 readings that move it, and the geometry it moves by."""
 
 from create.app import Context
-from create.input import Gamepad, GamepadButton, Key, Keyboard
+from create.input import GamepadButton, Key, Keyboard
 from create.geometry import Rectangle
 from create.math import Point, Vector
 
@@ -47,19 +47,24 @@ struct _Focus(Copyable, ImplicitlyCopyable, Movable):
         )
 
 
-def _pads(context: Context, player: Optional[Int]) -> List[Gamepad]:
-    """The gamepads that drive a tree: its player's, or every one."""
-    if player:
-        return [context.gamepad(player.value())]
-    return context._gamepads._slots.copy()
+def _drives(player: Optional[Int], slot: Int) -> Bool:
+    """Whether the pad in `slot` drives a tree: its player's, or every one
+    when it has none. The callers read the pads in place: a copy of a pad
+    copies its list of events."""
+    return not player or player.value() == slot
 
 
 def _pad_pressed(
     context: Context, player: Optional[Int], button: GamepadButton
 ) -> Bool:
     """Whether `button` went down this frame on a pad that drives a tree."""
-    for pad in _pads(context, player):
-        if pad.connected and pad.just_pressed(button):
+    ref slots = context._gamepads._slots
+    for i in range(len(slots)):
+        if (
+            _drives(player, i)
+            and slots[i].connected
+            and slots[i].just_pressed(button)
+        ):
             return True
     return False
 
@@ -103,8 +108,10 @@ def _pad_push(
         repeat.next = now + _REPEAT_DELAY
         return pressed
     var held = Vector.ZERO
-    for pad in _pads(context, player):
-        if not pad.connected:
+    ref slots = context._gamepads._slots
+    for i in range(len(slots)):
+        ref pad = slots[i]
+        if not _drives(player, i) or not pad.connected:
             continue
         held = _direction(
             up=pad.is_down(GamepadButton.DPAD_UP),
