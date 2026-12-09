@@ -72,6 +72,14 @@ def main() raises:
             _ = ui.is_enabled(button)
         elif which == "stale-set-enabled":
             ui.set_enabled(button, False)
+        elif which == "stale-show":
+            ui.show(button)
+        elif which == "stale-hide":
+            ui.hide(button)
+        elif which == "stale-enable":
+            ui.enable(button)
+        elif which == "stale-disable":
+            ui.disable(button)
         elif which == "stale-tooltip":
             _ = ui.tooltip(button)
         elif which == "stale-set-tooltip":

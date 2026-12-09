@@ -217,6 +217,36 @@ def test_a_handle_belongs_to_the_ui_that_made_it() raises -> None:
     assert_equal(moved[a].text, "A")
 
 
+def test_the_verbs_switch_what_is_visible_and_enabled_read_back() raises -> (
+    None
+):
+    var ui = UI()
+    var play = ui.add(Button("Play", Rectangle((0, 0), 100, 40)))
+    ui.hide(play)
+    assert_false(ui.is_visible(play))
+    ui.show(play)
+    assert_true(ui.is_visible(play))
+    ui.disable(play)
+    assert_false(ui.is_enabled(play))
+    ui.enable(play)
+    assert_true(ui.is_enabled(play))
+
+
+def test_a_hidden_widget_shown_again_reacts_again() raises -> None:
+    var ui = UI()
+    var play = ui.add(Button("Play", Rectangle((0, 0), 100, 40)))
+    var context = Context()
+    var canvas = _canvas()
+    point_at(context, (0, 0))
+    ui.hide(play)
+    ui.update(context, canvas)
+    assert_false(ui[play].is_hovered())
+    ui.show(play)
+    next_frame(context)
+    ui.update(context, canvas)
+    assert_true(ui[play].is_hovered())
+
+
 def test_a_picture_in_a_disabled_part_of_the_tree_is_faded() raises -> None:
     # The picture is in a row in a disabled column: the fade reaches it
     # through both.
@@ -225,7 +255,7 @@ def test_a_picture_in_a_disabled_part_of_the_tree_is_faded() raises -> None:
     var row = ui.add(Row(Rectangle((0, 0), 100, 100)), column)
     _ = ui.add(Picture(Image.solid(4, 4, Color.RED), (0, 0), 40, 40), row)
     _ = ui.add(Picture(Image.solid(4, 4, Color.RED), (60, 0), 40, 40))
-    ui.set_enabled(column, False)
+    ui.disable(column)
     var context = Context()
     var canvas = _canvas()
     ui.update(context, canvas)

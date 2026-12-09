@@ -114,6 +114,26 @@ def test_every_handle_method_stops_on_a_removed_widget() raises:
     )
     assert_stops(
         "stops_ui.mojo",
+        "stale-show",
+        "UI.show: the WidgetHandle's widget was removed from the UI",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "stale-hide",
+        "UI.hide: the WidgetHandle's widget was removed from the UI",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "stale-enable",
+        "UI.enable: the WidgetHandle's widget was removed from the UI",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "stale-disable",
+        "UI.disable: the WidgetHandle's widget was removed from the UI",
+    )
+    assert_stops(
+        "stops_ui.mojo",
         "stale-tooltip",
         "UI.tooltip: the WidgetHandle's widget was removed from the UI",
     )

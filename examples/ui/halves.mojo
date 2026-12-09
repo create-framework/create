@@ -17,7 +17,7 @@ def halves(
         page,
     )
     var bottom = ui.add(Column(), page)
-    ui.set_enabled(bottom, False)
+    ui.disable(bottom)
     return (top, bottom, heading)
 
 

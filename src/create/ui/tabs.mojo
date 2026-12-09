@@ -33,7 +33,7 @@ struct Tabs(
     var tabs = ui.add(Tabs(["General", "Audio"]), column)
     var general = ui.add(Column(), column)
     var audio = ui.add(Column(), column)
-    ui.set_visible(audio, False)
+    ui.hide(audio)
 
     # In `update`: show the selected tab's page.
     if self.ui[self.tabs].just_changed():
