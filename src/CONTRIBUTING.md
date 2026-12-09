@@ -59,8 +59,9 @@ reading the docs:
 - **The canvas's style is set by calls named after their `Style` keyword, without `set_`:**
   `canvas.fill(Color.RED)`, `canvas.opacity(0.5)`, `canvas.stroke_cap(StrokeCap.ROUND)`. A call sets
   for the rest of the frame what `with canvas.style(opacity=0.5):` sets for a block and
-  `Style(opacity=0.5)` holds, so one name serves all three, as in Processing. A keyword for one
-  detail of a part is a keyword of the part's call: `stroke_thickness` is
+  `Style(opacity=0.5)` holds, so one name serves all three, as in Processing. A call takes what its
+  keyword takes: `canvas.fill(ColorRole.PRIMARY)` as `Style(fill=ColorRole.PRIMARY)`. A keyword for
+  one detail of a part is a keyword of the part's call: `stroke_thickness` is
   `canvas.stroke(thickness=)`, `shadow_blur` is `canvas.shadow(blur=)`. These calls are named by a
   noun, so they never have a getter: one would have to share their name. The camera isn't part of
   the style, so it keeps `canvas.set_camera`.

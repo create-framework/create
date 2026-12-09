@@ -394,6 +394,12 @@ Holds until changed or until the frame ends: every frame starts from
 the `Style` defaults, so nothing set here leaks into the next one.
 
 ```mojo
+def fill(mut self, role: ColorRole)
+```
+
+Paint the inside of shapes in the scheme's colour for `role`, such as `ColorRole.PRIMARY`, switching the fill on, as `fill(color)` does. A role is looked up in the canvas's colour scheme, `colors()`, when this is called, so a later `set_colors` changes what is drawn after it, not what this set.
+
+```mojo
 def fill(mut self, gradient: Gradient)
 ```
 
@@ -413,6 +419,12 @@ Stroke shapes with `color`, switching the stroke on. A `thickness` left unset ke
 Thickness is in world units, scaled by autoscale like every other
 coordinate. A thickness of 0 or less draws no stroke. A positive
 thickness rounds to whole pixels once scaled, with a minimum of one.
+
+```mojo
+def stroke(mut self, role: ColorRole, thickness: OptionalNumber = None)
+```
+
+Stroke shapes in the scheme's colour for `role`, such as `ColorRole.OUTLINE`, switching the stroke on, as `stroke(color)` does. A role is looked up in the canvas's colour scheme, `colors()`, when this is called, so a later `set_colors` changes what is drawn after it, not what this set.
 
 ```mojo
 def stroke(mut self, *, thickness: Number)
@@ -1075,6 +1087,12 @@ def text_color(mut self, color: Color)
 
 Paint glyphs in `color`. Separate from `fill`, so a shape colour and a label colour do not have to be set in turn; a fully transparent one skips the text entirely.
 
+```mojo
+def text_color(mut self, role: ColorRole)
+```
+
+Paint glyphs in the scheme's colour for `role`, such as `ColorRole.ON_SURFACE`. A role is looked up in the canvas's colour scheme, `colors()`, when this is called, so a later `set_colors` changes what is drawn after it, not what this set.
+
 ### `font_size`
 
 ```mojo
@@ -1128,6 +1146,12 @@ with canvas.style(tint=Color(255, 90, 90)):
 
 Resolved at record time, like every other style setting.
 
+```mojo
+def tint(mut self, role: ColorRole)
+```
+
+Multiply whatever is rendered next by the scheme's colour for `role`, as `tint(color)` does. A role is looked up in the canvas's colour scheme, `colors()`, when this is called, so a later `set_colors` changes what is drawn after it, not what this set.
+
 ### `opacity`
 
 ```mojo
@@ -1151,7 +1175,7 @@ Applies to shapes, text and images, never to `background`.
 ```mojo
 def shadow(
     mut self,
-    color: Optional[Color] = None,
+    color: OptionalColor = None,
     offset: Optional[Vector] = None,
     blur: OptionalNumber = None,
     spread: OptionalNumber = None,
@@ -1160,7 +1184,7 @@ def shadow(
 )
 ```
 
-Cast a shadow behind what is rendered next, switching shadows on. Parts left unset keep their current values, so `shadow(blur=12)` changes only the blur; `enable_shadow()` brings back the last shadow as it was. Shadows are off by default, and a fresh frame starts at a translucent black, an offset of `(4, -4)` (down and right, since y is up), a blur of 8 and no spread.
+Cast a shadow behind what is rendered next, switching shadows on. Parts left unset keep their current values, so `shadow(blur=12)` changes only the blur; `enable_shadow()` brings back the last shadow as it was. Shadows are off by default, and a fresh frame starts at a translucent black, an offset of `(4, -4)` (down and right, since y is up), a blur of 8 and no spread. `color` is a `Color` or a `ColorRole`, a role looked up in the canvas's colour scheme, `colors()`, when this is called.
 
 Works like CSS `drop-shadow`: the shadow is the shape's whole
 silhouette, fill and stroke together, cast once, so a translucent

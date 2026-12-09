@@ -2835,6 +2835,40 @@ def _fresh_canvas() raises -> Canvas:
 comptime _SKY = Gradient.linear(Color.BLUE, Color.ORANGE)
 
 
+def test_style_calls_take_a_role_from_the_scheme() raises -> None:
+    var canvas = _fresh_canvas()
+    var colors = canvas.colors()
+    canvas.disable_fill()
+    canvas.disable_stroke()
+    canvas.fill(ColorRole.PRIMARY)
+    canvas.stroke(ColorRole.OUTLINE, 2)
+    canvas.text_color(ColorRole.ON_SURFACE)
+    canvas.tint(ColorRole.SECONDARY)
+    canvas.shadow(ColorRole.OUTLINE)
+    assert_true(canvas._style.fill_enabled)
+    assert_equal(canvas._style.fill_color, colors.primary)
+    assert_true(canvas._style.stroke_enabled)
+    assert_equal(canvas._style.stroke_color, colors.outline)
+    assert_equal(canvas._style.stroke_thickness, 2.0)
+    assert_equal(canvas._style.text_color, colors.on_surface)
+    assert_equal(canvas._style.tint, colors.secondary)
+    assert_true(canvas._style.shadow_enabled)
+    assert_equal(canvas._style.shadow_color, colors.outline)
+
+
+def test_a_role_is_looked_up_when_the_call_is_made() raises -> None:
+    var canvas = _fresh_canvas()
+    var light = ColorScheme.light()
+    var dark = ColorScheme.dark()
+    assert_true(light.primary != dark.primary)
+    canvas.set_colors(light)
+    canvas.fill(ColorRole.PRIMARY)
+    canvas.set_colors(dark)
+    assert_equal(canvas._style.fill_color, light.primary)
+    canvas.fill(ColorRole.PRIMARY)
+    assert_equal(canvas._style.fill_color, dark.primary)
+
+
 def test_enable_fill_brings_back_the_colour_set_before() raises -> None:
     var canvas = _fresh_canvas()
     canvas.fill(Color.RED)
