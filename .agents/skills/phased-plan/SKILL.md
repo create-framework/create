@@ -32,24 +32,23 @@ If the scope is still unclear after that, ask the user rather than reading on at
 
 ## Where the plan lives
 
-Write the plan into your agent's dedicated plan folder (for Claude Code, `~/.claude/plans/`), named
-after the branch, such as `<branch>.md`. If your agent has no such folder, ask the user where to put
-it. Never write it into the repository, or under `/tmp` or `build/`, which get cleared. The plan is
-not committed.
+Write the plan into a dedicated plan folder, such as `~/.claude/plans/` for Claude Code, named
+after the branch: `<branch>.md`. Don't write it into the repository, or under `/tmp` or any other
+folder that is cleared automatically.
 
 To ask for approval, give the user the plan's path and a short outline of its phases, one line
 each, rather than the whole plan.
 
 ## The plan's shape
 
-Write the plan shaped after [plan-template.md](plan-template.md): its sections, then a phase in the form
-shown at the end for each commit.
+Write the plan shaped after [plan-template.md](plan-template.md): its sections, then a phase in the
+form shown at the end for each commit.
 
 - **Goal** says what is true once every phase is done.
 - **How** holds the design decisions every phase follows, so a phase refers back to it rather than
   repeating it.
-- **Working rules** say how a phase is carried out: what to read, the test baseline and how to run
-  the sketch.
+- **Working rules** say how a phase is carried out: what to read, any known local test failures and
+  how to run the sketch.
 - **Done** lists the phases committed so far: phase, short hash, commit summary. When the user asks
   for a commit outside the plan, record it under "Inserted along the way". The tables are what let
   the plan be picked up again by another session, or rebuilt if the file is lost.
@@ -82,13 +81,17 @@ Pick the gates from what the phase touches; leave out what doesn't apply:
 
 | When the phase | Gate |
 |---|---|
-| Changes any code | `pixi run test <targets>`: the tests the change can reach, which are its package's and those of every package that imports it (see ARCHITECTURE.md's layering), with no new failures against the baseline. Leave the rest to CI |
+| Changes any code | `pixi run test <targets>`: the tests the change can reach, which are its package's and those of every package that imports it (see ARCHITECTURE.md's layering), with no new failures (below). Leave the rest to CI |
 | Fixes a bug, with a test | The new test fails against the unfixed code (below) |
 | Changes a public name, signature or behaviour | `pixi run build-examples` (type-checks every example, benchmark and the template; a warning fails it) |
 | Adds or changes a function nothing calls yet | `pixi run precompile` (a program build only checks what it reaches) |
 | Changes a public declaration or its docstring | `pixi run reference`, and the regenerated `docs/reference` is part of the commit |
 | Changes the guide or other docs | `pixi run docs` builds |
 | Touches the window, GL, library loading or the package | Note it in the plan; ask the user once, before the pull request, to run the macOS workflow on the branch |
+
+**`main` passes CI, so a test failure is the phase's own**, unless it is in a test the phase can't
+reach. Then run that file on `main`; if it fails there too, record it in the plan's working rules
+as a known local failure and carry on. Don't run the whole suite up front to find such failures, as they should be rare.
 
 **Each `pixi run test` call after a change to `src/` precompiles the library and builds the compiled
 library**, so those calls are slow; a call with `src/` as it was at an earlier call copies both from
@@ -140,18 +143,15 @@ Docstrings are not part of this phase: each phase writes its own.
 
 ## Carrying out the plan
 
-Once the user approves the plan:
-
-1. Unless you are already on the plan's branch, create it from an up-to-date `main`:
-   `git switch main && git pull --ff-only && git switch -c <branch>`.
-2. Record the baseline: run `pixi run test` once over every target the plan's phases can reach, and
-   write the result into the plan's working rules.
+Once the user approves the plan, create the plan's branch from an up-to-date `main` in a worktree
+of its own, unless you are already on the branch the plan is meant for:
+`git fetch origin && git worktree add -b <branch> ../create-<branch> origin/main`.
 
 Then, for each phase:
 
 1. Implement it.
-2. Run its gates. Fix any new failures; failures already in the baseline are not this phase's to
-   fix.
+2. Run its gates. Fix any new failures; a known local failure, one that also fails on `main`, is
+   not this phase's to fix.
 3. Check every item of the phase's goal and changes is done, and update the sketch if the phase
    changes something you can see.
 4. **Stop and present a short summary:** what changed, the gates' results, what to try in the
