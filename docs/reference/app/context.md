@@ -479,8 +479,10 @@ if context.actions().just_pressed("jump"):
 ```
 
 A gamepad binding reads this player's pad, `context.gamepad(player)`;
-a key or mouse button reads the keyboard or the mouse. Every player
-starts with no actions. A negative `player` stops the program.
+a key or mouse button reads the keyboard or the mouse. Player 0
+starts with the built-in `Action.FULLSCREEN` and `Action.QUIT`, and
+every other player with no actions. A negative `player` stops the
+program.
 
 ### `rumble`
 

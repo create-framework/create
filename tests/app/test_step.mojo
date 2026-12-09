@@ -7,7 +7,7 @@
 
 # memory actually is — hence the extent must never be read off the viewport.
 
-from std.testing import TestSuite, assert_equal
+from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
 from create.render._surface import MemorySurface
@@ -157,6 +157,132 @@ def test_step_reads_the_actions_before_update() raises -> None:
     state._backend[].present(mem.surface(), state._view.scale)
     assert_equal(mem.pixel(16, 16), Color.RED)
     _ = state^
+
+
+@fieldwise_init
+struct Idle(Program):
+    @staticmethod
+    def create(mut context: Context, mut canvas: Canvas) raises -> Idle:
+        return Idle()
+
+    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+        pass
+
+
+def _frame_with(mut context: Context, *keys: Key) raises:
+    """One frame of `Idle` with `keys` pressed in it, in order, as the loop
+    runs it: new edges, the events, then `step`."""
+    context._new_input_frame()
+    context._count_frame()
+    for key in keys:
+        context.keyboard._key_down(key)
+    var start = _PersistentCanvasState()
+    context._set_viewport(start, 32, 32)
+    var state = _step(Idle(), context, start^)
+    _ = state^
+    for key in keys:
+        context.keyboard._key_up(key)
+
+
+def _context() -> Context:
+    var context = Context()
+    context.set_design_size(32, 32)
+    return context^
+
+
+def test_f11_switches_full_screen_and_back() raises -> None:
+    var context = _context()
+    _frame_with(context, Key.F11)
+    assert_equal(context.window_mode(), WindowMode.FULLSCREEN)
+    _frame_with(context, Key.F11)
+    assert_equal(context.window_mode(), WindowMode.WINDOWED)
+
+
+def test_alt_enter_switches_full_screen() raises -> None:
+    var context = _context()
+    _frame_with(context, Key.LEFT_ALT, Key.ENTER)
+    assert_equal(context.window_mode(), WindowMode.FULLSCREEN)
+
+
+def test_full_screen_returns_to_the_mode_it_was_in() raises -> None:
+    var context = _context()
+    context.set_window_mode(WindowMode.MAXIMIZED)
+    _frame_with(context, Key.F11)
+    _frame_with(context, Key.F11)
+    assert_equal(context.window_mode(), WindowMode.MAXIMIZED)
+
+
+def test_full_screen_can_be_unbound_or_rebound() raises -> None:
+    var context = _context()
+    context.actions().unbind(Action.FULLSCREEN)
+    _frame_with(context, Key.F11)
+    assert_equal(context.window_mode(), WindowMode.WINDOWED)
+    context.actions().bind(Action.FULLSCREEN, Key.F12)
+    _frame_with(context, Key.F12)
+    assert_equal(context.window_mode(), WindowMode.FULLSCREEN)
+
+
+def test_quit_is_unbound_until_the_program_binds_it() raises -> None:
+    var context = _context()
+    _frame_with(context, Key.ESCAPE)
+    assert_false(context._quit)
+    context.actions().bind(Action.QUIT, Key.ESCAPE)
+    _frame_with(context, Key.ESCAPE)
+    assert_true(context._quit)
+
+
+def test_built_ins_are_quiet_while_text_is_typed() raises -> None:
+    var context = _context()
+    context.actions().bind(Action.QUIT, Key.ESCAPE)
+    context.enable_text_input()
+    _frame_with(context, Key.F11)
+    _frame_with(context, Key.ESCAPE)
+    assert_equal(context.window_mode(), WindowMode.WINDOWED)
+    assert_false(context._quit)
+
+
+def test_built_ins_act_while_a_ui_holds_the_keyboard() raises -> None:
+    # A button focused from the keyboard holds the claim, but uses neither
+    # key, so both still act.
+    var context = _context()
+    context.actions().bind(Action.QUIT, Key.ESCAPE)
+    context.keyboard._claim.claim(1, context.frame_count() + 1)
+    _frame_with(context, Key.F11)
+    assert_equal(context.window_mode(), WindowMode.FULLSCREEN)
+    context.keyboard._claim.claim(1, context.frame_count() + 1)
+    _frame_with(context, Key.ESCAPE)
+    assert_true(context._quit)
+
+
+def test_built_ins_are_quiet_on_a_key_a_widget_used() raises -> None:
+    var context = _context()
+    context.actions().bind(Action.QUIT, Key.ESCAPE)
+    context._keys_used_frame = context.frame_count() + 1
+    _frame_with(context, Key.ESCAPE)
+    assert_false(context._quit)
+
+
+def test_full_screen_returns_to_the_mode_the_program_left() raises -> None:
+    var context = _context()
+    context.set_window_mode(WindowMode.MAXIMIZED)
+    context.set_window_mode(WindowMode.FULLSCREEN)
+    _frame_with(context, Key.F11)
+    assert_equal(context.window_mode(), WindowMode.MAXIMIZED)
+
+
+def test_any_players_quit_quits() raises -> None:
+    var context = _context()
+    context._gamepads._connect(7, "Test pad")
+    context._gamepads._connect(8, "Test pad")
+    context.actions(1).bind(Action.QUIT, GamepadButton.START)
+    context._new_input_frame()
+    context._count_frame()
+    context._gamepads._button_down(8, GamepadButton.START)
+    var start = _PersistentCanvasState()
+    context._set_viewport(start, 32, 32)
+    var state = _step(Idle(), context, start^)
+    _ = state^
+    assert_true(context._quit)
 
 
 def test_window_mode_writes_its_constant_name() raises -> None:

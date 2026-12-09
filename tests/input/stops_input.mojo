@@ -34,3 +34,7 @@ def main() raises:
         _ = actions.axis("nothing")
     elif which == "vector-unbound":
         _ = actions.vector("nothing")
+    elif which == "bind-vector-built-in":
+        actions.bind_vector(Action.QUIT, up=Key.Q)
+    elif which == "bind-axis-built-in":
+        actions.bind_axis(Action.FULLSCREEN, positive=Key.F11)

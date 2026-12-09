@@ -242,16 +242,17 @@ presents itself is its **mode**, set with `run(..., mode=)` or later with
 
 In `MAXIMIZED` and `FULLSCREEN`, the window is bigger than the design, and the design is scaled up
 to fill it as the [autoscale](coordinates.md#design-size-and-autoscale) mode says. A change of mode
-applies from the next frame, since the frame being drawn was laid out for the window as it is. A key
-that switches in and out of full screen is a few lines:
+applies from the next frame, since the frame being drawn was laid out for the window as it is.
+
+**F11 switches full screen in every program.** F11, or Alt+Enter, takes the window to `FULLSCREEN`,
+and pressing it again returns it to the mode it was in. It is a built-in
+[action](../interaction/actions.md#built-in-actions), `Action.FULLSCREEN`, so a program can bind it
+to another key, or unbind it:
 
 ```mojo
-# In `update`: F11 switches between a window and the full screen.
-if context.keyboard.just_pressed(Key.F11):
-    if context.window_mode() == WindowMode.FULLSCREEN:
-        context.set_window_mode(WindowMode.WINDOWED)
-    else:
-        context.set_window_mode(WindowMode.FULLSCREEN)
+# In `create`: full screen on F12 instead of F11 and Alt+Enter.
+context.actions().unbind(Action.FULLSCREEN)
+context.actions().bind(Action.FULLSCREEN, Key.F12)
 ```
 
 `context.set_title(text)` changes the text in the window's title bar, such as to show the level
@@ -260,15 +261,17 @@ resize it. Both show from the frame they are set in, and cost nothing to set eve
 window is only told when they change.
 
 **Ending the run.** The run ends in two ways: when the player closes the window, and when the
-program calls `context.quit()`, once the current `update` returns. Escape is an ordinary key, so a
-program that should quit on it says so, and is free to pick another key, or to use Escape for a
-pause menu instead:
+program calls `context.quit()`, once the current `update` returns. Escape is an ordinary key, free
+for a pause menu, so a program that should quit on it says so. The built-in action `Action.QUIT`
+quits the run when pressed, and is bound to nothing until the program binds it:
 
 ```mojo
-# In `update`: Escape quits.
-if context.keyboard.just_pressed(Key.ESCAPE):
-    context.quit()
+# In `create`: Escape quits.
+context.actions().bind(Action.QUIT, Key.ESCAPE)
 ```
+
+Neither built-in acts while the player is typing, such as into a `TextField`, or on a key a `UI`
+used, so Escape bound to quit cancels the edit or closes an open dropdown instead.
 
 A game with a pause menu gives the player a way out from it, such as a Quit button:
 

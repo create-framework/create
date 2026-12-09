@@ -25,6 +25,10 @@ def press_key(mut context: Context, key: Key):
     context.keyboard._key_down(key)
 
 
+def release_key(mut context: Context, key: Key):
+    context.keyboard._key_up(key)
+
+
 def connect_pad(mut context: Context, id: Int = 1):
     context._gamepads._connect(id, "Test pad")
 

@@ -203,6 +203,7 @@ struct TextField(
                 self._focused = False
             elif self._focused and context.keyboard.just_pressed(Key.ESCAPE):
                 self._focused = False
+                context._use_keys()  # not for a built-in action too
             if self._focused:
                 context._request_text_input()
 

@@ -12,6 +12,7 @@ from create.input.keyboard import Keyboard
 from create.input.mouse import Mouse
 from create.input.gamepad import Gamepad, _Gamepads
 from create.input.action_map import ActionMap
+from create.input.action import Action
 
 
 comptime _FRAME_RATE_SAMPLE_SECONDS = 0.5
@@ -72,6 +73,12 @@ struct Context(Copyable, Movable):
     var _gamepads: _Gamepads
     var _actions: List[ActionMap]
     """Each player's actions, by player; grown by `actions`."""
+    var _mode_before_fullscreen: WindowMode
+    """The window mode before the last switch to `FULLSCREEN`, however it
+    was made, which `Action.FULLSCREEN` returns to."""
+    var _keys_used_frame: Int
+    """The frame a widget last acted on a key, such as Escape leaving a
+    text field, so the built-in actions leave that key alone."""
     var _autoscale: Autoscale
     var _title: String
     var _resizable: Bool
@@ -118,7 +125,9 @@ struct Context(Copyable, Movable):
         self.keyboard = Keyboard()
         self.mouse = Mouse()
         self._gamepads = _Gamepads()
-        self._actions = []
+        self._actions = [ActionMap._for_player(0)]
+        self._mode_before_fullscreen = WindowMode.WINDOWED
+        self._keys_used_frame = -1
         self._autoscale = Autoscale.FIT
         self._title = ""
         self._resizable = True
@@ -426,6 +435,11 @@ struct Context(Copyable, Movable):
         docs/guide/basics/programs.md). A window manager may refuse to
         maximize; a headless run ignores it.
         """
+        if (
+            mode == WindowMode.FULLSCREEN
+            and self._window_mode != WindowMode.FULLSCREEN
+        ):
+            self._mode_before_fullscreen = self._window_mode
         self._window_mode = mode
 
     def frame_count(self) -> Int:
@@ -647,8 +661,10 @@ struct Context(Copyable, Movable):
         ```
 
         A gamepad binding reads this player's pad, `context.gamepad(player)`;
-        a key or mouse button reads the keyboard or the mouse. Every player
-        starts with no actions. A negative `player` stops the program.
+        a key or mouse button reads the keyboard or the mouse. Player 0
+        starts with the built-in `Action.FULLSCREEN` and `Action.QUIT`, and
+        every other player with no actions. A negative `player` stops the
+        program.
         """
         if player < 0:
             _stop(
@@ -657,7 +673,7 @@ struct Context(Copyable, Movable):
                 call_location(),
             )
         while len(self._actions) <= player:
-            self._actions.append(ActionMap())
+            self._actions.append(ActionMap._for_player(len(self._actions)))
         return self._actions[player]
 
     def _read_actions(mut self):
@@ -673,6 +689,36 @@ struct Context(Copyable, Movable):
                 )
             else:
                 self._actions[player]._read(self.keyboard, self.mouse, no_pad)
+
+    def _use_keys(mut self):
+        """Say a widget acted on this frame's keys, such as Escape leaving a
+        text field, so the built-in actions don't act on them too."""
+        self._keys_used_frame = self._frame_count
+
+    def _apply_builtin_actions(mut self):
+        """Act on the built-in actions pressed this frame, after `update`
+        returns: `Action.FULLSCREEN` switches the window mode, `Action.QUIT`
+        quits, from any player's map. Neither acts while text is being
+        typed, into the program's own text input or a widget's, or in a
+        frame a widget acted on a key (`_use_keys`), so Escape leaving a
+        text field doesn't also quit."""
+        if (
+            self._takes_text_input()
+            or self._keys_used_frame == self._frame_count
+        ):
+            return
+        var fullscreen = False
+        var quit = False
+        for ref actions in self._actions:
+            fullscreen = fullscreen or actions._started(Action.FULLSCREEN)
+            quit = quit or actions._started(Action.QUIT)
+        if fullscreen:
+            var mode = WindowMode.FULLSCREEN
+            if self._window_mode == WindowMode.FULLSCREEN:
+                mode = self._mode_before_fullscreen
+            self.set_window_mode(mode)
+        if quit:
+            self.quit()
 
     def rumble(
         mut self,

@@ -1180,8 +1180,12 @@ struct UI(Drawable, Movable):
     def _claim(self, mut context: Context):
         """Claim the keyboard while its focus takes keys, and the mouse while
         one of its widgets is held, renewing the claims every frame, so
-        another tree leaves them alone; let go of them otherwise."""
+        another tree leaves them alone; let go of them otherwise. Say so
+        when a key acted on the tree this frame, so the run's built-in
+        actions leave it alone."""
         var frame = context.frame_count()
+        if self._key_used:
+            context._use_keys()
         if self._holds_keys():
             context.keyboard._claim.claim(self._claimant, frame)
         else:

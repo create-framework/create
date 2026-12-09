@@ -196,3 +196,33 @@ context.actions(1).bind("jump", GamepadButton.SOUTH)
 A key or mouse button binding reads the keyboard or the mouse, whichever player's actions hold it,
 so two players sharing a keyboard bind different keys. Every player starts with no actions, and a
 negative `player` stops the program.
+
+## Built-in actions
+
+Two actions are built in, and the run acts on them itself, once `update` returns. They are ordinary
+actions in player 0's `context.actions()`, so a program reads, rebinds and unbinds them with the
+same calls as its own:
+
+| Action | What the run does | Bound to |
+|---|---|---|
+| `Action.FULLSCREEN` | Switches the window to `FULLSCREEN`, and back to the mode it was in (see [The window](../basics/programs.md#the-window)) | F11 and Alt+Enter |
+| `Action.QUIT` | Quits the run, as `context.quit()` does | Nothing, until the program binds it |
+
+```mojo
+# In `create`: Escape quits, and F12 switches full screen instead of F11 and Alt+Enter.
+context.actions().bind(Action.QUIT, Key.ESCAPE)
+context.actions().unbind(Action.FULLSCREEN)
+context.actions().bind(Action.FULLSCREEN, Key.F12)
+```
+
+**The built-in actions are quiet while the player types,** and for a key a `UI` acts on. While text
+input is on, such as for a focused `TextField`, the run doesn't act on them, and nor does it in a
+frame a `UI` used the key, such as Escape closing an open `Dropdown`. So Escape bound to quit
+cancels an edit rather than ending the program, and typing never switches full screen. A key the
+`UI` leaves alone still acts while it has focus, so F11 switches full screen with a button focused.
+The program still reads them as it reads any action.
+
+**The run acts on them from every player's map,** so binding `Action.QUIT` to player 2's Start
+button lets player 2 quit too: `context.actions(1).bind(Action.QUIT, GamepadButton.START)`. Every
+built-in action is bound as buttons, so binding one with `bind_axis` or `bind_vector` stops the
+program.

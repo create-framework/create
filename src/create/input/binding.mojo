@@ -133,6 +133,17 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             return mouse.is_down(MouseButton(self._code))
         return pad.is_down(GamepadButton(self._code))
 
+    def _just_released(
+        self, keyboard: Keyboard, mouse: Mouse, pad: Gamepad
+    ) -> Bool:
+        """Whether its key or button came up this frame, whatever the
+        modifiers."""
+        if self._kind == _KEY:
+            return keyboard.just_released(Key(self._code))
+        if self._kind == _MOUSE_BUTTON:
+            return mouse.just_released(MouseButton(self._code))
+        return pad.just_released(GamepadButton(self._code))
+
     def _just_pressed(
         self, keyboard: Keyboard, mouse: Mouse, pad: Gamepad
     ) -> Bool:
