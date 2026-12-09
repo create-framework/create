@@ -23,8 +23,10 @@ a change on whether it makes the library better.
 
 The API should embody the following principles:
 
-- **Intuitive:** The API should have a quality of obviousness. Names and behaviours should be easy
-  to understand. Avoid abbreviations; prefer clarity over brevity.
+- **Intuitive:** The API should have a quality of obviousness: a call should read clearly, and as
+  plain English where it can, such as `canvas.disable_fill()`, `ui.hide(panel)` or
+  `context.pause_time()`. Names and behaviours should be easy to understand. Avoid abbreviations;
+  prefer clarity over brevity.
 - **Ergonomic:** Optimise for the experience of using the library, not for minimising its API
   surface. Common operations should be concise and require minimal ceremony.
 - **Modular:** Keep the architecture modular, with clear separation of concerns and minimal
