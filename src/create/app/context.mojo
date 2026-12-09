@@ -555,11 +555,11 @@ struct Context(Copyable, Movable):
         self.mouse._new_frame()
         self._gamepads._new_frame()
 
-    def _release_held(mut self):
+    def _release_held(mut self, time: Float64 = 0.0):
         """Let go of every key and button on every device, each with its
-        released edge: the window lost focus, and what is released while it
-        is away is never reported to it."""
-        self.keyboard._release_all()
+        released edge and a release event at `time`: the window lost focus,
+        and what is released while it is away is never reported to it."""
+        self.keyboard._release_all(time)
         self.mouse._release_all()
         self._gamepads._release_all()
 

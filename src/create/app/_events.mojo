@@ -65,12 +65,21 @@ def apply_events(
             quit = True
         elif event.isa[KeyDown]():
             ref down = event[KeyDown]
-            var key = Key(down.scancode)
-            context.keyboard._key_down(key, down.keycode)
+            context.keyboard._key_down(
+                Key(down.scancode),
+                down.keycode,
+                context.time._seconds_at(down.timestamp),
+            )
         elif event.isa[KeyUp]():
-            context.keyboard._key_up(Key(event[KeyUp].scancode))
+            ref up = event[KeyUp]
+            context.keyboard._key_up(
+                Key(up.scancode), context.time._seconds_at(up.timestamp)
+            )
         elif event.isa[TextInput]():
-            context.keyboard._type_text(event[TextInput].text)
+            ref typed = event[TextInput]
+            context.keyboard._type_text(
+                typed.text, context.time._seconds_at(typed.timestamp)
+            )
         elif event.isa[MouseMoved]():
             var e = event[MouseMoved]
             # Pointer positions reach the program in screen space, the same
@@ -112,7 +121,9 @@ def apply_events(
         elif event.isa[ClipboardChanged]():
             context._clipboard = event[ClipboardChanged].text
         elif event.isa[FocusLost]():
-            context._release_held()
+            context._release_held(
+                context.time._seconds_at(event[FocusLost].timestamp)
+            )
         elif event.isa[Resized]():
             pass  # The viewport is re-derived every frame regardless.
     return quit

@@ -16,9 +16,13 @@ the keyboard layout and any IME already applied. A text field appends
 `text` and handles Backspace and the arrows through `just_typed`, as a
 `text_field` does.
 
+`events()` lists the frame's presses, repeats, releases and text in
+the order they came, each with its time, for what the flags lose: a key
+tapped twice in one frame, or which of two keys went down first.
+
 It is the loop's own `Keyboard`, not a copy: held keys persist in it
-from frame to frame, and only the edges and `text` clear. So read it
-and don't write it.
+from frame to frame, and only the edges, `text` and the events clear.
+So read it and don't write it.
 
 Implements `Copyable`, `Deinitable`, `Movable`, `Writable`.
 
@@ -67,3 +71,16 @@ def just_typed(self, key: Key) -> Bool
 ```
 
 Whether `key` went down or auto-repeated this frame: true once per press, then at the system's repeat rate while held.
+
+### `events`
+
+```mojo
+def events(self) -> ref[self._events] List[KeyboardEvent]
+```
+
+This frame's events, in the order they came: every press, repeat and release, and the text typed, each with its time. Empty on a frame nothing happened.
+
+The flags say where the frame ended; the events keep what they
+lose. Down, up and down again in one frame are two `PRESS`es,
+though `just_pressed` is true once, and two keys pressed in the
+same frame come in the order they went down.

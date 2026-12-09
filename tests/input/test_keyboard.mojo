@@ -1,5 +1,13 @@
-from std.testing import TestSuite, assert_equal, assert_false, assert_true
+from std.testing import (
+    TestSuite,
+    assert_almost_equal,
+    assert_equal,
+    assert_false,
+    assert_true,
+)
 from create.input.keyboard import Keyboard
+from create.input.keyboard_event import KeyboardEvent
+from create.input.keyboard_event_kind import KeyboardEventKind
 from create.input.key import Key
 from create.app.context import Context
 from create.render._viewport import Viewport
@@ -377,6 +385,137 @@ def test_a_keyboard_prints_in_keyword_form() raises -> None:
     keyboard.key = Key.A
     keyboard.text = "a"
     assert_equal(String(keyboard), "Keyboard(key=Key.A, text='a')")
+
+
+def test_two_taps_in_one_frame_are_two_presses() raises -> None:
+    # The flags see one press; the events keep both.
+    var context = Context()
+    var events: List[Event] = [
+        KeyDown(Key.SPACE.value),
+        KeyUp(Key.SPACE.value),
+        KeyDown(Key.SPACE.value),
+    ]
+    _ = apply_events(events, Viewport(), context)
+    var presses = 0
+    for event in context.keyboard.events():
+        if event.is_press(Key.SPACE):
+            presses += 1
+    assert_equal(presses, 2)
+    assert_true(context.keyboard.events()[1].is_release(Key.SPACE))
+    assert_true(context.keyboard.just_pressed(Key.SPACE))
+
+
+def test_events_keep_the_order_keys_went_down() raises -> None:
+    var context = Context()
+    var events: List[Event] = [KeyDown(Key.B.value), KeyDown(Key.A.value)]
+    _ = apply_events(events, Viewport(), context)
+    ref log = context.keyboard.events()
+    assert_equal(len(log), 2)
+    assert_equal(log[0].key, Key.B)
+    assert_equal(log[1].key, Key.A)
+
+
+def test_a_held_keys_key_down_is_a_repeat() raises -> None:
+    var context = Context()
+    var events: List[Event] = [KeyDown(Key.A.value), KeyDown(Key.A.value)]
+    _ = apply_events(events, Viewport(), context)
+    ref log = context.keyboard.events()
+    assert_equal(log[0].kind, KeyboardEventKind.PRESS)
+    assert_equal(log[1].kind, KeyboardEventKind.REPEAT)
+    assert_false(log[1].is_press(Key.A))
+
+
+def test_typed_text_comes_between_its_keys() raises -> None:
+    var context = Context()
+    var events: List[Event] = [
+        KeyDown(Key.A.value),
+        TextInput("a"),
+        KeyUp(Key.A.value),
+    ]
+    _ = apply_events(events, Viewport(), context)
+    ref log = context.keyboard.events()
+    assert_equal(log[1].kind, KeyboardEventKind.TEXT)
+    assert_equal(log[1].text, "a")
+    assert_equal(log[1].key, Key.NONE)
+    assert_equal(log[0].text, "")
+
+
+def test_an_event_keeps_the_modifiers_held_at_the_time() raises -> None:
+    var context = Context()
+    var events: List[Event] = [
+        KeyDown(Key.A.value),
+        KeyDown(Key.LEFT_SHIFT.value),
+        KeyDown(Key.B.value),
+    ]
+    _ = apply_events(events, Viewport(), context)
+    ref log = context.keyboard.events()
+    assert_false(log[0].shift)
+    assert_true(log[2].shift)
+    assert_false(log[2].ctrl)
+
+
+def test_focus_lost_releases_each_held_key_as_an_event() raises -> None:
+    # The log agrees with the flags, which release what was held.
+    var context = Context()
+    var events: List[Event] = [KeyDown(Key.D.value), KeyDown(Key.W.value)]
+    _ = apply_events(events, Viewport(), context)
+    events = [FocusLost()]
+    _ = apply_events(events, Viewport(), context)
+    ref log = context.keyboard.events()
+    assert_equal(len(log), 2)
+    assert_true(log[0].is_release(Key.D))
+    assert_true(log[1].is_release(Key.W))
+
+
+def test_a_key_let_go_after_focus_lost_is_released_once() raises -> None:
+    # Focus loss already released W, so the KeyUp that follows the window's
+    # return logs nothing more.
+    var context = Context()
+    var events: List[Event] = [KeyDown(Key.W.value)]
+    _ = apply_events(events, Viewport(), context)
+    events = [FocusLost()]
+    _ = apply_events(events, Viewport(), context)
+    events = [KeyUp(Key.W.value)]
+    _ = apply_events(events, Viewport(), context)
+    assert_equal(len(context.keyboard.events()), 0)
+    assert_false(context.keyboard.just_released(Key.W))
+
+
+def test_events_clear_each_frame() raises -> None:
+    var context = Context()
+    var events: List[Event] = [KeyDown(Key.A.value)]
+    _ = apply_events(events, Viewport(), context)
+    _ = apply_events([], Viewport(), context)
+    assert_equal(len(context.keyboard.events()), 0)
+
+
+def test_an_events_time_is_on_the_real_clock() raises -> None:
+    var context = Context()
+    context.time._start(2_000_000_000)
+    var events: List[Event] = [
+        KeyDown(Key.A.value, timestamp=2_250_000_000),
+        TextInput("a", timestamp=2_250_000_001),
+        KeyUp(Key.A.value, timestamp=2_500_000_000),
+    ]
+    _ = apply_events(events, Viewport(), context)
+    ref log = context.keyboard.events()
+    assert_almost_equal(log[0].time, 0.25)
+    assert_almost_equal(log[2].time, 0.5)
+
+
+def test_a_keyboard_event_prints_in_keyword_form() raises -> None:
+    var event = KeyboardEvent(
+        KeyboardEventKind.PRESS, Key.A, shift=True, time=0.5
+    )
+    assert_equal(
+        String(event),
+        (
+            "KeyboardEvent(kind=KeyboardEventKind.PRESS, key=Key.A, text='',"
+            " ctrl=False, shift=True, alt=False, super_key=False, time=0.5)"
+        ),
+    )
+    assert_equal(String(KeyboardEventKind.TEXT), "KeyboardEventKind.TEXT")
+    assert_equal(String(KeyboardEventKind(9)), "KeyboardEventKind(9)")
 
 
 def main() raises:

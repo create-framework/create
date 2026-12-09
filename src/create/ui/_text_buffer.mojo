@@ -3,7 +3,8 @@
 from std.sys.info import CompilationTarget
 
 from create.input.key import Key
-from create.input.keyboard import _Stroke
+from create.input.keyboard_event import KeyboardEvent
+from create.input.keyboard_event_kind import KeyboardEventKind
 
 from create.app import Context
 
@@ -70,20 +71,20 @@ struct _TextBuffer(Copyable, Movable):
         """Apply one frame's typing, in the order it was typed. Takes the
         whole `Context` for its clipboard, which copy, cut and paste use."""
         # Copied, since copy and cut write to the context it lives on.
-        var strokes = context.keyboard._strokes.copy()
-        for stroke in strokes:
-            if stroke.text:
-                self.insert(stroke.text)
-            else:
-                self._apply(stroke, context)
+        var events = context.keyboard.events().copy()
+        for event in events:
+            if event.kind == KeyboardEventKind.TEXT:
+                self.insert(event.text)
+            elif event.kind != KeyboardEventKind.RELEASE:
+                self._apply(event, context)
 
-    def _apply(mut self, stroke: _Stroke, mut context: Context):
+    def _apply(mut self, event: KeyboardEvent, mut context: Context):
         comptime macos = CompilationTarget.is_macos()
-        var command = stroke.super_key if macos else stroke.ctrl
-        var word = stroke.alt if macos else stroke.ctrl
-        var select = stroke.shift
-        var key = stroke.key
-        if command and not macos and self._shortcut(stroke, context):
+        var command = event.super_key if macos else event.ctrl
+        var word = event.alt if macos else event.ctrl
+        var select = event.shift
+        var key = event.key
+        if command and not macos and self._shortcut(event, context):
             return
         if command and macos:
             if key == Key.LEFT:
@@ -91,7 +92,7 @@ struct _TextBuffer(Copyable, Movable):
             elif key == Key.RIGHT:
                 self.move_to_end(select=select)
             else:
-                _ = self._shortcut(stroke, context)
+                _ = self._shortcut(event, context)
             return
         if key == Key.BACKSPACE:
             if word:
@@ -118,17 +119,17 @@ struct _TextBuffer(Copyable, Movable):
         elif key == Key.END:
             self.move_to_end(select=select)
 
-    def _shortcut(mut self, stroke: _Stroke, mut context: Context) -> Bool:
-        """Select all, copy, cut or paste, if `stroke` is one; whether it
+    def _shortcut(mut self, event: KeyboardEvent, mut context: Context) -> Bool:
+        """Select all, copy, cut or paste, if `event` is one; whether it
         was. By the key's label, falling back to its position where no label
         came with it."""
-        if _is_letter(stroke, "a", Key.A):
+        if _is_letter(event, "a", Key.A):
             self.select_all()
-        elif _is_letter(stroke, "c", Key.C):
+        elif _is_letter(event, "c", Key.C):
             self.copy(context)
-        elif _is_letter(stroke, "x", Key.X):
+        elif _is_letter(event, "x", Key.X):
             self.cut(context)
-        elif _is_letter(stroke, "v", Key.V):
+        elif _is_letter(event, "v", Key.V):
             self.paste(context)
         else:
             return False
@@ -357,12 +358,14 @@ struct _TextBuffer(Copyable, Movable):
         return at
 
 
-def _is_letter(stroke: _Stroke, letter: StringLiteral, position: Key) -> Bool:
-    """Whether `stroke` is the key labelled `letter`: by its label where it
+def _is_letter(
+    event: KeyboardEvent, letter: StringLiteral, position: Key
+) -> Bool:
+    """Whether `event` is the key labelled `letter`: by its label where it
     came with one, by its US-layout position where not."""
-    if stroke.label != 0:
-        return stroke.label == ord(letter)
-    return stroke.key == position
+    if event._label != 0:
+        return event._label == ord(letter)
+    return event.key == position
 
 
 def _first_characters(text: String, count: Int) -> String:
