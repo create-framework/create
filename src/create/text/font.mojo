@@ -63,7 +63,7 @@ struct _FontSource(ImplicitlyCopyable, Movable):
 
 
 def _noto_sans() raises -> _FontSource:
-    """Noto Sans, the face every text render uses unless `canvas.set_font` swaps
+    """Noto Sans, the face every text render uses unless `canvas.font` swaps
     it."""
     return _FontSource.packaged(
         "NotoSans.ttf", _NOTO_SANS_BYTES.get_or_create_ptr()[]

@@ -106,19 +106,19 @@ struct Game(Program):
         canvas.set_camera(self.camera)
 
         with canvas.style(stroke_enabled=False):
-            canvas.set_fill(GROUND)
+            canvas.fill(GROUND)
             canvas.draw(self.platforms[0])
 
-            canvas.set_fill(PLATFORM)
+            canvas.fill(PLATFORM)
             for i in range(1, len(self.platforms)):
                 canvas.draw(self.platforms[i])
 
             # Walls past either edge, wide enough to fill the view there.
-            canvas.set_fill(WALL)
+            canvas.fill(WALL)
             canvas.rectangle((WORLD_LEFT - 500, 0), 1000, 4000)
             canvas.rectangle((WORLD_RIGHT + 500, 0), 1000, 4000)
 
-            canvas.set_fill(PLAYER)
+            canvas.fill(PLAYER)
             canvas.draw(self.player)
 
         with canvas.overlay():

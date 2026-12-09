@@ -98,7 +98,7 @@ struct Capture(Program):
         with canvas.style(stroke_enabled=False):
             for i in range(len(colors)):
                 var turn = self.angle + Float64(i) * TAU / 3
-                canvas.set_fill(colors[i])
+                canvas.fill(colors[i])
                 canvas.circle(Point(0, 0) + Vector.from_angle(turn, 80), 60)
 
         with canvas.style(

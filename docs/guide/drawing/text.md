@@ -10,13 +10,13 @@ text over several lines or wrapped to fit a column.
 
 ```mojo
 # In `update`:
-canvas.set_text_color(Color.WHITE)
-canvas.set_font_size(32)
+canvas.text_color(Color.WHITE)
+canvas.font_size(32)
 canvas.text("Hello", (0, 0))
 ```
 
-Text has its own colour, set by `set_text_color`, separate from the fill and the stroke: `set_fill`
-never colours text. Text is black until you set it.
+Text has its own colour, set by `text_color`, separate from the fill and the stroke: `fill` never
+colours text. Text is black until you set it.
 
 **A `Text` is a piece of text as a value**, placed in the world as a shape is: `Text("Score", (0,
 200))`, with a `width` to wrap at if you give one. `canvas.draw(text)` draws what `canvas.text`
@@ -45,7 +45,7 @@ with canvas.style(fill=Color.BLACK, text_color=Color.WHITE):
 
 ## Fonts
 
-Fonts are part of the style: set one with `canvas.set_font(f)`, `Style(font=f)` or `with
+Fonts are part of the style: set one with `canvas.font(f)`, `Style(font=f)` or `with
 canvas.style(font=f):`. Its size (`font_size`), weight (`font_weight`) and slant (`font_italic`) are
 set the same way:
 
@@ -65,7 +65,7 @@ with canvas.style(font=self.title_font, font_size=48, font_weight=FontWeight.BOL
 - With no font set, text is in Noto Sans, which comes with Create, and a character Noto Sans lacks
   is drawn from Noto Sans Symbols instead.
 - Different `text` calls in one frame can use different fonts, and switching fonts costs nothing.
-  Like every style setter, `canvas.set_font` is reset at the end of the frame.
+  Like every style call, `canvas.font` is reset at the end of the frame.
 
 ## Italic
 
@@ -83,7 +83,7 @@ the slant, as in CSS, so italic text can stick out slightly past the width it re
 
 ## Alignment
 
-`canvas.set_text_alignment(Align.CENTER)`, the default, centres the text on its position, like every
+`canvas.text_alignment(Align.CENTER)`, the default, centres the text on its position, like every
 shape. The other eight values name the point of the text's box that lands on the position: `TOP`,
 `BOTTOM`, `LEFT` and `RIGHT` are the middles of its edges, and `TOP_LEFT`, `TOP_RIGHT`,
 `BOTTOM_LEFT` and `BOTTOM_RIGHT` its corners. So `Align.TOP_LEFT` puts the text's top-left corner on
@@ -103,7 +103,7 @@ last line's lowest:
 # and a line under it.
 var caption = "Level 1\nThe caves"
 var corner = Point(canvas.left() + 20, canvas.top() - 20)
-canvas.set_text_alignment(Align.TOP_LEFT)
+canvas.text_alignment(Align.TOP_LEFT)
 canvas.text(caption, corner)
 var under = corner.y - canvas.text_height(caption) - 4
 canvas.line((corner.x, under), (corner.x + canvas.text_width(caption), under))
@@ -121,12 +121,12 @@ straight left edge and a ragged right one. `canvas.text_width(string, width=w)` 
 ```mojo
 # In `update`: a paragraph in a 300-unit column, a panel behind it.
 var story = "The caves run deeper than the old maps show, and nobody who went down came back."
-canvas.set_text_alignment(Align.TOP_LEFT)
+canvas.text_alignment(Align.TOP_LEFT)
 var corner = Point(canvas.left() + 20, canvas.top() - 20)
 var height = canvas.text_height(story, width=300)
-canvas.set_fill(Color(0, 0, 0, 160))
+canvas.fill(Color(0, 0, 0, 160))
 canvas.rectangle((corner.x + 150, corner.y - height / 2), 300, height)
-canvas.set_text_color(Color.WHITE)
+canvas.text_color(Color.WHITE)
 canvas.text(story, corner, 300)
 ```
 

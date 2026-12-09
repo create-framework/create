@@ -45,7 +45,7 @@ struct Clipped[scene: Int](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         comptime if Self.scene == _RECT:
             with canvas.clip(Rectangle((0, 0), 40, 20)):
                 canvas.background(Color.RED)
@@ -56,7 +56,7 @@ struct Clipped[scene: Int](Program):
             with canvas.clip(Rectangle((-20, 0), 80, 40)):
                 with canvas.clip(Rectangle((20, 0), 80, 40)):
                     canvas.rectangle((0, 0), 200, 100)
-                canvas.set_fill(Color.BLUE)
+                canvas.fill(Color.BLUE)
                 canvas.rectangle((-50, 0), 60, 100)
         elif Self.scene == _ROTATED:
             with canvas.transform(Transform(rotation=PI / 4.0)):
@@ -72,12 +72,12 @@ struct Clipped[scene: Int](Program):
                     canvas.rectangle((0, 0), 200, 100)
         elif Self.scene == _PAINTS:
             with canvas.clip(Rectangle((0, 0), 40, 20)):
-                canvas.set_fill(Gradient.linear(Color.RED, Color.BLUE))
+                canvas.fill(Gradient.linear(Color.RED, Color.BLUE))
                 canvas.rectangle((0, 0), 100, 60)
-                canvas.set_shadow(color=Color.BLACK, offset=Vector(30, -30))
+                canvas.shadow(color=Color.BLACK, offset=Vector(30, -30))
                 canvas.rectangle((-30, 30), 30, 30)
-                canvas.set_font_size(40)
-                canvas.set_text_color(Color.BLACK)
+                canvas.font_size(40)
+                canvas.text_color(Color.BLACK)
                 canvas.text("MMMMMMMM", (0, 0))
         else:
             var l_shape = Polygon(
@@ -94,7 +94,7 @@ struct Clipped[scene: Int](Program):
                 canvas.rectangle((0, 0), 200, 100)
         # Outside every clip again: a mark in the corner proves the guard
         # closed.
-        canvas.set_fill(Color.GREEN)
+        canvas.fill(Color.GREEN)
         canvas.rectangle((90, 40), 10, 10)
 
 
@@ -118,7 +118,7 @@ struct EdgeOf[clipped: Bool](Program):
                 canvas.background(Color.RED)
         else:
             canvas.set_stroke_enabled(False)
-            canvas.set_fill(Color.RED)
+            canvas.fill(Color.RED)
             canvas.circle(disc.position, disc.radius)
 
 

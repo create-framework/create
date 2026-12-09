@@ -6,8 +6,8 @@ struct Style
 
 A set of style changes: how something is painted, independent of where it goes. Each part is optional, and a part left unset changes nothing.
 
-The canvas holds a whole style, set piece by piece through `canvas.set_fill`,
-`canvas.set_stroke` and the other style setters, read by every render call
+The canvas holds a whole style, set piece by piece through `canvas.fill`,
+`canvas.stroke` and the other style setters, read by every render call
 until changed and rebuilt fresh each frame. A `Style` is a reusable set
 of changes to it: `with canvas.style(s):` applies the parts `s` sets,
 keeps the rest, and restores the whole style when the block ends.
@@ -46,7 +46,7 @@ switches it on (a part, not a modifier such as `stroke_alignment`,
 `stroke_cap`, `stroke_join`, `stroke_dash` or `corner_radius`), unless `fill_enabled`,
 `stroke_enabled` or `shadow_enabled` says otherwise, so
 `Style(shadow=Color.RED, shadow_enabled=False)` keeps a shadow ready but
-off. `fill` takes a colour, a role or a `Gradient`, as `canvas.set_fill`
+off. `fill` takes a colour, a role or a `Gradient`, as `canvas.fill`
 does.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.

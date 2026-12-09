@@ -98,9 +98,9 @@ struct App(Program):
             var shape = Polygon.regular((x, 170), 70, sides)
 
             if shape.contains(mouse):
-                canvas.set_fill(HOVERED)
+                canvas.fill(HOVERED)
             else:
-                canvas.set_fill(side_color(sides))
+                canvas.fill(side_color(sides))
             canvas.draw(shape)
 
         # Stars turning either way. Every star's first tip points up at
@@ -118,9 +118,9 @@ struct App(Program):
             )
 
             if star.contains(mouse):
-                canvas.set_fill(HOVERED)
+                canvas.fill(HOVERED)
             else:
-                canvas.set_fill(STAR)
+                canvas.fill(STAR)
             canvas.draw(star)
 
         # A concave U from literal vertices, translucent and shadowed. Its
@@ -161,12 +161,12 @@ struct App(Program):
         ):
             canvas.draw(self.pentagram)
 
-        canvas.set_text_color(TEXT)
-        canvas.set_font_size(30)
-        canvas.set_text_alignment(Align.TOP)
+        canvas.text_color(TEXT)
+        canvas.font_size(30)
+        canvas.text_alignment(Align.TOP)
         canvas.text("Polygons", (0, canvas.top() - 38))
 
-        canvas.set_font_size(18)
+        canvas.font_size(18)
         canvas.text(
             "Hover the shapes; Up and Down change the stars' inner radius"
             + " ("

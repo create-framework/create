@@ -76,10 +76,10 @@ struct CameraDemo(Program):
         canvas.set_stroke_enabled(False)
         for i in range(-20, 20):
             var x = Float64(i) * 120
-            canvas.set_fill(post_color(i))
+            canvas.fill(post_color(i))
             canvas.rectangle((x, 0), 40, 200)
 
-        canvas.set_fill(ORIGIN)
+        canvas.fill(ORIGIN)
         canvas.circle((0, 140), 14)
 
         # In world units, so a marker grows and shrinks with the zoom.

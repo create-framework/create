@@ -14,7 +14,7 @@ comptime _FILL = Color(0x40, 0x80, 0xFF)
 
 def _canvas() raises -> Canvas:
     var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
-    canvas.set_fill(_FILL)
+    canvas.fill(_FILL)
     canvas.set_stroke_enabled(False)
     return canvas^
 
@@ -39,8 +39,8 @@ def test_fill_reaches_the_sides_and_ends() raises -> None:
 def test_draw_matches_the_named_method() raises -> None:
     var drawn = _canvas()
     var named = _canvas()
-    drawn.set_stroke(Color.BLACK, 3)
-    named.set_stroke(Color.BLACK, 3)
+    drawn.stroke(Color.BLACK, 3)
+    named.stroke(Color.BLACK, 3)
     drawn.draw(Capsule((-20.0, -10.0), (25.0, 15.0), 12.0))
     named.capsule((-20.0, -10.0), (25.0, 15.0), 12.0)
     var a = drawn.snapshot()
@@ -53,7 +53,7 @@ def test_draw_matches_the_named_method() raises -> None:
 def test_stroke_is_inset_and_as_thick_round_the_ends() raises -> None:
     var canvas = _canvas()
     canvas.set_fill_enabled(False)
-    canvas.set_stroke(Color.BLACK, 6)
+    canvas.stroke(Color.BLACK, 6)
     canvas.capsule((-30, 0), (30, 0), 15)
     assert_true(_inked(canvas, (0.5, 11.5)), "stroke along the side")
     assert_true(not _inked(canvas, (0.5, 7.5)), "inside the stroke, side")
@@ -66,8 +66,8 @@ def test_stroke_is_inset_and_as_thick_round_the_ends() raises -> None:
 
 def test_outside_stroke_grows_it() raises -> None:
     var canvas = _canvas()
-    canvas.set_stroke(Color.BLACK, 6)
-    canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
+    canvas.stroke(Color.BLACK, 6)
+    canvas.stroke_alignment(StrokeAlign.OUTSIDE)
     canvas.capsule((-30, 0), (30, 0), 15)
     assert_equal(canvas.color_at((0.5, 13.5)), _FILL)
     assert_equal(canvas.color_at((0.5, 18.5)), Color.BLACK)
@@ -78,9 +78,7 @@ def test_gradient_spans_its_bounds() raises -> None:
     # Left to right over the bounds, x -45..45: red at the round end's tip,
     # blue at the other.
     var canvas = _canvas()
-    canvas.set_fill(
-        Gradient.linear(Color.RED, Color.BLUE, direction=Vector.RIGHT)
-    )
+    canvas.fill(Gradient.linear(Color.RED, Color.BLUE, direction=Vector.RIGHT))
     canvas.capsule((-30, 0), (30, 0), 15)
     var left = canvas.color_at((-44.5, 0.5))
     var right = canvas.color_at((44.5, 0.5))
@@ -112,7 +110,7 @@ def test_a_point_capsule_covers_its_circle() raises -> None:
 
 def test_zero_radius_draws_nothing() raises -> None:
     var canvas = _canvas()
-    canvas.set_stroke(Color.BLACK, 4)
+    canvas.stroke(Color.BLACK, 4)
     canvas.capsule((-30, 0), (30, 0), 0)
     assert_true(not _inked(canvas, (0.5, 0.5)), "no inside to fill or stroke")
 

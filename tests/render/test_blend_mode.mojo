@@ -1,5 +1,5 @@
 """`BlendMode`: the per-mode formulas in the CPU rasteriser, and the mode
-travelling from `canvas.set_blend_mode` through the recording to the replay.
+travelling from `canvas.blend_mode` through the recording to the replay.
 
 The GPU half is `test_gl_batching.mojo`'s blend-mode case, which renders
 `BlendModes` below through the GL backend and expects the same colours.
@@ -167,7 +167,7 @@ struct BlendModes(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(_DST)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(_SRC)
+        canvas.fill(_SRC)
         var modes = [
             BlendMode.ADD,
             BlendMode.SUBTRACT,
@@ -202,7 +202,7 @@ struct BackgroundUnderAdd(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(_DST)
-        canvas.set_blend_mode(BlendMode.ADD)
+        canvas.blend_mode(BlendMode.ADD)
         canvas.background(_SRC)
 
 
