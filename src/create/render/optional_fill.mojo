@@ -16,7 +16,7 @@ struct OptionalFill(
 
     It is the type of the `fill=` keyword of `Style` and `canvas.style`, so
     each of `fill=Color.RED`, `fill=ColorRole.PRIMARY`, `fill=gradient` and
-    `fill=None` works, as `canvas.set_fill` takes a colour or a gradient. A
+    `fill=None` works, as `canvas.fill` takes a colour or a gradient. A
     program passes one of them and never names the type.
 
     `OptionalColor` can't take a gradient, and a gradient wouldn't become an

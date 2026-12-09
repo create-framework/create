@@ -22,7 +22,7 @@ struct IdentityCameraRect(Program):
         canvas.background(Color.BLACK)
         canvas.set_camera(Camera())
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
 
@@ -50,7 +50,7 @@ struct PannedCameraRect(Program):
         canvas.background(Color.BLACK)
         canvas.set_camera(Camera(Point(20.0, 0.0), 1.0))
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
 
@@ -76,7 +76,7 @@ struct ZoomedCameraRect(Program):
         canvas.background(Color.BLACK)
         canvas.set_camera(Camera(Point(0.0, 0.0), 2.0))
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
 
@@ -102,7 +102,7 @@ struct OverlayIgnoresCamera(Program):
         canvas.background(Color.BLACK)
         canvas.set_camera(Camera(Point(50.0, 0.0), 1.0))
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         with canvas.overlay():
             canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
@@ -129,7 +129,7 @@ struct OverlayRestoresCamera(Program):
         canvas.background(Color.BLACK)
         canvas.set_camera(Camera(Point(20.0, 0.0), 1.0))
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         with canvas.overlay():
             pass
         # The camera set before overlay() must still be active afterwards.

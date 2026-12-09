@@ -101,9 +101,9 @@ struct App(Program):
         # Translucent fills under a translucent stroke: where a fill blended
         # twice under its own stroke would show.
         with canvas.style(stroke=OUTLINE.with(alpha=0x99), stroke_thickness=6):
-            canvas.set_fill(Color.CYAN.with(alpha=0x99))
+            canvas.fill(Color.CYAN.with(alpha=0x99))
             canvas.circle(centers[1] - Vector(24, 0), 44)
-            canvas.set_fill(Color.MAGENTA.with(alpha=0x99))
+            canvas.fill(Color.MAGENTA.with(alpha=0x99))
             canvas.circle(centers[1] + Vector(24, 0), 44)
 
         # A turning square: the transform is baked per vertex, so the stroke
@@ -124,7 +124,7 @@ struct App(Program):
                 canvas.line(corner, corner + direction)
 
         # A radial gradient, lit from the top left, inside a sweeping arc.
-        canvas.set_fill(
+        canvas.fill(
             Gradient.radial(Color.CYAN, Color.BLUE, center=(-0.35, 0.35))
         )
         canvas.set_stroke_enabled(False)
@@ -139,7 +139,7 @@ struct App(Program):
 
         var backend = "GPU" if self.backend == RenderBackend.GPU else "CPU"
         with canvas.style(text_color=TEXT, font_size=20):
-            canvas.set_text_alignment(Align.TOP_LEFT)
+            canvas.text_alignment(Align.TOP_LEFT)
             canvas.text(
                 "Render backend: "
                 + backend

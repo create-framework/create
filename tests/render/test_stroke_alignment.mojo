@@ -22,9 +22,9 @@ comptime _KINDS = 7
 
 def _shape_canvas(kind: Int, alignment: StrokeAlign) raises -> Canvas:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.set_fill(Color.RED)
-    canvas.set_stroke(Color.WHITE, 6)
-    canvas.set_stroke_alignment(alignment)
+    canvas.fill(Color.RED)
+    canvas.stroke(Color.WHITE, 6)
+    canvas.stroke_alignment(alignment)
     if kind == _RECT:
         canvas.rectangle((0, 0), 40, 40)
     elif kind == _ROUNDED_RECT:
@@ -109,10 +109,10 @@ def test_an_outside_stroke_turns_its_corners_by_the_join() raises -> None:
     for kind in [_RECT, _POLYGON]:
         for join in [StrokeJoin.MITER, StrokeJoin.ROUND, StrokeJoin.BEVEL]:
             var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-            canvas.set_fill(Color.RED)
-            canvas.set_stroke(Color.WHITE, 6)
-            canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
-            canvas.set_stroke_join(join)
+            canvas.fill(Color.RED)
+            canvas.stroke(Color.WHITE, 6)
+            canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+            canvas.stroke_join(join)
             if kind == _RECT:
                 canvas.rectangle((0, 0), 40, 40)
             else:
@@ -141,9 +141,9 @@ def test_an_inside_stroke_shows_its_join_at_concave_corners() raises -> None:
     # corner there is mitred to (-6, -6), or rounded about the notch.
     for join in [StrokeJoin.MITER, StrokeJoin.ROUND]:
         var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-        canvas.set_fill(Color.RED)
-        canvas.set_stroke(Color.WHITE, 6)
-        canvas.set_stroke_join(join)
+        canvas.fill(Color.RED)
+        canvas.stroke(Color.WHITE, 6)
+        canvas.stroke_join(join)
         canvas.polygon(
             (-30, -30), (30, -30), (30, 0), (0, 0), (0, 30), (-30, 30)
         )
@@ -162,8 +162,8 @@ def test_a_stroke_too_wide_for_the_fill_covers_every_kind() raises -> None:
     # tiled into pieces.
     for kind in range(_KINDS):
         var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-        canvas.set_fill(Color.RED)
-        canvas.set_stroke(Color.WHITE, 30)
+        canvas.fill(Color.RED)
+        canvas.stroke(Color.WHITE, 30)
         if kind == _RECT:
             canvas.rectangle((0, 0), 40, 40)
         elif kind == _ROUNDED_RECT:
@@ -183,9 +183,9 @@ def test_a_stroke_too_wide_for_the_fill_covers_every_kind() raises -> None:
 
 def test_alignment_leaves_a_stroke_off_shape_alone() raises -> None:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.set_fill(Color.RED)
+    canvas.fill(Color.RED)
     canvas.set_stroke_enabled(False)
-    canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
+    canvas.stroke_alignment(StrokeAlign.OUTSIDE)
     canvas.rectangle((0, 0), 40, 40)
     assert_equal(canvas.color_at((19.5, 0)), Color.RED)
     assert_equal(canvas.color_at((20.5, 0)), Color.TRANSPARENT)
@@ -195,11 +195,9 @@ def _gradient_at(
     kind: Int, alignment: StrokeAlign, position: Point
 ) raises -> Color:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.set_fill(
-        Gradient.linear(Color.RED, Color.BLUE, direction=Vector.RIGHT)
-    )
-    canvas.set_stroke(Color.WHITE, 6)
-    canvas.set_stroke_alignment(alignment)
+    canvas.fill(Gradient.linear(Color.RED, Color.BLUE, direction=Vector.RIGHT))
+    canvas.stroke(Color.WHITE, 6)
+    canvas.stroke_alignment(alignment)
     if kind == _RECT:
         canvas.rectangle((0, 0), 40, 40)
     elif kind == _CIRCLE:
@@ -226,9 +224,9 @@ def _ring_shadow(alignment: StrokeAlign) raises -> Canvas:
     # to the right: from 0 to 40, before alignment.
     var canvas = Canvas(200, 100, antialiasing=Antialiasing.OFF)
     canvas.set_fill_enabled(False)
-    canvas.set_stroke(Color.WHITE, 6)
-    canvas.set_stroke_alignment(alignment)
-    canvas.set_shadow(color=Color.GREEN, offset=Vector(50, 0), blur=0)
+    canvas.stroke(Color.WHITE, 6)
+    canvas.stroke_alignment(alignment)
+    canvas.shadow(color=Color.GREEN, offset=Vector(50, 0), blur=0)
     canvas.rectangle((-30, 0), 40, 40)
     return canvas^
 

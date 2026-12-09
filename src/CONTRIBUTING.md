@@ -54,8 +54,16 @@ reading the docs:
 - **A setting is read by its name and written with `set_`:** `camera.zoom()` and
   `camera.set_zoom(2)`, `context.title()` and `context.set_title("Level 1")`, `tween.duration()` and
   `tween.set_duration(0.5)`. The write never shares the read's name as an overload, whatever the
-  value's type, and however many arguments it takes: `ui.set_enabled(handle, False)`. A `set_`
-  method with no argument, such as `canvas.set_fill()`, turns its setting on.
+  value's type, and however many arguments it takes: `ui.set_enabled(handle, False)`. Every setting
+  is written this way but the canvas's style.
+- **The canvas's style is set by calls named after their `Style` keyword, without `set_`:**
+  `canvas.fill(Color.RED)`, `canvas.opacity(0.5)`, `canvas.stroke_cap(StrokeCap.ROUND)`. A call sets
+  for the rest of the frame what `with canvas.style(opacity=0.5):` sets for a block and
+  `Style(opacity=0.5)` holds, so one name serves all three, as in Processing. A keyword for one
+  detail of a part is a keyword of the part's call: `stroke_thickness` is
+  `canvas.stroke(thickness=)`, `shadow_blur` is `canvas.shadow(blur=)`. These calls are named by a
+  noun, so they never have a getter: one would have to share their name. The camera isn't part of
+  the style, so it keeps `canvas.set_camera`.
 - **A yes-or-no state starts with `is_`:** `tween.is_playing()`, `context.is_resizable()`,
   `canvas.is_recording()`. So does the read of a setting that is on or off, paired with its `set_`
   method: `context.is_time_paused()` and `context.set_time_paused(True)`. The two share the

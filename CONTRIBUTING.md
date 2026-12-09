@@ -276,8 +276,7 @@ contributor docs, commit messages and pull requests.
 - **Punctuation:** no Oxford comma ("red, green and blue"); "such as" or "for example", not "e.g."
   or "i.e."; a colon, semicolon or parentheses rather than a dash.
 - **Code font for every name from the code:** types, functions, arguments, constants, files and
-  commands. Write a call as a program would, `canvas.set_fill(Color.RED)`, rather than describing
-  it.
+  commands. Write a call as a program would, `canvas.fill(Color.RED)`, rather than describing it.
 - **Headings in sentence case, without a full stop:** "Hue, saturation and value".
 - **Examples build.** A complete program starts with `from create import *` and runs as it is. A
   fragment opens with a comment saying where it goes, ``# In `update`:``, and what it assumes, ``#

@@ -67,7 +67,7 @@ var slide = Tween(0.3, Easing.OUT_CUBIC)
 
 # In `update`: move from one point to another, and fade between two colours.
 var position = self.from_position.lerp(self.to_position, self.slide.value())
-canvas.set_fill(Color.RED.lerp(Color.BLUE, self.slide.value()))
+canvas.fill(Color.RED.lerp(Color.BLUE, self.slide.value()))
 ```
 
 What `lerp` does, and why it is so useful, is explained in

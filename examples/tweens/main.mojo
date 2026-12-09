@@ -66,21 +66,21 @@ struct App(Program):
 
         canvas.background(BACKGROUND)
 
-        canvas.set_text_color(TEXT)
-        canvas.set_font_size(30)
-        canvas.set_text_alignment(Align.TOP)
+        canvas.text_color(TEXT)
+        canvas.font_size(30)
+        canvas.text_alignment(Align.TOP)
         canvas.text("Easing and tweens", (0, canvas.top() - 38))
 
-        canvas.set_font_size(18)
-        canvas.set_text_color(HINT)
+        canvas.font_size(18)
+        canvas.text_color(HINT)
         canvas.text("Hover over a curve to play it", (0, canvas.top() - 82))
 
-        canvas.set_text_alignment(Align.LEFT)
+        canvas.text_alignment(Align.LEFT)
         for i in range(len(self.curves)):
             var y = row_y(i)
             var active = i == self.hovered
 
-            canvas.set_stroke(ACTIVE_TRACK if active else TRACK, thickness=3)
+            canvas.stroke(ACTIVE_TRACK if active else TRACK, thickness=3)
             canvas.line((TRACK_START, y), (TRACK_END, y))
 
             # A resting row sits at the start of its track. OUT_BACK and
@@ -92,7 +92,7 @@ struct App(Program):
             with canvas.style(fill=DOT, stroke_enabled=False):
                 canvas.circle((lerp(TRACK_START, TRACK_END, t), y), 11)
 
-            canvas.set_text_color(ACTIVE_LABEL if active else HINT)
+            canvas.text_color(ACTIVE_LABEL if active else HINT)
             canvas.text(String(self.curves[i]), (canvas.left() + 26, y))
 
 

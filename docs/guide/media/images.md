@@ -83,7 +83,7 @@ into an image, such as a badge, a label or a texture made once and drawn many ti
 ```mojo
 # In `create`, or anywhere else:
 var badge = Canvas(64, 64)
-badge.set_fill(Color.YELLOW)
+badge.fill(Color.YELLOW)
 badge.circle((0, 0), 30)
 badge.text("1", (0, 0))
 var icon = badge.snapshot()  # an Image, drawn later with canvas.image(icon, position)

@@ -40,7 +40,7 @@ struct Transforms(Program):
         var sun_hovered = sun.contains(canvas.to_local(context.mouse.position))
 
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(HOVERED_SUN if sun_hovered else SUN)
+        canvas.fill(HOVERED_SUN if sun_hovered else SUN)
         canvas.draw(sun)
 
         # The planet: turn, then move out along the turned x axis, so it
@@ -50,26 +50,26 @@ struct Transforms(Program):
             canvas.translate(Vector(160, 0))
 
             # The moon's orbit, drawn in the planet's space.
-            canvas.set_stroke(ORBIT, thickness=1)
+            canvas.stroke(ORBIT, thickness=1)
             canvas.set_fill_enabled(False)
             canvas.circle((0, 0), 45)
 
             canvas.set_stroke_enabled(False)
-            canvas.set_fill(PLANET)
+            canvas.fill(PLANET)
             canvas.circle((0, 0), 18)
 
             # The moon orbits the planet.
             with canvas.transform():
                 canvas.rotate(moon_angle)
                 canvas.translate(Vector(45, 0))
-                canvas.set_fill(MOON)
+                canvas.fill(MOON)
                 canvas.circle((0, 0), 8)
 
         # Spinning rectangles: the same nesting, with another shape.
         # Below and left of centre, so both coordinates are negative.
         with canvas.transform(Transform(translation=Vector(-232, -165))):
             canvas.set_stroke_enabled(False)
-            canvas.set_fill(HUB)
+            canvas.fill(HUB)
             canvas.circle((0, 0), 8)
 
             for i in range(6):
@@ -83,7 +83,7 @@ struct Transforms(Program):
                     canvas.rotate(-arm_angle)
 
                     var t = (sin(elapsed * 2 + Float64(i)) + 1) / 2
-                    canvas.set_fill(COOL.lerp(WARM, t))
+                    canvas.fill(COOL.lerp(WARM, t))
                     canvas.rectangle((0, 0), 36, 18)
 
         # A turning fan of triangles.
@@ -93,7 +93,7 @@ struct Transforms(Program):
                 with canvas.transform():
                     canvas.rotate(a)
                     canvas.set_stroke_enabled(False)
-                    canvas.set_fill(COOL.lerp(WARM, Float64(i) / 4))
+                    canvas.fill(COOL.lerp(WARM, Float64(i) / 4))
                     canvas.triangle((0, 0), (60, 15), (60, -15))
 
 

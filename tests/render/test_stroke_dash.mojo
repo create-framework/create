@@ -20,8 +20,8 @@ from create.render.style import _ResolvedStyle
 
 def _canvas() raises -> Canvas:
     var canvas = Canvas(240, 120, antialiasing=Antialiasing.OFF)
-    canvas.set_fill(Color.RED)
-    canvas.set_stroke(Color.WHITE, 4)
+    canvas.fill(Color.RED)
+    canvas.stroke(Color.WHITE, 4)
     return canvas^
 
 
@@ -270,11 +270,11 @@ def test_a_dashed_region_s_middle_takes_the_join() raises -> None:
     # Dashed outside a square with round joins, the dashes' outer edge
     # is rounded about the square's corner (20, 20), as a solid one is.
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.set_fill(Color.RED)
-    canvas.set_stroke(Color.WHITE, 6)
-    canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
-    canvas.set_stroke_join(StrokeJoin.ROUND)
-    canvas.set_stroke_dash(StrokeDash(1000, 1))
+    canvas.fill(Color.RED)
+    canvas.stroke(Color.WHITE, 6)
+    canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+    canvas.stroke_join(StrokeJoin.ROUND)
+    canvas.stroke_dash(StrokeDash(1000, 1))
     canvas.polygon((-20, -20), (20, -20), (20, 20), (-20, 20))
     assert_equal(canvas.color_at((25.5, 25.5)), Color.TRANSPARENT)
     assert_equal(canvas.color_at((23.5, 23.5)), Color.WHITE)
@@ -434,7 +434,7 @@ def test_a_path_too_short_for_two_fitted_dashes_is_solid() raises -> None:
 
 def test_a_dashed_line_leaves_gaps() raises -> None:
     var canvas = _canvas()
-    canvas.set_stroke_dash(StrokeDash(20, 20))
+    canvas.stroke_dash(StrokeDash(20, 20))
     canvas.line((-100, 0), (100, 0))
     assert_equal(canvas.color_at((-90, 0)), Color.WHITE)
     assert_equal(canvas.color_at((-70, 0)), Color.TRANSPARENT)
@@ -443,10 +443,10 @@ def test_a_dashed_line_leaves_gaps() raises -> None:
 
 def test_the_presets_scale_with_the_thickness() raises -> None:
     var canvas = _canvas()
-    canvas.set_stroke_dash(StrokeDash.DASHED)
+    canvas.stroke_dash(StrokeDash.DASHED)
     # Thickness 4: 12 on, 8 off from x = -100.
     canvas.line((-100, 0), (100, 0))
-    canvas.set_stroke(thickness=8)
+    canvas.stroke(thickness=8)
     # Thickness 8: 24 on, 16 off.
     canvas.line((-100, 30), (100, 30))
     assert_equal(canvas.color_at((-86, 0)), Color.TRANSPARENT)
@@ -456,8 +456,8 @@ def test_the_presets_scale_with_the_thickness() raises -> None:
 
 def test_dotted_draws_round_dots_under_a_butt_cap() raises -> None:
     var canvas = _canvas()
-    canvas.set_stroke(thickness=6)
-    canvas.set_stroke_dash(StrokeDash.DOTTED)
+    canvas.stroke(thickness=6)
+    canvas.stroke_dash(StrokeDash.DOTTED)
     # Dots 6 wide every 12 units from x = -100.
     canvas.line((-100, 0), (100, 0))
     assert_equal(canvas.color_at((-88, 0)), Color.WHITE)
@@ -468,7 +468,7 @@ def test_dotted_draws_round_dots_under_a_butt_cap() raises -> None:
 
 def test_lengths_scale_with_the_transform() raises -> None:
     var canvas = _canvas()
-    canvas.set_stroke_dash(StrokeDash(10, 10))
+    canvas.stroke_dash(StrokeDash(10, 10))
     with canvas.transform(Transform(scale=2)):
         canvas.line((-50, 0), (50, 0))
     assert_equal(canvas.color_at((-90, 0)), Color.WHITE)
@@ -477,7 +477,7 @@ def test_lengths_scale_with_the_transform() raises -> None:
 
 def test_a_rectangle_starts_at_its_top_left_running_down() raises -> None:
     var canvas = _canvas()
-    canvas.set_stroke_dash(StrokeDash(10, 10))
+    canvas.stroke_dash(StrokeDash(10, 10))
     # 80 square, stroke 4 inside: its middle runs down x = -38 from y = 38.
     canvas.rectangle((0, 0), 80, 80)
     assert_equal(canvas.color_at((-38, 33)), Color.WHITE)
@@ -489,8 +489,8 @@ def test_a_rectangle_starts_at_its_top_left_running_down() raises -> None:
 
 def test_outside_puts_the_fill_under_the_gaps() raises -> None:
     var canvas = _canvas()
-    canvas.set_stroke_dash(StrokeDash(10, 10))
-    canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
+    canvas.stroke_dash(StrokeDash(10, 10))
+    canvas.stroke_alignment(StrokeAlign.OUTSIDE)
     canvas.rectangle((0, 0), 80, 80)
     # The middle runs down x = -42 from y = 42.
     assert_equal(canvas.color_at((-42, 37)), Color.WHITE)
@@ -502,7 +502,7 @@ def test_a_circle_starts_on_the_right_running_counter_clockwise() raises -> (
     None
 ):
     var canvas = _canvas()
-    canvas.set_stroke_dash(StrokeDash(10, 100))
+    canvas.stroke_dash(StrokeDash(10, 100))
     # Radius 40, stroke 4 inside: the middle is the circle of radius 38.
     canvas.circle((0, 0), 40)
     assert_equal(canvas.color_at((38, 4)), Color.WHITE)
@@ -512,7 +512,7 @@ def test_a_circle_starts_on_the_right_running_counter_clockwise() raises -> (
 def test_a_triangle_starts_at_its_first_corner() raises -> None:
     var canvas = _canvas()
     canvas.set_fill_enabled(False)
-    canvas.set_stroke_dash(StrokeDash(10, 1000))
+    canvas.stroke_dash(StrokeDash(10, 1000))
     canvas.triangle((-50, -40), (50, -40), (0, 40))
     # Along the bottom from the left corner, 4 thick inside it.
     assert_equal(canvas.color_at((-40, -38)), Color.WHITE)
@@ -522,7 +522,7 @@ def test_a_triangle_starts_at_its_first_corner() raises -> None:
 def test_a_sector_starts_at_its_tip() raises -> None:
     var canvas = _canvas()
     canvas.set_fill_enabled(False)
-    canvas.set_stroke_dash(StrokeDash(15, 1000))
+    canvas.stroke_dash(StrokeDash(15, 1000))
     canvas.sector((0, -50), 100, 0.0, 1.0)
     # Out along the start radius (the +x axis), 4 thick inside it.
     assert_equal(canvas.color_at((10, -48)), Color.WHITE)
@@ -532,7 +532,7 @@ def test_a_sector_starts_at_its_tip() raises -> None:
 def test_a_polygon_starts_at_its_first_vertex() raises -> None:
     var canvas = _canvas()
     canvas.set_fill_enabled(False)
-    canvas.set_stroke_dash(StrokeDash(20, 1000))
+    canvas.stroke_dash(StrokeDash(20, 1000))
     canvas.polygon((40, 40), (-40, 40), (-40, -40), (40, -40))
     # Leftwards along the top from (40, 40), 4 thick inside it.
     assert_equal(canvas.color_at((30, 38)), Color.WHITE)
@@ -542,8 +542,8 @@ def test_a_polygon_starts_at_its_first_vertex() raises -> None:
 def test_a_dashed_region_casts_a_dashed_ring() raises -> None:
     var canvas = _canvas()
     canvas.set_fill_enabled(False)
-    canvas.set_stroke_dash(StrokeDash(10, 10))
-    canvas.set_shadow(Color.BLUE, Vector(0, -20), blur=0)
+    canvas.stroke_dash(StrokeDash(10, 10))
+    canvas.shadow(Color.BLUE, Vector(0, -20), blur=0)
     canvas.line((-100, 30), (100, 30))
     assert_equal(canvas.color_at((-95, 10)), Color.BLUE)
     assert_equal(canvas.color_at((-85, 10)), Color.TRANSPARENT)
@@ -551,8 +551,8 @@ def test_a_dashed_region_casts_a_dashed_ring() raises -> None:
 
 def test_a_filled_dashed_shape_casts_its_silhouette() raises -> None:
     var canvas = _canvas()
-    canvas.set_stroke_dash(StrokeDash(10, 10))
-    canvas.set_shadow(Color.BLUE, Vector(100, 0), blur=0)
+    canvas.stroke_dash(StrokeDash(10, 10))
+    canvas.shadow(Color.BLUE, Vector(100, 0), blur=0)
     canvas.rectangle((-60, 0), 80, 80)
     # Under a gap of the stroke, offset by the shadow's 100.
     assert_equal(canvas.color_at((2, 23)), Color.BLUE)
@@ -561,8 +561,8 @@ def test_a_filled_dashed_shape_casts_its_silhouette() raises -> None:
 def test_a_blurred_shadow_of_a_dashed_circle_renders() raises -> None:
     var canvas = _canvas()
     canvas.set_fill_enabled(False)
-    canvas.set_stroke_dash(StrokeDash.DOTTED)
-    canvas.set_shadow(Color.BLACK, Vector(0, 0), blur=6)
+    canvas.stroke_dash(StrokeDash.DOTTED)
+    canvas.shadow(Color.BLACK, Vector(0, 0), blur=6)
     canvas.circle((0, 0), 40)
     # The blur reaches a little past the ring.
     assert_true(canvas.color_at((44, 0)).alpha > 0)

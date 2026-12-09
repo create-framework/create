@@ -53,7 +53,7 @@ struct InkOnFirstFrameOnly(Program):
     ) raises -> InkOnFirstFrameOnly:
         canvas.set_autoclear_enabled(False)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((0, 0), 40, 40)
         return InkOnFirstFrameOnly(0)
 

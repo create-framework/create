@@ -32,7 +32,7 @@ struct Corners(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
-        canvas.set_fill(Color.BLUE)
+        canvas.fill(Color.BLUE)
         canvas.circle((canvas.left() + 30, canvas.top() - 30), 20)  # top left
         canvas.circle((canvas.right() - 30, canvas.bottom() + 30), 20)  # bottom right
         canvas.rectangle((0, 0), 200, 100)  # centred on the origin

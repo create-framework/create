@@ -27,7 +27,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         if context.keyboard.just_pressed(Key.SPACE):
             self.fade.play()
-        canvas.set_fill(Color(255, 255, 255, Int(255 * self.fade.value())))
+        canvas.fill(Color(255, 255, 255, Int(255 * self.fade.value())))
     ```
 
     Unlike an animation, a tween carries no shared artwork (its whole

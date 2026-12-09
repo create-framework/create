@@ -29,11 +29,11 @@ struct Hills(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color(20, 24, 48))
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.WHITE)
+        canvas.fill(Color.WHITE)
         for star in self.stars:
             canvas.circle(star, 2)
         var scroll = context.time.elapsed * 100
-        canvas.set_stroke(Color(60, 140, 80), 6)
+        canvas.stroke(Color(60, 140, 80), 6)
         var x = canvas.left()
         while x < canvas.right():
             var height = self.noise.at(Point(x + scroll, 0)) * 300

@@ -112,9 +112,9 @@ struct App(Program):
         canvas.background(BACKGROUND)
 
         with canvas.style(stroke_enabled=False):
-            canvas.set_fill(BALL)
+            canvas.fill(BALL)
             canvas.circle((self.x, 150), 40)
-            canvas.set_fill(BOX)
+            canvas.fill(BOX)
             canvas.rectangle((0, 40), 200, 120, corner_radius=12)
 
         # The origin is the middle of the design area and y grows upward, so

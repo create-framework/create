@@ -95,7 +95,7 @@ struct Bench(Program):
                 var size = rng.float(8.0, 34.0)
                 var phase = self.t + rng.float(0.0, 6.283)
                 var hue = Color.hsv(rng.float(0.0, 360.0), 0.7, 1.0)
-                canvas.set_fill(Color(hue.red, hue.green, hue.blue, 0xC0))
+                canvas.fill(Color(hue.red, hue.green, hue.blue, 0xC0))
                 var kind = i % 3
                 if kind == 0:
                     canvas.rectangle(
@@ -117,9 +117,9 @@ struct Bench(Program):
 
         with canvas.style():
             canvas.set_stroke_enabled(False)
-            canvas.set_font_size(48)
-            canvas.set_font_weight(FontWeight.MEDIUM)
-            canvas.set_text_alignment(Align.CENTER)
+            canvas.font_size(48)
+            canvas.font_weight(FontWeight.MEDIUM)
+            canvas.text_alignment(Align.CENTER)
             canvas.text(
                 String(SHAPES) + " shapes, two images, this text", (0, 0)
             )

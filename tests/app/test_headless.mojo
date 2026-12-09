@@ -51,7 +51,7 @@ struct DrawsInCreate(Program):
         mut context: Context, mut canvas: Canvas
     ) raises -> DrawsInCreate:
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((0, 0), 20, 20)
         return DrawsInCreate(0)
 
@@ -109,7 +109,7 @@ struct LowersTheDensity(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((0, 0), 100, 50)
 
 
@@ -165,13 +165,13 @@ struct Labelled[in_create: Bool, every_frame: Bool](Program):
         # so the label renders differently under it.
         var symbols = _fallback_font()
         comptime if Self.in_create:
-            canvas.set_font(symbols)
+            canvas.font(symbols)
         return Self(symbols)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         comptime if Self.every_frame:
-            canvas.set_font(self.font)
+            canvas.font(self.font)
         canvas.text("Hello", (0, 0))
 
 

@@ -17,8 +17,8 @@ from create.text.font import _default_font, _fallback_font
 
 def _canvas() raises -> Canvas:
     var canvas = Canvas(100, 40, antialiasing=Antialiasing.OFF)
-    canvas.set_text_color(Color.BLACK)
-    canvas.set_font_size(24)
+    canvas.text_color(Color.BLACK)
+    canvas.font_size(24)
     return canvas^
 
 
@@ -30,7 +30,7 @@ def _alone(font: Optional[Font], x: Float64) raises -> Image:
     """ "H" at `x` in one face, nothing else."""
     var canvas = _canvas()
     if font:
-        canvas.set_font(font.value())
+        canvas.font(font.value())
     canvas.text("H", (x, 0))
     return canvas.snapshot()
 
@@ -55,9 +55,9 @@ def test_the_two_faces_draw_h_differently() raises -> None:
 
 def test_two_fonts_share_a_frame() raises -> None:
     var canvas = _canvas()
-    canvas.set_font(_symbols())
+    canvas.font(_symbols())
     canvas.text("H", (-25, 0))
-    canvas.set_font(_default_font())
+    canvas.font(_default_font())
     canvas.text("H", (25, 0))
     var both = canvas.snapshot()
     assert_equal(
@@ -67,11 +67,11 @@ def test_two_fonts_share_a_frame() raises -> None:
 
 
 def test_text_keeps_the_font_it_was_drawn_in() raises -> None:
-    # A later `canvas.set_font` must not reach back: the face is recorded with the
+    # A later `canvas.font` must not reach back: the face is recorded with the
     # call, not looked up when the frame is drawn.
     var canvas = _canvas()
     canvas.text("H", (-25, 0))
-    canvas.set_font(_symbols())
+    canvas.font(_symbols())
     canvas.text("H", (25, 0))
     var shot = canvas.snapshot()
     assert_equal(_differing_in_half(shot, _alone(None, -25), right=False), 0)
@@ -118,7 +118,7 @@ def test_text_width_follows_the_font() raises -> None:
     # Each of these is a pixel wider in the symbols face at this size; "H" is
     # the same width in both.
     var sans = canvas.text_width("BDJLO")
-    canvas.set_font(_symbols())
+    canvas.font(_symbols())
     assert_true(canvas.text_width("BDJLO") != sans)
 
 
@@ -144,14 +144,14 @@ def test_text_height_counts_the_lines() raises -> None:
 
 def test_wrapped_text_draws_as_its_lines() raises -> None:
     var canvas = _canvas()
-    canvas.set_font_size(12)
-    canvas.set_text_alignment(Align.TOP_LEFT)
+    canvas.font_size(12)
+    canvas.text_alignment(Align.TOP_LEFT)
     var width = canvas.text_width("there")
     canvas.text("Hi there", (-50, 20), width)
     var wrapped = canvas.snapshot()
     var reference = _canvas()
-    reference.set_font_size(12)
-    reference.set_text_alignment(Align.TOP_LEFT)
+    reference.font_size(12)
+    reference.text_alignment(Align.TOP_LEFT)
     reference.text("Hi\nthere", (-50, 20))
     var broken = reference.snapshot()
     assert_equal(_differing_in_half(wrapped, broken, right=False), 0)

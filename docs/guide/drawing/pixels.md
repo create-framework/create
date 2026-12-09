@@ -30,10 +30,10 @@ struct Picker(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
-        canvas.set_fill(self.spectrum)
+        canvas.fill(self.spectrum)
         canvas.rectangle((0, 50), 500, 150)
         var picked = canvas.color_at(context.mouse.position)
-        canvas.set_fill(picked)
+        canvas.fill(picked)
         canvas.rectangle((0, -120), 100, 100)  # the colour under the mouse
 
 

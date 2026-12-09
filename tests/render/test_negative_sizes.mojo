@@ -14,8 +14,8 @@ struct Sizes[extent: Int](Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         var size = Self.extent
         canvas.background(Color.BLACK)
-        canvas.set_fill(Color.WHITE)
-        canvas.set_stroke(Color.RED, 2)
+        canvas.fill(Color.WHITE)
+        canvas.stroke(Color.RED, 2)
 
         # Everything above the centre has zero area or no visible stroke.
         canvas.rectangle((-48, 28), size, 18)
@@ -33,7 +33,7 @@ struct Sizes[extent: Int](Program):
             canvas.rectangle((0, 24), 128, 48)
 
         # A zero corner radius still draws the whole sharp shape.
-        canvas.set_corner_radius(size)
+        canvas.corner_radius(size)
         canvas.rectangle((-48, -20), 16, 16)
         canvas.triangle((-32, -28), (-24, -12), (-16, -28))
         canvas.polygon((-8, -28), (0, -12), (8, -28), corner_radius=size)
@@ -41,7 +41,7 @@ struct Sizes[extent: Int](Program):
 
         # A zero thickness leaves the fill and removes the stroke.
         canvas.draw(Circle((48, -20), 8), style=Style(stroke_thickness=size))
-        canvas.set_stroke(thickness=size)
+        canvas.stroke(thickness=size)
         canvas.line((-60, 4), (60, 4))
 
 

@@ -6,10 +6,10 @@ against a shape's edge, how its ends and corners look and how to break it into d
 
 ## Colour and thickness
 
-`canvas.set_stroke(color, thickness)` sets the stroke's colour and thickness, in units, and switches
-it on. `set_stroke_enabled(False)` switches it off while remembering both, and `set_stroke()` with
-no arguments switches it back on. Every frame starts with a black stroke 1 unit thick. In `Style`
-and `canvas.style(...)` the keywords are `stroke=` and `stroke_thickness=`.
+`canvas.stroke(color, thickness)` sets the stroke's colour and thickness, in units, and switches it
+on. `set_stroke_enabled(False)` switches it off while remembering both, and `stroke()` with no
+arguments switches it back on. Every frame starts with a black stroke 1 unit thick. In `Style` and
+`canvas.style(...)` the keywords are `stroke=` and `stroke_thickness=`.
 
 The stroke has four more settings: where it sits (`stroke_alignment`), how its ends look
 (`stroke_cap`), how it turns a corner (`stroke_join`) and whether it is broken into dashes
@@ -18,7 +18,7 @@ of its own.
 
 ## Where the stroke sits
 
-**`set_stroke_alignment(...)`** decides where a shape's stroke sits against its edge: inside it
+**`stroke_alignment(...)`** decides where a shape's stroke sits against its edge: inside it
 (`StrokeAlign.INSIDE`, the default), centred on it (`StrokeAlign.CENTER`) or outside it
 (`StrokeAlign.OUTSIDE`). Processing always centres the stroke, so a shape stroked there is larger
 than its numbers say by half the stroke's thickness. With `INSIDE`, a shape is exactly as big as its
@@ -39,8 +39,8 @@ The fill always stops where the stroke starts, so with `OUTSIDE` the fill covers
 
 ## How the ends look
 
-**`set_stroke_cap(...)`** sets how an open stroke ends: the stroke of a `Line`, `Arc`, `Bezier` or
-open `Spline`:
+**`stroke_cap(...)`** sets how an open stroke ends: the stroke of a `Line`, `Arc`, `Bezier` or open
+`Spline`:
 
 | Cap | End |
 |---|---|
@@ -57,8 +57,7 @@ open `Spline`:
 
 ## How the corners look
 
-**`set_stroke_join(...)`** sets how a stroke turns a corner, such as the points of a star or a
-triangle:
+**`stroke_join(...)`** sets how a stroke turns a corner, such as the points of a star or a triangle:
 
 | Join | Corner |
 |---|---|
@@ -68,8 +67,8 @@ triangle:
 
 ```mojo
 # In `update`: a thick outline round a star, with round corners.
-canvas.set_stroke(Color.BLACK, 12)
-canvas.set_stroke_join(StrokeJoin.ROUND)
+canvas.stroke(Color.BLACK, 12)
+canvas.stroke_join(StrokeJoin.ROUND)
 canvas.draw(Polygon.star((0, 0), 100, 40, 5))
 ```
 
@@ -93,9 +92,9 @@ canvas.draw(Polygon.star((0, 0), 100, 40, 5))
 
 ## Dashes
 
-**`set_stroke_dash(...)`** breaks a stroke into dashes, on every kind of shape. The presets scale
-with the stroke's thickness, so they look the same on a thin stroke and a thick one.
-`StrokeDash(...)` takes exact lengths instead, in the same units as the thickness:
+**`stroke_dash(...)`** breaks a stroke into dashes, on every kind of shape. The presets scale with
+the stroke's thickness, so they look the same on a thin stroke and a thick one. `StrokeDash(...)`
+takes exact lengths instead, in the same units as the thickness:
 
 | Value | Stroke |
 |---|---|

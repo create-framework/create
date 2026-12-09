@@ -670,26 +670,26 @@ struct _Parity(Program):
         elif self.shape == _SHAPE_RECT:
             with canvas.style():
                 canvas.set_stroke_enabled(False)
-                canvas.set_fill(Color(0xE0, 0x40, 0x40))
+                canvas.fill(Color(0xE0, 0x40, 0x40))
                 canvas.rectangle((-20, 20), 50, 30)
         elif self.shape == _SHAPE_STROKED_RECT:
             with canvas.style():
-                canvas.set_fill(Color(0x40, 0xC0, 0xE0))
-                canvas.set_stroke(Color.BLACK, thickness=4)
+                canvas.fill(Color(0x40, 0xC0, 0xE0))
+                canvas.stroke(Color.BLACK, thickness=4)
                 canvas.rectangle((10, 40), 50, 30)
         elif self.shape == _SHAPE_CIRCLE:
             with canvas.style():
                 canvas.set_stroke_enabled(False)
-                canvas.set_fill(Color(0xF0, 0xC0, 0x30))
+                canvas.fill(Color(0xF0, 0xC0, 0x30))
                 canvas.circle((-60, -20), 24)
         elif self.shape == _SHAPE_LINE:
             with canvas.style():
-                canvas.set_stroke(Color(0x80, 0xFF, 0x80), thickness=3)
+                canvas.stroke(Color(0x80, 0xFF, 0x80), thickness=3)
                 canvas.line((-90, -60), (90, -60))
         elif self.shape == _SHAPE_TRIANGLE:
             with canvas.style():
                 canvas.set_stroke_enabled(False)
-                canvas.set_fill(Color(0xA0, 0x60, 0xF0))
+                canvas.fill(Color(0xA0, 0x60, 0xF0))
                 canvas.triangle((20, -50), (70, -50), (45, -5))
         elif self.shape == _SHAPE_IMAGE:
             # Native size: at a scale of 1 neither backend resamples, so this
@@ -698,9 +698,9 @@ struct _Parity(Program):
         elif self.shape == _SHAPE_TEXT:
             with canvas.style():
                 canvas.set_stroke_enabled(False)
-                canvas.set_text_color(Color.WHITE)
-                canvas.set_font_size(16)
-                canvas.set_text_alignment(Align.CENTER)
+                canvas.text_color(Color.WHITE)
+                canvas.font_size(16)
+                canvas.text_alignment(Align.CENTER)
                 canvas.text("parity", (0, 0))
         elif self.shape == _SHAPE_ITALIC_TEXT:
             with canvas.style(
@@ -717,15 +717,15 @@ struct _Parity(Program):
             # shape kind the parity set otherwise never touches.
             with canvas.style():
                 canvas.set_stroke_enabled(False)
-                canvas.set_fill(Color(0x60, 0xE0, 0x90))
+                canvas.fill(Color(0x60, 0xE0, 0x90))
                 with canvas.transform(Transform(rotation=0.5)):
                     canvas.rectangle((30, -70), 40, 20)
         elif self.shape == _SHAPE_ROUNDED_RECT:
             # Filled and stroked, so both the fill's cross decomposition and
             # the stroke's inset ring get exercised on both backends.
             with canvas.style():
-                canvas.set_fill(Color(0xE0, 0x90, 0x40))
-                canvas.set_stroke(Color.BLACK, thickness=4)
+                canvas.fill(Color(0xE0, 0x90, 0x40))
+                canvas.stroke(Color.BLACK, thickness=4)
                 canvas.rectangle((-70, 40), 44, 30, corner_radius=10)
         elif self.shape == _SHAPE_SHADOWED_RECT:
             # Stroked, so the silhouette has to cover the ring as one layer.
@@ -932,13 +932,13 @@ struct _Parity(Program):
                 )
         elif self.shape == _SHAPE_BEZIER:
             with canvas.style():
-                canvas.set_stroke(Color(0x80, 0xFF, 0x80), thickness=5)
+                canvas.stroke(Color(0x80, 0xFF, 0x80), thickness=5)
                 _bezier(canvas)
         elif self.shape == _SHAPE_TRANSLUCENT_BEZIER:
             # Translucent, so a joint painted twice would show as a darker
             # seam in the interior colour.
             with canvas.style():
-                canvas.set_stroke(Color(0x20, 0x40, 0xFF, 0x80), thickness=8)
+                canvas.stroke(Color(0x20, 0x40, 0xFF, 0x80), thickness=8)
                 _bezier(canvas)
         elif self.shape == _SHAPE_SHADOWED_BEZIER:
             with canvas.style(
@@ -956,12 +956,12 @@ struct _Parity(Program):
                 _bezier(canvas)
         elif self.shape == _SHAPE_SPLINE:
             with canvas.style():
-                canvas.set_stroke(Color(0x80, 0xFF, 0x80), thickness=5)
+                canvas.stroke(Color(0x80, 0xFF, 0x80), thickness=5)
                 _spline(canvas, closed=False)
         elif self.shape == _SHAPE_TRANSLUCENT_CLOSED_SPLINE:
             # Translucent, so a seam painted twice would show darker.
             with canvas.style():
-                canvas.set_stroke(Color(0x20, 0x40, 0xFF, 0x80), thickness=8)
+                canvas.stroke(Color(0x20, 0x40, 0xFF, 0x80), thickness=8)
                 _spline(canvas, closed=True)
         elif self.shape == _SHAPE_SHADOWED_CLOSED_SPLINE:
             with canvas.style(
@@ -981,27 +981,27 @@ struct _Parity(Program):
             # Clockwise past a turn, so it closes; translucent, so the
             # closing joint would show darker if painted twice.
             with canvas.style():
-                canvas.set_stroke(Color(0x20, 0x40, 0xFF, 0x80), thickness=8)
+                canvas.stroke(Color(0x20, 0x40, 0xFF, 0x80), thickness=8)
                 canvas.arc((0, 0), 70, 0.5, -7.0)
         elif self.shape == _SHAPE_SECTOR:
             # Under a half turn, rotated, filled and stroked.
             with canvas.style():
-                canvas.set_fill(Color(0x50, 0xA0, 0xD0))
-                canvas.set_stroke(Color.BLACK, thickness=6)
+                canvas.fill(Color(0x50, 0xA0, 0xD0))
+                canvas.stroke(Color.BLACK, thickness=6)
                 with canvas.transform(Transform(rotation=0.4)):
                     canvas.sector((-40, -55), 110, 0.2, 1.1)
         elif self.shape == _SHAPE_TRANSLUCENT_PAC_MAN:
             # Past a half turn, clockwise, so the tip is round; translucent,
             # so a seam between fill and stroke would show darker.
             with canvas.style():
-                canvas.set_fill(Color(0xFF, 0xC0, 0x20, 0x80))
-                canvas.set_stroke(Color(0x20, 0x40, 0xFF, 0x80), thickness=10)
+                canvas.fill(Color(0xFF, 0xC0, 0x20, 0x80))
+                canvas.stroke(Color(0x20, 0x40, 0xFF, 0x80), thickness=10)
                 canvas.sector((0, 0), 65, -0.6, -(TAU - 1.2))
         elif self.shape == _SHAPE_STROKED_DISC_SECTOR:
             # A whole turn, stroke only: a ring.
             with canvas.style():
                 canvas.set_fill_enabled(False)
-                canvas.set_stroke(Color(0x80, 0xFF, 0x80), thickness=8)
+                canvas.stroke(Color(0x80, 0xFF, 0x80), thickness=8)
                 canvas.sector((0, 0), 60, 1.0, TAU)
         elif self.shape == _SHAPE_SHADOWED_SECTOR:
             # Past a half turn and spread, so the shadow reaches round the
@@ -1023,8 +1023,8 @@ struct _Parity(Program):
         elif self.shape == _SHAPE_POLYGON:
             # A hexagon under rotation and non-uniform scale, stroked.
             with canvas.style():
-                canvas.set_fill(Color(0x50, 0xA0, 0xD0))
-                canvas.set_stroke(Color.BLACK, thickness=6)
+                canvas.fill(Color(0x50, 0xA0, 0xD0))
+                canvas.stroke(Color.BLACK, thickness=6)
                 with canvas.transform(
                     Transform(rotation=0.3)
                     @ Transform(scale_x=1.3, scale_y=0.8)
@@ -1033,8 +1033,8 @@ struct _Parity(Program):
         elif self.shape == _SHAPE_CONCAVE_POLYGON:
             # An L: the stroke rounds off round the reflex corner.
             with canvas.style():
-                canvas.set_fill(Color(0xFF, 0xC0, 0x20))
-                canvas.set_stroke(Color.BLACK, thickness=8)
+                canvas.fill(Color(0xFF, 0xC0, 0x20))
+                canvas.stroke(Color.BLACK, thickness=8)
                 canvas.polygon(
                     (-80, -70),
                     (80, -70),
@@ -1046,27 +1046,27 @@ struct _Parity(Program):
         elif self.shape == _SHAPE_TRANSLUCENT_STAR:
             # Translucent, so a seam between quads would show darker.
             with canvas.style():
-                canvas.set_fill(Color(0xFF, 0xC0, 0x20, 0x80))
-                canvas.set_stroke(Color(0x20, 0x40, 0xFF, 0x80), thickness=8)
+                canvas.fill(Color(0xFF, 0xC0, 0x20, 0x80))
+                canvas.stroke(Color(0x20, 0x40, 0xFF, 0x80), thickness=8)
                 canvas.draw(Polygon.star((0, 0), 80, 35, 5))
         elif self.shape == _SHAPE_PENTAGRAM:
             # Five self-crossing edges: the centre is wound twice.
             var tips = Polygon.regular((0, 0), 80, 5).vertices.copy()
             with canvas.style():
-                canvas.set_fill(Color(0x80, 0xFF, 0x80))
-                canvas.set_stroke(Color.BLACK, thickness=3)
+                canvas.fill(Color(0x80, 0xFF, 0x80))
+                canvas.stroke(Color.BLACK, thickness=3)
                 canvas.polygon(tips[0], tips[2], tips[4], tips[1], tips[3])
         elif self.shape == _SHAPE_ROUNDED_STAR:
             # Rounded tips and notches, translucent so a seam would show.
             with canvas.style():
-                canvas.set_fill(Color(0xFF, 0xC0, 0x20, 0x80))
-                canvas.set_stroke(Color(0x20, 0x40, 0xFF, 0x80), thickness=8)
+                canvas.fill(Color(0xFF, 0xC0, 0x20, 0x80))
+                canvas.stroke(Color(0x20, 0x40, 0xFF, 0x80), thickness=8)
                 canvas.draw(Polygon.star((0, 0), 80, 35, 5, corner_radius=12))
         elif self.shape == _SHAPE_ROUNDED_PENTAGRAM:
             var tips = Polygon.regular((0, 0), 80, 5).vertices.copy()
             with canvas.style():
-                canvas.set_fill(Color(0x80, 0xFF, 0x80))
-                canvas.set_stroke(Color.BLACK, thickness=3)
+                canvas.fill(Color(0x80, 0xFF, 0x80))
+                canvas.stroke(Color.BLACK, thickness=3)
                 canvas.polygon(
                     tips[0], tips[2], tips[4], tips[1], tips[3], corner_radius=8
                 )
@@ -1097,7 +1097,7 @@ struct _Parity(Program):
         elif self.shape == _SHAPE_GRADIENT_RECT:
             # Three stops, one off-centre, so the ramp has a bend in it.
             with canvas.style(stroke_enabled=False):
-                canvas.set_fill(
+                canvas.fill(
                     Gradient.linear(
                         [
                             (0.0, Color(0xFF, 0x40, 0x20)),
@@ -1109,8 +1109,8 @@ struct _Parity(Program):
                 canvas.rectangle((0, 0), 160, 110)
         elif self.shape == _SHAPE_GRADIENT_ROUNDED_RECT:
             with canvas.style():
-                canvas.set_stroke(Color.BLACK, thickness=5)
-                canvas.set_fill(
+                canvas.stroke(Color.BLACK, thickness=5)
+                canvas.fill(
                     Gradient.linear(
                         Color(0xFF, 0xE0, 0x40),
                         Color(0xC0, 0x20, 0x80),
@@ -1120,14 +1120,14 @@ struct _Parity(Program):
                 canvas.rectangle((0, 0), 150, 100, corner_radius=18)
         elif self.shape == _SHAPE_RADIAL_CIRCLE:
             with canvas.style(stroke_enabled=False):
-                canvas.set_fill(
+                canvas.fill(
                     Gradient.radial(Color.WHITE, Color(0x20, 0x60, 0xFF))
                 )
                 canvas.circle((0, 0), 60)
         elif self.shape == _SHAPE_RADIAL_ELLIPSE:
             # A long box, so the radial is an ellipse, centred off its middle.
             with canvas.style(stroke_enabled=False):
-                canvas.set_fill(
+                canvas.fill(
                     Gradient.radial(
                         Color(0xFF, 0xFF, 0xA0),
                         Color(0x80, 0x20, 0x20),
@@ -1137,7 +1137,7 @@ struct _Parity(Program):
                 canvas.rectangle((0, 0), 170, 90)
         elif self.shape == _SHAPE_ROTATED_GRADIENT_RECT:
             with canvas.style(stroke_enabled=False):
-                canvas.set_fill(
+                canvas.fill(
                     Gradient.linear(
                         Color(0xFF, 0x80, 0x20), Color(0x20, 0x80, 0xFF)
                     )
@@ -1146,7 +1146,7 @@ struct _Parity(Program):
                     canvas.rectangle((0, 0), 120, 70)
         elif self.shape == _SHAPE_TRANSLUCENT_GRADIENT_RECT:
             with canvas.style(stroke_enabled=False):
-                canvas.set_fill(
+                canvas.fill(
                     Gradient.linear(
                         Color(0xFF, 0x40, 0x40, 0xF0),
                         Color(0xFF, 0x40, 0x40, 0x30),
@@ -1156,8 +1156,8 @@ struct _Parity(Program):
                 canvas.rectangle((0, 0), 160, 100)
         elif self.shape == _SHAPE_GRADIENT_TRIANGLE:
             with canvas.style():
-                canvas.set_stroke(Color.BLACK, thickness=3)
-                canvas.set_fill(
+                canvas.stroke(Color.BLACK, thickness=3)
+                canvas.fill(
                     Gradient.linear(
                         Color(0xFF, 0xD0, 0x20), Color(0xD0, 0x20, 0x20)
                     )
@@ -1165,7 +1165,7 @@ struct _Parity(Program):
                 canvas.triangle((-80, -60), (80, -50), (10, 65))
         elif self.shape == _SHAPE_GRADIENT_ROUNDED_TRIANGLE:
             with canvas.style(stroke_enabled=False):
-                canvas.set_fill(
+                canvas.fill(
                     Gradient.radial(
                         Color(0xA0, 0xFF, 0xA0), Color(0x20, 0x60, 0x20)
                     )
@@ -1175,8 +1175,8 @@ struct _Parity(Program):
                 )
         elif self.shape == _SHAPE_GRADIENT_SECTOR:
             with canvas.style():
-                canvas.set_stroke(Color.BLACK, thickness=3)
-                canvas.set_fill(
+                canvas.stroke(Color.BLACK, thickness=3)
+                canvas.fill(
                     Gradient.linear(
                         Color(0x40, 0xFF, 0x40),
                         Color(0x20, 0x20, 0xC0),
@@ -1187,13 +1187,13 @@ struct _Parity(Program):
         elif self.shape == _SHAPE_ROUNDED_PAC_MAN:
             # Past a half turn: a concave tip, its notch filled.
             with canvas.style():
-                canvas.set_fill(Color(0xFF, 0xC0, 0x20, 0x80))
-                canvas.set_stroke(Color(0x20, 0x40, 0xFF, 0x80), thickness=6)
+                canvas.fill(Color(0xFF, 0xC0, 0x20, 0x80))
+                canvas.stroke(Color(0x20, 0x40, 0xFF, 0x80), thickness=6)
                 canvas.sector((0, 0), 80.0, 0.6, 5.1, corner_radius=14)
         elif self.shape == _SHAPE_GRADIENT_ROUNDED_SECTOR:
             with canvas.style():
-                canvas.set_stroke(Color.BLACK, thickness=3)
-                canvas.set_fill(
+                canvas.stroke(Color.BLACK, thickness=3)
+                canvas.fill(
                     Gradient.linear(
                         Color(0x40, 0xFF, 0x40),
                         Color(0x20, 0x20, 0xC0),
@@ -1294,7 +1294,7 @@ struct _Parity(Program):
                 _bezier(canvas)
         elif self.shape == _SHAPE_GRADIENT_STAR:
             with canvas.style(stroke_enabled=False):
-                canvas.set_fill(
+                canvas.fill(
                     Gradient.linear(
                         Color(0xFF, 0xA0, 0x40), Color(0xFF, 0x60, 0xC0)
                     )
@@ -1337,8 +1337,8 @@ struct _Parity(Program):
             # the per-vertex `PI - theta` span math and the centred-stroke
             # convention are exercised against the CPU's.
             with canvas.style():
-                canvas.set_fill(Color(0x50, 0xA0, 0xD0))
-                canvas.set_stroke(Color.BLACK, thickness=4)
+                canvas.fill(Color(0x50, 0xA0, 0xD0))
+                canvas.stroke(Color.BLACK, thickness=4)
                 canvas.triangle((40, 5), (95, 15), (65, 70), corner_radius=9)
 
 

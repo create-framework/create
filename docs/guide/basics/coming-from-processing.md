@@ -13,10 +13,10 @@ These look like Processing but behave differently, and each one catches people o
 - **Every shape is positioned by its centre**, rectangles and images included, as if
   `rectMode(CENTER)` and `imageMode(CENTER)` were always on.
 - **Shapes are not filled by default.** A shape drawn with no style is a black outline; call
-  `canvas.set_fill(...)` to fill it. See [Style](../drawing/style.md#defaults).
-- **`fill` doesn't colour text.** Text has its own colour, `canvas.set_text_color(...)`.
+  `canvas.fill(...)` to fill it. See [Style](../drawing/style.md#defaults).
+- **`fill` doesn't colour text.** Text has its own colour, `canvas.text_color(...)`.
 - **A stroke sits inside the shape's edge** by default, not centred on it, so a stroked shape is
-  exactly as big as its numbers say. `canvas.set_stroke_alignment(StrokeAlign.CENTER)` gives
+  exactly as big as its numbers say. `canvas.stroke_alignment(StrokeAlign.CENTER)` gives
   Processing's look. See [Strokes](../drawing/strokes.md).
 - **Style and transforms reset every frame.** There is nothing to push and pop between frames;
   within a frame, a `with` block limits a change to the code inside it. See [What lasts how
@@ -60,18 +60,18 @@ These look like Processing but behave differently, and each one catches people o
 | `rect(x, y, w, h)`, `ellipse(...)`, `line(...)` | `canvas.rectangle((x, y), w, h)`, `canvas.ellipse(...)`, `canvas.line(...)`, all [centred](../drawing/canvas.md#shapes) |
 | `point(x, y)` | `canvas.point((x, y))`, a dot as wide as the stroke is thick, round unless the cap is `SQUARE` |
 | `background(c)` | `canvas.background(c)` |
-| `fill(c)`, `noFill()` | `canvas.set_fill(c)`, `canvas.set_fill_enabled(False)` |
-| `stroke(c)`, `strokeWeight(w)`, `noStroke()` | `canvas.set_stroke(c, w)`, `canvas.set_stroke_enabled(False)` |
-| `strokeCap(ROUND)`, `strokeJoin(BEVEL)` | `canvas.set_stroke_cap(StrokeCap.ROUND)`, `canvas.set_stroke_join(StrokeJoin.BEVEL)` (see [Strokes](../drawing/strokes.md)) |
+| `fill(c)`, `noFill()` | `canvas.fill(c)`, `canvas.set_fill_enabled(False)` |
+| `stroke(c)`, `strokeWeight(w)`, `noStroke()` | `canvas.stroke(c, w)`, `canvas.set_stroke_enabled(False)` |
+| `strokeCap(ROUND)`, `strokeJoin(BEVEL)` | `canvas.stroke_cap(StrokeCap.ROUND)`, `canvas.stroke_join(StrokeJoin.BEVEL)` (see [Strokes](../drawing/strokes.md)) |
 | `color(r, g, b)`, `colorMode(HSB)` | `Color(red, green, blue)`, `Color.hsv(hue, saturation, value)` (see [Colours](../drawing/colours.md)) |
 | `lerpColor(a, b, t)` | `a.lerp(b, t)` |
 | `red(c)`, `green(c)`, `blue(c)`, `alpha(c)` | `c.red`, `c.green`, `c.blue`, `c.alpha` |
 | `translate(x, y)`, `rotate(a)`, `scale(s)` | `canvas.translate(Vector(x, y))`, `canvas.rotate(a)`, `canvas.scale(s)`, in the same order (see [Transforms](../math/transforms.md)) |
 | `pushMatrix()` / `popMatrix()` | `with canvas.transform():` |
 | `push()` / `pop()` for style | `with canvas.style(...):` |
-| `textSize`, `textFont`, `textAlign` | `canvas.set_font_size`, `canvas.set_font`, `canvas.set_text_alignment` (see [Text](../drawing/text.md)) |
+| `textSize`, `textFont`, `textAlign` | `canvas.font_size`, `canvas.font`, `canvas.text_alignment` (see [Text](../drawing/text.md)) |
 | `createFont`, `loadFont` | `Font.load(path)` |
-| `tint(c)` | `canvas.set_tint(c)`, which multiplies every colour of a call, not only images |
+| `tint(c)` | `canvas.tint(c)`, which multiplies every colour of a call, not only images |
 | `saveFrame()`, `saveFrame("frame-####.png")` | `canvas.save_image()`, `canvas.save_image("frame.png", naming=FileNaming.NUMBERED)`, or `save_screenshot` for the window's pixels (see [Saving images](../media/capture.md#saving-images) and [Naming the files](../media/capture.md#naming-the-files)) |
 | `get(x, y)` | `canvas.color_at(position)` (see [Reading the screen](../drawing/pixels.md#reading-the-screen)) |
 | `createGraphics(w, h)` | `Canvas(w, h)` (see [Drawing into an image](../media/images.md#drawing-into-an-image)) |

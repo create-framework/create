@@ -33,7 +33,7 @@ def _scene(mut canvas: Canvas):
     below are proven-safe coordinates rather than newly guessed ones."""
     canvas.background(Color.BLACK)
     canvas.set_stroke_enabled(False)
-    canvas.set_fill(Color.RED)
+    canvas.fill(Color.RED)
     canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
 

@@ -25,13 +25,13 @@ starts with (see [The canvas](canvas.md#the-background)).
 
 ## Fill, stroke and text colours
 
-**The fill, the stroke and text each have their own colour**, set by `set_fill`, `set_stroke` and
-`set_text_color`. To hide text, use `canvas.set_text_color(Color.TRANSPARENT)`.
+**The fill, the stroke and text each have their own colour**, set by `fill`, `stroke` and
+`text_color`. To hide text, use `canvas.text_color(Color.TRANSPARENT)`.
 
 `set_fill_enabled(False)` and `set_stroke_enabled(False)` switch a part off but remember its colour.
-`set_fill(color)` sets the colour and switches the fill on, and `set_fill()` with no arguments
-switches it back on with the colour it had before (white, if it was never set). `set_stroke` and
-`set_shadow` work the same way.
+`fill(color)` sets the colour and switches the fill on, and `fill()` with no arguments switches it
+back on with the colour it had before (white, if it was never set). `stroke` and `shadow` work the
+same way.
 
 ## Four ways to style
 
@@ -39,7 +39,7 @@ There are four ways to change the style, and they can be mixed and nested:
 
 | Form | Effect |
 |---|---|
-| `canvas.set_fill(Color.RED)` (any setter) | Lasts for the rest of the frame |
+| `canvas.fill(Color.RED)` (any style call) | Lasts for the rest of the frame |
 | `with canvas.style(fill=Color.RED):` | Changes only the named parts, until the block ends |
 | `with canvas.style(heading):` | Changes the parts a `Style` value sets, until the block ends |
 | `canvas.draw(shape, style=heading)` | Changes the parts a `Style` value sets, for that one call |
@@ -62,7 +62,7 @@ struct Styles(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
-        canvas.set_fill(Color.ORANGE)  # for the rest of the frame
+        canvas.fill(Color.ORANGE)  # for the rest of the frame
         canvas.circle((-225, 0), 50)
         with canvas.style(stroke=Color.RED, stroke_thickness=6):
             canvas.circle((-75, 0), 50)  # orange, thick red stroke
@@ -77,7 +77,7 @@ def main() raises:
 ```
 
 **A `Style` is a set of changes, kept to use again.** `Style(...)` names style parts as keywords,
-such as `fill=` for what `canvas.set_fill(...)` sets. It holds only the parts it is given.
+such as `fill=` for what `canvas.fill(...)` sets. It holds only the parts it is given.
 `Style(text_color=Color.BLUE, font_size=32)` says nothing about the fill or the stroke, so a shape
 drawn inside its block keeps the ones set before it. So the two `with` forms do the same thing, and
 `with canvas.style(self.label):` is `with canvas.style(text_color=..., font_size=...):` written once
@@ -88,8 +88,9 @@ over the current style as a block's is, for that one call (see [Your own
 types](canvas.md#your-own-types)). A style written out in the call reads better as a `with` block
 around it, even for a single call.
 
-As with the setters, naming any part of the fill, stroke or shadow switches that part on when the
-style is applied, unless its `*_enabled` keyword says otherwise, so `Style(fill=Color.RED)` fills.
+As with the style calls, naming any part of the fill, stroke or shadow switches that part on when
+the style is applied, unless its `*_enabled` keyword says otherwise, so `Style(fill=Color.RED)`
+fills.
 
 **`s.with(...)` changes some parts of a style and keeps the rest.** It takes the same keywords as
 `Style`, and is how to make a variant of a look without repeating it:
@@ -114,8 +115,8 @@ A keyword that takes a number (`stroke_thickness`, `shadow_blur`, `shadow_spread
 `opacity` and the like) accepts a whole number or a decimal alike, such as `12` or `1.5`.
 
 **Corner radius** is part of the style only for shapes the canvas builds from numbers:
-`canvas.set_corner_radius(radius)` rounds every `canvas.rectangle`, `triangle`, `polygon` and
-`sector` drawn after it. A shape value keeps its own radius (see [Corner
+`canvas.corner_radius(radius)` rounds every `canvas.rectangle`, `triangle`, `polygon` and `sector`
+drawn after it. A shape value keeps its own radius (see [Corner
 radius](../geometry/shapes.md#corner-radius)), so `with canvas.style(corner_radius=8):
 canvas.draw(rect)` does not round `rect`.
 
@@ -141,8 +142,8 @@ with canvas.style(self.banner):
     canvas.text("Level 1", (0, canvas.top() - 30))
 ```
 
-The setters take a `Color`, since they change the style at once:
-`canvas.set_fill(canvas.colors().primary)` fills in the scheme's primary colour.
+The style calls take a `Color`, since they change the style at once:
+`canvas.fill(canvas.colors().primary)` fills in the scheme's primary colour.
 
 ## Tint, opacity and blend modes
 
@@ -150,14 +151,14 @@ These three settings apply to everything a render call draws, images included, b
 `background()`. A shape's fill and stroke never overlap, so a translucent shape is evenly
 translucent, with no darker band where the two meet.
 
-- **`canvas.set_tint(color)`** multiplies every colour of the call by `color`, channel by channel:
-  the fill, a gradient's stops, the stroke, text, the shadow and each pixel of an image. The
-  default, white, leaves the colours as they are. The tint's alpha multiplies with `opacity`. Where
-  `set_fill`, `set_stroke` and `set_text_color` each set one part, a tint recolours everything the
-  call draws at once; to limit it to a few calls, set it with `with canvas.style(tint=...)`.
-  Multiplying can only darken, so a tint can't flash a sprite white.
-- **`canvas.set_opacity(a)`**, from 0 to 1, fades the whole call.
-- **`canvas.set_blend_mode(mode)`** sets how the call combines with what is already drawn:
+- **`canvas.tint(color)`** multiplies every colour of the call by `color`, channel by channel: the
+  fill, a gradient's stops, the stroke, text, the shadow and each pixel of an image. The default,
+  white, leaves the colours as they are. The tint's alpha multiplies with `opacity`. Where `fill`,
+  `stroke` and `text_color` each set one part, a tint recolours everything the call draws at once;
+  to limit it to a few calls, set it with `with canvas.style(tint=...)`. Multiplying can only
+  darken, so a tint can't flash a sprite white.
+- **`canvas.opacity(a)`**, from 0 to 1, fades the whole call.
+- **`canvas.blend_mode(mode)`** sets how the call combines with what is already drawn:
 
   | Mode | What it does |
   |---|---|

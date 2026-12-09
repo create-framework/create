@@ -20,7 +20,7 @@ sector or polygon. Lines and curves are always stroked centred, and a
 self-crossing polygon's seams (edges running through its inside) stay
 centred too.
 
-Set with `canvas.set_stroke_alignment(alignment)`, `Style(stroke_alignment=)`
+Set with `canvas.stroke_alignment(alignment)`, `Style(stroke_alignment=)`
 or `canvas.style(stroke_alignment=)`; like all style it resets each
 frame. A type of its own, so a bare number never passes for one.
 

@@ -34,12 +34,12 @@ struct Clipping(Program):
         var t = context.time.elapsed
 
         # A list scrolling through a panel: rows enter and leave at its edges.
-        canvas.set_fill(PANEL)
+        canvas.fill(PANEL)
         canvas.draw(self.panel)
 
         with canvas.clip(self.panel):
             var scroll = (t * 40) % (LINES * LINE_HEIGHT)
-            canvas.set_text_color(TEXT)
+            canvas.text_color(TEXT)
             for i in range(LINES * 2):
                 var y = 200 - Float64(i) * LINE_HEIGHT + scroll
                 canvas.text(
@@ -53,7 +53,7 @@ struct Clipping(Program):
                 Transform(translation=Vector(200, 0), rotation=t * 0.5)
             ):
                 for i in range(-10, 11):
-                    canvas.set_fill(STRIPE if i % 2 == 0 else OTHER_STRIPE)
+                    canvas.fill(STRIPE if i % 2 == 0 else OTHER_STRIPE)
                     canvas.rectangle((Float64(i) * 24, 0), 24, 500)
 
         # Fog with a hole in it, wherever the mouse is.

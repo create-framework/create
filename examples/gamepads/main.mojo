@@ -71,13 +71,13 @@ struct Gamepads(Program):
             if pad.just_pressed(GamepadButton.START):
                 self.positions[i] = Point(Float64(i) * 120 - 180, 0)
 
-            canvas.set_fill(palette[self.colors[i]])
+            canvas.fill(palette[self.colors[i]])
             canvas.circle(self.positions[i], 30 + 20 * pad.left_trigger)
-            canvas.set_text_color(TEXT)
+            canvas.text_color(TEXT)
             canvas.text(String(i + 1), self.positions[i] + Vector(0, 45))
 
-        canvas.set_text_color(TEXT)
-        canvas.set_text_alignment(Align.LEFT)
+        canvas.text_color(TEXT)
+        canvas.text_alignment(Align.LEFT)
 
         var connected = 0
         for i in range(PLAYERS):
@@ -95,7 +95,7 @@ struct Gamepads(Program):
             )
 
         if connected == 0:
-            canvas.set_text_alignment(Align.CENTER)
+            canvas.text_alignment(Align.CENTER)
             canvas.text("Plug in a gamepad", (0, 0))
 
     def say(mut self, context: Context, message: String):

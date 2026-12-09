@@ -26,9 +26,9 @@ struct Shapes(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color(200, 230, 255))
-        canvas.set_fill(Color.YELLOW)
+        canvas.fill(Color.YELLOW)
         canvas.draw(self.sun)  # a shape value
-        canvas.set_fill(Color.GREEN)
+        canvas.fill(Color.GREEN)
         canvas.rectangle((0, -150), 640, 120)  # built from numbers
         canvas.line((-200, -90), (-200, 40))
 
@@ -54,7 +54,7 @@ A point has no fill, so it draws nothing while the stroke is off:
 
 ```mojo
 # In `update`: a star at each of the `stars` field's points.
-canvas.set_stroke(Color.WHITE, 3)
+canvas.stroke(Color.WHITE, 3)
 for star in self.stars:
     canvas.point(star)
 ```
@@ -175,11 +175,11 @@ a transform is, the order the calls apply in and how transforms combine are expl
 [Transforms](../math/transforms.md). Blocks nest, each one's transform applying inside the one
 around it.
 
-Calling the style setters or the transform calls directly in `update` is fine, since both reset
-every frame. A helper function that changes either should wrap its drawing in `with canvas.style():`
-or `with canvas.transform():` (no arguments), so its changes don't leak into what its caller draws
-next. On an offscreen canvas, which has no frames, they last until a guard around them ends, or for
-as long as the canvas is kept.
+Making style calls or transform calls directly in `update` is fine, since both reset every frame. A
+helper function that changes either should wrap its drawing in `with canvas.style():` or `with
+canvas.transform():` (no arguments), so its changes don't leak into what its caller draws next. On
+an offscreen canvas, which has no frames, they last until a guard around them ends, or for as long
+as the canvas is kept.
 
 ## Antialiasing
 
