@@ -13,6 +13,7 @@ from scripts.lint.rules.api import (
     number_params,
     point_add,
     setter_names,
+    style_calls,
     value_verbs,
     writable,
 )
@@ -100,6 +101,7 @@ def messages(check, found: Api) -> list:
 ALL = (
     factory_self, no_xy_params, implicit_pair, point_add, number_params,
     value_verbs, setter_names, bool_queries, writable, internal_field_names,
+    style_calls,
 )
 
 
@@ -243,6 +245,82 @@ class ApiRulesTest(unittest.TestCase):
         self.assertIn("_theme", found[0])
         fields = [{"name": "items", "type": "List[_Entry]"}]
         self.assertEqual(len(messages(internal_field_names, api(ring(fields=fields)))), 1)
+
+
+def style(*keywords) -> dict:
+    """A `Style` whose constructor takes `keywords`, each a (name, type)."""
+    init = overload(
+        *[argument(name, kind) for name, kind in keywords],
+        argument("self", "Self", "out"),
+        static=True,
+    )
+    found = ring(name="Style")
+    found["functions"] = [method("__init__", init)]
+    return found
+
+
+STYLE = style(
+    ("fill", "OptionalFill"),
+    ("fill_enabled", "Optional[Bool]"),
+    ("stroke", "OptionalColor"),
+    ("stroke_thickness", "OptionalNumber"),
+    ("italic", "Optional[Bool]"),
+)
+
+
+def canvas(*functions, without=()) -> dict:
+    """A `Canvas` whose style calls match `STYLE`, the functions given
+    replacing those of the same name, and the calls named in `without` left
+    out."""
+    calls = {
+        "fill": method(
+            "fill",
+            overload(argument("color", "Color"), returns=None, self_="mut"),
+            overload(argument("role", "ColorRole"), returns=None, self_="mut"),
+            overload(argument("gradient", "Gradient"), returns=None, self_="mut"),
+        ),
+        "stroke": method(
+            "stroke",
+            overload(argument("color", "OptionalColor"), returns=None, self_="mut"),
+            overload(argument("thickness", "Number"), returns=None, self_="mut"),
+        ),
+        "enable_italic": method("enable_italic", overload(returns=None, self_="mut")),
+        "disable_italic": method("disable_italic", overload(returns=None, self_="mut")),
+    }
+    for function in functions:
+        calls[function["name"]] = function
+    for name in without:
+        del calls[name]
+    return ring(*calls.values(), name="Canvas")
+
+
+class StyleCallsTest(unittest.TestCase):
+    def test_calls_matching_the_keywords_pass(self):
+        self.assertEqual(messages(style_calls, api(STYLE, canvas())), [])
+
+    def test_a_set_method_named_after_a_keyword_fails(self):
+        bad = method("set_fill", overload(argument("color", "Color"), returns=None, self_="mut"))
+        found = messages(style_calls, api(STYLE, canvas(bad)))
+        self.assertEqual(len(found), 1)
+        self.assertIn("name Canvas.set_fill Canvas.fill", found[0])
+
+    def test_a_keyword_with_no_call_fails(self):
+        found = messages(style_calls, api(style(("opacity", "OptionalNumber")), canvas()))
+        self.assertEqual(len(found), 1)
+        self.assertIn("Canvas.opacity", found[0])
+
+    def test_a_call_that_takes_less_than_its_keyword_fails(self):
+        color_only = method(
+            "fill", overload(argument("color", "Color"), returns=None, self_="mut")
+        )
+        found = messages(style_calls, api(STYLE, canvas(color_only)))
+        self.assertEqual(len(found), 1)
+        self.assertIn("ColorRole and Gradient", found[0])
+
+    def test_a_switch_needs_both_verbs(self):
+        found = messages(style_calls, api(STYLE, canvas(without=("enable_italic",))))
+        self.assertEqual(len(found), 1)
+        self.assertIn("Canvas.enable_italic and Canvas.disable_italic", found[0])
 
 
 if __name__ == "__main__":
