@@ -1,16 +1,11 @@
 from create.math.vector import Vector
+from .gamepad_axis import GamepadAxis
 from .gamepad_button import GamepadButton
-
-# SDL's axis numbering, as `GamepadAxisMoved` carries it.
-comptime _LEFT_X = 0
-comptime _LEFT_Y = 1
-comptime _RIGHT_X = 2
-comptime _RIGHT_Y = 3
-comptime _LEFT_TRIGGER = 4
-comptime _RIGHT_TRIGGER = 5
+from .gamepad_event import GamepadEvent
+from .gamepad_event_kind import GamepadEventKind
 
 
-struct Gamepad(Copyable, ImplicitlyCopyable, Movable, Writable):
+struct Gamepad(Copyable, Movable, Writable):
     """One gamepad's state for one frame, read as `context.gamepad(player)`.
 
     `is_down` is true every frame a button is held. `just_pressed` and
@@ -35,6 +30,10 @@ struct Gamepad(Copyable, ImplicitlyCopyable, Movable, Writable):
     `connected`, true only in the frame the pad arrived or left: the frame
     to show "Player 2 joined" or to pause. In the frame a pad leaves, its
     slot still has its `name`, so the message can say which.
+
+    `events()` lists the frame's presses, releases and axis moves in the
+    order they came, each with its time, for what the fields lose: a button
+    tapped twice in one frame, or which of two buttons went down first.
     """
 
     comptime STICK_DEAD_ZONE = 0.2
@@ -81,6 +80,7 @@ struct Gamepad(Copyable, ImplicitlyCopyable, Movable, Writable):
     var _held_buttons: Int
     var _pressed_buttons: Int
     var _released_buttons: Int
+    var _events: List[GamepadEvent]
 
     def __init__(out self):
         self.connected = False
@@ -98,6 +98,19 @@ struct Gamepad(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._held_buttons = 0
         self._pressed_buttons = 0
         self._released_buttons = 0
+        self._events = []
+
+    def events(self) -> ref[self._events] List[GamepadEvent]:
+        """This frame's events for this pad, in the order they came: every
+        press, release and axis move, each with its time. Empty on a frame
+        nothing happened.
+
+        The fields say where the frame ended; the events keep what they
+        lose. A button tapped twice in one frame is two `PRESS`es, though
+        `just_pressed` is true once, and an `AXIS` event holds the reading
+        before the dead zone.
+        """
+        return self._events
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
@@ -139,48 +152,95 @@ struct Gamepad(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._released_buttons = 0
         self.connected_this_frame = False
         self.disconnected_this_frame = False
+        self._events.clear()  # keeps its storage for the next frame
         # Kept through the frame the pad left in, for saying which one.
         if not self.connected:
             self.name = ""
 
-    def _press(mut self, button: GamepadButton):
+    def _press(mut self, button: GamepadButton, time: Float64 = 0.0):
         if not self.is_down(button):
             self.button = button
             self._held_buttons |= button._bit()
             self._pressed_buttons |= button._bit()
+            self._events.append(
+                GamepadEvent(GamepadEventKind.PRESS, button=button, time=time)
+            )
 
-    def _release_all(mut self):
-        """Let go of every held button, each with its released edge."""
+    def _release_all(mut self, time: Float64 = 0.0):
+        """Let go of every held button, each with its released edge and a
+        `RELEASE` event at `time`."""
+        self._release_events(self._held_buttons, time)
         self._released_buttons |= self._held_buttons
         self._held_buttons = 0
 
-    def _release(mut self, button: GamepadButton):
+    def _release_events(mut self, buttons: Int, time: Float64):
+        """A `RELEASE` event for each button in the mask `buttons`."""
+        for value in range(64):
+            var button = GamepadButton(value)
+            if buttons & button._bit():
+                self._events.append(
+                    GamepadEvent(
+                        GamepadEventKind.RELEASE, button=button, time=time
+                    )
+                )
+
+    def _take_frame(mut self, previous: Gamepad):
+        """Keep what `previous`, the pad this one replaces in its slot, did
+        this frame: its edges and its events, so the two still agree."""
+        self._pressed_buttons = previous._pressed_buttons
+        self._released_buttons = previous._released_buttons
+        self._events = previous._events.copy()
+
+    def _release(mut self, button: GamepadButton, time: Float64 = 0.0):
+        # Already up when focus loss let go of it: released once, not twice.
+        if not self.is_down(button):
+            return
         self._held_buttons &= ~button._bit()
         self._released_buttons |= button._bit()
+        self._events.append(
+            GamepadEvent(GamepadEventKind.RELEASE, button=button, time=time)
+        )
 
-    def _trigger_as_button(mut self, value: Float64, button: GamepadButton):
+    def _trigger_as_button(
+        mut self, value: Float64, button: GamepadButton, time: Float64
+    ):
         if value >= Self.TRIGGER_PRESS:
-            self._press(button)
-        elif value < Self.TRIGGER_RELEASE and self.is_down(button):
-            self._release(button)
+            self._press(button, time)
+        elif value < Self.TRIGGER_RELEASE:
+            self._release(button, time)
 
-    def _set_axis(mut self, axis: Int, value: Float64):
+    def _set_axis(mut self, axis: Int, value: Float64, time: Float64 = 0.0):
         """Record one axis reading, `value` as `GamepadAxisMoved` carries it:
-        y positive down, which is flipped here."""
-        if axis == _LEFT_X:
-            self._left_raw.x = value
-        elif axis == _LEFT_Y:
-            self._left_raw.y = -value
-        elif axis == _RIGHT_X:
-            self._right_raw.x = value
-        elif axis == _RIGHT_Y:
-            self._right_raw.y = -value
-        elif axis == _LEFT_TRIGGER:
-            self.left_trigger = value
-            self._trigger_as_button(value, GamepadButton.LEFT_TRIGGER)
-        elif axis == _RIGHT_TRIGGER:
-            self.right_trigger = value
-            self._trigger_as_button(value, GamepadButton.RIGHT_TRIGGER)
+        y positive down, which is flipped here. Its `AXIS` event comes before
+        the trigger's `PRESS` or `RELEASE` it causes."""
+        var reading = value
+        if (
+            axis == GamepadAxis.LEFT_Y.value
+            or axis == GamepadAxis.RIGHT_Y.value
+        ):
+            reading = -value
+        self._events.append(
+            GamepadEvent(
+                GamepadEventKind.AXIS,
+                axis=GamepadAxis(axis),
+                value=reading,
+                time=time,
+            )
+        )
+        if axis == GamepadAxis.LEFT_X.value:
+            self._left_raw.x = reading
+        elif axis == GamepadAxis.LEFT_Y.value:
+            self._left_raw.y = reading
+        elif axis == GamepadAxis.RIGHT_X.value:
+            self._right_raw.x = reading
+        elif axis == GamepadAxis.RIGHT_Y.value:
+            self._right_raw.y = reading
+        elif axis == GamepadAxis.LEFT_TRIGGER.value:
+            self.left_trigger = reading
+            self._trigger_as_button(reading, GamepadButton.LEFT_TRIGGER, time)
+        elif axis == GamepadAxis.RIGHT_TRIGGER.value:
+            self.right_trigger = reading
+            self._trigger_as_button(reading, GamepadButton.RIGHT_TRIGGER, time)
         self.left_stick = _dead_zone(self._left_raw)
         self.right_stick = _dead_zone(self._right_raw)
 
@@ -215,7 +275,7 @@ struct _Gamepads(Copyable, Movable):
     def get(self, player: Int) -> Gamepad:
         """The pad in slot `player`, or a disconnected `Gamepad()`."""
         if 0 <= player < len(self._slots):
-            return self._slots[player]
+            return self._slots[player].copy()
         return Gamepad()
 
     def _new_frame(mut self):
@@ -239,40 +299,50 @@ struct _Gamepads(Copyable, Movable):
         pad._id = id
         for i in range(len(self._slots)):
             if not self._slots[i].connected:
-                # A pad that left this same frame still gets its edge.
+                # A pad that left this same frame still gets its edge, and
+                # what it did before it left.
                 pad.disconnected_this_frame = self._slots[
                     i
                 ].disconnected_this_frame
+                pad._take_frame(self._slots[i])
                 self._slots[i] = pad^
                 return
         self._slots.append(pad^)
 
-    def _disconnect(mut self, id: Int):
+    def _disconnect(mut self, id: Int, time: Float64 = 0.0):
         var slot = self._slot(id)
         if slot != -1:
             var pad = Gamepad()
             pad.disconnected_this_frame = True
             pad.name = self._slots[slot].name
             # What it held comes up with it, so a "fire on release" sees the
-            # release rather than a button that silently stopped being down.
-            pad._released_buttons = self._slots[slot]._held_buttons
+            # release rather than a button that silently stopped being down,
+            # after what the pad sent earlier in the frame.
+            self._slots[slot]._release_all(time)
+            pad._take_frame(self._slots[slot])
             self._slots[slot] = pad^
 
-    def _release_all(mut self):
+    def _release_all(mut self, time: Float64 = 0.0):
         for i in range(len(self._slots)):
-            self._slots[i]._release_all()
+            self._slots[i]._release_all(time)
 
-    def _axis_moved(mut self, id: Int, axis: Int, value: Float64):
+    def _axis_moved(
+        mut self, id: Int, axis: Int, value: Float64, time: Float64 = 0.0
+    ):
         var slot = self._slot(id)
         if slot != -1:
-            self._slots[slot]._set_axis(axis, value)
+            self._slots[slot]._set_axis(axis, value, time)
 
-    def _button_down(mut self, id: Int, button: GamepadButton):
+    def _button_down(
+        mut self, id: Int, button: GamepadButton, time: Float64 = 0.0
+    ):
         var slot = self._slot(id)
         if slot != -1:
-            self._slots[slot]._press(button)
+            self._slots[slot]._press(button, time)
 
-    def _button_up(mut self, id: Int, button: GamepadButton):
+    def _button_up(
+        mut self, id: Int, button: GamepadButton, time: Float64 = 0.0
+    ):
         var slot = self._slot(id)
         if slot != -1:
-            self._slots[slot]._release(button)
+            self._slots[slot]._release(button, time)

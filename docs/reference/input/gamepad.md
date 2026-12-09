@@ -29,7 +29,11 @@ program can read player two's pad before one is plugged in.
 to show "Player 2 joined" or to pause. In the frame a pad leaves, its
 slot still has its `name`, so the message can say which.
 
-Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
+`events()` lists the frame's presses, releases and axis moves in the
+order they came, each with its time, for what the fields lose: a button
+tapped twice in one frame, or which of two buttons went down first.
+
+Implements `Copyable`, `Deinitable`, `Movable`, `Writable`.
 
 ## Constants
 
@@ -57,6 +61,19 @@ def __init__(out self)
 ```
 
 ## Methods
+
+### `events`
+
+```mojo
+def events(self) -> ref[self._events] List[GamepadEvent]
+```
+
+This frame's events for this pad, in the order they came: every press, release and axis move, each with its time. Empty on a frame nothing happened.
+
+The fields say where the frame ended; the events keep what they
+lose. A button tapped twice in one frame is two `PRESS`es, though
+`just_pressed` is true once, and an `AXIS` event holds the reading
+before the dead zone.
 
 ### `is_down`
 
