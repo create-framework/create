@@ -29,14 +29,14 @@ directly without a text field, switch text input on yourself:
 
 ```mojo
 # In `create`, to read typed text throughout the run:
-context.set_text_input_enabled(True)
+context.enable_text_input()
 ```
 
 For a text box that opens and closes, switch text input on when it opens and off with
-`context.set_text_input_enabled(False)` when it closes. While text input is on, the system may open
-an input method's window or a handheld's on-screen keyboard. In a windowed run, `keyboard.text`
-stays empty while text input is off. You can still read keys with `is_down`, `just_pressed`,
-`just_released` and `just_typed`.
+`context.disable_text_input()` when it closes. While text input is on, the system may open an input
+method's window or a handheld's on-screen keyboard. In a windowed run, `keyboard.text` stays empty
+while text input is off. You can still read keys with `is_down`, `just_pressed`, `just_released` and
+`just_typed`.
 
 ## Text fields
 

@@ -121,11 +121,10 @@ before anything else you draw:
 
 - A translucent `background()` blends over that grey, not over the last frame, so fading trails need
   the autoclear off (below). An opaque one costs nothing extra: it replaces the clear.
-- `canvas.set_autoclear_enabled(False)` switches the clear off, so ink accumulates from frame to
-  frame, as in a painting program. It applies to the whole frame it is called in, wherever in
-  `update` it is called, and lasts until changed, so set it once in `create`. Resizing the window
-  starts the drawing over from transparent, and on the GPU backend so does changing
-  `canvas.set_antialiasing`.
+- `canvas.disable_autoclear()` switches the clear off, so ink accumulates from frame to frame, as in
+  a painting program. It applies to the whole frame it is called in, wherever in `update` it is
+  called, and lasts until changed, so set it once in `create`. Resizing the window starts the
+  drawing over from transparent, and on the GPU backend so does changing `canvas.set_antialiasing`.
 
 **Starting over.** `canvas.clear()` discards everything drawn so far, back to how the canvas
 started: an [offscreen canvas](../media/images.md#drawing-into-an-image) becomes transparent again,

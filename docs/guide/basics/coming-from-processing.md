@@ -27,8 +27,8 @@ These look like Processing but behave differently, and each one catches people o
   is `context.mouse.is_down()`; `context.mouse.just_pressed()` is true only in the frame the button
   went down.
 - **Fading trails need the autoclear off.** Every frame starts cleared, so a translucent
-  `background()` blends over a clean frame, not over the last one. Call
-  `canvas.set_autoclear_enabled(False)` in `create` to keep the previous frame's drawing. See [The
+  `background()` blends over a clean frame, not over the last one. Call `canvas.disable_autoclear()`
+  in `create` to keep the previous frame's drawing. See [The
   background](../drawing/canvas.md#the-background).
 - **Time is in seconds.** Move things by `context.time.delta`, the seconds since the last frame,
   rather than by a fixed step per frame, so they move at the same speed at any frame rate. See

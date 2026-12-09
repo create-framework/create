@@ -106,7 +106,7 @@ def test_a_hidden_cursor_or_a_locked_mouse_wins() raises -> None:
     context.set_cursor(Cursor.HIDDEN)
     assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.HIDDEN)
     context.set_cursor(Cursor.ARROW)
-    context.set_mouse_locked(True)
+    context.lock_mouse()
     assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.ARROW)
 
 

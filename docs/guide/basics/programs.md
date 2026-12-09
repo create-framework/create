@@ -187,13 +187,15 @@ So set the frame's style in `update`, every frame, and the lasting settings once
 
 `Context` holds the run's settings, including the design size, the window title and the time scale.
 Write a setting with a `set_` method. Read it with the setting's name, or an `is_` method for a
-setting that is on or off.
+setting that is on or off. A setting that is on or off also has a pair of verbs, such as
+`context.disable_resizing()` for `context.set_resizable(False)`, which read better when the choice
+is fixed; `set_` takes a condition.
 
 ```mojo
 # In `create`:
 context.set_autoscale(Autoscale.EXTEND)
 context.set_title("Level 1")
-context.set_resizable(False)
+context.disable_resizing()
 var mode = context.autoscale()  # Autoscale.EXTEND
 var resizable = context.is_resizable()  # False
 ```
@@ -253,9 +255,9 @@ if context.keyboard.just_pressed(Key.F11):
 ```
 
 `context.set_title(text)` changes the text in the window's title bar, such as to show the level
-being played, and `context.set_resizable(False)` stops the player from dragging the window's edges
-to resize it. Both show from the frame they are set in, and cost nothing to set every frame, since
-the window is only told when they change.
+being played, and `context.disable_resizing()` stops the player from dragging the window's edges to
+resize it. Both show from the frame they are set in, and cost nothing to set every frame, since the
+window is only told when they change.
 
 **Ending the run.** The run ends in two ways: when the player closes the window, and when the
 program calls `context.quit()`, once the current `update` returns. Escape is an ordinary key, so a

@@ -28,7 +28,7 @@ Implements `Copyable`, `Deinitable`, `Movable`, `Writable`.
 
 - `position: Point`: Where the pointer is, in screen space.
 - `button: MouseButton`: The most recent button pressed (`MouseButton.NONE` before any). Kept until the next press.
-- `movement: Vector`: How far the pointer moved this frame, in screen units, y up: zero on a frame it stayed still. It keeps counting where `position` stops (at the screen's edge, and while `context.set_mouse_locked(True)` holds the pointer), so it is what a first-person camera or an endless drag turns by.
+- `movement: Vector`: How far the pointer moved this frame, in screen units, y up: zero on a frame it stayed still. It keeps counting where `position` stops (at the screen's edge, and while the pointer is locked with `context.lock_mouse()`), so it is what a first-person camera or an endless drag turns by.
 - `wheel: Vector`: This frame's scroll, zero on a frame without any.
 - `press_position: Point`: Where the most recent press happened, in screen space. Captured from the press itself, so a move later in the same frame doesn't overwrite where a click started, and kept until the next press, so a drag is `position - press_position` for as long as the button is down.
 

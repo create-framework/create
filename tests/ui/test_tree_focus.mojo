@@ -205,7 +205,7 @@ def test_typing_reaches_a_field_tab_reached() raises -> None:
 
 def test_a_tree_leaves_the_programs_text_input_on() raises -> None:
     var panel = _Panel()
-    panel.context.set_text_input_enabled(True)  # the program reads typed text
+    panel.context.enable_text_input()  # the program reads typed text
     _ = panel.frame()
     for _ in range(5):
         panel.key(Key.TAB)

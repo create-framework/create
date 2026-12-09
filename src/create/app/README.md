@@ -87,8 +87,7 @@ nothing for keys and buttons let go while it is unfocused. Pointer positions and
 `Float64` from SDL to the `Mouse`: a HiDPI display reports fractional logical positions, a trackpad
 fractional notches, and a frame's wheel events add up. `mouse.movement` is SDL's relative motion,
 mapped like a position (scaled, y flipped) by mapping both of its ends, and it adds up the same way.
-It keeps counting under `SDL_SetWindowRelativeMouseMode`, which `context.set_mouse_locked(True)`
-requests.
+It keeps counting under `SDL_SetWindowRelativeMouseMode`, which `context.lock_mouse()` requests.
 
 SDL's dummy driver (the window tests') hides, shows and refocuses every window a process opens on
 its own, so window tests read events through `events_without_focus` in

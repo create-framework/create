@@ -531,7 +531,7 @@ Paint the whole framebuffer: the usual first call in `update`.
 A translucent colour blends instead of clearing, which is how motion
 trails are rendered: `canvas.background(Color(0x11, 0x11, 0x11, 24))`
 fades the previous frame a little further each time. Trails need
-`canvas.set_autoclear_enabled(False)` set in `create`, or the frame's own clear wipes
+`canvas.disable_autoclear()` called in `create`, or the frame's own clear wipes
 what they were fading.
 
 An opaque colour replaces the autoclear rather than
@@ -619,7 +619,7 @@ write at scale 1, on either backend, without the letterbox. Reading
 replays the frame on the CPU once, and again only after something
 more is drawn, so many reads in a row cost one replay.
 
-With `canvas.set_autoclear_enabled(False)`, a read starts from the last frame's
+With `canvas.disable_autoclear()`, a read starts from the last frame's
 pixels, as the frame did: from the second frame that reads on; the
 first sees only what it drew itself. That needs the CPU backend,
 which is also the only one that accumulates.
@@ -1292,7 +1292,24 @@ it back), and lasts until changed, so set it once in `create`. An
 opaque `background()` already drawn this frame stays either way.
 
 No effect on an offscreen canvas, which has no frames to open and
-starts transparent; it is only read back.
+starts transparent; it is only read back. For a fixed choice,
+`enable_autoclear()` and `disable_autoclear()` read better.
+
+### `enable_autoclear`
+
+```mojo
+def enable_autoclear(mut self)
+```
+
+Open every frame cleared to grey 200 again, as by default. A frame-wide setting, like `set_autoclear_enabled`.
+
+### `disable_autoclear`
+
+```mojo
+def disable_autoclear(mut self)
+```
+
+Stop clearing each frame, so what was drawn stays and new ink accumulates over it. A frame-wide setting that lasts until changed, so call it once in `create`; see `set_autoclear_enabled`.
 
 ### `colors`
 

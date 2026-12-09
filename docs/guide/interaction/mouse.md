@@ -64,10 +64,10 @@ How the spaces relate is explained in
 ## Locking the mouse
 
 At the edge of the screen, `position` has to stop, but `movement` keeps counting.
-`context.set_mouse_locked(True)` puts this to use for a first-person camera: it hides the pointer
-and holds it inside the window, so the player can keep turning in one direction for as long as they
-like, with `movement` saying how far. Unlock it with `context.set_mouse_locked(False)` when a menu
-needs the pointer back.
+`context.lock_mouse()` puts this to use for a first-person camera: it hides the pointer and holds it
+inside the window, so the player can keep turning in one direction for as long as they like, with
+`movement` saying how far. Unlock it with `context.unlock_mouse()` when a menu needs the pointer
+back.
 
 ## The cursor
 
