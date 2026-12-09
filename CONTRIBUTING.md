@@ -189,8 +189,8 @@ src/create/render/camera.mojo:1: layering: render may not import app; it may imp
   it reports what CI's lint would report for the commit, in staged files or not.
 - **`pixi run lint --api build/docs/api.json`** runs the rules that need the public API's types and
   signatures, read from the JSON `pixi run docs` writes: `-> Self` on a factory, `Point`s rather
-  than `x, y`, `Number` parameters, verbs on values and printing. CI runs it after building the
-  site.
+  than `x, y`, `Number` parameters, verbs on values, printing and the canvas's style calls matching
+  `Style`'s keywords. CI runs it after building the site.
 - **An escape allows one failure on purpose.** Write `# lint: allow <rule>: <reason>` on the line or
   the line above it (`<!-- lint: allow <rule>: <reason> -->` in Markdown). Use one only where the
   convention doesn't fit the case, and say why in the reason, so a reviewer can judge it. An escape

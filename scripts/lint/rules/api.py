@@ -299,3 +299,104 @@ def internal_field_names(api):
                     f"name {struct.name}.{field['name']} _{field['name']}: its "
                     f"type, {field['type']}, is internal",
                 )
+
+
+# The types a `Style` keyword's type stands for: what a program may pass it.
+STYLE_TYPES = {
+    "OptionalColor": {"Color", "ColorRole"},
+    "OptionalFill": {"Color", "ColorRole", "Gradient"},
+    "OptionalNumber": {"Number"},
+}
+
+
+def _passable(kind: str) -> set:
+    """The types a keyword or an argument of type `kind` accepts."""
+    if kind in STYLE_TYPES:
+        return STYLE_TYPES[kind]
+    optional = re.fullmatch(r"Optional\[(.+)\]", kind)
+    return {optional.group(1)} if optional else {kind}
+
+
+def _struct_methods(api, name: str) -> dict:
+    """A public struct's overloads by method name, `_` names left out."""
+    found: dict = {}
+    for overload in api.methods():
+        if overload.owner is not None and overload.owner.name == name:
+            found.setdefault(overload.name, []).append(overload)
+    return found
+
+
+def _style_keywords(api):
+    """`Style.__init__`'s overload, or `None` where there is no `Style`."""
+    for overload in api.overloads:
+        if overload.owner and overload.owner.name == "Style" and overload.name == "__init__":
+            return overload
+    return None
+
+
+@api_rule(
+    "style-calls",
+    "The canvas's style calls are named after `Style`'s keywords and take "
+    "what each keyword takes",
+    NAMING,
+)
+def style_calls(api):
+    style = _style_keywords(api)
+    canvas = _struct_methods(api, "Canvas")
+    if style is None or not canvas:
+        return
+    keywords = {argument["name"]: argument["type"] for argument in style.arguments}
+    for name, overloads in canvas.items():
+        if name.startswith("set_") and name.removeprefix("set_") in keywords:
+            keyword = name.removeprefix("set_")
+            yield _failure(
+                api, overloads[0], "style-calls",
+                f"name Canvas.{name} Canvas.{keyword}, after its Style keyword",
+            )
+    for keyword, kind in keywords.items():
+        if keyword.endswith("_enabled"):
+            continue  # a switch's verbs are judged in review
+        if keyword in canvas:
+            call = f"Canvas.{keyword}"
+            accepted = set()
+            for overload in canvas[keyword]:
+                if overload.arguments:
+                    accepted |= _passable(overload.arguments[0]["type"])
+            at = canvas[keyword][0]
+        else:
+            part, _, detail = keyword.partition("_")
+            details = [
+                argument
+                for overload in canvas.get(part, [])
+                for argument in overload.arguments
+                if argument["name"] == detail
+            ]
+            if details:
+                call = f"Canvas.{part}({detail}=)"
+                accepted = set().union(*(_passable(a["type"]) for a in details))
+                at = canvas[part][0]
+            elif kind == "Optional[Bool]" and {
+                f"enable_{keyword}", f"disable_{keyword}"
+            } <= canvas.keys():
+                continue
+            else:
+                ways = [f"Canvas.{keyword}"]
+                if detail:
+                    ways.append(f"a {detail}= keyword on Canvas.{part}")
+                if kind == "Optional[Bool]":
+                    ways.append(
+                        f"Canvas.enable_{keyword} and Canvas.disable_{keyword}"
+                    )
+                yield _failure(
+                    api, style, "style-calls",
+                    f"give Style({keyword}=) a call on the canvas: "
+                    + ", or ".join(ways),
+                )
+                continue
+        missing = sorted(_passable(kind) - accepted)
+        if missing:
+            yield _failure(
+                api, at, "style-calls",
+                f"let {call} take {' and '.join(missing)}, as "
+                f"Style({keyword}=) does",
+            )
