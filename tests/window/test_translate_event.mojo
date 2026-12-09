@@ -50,6 +50,7 @@ from create.app._window._sdl import (
     _OFF_BUTTON_Y,
     _OFF_WHEEL_X,
     _OFF_WHEEL_Y,
+    _OFF_TIMESTAMP,
 )
 from create.app._window.event import translate_event
 from _raw_event import (
@@ -57,6 +58,7 @@ from _raw_event import (
     write_u8,
     write_i16,
     write_u32,
+    write_u64,
     write_f32,
     write_pointer,
 )
@@ -236,3 +238,50 @@ def test_key_down_carries_its_position_and_its_label() raises -> None:
 
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
+
+
+def _timestamp(e: Event) -> Int:
+    """The timestamp of whichever input event `e` holds, or -1."""
+    if e.isa[KeyDown]():
+        return e[KeyDown].timestamp
+    if e.isa[KeyUp]():
+        return e[KeyUp].timestamp
+    if e.isa[MouseMoved]():
+        return e[MouseMoved].timestamp
+    if e.isa[MouseButtonDown]():
+        return e[MouseButtonDown].timestamp
+    if e.isa[MouseButtonUp]():
+        return e[MouseButtonUp].timestamp
+    if e.isa[MouseWheel]():
+        return e[MouseWheel].timestamp
+    if e.isa[FocusLost]():
+        return e[FocusLost].timestamp
+    if e.isa[GamepadAxisMoved]():
+        return e[GamepadAxisMoved].timestamp
+    if e.isa[GamepadButtonDown]():
+        return e[GamepadButtonDown].timestamp
+    if e.isa[GamepadButtonUp]():
+        return e[GamepadButtonUp].timestamp
+    return -1
+
+
+def test_input_events_carry_their_timestamp() raises -> None:
+    # SDL stamps every event in its header; each input event keeps it, so a
+    # device can say when each thing happened.
+    var kinds: List[UInt32] = [
+        SDL_EVENT_KEY_DOWN,
+        SDL_EVENT_KEY_UP,
+        SDL_EVENT_MOUSE_MOTION,
+        SDL_EVENT_MOUSE_BUTTON_DOWN,
+        SDL_EVENT_MOUSE_BUTTON_UP,
+        SDL_EVENT_MOUSE_WHEEL,
+        SDL_EVENT_WINDOW_FOCUS_LOST,
+        SDL_EVENT_GAMEPAD_AXIS_MOTION,
+        SDL_EVENT_GAMEPAD_BUTTON_DOWN,
+        SDL_EVENT_GAMEPAD_BUTTON_UP,
+    ]
+    for kind in kinds:
+        var buf = new_event_buffer(kind)
+        write_u64(buf, _OFF_TIMESTAMP, 123_456_789_012)
+        var e = translate_event(kind, buf.unsafe_ptr()).value()
+        assert_equal(_timestamp(e), 123_456_789_012)

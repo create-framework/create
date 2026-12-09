@@ -30,6 +30,9 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
     """Seconds of real time accumulated since the first frame."""
 
     var _last: Int
+    var _origin: Int
+    """The window clock's reading when `_start` seeded it: where
+    `real_elapsed` counts from."""
     var _real_nanoseconds: Int
     """`real_elapsed` in whole nanoseconds, summed as integers so it never
     drifts from the window clock."""
@@ -40,6 +43,7 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         self.real_delta = 0.0
         self.real_elapsed = 0.0
         self._last = 0
+        self._origin = 0
         self._real_nanoseconds = 0
 
     def write_to[W: Writer](self, mut writer: W):
@@ -57,8 +61,18 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     def _start(mut self, now: Int):
         """Seed the tick stamp so the first frame's delta is a frame, not the
-        window clock's whole history."""
+        window clock's whole history. `now` is also where `real_elapsed`
+        counts from, which `_seconds_at` measures an event's time against."""
         self._last = now
+        self._origin = now
+
+    def _seconds_at(self, timestamp: Int) -> Float64:
+        """The window clock's `timestamp`, in nanoseconds, as seconds on the
+        `real_elapsed` clock: negative before `_start`. A timestamp of 0, an
+        event nothing stamped, is 0."""
+        if timestamp == 0:
+            return 0.0
+        return Float64(timestamp - self._origin) / 1e9
 
     def _tick(mut self, now: Int, scale: Float64 = 1.0):
         """Advance both clocks to the window clock's `now`, in nanoseconds,

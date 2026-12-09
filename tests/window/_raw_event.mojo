@@ -31,6 +31,12 @@ def write_u32(
     buf.unsafe_ptr().unsafe_offset(offset).unsafe_bitcast[UInt32]()[] = value
 
 
+def write_u64(
+    mut buf: Array[UInt8, SDL_EVENT_SIZE], offset: Int, value: UInt64
+):
+    buf.unsafe_ptr().unsafe_offset(offset).unsafe_bitcast[UInt64]()[] = value
+
+
 def write_i32(mut buf: Array[UInt8, SDL_EVENT_SIZE], offset: Int, value: Int32):
     buf.unsafe_ptr().unsafe_offset(offset).unsafe_bitcast[Int32]()[] = value
 
