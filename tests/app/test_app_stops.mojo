@@ -49,6 +49,14 @@ def test_gamepad_player_must_not_be_negative() raises:
     )
 
 
+def test_actions_player_must_not_be_negative() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "actions",
+        "Context.actions: player must be 0 or more, got -1",
+    )
+
+
 def test_run_needs_a_design_size() raises:
     assert_stops(
         "stops_app.mojo",

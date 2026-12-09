@@ -24,7 +24,7 @@ ALLOWED = {
         "_native", "_stop",
     },
     "app": {"input", "render", "image", "math", "time", "_native", "_stop"},
-    "input": {"math"},
+    "input": {"math", "_stop"},
     "render": {
         "geometry", "color", "image", "animation", "text", "math",
         "_bytes", "_library", "_path", "_native", "_stop",

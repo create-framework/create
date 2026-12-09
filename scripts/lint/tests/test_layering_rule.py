@@ -98,7 +98,9 @@ class LayeringDocTest(unittest.TestCase):
         self.assertIn("the row for render leaves out geometry", found[0])
 
     def test_an_import_listed_that_is_not_allowed_fails(self):
-        text = self.architecture().replace("`input`: `math` |", "`input`: `math`, `render` |")
+        text = self.architecture().replace(
+            "`input`: `math`, `_stop` |", "`input`: `math`, `_stop`, `render` |"
+        )
         found = self.doc_failures(text)
         self.assertIn("lists render, which it may not import", found[0])
 

@@ -8,3 +8,4 @@ Input, which explains what all three have in common.
 - [Typing](typing.md): typed text and text fields.
 - [Mouse](mouse.md): the pointer, the buttons, the wheel and the cursor.
 - [Gamepads](gamepads.md): sticks, triggers, buttons and rumble.
+- [Actions](actions.md): naming what the player does, and binding keys and buttons to it.

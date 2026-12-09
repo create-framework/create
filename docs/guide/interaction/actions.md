@@ -1,0 +1,126 @@
+# Actions
+
+An **action** is a name for something the player does, such as "jump" or "fire", with any number of
+keys and buttons bound to it, from any device. A program reads the action rather than the keys, so a
+game that jumps on Space, W and a gamepad's south button checks one thing, and the player can change
+the keys without the program's `update` changing. This page explains how to bind keys and buttons to
+an action, how to read it, and how each player has actions of their own.
+
+## Binding and reading
+
+`context.actions()` holds the actions. Bind keys and buttons to an action once, in `create`, with
+`bind`, and read the action in `update` with the same three questions every device answers (see
+[Input](input.md#down-pressed-and-released)): `is_down`, `just_pressed` and `just_released`.
+
+```mojo
+from create import *
+
+
+@fieldwise_init
+struct Jumper(Program):
+    var position: Point
+    var velocity: Vector
+
+    @staticmethod
+    def create(mut context: Context, mut canvas: Canvas) raises -> Jumper:
+        context.actions().bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
+        context.actions().bind("left", Key.A, Key.LEFT, GamepadButton.DPAD_LEFT)
+        context.actions().bind("right", Key.D, Key.RIGHT, GamepadButton.DPAD_RIGHT)
+        return Jumper((0, canvas.bottom() + 20), Vector.ZERO)
+
+    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+        canvas.background(Color.WHITE)
+        var on_ground = self.position.y <= canvas.bottom() + 20
+        if on_ground and context.actions().just_pressed("jump"):
+            self.velocity.y = 500
+        self.velocity.x = 0
+        if context.actions().is_down("left"):
+            self.velocity.x -= 300
+        if context.actions().is_down("right"):
+            self.velocity.x += 300
+        self.velocity.y -= 1200 * context.time.delta  # gravity
+        self.position = self.position + self.velocity * context.time.delta
+        if self.position.y < canvas.bottom() + 20:
+            self.position.y = canvas.bottom() + 20
+            self.velocity.y = 0
+        canvas.fill(Color.PURPLE)
+        canvas.circle(self.position, 20)
+
+
+def main() raises:
+    run[Jumper]("Jumper")
+```
+
+- **A binding is a key, a mouse button or a gamepad button.** A trigger is bound as its button,
+  `GamepadButton.RIGHT_TRIGGER`, which is down while the trigger is pulled more than halfway (see
+  [Gamepads](gamepads.md)).
+- **The bindings of an action merge.** The action is down while any of them is held, it is pressed
+  when the first goes down, and it is released when the last comes up. So pressing Space while W
+  already holds "jump" is not a second jump.
+- **Actions are read once a frame, before `update`.** An action bound or unbound in `update` reads
+  its new bindings from the next frame.
+- **Reading needs no `mut`.** A function that takes the context without `mut`, such as a `draw(self,
+  context: Context, mut canvas: Canvas)` method, can read `context.actions()`; binding and unbinding
+  need `mut`.
+- **A `UI` doesn't keep the keys from an action.** Typing a name with W in it into a text field
+  still holds an action bound to W, as `context.keyboard.is_down(Key.W)` would read. Check
+  `ui.wants_keyboard(context)` or `ui.wants_mouse(context)` before acting on one (see [Keeping the
+  game's input apart](../ui/focus.md#keeping-the-games-input-apart)).
+- `bind` adds to the bindings an action already has, and adds none twice. `bindings(action)` lists
+  them, in the order they were bound, such as to show the controls on a settings screen.
+
+## A mistyped name stops the program
+
+**Reading an action that was never bound stops the program**, naming the action, so a typo is caught
+the first time the line runs, rather than reading as a key that is never pressed:
+
+```text
+ActionMap.just_pressed: no action is named "jupm"; bind it first with ActionMap.bind
+  at /home/me/game/main.mojo:31:42
+```
+
+An action's name is an `Action`, and a string converts to one, which is why `bind("jump", ...)`
+needs no constructor. To have the compiler check the names instead, keep each in a constant and use
+the constant everywhere:
+
+```mojo
+# At the top of the program's file:
+comptime JUMP = Action("jump")
+
+# In `create`:
+context.actions().bind(JUMP, Key.SPACE, GamepadButton.SOUTH)
+
+# In `update`:
+if context.actions().just_pressed(JUMP):
+    self.jump()
+```
+
+## Changing the controls
+
+`unbind(action)` removes every binding from an action, which then reads as never down. Binding it
+again sets its new keys. Together with `Key.from_name` (see [Keyboard](keyboard.md#key-bindings)),
+this reads the controls from a settings file the player can edit:
+
+```mojo
+# In `create`: the jump key, read from a settings file, Space if it isn't a key.
+var settings = JSON.load("settings.json")
+context.actions().unbind("jump")
+context.actions().bind("jump", Key.from_name(settings["jump"].string()).or_else(Key.SPACE))
+```
+
+## Players
+
+**Each player has actions of their own.** `context.actions(player)` is player `player`'s, and
+`context.actions()` is player 0's, as with [gamepads](gamepads.md#players-and-connecting). A gamepad
+binding reads that player's pad, so two players can bind "jump" to the same button and each jumps
+with their own pad:
+
+```mojo
+# In `create`: two players, each on their own pad, the first also on the keyboard.
+context.actions(0).bind("jump", Key.SPACE, GamepadButton.SOUTH)
+context.actions(1).bind("jump", GamepadButton.SOUTH)
+```
+
+A key or mouse button binding reads the keyboard or the mouse, whichever player's actions hold it,
+so two players sharing a keyboard bind different keys. Every player starts with no actions, and a
+negative `player` stops the program.

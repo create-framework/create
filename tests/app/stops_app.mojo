@@ -31,6 +31,8 @@ def main() raises:
         context.set_design_size(0, -10)
     elif which == "gamepad":
         _ = context.gamepad(-1)
+    elif which == "actions":
+        _ = context.actions(-1).bindings("jump")
     elif which == "run-size":
         run[Blank]("Blank", width=0)
     elif which == "headless-size":
