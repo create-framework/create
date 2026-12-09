@@ -111,9 +111,11 @@ run's clipboard is the mirror alone.
 **Each device also keeps its events in order.** Beside its sets, `Keyboard` records each press,
 repeat, release and text as a `KeyboardEvent` (with the modifiers then held, the layout's keycode as
 its `_label`, and its `time`), cleared with the edges, which is what `keyboard.events()` returns and
-what a `text_field`'s editing (`ui`'s `_TextBuffer`) replays. An event's `time` is its SDL timestamp
-on the `real_elapsed` clock, `context.time._seconds_at(timestamp)`, so `apply_events` passes it to
-each device's `_` method, and `FocusLost`'s to the releases `_release_held` adds.
+what a `text_field`'s editing (`ui`'s `_TextBuffer`) replays; `Mouse` records each move, press,
+release and scroll as a `MouseEvent`, with the pointer's position then, the same way. An event's
+`time` is its SDL timestamp on the `real_elapsed` clock, `context.time._seconds_at(timestamp)`, so
+`apply_events` passes it to each device's `_` method, and `FocusLost`'s to the releases
+`_release_held` adds.
 
 **Rumble flows the other way.** `context.rumble` queues a request addressed by SDL's id; both
 windowed loops send the queue after presenting (`_finish_frame`), and `_advance_frame` empties it,
