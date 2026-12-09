@@ -277,12 +277,15 @@ def style(
 
 Scope style changes to a `with` block, restoring the previous style on exit.
 
-Each keyword applied goes through the setter of the same name, so it
-behaves exactly like calling that setter; the rest of the style is kept.
-`fill=` takes a colour, a role or a `Gradient`, as the `fill` setter
-does. With no keywords it only scopes: for helpers that set style before
-rendering, where without it a callee's `disable_stroke()`
-silently applies to whatever the caller renders next.
+Each keyword applied does what the style call named after it does:
+`fill=` what `fill(...)` does, `fill_enabled=` what `fill_enabled(...)`
+does, and a keyword for one detail of a part, such as `shadow_blur=`,
+what that keyword of the part's call does, `shadow(blur=...)`. The rest
+of the style is kept. `fill=` takes a colour, a role or a `Gradient`,
+as `fill(...)` does. With no keywords it only scopes: for helpers that
+set style before rendering, where without it a callee's
+`disable_stroke()` silently applies to whatever the caller renders
+next.
 
 ```mojo
 with canvas.style(fill=Color.RED, stroke_enabled=False):
@@ -295,9 +298,8 @@ def style(mut self, style: Style) -> _StyleGuard[origin_of(self)]
 
 Apply the parts `style` sets for a `with` block, then restore the whole style as it was.
 
-Each part goes through the setter of the same name, so it behaves as
-calling that setter would, and a part `style` leaves unset keeps its
-current value. Applied as soon as this is called, like
+Each part does what the style call named after it does, and a part
+`style` leaves unset keeps its current value. Applied as soon as this is called, like
 `transform(m)`, so outside a `with` it holds for the rest of the
 frame.
 
@@ -405,8 +407,9 @@ def fill(mut self, gradient: Gradient)
 
 Paint the inside of shapes with `gradient`, switching the fill on. It spans each shape's own bounding box, so it moves and turns with the shape; see `Gradient`. Only fills take one: strokes, text and shadows keep their colours.
 
-Holds until a `fill(color)` replaces it or the frame ends. The fill
-colour is kept meanwhile, so `fill(color)` alone brings a solid back.
+Holds until a `fill(color)` or `fill(role)` replaces it or the frame
+ends. The fill colour is kept meanwhile, so `fill(color)` alone brings
+a solid back.
 
 ### `stroke`
 
@@ -448,6 +451,14 @@ def disable_fill(mut self)
 
 Switch the fill off, so shapes are drawn without one. Its colour and any gradient are kept, so `enable_fill()` brings the same fill back.
 
+### `fill_enabled`
+
+```mojo
+def fill_enabled(mut self, enabled: Bool)
+```
+
+Switch the fill on or off as `enabled` says, for a condition such as `canvas.fill_enabled(selected)`. For a fixed choice, `enable_fill()` and `disable_fill()` read better.
+
 ### `enable_stroke`
 
 ```mojo
@@ -463,6 +474,14 @@ def disable_stroke(mut self)
 ```
 
 Switch the stroke off, so shapes are drawn without an outline. Its colour and thickness are kept, so `enable_stroke()` brings the same stroke back.
+
+### `stroke_enabled`
+
+```mojo
+def stroke_enabled(mut self, enabled: Bool)
+```
+
+Switch the stroke on or off as `enabled` says, for a condition. For a fixed choice, `enable_stroke()` and `disable_stroke()` read better.
 
 ### `stroke_alignment`
 
@@ -1125,6 +1144,14 @@ def disable_italic(mut self)
 
 Draw text upright again, as it is by default.
 
+### `italic`
+
+```mojo
+def italic(mut self, enabled: Bool)
+```
+
+Draw text in the face's italic or upright as `enabled` says, for a condition such as `canvas.italic(is_quote)`. For a fixed choice, `enable_italic()` and `disable_italic()` read better.
+
 ### `tint`
 
 ```mojo
@@ -1184,7 +1211,7 @@ def shadow(
 )
 ```
 
-Cast a shadow behind what is rendered next, switching shadows on. Parts left unset keep their current values, so `shadow(blur=12)` changes only the blur; `enable_shadow()` brings back the last shadow as it was. Shadows are off by default, and a fresh frame starts at a translucent black, an offset of `(4, -4)` (down and right, since y is up), a blur of 8 and no spread. `color` is a `Color` or a `ColorRole`, a role looked up in the canvas's colour scheme, `colors()`, when this is called.
+Cast a shadow behind what is rendered next, switching shadows on. Parts left unset keep their current values, so `shadow(blur=12)` changes only the blur, and `shadow()` with none switches the shadow on as it was; `enable_shadow()` says that more plainly. Shadows are off by default, and a fresh frame starts at a translucent black, an offset of `(4, -4)` (down and right, since y is up), a blur of 8 and no spread. `color` is a `Color` or a `ColorRole`, a role looked up in the canvas's colour scheme, `colors()`, when this is called.
 
 Works like CSS `drop-shadow`: the shadow is the shape's whole
 silhouette, fill and stroke together, cast once, so a translucent
@@ -1229,6 +1256,14 @@ def disable_shadow(mut self)
 ```
 
 Switch shadows off. Their parts are kept, so `enable_shadow()` brings the same shadow back.
+
+### `shadow_enabled`
+
+```mojo
+def shadow_enabled(mut self, enabled: Bool)
+```
+
+Switch shadows on or off as `enabled` says, for a condition. For a fixed choice, `enable_shadow()` and `disable_shadow()` read better.
 
 ### `text_alignment`
 
