@@ -109,7 +109,12 @@ struct ActionMap(Copyable, Movable, Writable):
     pressed. So does reading an action in a way it isn't bound for, such as
     `is_down` on a vector, and binding an action in another way than it is
     bound already. An action unbound with `unbind` is still known, reads as
-    never down, and can be bound again in any way.
+    never down, and can be bound again in any way; a built-in action only
+    as buttons, since the run and a `UI` read it so.
+
+    Player 0's map starts with the built-in actions, `Action.FULLSCREEN`
+    bound to F11 and Alt+Enter and `Action.QUIT` bound to nothing, which the
+    run acts on after `update` returns.
 
     It prints each action with its bindings:
     `ActionMap(jump=[Key.SPACE, GamepadButton.SOUTH])`.
@@ -120,6 +125,30 @@ struct ActionMap(Copyable, Movable, Writable):
     def __init__(out self):
         """A map with no actions."""
         self._actions = []
+
+    @staticmethod
+    def _for_player(player: Int) -> ActionMap:
+        """Player `player`'s map as a run starts: player 0's holds the
+        built-in actions with their default bindings, every other player's
+        none."""
+        var map = ActionMap()
+        if player == 0:
+            ref fullscreen = map._declare(Action.FULLSCREEN)
+            fullscreen.add(Key.F11, Vector.ZERO)
+            fullscreen.add(Binding(Key.ENTER, alt=True), Vector.ZERO)
+            _ = map._declare(Action.QUIT)
+        return map^
+
+    def _declare(
+        mut self, action: Action
+    ) -> ref[self._actions[0]] _ActionState:
+        """`action`'s state, added as a button action with no bindings if
+        it isn't known yet."""
+        var index = self._find(action)
+        if index == -1:
+            self._actions.append(_ActionState(action, _BUTTONS))
+            index = len(self._actions) - 1
+        return self._actions[index]
 
     @always_inline
     def bind(mut self, action: Action, *bindings: Binding):
@@ -152,7 +181,8 @@ struct ActionMap(Copyable, Movable, Writable):
         `gamepad_axis` adds how far a stick is pushed or a trigger pulled.
         Each is optional, and a call adds to what `action` already has, so
         a second call binds more keys. An action bound as buttons or a
-        vector stops the program: unbind it first.
+        vector stops the program: unbind it first. So does a built-in
+        action, which is always bound as buttons.
 
         ```mojo
         # In `create`: Q and E, or the right stick's sideways push, turn.
@@ -185,7 +215,8 @@ struct ActionMap(Copyable, Movable, Writable):
         held pulls it that way, and `stick` adds where that stick points.
         Each is optional, and a call adds to what `action` already has, so
         a second call binds the arrows beside WASD. An action bound as
-        buttons or an axis stops the program: unbind it first.
+        buttons or an axis stops the program: unbind it first. So does a
+        built-in action, which is always bound as buttons.
 
         ```mojo
         # In `create`: WASD, the arrows or the left stick move.
@@ -209,8 +240,9 @@ struct ActionMap(Copyable, Movable, Writable):
 
     def unbind(mut self, action: Action):
         """Remove every binding from `action`, which then reads as never
-        down, or as zero. Binding it again starts from none, in any way,
-        which is how a program changes an action's keys.
+        down, or as zero. Binding it again starts from none, in any way
+        (a built-in action only as buttons), which is how a program changes
+        an action's keys.
 
         ```mojo
         # In `create`: the jump key, read from a settings file.
@@ -259,6 +291,13 @@ struct ActionMap(Copyable, Movable, Writable):
         return self._state(
             action, _BUTTONS, "ActionMap.just_released", call_location()
         ).released
+
+    def _started(self, action: Action) -> Bool:
+        """Whether `action` started this frame, as `just_pressed` reads it;
+        false for an action not in the map, as `Action.QUIT` isn't in
+        player 1's until the program binds it there."""
+        var index = self._find(action)
+        return index != -1 and self._actions[index].pressed
 
     @always_inline
     def axis(self, action: Action) -> Float64:
@@ -331,7 +370,20 @@ struct ActionMap(Copyable, Movable, Writable):
     ) -> ref[self._actions[0]] _ActionState:
         """`action`'s state, to bind it as `kind`: added if it was never
         bound, and turned to `kind` if it has no bindings. Bound already in
-        another way stops the program."""
+        another way stops the program, and so does a built-in action bound
+        as anything but buttons, since the run and a `UI` read it as
+        buttons."""
+        if kind != _BUTTONS and action._is_built_in():
+            _stop(
+                subject,
+                String(
+                    '"',
+                    action.name,
+                    '" is a built-in action, bound as buttons; bind it with',
+                    " ActionMap.bind",
+                ),
+                at,
+            )
         var index = self._find(action)
         if index == -1:
             self._actions.append(_ActionState(action, kind))
@@ -394,11 +446,14 @@ struct ActionMap(Copyable, Movable, Writable):
     def _read(mut self, keyboard: Keyboard, mouse: Mouse, pad: Gamepad):
         """Read every action from the devices as they are this frame.
 
-        An action starts when it was up last frame and one of its bindings
-        is down or went down this frame, so a key tapped within one frame
-        still presses it; it ends when it was down, or started this frame,
-        and none of its bindings is down now. An axis or a vector adds up
-        the pulls of its held bindings and its gamepad readings, capped.
+        An action starts when one of its bindings went down this frame, or
+        became held, unless one of its bindings was held all along, so
+        pressing Space while W holds "jump" is no second press. A key
+        tapped within one frame both starts and ends it, and a key let go
+        and pressed again between two frames ends it and starts it again,
+        but one binding let go as another goes down, in the same frame,
+        neither ends nor starts it. An axis or a vector adds up the pulls of
+        its held bindings and its gamepad readings, capped.
 
         Of the key bindings that match on the same key, only those needing
         the most modifiers count, so Ctrl+S held doesn't also read as S."""
@@ -406,15 +461,21 @@ struct ActionMap(Copyable, Movable, Writable):
         for ref state in self._actions:
             var down = False
             var any_pressed = False
+            var held_along = False
+            var handed_over = False
             var value = Vector.ZERO
             for i in range(len(state.bindings)):
                 ref binding = state.bindings[i]
                 if not _counts(binding, most):
                     continue
                 var held = binding._is_down(keyboard, mouse, pad)
+                var just_pressed = binding._just_pressed(keyboard, mouse, pad)
                 down = down or held
-                any_pressed = any_pressed or binding._just_pressed(
-                    keyboard, mouse, pad
+                any_pressed = any_pressed or just_pressed
+                held_along = held_along or (held and not just_pressed)
+                handed_over = handed_over or (
+                    not just_pressed
+                    and binding._just_released(keyboard, mouse, pad)
                 )
                 if held:
                     value = value + state.pulls[i]
@@ -428,8 +489,15 @@ struct ActionMap(Copyable, Movable, Writable):
             else:
                 value = value.limit(1)
             var was_down = state.down
-            state.pressed = not was_down and (down or any_pressed)
-            state.released = (was_down or state.pressed) and not down
+            var started = any_pressed or (down and not was_down)
+            # A binding held all along, or one let go as another went down,
+            # carries the action on: no new press.
+            state.pressed = started and not (
+                was_down and (held_along or handed_over)
+            )
+            state.released = (was_down and state.pressed) or (
+                (was_down or state.pressed) and not down
+            )
             state.down = down
             state.value = value
 

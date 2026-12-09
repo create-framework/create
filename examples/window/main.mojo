@@ -10,7 +10,8 @@ Resize the window in each autoscale mode:
     OFF     no scaling at all: the world is the window in pixels, so the
             scene stays put while the space around it grows
 
-Space cycles the modes, F11 toggles fullscreen, R lets the window be resized
+Space cycles the modes, F11 (or Alt+Enter) toggles fullscreen, which every
+program does without asking, R lets the window be resized
 or not, F cycles the frame-rate cap, C cycles the cursor over the window
 (starting on the crosshair `create` sets, and hidden at the end).
 """
@@ -71,13 +72,8 @@ struct App(Program):
         return App(x=100, dir=1, cap=0, cursor=1)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        # Each key changes one of the window's settings.
-        if context.keyboard.just_pressed(Key.F11):
-            if context.window_mode() == WindowMode.FULLSCREEN:
-                context.set_window_mode(WindowMode.WINDOWED)
-            else:
-                context.set_window_mode(WindowMode.FULLSCREEN)
-
+        # Each key changes one of the window's settings. F11 needs no code:
+        # it is the built-in `Action.FULLSCREEN`.
         if context.keyboard.just_pressed(Key.SPACE):
             var mode = context.autoscale()
             if mode == Autoscale.FIT:

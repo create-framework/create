@@ -26,6 +26,10 @@ These look like Processing but behave differently, and each one catches people o
 - **_Pressed_ means "went down this frame"**, never "is held". Processing's `mousePressed` variable
   is `context.mouse.is_down()`; `context.mouse.just_pressed()` is true only in the frame the button
   went down.
+- **Escape doesn't quit.** It is an ordinary key, free for a pause menu or for leaving a text field.
+  To quit on it, bind it to the built-in action: `context.actions().bind(Action.QUIT, Key.ESCAPE)`.
+  F11 switches full screen in every program. See [Built-in
+  actions](../interaction/actions.md#built-in-actions).
 - **Fading trails need the autoclear off.** Every frame starts cleared, so a translucent
   `background()` blends over a clean frame, not over the last one. Call `canvas.disable_autoclear()`
   in `create` to keep the previous frame's drawing. See [The
