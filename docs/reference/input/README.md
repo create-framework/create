@@ -1,6 +1,6 @@
 # create.input
 
-The input devices `Context` holds: `Keyboard`, `Mouse` and `Gamepad`, the `Key`, `MouseButton` and `GamepadButton` they are read with, and the events each keeps in the order they came (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`).
+The input devices `Context` holds: `Keyboard`, `Mouse` and `Gamepad`, the `Key`, `MouseButton` and `GamepadButton` they are read with, and the events each keeps in the order they came (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`); and the actions read from them: `Action`, `Binding` and each player's `ActionMap`.
 
 ## Types
 
@@ -19,3 +19,6 @@ The input devices `Context` holds: `Keyboard`, `Mouse` and `Gamepad`, the `Key`,
 | [`GamepadEvent`](gamepadevent.md) | One thing a gamepad did this frame: a button going down or coming up, or a stick or trigger moving. `context.gamepad(player).events()` lists that pad's events in the order they came. |
 | [`GamepadEventKind`](gamepadeventkind.md) | What happened in a `GamepadEvent`: a button going down or coming up, or an axis moving. Compare kinds with `==`: `event.kind == GamepadEventKind.AXIS`. |
 | [`GamepadButton`](gamepadbutton.md) | A gamepad button, for `Gamepad.is_down`/`just_pressed`/`just_released`. |
+| [`Action`](action.md) | A name for something the player does, such as "jump", which keys and buttons are bound to with `context.actions().bind`. |
+| [`Binding`](binding.md) | One key or button bound to an action: a `Key`, a `MouseButton` or a `GamepadButton`. Each converts to a `Binding`, so `bind` takes them as they are: `bind("jump", Key.SPACE, GamepadButton.SOUTH)`. |
+| [`ActionMap`](actionmap.md) | One player's actions and the keys and buttons bound to them, read as `context.actions(player)`. |

@@ -11,6 +11,7 @@ from .cursor import Cursor
 from create.input.keyboard import Keyboard
 from create.input.mouse import Mouse
 from create.input.gamepad import Gamepad, _Gamepads
+from create.input.action_map import ActionMap
 
 
 comptime _FRAME_RATE_SAMPLE_SECONDS = 0.5
@@ -31,7 +32,8 @@ struct Context(Copyable, Movable):
     """The run's state: everything that outlives a frame.
 
     Before each `update`, the loop fills in `time`, `keyboard`, `mouse`
-    and the gamepads. The program sets the run's settings with `set_`
+    and the gamepads, and reads every player's actions from them. The
+    program sets the run's settings with `set_`
     methods such as `context.set_autoscale(Autoscale.EXTEND)`. Read them
     with methods such as `context.autoscale()` or, for Boolean settings,
     `context.is_resizable()`.
@@ -68,6 +70,8 @@ struct Context(Copyable, Movable):
     """The mouse: position, buttons and wheel, in screen space. Settled
     before `update` and carried between frames, like `keyboard`."""
     var _gamepads: _Gamepads
+    var _actions: List[ActionMap]
+    """Each player's actions, by player; grown by `actions`."""
     var _autoscale: Autoscale
     var _title: String
     var _resizable: Bool
@@ -114,6 +118,7 @@ struct Context(Copyable, Movable):
         self.keyboard = Keyboard()
         self.mouse = Mouse()
         self._gamepads = _Gamepads()
+        self._actions = []
         self._autoscale = Autoscale.FIT
         self._title = ""
         self._resizable = True
@@ -625,6 +630,49 @@ struct Context(Copyable, Movable):
                 call_location(),
             )
         return self._gamepads.get(player)
+
+    @always_inline
+    def actions(mut self, player: Int = 0) -> ref[self._actions[0]] ActionMap:
+        """Player `player`'s actions, to bind keys and buttons to and to
+        read: player one is 0, the default, so a one-player program needs
+        no argument.
+
+        ```mojo
+        # In `create`:
+        context.actions().bind("jump", Key.SPACE, GamepadButton.SOUTH)
+
+        # In `update`:
+        if context.actions().just_pressed("jump"):
+            self.jump()
+        ```
+
+        A gamepad binding reads this player's pad, `context.gamepad(player)`;
+        a key or mouse button reads the keyboard or the mouse. Every player
+        starts with no actions. A negative `player` stops the program.
+        """
+        if player < 0:
+            _stop(
+                "Context.actions",
+                String("player must be 0 or more, got ", player),
+                call_location(),
+            )
+        while len(self._actions) <= player:
+            self._actions.append(ActionMap())
+        return self._actions[player]
+
+    def _read_actions(mut self):
+        """Read every player's actions from the devices, once they hold this
+        frame's events, before `update`. The pads are read in place: a copy
+        of a pad copies its list of events."""
+        var no_pad = Gamepad()
+        ref slots = self._gamepads._slots
+        for player in range(len(self._actions)):
+            if player < len(slots):
+                self._actions[player]._read(
+                    self.keyboard, self.mouse, slots[player]
+                )
+            else:
+                self._actions[player]._read(self.keyboard, self.mouse, no_pad)
 
     def rumble(
         mut self,

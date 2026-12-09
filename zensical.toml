@@ -44,6 +44,7 @@ nav = [
       "guide/interaction/typing.md",
       "guide/interaction/mouse.md",
       "guide/interaction/gamepads.md",
+      "guide/interaction/actions.md",
     ] },
     { "User interface" = [
       "guide/ui/index.md",

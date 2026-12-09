@@ -79,3 +79,6 @@ fall back to a default:
 var settings = JSON.load("settings.json")
 var jump_key = Key.from_name(settings["jump"].string()).or_else(Key.SPACE)
 ```
+
+To bind the key to what it does, so the program reads "jump" rather than the key, see
+[Actions](actions.md#changing-the-controls).

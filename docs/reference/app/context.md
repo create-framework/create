@@ -7,7 +7,8 @@ struct Context
 The run's state: everything that outlives a frame.
 
 Before each `update`, the loop fills in `time`, `keyboard`, `mouse`
-and the gamepads. The program sets the run's settings with `set_`
+and the gamepads, and reads every player's actions from them. The
+program sets the run's settings with `set_`
 methods such as `context.set_autoscale(Autoscale.EXTEND)`. Read them
 with methods such as `context.autoscale()` or, for Boolean settings,
 `context.is_resizable()`.
@@ -459,6 +460,27 @@ Each pad takes the lowest free slot as it connects and keeps it until
 it disconnects. A slot no pad holds reads as a disconnected
 `Gamepad()`, all zero and nothing down, so a program needs no check
 first. A negative `player` stops the program.
+
+### `actions`
+
+```mojo
+def actions(mut self, player: Int = Int(0)) -> ref[self._actions["element"]] ActionMap
+```
+
+Player `player`'s actions, to bind keys and buttons to and to read: player one is 0, the default, so a one-player program needs no argument.
+
+```mojo
+# In `create`:
+context.actions().bind("jump", Key.SPACE, GamepadButton.SOUTH)
+
+# In `update`:
+if context.actions().just_pressed("jump"):
+    self.jump()
+```
+
+A gamepad binding reads this player's pad, `context.gamepad(player)`;
+a key or mouse button reads the keyboard or the mouse. Every player
+starts with no actions. A negative `player` stops the program.
 
 ### `rumble`
 

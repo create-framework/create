@@ -3,7 +3,9 @@
 A program learns what the player is doing from three kinds of device: the keyboard, the mouse and
 gamepads. This page explains what they have in common, including the list of events each keeps for a
 program that needs every press and move in the order it came; the [Keyboard](keyboard.md),
-[Typing](typing.md), [Mouse](mouse.md) and [Gamepads](gamepads.md) pages go into each one.
+[Typing](typing.md), [Mouse](mouse.md) and [Gamepads](gamepads.md) pages go into each one, and
+[Actions](actions.md) explains how to name what the player does and bind keys and buttons from any
+device to it.
 
 ## Asking the devices
 
@@ -131,7 +133,8 @@ Keys, mouse buttons and gamepad buttons each have a type of their own: `Key`, `M
 `GamepadButton`. So a call can't be given a bare number, or a key where a button was meant, by
 mistake.
 
-Each type can also be looked up by name, which is how key bindings are kept in a settings file:
-`Key.from_name("page_up")`, `MouseButton.from_name("right")`, `GamepadButton.from_name("south")`.
-The names are those of the constants, in upper or lower case, and a name that matches none of them
-gives `None`. `Cursor` has a `from_name` too.
+Each type can also be looked up by name, which is how key bindings are kept in a settings file (see
+[Changing the controls](actions.md#changing-the-controls)): `Key.from_name("page_up")`,
+`MouseButton.from_name("right")`, `GamepadButton.from_name("south")`. The names are those of the
+constants, in upper or lower case, and a name that matches none of them gives `None`. `Cursor` has a
+`from_name` too.

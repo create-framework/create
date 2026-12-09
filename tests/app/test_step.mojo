@@ -134,6 +134,31 @@ def test_scripted_click_drives_rendering() raises -> None:
     _ = clicked_state^
 
 
+@fieldwise_init
+struct JumpPainter(Program):
+    @staticmethod
+    def create(mut context: Context, mut canvas: Canvas) raises -> JumpPainter:
+        return JumpPainter()
+
+    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+        var jumped = context.actions().just_pressed("jump")
+        canvas.background(Color.RED if jumped else Color.BLUE)
+
+
+def test_step_reads_the_actions_before_update() raises -> None:
+    var mem = MemorySurface(32, 32)
+    var context = Context()
+    context.set_design_size(32, 32)
+    context.actions().bind("jump", Key.SPACE)
+    var start = _PersistentCanvasState()
+    context._set_viewport(start, 32, 32)
+    context.keyboard._key_down(Key.SPACE)
+    var state = _step(JumpPainter(), context, start^)
+    state._backend[].present(mem.surface(), state._view.scale)
+    assert_equal(mem.pixel(16, 16), Color.RED)
+    _ = state^
+
+
 def test_window_mode_writes_its_constant_name() raises -> None:
     assert_equal(String(WindowMode.WINDOWED), "WindowMode.WINDOWED")
     assert_equal(String(WindowMode.MAXIMIZED), "WindowMode.MAXIMIZED")

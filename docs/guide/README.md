@@ -43,6 +43,8 @@ Processing](basics/coming-from-processing.md) first: it lists what works differe
 - [Mouse](interaction/mouse.md): buttons, position and movement, picking what is under the pointer,
   locking the mouse and the cursor.
 - [Gamepads](interaction/gamepads.md): players, sticks, triggers, buttons and rumble.
+- [Actions](interaction/actions.md): naming what the player does, binding keys and buttons from any
+  device to it, and each player's actions.
 
 ## [User interface](ui/README.md)
 
