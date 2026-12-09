@@ -334,10 +334,19 @@ def _style_keywords(api):
     return None
 
 
+def _first_positional(overload):
+    """The first argument a call can be given without its keyword, or
+    `None` where every argument is keyword-only."""
+    for argument in overload.arguments:
+        if argument.get("passingKind") != "kw":
+            return argument
+    return None
+
+
 @api_rule(
     "style-calls",
-    "The canvas's style calls are named after `Style`'s keywords and take "
-    "what each keyword takes",
+    "The canvas's style calls are named after `Style`'s keywords, take "
+    "what each keyword takes, and a switch has its verbs beside its call",
     NAMING,
 )
 def style_calls(api):
@@ -354,14 +363,13 @@ def style_calls(api):
                 f"name Canvas.{name} Canvas.{keyword}, after its Style keyword",
             )
     for keyword, kind in keywords.items():
-        if keyword.endswith("_enabled"):
-            continue  # a switch's verbs are judged in review
         if keyword in canvas:
             call = f"Canvas.{keyword}"
             accepted = set()
             for overload in canvas[keyword]:
-                if overload.arguments:
-                    accepted |= _passable(overload.arguments[0]["type"])
+                first = _first_positional(overload)
+                if first is not None:
+                    accepted |= _passable(first["type"])
             at = canvas[keyword][0]
         else:
             part, _, detail = keyword.partition("_")
@@ -371,28 +379,19 @@ def style_calls(api):
                 for argument in overload.arguments
                 if argument["name"] == detail
             ]
-            if details:
-                call = f"Canvas.{part}({detail}=)"
-                accepted = set().union(*(_passable(a["type"]) for a in details))
-                at = canvas[part][0]
-            elif kind == "Optional[Bool]" and {
-                f"enable_{keyword}", f"disable_{keyword}"
-            } <= canvas.keys():
-                continue
-            else:
+            if not details:
                 ways = [f"Canvas.{keyword}"]
                 if detail:
                     ways.append(f"a {detail}= keyword on Canvas.{part}")
-                if kind == "Optional[Bool]":
-                    ways.append(
-                        f"Canvas.enable_{keyword} and Canvas.disable_{keyword}"
-                    )
                 yield _failure(
                     api, style, "style-calls",
                     f"give Style({keyword}=) a call on the canvas: "
                     + ", or ".join(ways),
                 )
                 continue
+            call = f"Canvas.{part}({detail}=)"
+            accepted = set().union(*(_passable(a["type"]) for a in details))
+            at = canvas[part][0]
         missing = sorted(_passable(kind) - accepted)
         if missing:
             yield _failure(
@@ -400,3 +399,14 @@ def style_calls(api):
                 f"let {call} take {' and '.join(missing)}, as "
                 f"Style({keyword}=) does",
             )
+        # A switch is a keyword taking a `Bool` with a call of its own; a
+        # `Bool` detail of a part, such as `shadow_inset`, is not one.
+        if kind == "Optional[Bool]" and keyword in canvas:
+            switch = keyword.removesuffix("_enabled")
+            verbs = [f"enable_{switch}", f"disable_{switch}"]
+            if not all(verb in canvas for verb in verbs):
+                yield _failure(
+                    api, at, "style-calls",
+                    f"turn {call}'s switch with verbs too: "
+                    f"Canvas.{verbs[0]} and Canvas.{verbs[1]}",
+                )
