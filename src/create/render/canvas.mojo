@@ -54,6 +54,7 @@ from ._command import (
 )
 from .style import Style, _ResolvedStyle
 from .optional_fill import OptionalFill
+from create.color.color_role import ColorRole
 from create.color.color_scheme import ColorScheme
 from create.color.optional_color import OptionalColor
 from create.math import Number, OptionalNumber
@@ -741,11 +742,8 @@ struct Canvas(Movable, _GeometryTarget):
             or shadow_inset
             or shadow_follows_transform
         ):
-            var color: Optional[Color] = None
-            if shadow:
-                color = shadow.resolve(colors)
             self.shadow(
-                color,
+                shadow,
                 shadow_offset,
                 shadow_blur,
                 shadow_spread,
@@ -902,6 +900,15 @@ struct Canvas(Movable, _GeometryTarget):
         self._style.fill_gradient = None
         self._style.fill_enabled = True
 
+    def fill(mut self, role: ColorRole):
+        """Paint the inside of shapes in the scheme's colour for `role`, such
+        as `ColorRole.PRIMARY`, switching the fill on, as `fill(color)` does.
+        A role is looked up in the canvas's colour scheme, `colors()`,
+        when this is called, so a later `set_colors` changes what is drawn
+        after it, not what this set.
+        """
+        self.fill(self._state.colors[role])
+
     def fill(mut self, gradient: Gradient):
         """Paint the inside of shapes with `gradient`, switching the fill on.
         It spans each shape's own bounding box, so it moves and turns with
@@ -925,6 +932,15 @@ struct Canvas(Movable, _GeometryTarget):
         thickness rounds to whole pixels once scaled, with a minimum of one.
         """
         self._stroke(color, thickness)
+
+    def stroke(mut self, role: ColorRole, thickness: OptionalNumber = None):
+        """Stroke shapes in the scheme's colour for `role`, such as
+        `ColorRole.OUTLINE`, switching the stroke on, as `stroke(color)` does.
+        A role is looked up in the canvas's colour scheme, `colors()`,
+        when this is called, so a later `set_colors` changes what is drawn
+        after it, not what this set.
+        """
+        self._stroke(self._state.colors[role], thickness)
 
     def stroke(mut self, *, thickness: Number):
         """Stroke shapes `thickness` world units thick, switching the stroke on
@@ -2071,6 +2087,13 @@ struct Canvas(Movable, _GeometryTarget):
         skips the text entirely."""
         self._style.text_color = color
 
+    def text_color(mut self, role: ColorRole):
+        """Paint glyphs in the scheme's colour for `role`, such as
+        `ColorRole.ON_SURFACE`. A role is looked up in the canvas's colour
+        scheme, `colors()`, when this is called, so a later `set_colors`
+        changes what is drawn after it, not what this set."""
+        self.text_color(self._state.colors[role])
+
     def font_size(mut self, size: Number):
         """Text height in world units, scaled by autoscale like a coordinate.
         Glyphs are rasterised at whole pixel sizes, so a fractional size rounds
@@ -2109,6 +2132,13 @@ struct Canvas(Movable, _GeometryTarget):
         Resolved at record time, like every other style setting."""
         self._style.tint = color
 
+    def tint(mut self, role: ColorRole):
+        """Multiply whatever is rendered next by the scheme's colour for
+        `role`, as `tint(color)` does. A role is looked up in the canvas's
+        colour scheme, `colors()`, when this is called, so a later
+        `set_colors` changes what is drawn after it, not what this set."""
+        self.tint(self._state.colors[role])
+
     def opacity(mut self, value: Number):
         """Fade whatever is rendered next: fill, gradient, stroke, text,
         image and shadow alike, never `background`. `1.0` (the default)
@@ -2129,7 +2159,7 @@ struct Canvas(Movable, _GeometryTarget):
 
     def shadow(
         mut self,
-        color: Optional[Color] = None,
+        color: OptionalColor = None,
         offset: Optional[Vector] = None,
         blur: OptionalNumber = None,
         spread: OptionalNumber = None,
@@ -2139,8 +2169,11 @@ struct Canvas(Movable, _GeometryTarget):
         """Cast a shadow behind what is rendered next, switching shadows on.
         Parts left unset keep their current values, so `shadow(blur=12)`
         changes only the blur; `enable_shadow()` brings back the last shadow
-        as it was. Shadows are off by default, and a fresh frame starts at a translucent black, an offset of
-        `(4, -4)` (down and right, since y is up), a blur of 8 and no spread.
+        as it was. Shadows are off by default, and a fresh frame starts at a
+        translucent black, an offset of `(4, -4)` (down and right, since y is
+        up), a blur of 8 and no spread. `color` is a `Color` or a
+        `ColorRole`, a role looked up in the canvas's colour scheme,
+        `colors()`, when this is called.
 
         Works like CSS `drop-shadow`: the shadow is the shape's whole
         silhouette, fill and stroke together, cast once, so a translucent
@@ -2171,7 +2204,7 @@ struct Canvas(Movable, _GeometryTarget):
         ```
         """
         if color:
-            self._style.shadow_color = color.value()
+            self._style.shadow_color = color.resolve(self._state.colors)
         if offset:
             self._style.shadow_offset = offset.value()
         if blur:
