@@ -102,7 +102,7 @@ def test_tabs_switch_pages_shown_with_ui_visible() raises -> None:
     var name = ui.add(Button("Name"), general)
     var audio = ui.add(Column(), column)
     var volume = ui.add(Slider(0.5, 0, 1), audio)
-    ui.set_visible(audio, False)
+    ui.hide(audio)
     var context = Context()
     point_at(context, (300, 300))
     var canvas = Canvas(400, 300)

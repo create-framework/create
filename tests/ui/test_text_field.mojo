@@ -157,7 +157,7 @@ def _field(
         focused_container=focused_container,
         caret=caret,
     )
-    field.focus(focused)
+    field.set_focused(focused)
     field.update(context, canvas)
     canvas.draw(field)
     return canvas^
@@ -214,10 +214,21 @@ def test_a_focused_field_takes_text_over_the_programs_setting() raises -> None:
     next_frame(context)
     field.update(context, canvas)
     assert_true(context._takes_text_input())  # the focused field still types
-    field.focus(False)
+    field.clear_focus()
     next_frame(context)
     field.update(context, canvas)
     assert_false(context._takes_text_input())
+
+
+def test_set_focused_gives_and_takes_focus() raises -> None:
+    var field = TextField(rect=_FIRST)
+    field.set_focused(True)
+    assert_true(field.is_focused())
+    field.set_focused(False)
+    assert_false(field.is_focused())
+    field.enabled = False
+    field.focus()
+    assert_false(field.is_focused())  # a disabled field takes none
 
 
 def test_a_field_leaves_the_programs_text_input_on() raises -> None:

@@ -180,7 +180,7 @@ def test_a_disabled_part_is_drawn_faded_and_lets_go_of_focus() raises -> None:
     ui.update(context, bright)
     bright.draw(ui)
     assert_true(ui.is_focused(ok))
-    ui.set_enabled(row, False)
+    ui.disable(row)
     var faded = Canvas(400, 300, antialiasing=Antialiasing.OFF)
     ui.update(context, faded)
     faded.draw(ui)

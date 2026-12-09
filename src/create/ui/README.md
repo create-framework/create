@@ -111,17 +111,17 @@ a branch in `_describe_kind`, whose answers differ for every kind. The public AP
 `Variant`: `ui.add` returns a typed `WidgetHandle[W]`, and `ui[handle]` is a reference to the `W`
 inside it.
 
-**A hidden node is skipped, and a removed one frees its place.** `ui.set_visible` sets a node's
-`visible`, and every walk of the tree leaves a hidden node out along with what is inside it:
-`_drawing_order`, which hit-testing, focus and drawing go by, and layout, where a hidden node takes
-no slot. `update` still updates a hidden node, as a disabled one, so it lets go of the mouse and
-reports no click while hidden. `ui.remove` takes a node and what is inside it off their parent,
-swaps each widget for a `Space` so it lets go of what it held, and frees its place in `_nodes` for
-the next node added. Each node counts its `generation`, how many nodes had its place before it, and
-a `WidgetHandle` carries the one it was made for, so `_index_of`, which every handle goes through,
-stops the program when a handle outlives its widget rather than reaching the node that took its
-place. A handle also carries its `UI`'s identity, the address of the heap cell `_identity`, which
-stays put when the `UI` is moved, so a handle used on another `UI` stops the program too. What
+**A hidden node is skipped, and a removed one frees its place.** `ui.set_visible` (or `ui.show` and
+`ui.hide`) sets a node's `visible`, and every walk of the tree leaves a hidden node out along with
+what is inside it: `_drawing_order`, which hit-testing, focus and drawing go by, and layout, where a
+hidden node takes no slot. `update` still updates a hidden node, as a disabled one, so it lets go of
+the mouse and reports no click while hidden. `ui.remove` takes a node and what is inside it off
+their parent, swaps each widget for a `Space` so it lets go of what it held, and frees its place in
+`_nodes` for the next node added. Each node counts its `generation`, how many nodes had its place
+before it, and a `WidgetHandle` carries the one it was made for, so `_index_of`, which every handle
+goes through, stops the program when a handle outlives its widget rather than reaching the node that
+took its place. A handle also carries its `UI`'s identity, the address of the heap cell `_identity`,
+which stays put when the `UI` is moved, so a handle used on another `UI` stops the program too. What
 `ui.add` takes is checked when the program is compiled: the widget must be a kind `_Widget` holds,
 and a parent a kind `_Container` holds. `_check_tree` asserts that the links agree, at every layout
 and around every removal: walking down from the roots reaches each node in use exactly once, each
@@ -251,8 +251,8 @@ over the focus ring, its text turned with the box. It never takes part in hit-te
 hand while a clickable widget or a scroll area's thumb is hovered or held, the I-beam while a text
 field is, and for a number field whichever part is. After the widgets are updated, `_ask_for_cursor`
 takes the last in drawing order that wants one, which is the one hovered or held, and asks for it
-with `context._request_cursor`, unless `ui.set_cursors_enabled(False)`. The request lasts the frame,
-so the program's own cursor returns as soon as no `UI` asks.
+with `context._request_cursor`, unless `ui.disable_cursors()`. The request lasts the frame, so the
+program's own cursor returns as soon as no `UI` asks.
 
 ## Focus and the devices
 

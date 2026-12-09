@@ -81,9 +81,10 @@ focus, `self.ui.wants_keyboard(context)` is true, so a game can leave the keys a
 player types.
 
 **Focus from the program.** `field.focus()` gives a field on its own focus, as a click would, and
-`field.focus(False)` takes it away; `field.is_focused()` reads it. A typing game gives its field
-focus every frame, so typing keeps going to it even after a click elsewhere. In a `UI`, the `UI`
-decides focus instead: `ui.focus(handle)` gives it.
+`field.clear_focus()` takes it away; `field.is_focused()` reads it, and `field.set_focused(focused)`
+takes a condition. A typing game gives its field focus every frame while a round lasts, so typing
+keeps going to it even after a click elsewhere. In a `UI`, the `UI` decides focus instead:
+`ui.focus(handle)` gives it.
 
 **Drawing the text yourself.** The field says where its caret and selection are: `before_caret()` is
 the text before the caret, `before_selection()` the text before the selection, and `selected_text()`

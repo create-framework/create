@@ -153,7 +153,7 @@ struct UI(Drawable, Movable):
     topmost under the pointer reacts to it, and a `Panel` covers what is
     beneath it.
 
-    `ui.set_visible(handle, False)` hides a widget and everything inside it until
+    `ui.hide(handle)` hides a widget and everything inside it until
     it is shown again, and `ui.remove(handle)` takes them out of the tree for
     good.
 
@@ -629,6 +629,9 @@ struct UI(Drawable, Movable):
         focus it has. Its widgets keep their fields, so showing it again
         brings it back as it was.
 
+        `set_visible` takes a condition; for a fixed choice, `show` and
+        `hide` read better.
+
         ```mojo
         # In `update`: the advanced settings show while their box is ticked.
         var ticked = self.ui[self.advanced].checked
@@ -638,6 +641,31 @@ struct UI(Drawable, Movable):
         self._nodes[
             self._index_of(handle, "UI.set_visible", call_location())
         ].visible = visible
+
+    @always_inline
+    def show[W: Copyable](mut self, handle: WidgetHandle[W]):
+        """Show the widget `handle` names, and everything inside it, again,
+        as it was when it was hidden. Widgets are shown unless hidden; see
+        `set_visible`."""
+        self._nodes[
+            self._index_of(handle, "UI.show", call_location())
+        ].visible = True
+
+    @always_inline
+    def hide[W: Copyable](mut self, handle: WidgetHandle[W]):
+        """Hide the widget `handle` names, and everything inside it: it
+        isn't drawn, takes no room, reacts to nothing and lets go of focus,
+        but keeps its fields for `show` to bring back. See `set_visible`.
+
+        ```mojo
+        # In `update`: the menu closes once a choice is made.
+        if self.ui[self.start].just_pressed():
+            self.ui.hide(self.menu)
+        ```
+        """
+        self._nodes[
+            self._index_of(handle, "UI.hide", call_location())
+        ].visible = False
 
     @always_inline
     def place[W: Copyable](mut self, handle: WidgetHandle[W], rect: Rectangle):
@@ -779,8 +807,20 @@ struct UI(Drawable, Movable):
 
     def set_cursors_enabled(mut self, enabled: Bool):
         """Switch the cursor changes over widgets on or off. Switch them
-        off for a game that draws its own cursor."""
+        off for a game that draws its own cursor. For a fixed choice,
+        `enable_cursors()` and `disable_cursors()` read better."""
         self._cursors = enabled
+
+    def enable_cursors(mut self):
+        """Change the cursor over widgets again, as by default: the hand
+        over one that can be clicked or dragged, the I-beam over a text
+        field."""
+        self.set_cursors_enabled(True)
+
+    def disable_cursors(mut self):
+        """Leave the cursor alone over widgets, for a game that draws its
+        own cursor. `context.cursor()` then shows everywhere."""
+        self.set_cursors_enabled(False)
 
     def state_layers(self) -> StateLayers:
         """How far a hovered, pressed or dragged widget's colour steps."""
@@ -1169,10 +1209,30 @@ struct UI(Drawable, Movable):
         or not: the widgets, labels and pictures in a disabled part of the
         tree are drawn faded, take no focus, and let go of focus they have;
         a panel keeps its colour. Each widget's own `enabled` is kept,
-        so enabling the part again restores it."""
+        so enabling the part again restores it. `set_enabled` takes a
+        condition; for a fixed choice, `enable` and `disable` read better."""
         self._nodes[
             self._index_of(handle, "UI.set_enabled", call_location())
         ].enabled = enabled
+
+    @always_inline
+    def enable[W: Copyable](mut self, handle: WidgetHandle[W]):
+        """Let the widget `handle` names, and everything inside it, react
+        again, as it does unless disabled. Each widget's own `enabled` still
+        applies. See `set_enabled`."""
+        self._nodes[
+            self._index_of(handle, "UI.enable", call_location())
+        ].enabled = True
+
+    @always_inline
+    def disable[W: Copyable](mut self, handle: WidgetHandle[W]):
+        """Stop the widget `handle` names, and everything inside it, from
+        reacting: drawn faded, taking no focus and letting go of focus it
+        has, its widgets' own `enabled` kept for `enable`. See
+        `set_enabled`."""
+        self._nodes[
+            self._index_of(handle, "UI.disable", call_location())
+        ].enabled = False
 
     def _disabled(self, index: Int) -> Bool:
         """Whether the node at `index` is in a part of the tree that is

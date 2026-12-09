@@ -54,7 +54,7 @@ reading the docs:
 - **A setting is read by its name and written with `set_`:** `camera.zoom()` and
   `camera.set_zoom(2)`, `context.title()` and `context.set_title("Level 1")`, `tween.duration()` and
   `tween.set_duration(0.5)`. The write never shares the read's name as an overload, whatever the
-  value's type, and however many arguments it takes: `ui.set_enabled(handle, False)`. Every setting
+  value's type, and however many arguments it takes: `ui.set_tooltip(handle, "Save")`. Every setting
   is written this way but the canvas's style.
 - **The canvas's style is set by calls named after their `Style` keyword, without `set_`:**
   `canvas.fill(Color.RED)`, `canvas.opacity(0.5)`, `canvas.stroke_cap(StrokeCap.ROUND)`. A call sets
@@ -70,11 +70,18 @@ reading the docs:
   switch, `with canvas.style(fill_enabled=selected):`. A part's own call switches the part on,
   whatever it is given: `canvas.fill(...)`, `canvas.stroke(...)` and `canvas.shadow(...)`. A call
   for one detail of a part, such as `canvas.stroke_cap(...)`, leaves the switch as it was.
+- **A switch that can be read back has its verbs too,** beside its `is_` read and its `set_` write:
+  `context.pause_time()` and `context.resume_time()` beside `context.is_time_paused()` and
+  `context.set_time_paused(paused)`, `ui.hide(panel)` and `ui.show(panel)` beside `ui.is_visible`
+  and `ui.set_visible`. Call the verbs for a fixed choice and the setter for a condition or a saved
+  value: `ui.set_visible(page, i == selected)`. A verb pair is `enable_x` and `disable_x`, but for
+  four natural pairs: `pause_time`/`resume_time`, `show`/`hide`, `lock_mouse`/`unlock_mouse` and
+  `focus`/`clear_focus`.
 - **A yes-or-no state starts with `is_`:** `tween.is_playing()`, `context.is_resizable()`,
   `canvas.is_recording()`. So does the read of a setting that is on or off, paired with its `set_`
-  method: `context.is_time_paused()` and `context.set_time_paused(True)`. The two share the
+  method: `context.is_time_paused()` and `context.set_time_paused(paused)`. The two share the
   setting's name, so a setting named by a noun takes `_enabled` in both, which makes the read a
-  question: `context.is_text_input_enabled()` and `context.set_text_input_enabled(True)`.
+  question: `context.is_text_input_enabled()` and `context.set_text_input_enabled(enabled)`.
 - **Something that happened starts with `just_`:** `keyboard.just_pressed(Key.SPACE)`,
   `button.just_released()`, `slider.just_changed()`. It is true in the frame it happened in, or
   after the widget's `update` that saw it, and false after that. `is_down` is the held state beside
