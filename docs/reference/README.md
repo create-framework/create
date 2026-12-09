@@ -12,9 +12,9 @@ The run: the `Program` trait, `run` and `run_headless`, the run's state (`Contex
 
 ## [`create.input`](input/README.md)
 
-The input devices `Context` holds: `Keyboard`, `Mouse` and `Gamepad`, and the `Key`, `MouseButton` and `GamepadButton` they are read with.
+The input devices `Context` holds: `Keyboard`, `Mouse` and `Gamepad`, the `Key`, `MouseButton` and `GamepadButton` they are read with, and the events each keeps in the order they came (`KeyboardEvent`).
 
-- **Types:** [`Keyboard`](input/keyboard.md), [`Key`](input/key.md), [`Mouse`](input/mouse.md), [`MouseButton`](input/mousebutton.md), [`Gamepad`](input/gamepad.md), [`GamepadButton`](input/gamepadbutton.md)
+- **Types:** [`Keyboard`](input/keyboard.md), [`KeyboardEvent`](input/keyboardevent.md), [`KeyboardEventKind`](input/keyboardeventkind.md), [`Key`](input/key.md), [`Mouse`](input/mouse.md), [`MouseButton`](input/mousebutton.md), [`Gamepad`](input/gamepad.md), [`GamepadButton`](input/gamepadbutton.md)
 
 ## [`create.math`](math/README.md)
 
