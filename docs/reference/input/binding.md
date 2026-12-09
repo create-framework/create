@@ -9,7 +9,14 @@ One key or button bound to an action: a `Key`, a `MouseButton` or a `GamepadButt
 A trigger is bound as its button, `GamepadButton.RIGHT_TRIGGER`, which
 is down while the trigger is pulled past `Gamepad.TRIGGER_PRESS`.
 
-It prints as the key or button it reads, as it is written in a `bind`.
+A key binding can need modifiers held with it, a shortcut such as
+Ctrl+S: `Binding(Key.S, ctrl=True)`. Each modifier is either side of
+the keyboard, as `Key.CTRL` is. When several of a map's bindings on the
+same key match, only those needing the most modifiers count, so Ctrl+S
+held reads as the action bound to Ctrl+S and not as the one bound to S.
+
+It prints as it is written in a `bind`: `Key.SPACE`, or
+`Binding(Key.S, ctrl=True)` with modifiers.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -17,10 +24,18 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 
 ```mojo
 @staticmethod
-def __init__(out self, key: Key)
+def __init__(
+    out self,
+    key: Key,
+    *,
+    ctrl: Bool = False,
+    shift: Bool = False,
+    alt: Bool = False,
+    super: Bool = False,
+)
 ```
 
-A binding to `key`.
+A binding to `key`, held with the modifiers given as `True`: `ctrl`, `shift`, `alt` and `super` (the Windows key on a PC, Command on a Mac).
 
 ```mojo
 @staticmethod

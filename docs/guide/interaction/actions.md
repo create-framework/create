@@ -51,7 +51,8 @@ def main() raises:
     run[Jumper]("Jumper")
 ```
 
-- **A binding is a key, a mouse button or a gamepad button.** A trigger is bound as its button,
+- **A binding is a key, a mouse button or a gamepad button,** and a key can need modifiers held with
+  it (see [Shortcuts with modifiers](#shortcuts-with-modifiers)). A trigger is bound as its button,
   `GamepadButton.RIGHT_TRIGGER`, which is down while the trigger is pulled more than halfway (see
   [Gamepads](gamepads.md)).
 - **The bindings of an action merge.** The action is down while any of them is held, it is pressed
@@ -68,6 +69,28 @@ def main() raises:
   game's input apart](../ui/focus.md#keeping-the-games-input-apart)).
 - `bind` adds to the bindings an action already has, and adds none twice. `bindings(action)` lists
   them, in the order they were bound, such as to show the controls on a settings screen.
+
+## Shortcuts with modifiers
+
+A key binding can need modifier keys held with it, as a shortcut such as Ctrl+S does. Give the key
+to `Binding` with the modifiers it needs: `ctrl`, `shift`, `alt` and `super` (the Windows key on a
+PC, Command on a Mac). Each matches the key on either side of the keyboard, as `Key.CTRL` does (see
+[Keyboard](keyboard.md#modifier-keys)).
+
+```mojo
+# In `create`: Ctrl+S saves, S on its own walks down.
+context.actions().bind("save", Binding(Key.S, ctrl=True))
+context.actions().bind("down", Key.S, Key.DOWN)
+context.actions().bind("redo", Binding(Key.Z, ctrl=True, shift=True))
+```
+
+**The binding that needs the most modifiers wins.** When the player holds Ctrl and presses S, both
+bindings above match, so only Ctrl+S counts: the program saves, and the player doesn't also walk
+down. S held on its own reads as "down", and so does S held with a modifier that nothing binds with
+it, such as Alt+S.
+
+Which binding wins is decided every frame, from the keys held in it. So a player who holds Ctrl+S
+and lets go of Ctrl ends "save" and starts "down" in that frame, while S is still held.
 
 ## A mistyped name stops the program
 

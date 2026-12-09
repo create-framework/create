@@ -161,11 +161,17 @@ struct ActionMap(Copyable, Movable, Writable):
         An action starts when it was up last frame and one of its bindings
         is down or went down this frame, so a key tapped within one frame
         still presses it; it ends when it was down, or started this frame,
-        and none of its bindings is down now."""
+        and none of its bindings is down now.
+
+        Of the key bindings that match on the same key, only those needing
+        the most modifiers count, so Ctrl+S held doesn't also read as S."""
+        var most = self._most_modifiers(keyboard, mouse, pad)
         for ref state in self._actions:
             var down = False
             var any_pressed = False
             for binding in state.bindings:
+                if not _counts(binding, most):
+                    continue
                 down = down or binding._is_down(keyboard, mouse, pad)
                 any_pressed = any_pressed or binding._just_pressed(
                     keyboard, mouse, pad
@@ -174,3 +180,31 @@ struct ActionMap(Copyable, Movable, Writable):
             state.pressed = not was_down and (down or any_pressed)
             state.released = (was_down or state.pressed) and not down
             state.down = down
+
+    def _most_modifiers(
+        self, keyboard: Keyboard, mouse: Mouse, pad: Gamepad
+    ) -> Dict[Int, Int]:
+        """For each key with a matching binding this frame, the most
+        modifiers any of its matching bindings needs."""
+        var most = Dict[Int, Int]()
+        for ref state in self._actions:
+            for binding in state.bindings:
+                if not binding._is_key():
+                    continue
+                if not (
+                    binding._is_down(keyboard, mouse, pad)
+                    or binding._just_pressed(keyboard, mouse, pad)
+                ):
+                    continue
+                var count = binding._modifier_count()
+                if count > most.get(binding._code, -1):
+                    most[binding._code] = count
+        return most^
+
+
+def _counts(binding: Binding, most: Dict[Int, Int]) -> Bool:
+    """Whether `binding` counts this frame: a key binding needing fewer
+    modifiers than another that matches on its key doesn't."""
+    if not binding._is_key():
+        return True
+    return binding._modifier_count() >= most.get(binding._code, 0)
