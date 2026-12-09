@@ -13,14 +13,6 @@ comptime DASH_THICKNESS = 14.0
 comptime DASH = StrokeDash(18, 22)
 
 
-def cap_name(cap: StrokeCap) -> String:
-    if cap == StrokeCap.ROUND:
-        return "ROUND"
-    if cap == StrokeCap.SQUARE:
-        return "SQUARE"
-    return "BUTT"
-
-
 def draw_caps(mut canvas: Canvas) raises:
     var caps: List[StrokeCap] = [
         StrokeCap.BUTT,
@@ -29,7 +21,7 @@ def draw_caps(mut canvas: Canvas) raises:
     ]
     for i in range(3):
         var x = column(i)
-        title(canvas, i, "StrokeCap." + cap_name(caps[i]))
+        title(canvas, i, String(caps[i]))
 
         # The same line and arc ended three ways. The guide runs between
         # the true end points.

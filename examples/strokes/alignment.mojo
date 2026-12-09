@@ -16,14 +16,6 @@ comptime TILE = 70.0
 comptime TILES = 3
 
 
-def alignment_name(alignment: StrokeAlign) -> String:
-    if alignment == StrokeAlign.CENTER:
-        return "CENTER"
-    if alignment == StrokeAlign.OUTSIDE:
-        return "OUTSIDE"
-    return "INSIDE"
-
-
 def draw_alignment(mut canvas: Canvas) raises:
     var alignments: List[StrokeAlign] = [
         StrokeAlign.INSIDE,
@@ -34,7 +26,7 @@ def draw_alignment(mut canvas: Canvas) raises:
     var y = row(0)
     for i in range(3):
         var x = column(i)
-        title(canvas, i, "StrokeAlign." + alignment_name(alignments[i]))
+        title(canvas, i, String(alignments[i]))
 
         var rectangle = Rectangle((x - SPACING, y), SIZE, SIZE)
         var triangle = Triangle(

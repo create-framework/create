@@ -171,25 +171,24 @@ struct Logo(Program):
         var points = START_RATE / growth * (exp(growth * seconds) - 1)
         return min(Int(points), MAX_POINTS)
 
-    def random_corner(mut self) -> Point:
-        var pick = self.random.int(0, 3)
-        if pick == 0:
-            return corner(0, 0)
-        if pick == 1:
-            return corner(4, 0)
-        return corner(4, 4)
-
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         # Play the chaos game up to the number of points due by now.
         var target = Self.points_by(context.time.elapsed)
         if self.count < target:
             # A point on the logo's edge would stick a pixel out past it,
             # and nothing drawn later covers the outside: clip to it.
-            var stroke = Triangle(corner(0, 0), corner(4, 0), corner(4, 4))
+            var corners: List[Point] = [
+                corner(0, 0),
+                corner(4, 0),
+                corner(4, 4),
+            ]
+            var stroke = Triangle(corners[0], corners[1], corners[2])
             with self.layer.clip(stroke):
                 with self.layer.style(fill=Color.BLACK, stroke_enabled=False):
                     for _ in range(target - self.count):
-                        self.point = self.point.lerp(self.random_corner(), 0.5)
+                        self.point = self.point.lerp(
+                            self.random.choice(corners), 0.5
+                        )
                         self.layer.circle(self.point, 1)
             self.count = target
             self.picture = self.layer.snapshot()

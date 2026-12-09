@@ -28,14 +28,6 @@ comptime SPREAD = 10.0
 comptime SHADOW_OFFSET = Vector(14, -14)
 
 
-def join_name(join: StrokeJoin) -> String:
-    if join == StrokeJoin.ROUND:
-        return "ROUND"
-    if join == StrokeJoin.BEVEL:
-        return "BEVEL"
-    return "MITER"
-
-
 def draw_joins(mut canvas: Canvas, elapsed: Float64) raises:
     var joins: List[StrokeJoin] = [
         StrokeJoin.MITER,
@@ -48,7 +40,7 @@ def draw_joins(mut canvas: Canvas, elapsed: Float64) raises:
 
     for i in range(3):
         var x = column(i)
-        title(canvas, i, "StrokeJoin." + join_name(joins[i]))
+        title(canvas, i, String(joins[i]))
 
         # A wedge whose tip narrows and widens beside a star, the stroke
         # centred on their edges.
