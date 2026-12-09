@@ -144,8 +144,10 @@ with canvas.style(self.banner):
     canvas.text("Level 1", (0, canvas.top() - 30))
 ```
 
-The style calls take a `Color`, since they change the style at once:
-`canvas.fill(canvas.colors().primary)` fills in the scheme's primary colour.
+The style calls take a role too, wherever they take a colour: `canvas.fill(ColorRole.PRIMARY)`,
+`canvas.stroke(ColorRole.OUTLINE, 2)`, `canvas.text_color(ColorRole.ON_SURFACE)`, `canvas.tint(...)`
+and `canvas.shadow(...)`. A call changes the style at once, so it looks the role up when it is made:
+a later `canvas.set_colors(...)` changes what is drawn after it, not the colour it set.
 
 ## Tint, opacity and blend modes
 
