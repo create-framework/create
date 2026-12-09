@@ -332,7 +332,7 @@ var general = ui.add(Column(), column)
 _ = ui.add(TextField(placeholder="Your name"), general)
 var audio = ui.add(Column(), column)
 _ = ui.add(Slider(0.8, 0, 1), audio)
-ui.set_visible(audio, False)
+ui.hide(audio)
 
 # In `update`, after the tree's `update`:
 if self.ui[self.tabs].just_changed():
@@ -411,7 +411,7 @@ so a slider dragged past its end keeps the hand.
   it, so a crosshair set for a game comes back as soon as the pointer leaves the menu.
 - **A hidden cursor or a locked mouse wins**: while the program sets `Cursor.HIDDEN` or locks the
   mouse, the `UI` changes nothing.
-- **`ui.set_cursors_enabled(False)` turns it off**, for a game that draws a cursor of its own.
+- **`ui.disable_cursors()` turns it off**, for a game that draws a cursor of its own.
 
 ## Drawing your own things
 
@@ -439,8 +439,9 @@ can't be added to a `UI` yet, which holds only the built-in kinds: keep it in a 
 
 **A widget whose `enabled` is `False` is drawn faded and reacts to nothing.** It never reports a
 click or a change, and takes no focus, but still covers what is beneath it, so a click on it doesn't
-fall through. In a `UI`, **`ui.set_enabled(handle, False)`** disables a widget and everything inside
-it, such as a whole panel, without changing each widget's own `enabled`:
+fall through. In a `UI`, **`ui.disable(handle)`** disables a widget and everything inside it, such
+as a whole panel, without changing each widget's own `enabled`, and `ui.enable(handle)` lets it
+react again. `ui.set_enabled(handle, enabled)` takes a condition instead:
 
 ```mojo
 # In `update`: grey the online section out while offline.
@@ -452,11 +453,11 @@ looks switched off.
 
 ## Hiding and removing widgets
 
-**`ui.set_visible(handle, False)` hides a widget and everything inside it** until
-`ui.set_visible(handle, True)` shows them again. A hidden part of the tree isn't drawn, reacts to
-nothing and takes no focus; a widget that had focus loses it. It takes no room either, so the
-widgets after it in a column or row close up. Each widget keeps its fields while hidden, so a slider
-comes back at the value it had:
+**`ui.hide(handle)` hides a widget and everything inside it** until `ui.show(handle)` shows them
+again, and `ui.set_visible(handle, visible)` takes a condition. A hidden part of the tree isn't
+drawn, reacts to nothing and takes no focus; a widget that had focus loses it. It takes no room
+either, so the widgets after it in a column or row close up. Each widget keeps its fields while
+hidden, so a slider comes back at the value it had:
 
 ```mojo
 # In `update`: the advanced settings show while their box is ticked.

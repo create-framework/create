@@ -259,7 +259,7 @@ def test_a_field_asked_for_focus_itself_takes_the_trees() raises -> None:
     assert_equal(panel.focused(), 4)
     assert_true(panel.ui[panel.field].is_focused())
     assert_true(panel.context._takes_text_input())
-    panel.ui[panel.field].focus(False)
+    panel.ui[panel.field].clear_focus()
     _ = panel.frame()
     assert_equal(panel.focused(), -1)
     assert_false(panel.ui[panel.field].is_focused())

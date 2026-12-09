@@ -106,7 +106,7 @@ struct TypingTest(Program):
         var width = canvas.right() - left
         self.field.rect = Rectangle(Point(left + width / 2, 0), width, 40)
         self.field.enabled = not finished
-        self.field.focus(not finished)
+        self.field.set_focused(not finished)
         self.field.update(context, canvas)
         canvas.draw(self.field)
         self.selection_start = len(characters(self.field.before_selection()))

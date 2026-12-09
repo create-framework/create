@@ -312,13 +312,26 @@ struct TextField(
         """Whether it has focus, so typing reaches it."""
         return self._focused
 
-    def focus(mut self, focused: Bool = True):
-        """Give it focus, or take it away, as a click on it or elsewhere
-        would. It switches text input at its next `update`.
+    def focus(mut self):
+        """Give it focus, as a click on it would. It switches text input on
+        at its next `update`. A disabled field takes none.
 
         In a `UI`, `ui[field].focus()` does what `ui.focus(field)` does, at
-        the `UI`'s next `update`, and `ui[field].focus(False)` takes focus
-        away from it."""
+        the `UI`'s next `update`."""
+        self.set_focused(True)
+
+    def clear_focus(mut self):
+        """Take focus away from it, as a click elsewhere would. It switches
+        text input back as the program set it at its next `update`.
+
+        In a `UI`, `ui[field].clear_focus()` takes focus away from it at the
+        `UI`'s next `update`."""
+        self.set_focused(False)
+
+    def set_focused(mut self, focused: Bool):
+        """Give it focus, or take it away, as `focused` says: for a
+        condition, such as keeping focus on a field while a round lasts.
+        For a fixed choice, `focus()` and `clear_focus()` read better."""
         self._focused = focused and self.enabled
         self._focus_request = focused
 
