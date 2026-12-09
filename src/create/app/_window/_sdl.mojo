@@ -108,6 +108,7 @@ comptime SDL_SYSTEM_CURSOR_COUNT = 20
 
 # Byte offsets into an SDL_Event buffer, shared by every event struct
 # variant (SDL_CommonEvent header: type@0, reserved@4, timestamp@8).
+comptime _OFF_TIMESTAMP = 8
 comptime _OFF_WINDOW_ID = 16
 comptime _OFF_WINDOW_DATA1 = 20
 comptime _OFF_WINDOW_DATA2 = 24
@@ -575,6 +576,12 @@ def _motor_strength(strength: Float64) -> UInt16:
 
 def event_type(buf: Pointer[UInt8, _]) -> UInt32:
     return buf.unsafe_bitcast[UInt32]()[]
+
+
+def event_timestamp(buf: Pointer[UInt8, _]) -> UInt64:
+    """When SDL saw the event, in nanoseconds since SDL started: the clock
+    `SDL.get_ticks_ns` reads."""
+    return buf.unsafe_offset(_OFF_TIMESTAMP).unsafe_bitcast[UInt64]()[]
 
 
 def window_id(buf: Pointer[UInt8, _]) -> UInt32:
