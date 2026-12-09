@@ -112,6 +112,24 @@ def test_a_zero_scale_holds_scaled_time() raises -> None:
     assert_almost_equal(t.real_delta, 0.2)
 
 
+def test_an_event_time_is_seconds_on_the_real_clock() raises -> None:
+    # The same clock real_elapsed reads, from the same origin.
+    var t = _started(5_000_000_000)
+    t._tick(5_500_000_000)
+    assert_almost_equal(t._seconds_at(5_250_000_000), 0.25)
+    assert_almost_equal(t._seconds_at(5_500_000_000), t.real_elapsed)
+
+
+def test_an_event_before_the_clock_started_has_a_negative_time() raises -> None:
+    var t = _started(5_000_000_000)
+    assert_almost_equal(t._seconds_at(4_900_000_000), -0.1)
+
+
+def test_an_unstamped_event_is_at_zero() raises -> None:
+    var t = _started(5_000_000_000)
+    assert_equal(t._seconds_at(0), 0.0)
+
+
 def test_time_writes_its_public_fields() raises -> None:
     var t = Time()
     t._start(1_000_000_000)
