@@ -27,7 +27,7 @@ struct OffGrid[gradient: Bool](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         comptime if Self.gradient:
             canvas.fill(Gradient.linear(Color.RED, Color.RED))
         else:
@@ -72,7 +72,7 @@ struct InsetOffGrid[triangle: Bool, shadowed: Bool = True](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         comptime if Self.shadowed:
             canvas.fill(Color.BLACK)
             canvas.shadow(Color.RED, offset=Vector(0, 0), blur=0, spread=4)
@@ -148,10 +148,10 @@ struct WhollyShadowed[kind: Int](Program):
         canvas.shadow(inset=True)
         with canvas.transform(Transform(rotation=0.3)):
             comptime if Self.kind == 0:
-                canvas.set_stroke_enabled(False)
+                canvas.disable_stroke()
                 canvas.circle((0.3, 0.0), 30.0)
             elif Self.kind == 1:
-                canvas.set_stroke_enabled(False)
+                canvas.disable_stroke()
                 canvas.triangle((-30, -25), (30, -25), (0, 30), corner_radius=6)
             elif Self.kind == 2:
                 canvas.bezier((-40, -30), (-40, 60), (40, -60), (40, 30))
@@ -263,7 +263,7 @@ struct SwitchedOffLate[backend: Int](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         canvas.fill(Color.RED)
         canvas.rectangle((0.25, 0.0), 20.0, 20.0)
         comptime if Self.backend == 0:
@@ -309,7 +309,7 @@ struct OffFromCreate(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         canvas.fill(Color.RED)
         canvas.rectangle((0.25, 0.0), 20.0, 20.0)
 

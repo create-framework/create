@@ -145,7 +145,7 @@ def test_a_generic_helper_draws_any_geometry() raises -> None:
 
 def test_draw_uses_the_current_style() raises -> None:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.set_stroke_enabled(False)
+    canvas.disable_stroke()
     with canvas.style(fill=Color.RED):
         canvas.draw(Rectangle((0.0, 0.0), 40.0, 40.0))
     canvas.fill(Color.GREEN)
@@ -156,7 +156,7 @@ def test_draw_uses_the_current_style() raises -> None:
 
 def test_draw_in_a_style_applies_it_for_that_call_alone() raises -> None:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.set_stroke_enabled(False)
+    canvas.disable_stroke()
     canvas.fill(Color.GREEN)
     canvas.draw(
         Rectangle((-25.0, 0.0), 40.0, 40.0), style=Style(fill=Color.RED)
@@ -169,7 +169,7 @@ def test_draw_in_a_style_applies_it_for_that_call_alone() raises -> None:
 def test_draw_in_a_style_keeps_the_parts_it_leaves_unset() raises -> None:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
     canvas.fill(Color.GREEN)
-    canvas.set_stroke_enabled(False)
+    canvas.disable_stroke()
     # names only the stroke: the fill stays green
     canvas.draw(
         Rectangle((0.0, 0.0), 60.0, 60.0),
@@ -194,7 +194,7 @@ struct _Target(Drawable):
 
 def test_styles_nest_through_a_drawable() raises -> None:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.set_stroke_enabled(False)
+    canvas.disable_stroke()
     canvas.fill(Color.GREEN)
     var target = _Target(Circle((0.0, 0.0), 40.0), Circle((0.0, 0.0), 10.0))
     canvas.draw(target, style=Style(fill=Color.RED))

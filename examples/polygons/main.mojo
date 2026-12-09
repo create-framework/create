@@ -89,7 +89,7 @@ struct App(Program):
             self.pentagram = self.pentagram.move_by(mouse + self.grab - first)
 
         canvas.background(BACKGROUND)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
 
         # Regular polygons, three sides to eight; the one under the mouse
         # lights up.

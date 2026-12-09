@@ -50,7 +50,7 @@ struct App(Program):
         # shared edge against the clear colour underneath, which shows as a
         # thin light seam whenever the window scale puts an edge mid-pixel.
         canvas.background(Color.BLACK)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
 
         var bar_w = (canvas.right() - canvas.left()) / Float64(BARS)
         for i in range(BARS):

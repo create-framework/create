@@ -119,7 +119,8 @@ struct Poster(Program):
                 if random.bool():
                     canvas.font(self.mono)
                 canvas.font_weight(random.choice(all_weights))
-                canvas.set_font_italic(random.bool(0.3))
+                if random.bool(0.3):
+                    canvas.enable_italic()
                 canvas.text_color(accent if random.bool(0.25) else INK)
 
                 # Measured once, then scaled: text width grows in proportion

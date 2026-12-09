@@ -67,7 +67,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 - `font: Optional[Font]`
 - `font_size: OptionalNumber`
 - `font_weight: Optional[FontWeight]`
-- `font_italic: Optional[Bool]`
+- `italic: Optional[Bool]`
 - `text_alignment: Optional[Align]`
 - `tint: OptionalColor`
 - `opacity: OptionalNumber`
@@ -101,7 +101,7 @@ def __init__(
     font: Optional[Font] = None,
     font_size: OptionalNumber = None,
     font_weight: Optional[FontWeight] = None,
-    font_italic: Optional[Bool] = None,
+    italic: Optional[Bool] = None,
     text_alignment: Optional[Align] = None,
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,
@@ -138,7 +138,7 @@ def with(
     font: Optional[Font] = None,
     font_size: OptionalNumber = None,
     font_weight: Optional[FontWeight] = None,
-    font_italic: Optional[Bool] = None,
+    italic: Optional[Bool] = None,
     text_alignment: Optional[Align] = None,
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,

@@ -46,8 +46,8 @@ with canvas.style(fill=Color.BLACK, text_color=Color.WHITE):
 ## Fonts
 
 Fonts are part of the style: set one with `canvas.font(f)`, `Style(font=f)` or `with
-canvas.style(font=f):`. Its size (`font_size`), weight (`font_weight`) and slant (`font_italic`) are
-set the same way:
+canvas.style(font=f):`. Its size (`font_size`), weight (`font_weight`) and slant (`italic`) are set
+the same way:
 
 ```mojo
 # In `create`, loading the `title_font` field:
@@ -69,8 +69,17 @@ with canvas.style(font=self.title_font, font_size=48, font_weight=FontWeight.BOL
 
 ## Italic
 
-`canvas.set_font_italic(True)`, or the `font_italic=` keyword, slants the text, whatever the font.
-It takes the slant from the best source the font has:
+`canvas.enable_italic()`, or `italic=True` in a style, slants the text, whatever the font, and
+`canvas.disable_italic()` sets it upright again:
+
+```mojo
+# In `update`:
+with canvas.style(italic=True):
+    canvas.text("Chapter one", (0, 40))
+canvas.text("It was a dark and stormy night.", (0, 0))  # upright again
+```
+
+The text takes its slant from the best source the font has:
 
 1. A separate italic file, loaded with `Font.load(path, italic_path=...)`. The packaged Noto Sans
    ships its italic this way.

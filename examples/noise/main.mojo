@@ -36,7 +36,7 @@ struct App(Program):
         # edge methods, so the field fills whatever the canvas reports.
         var cell_w = (canvas.right() - canvas.left()) / Float64(COLUMNS)
         var cell_h = (canvas.top() - canvas.bottom()) / Float64(ROWS)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         for column in range(COLUMNS):
             for row in range(ROWS):
                 var center = Point(

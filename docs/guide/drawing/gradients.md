@@ -67,7 +67,7 @@ whole circle.
 - In `Style` and `canvas.style`, `fill=` takes a gradient as well as a colour, as `canvas.fill`
   does.
 - While a gradient is set, it fills in place of the fill colour, which is kept. `fill(color)`
-  removes the gradient, while `fill()` and `set_fill_enabled(...)` keep it.
+  removes the gradient, while `disable_fill()` and `enable_fill()` keep it.
 - A gradient only fills. Strokes, lines, curves and text ignore it, and a shadow is still cast in
   the shadow's own colour, so a fill fading to transparent still casts a full shadow.
 - `background(gradient)` spans the whole screen, from `left()` to `right()` and `bottom()` to

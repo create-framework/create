@@ -26,7 +26,7 @@ struct App(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
 
         # A panel behind each demonstration.
         canvas.fill(PANEL)

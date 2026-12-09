@@ -116,7 +116,7 @@ struct Game(Program):
 
         canvas.background(BACKGROUND)
 
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
 
         # The ground runs from its surface all the way to the bottom edge, so
         # it never floats over the background however tall the window is.

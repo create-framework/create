@@ -50,7 +50,7 @@ struct ClearMidFrame(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         canvas.fill(Color.BLUE)
         canvas.rectangle((0.0, 0.0), 40.0, 40.0)
         # An opaque clear must flush the blue rect to the framebuffer before
@@ -104,7 +104,7 @@ struct ManyShapes(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         for gy in range(_GRID):
             for gx in range(_GRID):
                 var idx = gy * _GRID + gx
@@ -154,7 +154,7 @@ struct GradientsAmongSolids[gradients: Bool](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         for i in range(8):
             comptime if Self.gradients:
                 if i % 2 == 1:
@@ -191,7 +191,7 @@ struct ManyGradients(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         for gy in range(_RAMP_CELLS_Y):
             for gx in range(_RAMP_CELLS_X):
                 var c = _ramp_cell_color(gy * _RAMP_CELLS_X + gx)
@@ -216,7 +216,7 @@ struct BlendModes(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color(100, 150, 200))
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         canvas.fill(Color(200, 100, 50))
         var modes = [
             BlendMode.ADD,

@@ -14,7 +14,7 @@ comptime _FILL = Color(0x40, 0x80, 0xFF)
 def _canvas() raises -> Canvas:
     var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
     canvas.fill(_FILL)
-    canvas.set_stroke_enabled(False)
+    canvas.disable_stroke()
     return canvas^
 
 
@@ -53,7 +53,7 @@ def test_stroke_is_as_thick_all_round() raises -> None:
     # in between, where a ring between the ellipse and one 6 smaller each
     # way would be thinner.
     var canvas = _canvas()
-    canvas.set_fill_enabled(False)
+    canvas.disable_fill()
     canvas.stroke(Color.BLACK, 6)
     canvas.ellipse((0, 0), 80, 40)
     assert_true(_inked(canvas, (36.5, 0.5)), "stroke along the width")

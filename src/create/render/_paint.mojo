@@ -101,6 +101,6 @@ struct TextStyle(Copyable, ImplicitlyCopyable, Movable):
     var font: Optional[Font]
     var font_size: Float64
     var font_weight: FontWeight
-    var font_italic: Bool
+    var italic: Bool
     var text_alignment: Align
     var text_color: Color

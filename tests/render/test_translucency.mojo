@@ -114,7 +114,7 @@ def _draw(mut canvas: Canvas, kind: Int) raises:
     elif kind == 8:
         canvas.triangle((-20, -20), (20, -20), (0, 20))
     elif kind == 9:
-        canvas.set_fill_enabled(False)
+        canvas.disable_fill()
         canvas.stroke(Color.RED, 10)
         canvas.triangle((-30, -25), (30, -25), (0, 25))
     elif kind == 10:
@@ -204,7 +204,7 @@ def _draw(mut canvas: Canvas, kind: Int) raises:
     elif kind == 35:
         canvas.ellipse((0, 0), 70, 36)
     elif kind == 36:
-        canvas.set_fill_enabled(False)
+        canvas.disable_fill()
         canvas.stroke(Color.RED, 10)
         canvas.ellipse((0, 0), 80, 40)
     elif kind == 37:
@@ -214,7 +214,7 @@ def _draw(mut canvas: Canvas, kind: Int) raises:
     elif kind == 38:
         canvas.capsule((-35, -10), (35, 10), 16)
     elif kind == 39:
-        canvas.set_fill_enabled(False)
+        canvas.disable_fill()
         canvas.stroke(Color.RED, 10)
         canvas.capsule((-35, -10), (35, 10), 16)
     elif kind == 40:
@@ -378,7 +378,7 @@ struct WideRect(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         canvas.fill(Color.RED)
         # Stretched, so the general path; 20 units wide is 40 pixels.
         with canvas.transform(Transform(scale_x=2.0, scale_y=1.0)):

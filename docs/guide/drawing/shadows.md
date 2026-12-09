@@ -8,10 +8,10 @@ them.
 ## Switching a shadow on
 
 Shadows are part of the style, and **off by default**. `canvas.shadow(color=, offset=, blur=,
-spread=, inset=)` switches one on. Parts you leave unset keep their values, so `shadow()` alone
-switches the last shadow back on. `set_shadow_enabled(False)` switches it off again.
-`canvas.style(...)` takes the same parts as keywords starting with `shadow`, with `shadow=` for the
-colour:
+spread=, inset=, follows_transform=)` switches one on. Parts you leave unset keep their values, so
+`canvas.shadow(blur=12)` changes only the blur. `disable_shadow()` switches the shadow off while
+remembering its parts, and `enable_shadow()` switches it back on as it was. `canvas.style(...)`
+takes the same parts as keywords starting with `shadow`, with `shadow=` for the colour:
 
 ```mojo
 # In `update`:
@@ -34,7 +34,7 @@ through it. The frame's clear, the background and the letterbox never cast a sha
 - **The offset** is how far the shadow sits from its shape, `(4, -4)` by default: down and to the
   right. It is fixed to the screen, as if the light always came from the same place, so rotating a
   shape doesn't turn its shadow's offset. Camera zoom and autoscale still scale it.
-  `set_shadow_follows_transform(True)` makes the offset turn with the shape instead.
+  `canvas.shadow(follows_transform=True)` makes the offset turn with the shape instead.
 - **`blur`** softens the shadow's edge. It is roughly how far the fade from shadow to nothing
   reaches, as CSS's blur radius is, and a blur of 0 gives a hard edge.
 - **`spread`** grows the shadow's shape before it is blurred, so it reaches out further on every

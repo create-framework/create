@@ -233,7 +233,7 @@ def _in(font: Font) raises -> TextStyle:
 
 
 def _italic(var style: TextStyle) -> TextStyle:
-    style.font_italic = True
+    style.italic = True
     return style^
 
 

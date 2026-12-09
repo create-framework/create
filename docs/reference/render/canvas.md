@@ -46,7 +46,7 @@ A render call touches no pixels: it appends a `RenderCommand` to the backend's
 recording, and the backend replays the whole frame afterwards. So a
 `Canvas` is a recorder, and the geometry it records is *local* (the shape
 as the program asked for it, paired with the current transform), never
-device pixels. A style is resolved at record time, so a later `fill()`
+device pixels. A style is resolved at record time, so a later `fill(...)`
 cannot reach back and change what an earlier command paints.
 
 Every pixel write blends source-over, so a fill, stroke, image, glyph or
@@ -260,7 +260,7 @@ def style(
     font: Optional[Font] = None,
     font_size: OptionalNumber = None,
     font_weight: Optional[FontWeight] = None,
-    font_italic: Optional[Bool] = None,
+    italic: Optional[Bool] = None,
     text_alignment: Optional[Align] = None,
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,
@@ -281,7 +281,7 @@ Each keyword applied goes through the setter of the same name, so it
 behaves exactly like calling that setter; the rest of the style is kept.
 `fill=` takes a colour, a role or a `Gradient`, as the `fill` setter
 does. With no keywords it only scopes: for helpers that set style before
-rendering, where without it a callee's `set_stroke_enabled(False)`
+rendering, where without it a callee's `disable_stroke()`
 silently applies to whatever the caller renders next.
 
 ```mojo
@@ -385,10 +385,10 @@ including on an early return or a raise.
 ### `fill`
 
 ```mojo
-def fill(mut self, color: Optional[Color] = None)
+def fill(mut self, color: Color)
 ```
 
-Paint the inside of shapes, switching the fill on. A `color` replaces any gradient; left unset, the current fill is kept, colour or gradient, so `fill()` alone brings back the last fill. The fill is *off* by default, in white, so `fill()` on a fresh frame paints shapes white.
+Paint the inside of shapes with `color`, switching the fill on. It replaces any gradient. The fill is *off* by default, so shapes have none until this, a gradient or `enable_fill()` switches it on.
 
 Holds until changed or until the frame ends: every frame starts from
 the `Style` defaults, so nothing set here leaks into the next one.
@@ -405,30 +405,52 @@ colour is kept meanwhile, so `fill(color)` alone brings a solid back.
 ### `stroke`
 
 ```mojo
-def stroke(mut self, color: Optional[Color] = None, thickness: OptionalNumber = None)
+def stroke(mut self, color: Color, thickness: OptionalNumber = None)
 ```
 
-Stroke shapes, switching the stroke on if `set_stroke_enabled(False)` had turned it off. `color`/`thickness` left unset keep their current values. Worth knowing stroke is *on* by default, in black, 1 unit thick: a `rectangle` rendered without `set_stroke_enabled(False)` gets one nobody asked for.
+Stroke shapes with `color`, switching the stroke on. A `thickness` left unset keeps the current one. The stroke is *on* by default, in black, 1 unit thick, so a shape drawn without `disable_stroke()` has one.
 
 Thickness is in world units, scaled by autoscale like every other
 coordinate. A thickness of 0 or less draws no stroke. A positive
 thickness rounds to whole pixels once scaled, with a minimum of one.
 
-### `set_fill_enabled`
-
 ```mojo
-def set_fill_enabled(mut self, enabled: Bool)
+def stroke(mut self, *, thickness: Number)
 ```
 
-Switch the fill off or back on. The fill colour and any gradient are kept while off, so `set_fill_enabled(True)` brings back the same fill; `fill(...)` switches it on too.
+Stroke shapes `thickness` world units thick, switching the stroke on and keeping its colour. A thickness of 0 or less draws no stroke.
 
-### `set_stroke_enabled`
+### `enable_fill`
 
 ```mojo
-def set_stroke_enabled(mut self, enabled: Bool)
+def enable_fill(mut self)
 ```
 
-Switch the stroke off or back on. Color and thickness are kept while off, so `set_stroke_enabled(True)` brings back the same stroke; `stroke(...)` switches it on too.
+Switch the fill back on, with the colour or gradient it had: white if none was set. `fill(...)` switches it on too.
+
+### `disable_fill`
+
+```mojo
+def disable_fill(mut self)
+```
+
+Switch the fill off, so shapes are drawn without one. Its colour and any gradient are kept, so `enable_fill()` brings the same fill back.
+
+### `enable_stroke`
+
+```mojo
+def enable_stroke(mut self)
+```
+
+Switch the stroke back on, with the colour and thickness it had. `stroke(...)` switches it on too.
+
+### `disable_stroke`
+
+```mojo
+def disable_stroke(mut self)
+```
+
+Switch the stroke off, so shapes are drawn without an outline. Its colour and thickness are kept, so `enable_stroke()` brings the same stroke back.
 
 ### `stroke_alignment`
 
@@ -1069,13 +1091,21 @@ def font_weight(mut self, weight: FontWeight)
 
 Stroke weight of the face, a `FontWeight`. The packaged Noto faces are variable, so this interpolates rather than swapping files.
 
-### `set_font_italic`
+### `enable_italic`
 
 ```mojo
-def set_font_italic(mut self, enabled: Bool)
+def enable_italic(mut self)
 ```
 
 Draw text in the face's italic: the font's `italic_path` file where it has one (the packaged Noto Sans does), otherwise its own italic axis, otherwise its upright glyphs slanted.
+
+### `disable_italic`
+
+```mojo
+def disable_italic(mut self)
+```
+
+Draw text upright again, as it is by default.
 
 ### `tint`
 
@@ -1126,10 +1156,11 @@ def shadow(
     blur: OptionalNumber = None,
     spread: OptionalNumber = None,
     inset: Optional[Bool] = None,
+    follows_transform: Optional[Bool] = None,
 )
 ```
 
-Cast a shadow behind what is rendered next, switching shadows on. Parts left unset keep their current values, so `shadow()` alone brings back the last shadow, and `shadow(blur=12)` changes only the blur; a fresh frame starts at a translucent black, an offset of `(4, -4)` (down and right, since y is up), a blur of 8 and no spread.
+Cast a shadow behind what is rendered next, switching shadows on. Parts left unset keep their current values, so `shadow(blur=12)` changes only the blur; `enable_shadow()` brings back the last shadow as it was. Shadows are off by default, and a fresh frame starts at a translucent black, an offset of `(4, -4)` (down and right, since y is up), a blur of 8 and no spread.
 
 Works like CSS `drop-shadow`: the shadow is the shape's whole
 silhouette, fill and stroke together, cast once, so a translucent
@@ -1146,38 +1177,34 @@ A line's or a curve's inside is its stroke, and `spread` thins it;
 text's is its letters and an image's its opaque pixels, which
 `spread` leaves as they are.
 
-The offset is fixed to the screen, so a rotated shape's shadow still
-falls the same way; see `set_shadow_follows_transform`. The shadow
-combines with what is beneath it by the style's `blend_mode`, like
-the shape itself.
+The offset is fixed to the screen by default, as a light overhead
+would cast it: a rotated shape's shadow still falls the same way.
+Camera zoom and autoscale still scale it, so it stays in proportion.
+`follows_transform=True` applies the offset in the shape's own frame,
+before the transform, so it turns and shears with the shape, as a CSS
+shadow does under a CSS transform. The shadow combines with what is
+beneath it by the style's `blend_mode`, like the shape itself.
 
 ```mojo
 canvas.shadow(Color(0, 0, 0, 96), offset=Vector(6, -6), blur=12)
 canvas.rectangle((0, 0), 120, 80)
 ```
 
-### `set_shadow_enabled`
+### `enable_shadow`
 
 ```mojo
-def set_shadow_enabled(mut self, enabled: Bool)
+def enable_shadow(mut self)
 ```
 
-Switch shadows off or back on. Colour, offset, blur, spread and inset are kept while off, so `set_shadow_enabled(True)` brings back the same shadow; `shadow(color)` switches it on too. Off by default.
+Switch shadows back on, with the colour, offset, blur, spread and the rest they had. `shadow(...)` switches them on too. Off by default.
 
-### `set_shadow_follows_transform`
+### `disable_shadow`
 
 ```mojo
-def set_shadow_follows_transform(mut self, follows: Bool)
+def disable_shadow(mut self)
 ```
 
-Whether the shadow's offset turns with the transform.
-
-`False` (the default) keeps it fixed to the screen, as a light
-overhead would: a rotating shape's shadow always falls the same way.
-Camera zoom and autoscale still scale it, so it stays in proportion.
-`True` applies the offset in the shape's own frame, before the
-transform, so it rotates and shears with the shape, as a CSS
-shadow does under a CSS transform.
+Switch shadows off. Their parts are kept, so `enable_shadow()` brings the same shadow back.
 
 ### `text_alignment`
 

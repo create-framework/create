@@ -28,7 +28,7 @@ struct Hills(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color(20, 24, 48))
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         canvas.fill(Color.WHITE)
         for star in self.stars:
             canvas.circle(star, 2)

@@ -60,7 +60,7 @@ struct Counter(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         self.updates += 1
         canvas.fill(Color.RED)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         for i in range(self.updates):
             canvas.rectangle((Float64(i * 4 - 18), 0.0), 2.0, 40.0)
 

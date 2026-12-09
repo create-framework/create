@@ -73,7 +73,7 @@ struct CameraDemo(Program):
 
         # World content: a strip of posts stretching far past what any single
         # screen shows, and a marker at the world origin.
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         for i in range(-20, 20):
             var x = Float64(i) * 120
             canvas.fill(post_color(i))

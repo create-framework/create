@@ -52,7 +52,7 @@ struct InkOnFirstFrameOnly(Program):
         mut context: Context, mut canvas: Canvas
     ) raises -> InkOnFirstFrameOnly:
         canvas.set_autoclear_enabled(False)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         canvas.fill(Color.RED)
         canvas.rectangle((0, 0), 40, 40)
         return InkOnFirstFrameOnly(0)

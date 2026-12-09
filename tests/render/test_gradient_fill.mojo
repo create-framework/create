@@ -40,7 +40,7 @@ struct Scene[n: Int](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         canvas.fill(_RED_TO_BLUE)
         comptime if Self.n == RECT_DOWN:
             canvas.rectangle((0, 0), 80, 80)
@@ -133,7 +133,7 @@ struct TransparentCapture(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(_RED_TO_BLUE)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         canvas.fill(Color.GREEN)
         canvas.rectangle((0, 0), 20, 20)
         canvas.save_image(_IMG_TRANSPARENT, transparent=True)

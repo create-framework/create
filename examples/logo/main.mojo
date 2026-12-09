@@ -217,7 +217,7 @@ struct Logo(Program):
 
         canvas.background(PAPER)
         canvas.image(self.picture, (0, 0), canvas.width(), canvas.height())
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
 
         if landed:
             # Under the landed pieces, so no seam shows where two meet.

@@ -15,7 +15,7 @@ comptime _FILL = Color(0x40, 0x80, 0xFF)
 def _canvas() raises -> Canvas:
     var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
     canvas.fill(_FILL)
-    canvas.set_stroke_enabled(False)
+    canvas.disable_stroke()
     return canvas^
 
 
@@ -52,7 +52,7 @@ def test_draw_matches_the_named_method() raises -> None:
 
 def test_stroke_is_inset_and_as_thick_round_the_ends() raises -> None:
     var canvas = _canvas()
-    canvas.set_fill_enabled(False)
+    canvas.disable_fill()
     canvas.stroke(Color.BLACK, 6)
     canvas.capsule((-30, 0), (30, 0), 15)
     assert_true(_inked(canvas, (0.5, 11.5)), "stroke along the side")

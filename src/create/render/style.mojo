@@ -80,7 +80,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
     var font: Optional[Font]
     var font_size: OptionalNumber
     var font_weight: Optional[FontWeight]
-    var font_italic: Optional[Bool]
+    var italic: Optional[Bool]
     var text_alignment: Optional[Align]
     var tint: OptionalColor
     var opacity: OptionalNumber
@@ -110,7 +110,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         font: Optional[Font] = None,
         font_size: OptionalNumber = None,
         font_weight: Optional[FontWeight] = None,
-        font_italic: Optional[Bool] = None,
+        italic: Optional[Bool] = None,
         text_alignment: Optional[Align] = None,
         tint: OptionalColor = None,
         opacity: OptionalNumber = None,
@@ -137,7 +137,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         self.font = font
         self.font_size = font_size._value
         self.font_weight = font_weight
-        self.font_italic = font_italic
+        self.italic = italic
         self.text_alignment = text_alignment
         self.tint = tint
         self.opacity = opacity._value
@@ -167,7 +167,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         font: Optional[Font] = None,
         font_size: OptionalNumber = None,
         font_weight: Optional[FontWeight] = None,
-        font_italic: Optional[Bool] = None,
+        italic: Optional[Bool] = None,
         text_alignment: Optional[Align] = None,
         tint: OptionalColor = None,
         opacity: OptionalNumber = None,
@@ -205,7 +205,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
             font=font,
             font_size=font_size,
             font_weight=font_weight,
-            font_italic=font_italic,
+            italic=italic,
             text_alignment=text_alignment,
             tint=tint,
             opacity=opacity,
@@ -261,8 +261,8 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
             layered.font_size = self.font_size
         if self.font_weight:
             layered.font_weight = self.font_weight
-        if self.font_italic:
-            layered.font_italic = self.font_italic
+        if self.italic:
+            layered.italic = self.italic
         if self.text_alignment:
             layered.text_alignment = self.text_alignment
         if self.tint:
@@ -383,10 +383,8 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
                 "" if first else ", ", "font_weight=", self.font_weight.value()
             )
             first = False
-        if self.font_italic:
-            writer.write(
-                "" if first else ", ", "font_italic=", self.font_italic.value()
-            )
+        if self.italic:
+            writer.write("" if first else ", ", "italic=", self.italic.value())
             first = False
         if self.text_alignment:
             writer.write(
@@ -494,7 +492,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     """The face text is drawn in; none for the packaged Noto Sans."""
     var font_size: Float64
     var font_weight: FontWeight
-    var font_italic: Bool
+    var italic: Bool
     var text_alignment: Align
     var tint: Color
     var opacity: Float64
@@ -525,7 +523,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         font: Optional[Font] = None,
         font_size: OptionalNumber = None,
         font_weight: FontWeight = FontWeight.REGULAR,
-        font_italic: Bool = False,
+        italic: Bool = False,
         text_alignment: Align = Align.CENTER,
         tint: Color = Color.WHITE,
         opacity: OptionalNumber = None,
@@ -555,7 +553,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         self.font = font
         self.font_size = font_size.or_else(16.0)
         self.font_weight = font_weight
-        self.font_italic = font_italic
+        self.italic = italic
         self.text_alignment = text_alignment
         self.tint = tint
         self.opacity = opacity.or_else(1.0)
@@ -615,8 +613,8 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
             self.font_size = style.font_size.value()
         if style.font_weight:
             self.font_weight = style.font_weight.value()
-        if style.font_italic:
-            self.font_italic = style.font_italic.value()
+        if style.italic:
+            self.italic = style.italic.value()
         if style.text_alignment:
             self.text_alignment = style.text_alignment.value()
         if style.tint:
@@ -644,6 +642,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
             self.shadow_follows_transform = (
                 style.shadow_follows_transform.value()
             )
+            self.shadow_enabled = True
         if style.shadow_enabled:
             self.shadow_enabled = style.shadow_enabled.value()
 
@@ -681,7 +680,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
             font=self.font,
             font_size=self.font_size,
             font_weight=self.font_weight,
-            font_italic=self.font_italic,
+            italic=self.italic,
             text_alignment=self.text_alignment,
             text_color=self.text_color,
         )

@@ -166,7 +166,7 @@ struct BlendModes(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(_DST)
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         canvas.fill(_SRC)
         var modes = [
             BlendMode.ADD,

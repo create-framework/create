@@ -142,7 +142,7 @@ struct App(Program):
             canvas.draw(pacman)
 
         if self.respawn_in == 0:
-            canvas.set_stroke_enabled(False)
+            canvas.disable_stroke()
             canvas.fill(BALL)
             canvas.draw(self.ball)
 
