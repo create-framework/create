@@ -172,7 +172,7 @@ Some things reset every frame, some last until a `with` block ends, and some las
 
 | What | Lasts | Where it is explained |
 |---|---|---|
-| Style, set with a call named after its `Style` keyword (`canvas.fill`, `canvas.stroke`, `canvas.font`, …) | Until the end of the frame | [Style](../drawing/style.md) |
+| Style, set with a call named after its `Style` keyword (`canvas.fill`, `canvas.stroke`, `canvas.font`, …) or switched with a verb (`canvas.disable_fill`, `canvas.enable_italic`, …) | Until the end of the frame | [Style](../drawing/style.md) |
 | The camera, set with `canvas.set_camera` | Until the end of the frame | [Coordinates](coordinates.md#the-camera) |
 | The transform set with `canvas.translate`, `rotate` and `scale` | Until the end of the frame, or of the `with canvas.transform():` block around it | [Transforms](../math/transforms.md#transforming-what-you-draw) |
 | Anything set by a `with` block: `canvas.style(...)`, `transform`, `overlay`, `clip` | Until the block ends | [The canvas](../drawing/canvas.md#transforms-and-guards) |

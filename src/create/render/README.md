@@ -101,13 +101,13 @@ than reading another kind's numbers.
 
 **A `Style` is a set of changes; the canvas holds a `_ResolvedStyle`.** The public `Style` has an
 `Optional` field per part, and a part left unset changes nothing. The canvas's own style, the one
-its setters write and every command reads, is an internal `_ResolvedStyle` with every part decided
-(`style.mojo`). `canvas.style(s)` applies `s` to it through `_ResolvedStyle.apply`, which mirrors
-the setters' rules and turns a colour given as a `ColorRole` (an `OptionalColor`) into the colour
-`_PersistentCanvasState.colors` gives it, and its guard restores the whole resolved style; the
-keyword form calls the setters directly, which measured faster than building a `Style` to apply.
-`ui` resolves its widgets' looks the same way and draws them with `canvas._with_style`. Below, "the
-style" is the resolved one.
+its style calls write and every command reads, is an internal `_ResolvedStyle` with every part
+decided (`style.mojo`). `canvas.style(s)` applies `s` to it through `_ResolvedStyle.apply`, which
+mirrors the style calls' rules and turns a colour given as a `ColorRole` (an `OptionalColor`) into
+the colour `_PersistentCanvasState.colors` gives it, and its guard restores the whole resolved
+style; the keyword form makes the style calls directly, which measured faster than building a
+`Style` to apply. `ui` resolves its widgets' looks the same way and draws them with
+`canvas._with_style`. Below, "the style" is the resolved one.
 
 **A command keeps what it paints with, not the `Style`.** `paint` is a `Paint` (`_paint.mojo`): the
 style's fill, stroke, shadow and blend mode, field for field, from `style._paint()`, with tint and
@@ -161,11 +161,11 @@ The autoclear is a recorded `ClearPayload`, so every path handles it: the GPU tu
 through `CommandBuffer.open_with_clear`, which sets `autoclear_head` when the clear is the frame's
 first command: the flag then says the first command is still that clear. It is left unset when
 commands were recorded before it, as when a canvas is built over a frame that wasn't presented.
-`canvas.set_autoclear_enabled(...)` calls `CommandBuffer.set_autoclear`. Switching the autoclear off
-takes the clear back out, but only while `autoclear_head` holds: a `background()` that replaced the
-clear stays. Switching it on inserts the clear at index 0. Either way, it bumps `recorded`.
-`set_autoclear` asserts that the frame still opens with a clear while `autoclear_head` holds, before
-taking it out.
+`canvas.set_autoclear_enabled(...)`, which `enable_autoclear` and `disable_autoclear` call, calls
+`CommandBuffer.set_autoclear`. Switching the autoclear off takes the clear back out, but only while
+`autoclear_head` holds: a `background()` that replaced the clear stays. Switching it on inserts the
+clear at index 0. Either way, it bumps `recorded`. `set_autoclear` asserts that the frame still
+opens with a clear while `autoclear_head` holds, before taking it out.
 
 ## Gradients
 
