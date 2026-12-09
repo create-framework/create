@@ -32,7 +32,7 @@ def brush() raises -> Image:
     so a tint gives it any colour."""
     var canvas = Canvas(BRUSH_SIZE, BRUSH_SIZE, pixel_scale=2)
     canvas.fill(Gradient.radial(Color.WHITE, Color.WHITE.with(alpha=0)))
-    canvas.set_stroke_enabled(False)
+    canvas.disable_stroke()
     canvas.circle((0, 0), BRUSH_SIZE / 2)
 
     return canvas.snapshot(pixel_scale=canvas.pixel_scale())

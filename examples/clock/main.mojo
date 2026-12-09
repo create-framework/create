@@ -177,7 +177,7 @@ struct Clock(Program):
             " ",
             now.year,
         )
-        with canvas.style(text_color=HAND, font_size=28, font_italic=True):
+        with canvas.style(text_color=HAND, font_size=28, italic=True):
             canvas.text(date, (TEXT_X, -30))
 
         with canvas.style(

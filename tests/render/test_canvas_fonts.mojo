@@ -95,7 +95,7 @@ def test_a_style_block_restores_the_font() raises -> None:
 def _alone_italic(x: Float64) raises -> Image:
     """ "H" at `x` in the default face's italic, nothing else."""
     var canvas = _canvas()
-    canvas.set_font_italic(True)
+    canvas.enable_italic()
     canvas.text("H", (x, 0))
     return canvas.snapshot()
 
@@ -105,12 +105,21 @@ def test_a_style_block_restores_upright_text() raises -> None:
     var italic = _alone_italic(-25)
     assert_true(_differing_in_half(upright, italic, right=False) > 0)
     var canvas = _canvas()
-    with canvas.style(font_italic=True):
+    with canvas.style(italic=True):
         canvas.text("H", (-25, 0))
     canvas.text("H", (25, 0))
     var shot = canvas.snapshot()
     assert_equal(_differing_in_half(shot, italic, right=False), 0)
     assert_equal(_differing_in_half(shot, _alone(None, 25), right=True), 0)
+
+
+def test_disable_italic_sets_text_upright_again() raises -> None:
+    var canvas = _canvas()
+    canvas.enable_italic()
+    canvas.disable_italic()
+    canvas.text("H", (-25, 0))
+    var shot = canvas.snapshot()
+    assert_equal(_differing_in_half(shot, _alone(None, -25), right=False), 0)
 
 
 def test_text_width_follows_the_font() raises -> None:

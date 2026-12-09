@@ -29,7 +29,7 @@ struct App(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
-        canvas.set_fill_enabled(False)
+        canvas.disable_fill()
 
         # Two progress rings off one tween. Angles count counter-clockwise
         # from +x because y is up, so the clockwise ring (cyan, like a

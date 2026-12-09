@@ -48,7 +48,7 @@ struct Clipping(Program):
 
         # Stripes seen through a star: the clip stays put while they turn.
         with canvas.clip(self.window):
-            canvas.set_stroke_enabled(False)
+            canvas.disable_stroke()
             with canvas.transform(
                 Transform(translation=Vector(200, 0), rotation=t * 0.5)
             ):

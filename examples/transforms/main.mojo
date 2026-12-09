@@ -39,7 +39,7 @@ struct Transforms(Program):
         var sun = Circle((0, 0), 40)
         var sun_hovered = sun.contains(canvas.to_local(context.mouse.position))
 
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         canvas.fill(HOVERED_SUN if sun_hovered else SUN)
         canvas.draw(sun)
 
@@ -51,10 +51,10 @@ struct Transforms(Program):
 
             # The moon's orbit, drawn in the planet's space.
             canvas.stroke(ORBIT, thickness=1)
-            canvas.set_fill_enabled(False)
+            canvas.disable_fill()
             canvas.circle((0, 0), 45)
 
-            canvas.set_stroke_enabled(False)
+            canvas.disable_stroke()
             canvas.fill(PLANET)
             canvas.circle((0, 0), 18)
 
@@ -68,7 +68,7 @@ struct Transforms(Program):
         # Spinning rectangles: the same nesting, with another shape.
         # Below and left of centre, so both coordinates are negative.
         with canvas.transform(Transform(translation=Vector(-232, -165))):
-            canvas.set_stroke_enabled(False)
+            canvas.disable_stroke()
             canvas.fill(HUB)
             canvas.circle((0, 0), 8)
 
@@ -92,7 +92,7 @@ struct Transforms(Program):
                 var a = elapsed * 0.6 + Float64(i) * TAU / 5
                 with canvas.transform():
                     canvas.rotate(a)
-                    canvas.set_stroke_enabled(False)
+                    canvas.disable_stroke()
                     canvas.fill(COOL.lerp(WARM, Float64(i) / 4))
                     canvas.triangle((0, 0), (60, 15), (60, -15))
 

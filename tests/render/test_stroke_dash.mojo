@@ -511,7 +511,7 @@ def test_a_circle_starts_on_the_right_running_counter_clockwise() raises -> (
 
 def test_a_triangle_starts_at_its_first_corner() raises -> None:
     var canvas = _canvas()
-    canvas.set_fill_enabled(False)
+    canvas.disable_fill()
     canvas.stroke_dash(StrokeDash(10, 1000))
     canvas.triangle((-50, -40), (50, -40), (0, 40))
     # Along the bottom from the left corner, 4 thick inside it.
@@ -521,7 +521,7 @@ def test_a_triangle_starts_at_its_first_corner() raises -> None:
 
 def test_a_sector_starts_at_its_tip() raises -> None:
     var canvas = _canvas()
-    canvas.set_fill_enabled(False)
+    canvas.disable_fill()
     canvas.stroke_dash(StrokeDash(15, 1000))
     canvas.sector((0, -50), 100, 0.0, 1.0)
     # Out along the start radius (the +x axis), 4 thick inside it.
@@ -531,7 +531,7 @@ def test_a_sector_starts_at_its_tip() raises -> None:
 
 def test_a_polygon_starts_at_its_first_vertex() raises -> None:
     var canvas = _canvas()
-    canvas.set_fill_enabled(False)
+    canvas.disable_fill()
     canvas.stroke_dash(StrokeDash(20, 1000))
     canvas.polygon((40, 40), (-40, 40), (-40, -40), (40, -40))
     # Leftwards along the top from (40, 40), 4 thick inside it.
@@ -541,7 +541,7 @@ def test_a_polygon_starts_at_its_first_vertex() raises -> None:
 
 def test_a_dashed_region_casts_a_dashed_ring() raises -> None:
     var canvas = _canvas()
-    canvas.set_fill_enabled(False)
+    canvas.disable_fill()
     canvas.stroke_dash(StrokeDash(10, 10))
     canvas.shadow(Color.BLUE, Vector(0, -20), blur=0)
     canvas.line((-100, 30), (100, 30))
@@ -560,7 +560,7 @@ def test_a_filled_dashed_shape_casts_its_silhouette() raises -> None:
 
 def test_a_blurred_shadow_of_a_dashed_circle_renders() raises -> None:
     var canvas = _canvas()
-    canvas.set_fill_enabled(False)
+    canvas.disable_fill()
     canvas.stroke_dash(StrokeDash.DOTTED)
     canvas.shadow(Color.BLACK, Vector(0, 0), blur=6)
     canvas.circle((0, 0), 40)

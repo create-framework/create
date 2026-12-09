@@ -12,7 +12,7 @@ from create import *
 def _canvas() raises -> Canvas:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
     canvas.fill(Color.RED)
-    canvas.set_stroke_enabled(False)
+    canvas.disable_stroke()
     return canvas^
 
 
@@ -121,11 +121,11 @@ def test_a_rounded_sector_keeps_its_circle_for_a_gradient() raises -> None:
         Color.RED, Color.BLUE, direction=Vector.RIGHT
     )
     var sharp = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    sharp.set_stroke_enabled(False)
+    sharp.disable_stroke()
     sharp.fill(gradient)
     sharp.sector((0.0, 0.0), 45.0, 0.2, 1.2)
     var rounded = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    rounded.set_stroke_enabled(False)
+    rounded.disable_stroke()
     rounded.fill(gradient)
     rounded.sector((0.0, 0.0), 45.0, 0.2, 1.2, corner_radius=8.0)
     # Away from the corners, the same colour: both span the whole circle.

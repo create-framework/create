@@ -669,7 +669,7 @@ struct _Parity(Program):
             _draw_aligned(canvas, self.shape - _SHAPE_ALIGNED)
         elif self.shape == _SHAPE_RECT:
             with canvas.style():
-                canvas.set_stroke_enabled(False)
+                canvas.disable_stroke()
                 canvas.fill(Color(0xE0, 0x40, 0x40))
                 canvas.rectangle((-20, 20), 50, 30)
         elif self.shape == _SHAPE_STROKED_RECT:
@@ -679,7 +679,7 @@ struct _Parity(Program):
                 canvas.rectangle((10, 40), 50, 30)
         elif self.shape == _SHAPE_CIRCLE:
             with canvas.style():
-                canvas.set_stroke_enabled(False)
+                canvas.disable_stroke()
                 canvas.fill(Color(0xF0, 0xC0, 0x30))
                 canvas.circle((-60, -20), 24)
         elif self.shape == _SHAPE_LINE:
@@ -688,7 +688,7 @@ struct _Parity(Program):
                 canvas.line((-90, -60), (90, -60))
         elif self.shape == _SHAPE_TRIANGLE:
             with canvas.style():
-                canvas.set_stroke_enabled(False)
+                canvas.disable_stroke()
                 canvas.fill(Color(0xA0, 0x60, 0xF0))
                 canvas.triangle((20, -50), (70, -50), (45, -5))
         elif self.shape == _SHAPE_IMAGE:
@@ -697,7 +697,7 @@ struct _Parity(Program):
             canvas.image(self.image, (70, 50), 2, 2)
         elif self.shape == _SHAPE_TEXT:
             with canvas.style():
-                canvas.set_stroke_enabled(False)
+                canvas.disable_stroke()
                 canvas.text_color(Color.WHITE)
                 canvas.font_size(16)
                 canvas.text_alignment(Align.CENTER)
@@ -707,7 +707,7 @@ struct _Parity(Program):
                 stroke_enabled=False,
                 text_color=Color.WHITE,
                 font_size=16,
-                font_italic=True,
+                italic=True,
             ):
                 canvas.text("parity", (0, 0))
         elif self.shape == _SHAPE_ROTATED_RECT:
@@ -716,7 +716,7 @@ struct _Parity(Program):
             # against the GL tessellator's per-vertex transform — the one
             # shape kind the parity set otherwise never touches.
             with canvas.style():
-                canvas.set_stroke_enabled(False)
+                canvas.disable_stroke()
                 canvas.fill(Color(0x60, 0xE0, 0x90))
                 with canvas.transform(Transform(rotation=0.5)):
                     canvas.rectangle((30, -70), 40, 20)
@@ -1000,7 +1000,7 @@ struct _Parity(Program):
         elif self.shape == _SHAPE_STROKED_DISC_SECTOR:
             # A whole turn, stroke only: a ring.
             with canvas.style():
-                canvas.set_fill_enabled(False)
+                canvas.disable_fill()
                 canvas.stroke(Color(0x80, 0xFF, 0x80), thickness=8)
                 canvas.sector((0, 0), 60, 1.0, TAU)
         elif self.shape == _SHAPE_SHADOWED_SECTOR:
