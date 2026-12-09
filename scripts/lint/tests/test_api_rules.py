@@ -33,8 +33,8 @@ SOURCE = '''struct Ring(Writable):
 '''
 
 
-def argument(name: str, kind: str, convention: str = "imm") -> dict:
-    return {"name": name, "type": kind, "convention": convention}
+def argument(name: str, kind: str, convention: str = "imm", passing: str = "pos_or_kw") -> dict:
+    return {"name": name, "type": kind, "convention": convention, "passingKind": passing}
 
 
 def overload(*arguments, static=False, implicit=False, returns="Self", self_="imm") -> dict:
@@ -282,7 +282,15 @@ def canvas(*functions, without=()) -> dict:
         "stroke": method(
             "stroke",
             overload(argument("color", "OptionalColor"), returns=None, self_="mut"),
-            overload(argument("thickness", "Number"), returns=None, self_="mut"),
+            overload(argument("thickness", "Number", passing="kw"), returns=None, self_="mut"),
+        ),
+        "fill_enabled": method(
+            "fill_enabled", overload(argument("enabled", "Bool"), returns=None, self_="mut")
+        ),
+        "enable_fill": method("enable_fill", overload(returns=None, self_="mut")),
+        "disable_fill": method("disable_fill", overload(returns=None, self_="mut")),
+        "italic": method(
+            "italic", overload(argument("enabled", "Bool"), returns=None, self_="mut")
         ),
         "enable_italic": method("enable_italic", overload(returns=None, self_="mut")),
         "disable_italic": method("disable_italic", overload(returns=None, self_="mut")),
@@ -321,6 +329,27 @@ class StyleCallsTest(unittest.TestCase):
         found = messages(style_calls, api(STYLE, canvas(without=("enable_italic",))))
         self.assertEqual(len(found), 1)
         self.assertIn("Canvas.enable_italic and Canvas.disable_italic", found[0])
+
+    def test_an_enabled_switch_needs_the_verbs_of_its_part(self):
+        found = messages(style_calls, api(STYLE, canvas(without=("disable_fill",))))
+        self.assertEqual(len(found), 1)
+        self.assertIn("Canvas.enable_fill and Canvas.disable_fill", found[0])
+
+    def test_a_switch_with_no_call_of_its_own_fails(self):
+        found = messages(style_calls, api(STYLE, canvas(without=("fill_enabled",))))
+        self.assertEqual(len(found), 1)
+        self.assertIn("give Style(fill_enabled=) a call", found[0])
+
+    def test_a_keyword_only_argument_is_not_what_the_call_takes(self):
+        opacity = method(
+            "opacity",
+            overload(argument("value", "Number", passing="kw"), returns=None, self_="mut"),
+        )
+        found = messages(
+            style_calls, api(style(("opacity", "OptionalNumber")), canvas(opacity))
+        )
+        self.assertEqual(len(found), 1)
+        self.assertIn("let Canvas.opacity take Number", found[0])
 
 
 if __name__ == "__main__":
