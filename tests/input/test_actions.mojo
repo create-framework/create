@@ -1,4 +1,10 @@
-from std.testing import TestSuite, assert_equal, assert_false, assert_true
+from std.testing import (
+    TestSuite,
+    assert_almost_equal,
+    assert_equal,
+    assert_false,
+    assert_true,
+)
 
 from create import *
 
@@ -235,6 +241,131 @@ def test_letting_go_of_a_modifier_moves_the_hold() raises:
     assert_true(context.actions().just_pressed("down"))
 
 
+def _bind_move(mut context: Context):
+    context.actions().bind_vector(
+        "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
+    )
+
+
+def test_keys_pull_a_vector() raises:
+    var context = Context()
+    _bind_move(context)
+    _read(context)
+    assert_equal(context.actions().vector("move"), Vector.ZERO)
+    _press(context, Key.D)
+    assert_equal(context.actions().vector("move"), Vector.RIGHT)
+    _press(context, Key.W)
+    var diagonal = context.actions().vector("move")
+    assert_almost_equal(diagonal.magnitude(), 1.0)
+    assert_almost_equal(diagonal.x, diagonal.y)
+
+
+def test_opposite_keys_cancel() raises:
+    var context = Context()
+    _bind_move(context)
+    _press(context, Key.A, Key.D)
+    assert_equal(context.actions().vector("move"), Vector.ZERO)
+
+
+def test_a_stick_adds_to_the_keys_within_the_unit_circle() raises:
+    var context = Context()
+    context._gamepads._connect(1, "Test pad")
+    _bind_move(context)
+    _next_frame(context)
+    context._gamepads._axis_moved(1, 0, 1.0)  # the left stick, right
+    _read(context)
+    assert_almost_equal(context.actions().vector("move").x, 1.0)
+    _press(context, Key.W)
+    var both = context.actions().vector("move")
+    assert_almost_equal(both.magnitude(), 1.0)
+    assert_true(both.x > 0 and both.y > 0)
+
+
+def test_a_second_call_binds_more_keys() raises:
+    var context = Context()
+    _bind_move(context)
+    context.actions().bind_vector(
+        "move", left=Key.LEFT, right=Key.RIGHT, down=Key.DOWN, up=Key.UP
+    )
+    _press(context, Key.UP)
+    assert_equal(context.actions().vector("move"), Vector.UP)
+    assert_equal(len(context.actions().bindings("move")), 8)
+
+
+def test_keys_and_a_trigger_pull_an_axis() raises:
+    var context = Context()
+    context._gamepads._connect(1, "Test pad")
+    context.actions().bind_axis(
+        "throttle",
+        negative=Key.Q,
+        positive=Key.E,
+        gamepad_axis=GamepadAxis.RIGHT_TRIGGER,
+    )
+    _press(context, Key.Q)
+    assert_equal(context.actions().axis("throttle"), -1.0)
+    _next_frame(context)
+    context.keyboard._key_up(Key.Q)
+    context._gamepads._axis_moved(1, 5, 0.25)  # the right trigger
+    _read(context)
+    assert_almost_equal(context.actions().axis("throttle"), 0.25)
+    _press(context, Key.E)
+    assert_equal(context.actions().axis("throttle"), 1.0)
+
+
+def test_a_stick_axis_reads_its_direction() raises:
+    var context = Context()
+    context._gamepads._connect(1, "Test pad")
+    context.actions().bind_axis("turn", gamepad_axis=GamepadAxis.LEFT_Y)
+    _next_frame(context)
+    context._gamepads._axis_moved(1, 1, -1.0)  # the left stick, pushed up
+    _read(context)
+    assert_almost_equal(context.actions().axis("turn"), 1.0)
+
+
+def test_an_axis_reads_its_players_pad() raises:
+    var context = Context()
+    context._gamepads._connect(1, "Pad one")
+    context._gamepads._connect(2, "Pad two")
+    context.actions(1).bind_vector("move", stick=Stick.RIGHT)
+    _next_frame(context)
+    context._gamepads._axis_moved(1, 2, 1.0)  # pad one's right stick
+    _read(context)
+    assert_equal(context.actions(1).vector("move"), Vector.ZERO)
+    _next_frame(context)
+    context._gamepads._axis_moved(2, 2, 1.0)  # pad two's
+    _read(context)
+    assert_almost_equal(context.actions(1).vector("move").x, 1.0)
+
+
+def test_an_unbound_action_can_be_bound_another_way() raises:
+    var context = Context()
+    context.actions().bind("move", Key.D)
+    context.actions().unbind("move")
+    _bind_move(context)
+    _press(context, Key.D)
+    assert_equal(context.actions().vector("move"), Vector.RIGHT)
+
+
+def test_a_shortcut_wins_over_a_direction() raises:
+    var context = Context()
+    _bind_move(context)
+    context.actions().bind("save", Binding(Key.S, ctrl=True))
+    _press(context, Key.LEFT_CTRL, Key.S)
+    assert_true(context.actions().is_down("save"))
+    assert_equal(context.actions().vector("move"), Vector.ZERO)
+
+
+def test_sticks_and_axes_by_name() raises:
+    assert_true(Stick.from_name("left").value() == Stick.LEFT)
+    assert_false(Stick.from_name("middle"))
+    assert_true(
+        GamepadAxis.from_name("right_trigger").value()
+        == GamepadAxis.RIGHT_TRIGGER
+    )
+    assert_false(GamepadAxis.from_name("z"))
+    assert_false(GamepadAxis.from_name("none"))  # names no axis
+
+
 def test_printing() raises:
     assert_equal(String(Action("jump")), 'Action("jump")')
     assert_equal(String(Binding(Key.SPACE)), "Key.SPACE")
@@ -247,6 +378,19 @@ def test_printing() raises:
     assert_equal(
         String(Binding(Key.Q, alt=True, super=True)),
         "Binding(Key.Q, alt=True, super=True)",
+    )
+    assert_equal(String(Stick.RIGHT), "Stick.RIGHT")
+    assert_equal(String(GamepadAxis.LEFT_Y), "GamepadAxis.LEFT_Y")
+    var vectors = ActionMap()
+    vectors.bind_vector("move", left=Key.A, up=Key.W, stick=Stick.LEFT)
+    vectors.bind_axis("turn", positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X)
+    assert_equal(
+        String(vectors),
+        (
+            "ActionMap(move=vector(left=[Key.A], right=[], down=[], up=[Key.W],"
+            " stick=[Stick.LEFT]), turn=axis(negative=[], positive=[Key.E],"
+            " gamepad_axis=[GamepadAxis.RIGHT_X]))"
+        ),
     )
     var map = ActionMap()
     map.bind("jump", Key.SPACE, GamepadButton.SOUTH)

@@ -1,8 +1,17 @@
 struct GamepadAxis(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """One of a gamepad's analogue axes: a stick's x or y, or a trigger.
-    A `GamepadEvent` of kind `AXIS` names the axis that moved.
+    A `GamepadEvent` of kind `AXIS` names the axis that moved, and
+    `ActionMap.bind_axis` takes one as what an axis action reads, from -1 to
+    1.
 
-    `NONE` is no axis, what a `GamepadEvent` of another kind holds.
+    `LEFT_X` and `RIGHT_X` are a stick's sideways position, positive to the
+    right, and `LEFT_Y` and `RIGHT_Y` its upwards position, positive up, as
+    `Gamepad.left_stick` reads them. `LEFT_TRIGGER` and `RIGHT_TRIGGER` read
+    from 0 (released) to 1 (pulled all the way). `NONE` is no axis, what a
+    `GamepadEvent` of another kind holds.
+
+    `from_name` maps an axis's name (`"left_x"`, `"right_trigger"`) to it,
+    for a binding read from a file.
     """
 
     var value: Int
@@ -33,17 +42,34 @@ struct GamepadAxis(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     def write_to[W: Writer](self, mut writer: W):
         if self == GamepadAxis.NONE:
             writer.write("GamepadAxis.NONE")
-        elif self == GamepadAxis.LEFT_X:
-            writer.write("GamepadAxis.LEFT_X")
-        elif self == GamepadAxis.LEFT_Y:
-            writer.write("GamepadAxis.LEFT_Y")
-        elif self == GamepadAxis.RIGHT_X:
-            writer.write("GamepadAxis.RIGHT_X")
-        elif self == GamepadAxis.RIGHT_Y:
-            writer.write("GamepadAxis.RIGHT_Y")
-        elif self == GamepadAxis.LEFT_TRIGGER:
-            writer.write("GamepadAxis.LEFT_TRIGGER")
-        elif self == GamepadAxis.RIGHT_TRIGGER:
-            writer.write("GamepadAxis.RIGHT_TRIGGER")
-        else:
-            writer.write("GamepadAxis(", self.value, ")")
+            return
+        comptime for i in range(len(_NAMED_AXES)):
+            comptime entry = _NAMED_AXES[i]
+            if self == entry[0]:
+                writer.write("GamepadAxis.", entry[1])
+                return
+        writer.write("GamepadAxis(", self.value, ")")
+
+    @staticmethod
+    def from_name(name: String) -> Optional[GamepadAxis]:
+        """The axis whose constant is `name`, case folded: `"left_x"`,
+        `"right_trigger"`. `None` for an unknown name, and for `"none"`, which
+        names no axis."""
+        var upper = name.upper()
+        comptime for i in range(len(_NAMED_AXES)):
+            comptime entry = _NAMED_AXES[i]
+            if upper == entry[1]:
+                return entry[0]
+        return None
+
+
+# Every `GamepadAxis` constant that names an axis, with its name, for printing
+# and `from_name`.
+comptime _NAMED_AXES = [
+    (GamepadAxis.LEFT_X, StaticString("LEFT_X")),
+    (GamepadAxis.LEFT_Y, StaticString("LEFT_Y")),
+    (GamepadAxis.RIGHT_X, StaticString("RIGHT_X")),
+    (GamepadAxis.RIGHT_Y, StaticString("RIGHT_Y")),
+    (GamepadAxis.LEFT_TRIGGER, StaticString("LEFT_TRIGGER")),
+    (GamepadAxis.RIGHT_TRIGGER, StaticString("RIGHT_TRIGGER")),
+]

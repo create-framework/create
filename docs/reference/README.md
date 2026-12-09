@@ -14,7 +14,7 @@ The run: the `Program` trait, `run` and `run_headless`, the run's state (`Contex
 
 The input devices `Context` holds: `Keyboard`, `Mouse` and `Gamepad`, the `Key`, `MouseButton` and `GamepadButton` they are read with, and the events each keeps in the order they came (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`); and the actions read from them: `Action`, `Binding` and each player's `ActionMap`.
 
-- **Types:** [`Keyboard`](input/keyboard.md), [`KeyboardEvent`](input/keyboardevent.md), [`KeyboardEventKind`](input/keyboardeventkind.md), [`Key`](input/key.md), [`Mouse`](input/mouse.md), [`MouseEvent`](input/mouseevent.md), [`MouseEventKind`](input/mouseeventkind.md), [`MouseButton`](input/mousebutton.md), [`Gamepad`](input/gamepad.md), [`GamepadAxis`](input/gamepadaxis.md), [`GamepadEvent`](input/gamepadevent.md), [`GamepadEventKind`](input/gamepadeventkind.md), [`GamepadButton`](input/gamepadbutton.md), [`Action`](input/action.md), [`Binding`](input/binding.md), [`ActionMap`](input/actionmap.md)
+- **Types:** [`Keyboard`](input/keyboard.md), [`KeyboardEvent`](input/keyboardevent.md), [`KeyboardEventKind`](input/keyboardeventkind.md), [`Key`](input/key.md), [`Mouse`](input/mouse.md), [`MouseEvent`](input/mouseevent.md), [`MouseEventKind`](input/mouseeventkind.md), [`MouseButton`](input/mousebutton.md), [`Gamepad`](input/gamepad.md), [`GamepadAxis`](input/gamepadaxis.md), [`GamepadEvent`](input/gamepadevent.md), [`GamepadEventKind`](input/gamepadeventkind.md), [`GamepadButton`](input/gamepadbutton.md), [`Action`](input/action.md), [`Binding`](input/binding.md), [`ActionMap`](input/actionmap.md), [`Stick`](input/stick.md)
 
 ## [`create.math`](math/README.md)
 

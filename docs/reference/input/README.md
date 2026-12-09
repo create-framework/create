@@ -15,10 +15,11 @@ The input devices `Context` holds: `Keyboard`, `Mouse` and `Gamepad`, the `Key`,
 | [`MouseEventKind`](mouseeventkind.md) | What happened in a `MouseEvent`: the pointer moving, a button going down or coming up, or the wheel turning. Compare kinds with `==`: `event.kind == MouseEventKind.MOVE`. |
 | [`MouseButton`](mousebutton.md) | A mouse button, for `Mouse.is_down`/`just_pressed`/`just_released`. |
 | [`Gamepad`](gamepad.md) | One gamepad's state for one frame, read as `context.gamepad(player)`. |
-| [`GamepadAxis`](gamepadaxis.md) | One of a gamepad's analogue axes: a stick's x or y, or a trigger. A `GamepadEvent` of kind `AXIS` names the axis that moved. |
+| [`GamepadAxis`](gamepadaxis.md) | One of a gamepad's analogue axes: a stick's x or y, or a trigger. A `GamepadEvent` of kind `AXIS` names the axis that moved, and `ActionMap.bind_axis` takes one as what an axis action reads, from -1 to 1. |
 | [`GamepadEvent`](gamepadevent.md) | One thing a gamepad did this frame: a button going down or coming up, or a stick or trigger moving. `context.gamepad(player).events()` lists that pad's events in the order they came. |
 | [`GamepadEventKind`](gamepadeventkind.md) | What happened in a `GamepadEvent`: a button going down or coming up, or an axis moving. Compare kinds with `==`: `event.kind == GamepadEventKind.AXIS`. |
 | [`GamepadButton`](gamepadbutton.md) | A gamepad button, for `Gamepad.is_down`/`just_pressed`/`just_released`. |
 | [`Action`](action.md) | A name for something the player does, such as "jump", which keys and buttons are bound to with `context.actions().bind`. |
 | [`Binding`](binding.md) | One key or button bound to an action: a `Key`, a `MouseButton` or a `GamepadButton`. Each converts to a `Binding`, so `bind` takes them as they are: `bind("jump", Key.SPACE, GamepadButton.SOUTH)`. |
-| [`ActionMap`](actionmap.md) | One player's actions and the keys and buttons bound to them, read as `context.actions(player)`. |
+| [`ActionMap`](actionmap.md) | One player's actions and the keys, buttons and sticks bound to them, read as `context.actions(player)`. |
+| [`Stick`](stick.md) | One of a gamepad's two sticks, for `ActionMap.bind_vector`: the stick whose position the action reads, as `Gamepad.left_stick` and `right_stick` do. |

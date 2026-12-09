@@ -4,9 +4,16 @@
 struct GamepadAxis
 ```
 
-One of a gamepad's analogue axes: a stick's x or y, or a trigger. A `GamepadEvent` of kind `AXIS` names the axis that moved.
+One of a gamepad's analogue axes: a stick's x or y, or a trigger. A `GamepadEvent` of kind `AXIS` names the axis that moved, and `ActionMap.bind_axis` takes one as what an axis action reads, from -1 to 1.
 
-`NONE` is no axis, what a `GamepadEvent` of another kind holds.
+`LEFT_X` and `RIGHT_X` are a stick's sideways position, positive to the
+right, and `LEFT_Y` and `RIGHT_Y` its upwards position, positive up, as
+`Gamepad.left_stick` reads them. `LEFT_TRIGGER` and `RIGHT_TRIGGER` read
+from 0 (released) to 1 (pulled all the way). `NONE` is no axis, what a
+`GamepadEvent` of another kind holds.
+
+`from_name` maps an axis's name (`"left_x"`, `"right_trigger"`) to it,
+for a binding read from a file.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -30,6 +37,17 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 @staticmethod
 def __init__(out self, value: Int)
 ```
+
+## Methods
+
+### `from_name`
+
+```mojo
+@staticmethod
+def from_name(name: String) -> Optional[Self]
+```
+
+The axis whose constant is `name`, case folded: `"left_x"`, `"right_trigger"`. `None` for an unknown name, and for `"none"`, which names no axis.
 
 ## Special methods
 
