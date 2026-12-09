@@ -60,8 +60,8 @@ These look like Processing but behave differently, and each one catches people o
 | `rect(x, y, w, h)`, `ellipse(...)`, `line(...)` | `canvas.rectangle((x, y), w, h)`, `canvas.ellipse(...)`, `canvas.line(...)`, all [centred](../drawing/canvas.md#shapes) |
 | `point(x, y)` | `canvas.point((x, y))`, a dot as wide as the stroke is thick, round unless the cap is `SQUARE` |
 | `background(c)` | `canvas.background(c)` |
-| `fill(c)`, `noFill()` | `canvas.fill(c)`, `canvas.set_fill_enabled(False)` |
-| `stroke(c)`, `strokeWeight(w)`, `noStroke()` | `canvas.stroke(c, w)`, `canvas.set_stroke_enabled(False)` |
+| `fill(c)`, `noFill()` | `canvas.fill(c)`, `canvas.disable_fill()` |
+| `stroke(c)`, `strokeWeight(w)`, `noStroke()` | `canvas.stroke(c, w)`, `canvas.disable_stroke()` |
 | `strokeCap(ROUND)`, `strokeJoin(BEVEL)` | `canvas.stroke_cap(StrokeCap.ROUND)`, `canvas.stroke_join(StrokeJoin.BEVEL)` (see [Strokes](../drawing/strokes.md)) |
 | `color(r, g, b)`, `colorMode(HSB)` | `Color(red, green, blue)`, `Color.hsv(hue, saturation, value)` (see [Colours](../drawing/colours.md)) |
 | `lerpColor(a, b, t)` | `a.lerp(b, t)` |

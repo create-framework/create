@@ -64,6 +64,11 @@ reading the docs:
   `canvas.stroke(thickness=)`, `shadow_blur` is `canvas.shadow(blur=)`. These calls are named by a
   noun, so they never have a getter: one would have to share their name. The camera isn't part of
   the style, so it keeps `canvas.set_camera`.
+- **A switch that can't be read back is turned with a pair of verbs:** `canvas.enable_fill()` and
+  `canvas.disable_fill()`, not a `Bool` argument. A condition goes through `Style`'s keyword for the
+  switch, `with canvas.style(fill_enabled=selected):`. A part's own call switches the part on,
+  whatever it is given: `canvas.fill(...)`, `canvas.stroke(...)` and `canvas.shadow(...)`. A call
+  for one detail of a part, such as `canvas.stroke_cap(...)`, leaves the switch as it was.
 - **A yes-or-no state starts with `is_`:** `tween.is_playing()`, `context.is_resizable()`,
   `canvas.is_recording()`. So does the read of a setting that is on or off, paired with its `set_`
   method: `context.is_time_paused()` and `context.set_time_paused(True)`. The two share the

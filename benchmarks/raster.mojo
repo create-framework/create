@@ -159,7 +159,7 @@ def draw_case(mut canvas: Canvas, kind: Int) raises:
     else:
         canvas.background(Color(0x10, 0x12, 0x18))
     if kind <= 3:
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         canvas.fill(Color(200, 60, 60, 192))
         if kind == 3:
             canvas.rotate(PI / 4.0)
@@ -183,7 +183,7 @@ def draw_case(mut canvas: Canvas, kind: Int) raises:
                 (rng.float(-470.0, 470.0), rng.float(-200.0, 200.0)), 133
             )
     elif kind == 5:
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         for _ in range(200):
             var x = rng.float(-600.0, 600.0)
             var y = rng.float(-330.0, 330.0)

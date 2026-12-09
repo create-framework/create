@@ -28,10 +28,12 @@ starts with (see [The canvas](canvas.md#the-background)).
 **The fill, the stroke and text each have their own colour**, set by `fill`, `stroke` and
 `text_color`. To hide text, use `canvas.text_color(Color.TRANSPARENT)`.
 
-`set_fill_enabled(False)` and `set_stroke_enabled(False)` switch a part off but remember its colour.
-`fill(color)` sets the colour and switches the fill on, and `fill()` with no arguments switches it
-back on with the colour it had before (white, if it was never set). `stroke` and `shadow` work the
-same way.
+**Each part is switched on and off with a verb.** `disable_fill()` and `disable_stroke()` switch a
+part off but remember its colour, and `enable_fill()` and `enable_stroke()` switch it back on with
+the colour it had (the fill's is white, if it was never set). `fill(color)` sets the colour and
+switches the fill on too, and so do `stroke(...)` and `shadow(...)` for theirs. The calls for one
+detail of a part, such as `stroke_cap(...)`, leave it switched as it was. A part switched on or off
+by a condition goes through `Style`'s keywords, such as `with canvas.style(fill_enabled=selected):`.
 
 ## Four ways to style
 

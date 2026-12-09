@@ -184,7 +184,7 @@ def test_a_stroke_too_wide_for_the_fill_covers_every_kind() raises -> None:
 def test_alignment_leaves_a_stroke_off_shape_alone() raises -> None:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
     canvas.fill(Color.RED)
-    canvas.set_stroke_enabled(False)
+    canvas.disable_stroke()
     canvas.stroke_alignment(StrokeAlign.OUTSIDE)
     canvas.rectangle((0, 0), 40, 40)
     assert_equal(canvas.color_at((19.5, 0)), Color.RED)
@@ -223,7 +223,7 @@ def _ring_shadow(alignment: StrokeAlign) raises -> Canvas:
     # A stroke-only rectangle with x from -50 to -10, its hard shadow 50
     # to the right: from 0 to 40, before alignment.
     var canvas = Canvas(200, 100, antialiasing=Antialiasing.OFF)
-    canvas.set_fill_enabled(False)
+    canvas.disable_fill()
     canvas.stroke(Color.WHITE, 6)
     canvas.stroke_alignment(alignment)
     canvas.shadow(color=Color.GREEN, offset=Vector(50, 0), blur=0)

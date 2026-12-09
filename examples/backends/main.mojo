@@ -127,7 +127,7 @@ struct App(Program):
         canvas.fill(
             Gradient.radial(Color.CYAN, Color.BLUE, center=(-0.35, 0.35))
         )
-        canvas.set_stroke_enabled(False)
+        canvas.disable_stroke()
         canvas.circle(centers[4], 46)
 
         with canvas.style(

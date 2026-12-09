@@ -209,7 +209,7 @@ struct TextRenderer(Movable):
         var f = (
             style.font.value().copy() if style.font else self._default.value()
         )
-        if style.font_italic:
+        if style.italic:
             return f._italic()
         return f^
 

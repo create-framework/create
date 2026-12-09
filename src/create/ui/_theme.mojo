@@ -1142,7 +1142,7 @@ def _text_look(style: _ResolvedStyle, alignment: Align) -> _ResolvedStyle:
     look.font = style.font
     look.font_size = style.font_size
     look.font_weight = style.font_weight
-    look.font_italic = style.font_italic
+    look.italic = style.italic
     look.tint = style.tint
     look.opacity = style.opacity
     look.blend_mode = style.blend_mode
