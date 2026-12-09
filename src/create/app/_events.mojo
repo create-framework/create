@@ -90,20 +90,30 @@ def apply_events(
             var origin = _to_screen(
                 view, e.x - e.x_motion, e.y - e.y_motion, px_per_point
             )
-            context.mouse._move(position, position - origin)
+            context.mouse._move(
+                position,
+                position - origin,
+                context.time._seconds_at(e.timestamp),
+            )
         elif event.isa[MouseButtonDown]():
             var e = event[MouseButtonDown]
             context.mouse._button_down(
-                MouseButton(e.button), _to_screen(view, e.x, e.y, px_per_point)
+                MouseButton(e.button),
+                _to_screen(view, e.x, e.y, px_per_point),
+                context.time._seconds_at(e.timestamp),
             )
         elif event.isa[MouseButtonUp]():
             var e = event[MouseButtonUp]
             context.mouse._button_up(
-                MouseButton(e.button), _to_screen(view, e.x, e.y, px_per_point)
+                MouseButton(e.button),
+                _to_screen(view, e.x, e.y, px_per_point),
+                context.time._seconds_at(e.timestamp),
             )
         elif event.isa[MouseWheel]():
             var e = event[MouseWheel]
-            context.mouse._scroll(Vector(e.x, e.y))
+            context.mouse._scroll(
+                Vector(e.x, e.y), context.time._seconds_at(e.timestamp)
+            )
         elif event.isa[GamepadAdded]():
             ref added = event[GamepadAdded]
             context._gamepads._connect(added.id, added.name)
