@@ -24,9 +24,6 @@ jobs:
       MOJO_CACHE: .pixi/envs/default/share/max/cache/.mojo_cache
     strategy:
       fail-fast: false
-      # GitHub runs at most five macOS jobs at once on this plan. A sixth
-      # queued behind them has stuck there after slots opened.
-      max-parallel: 5
       matrix:
         include:
           - name: macos-examples
