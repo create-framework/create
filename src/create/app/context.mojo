@@ -560,7 +560,7 @@ struct Context(Copyable, Movable):
         released edge and a release event at `time`: the window lost focus,
         and what is released while it is away is never reported to it."""
         self.keyboard._release_all(time)
-        self.mouse._release_all()
+        self.mouse._release_all(time)
         self._gamepads._release_all()
 
     def _advance_frame(mut self, now: Int):

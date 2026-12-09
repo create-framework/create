@@ -3,6 +3,8 @@ from create.math.vector import Vector
 
 from ._claim import _Claim
 from .mouse_button import MouseButton
+from .mouse_event import MouseEvent
+from .mouse_event_kind import MouseEventKind
 
 
 struct Mouse(Copyable, Movable, Writable):
@@ -20,9 +22,14 @@ struct Mouse(Copyable, Movable, Writable):
     `Point`s because they are locations; `wheel` is a `Vector` because
     a scroll is a displacement.
 
+    `events()` lists the frame's moves, presses, releases and scrolls in
+    the order they came, each with its position and time, for what the
+    fields lose: the pointer's whole path, and where each of two clicks in
+    one frame happened.
+
     It is the loop's own `Mouse`, not a copy: held buttons persist in it
-    from frame to frame, and only the edges and the wheel clear. So read it
-    and don't write it.
+    from frame to frame, and only the edges, the wheel and the events
+    clear. So read it and don't write it.
     """
 
     var position: Point
@@ -46,6 +53,7 @@ struct Mouse(Copyable, Movable, Writable):
     var _held: Int
     var _pressed: Int
     var _released: Int
+    var _events: List[MouseEvent]
     var _claim: _Claim
     """Which of several readers, such as two `UI`s, has the mouse."""
     # Buttons are a handful of small ints (1..5), not the sparse space keys
@@ -60,6 +68,7 @@ struct Mouse(Copyable, Movable, Writable):
         self._held = 0
         self._pressed = 0
         self._released = 0
+        self._events = []
         self._claim = _Claim()
 
     def is_down(self, button: MouseButton = MouseButton.LEFT) -> Bool:
@@ -74,6 +83,18 @@ struct Mouse(Copyable, Movable, Writable):
     def just_released(self, button: MouseButton = MouseButton.LEFT) -> Bool:
         """Whether `button` came up this frame: true once."""
         return (self._released & button._bit()) != 0
+
+    def events(self) -> ref[self._events] List[MouseEvent]:
+        """This frame's events, in the order they came: every move, press,
+        release and scroll, each with the pointer's position and its time.
+        Empty on a frame nothing happened.
+
+        The fields say where the frame ended; the events keep what they
+        lose. Three moves in a frame are three `MOVE`s, though `position`
+        holds only the last, and two clicks in one frame are two `PRESS`es,
+        each where it happened.
+        """
+        return self._events
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
@@ -97,29 +118,72 @@ struct Mouse(Copyable, Movable, Writable):
         self._released = 0
         self.movement = Vector(0, 0)
         self.wheel = Vector(0, 0)
+        self._events.clear()  # keeps its storage for the next frame
 
-    def _move(mut self, position: Point, movement: Vector = Vector.ZERO):
+    def _move(
+        mut self,
+        position: Point,
+        movement: Vector = Vector.ZERO,
+        time: Float64 = 0.0,
+    ):
         self.position = position
         self.movement += movement
+        self._events.append(
+            MouseEvent(
+                MouseEventKind.MOVE, position, movement=movement, time=time
+            )
+        )
 
-    def _button_down(mut self, button: MouseButton, position: Point):
+    def _button_down(
+        mut self, button: MouseButton, position: Point, time: Float64 = 0.0
+    ):
         self.button = button
         self.position = position
         self.press_position = position
         self._held |= button._bit()
         self._pressed |= button._bit()
+        self._events.append(
+            MouseEvent(MouseEventKind.PRESS, position, button=button, time=time)
+        )
 
-    def _button_up(mut self, button: MouseButton, position: Point):
+    def _button_up(
+        mut self, button: MouseButton, position: Point, time: Float64 = 0.0
+    ):
         self.position = position
+        # Already up when focus loss let go of it, or held as the window
+        # gained focus: no press to pair a release with.
+        if not self.is_down(button):
+            return
         self._held &= ~button._bit()
         self._released |= button._bit()
+        self._events.append(
+            MouseEvent(
+                MouseEventKind.RELEASE, position, button=button, time=time
+            )
+        )
 
-    def _scroll(mut self, delta: Vector):
+    def _scroll(mut self, delta: Vector, time: Float64 = 0.0):
         # Added up: a fast flick or a trackpad sends several in a frame.
         self.wheel += delta
+        self._events.append(
+            MouseEvent(
+                MouseEventKind.WHEEL, self.position, wheel=delta, time=time
+            )
+        )
 
-    def _release_all(mut self):
-        """Let go of every held button, each with its released edge, as
-        `Keyboard._release_all` does."""
+    def _release_all(mut self, time: Float64 = 0.0):
+        """Let go of every held button, each with its released edge and a
+        `RELEASE` event at `time`, as `Keyboard._release_all` does."""
+        for value in range(1, 64):
+            var button = MouseButton(value)
+            if self._held & button._bit():
+                self._events.append(
+                    MouseEvent(
+                        MouseEventKind.RELEASE,
+                        self.position,
+                        button=button,
+                        time=time,
+                    )
+                )
         self._released |= self._held
         self._held = 0

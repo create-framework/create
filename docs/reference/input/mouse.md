@@ -18,9 +18,14 @@ frame a shape is drawn in. `position` and `press_position` are
 `Point`s because they are locations; `wheel` is a `Vector` because
 a scroll is a displacement.
 
+`events()` lists the frame's moves, presses, releases and scrolls in
+the order they came, each with its position and time, for what the
+fields lose: the pointer's whole path, and where each of two clicks in
+one frame happened.
+
 It is the loop's own `Mouse`, not a copy: held buttons persist in it
-from frame to frame, and only the edges and the wheel clear. So read it
-and don't write it.
+from frame to frame, and only the edges, the wheel and the events
+clear. So read it and don't write it.
 
 Implements `Copyable`, `Deinitable`, `Movable`, `Writable`.
 
@@ -64,3 +69,16 @@ def just_released(self, button: MouseButton = MouseButton.LEFT) -> Bool
 ```
 
 Whether `button` came up this frame: true once.
+
+### `events`
+
+```mojo
+def events(self) -> ref[self._events] List[MouseEvent]
+```
+
+This frame's events, in the order they came: every move, press, release and scroll, each with the pointer's position and its time. Empty on a frame nothing happened.
+
+The fields say where the frame ended; the events keep what they
+lose. Three moves in a frame are three `MOVE`s, though `position`
+holds only the last, and two clicks in one frame are two `PRESS`es,
+each where it happened.
