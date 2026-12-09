@@ -16,8 +16,8 @@ A phase refers back here rather than repeating it.>
 
 - Once per session, before the first phase you carry out, read <the guide pages and package
   READMEs this change needs>.
-- Baseline: `pixi run test <targets>` <passed whole | had these failures> before Phase 1. Each
-  phase's gate is no new failures against it.
+- Known local failures: <none | these tests, which fail on `main` too>. Each phase's gate is no
+  new failures besides these.
 - While fixing, run only the phase's own test file; run the gate once, all targets in one call.
 - A test of a fix fails against the unfixed code: on its own file, `git stash push -- src`, run
   it, `git stash pop`, and check `git stash list` is empty.
