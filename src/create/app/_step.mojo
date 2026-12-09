@@ -61,6 +61,7 @@ def step(
     have been pumped.
     """
     state._backend[].captures.clock = context.time.real_elapsed
+    context._read_actions()
     var canvas = context._new_canvas(state^)
     program.update(context, canvas)
     # Recorded last, so it doubles as the clip for anything rendered out of
