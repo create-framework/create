@@ -48,8 +48,8 @@ none.
 
 ## Reading and setting
 
-A method's name says whether it reads, writes or reports, so a program can tell them apart without
-reading the docs:
+A method's name says whether it reads, writes, switches or reports, so a program can tell them apart
+without reading the docs:
 
 - **A setting is read by its name and written with `set_`:** `camera.zoom()` and
   `camera.set_zoom(2)`, `context.title()` and `context.set_title("Level 1")`, `tween.duration()` and
@@ -62,26 +62,28 @@ reading the docs:
   `Style(opacity=0.5)` holds, so one name serves all three, as in Processing. A call takes what its
   keyword takes: `canvas.fill(ColorRole.PRIMARY)` as `Style(fill=ColorRole.PRIMARY)`. A keyword for
   one detail of a part is a keyword of the part's call: `stroke_thickness` is
-  `canvas.stroke(thickness=)`, `shadow_blur` is `canvas.shadow(blur=)`. These calls are named by a
-  noun, so they never have a getter: one would have to share their name. The camera isn't part of
-  the style, so it keeps `canvas.set_camera`.
-- **A switch that can't be read back is turned with a pair of verbs:** `canvas.enable_fill()` and
-  `canvas.disable_fill()`, not a `Bool` argument. A condition goes through `Style`'s keyword for the
-  switch, `with canvas.style(fill_enabled=selected):`. A part's own call switches the part on,
-  whatever it is given: `canvas.fill(...)`, `canvas.stroke(...)` and `canvas.shadow(...)`. A call
-  for one detail of a part, such as `canvas.stroke_cap(...)`, leaves the switch as it was.
-- **A switch that can be read back has its verbs too,** beside its `is_` read and its `set_` write:
-  `context.pause_time()` and `context.resume_time()` beside `context.is_time_paused()` and
-  `context.set_time_paused(paused)`, `ui.hide(panel)` and `ui.show(panel)` beside `ui.is_visible`
-  and `ui.set_visible`. Call the verbs for a fixed choice and the setter for a condition or a saved
-  value: `ui.set_visible(page, i == selected)`. A verb pair is `enable_x` and `disable_x`, but for
-  four natural pairs: `pause_time`/`resume_time`, `show`/`hide`, `lock_mouse`/`unlock_mouse` and
-  `focus`/`clear_focus`.
+  `canvas.stroke(thickness=)`, `shadow_blur` is `canvas.shadow(blur=)`. These are the only writes
+  named by a noun. The style is written all through a frame and never read back, so the short name
+  goes to the write, and there is no getter to share it. The camera isn't part of the style, so it
+  keeps `canvas.set_camera`. The lint's `style-calls` rule checks the names and the types against
+  `Style`.
 - **A yes-or-no state starts with `is_`:** `tween.is_playing()`, `context.is_resizable()`,
   `canvas.is_recording()`. So does the read of a setting that is on or off, paired with its `set_`
   method: `context.is_time_paused()` and `context.set_time_paused(paused)`. The two share the
   setting's name, so a setting named by a noun takes `_enabled` in both, which makes the read a
   question: `context.is_text_input_enabled()` and `context.set_text_input_enabled(enabled)`.
+- **A switch is turned with a pair of verbs:** `canvas.disable_fill()` and `canvas.enable_fill()`,
+  `context.pause_time()` and `context.resume_time()`, not a `Bool` argument. A pair is `enable_x`
+  and `disable_x`, but for four natural pairs: `pause_time`/`resume_time`, `show`/`hide`,
+  `lock_mouse`/`unlock_mouse` and `focus`/`clear_focus`.
+  - **A switch that can be read back** also has its `is_` read and its `set_` write, as above. Call
+    the verbs for a fixed choice and the setter for a condition or a saved value: `ui.hide(panel)`,
+    but `ui.set_visible(page, i == selected)`.
+  - **A switch that can't be read back** has only the verbs. A condition goes through `Style`'s
+    keyword for the switch: `with canvas.style(fill_enabled=selected):`.
+  - **A part of the style is switched on by its own call,** whatever it is given:
+    `canvas.fill(...)`, `canvas.stroke(...)` and `canvas.shadow(...)`. A call for one detail of a
+    part, such as `canvas.stroke_cap(...)`, leaves the switch as it was.
 - **Something that happened starts with `just_`:** `keyboard.just_pressed(Key.SPACE)`,
   `button.just_released()`, `slider.just_changed()`. It is true in the frame it happened in, or
   after the widget's `update` that saw it, and false after that. `is_down` is the held state beside
@@ -92,6 +94,10 @@ reading the docs:
 - **A command keeps its verb,** even beside a setting it changes: `tween.play()`,
   `audio.stop_all()`, `context.quit()`. So does a conversion, such as `json.bool()`, and a `with`
   guard, such as `canvas.transform(t)`.
+- **An established term beats an English paraphrase.** Where maths, graphics or creative coding
+  already has a name, use it, short as it may be: `lerp`, `atan2`, `smoothstep`. A reader who knows
+  the term finds it at once, and the guide explains it to one who doesn't. Plain English is for the
+  names Create makes up.
 
 A public field needs none of this: it is read and assigned as a field (see [Raise, stop or
 assert](#raise-stop-or-assert) for when a value becomes a getter and a setter instead).
