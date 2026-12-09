@@ -154,8 +154,9 @@ def test_binding_twice_adds_once() raises:
     var context = Context()
     context.actions().bind("jump", Key.SPACE, Key.SPACE)
     context.actions().bind("jump", Key.SPACE, Key.W)
+    context.actions().bind("jump", Binding(Key.SPACE, alt=True))
     var bindings = context.actions().bindings("jump")
-    assert_equal(len(bindings), 2)
+    assert_equal(len(bindings), 3)
     assert_true(bindings[0] == Key.SPACE)
     assert_true(bindings[1] == Key.W)
 
@@ -171,11 +172,82 @@ def test_an_action_in_a_constant_reads_as_its_name() raises:
     assert_true(JUMP == "jump")
 
 
+def _press(mut context: Context, *keys: Key):
+    """Hold `keys`, in order, in a new frame, and read the actions."""
+    _next_frame(context)
+    for key in keys:
+        context.keyboard._key_down(key)
+    _read(context)
+
+
+def test_the_binding_with_more_modifiers_wins() raises:
+    var context = Context()
+    context.actions().bind("save", Binding(Key.S, ctrl=True))
+    context.actions().bind("down", Key.S)
+    _press(context, Key.LEFT_CTRL, Key.S)
+    assert_true(context.actions().just_pressed("save"))
+    assert_false(context.actions().is_down("down"))
+
+
+def test_a_key_alone_reads_as_its_plain_binding() raises:
+    var context = Context()
+    context.actions().bind("save", Binding(Key.S, ctrl=True))
+    context.actions().bind("down", Key.S)
+    _press(context, Key.S)
+    assert_true(context.actions().just_pressed("down"))
+    assert_false(context.actions().is_down("save"))
+
+
+def test_a_modifier_nothing_binds_leaves_the_plain_binding() raises:
+    var context = Context()
+    context.actions().bind("down", Key.S)
+    _press(context, Key.RIGHT_CTRL, Key.S)
+    assert_true(context.actions().is_down("down"))
+
+
+def test_shift_tab_beats_tab() raises:
+    var context = Context()
+    context.actions().bind("next", Key.TAB)
+    context.actions().bind("previous", Binding(Key.TAB, shift=True))
+    _press(context, Key.LEFT_SHIFT, Key.TAB)
+    assert_true(context.actions().just_pressed("previous"))
+    assert_false(context.actions().is_down("next"))
+
+
+def test_a_binding_needs_all_its_modifiers() raises:
+    var context = Context()
+    context.actions().bind("redo", Binding(Key.Z, ctrl=True, shift=True))
+    _press(context, Key.LEFT_CTRL, Key.Z)
+    assert_false(context.actions().is_down("redo"))
+    _press(context, Key.RIGHT_SHIFT)
+    assert_true(context.actions().just_pressed("redo"))
+
+
+def test_letting_go_of_a_modifier_moves_the_hold() raises:
+    var context = Context()
+    context.actions().bind("save", Binding(Key.S, ctrl=True))
+    context.actions().bind("down", Key.S)
+    _press(context, Key.LEFT_CTRL, Key.S)
+    _next_frame(context)
+    context.keyboard._key_up(Key.LEFT_CTRL)
+    _read(context)
+    assert_true(context.actions().just_released("save"))
+    assert_true(context.actions().just_pressed("down"))
+
+
 def test_printing() raises:
     assert_equal(String(Action("jump")), 'Action("jump")')
     assert_equal(String(Binding(Key.SPACE)), "Key.SPACE")
     assert_equal(String(Binding(MouseButton.RIGHT)), "MouseButton.RIGHT")
     assert_equal(String(Binding(GamepadButton.SOUTH)), "GamepadButton.SOUTH")
+    assert_equal(
+        String(Binding(Key.Z, ctrl=True, shift=True)),
+        "Binding(Key.Z, ctrl=True, shift=True)",
+    )
+    assert_equal(
+        String(Binding(Key.Q, alt=True, super=True)),
+        "Binding(Key.Q, alt=True, super=True)",
+    )
     var map = ActionMap()
     map.bind("jump", Key.SPACE, GamepadButton.SOUTH)
     map.bind("fire", MouseButton.LEFT)
