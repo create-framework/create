@@ -20,3 +20,4 @@ from .gamepad_button import GamepadButton
 from .action import Action
 from .binding import Binding
 from .action_map import ActionMap
+from .stick import Stick

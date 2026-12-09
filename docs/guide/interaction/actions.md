@@ -70,6 +70,55 @@ def main() raises:
 - `bind` adds to the bindings an action already has, and adds none twice. `bindings(action)` lists
   them, in the order they were bound, such as to show the controls on a settings screen.
 
+## Axes and vectors
+
+Movement is seldom a yes or a no. A stick can be pushed a little or all the way, and a player on the
+keyboard moves with four keys. An action bound with `bind_vector` merges both into one `Vector`,
+read with `vector`, so a program moves by it the same way whichever the player uses:
+
+```mojo
+# In `create`: WASD, the arrows or the left stick move.
+context.actions().bind_vector(
+    "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
+)
+context.actions().bind_vector(
+    "move", left=Key.LEFT, right=Key.RIGHT, down=Key.DOWN, up=Key.UP
+)
+
+# In `update`: move at up to 300 units a second.
+self.position = self.position + context.actions().vector("move") * 300 * context.time.delta
+```
+
+- **Each key held pulls the vector its way, by 1,** and the stick adds where it points. Opposite
+  keys held together cancel out.
+- **The vector is never longer than 1** (see [Magnitude and
+  direction](../math/points-and-vectors.md#magnitude-and-direction)). Two keys held on a diagonal
+  pull it 1 right and 1 up, which is longer than 1, so it is shortened to 1, and the player moves no
+  faster on a diagonal than straight ahead.
+- **Every keyword is optional,** and a second call adds to what the action has, as `bind` does. So
+  the arrows above are bound beside WASD. A direction can be any binding, such as the d-pad's
+  `GamepadButton.DPAD_LEFT`, or a key with modifiers.
+
+**An axis is the same in one dimension.** `bind_axis` binds a `negative` and a `positive` key and a
+`gamepad_axis`, and `axis` reads them as a number from -1 to 1. A gamepad axis is one direction of a
+stick, such as `GamepadAxis.LEFT_X`, its sideways push, or a trigger, which reads from 0 to 1:
+
+```mojo
+# In `create`: Q and E, or the right stick pushed sideways, turn the ship.
+context.actions().bind_axis(
+    "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
+)
+# The right trigger, or W, accelerates.
+context.actions().bind_axis("throttle", positive=Key.W, gamepad_axis=GamepadAxis.RIGHT_TRIGGER)
+
+# In `update`:
+self.heading -= context.actions().axis("turn") * 3 * context.time.delta
+```
+
+**An action is one kind,** buttons, an axis or a vector, set by the first call that binds it.
+Reading it the wrong way, such as `is_down("move")`, stops the program and names the read to use. So
+does binding it another way while it has bindings: unbind it first.
+
 ## Shortcuts with modifiers
 
 A key binding can need modifier keys held with it, as a shortcut such as Ctrl+S does. Give the key
