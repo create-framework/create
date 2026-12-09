@@ -210,7 +210,7 @@ def test_a_focused_field_takes_text_over_the_programs_setting() raises -> None:
     field.focus()
     field.update(context, canvas)
     assert_true(context._takes_text_input())
-    context.set_text_input_enabled(False)  # a game switches typing off
+    context.disable_text_input()  # a game switches typing off
     next_frame(context)
     field.update(context, canvas)
     assert_true(context._takes_text_input())  # the focused field still types
@@ -222,7 +222,7 @@ def test_a_focused_field_takes_text_over_the_programs_setting() raises -> None:
 
 def test_a_field_leaves_the_programs_text_input_on() raises -> None:
     var form = _Form()
-    form.context.set_text_input_enabled(True)  # the program reads typed text
+    form.context.enable_text_input()  # the program reads typed text
     form.frame()
     form.click(_FIRST.position)
     form.click((0, 95))  # focus goes nowhere

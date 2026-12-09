@@ -215,7 +215,7 @@ struct PaintAcrossARestart(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Self:
-        canvas.set_autoclear_enabled(False)
+        canvas.disable_autoclear()
         canvas.background(Color.WHITE)
         PaintAcrossARestart._square(canvas, 0)
         canvas.start_recording(_GIF_RESTART, frames=4, fps=50)
@@ -279,7 +279,7 @@ struct PaintThenRecord(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Self:
-        canvas.set_autoclear_enabled(False)
+        canvas.disable_autoclear()
         canvas.background(Color.WHITE)
         PaintAcrossARestart._square(canvas, 0)
         return Self(0)

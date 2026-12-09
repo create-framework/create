@@ -59,9 +59,11 @@ is asked.
 ## Slowing and pausing time
 
 `delta` and `elapsed` are **scaled time**: `context.set_time_scale(0.5)` runs them at half speed,
-and `context.set_time_paused(True)` stops them: `delta` reads zero until time is unpaused. Time
+and `context.pause_time()` stops them: `delta` reads zero until `context.resume_time()`. Time
 doesn't run backwards, so a negative scale stops the program. What moves by `delta`, and every
-animator and tween, slows and stops together, so slow motion and a pause screen are one call each:
+animator and tween, slows and stops together, so slow motion and a pause screen are one call each.
+
+`context.set_time_paused(paused)` takes a condition, so one key can pause and resume:
 
 ```mojo
 # In `update`:

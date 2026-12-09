@@ -32,7 +32,7 @@ struct InkOnce(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> InkOnce:
-        canvas.set_autoclear_enabled(False)
+        canvas.disable_autoclear()
         with canvas.style(fill=Color.RED, stroke_enabled=False):
             canvas.rectangle((0, 0), 20, 20)
         return InkOnce(0)
@@ -101,7 +101,7 @@ struct ReadsOnTop(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> ReadsOnTop:
-        canvas.set_autoclear_enabled(False)
+        canvas.disable_autoclear()
         canvas.background(Color.RED)
         _ = canvas.color_at((0, 0))
         return ReadsOnTop(0)

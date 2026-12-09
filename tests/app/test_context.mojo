@@ -84,6 +84,35 @@ def test_pausing_time_stops_the_scaled_clock_and_keeps_the_scale() raises -> (
     assert_almost_equal(context.time.delta, 0.2)
 
 
+def test_pause_time_and_resume_time_switch_the_scaled_clock() raises -> None:
+    var context = Context()
+    context.time._start(0)
+    context.pause_time()
+    assert_true(context.is_time_paused())
+    context._advance_frame(100_000_000)
+    assert_equal(context.time.delta, 0.0)
+    context.resume_time()
+    assert_true(not context.is_time_paused())
+    context._advance_frame(300_000_000)
+    assert_almost_equal(context.time.delta, 0.2)
+
+
+def test_the_switches_verbs_read_back_through_their_is_methods() raises -> None:
+    var context = Context()
+    context.disable_resizing()
+    assert_true(not context.is_resizable())
+    context.enable_resizing()
+    assert_true(context.is_resizable())
+    context.lock_mouse()
+    assert_true(context.is_mouse_locked())
+    context.unlock_mouse()
+    assert_true(not context.is_mouse_locked())
+    context.enable_text_input()
+    assert_true(context.is_text_input_enabled())
+    context.disable_text_input()
+    assert_true(not context.is_text_input_enabled())
+
+
 def test_frame_rate_ignores_the_time_scale() raises -> None:
     var context = Context()
     context.time._start(0)
