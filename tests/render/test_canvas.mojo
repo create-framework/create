@@ -2910,6 +2910,24 @@ def test_enable_stroke_brings_back_the_same_stroke() raises -> None:
     assert_equal(canvas._style.stroke_thickness, 5.0)
 
 
+def test_a_switch_named_after_its_keyword_takes_a_condition() raises -> None:
+    var canvas = _fresh_canvas()
+    canvas.fill(Color.RED)
+    canvas.fill_enabled(False)
+    assert_false(canvas._style.fill_enabled)
+    canvas.fill_enabled(True)
+    assert_true(canvas._style.fill_enabled)
+    assert_equal(canvas._style.fill_color, Color.RED)  # kept while off
+    canvas.stroke_enabled(False)
+    assert_false(canvas._style.stroke_enabled)
+    canvas.shadow_enabled(True)
+    assert_true(canvas._style.shadow_enabled)
+    canvas.italic(True)
+    assert_true(canvas._style.italic)
+    canvas.italic(False)
+    assert_false(canvas._style.italic)
+
+
 def test_enable_shadow_brings_back_the_same_shadow() raises -> None:
     var canvas = _fresh_canvas()
     canvas.shadow(Color.RED, offset=Vector(6, -6), blur=3, spread=2)

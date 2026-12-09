@@ -677,12 +677,15 @@ struct Canvas(Movable, _GeometryTarget):
         """Scope style changes to a `with` block, restoring the previous style
         on exit.
 
-        Each keyword applied goes through the setter of the same name, so it
-        behaves exactly like calling that setter; the rest of the style is kept.
-        `fill=` takes a colour, a role or a `Gradient`, as the `fill` setter
-        does. With no keywords it only scopes: for helpers that set style before
-        rendering, where without it a callee's `disable_stroke()`
-        silently applies to whatever the caller renders next.
+        Each keyword applied does what the style call named after it does:
+        `fill=` what `fill(...)` does, `fill_enabled=` what `fill_enabled(...)`
+        does, and a keyword for one detail of a part, such as `shadow_blur=`,
+        what that keyword of the part's call does, `shadow(blur=...)`. The rest
+        of the style is kept. `fill=` takes a colour, a role or a `Gradient`,
+        as `fill(...)` does. With no keywords it only scopes: for helpers that
+        set style before rendering, where without it a callee's
+        `disable_stroke()` silently applies to whatever the caller renders
+        next.
 
         ```mojo
         with canvas.style(fill=Color.RED, stroke_enabled=False):
@@ -703,9 +706,9 @@ struct Canvas(Movable, _GeometryTarget):
         # After the colors, which switch fill and stroke on: an explicit
         # `*_enabled=False` beside a colour wins.
         if fill_enabled:
-            self._style.fill_enabled = fill_enabled.value()
+            self.fill_enabled(fill_enabled.value())
         if stroke_enabled:
-            self._style.stroke_enabled = stroke_enabled.value()
+            self.stroke_enabled(stroke_enabled.value())
         if stroke_alignment:
             self.stroke_alignment(stroke_alignment.value())
         if stroke_cap:
@@ -725,7 +728,7 @@ struct Canvas(Movable, _GeometryTarget):
         if font_weight:
             self.font_weight(font_weight.value())
         if italic:
-            self._style.italic = italic.value()
+            self.italic(italic.value())
         if text_alignment:
             self.text_alignment(text_alignment.value())
         if tint:
@@ -753,16 +756,15 @@ struct Canvas(Movable, _GeometryTarget):
         # After the shadow parts, which switch it on: an explicit
         # `shadow_enabled=False` beside them wins.
         if shadow_enabled:
-            self._style.shadow_enabled = shadow_enabled.value()
+            self.shadow_enabled(shadow_enabled.value())
         return guard^
 
     def style(mut self, style: Style) -> _StyleGuard[origin_of(self)]:
         """Apply the parts `style` sets for a `with` block, then restore the
         whole style as it was.
 
-        Each part goes through the setter of the same name, so it behaves as
-        calling that setter would, and a part `style` leaves unset keeps its
-        current value. Applied as soon as this is called, like
+        Each part does what the style call named after it does, and a part
+        `style` leaves unset keeps its current value. Applied as soon as this is called, like
         `transform(m)`, so outside a `with` it holds for the rest of the
         frame.
 
@@ -915,8 +917,9 @@ struct Canvas(Movable, _GeometryTarget):
         the shape; see `Gradient`. Only fills take one: strokes, text and
         shadows keep their colours.
 
-        Holds until a `fill(color)` replaces it or the frame ends. The fill
-        colour is kept meanwhile, so `fill(color)` alone brings a solid back.
+        Holds until a `fill(color)` or `fill(role)` replaces it or the frame
+        ends. The fill colour is kept meanwhile, so `fill(color)` alone brings
+        a solid back.
         """
         self._style.fill_gradient = gradient
         self._style.fill_enabled = True
@@ -967,6 +970,12 @@ struct Canvas(Movable, _GeometryTarget):
         back."""
         self._style.fill_enabled = False
 
+    def fill_enabled(mut self, enabled: Bool):
+        """Switch the fill on or off as `enabled` says, for a condition such
+        as `canvas.fill_enabled(selected)`. For a fixed choice,
+        `enable_fill()` and `disable_fill()` read better."""
+        self._style.fill_enabled = enabled
+
     def enable_stroke(mut self):
         """Switch the stroke back on, with the colour and thickness it had.
         `stroke(...)` switches it on too."""
@@ -977,6 +986,12 @@ struct Canvas(Movable, _GeometryTarget):
         colour and thickness are kept, so `enable_stroke()` brings the same
         stroke back."""
         self._style.stroke_enabled = False
+
+    def stroke_enabled(mut self, enabled: Bool):
+        """Switch the stroke on or off as `enabled` says, for a condition.
+        For a fixed choice, `enable_stroke()` and `disable_stroke()` read
+        better."""
+        self._style.stroke_enabled = enabled
 
     def stroke_alignment(mut self, alignment: StrokeAlign):
         """Place the stroke of every region inside its edge
@@ -2115,6 +2130,12 @@ struct Canvas(Movable, _GeometryTarget):
         """Draw text upright again, as it is by default."""
         self._style.italic = False
 
+    def italic(mut self, enabled: Bool):
+        """Draw text in the face's italic or upright as `enabled` says, for a
+        condition such as `canvas.italic(is_quote)`. For a fixed choice,
+        `enable_italic()` and `disable_italic()` read better."""
+        self._style.italic = enabled
+
     def tint(mut self, color: Color):
         """Multiply whatever is rendered next by `color`, channel by channel.
 
@@ -2168,8 +2189,8 @@ struct Canvas(Movable, _GeometryTarget):
     ):
         """Cast a shadow behind what is rendered next, switching shadows on.
         Parts left unset keep their current values, so `shadow(blur=12)`
-        changes only the blur; `enable_shadow()` brings back the last shadow
-        as it was. Shadows are off by default, and a fresh frame starts at a
+        changes only the blur, and `shadow()` with none switches the shadow
+        on as it was; `enable_shadow()` says that more plainly. Shadows are off by default, and a fresh frame starts at a
         translucent black, an offset of `(4, -4)` (down and right, since y is
         up), a blur of 8 and no spread. `color` is a `Color` or a
         `ColorRole`, a role looked up in the canvas's colour scheme,
@@ -2227,6 +2248,11 @@ struct Canvas(Movable, _GeometryTarget):
         """Switch shadows off. Their parts are kept, so `enable_shadow()`
         brings the same shadow back."""
         self._style.shadow_enabled = False
+
+    def shadow_enabled(mut self, enabled: Bool):
+        """Switch shadows on or off as `enabled` says, for a condition. For a
+        fixed choice, `enable_shadow()` and `disable_shadow()` read better."""
+        self._style.shadow_enabled = enabled
 
     def text_alignment(mut self, align: Align):
         """Anchor the next text at one of the nine points of its box.

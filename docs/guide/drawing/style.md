@@ -33,7 +33,8 @@ part off but remember its colour, and `enable_fill()` and `enable_stroke()` swit
 the colour it had (the fill's is white, if it was never set). `fill(color)` sets the colour and
 switches the fill on too, and so do `stroke(...)` and `shadow(...)` for theirs. The calls for one
 detail of a part, such as `stroke_cap(...)`, leave it switched as it was. A part switched on or off
-by a condition goes through `Style`'s keywords, such as `with canvas.style(fill_enabled=selected):`.
+by a condition takes the call named after its `Style` keyword, such as
+`canvas.fill_enabled(selected)`.
 
 ## Four ways to style
 

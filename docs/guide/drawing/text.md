@@ -70,7 +70,7 @@ with canvas.style(font=self.title_font, font_size=48, font_weight=FontWeight.BOL
 ## Italic
 
 `canvas.enable_italic()`, or `italic=True` in a style, slants the text, whatever the font, and
-`canvas.disable_italic()` sets it upright again:
+`canvas.disable_italic()` sets it upright again. `canvas.italic(quoted)` takes a condition instead:
 
 ```mojo
 # In `update`:

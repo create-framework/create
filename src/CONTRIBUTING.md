@@ -76,11 +76,12 @@ without reading the docs:
   `context.pause_time()` and `context.resume_time()`, not a `Bool` argument. A pair is `enable_x`
   and `disable_x`, but for four natural pairs: `pause_time`/`resume_time`, `show`/`hide`,
   `lock_mouse`/`unlock_mouse` and `focus`/`clear_focus`.
-  - **A switch that can be read back** also has its `is_` read and its `set_` write, as above. Call
-    the verbs for a fixed choice and the setter for a condition or a saved value: `ui.hide(panel)`,
+  - **Every switch also takes a condition,** in a call beside the verbs that takes a `Bool`. Call
+    the verbs for a fixed choice and that call for a condition or a saved value: `ui.hide(panel)`,
     but `ui.set_visible(page, i == selected)`.
-  - **A switch that can't be read back** has only the verbs. A condition goes through `Style`'s
-    keyword for the switch: `with canvas.style(fill_enabled=selected):`.
+  - **A switch that can be read back** has its `is_` read and its `set_` write, as above.
+  - **A switch in the canvas's style** can't be read back, so its condition goes through the style
+    call named after its `Style` keyword: `canvas.fill_enabled(selected)`, `canvas.italic(quoted)`.
   - **A part of the style is switched on by its own call,** whatever it is given:
     `canvas.fill(...)`, `canvas.stroke(...)` and `canvas.shadow(...)`. A call for one detail of a
     part, such as `canvas.stroke_cap(...)`, leaves the switch as it was.

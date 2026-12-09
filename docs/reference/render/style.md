@@ -7,7 +7,7 @@ struct Style
 A set of style changes: how something is painted, independent of where it goes. Each part is optional, and a part left unset changes nothing.
 
 The canvas holds a whole style, set piece by piece through `canvas.fill`,
-`canvas.stroke` and the other style setters, read by every render call
+`canvas.stroke` and the other style calls, read by every render call
 until changed and rebuilt fresh each frame. A `Style` is a reusable set
 of changes to it: `with canvas.style(s):` applies the parts `s` sets,
 keeps the rest, and restores the whole style when the block ends.
@@ -40,8 +40,9 @@ the call names its own `corner_radius`. A shape value carries its own
 radius, so `canvas.draw(shape)` and `canvas.clip(shape)` ignore the
 style's: what is drawn from a shape is what its `contains` tests.
 
-The keywords are named after the canvas setters and act like them when
-the style is applied: naming any part of the fill, stroke or shadow
+Each keyword is named after the canvas's style call that sets the same
+part, such as `canvas.fill(...)` or `canvas.fill_enabled(...)`, and acts
+like it when the style is applied: naming any part of the fill, stroke or shadow
 switches it on (a part, not a modifier such as `stroke_alignment`,
 `stroke_cap`, `stroke_join`, `stroke_dash` or `corner_radius`), unless `fill_enabled`,
 `stroke_enabled` or `shadow_enabled` says otherwise, so
