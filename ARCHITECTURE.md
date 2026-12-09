@@ -196,8 +196,8 @@ The rules behind it, and what each one buys:
   `_PersistentCanvasState` itself.
 - **`render` uses `image`, `animation` and `text` only by name.** Only `canvas.image`'s overloads,
   `canvas.snapshot` and `Picture`, which holds the `Image` it draws, name `Image`, and
-  `canvas.image(animator, …)` names `Animator`. `Style`, `canvas.set_font` and text layout refer to
-  the `Font` type, and `_raster.blit_glyph` takes a `_GlyphInfo` by its internal path. A `render`
+  `canvas.image(animator, …)` names `Animator`. `Style`, `canvas.font` and text layout refer to the
+  `Font` type, and `_raster.blit_glyph` takes a `_GlyphInfo` by its internal path. A `render`
   function that needs pixels takes a pointer plus width/height, not an image type.
 - **`animation`** holds the playheads: `Tween`, and `Animator` with the asset it plays, `Animation`.
   This mirrors `audio`, which holds `Playback` beside the `Sound` it plays. It is the only package

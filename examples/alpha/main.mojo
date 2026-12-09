@@ -29,16 +29,16 @@ struct App(Program):
         canvas.set_stroke_enabled(False)
 
         # A panel behind each demonstration.
-        canvas.set_fill(PANEL)
+        canvas.fill(PANEL)
         canvas.rectangle((-185, 20), 300, 240, corner_radius=16)
         canvas.rectangle(CARD, 300, 240, corner_radius=16)
 
         # Overlapping translucent colours mix where they cross.
-        canvas.set_fill(Color.RED.with(alpha=128))
+        canvas.fill(Color.RED.with(alpha=128))
         canvas.circle((-225, -5), 60)
-        canvas.set_fill(Color.GREEN.with(alpha=128))
+        canvas.fill(Color.GREEN.with(alpha=128))
         canvas.circle((-145, -5), 60)
-        canvas.set_fill(Color.BLUE.with(alpha=128))
+        canvas.fill(Color.BLUE.with(alpha=128))
         canvas.circle((-185, 65), 60)
 
         # One value fades fill, stroke, text and image alike. Each shape

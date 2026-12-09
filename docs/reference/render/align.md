@@ -7,7 +7,7 @@ struct Align
 Which point of a box a position names: one value for both axes.
 
 The nine constants are the nine points of the box, so a single argument
-says everything `canvas.set_text_alignment` needs:
+says everything `canvas.text_alignment` needs:
 
 ```
 # # # # # # # # # # # # # # # # # # # # # #

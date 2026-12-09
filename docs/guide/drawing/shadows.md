@@ -7,8 +7,8 @@ them.
 
 ## Switching a shadow on
 
-Shadows are part of the style, and **off by default**. `canvas.set_shadow(color=, offset=, blur=,
-spread=, inset=)` switches one on. Parts you leave unset keep their values, so `set_shadow()` alone
+Shadows are part of the style, and **off by default**. `canvas.shadow(color=, offset=, blur=,
+spread=, inset=)` switches one on. Parts you leave unset keep their values, so `shadow()` alone
 switches the last shadow back on. `set_shadow_enabled(False)` switches it off again.
 `canvas.style(...)` takes the same parts as keywords starting with `shadow`, with `shadow=` for the
 colour:

@@ -92,10 +92,10 @@ struct TypingTest(Program):
 
         # Both lines start at the same left edge, so each typed letter sits
         # under the one it should match.
-        canvas.set_font_size(SIZE)
-        canvas.set_text_alignment(Align.LEFT)
+        canvas.font_size(SIZE)
+        canvas.text_alignment(Align.LEFT)
         var left = -canvas.text_width(self.phrases[self.phrase]) / 2
-        canvas.set_text_color(HINT)
+        canvas.text_color(HINT)
         canvas.text(self.phrases[self.phrase], (left, 60))
 
         # The field does the editing: typed text, Backspace, Delete, the
@@ -122,13 +122,13 @@ struct TypingTest(Program):
         var typed = characters(self.field.text())
         for i in range(len(typed)):
             var right = i < len(target) and typed[i] == target[i]
-            canvas.set_text_color(TYPED if right else MISTAKE)
+            canvas.text_color(TYPED if right else MISTAKE)
             canvas.text(typed[i], (x, 0))
             x += canvas.text_width(typed[i])
 
-        canvas.set_font_size(20)
-        canvas.set_text_alignment(Align.CENTER)
-        canvas.set_text_color(HINT)
+        canvas.font_size(20)
+        canvas.text_alignment(Align.CENTER)
+        canvas.text_color(HINT)
 
         if finished:
             canvas.text(self.result, (0, -80))

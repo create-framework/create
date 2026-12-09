@@ -62,7 +62,7 @@ struct CentredRect(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
 
@@ -90,7 +90,7 @@ struct HighRect(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.GREEN)
+        canvas.fill(Color.GREEN)
         canvas.rectangle((0.0, 30.0), 10.0, 10.0)
 
 
@@ -116,7 +116,7 @@ struct CentredCircle(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.CYAN)
+        canvas.fill(Color.CYAN)
         canvas.circle((0.0, 0.0), 20.0)
 
 
@@ -147,7 +147,7 @@ struct UprightTriangle(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.MAGENTA)
+        canvas.fill(Color.MAGENTA)
         # Apex up, base below — in world terms, since y grows upward.
         canvas.triangle((0.0, 30.0), (-30.0, -30.0), (30.0, -30.0))
 
@@ -175,7 +175,7 @@ struct AlphaOverRed(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color(0, 0, 255, 128))
+        canvas.fill(Color(0, 0, 255, 128))
         canvas.rectangle((0.0, 0.0), 40.0, 40.0)
 
 
@@ -195,7 +195,7 @@ struct ThickLine(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.WHITE, thickness=3)
+        canvas.stroke(Color.WHITE, thickness=3)
         canvas.line((-10.0, 0.0), (10.0, 0.0))
 
 
@@ -262,7 +262,7 @@ struct RotatedRect(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.YELLOW)
+        canvas.fill(Color.YELLOW)
         with canvas.transform(Transform(rotation=PI / 4.0)):
             canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
@@ -289,7 +289,7 @@ struct SharpRect(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 40.0, 40.0, corner_radius=0)
 
 
@@ -312,7 +312,7 @@ struct RoundedRect(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 40.0, 40.0, corner_radius=10)
 
 
@@ -338,8 +338,8 @@ struct RoundedRectStroked(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.BLUE, thickness=2)
-        canvas.set_fill(Color.RED)
+        canvas.stroke(Color.BLUE, thickness=2)
+        canvas.fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 40.0, 40.0, corner_radius=10)
 
 
@@ -379,7 +379,7 @@ struct ScaledRoundedRect(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 20.0, 20.0, corner_radius=5)
 
 
@@ -405,7 +405,7 @@ struct RotatedRoundedRect(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.YELLOW)
+        canvas.fill(Color.YELLOW)
         with canvas.transform(Transform(rotation=PI / 4.0)):
             canvas.rectangle((0.0, 0.0), 20.0, 20.0, corner_radius=6)
 
@@ -435,7 +435,7 @@ struct SharpTriangle(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         # Right angle at world (-20, -20), legs of length 20 along +x and +y.
         canvas.triangle(
             (-20.0, -20.0), (0.0, -20.0), (-20.0, 0.0), corner_radius=0
@@ -463,7 +463,7 @@ struct RoundedTriangle(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         # Right angle at world (-20, -20), legs of length 20 along +x and +y —
         # same corner shape as corner_fillet's own known right-angle test.
         # The other two vertices are 45 degrees, which clamp the requested
@@ -500,9 +500,9 @@ struct RoundedTriangleStroked(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.BLUE, thickness=4)
-        canvas.set_stroke_alignment(StrokeAlign.CENTER)
-        canvas.set_fill(Color.RED)
+        canvas.stroke(Color.BLUE, thickness=4)
+        canvas.stroke_alignment(StrokeAlign.CENTER)
+        canvas.fill(Color.RED)
         canvas.triangle(
             (-20.0, -20.0), (0.0, -20.0), (-20.0, 0.0), corner_radius=5
         )
@@ -541,7 +541,7 @@ struct ThinRoundedTriangle(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         # A requested radius far larger than this sliver triangle could ever
         # support — triangle_corner_radius must clamp it, not let the
         # fillets balloon past the triangle's own edges.
@@ -574,7 +574,7 @@ struct RotatedRoundedTriangle(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.YELLOW)
+        canvas.fill(Color.YELLOW)
         with canvas.transform(Transform(rotation=PI / 4.0)):
             canvas.triangle(
                 (-20.0, -20.0), (0.0, -20.0), (-20.0, 0.0), corner_radius=6
@@ -724,7 +724,7 @@ struct StyleAcrossFrames(Program):
 
         canvas.background(Color.BLACK)
         if self.frame == 1:
-            canvas.set_fill(Color.RED)
+            canvas.fill(Color.RED)
             canvas.set_stroke_enabled(False)
         else:
             canvas.rectangle((0, 0), 20, 20)
@@ -749,9 +749,9 @@ struct GuardedStyle(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         with canvas.style():
-            canvas.set_fill(Color.BLUE)
+            canvas.fill(Color.BLUE)
             canvas.rectangle((-25, 0), 20, 20)
         canvas.rectangle((25, 0), 20, 20)
 
@@ -772,8 +772,8 @@ struct KeywordStyle(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.GREEN, thickness=4)
-        canvas.set_fill(Color.RED)
+        canvas.stroke(Color.GREEN, thickness=4)
+        canvas.fill(Color.RED)
         # Names only the fill, so the green stroke set above is kept.
         with canvas.style(fill=Color.BLUE):
             canvas.rectangle((-25, 0), 20, 20)
@@ -800,8 +800,8 @@ struct KeywordSwitches(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.GREEN, thickness=4)
-        canvas.set_fill(Color.RED)
+        canvas.stroke(Color.GREEN, thickness=4)
+        canvas.fill(Color.RED)
         with canvas.style(stroke_enabled=False):
             canvas.rectangle((-30, 0), 16, 16)
         # A color switches fill on, but an explicit `fill_enabled` beside it
@@ -827,8 +827,8 @@ struct AppliedStyle(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.GREEN, thickness=4)
-        canvas.set_fill(Color.RED)
+        canvas.stroke(Color.GREEN, thickness=4)
+        canvas.fill(Color.RED)
         # Sets no stroke, so the block keeps the green one set above.
         with canvas.style(Style(fill=Color.BLUE)):
             canvas.rectangle((-25, 0), 20, 20)
@@ -893,7 +893,7 @@ def test_style_object_outside_a_with_block_holds() raises -> None:
 
 def _red_square(mut canvas: Canvas, position: Point):
     """20x20, red, no stroke — the caster in the shadow tests."""
-    canvas.set_fill(Color.RED)
+    canvas.fill(Color.RED)
     canvas.set_stroke_enabled(False)
     canvas.rectangle(position, 20, 20)
 
@@ -910,7 +910,7 @@ struct ShadowSetters(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_shadow(Color.BLUE, offset=Vector(10, -10), blur=0)
+        canvas.shadow(Color.BLUE, offset=Vector(10, -10), blur=0)
         _red_square(canvas, (-60, 0))
         canvas.set_shadow_enabled(False)
         _red_square(canvas, (0, 0))
@@ -938,10 +938,10 @@ struct ShadowParts(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_shadow(Color.BLUE, offset=Vector(10, -10), blur=0)
+        canvas.shadow(Color.BLUE, offset=Vector(10, -10), blur=0)
         canvas.set_shadow_enabled(False)
         # A part without a colour switches it back on in the one it had.
-        canvas.set_shadow(offset=Vector(-10, -10))
+        canvas.shadow(offset=Vector(-10, -10))
         _red_square(canvas, (0, 0))
 
 
@@ -963,7 +963,7 @@ struct ShadowKeywords(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_shadow(Color.GREEN, offset=Vector(10, -10), blur=0)
+        canvas.shadow(Color.GREEN, offset=Vector(10, -10), blur=0)
         canvas.set_shadow_enabled(False)
         with canvas.style(shadow=Color.BLUE, shadow_blur=12):
             _red_square(canvas, (-75, 0))
@@ -1002,7 +1002,7 @@ struct ShadowFollowsTransform(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_shadow(Color.BLUE, offset=Vector(10, -10), blur=0)
+        canvas.shadow(Color.BLUE, offset=Vector(10, -10), blur=0)
         with canvas.transform(
             Transform(translation=Vector(-40, 0)) @ Transform(rotation=PI / 2.0)
         ):
@@ -1060,8 +1060,8 @@ struct StrokedRect(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_fill(Color.RED)
-        canvas.set_stroke(Color.BLUE, thickness=4)
+        canvas.fill(Color.RED)
+        canvas.stroke(Color.BLUE, thickness=4)
         canvas.rectangle((0.0, 0.0), 40.0, 40.0)
 
 
@@ -1088,8 +1088,8 @@ struct StrokedCircle(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_fill(Color.GREEN)
-        canvas.set_stroke(Color.WHITE, thickness=4)
+        canvas.fill(Color.GREEN)
+        canvas.stroke(Color.WHITE, thickness=4)
         canvas.circle((0.0, 0.0), 20.0)
 
 
@@ -1113,8 +1113,8 @@ struct StrokedTriangle(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_fill(Color.ORANGE)
-        canvas.set_stroke(Color.WHITE, thickness=4)
+        canvas.fill(Color.ORANGE)
+        canvas.stroke(Color.WHITE, thickness=4)
         canvas.triangle((0.0, 30.0), (-30.0, -30.0), (30.0, -30.0))
 
 
@@ -1140,7 +1140,7 @@ struct BezierBothWays(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.WHITE, thickness=4)
+        canvas.stroke(Color.WHITE, thickness=4)
         canvas.bezier((-40.0, 20.0), (-20.0, 40.0), (20.0, 40.0), (40.0, 20.0))
         canvas.draw(
             Bezier((-40.0, -20.0), (-20.0, -40.0), (20.0, -40.0), (40.0, -20.0))
@@ -1174,7 +1174,7 @@ struct ZoomedBezier(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_camera(Camera(zoom=8.0))
-        canvas.set_stroke(Color.WHITE, thickness=1)
+        canvas.stroke(Color.WHITE, thickness=1)
         canvas.draw(_zoomed_curve())
 
 
@@ -1252,8 +1252,8 @@ struct ClosedSpline(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.WHITE, thickness=4)
-        canvas.set_shadow(Color.RED, blur=0)
+        canvas.stroke(Color.WHITE, thickness=4)
+        canvas.shadow(Color.RED, blur=0)
         canvas.spline(_square_corners(), closed=True)
 
 
@@ -1269,7 +1269,7 @@ struct OpenSpline(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.WHITE, thickness=4)
+        canvas.stroke(Color.WHITE, thickness=4)
         canvas.draw(Spline(_square_corners()))
 
 
@@ -1335,7 +1335,7 @@ struct ArcEveryWay(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.WHITE, thickness=4)
+        canvas.stroke(Color.WHITE, thickness=4)
         # The upper half.
         canvas.arc((0.0, 0.0), 30.0, 0.0, PI)
         # Clockwise from +x: the lower right quarter.
@@ -1369,8 +1369,8 @@ struct ArcRing(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.WHITE, thickness=4)
-        canvas.set_shadow(Color.RED, blur=0)
+        canvas.stroke(Color.WHITE, thickness=4)
+        canvas.shadow(Color.RED, blur=0)
         canvas.arc((0.0, 0.0), 30.0, 0.0, self.sweep)
 
 
@@ -1384,7 +1384,7 @@ struct ArcGap(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.WHITE, thickness=4)
+        canvas.stroke(Color.WHITE, thickness=4)
         canvas.arc((0.0, 0.0), 30.0, 0.0, TAU - 0.1)
 
 
@@ -1438,7 +1438,7 @@ struct SectorEveryWay(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_fill(Color.WHITE)
+        canvas.fill(Color.WHITE)
         canvas.set_stroke_enabled(False)
         # Counter-clockwise from +x: the upper right quarter.
         canvas.sector((0.0, 0.0), 30.0, 0.0, PI / 2.0)
@@ -1460,9 +1460,9 @@ def test_sector_fills_through_every_overload() raises -> None:
 def _stroked_quarter(mut canvas: Canvas, filled: Bool):
     """A quarter with a 4-unit white stroke, filled red or not at all."""
     canvas.background(Color.BLACK)
-    canvas.set_fill(Color.RED)
+    canvas.fill(Color.RED)
     canvas.set_fill_enabled(filled)
-    canvas.set_stroke(Color.WHITE, thickness=4)
+    canvas.stroke(Color.WHITE, thickness=4)
     canvas.sector((0.0, 0.0), 40.0, 0.0, PI / 2.0)
 
 
@@ -1526,8 +1526,8 @@ struct TranslucentPacMan(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_fill(Color(255, 255, 255, 128))
-        canvas.set_stroke(Color(255, 255, 255, 128), thickness=6)
+        canvas.fill(Color(255, 255, 255, 128))
+        canvas.stroke(Color(255, 255, 255, 128), thickness=6)
         canvas.sector((0.0, 0.0), 40.0, 0.6, TAU - 1.2)
 
 
@@ -1562,7 +1562,7 @@ struct PolygonEveryWay(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_fill(Color.WHITE)
+        canvas.fill(Color.WHITE)
         canvas.set_stroke_enabled(False)
         canvas.draw(
             Polygon(
@@ -1603,8 +1603,8 @@ struct StrokedSquare(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_fill(Color.RED)
-        canvas.set_stroke(Color.WHITE, thickness=8)
+        canvas.fill(Color.RED)
+        canvas.stroke(Color.WHITE, thickness=8)
         canvas.polygon(
             (-30.0, -30.0), (30.0, -30.0), (30.0, 30.0), (-30.0, 30.0)
         )
@@ -1634,8 +1634,8 @@ struct TranslucentStar(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_fill(Color(255, 255, 255, 128))
-        canvas.set_stroke(Color(255, 255, 255, 128), thickness=5)
+        canvas.fill(Color(255, 255, 255, 128))
+        canvas.stroke(Color(255, 255, 255, 128), thickness=5)
         with canvas.transform(
             Transform(rotation=0.4) @ Transform(scale_x=1.2, scale_y=0.8)
         ):
@@ -1675,7 +1675,7 @@ struct RotatedSectorUnderCamera(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_camera(Camera(Point(10.0, 0.0), 2.0))
-        canvas.set_fill(Color.WHITE)
+        canvas.fill(Color.WHITE)
         canvas.set_stroke_enabled(False)
         # The upper right quarter turned a quarter: the upper left, in
         # world space, twice the size on screen, its tip at (-20, 0).
@@ -1701,7 +1701,7 @@ struct NoFillRect(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_fill_enabled(False)
-        canvas.set_stroke(Color.WHITE, thickness=4)
+        canvas.stroke(Color.WHITE, thickness=4)
         canvas.rectangle((0.0, 0.0), 40.0, 40.0)
 
 
@@ -1722,7 +1722,7 @@ struct NoFillCircle(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_fill_enabled(False)
-        canvas.set_stroke(Color.WHITE, thickness=4)
+        canvas.stroke(Color.WHITE, thickness=4)
         canvas.circle((0.0, 0.0), 20.0)
 
 
@@ -1745,13 +1745,13 @@ struct FillSwitching(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.set_fill_enabled(False)
         canvas.rectangle((-30, 0), 16, 16)  # off
         canvas.set_fill_enabled(True)
         canvas.rectangle((0, 0), 16, 16)  # back on, color remembered
         canvas.set_fill_enabled(False)
-        canvas.set_fill(Color.BLUE)
+        canvas.fill(Color.BLUE)
         canvas.rectangle((30, 0), 16, 16)  # a new color switches it on
 
 
@@ -1774,7 +1774,7 @@ struct DefaultFill(Program):
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
         canvas.rectangle((-20, 0), 16, 16)  # off by default
-        canvas.set_fill()
+        canvas.fill()
         canvas.rectangle((20, 0), 16, 16)  # on, in the default white
 
 
@@ -1796,13 +1796,13 @@ struct StrokeSwitching(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.RED, thickness=4)
+        canvas.stroke(Color.RED, thickness=4)
         canvas.set_stroke_enabled(False)
         canvas.rectangle((-30, 0), 16, 16)  # off
         canvas.set_stroke_enabled(True)
         canvas.rectangle((0, 0), 16, 16)  # back on, color remembered
         canvas.set_stroke_enabled(False)
-        canvas.set_stroke(Color.BLUE)
+        canvas.stroke(Color.BLUE)
         canvas.rectangle((30, 0), 16, 16)  # a new color switches it on
 
 
@@ -1827,7 +1827,7 @@ struct RotatedCircle(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.CYAN)
+        canvas.fill(Color.CYAN)
         with canvas.transform(Transform(rotation=PI / 4.0)):
             canvas.circle((0.0, 0.0), 20.0)
 
@@ -1860,7 +1860,7 @@ struct QuarterTurnRect(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.YELLOW)
+        canvas.fill(Color.YELLOW)
         with canvas.transform(Transform(rotation=PI / 2.0)):
             canvas.rectangle((0.0, 0.0), 20.0, 40.0)
 
@@ -1876,7 +1876,7 @@ struct SwappedRect(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.YELLOW)
+        canvas.fill(Color.YELLOW)
         canvas.rectangle((0.0, 0.0), 40.0, 20.0)
 
 
@@ -1909,30 +1909,30 @@ struct GeometryOverloads(Program):
         canvas.background(Color.BLACK)
 
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.draw(Rectangle((-90.0, 40.0), 20.0, 20.0))
 
-        canvas.set_fill(Color.GREEN)
+        canvas.fill(Color.GREEN)
         canvas.draw(Circle((-30.0, 40.0), 10.0))
 
-        canvas.set_stroke(Color.BLUE, thickness=3)
+        canvas.stroke(Color.BLUE, thickness=3)
         canvas.draw(Line((20.0, 40.0), (40.0, 40.0)))
 
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.CYAN)
+        canvas.fill(Color.CYAN)
         canvas.draw(Triangle((90.0, 50.0), (80.0, 30.0), (100.0, 30.0)))
 
-        canvas.set_fill(Color.MAGENTA)
+        canvas.fill(Color.MAGENTA)
         canvas.rectangle(Point(-90.0, -40.0), 20.0, 20.0)
 
-        canvas.set_fill(Color.YELLOW)
+        canvas.fill(Color.YELLOW)
         canvas.circle(Point(-30.0, -40.0), 10.0)
 
-        canvas.set_stroke(Color.ORANGE, thickness=3)
+        canvas.stroke(Color.ORANGE, thickness=3)
         canvas.line(Point(20.0, -40.0), Point(40.0, -40.0))
 
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.LIGHT_GRAY)
+        canvas.fill(Color.LIGHT_GRAY)
         canvas.triangle(
             Point(90.0, -30.0), Point(80.0, -50.0), Point(100.0, -50.0)
         )
@@ -2026,13 +2026,13 @@ struct ScaledToNothing(Program):
         with canvas.transform(Transform(scale=0)):
             var local = canvas.to_local((10.0, 20.0))
             assert_true(isnan(local.x) and isnan(local.y))
-            canvas.set_fill(Gradient.linear(Color.BLUE, Color.ORANGE))
-            canvas.set_stroke(Color.WHITE, 4)
-            canvas.set_shadow(Color.RED, offset=Vector(3, 3), blur=6)
-            canvas.set_shadow(inset=True)
+            canvas.fill(Gradient.linear(Color.BLUE, Color.ORANGE))
+            canvas.stroke(Color.WHITE, 4)
+            canvas.shadow(Color.RED, offset=Vector(3, 3), blur=6)
+            canvas.shadow(inset=True)
             canvas.rectangle((0, 0), 40, 30)
             canvas.circle((0, 0), 20)
-            canvas.set_shadow(Color.RED, offset=Vector(3, 3), blur=6)
+            canvas.shadow(Color.RED, offset=Vector(3, 3), blur=6)
             with canvas.transform(Transform(rotation=0.5)):
                 canvas.rectangle((0, 0), 40, 30)
                 canvas.circle((0, 0), 20)
@@ -2074,9 +2074,9 @@ struct StrokesSquashedFlat(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.WHITE, 4)
-        canvas.set_stroke_cap(StrokeCap.ROUND)
-        canvas.set_shadow(Color.RED, offset=Vector(0, -10), blur=6)
+        canvas.stroke(Color.WHITE, 4)
+        canvas.stroke_cap(StrokeCap.ROUND)
+        canvas.shadow(Color.RED, offset=Vector(0, -10), blur=6)
         var flat = Transform(scale_x=1, scale_y=0)
         with canvas.transform(flat):
             canvas.line((-30, 0), (30, 0))
@@ -2128,7 +2128,7 @@ struct ThickLineUnderNonUniformScale(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_stroke(Color.WHITE, thickness=3)
+        canvas.stroke(Color.WHITE, thickness=3)
         with canvas.transform(Transform(scale_x=3.0, scale_y=1.0)):
             canvas.line((-10.0 / 3.0, 0.0), (10.0 / 3.0, 0.0))
 
@@ -2185,9 +2185,9 @@ struct TextThroughCanvas(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_text_color(Color.WHITE)
-        canvas.set_font_size(24)
-        canvas.set_text_alignment(Align.TOP_LEFT)
+        canvas.text_color(Color.WHITE)
+        canvas.font_size(24)
+        canvas.text_alignment(Align.TOP_LEFT)
         canvas.text("Hi", (0.0, 0.0))
 
 
@@ -2221,9 +2221,9 @@ struct TransformedText[transform: Int](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_text_color(Color.WHITE)
-        canvas.set_font_size(24)
-        canvas.set_text_alignment(Align.TOP_LEFT)
+        canvas.text_color(Color.WHITE)
+        canvas.font_size(24)
+        canvas.text_alignment(Align.TOP_LEFT)
         var m = Transform()
         comptime if Self.transform == _TURNED_TEXT:
             m = Transform(rotation=PI / 2.0)
@@ -2277,9 +2277,9 @@ struct MeasuredText(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_text_color(Color.WHITE)
-        canvas.set_font_size(24)
-        canvas.set_text_alignment(Align.LEFT)
+        canvas.text_color(Color.WHITE)
+        canvas.font_size(24)
+        canvas.text_alignment(Align.LEFT)
         var width = canvas.text_width("Hi")
         assert_true(width > 0, "Hi measured no width")
         # A caret after "H" sits between the two glyphs.
@@ -2292,7 +2292,7 @@ struct MeasuredText(Program):
         canvas.text("Hi", (0.0, 0.0))
         # Mark where the text should end, in red, below it.
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((width, -40.0), 1.0, 10.0)
 
 
@@ -2326,7 +2326,7 @@ struct TransparentText(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_text_color(Color(255, 255, 255, 0))
+        canvas.text_color(Color(255, 255, 255, 0))
         canvas.text("Hi", (0.0, 0.0))
 
 
@@ -2348,11 +2348,11 @@ struct TextBesideShape(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((-60.0, 0.0), 40.0, 40.0)
-        canvas.set_text_color(Color.GREEN)
-        canvas.set_font_size(48)
-        canvas.set_text_alignment(Align.CENTER)
+        canvas.text_color(Color.GREEN)
+        canvas.font_size(48)
+        canvas.text_alignment(Align.CENTER)
         canvas.text("Hi", (40.0, 0.0))
 
 
@@ -2382,9 +2382,9 @@ struct SmallText(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_text_color(Color.WHITE)
-        canvas.set_font_size(12)
-        canvas.set_text_alignment(Align.TOP_LEFT)
+        canvas.text_color(Color.WHITE)
+        canvas.font_size(12)
+        canvas.text_alignment(Align.TOP_LEFT)
         canvas.text("Hi", (0.0, 0.0))
 
 
@@ -2398,9 +2398,9 @@ struct BigText(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_text_color(Color.WHITE)
-        canvas.set_font_size(48)
-        canvas.set_text_alignment(Align.TOP_LEFT)
+        canvas.text_color(Color.WHITE)
+        canvas.font_size(48)
+        canvas.text_alignment(Align.TOP_LEFT)
         canvas.text("Hi", (0.0, 0.0))
 
 
@@ -2435,11 +2435,11 @@ struct QuitOnFrameTwo(Program):
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
         if self.frame == 1:
-            canvas.set_fill(Color.RED)
+            canvas.fill(Color.RED)
         elif self.frame == 2:
-            canvas.set_fill(Color.GREEN)
+            canvas.fill(Color.GREEN)
         else:
-            canvas.set_fill(Color.BLUE)
+            canvas.fill(Color.BLUE)
         canvas.rectangle((0.0, 0.0), 100.0, 100.0)
 
 
@@ -2668,7 +2668,7 @@ def _scene(mut canvas: Canvas):
     """
     canvas.background(Color.BLACK)
     canvas.set_stroke_enabled(False)
-    canvas.set_fill(Color.RED)
+    canvas.fill(Color.RED)
     canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
 
@@ -2836,33 +2836,33 @@ comptime _SKY = Gradient.linear(Color.BLUE, Color.ORANGE)
 
 def test_fill_gradient_switches_the_fill_on() raises -> None:
     var canvas = _fresh_canvas()
-    canvas.set_fill(_SKY)
+    canvas.fill(_SKY)
     assert_true(canvas._style.fill_enabled)
     assert_equal(canvas._style.fill_gradient.value(), _SKY)
 
 
 def test_fill_color_clears_the_gradient() raises -> None:
     var canvas = _fresh_canvas()
-    canvas.set_fill(_SKY)
-    canvas.set_fill(Color.RED)
+    canvas.fill(_SKY)
+    canvas.fill(Color.RED)
     assert_false(Bool(canvas._style.fill_gradient))
     assert_equal(canvas._style.fill_color, Color.RED)
 
 
 def test_bare_fill_and_fill_enabled_keep_the_gradient() raises -> None:
     var canvas = _fresh_canvas()
-    canvas.set_fill(Color.RED)
-    canvas.set_fill(_SKY)
+    canvas.fill(Color.RED)
+    canvas.fill(_SKY)
     canvas.set_fill_enabled(False)
     canvas.set_fill_enabled(True)
-    canvas.set_fill()
+    canvas.fill()
     assert_equal(canvas._style.fill_gradient.value(), _SKY)
     assert_equal(canvas._style.fill_color, Color.RED)
 
 
 def test_fill_keyword_paints_a_gradient() raises -> None:
     var canvas = _fresh_canvas()
-    canvas.set_fill(Color.RED)
+    canvas.fill(Color.RED)
     with canvas.style(fill=_SKY):
         assert_equal(canvas._style.fill_gradient.value(), _SKY)
         assert_equal(canvas._style.fill_color, Color.RED)
@@ -2885,7 +2885,7 @@ struct GradientFills(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(_SKY)
+        canvas.fill(_SKY)
         canvas.rectangle((-25, 0), 20, 20)
         with canvas.style(fill=_SKY):
             canvas.rectangle((25, 0), 20, 20)
@@ -2901,11 +2901,11 @@ def test_float_size_keywords_take_integer_literals() raises -> None:
     """`thickness`, `font_size` and `opacity` are Float64 keywords that a
     bare integer still reaches."""
     var canvas = Canvas(10, 10)
-    canvas.set_stroke(thickness=2)
+    canvas.stroke(thickness=2)
     assert_equal(canvas._style.stroke_thickness, 2.0)
-    canvas.set_stroke(Color.RED, 1.5)
+    canvas.stroke(Color.RED, 1.5)
     assert_equal(canvas._style.stroke_thickness, 1.5)
-    canvas.set_font_size(12.5)
+    canvas.font_size(12.5)
     assert_equal(canvas._style.font_size, 12.5)
     with canvas.style(stroke_thickness=3, font_size=20, opacity=1):
         assert_equal(canvas._style.stroke_thickness, 3.0)
@@ -2917,7 +2917,7 @@ def test_float_size_keywords_take_integer_literals() raises -> None:
 def test_stroke_alignment_is_set_and_scoped() raises -> None:
     var canvas = Canvas(10, 10)
     assert_equal(canvas._style.stroke_alignment, StrokeAlign.INSIDE)
-    canvas.set_stroke_alignment(StrokeAlign.OUTSIDE)
+    canvas.stroke_alignment(StrokeAlign.OUTSIDE)
     assert_equal(canvas._style.stroke_alignment, StrokeAlign.OUTSIDE)
     with canvas.style(stroke_alignment=StrokeAlign.CENTER):
         assert_equal(canvas._style.stroke_alignment, StrokeAlign.CENTER)
@@ -2929,7 +2929,7 @@ def test_stroke_alignment_is_set_and_scoped() raises -> None:
 def test_stroke_join_is_set_and_scoped() raises -> None:
     var canvas = Canvas(10, 10)
     assert_equal(canvas._style.stroke_join, StrokeJoin.MITER)
-    canvas.set_stroke_join(StrokeJoin.ROUND)
+    canvas.stroke_join(StrokeJoin.ROUND)
     assert_equal(canvas._style.stroke_join, StrokeJoin.ROUND)
     with canvas.style(stroke_join=StrokeJoin.BEVEL):
         assert_equal(canvas._style.stroke_join, StrokeJoin.BEVEL)
@@ -2939,7 +2939,7 @@ def test_stroke_join_is_set_and_scoped() raises -> None:
 def test_stroke_cap_is_set_and_scoped() raises -> None:
     var canvas = Canvas(10, 10)
     assert_equal(canvas._style.stroke_cap, StrokeCap.BUTT)
-    canvas.set_stroke_cap(StrokeCap.ROUND)
+    canvas.stroke_cap(StrokeCap.ROUND)
     assert_equal(canvas._style.stroke_cap, StrokeCap.ROUND)
     with canvas.style(stroke_cap=StrokeCap.SQUARE):
         assert_equal(canvas._style.stroke_cap, StrokeCap.SQUARE)
@@ -2951,8 +2951,8 @@ def test_stroke_cap_is_set_and_scoped() raises -> None:
 def _capped_line(cap: StrokeCap) raises -> Canvas:
     # A 20-thick line from x = -20 to 20: past its ends lies only its cap.
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.set_stroke(Color.WHITE, 20)
-    canvas.set_stroke_cap(cap)
+    canvas.stroke(Color.WHITE, 20)
+    canvas.stroke_cap(cap)
     canvas.line((-20, 0), (20, 0))
     return canvas^
 
@@ -2982,8 +2982,8 @@ def test_a_butt_cap_ends_at_the_end_point() raises -> None:
 
 def test_a_round_capped_line_of_no_length_is_a_dot() raises -> None:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.set_stroke(Color.WHITE, 20)
-    canvas.set_stroke_cap(StrokeCap.ROUND)
+    canvas.stroke(Color.WHITE, 20)
+    canvas.stroke_cap(StrokeCap.ROUND)
     canvas.line((0, 0), (0, 0))
     assert_equal(canvas.color_at((0, 0)), Color.WHITE)
     assert_equal(canvas.color_at((0, 9)), Color.WHITE)
@@ -2992,9 +2992,9 @@ def test_a_round_capped_line_of_no_length_is_a_dot() raises -> None:
 
 def _dotted(cap: StrokeCap) raises -> Canvas:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.set_stroke(Color.WHITE, 20)
-    canvas.set_stroke_cap(cap)
-    canvas.set_stroke_dash(StrokeDash.DASHED)
+    canvas.stroke(Color.WHITE, 20)
+    canvas.stroke_cap(cap)
+    canvas.stroke_dash(StrokeDash.DASHED)
     canvas.point((0, 0))
     return canvas^
 
@@ -3021,7 +3021,7 @@ def test_a_point_keeps_the_cap_and_dash_it_was_drawn_with() raises -> None:
 
 def test_a_point_draws_nothing_without_a_stroke() raises -> None:
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
-    canvas.set_stroke(Color.WHITE, 20)
+    canvas.stroke(Color.WHITE, 20)
     canvas.set_stroke_enabled(False)
     canvas.point((0, 0))
     assert_equal(canvas.color_at((0, 0)), Color.TRANSPARENT)
@@ -3056,8 +3056,8 @@ struct TurnedRectangle[how: Int](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_fill(Color.YELLOW)
-        canvas.set_stroke(Color.RED, thickness=3)
+        canvas.fill(Color.YELLOW)
+        canvas.stroke(Color.RED, thickness=3)
         var at = Point(10.0, -5.0)
         comptime if Self.how == 0:
             with canvas.transform(
@@ -3100,7 +3100,7 @@ struct TurnedClip(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.GREEN)
+        canvas.fill(Color.GREEN)
         # A 60 by 10 bar stood on end: only a 10 wide, 60 tall strip shows.
         with canvas.clip(Rectangle((0.0, 0.0), 60.0, 10.0, rotation=PI / 2.0)):
             canvas.rectangle((0.0, 0.0), 100.0, 100.0)
@@ -3181,7 +3181,7 @@ struct TurnedSquare[way: Int](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_fill(Color.WHITE)
+        canvas.fill(Color.WHITE)
         comptime if Self.way == _BY_CALLS:
             canvas.translate(Vector(15, -5))
             canvas.rotate(0.5)

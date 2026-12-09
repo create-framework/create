@@ -21,7 +21,7 @@ struct GPURect(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color(10, 20, 30))
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
 
@@ -50,7 +50,7 @@ struct GPUMover(Program):
 
         canvas.background(Color(10, 20, 30))
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((self.x, 0.0), 16.0, 16.0)
 
 
@@ -104,7 +104,7 @@ struct GPURoundedRect(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color(10, 20, 30))
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 40.0, 40.0, corner_radius=8)
 
 
@@ -142,7 +142,7 @@ struct GPURoundedTriangle(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color(10, 20, 30))
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.triangle((-20, -20), (20, -20), (-20, 20), corner_radius=8)
 
 
@@ -182,8 +182,8 @@ struct GPUTextWithoutFill(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_fill_enabled(False)
-        canvas.set_text_color(Color.WHITE)
-        canvas.set_font_size(32)
+        canvas.text_color(Color.WHITE)
+        canvas.font_size(32)
         canvas.text("X", (0.0, 0.0))
 
 
@@ -216,7 +216,7 @@ struct GPUCircle(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.WHITE)
+        canvas.fill(Color.WHITE)
         canvas.circle((0.0, 0.0), 20.0)
 
 

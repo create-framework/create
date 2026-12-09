@@ -28,7 +28,7 @@ struct Painter(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.BLUE)
         canvas.set_stroke_enabled(False)
-        canvas.set_fill(Color.RED)
+        canvas.fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 10.0, 10.0)
 
 

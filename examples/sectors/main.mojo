@@ -112,7 +112,7 @@ struct App(Program):
 
         # A pie chart: slices laid clockwise from the top. The one under the
         # mouse slides out along the middle of its sweep.
-        canvas.set_stroke(BACKGROUND, thickness=3)
+        canvas.stroke(BACKGROUND, thickness=3)
         var all_shares = shares()
         var start = PI / 2.0
         for i in range(len(all_shares)):
@@ -120,7 +120,7 @@ struct App(Program):
             if slice.contains(mouse):
                 var middle = start - PI * all_shares[i]
                 slice = slice.move_by(Vector(cos(middle), sin(middle)) * POP)
-            canvas.set_fill(slice_color(i))
+            canvas.fill(slice_color(i))
             canvas.draw(slice)
             start = slice.end_angle()
 
@@ -143,15 +143,15 @@ struct App(Program):
 
         if self.respawn_in == 0:
             canvas.set_stroke_enabled(False)
-            canvas.set_fill(BALL)
+            canvas.fill(BALL)
             canvas.draw(self.ball)
 
-        canvas.set_text_color(TEXT)
-        canvas.set_font_size(30)
-        canvas.set_text_alignment(Align.TOP)
+        canvas.text_color(TEXT)
+        canvas.font_size(30)
+        canvas.text_alignment(Align.TOP)
         canvas.text("Sectors", (0, canvas.top() - 38))
 
-        canvas.set_font_size(18)
+        canvas.font_size(18)
         canvas.text(
             "Hover the pie and the pac-man; feed it the ball",
             (0, canvas.top() - 78),

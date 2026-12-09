@@ -117,29 +117,29 @@ struct Poster(Program):
             # Each row's own style, so nothing carries into the next.
             with canvas.style():
                 if random.bool():
-                    canvas.set_font(self.mono)
-                canvas.set_font_weight(random.choice(all_weights))
+                    canvas.font(self.mono)
+                canvas.font_weight(random.choice(all_weights))
                 canvas.set_font_italic(random.bool(0.3))
-                canvas.set_text_color(accent if random.bool(0.25) else INK)
+                canvas.text_color(accent if random.bool(0.25) else INK)
 
                 # Measured once, then scaled: text width grows in proportion
                 # to the size, so one measurement says what size fills the
                 # share. Capped by the row's height so tall words still fit.
-                canvas.set_font_size(MEASURE_SIZE)
+                canvas.font_size(MEASURE_SIZE)
                 var measured = canvas.text_width(word)
                 var size = min(
                     MEASURE_SIZE * full_width * share / measured,
                     row_height * 1.2,
                 )
-                canvas.set_font_size(size)
+                canvas.font_size(size)
 
                 if align == 0:
-                    canvas.set_text_alignment(Align.LEFT)
+                    canvas.text_alignment(Align.LEFT)
                     canvas.text(word, (canvas.left() + MARGIN, y))
                 elif align == 1:
                     canvas.text(word, (0, y))
                 else:
-                    canvas.set_text_alignment(Align.RIGHT)
+                    canvas.text_alignment(Align.RIGHT)
                     canvas.text(word, (canvas.right() - MARGIN, y))
 
         with canvas.style(

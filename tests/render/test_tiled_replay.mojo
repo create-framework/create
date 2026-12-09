@@ -170,10 +170,10 @@ def _for_every_window[draw: def(mut Canvas) raises thin]() raises:
 
 def _gradients(mut canvas: Canvas) raises:
     canvas.background(Gradient.linear(Color.RED, Color.BLUE))
-    canvas.set_fill(Gradient.radial(Color.WHITE, Color.GREEN, Color.BLACK))
-    canvas.set_stroke(Color.YELLOW)
+    canvas.fill(Gradient.radial(Color.WHITE, Color.GREEN, Color.BLACK))
+    canvas.stroke(Color.YELLOW)
     canvas.circle((-20, 5), 30)
-    canvas.set_fill(
+    canvas.fill(
         Gradient.linear(Color.ORANGE, Color.PURPLE, direction=Vector.RIGHT)
     )
     canvas.rotate(0.4)
@@ -186,12 +186,12 @@ def test_gradients_match_in_windows() raises -> None:
 
 def _clips(mut canvas: Canvas) raises:
     canvas.background(Color.WHITE)
-    canvas.set_fill(Color.BLUE)
+    canvas.fill(Color.BLUE)
     with canvas.clip(Circle((-25, 0), 30)):
         with canvas.clip(Rectangle((-15, 10), 40, 40)):
             canvas.rectangle((-25, 0), 80, 80)
     with canvas.clip(Triangle((5, -40), (55, -40), (30, 40)), invert=True):
-        canvas.set_fill(Color.RED.with(alpha=160))
+        canvas.fill(Color.RED.with(alpha=160))
         canvas.circle((30, 0), 35)
 
 
@@ -201,16 +201,16 @@ def test_nested_and_inverted_clips_match_in_windows() raises -> None:
 
 def _text(mut canvas: Canvas) raises:
     canvas.background(Color.WHITE)
-    canvas.set_font_size(24)
-    canvas.set_fill(Color.BLACK)
-    canvas.set_shadow(Color.BLUE, offset=Vector(3, -3), blur=4)
+    canvas.font_size(24)
+    canvas.fill(Color.BLACK)
+    canvas.shadow(Color.BLUE, offset=Vector(3, -3), blur=4)
     canvas.text("Wave", (-25, 20))
-    canvas.set_shadow(Color.RED, offset=Vector(2, -2), blur=3, inset=True)
+    canvas.shadow(Color.RED, offset=Vector(2, -2), blur=3, inset=True)
     canvas.text("Inset", (-25, -15))
     canvas.rotate(0.5)
-    canvas.set_shadow(Color.GREEN, offset=Vector(3, -3), blur=2, inset=False)
+    canvas.shadow(Color.GREEN, offset=Vector(3, -3), blur=2, inset=False)
     canvas.text("Turn", (30, 10))
-    canvas.set_shadow(inset=True)
+    canvas.shadow(inset=True)
     canvas.text("Both", (25, -25))
 
 
@@ -221,7 +221,7 @@ def test_text_and_its_shadows_match_in_windows() raises -> None:
 def _picture() raises -> Image:
     """A 16 x 16 image: a red disc on transparent."""
     var source = Canvas(16, 16, pixel_scale=1.0, antialiasing=Antialiasing.OFF)
-    source.set_fill(Color.RED)
+    source.fill(Color.RED)
     source.circle((0, 0), 7)
     return source.snapshot()
 
@@ -229,14 +229,14 @@ def _picture() raises -> Image:
 def _images(mut canvas: Canvas) raises:
     var image = _picture()
     canvas.background(Color.WHITE)
-    canvas.set_shadow(Color.BLACK, offset=Vector(6, -6), blur=5)
+    canvas.shadow(Color.BLACK, offset=Vector(6, -6), blur=5)
     canvas.image(image, (-35, 15), 30, 30)
-    canvas.set_shadow(Color.BLUE, offset=Vector(4, -4), blur=3, inset=True)
+    canvas.shadow(Color.BLUE, offset=Vector(4, -4), blur=3, inset=True)
     canvas.image(image, (-35, -20), 30, 30)
     canvas.rotate(0.6)
-    canvas.set_shadow(Color.BLACK, offset=Vector(6, -6), blur=4, inset=False)
+    canvas.shadow(Color.BLACK, offset=Vector(6, -6), blur=4, inset=False)
     canvas.image(image, (25, 15), 30, 24)
-    canvas.set_shadow(inset=True)
+    canvas.shadow(inset=True)
     canvas.image(image, (25, -20), 30, 24)
 
 
@@ -246,14 +246,14 @@ def test_images_and_their_shadows_match_in_windows() raises -> None:
 
 def _lowered_shadows(mut canvas: Canvas) raises:
     canvas.background(Color.WHITE)
-    canvas.set_fill(Color.ORANGE)
-    canvas.set_stroke(Color.BLACK)
-    canvas.set_shadow(Color.BLACK, offset=Vector(5, -5), blur=6)
+    canvas.fill(Color.ORANGE)
+    canvas.stroke(Color.BLACK)
+    canvas.shadow(Color.BLACK, offset=Vector(5, -5), blur=6)
     canvas.polygon((-55, -30), (-15, -40), (-25, 30), (-50, 10))
     canvas.sector((10, 0), 25, 0.3, 2.5)
-    canvas.set_stroke(Color.BLUE, 4)
+    canvas.stroke(Color.BLUE, 4)
     canvas.bezier((0, -40), (60, -40), (0, 40), (55, 35))
-    canvas.set_shadow(Color.RED, offset=Vector(3, 3), blur=4, inset=True)
+    canvas.shadow(Color.RED, offset=Vector(3, 3), blur=4, inset=True)
     canvas.polygon((10, -40), (50, -30), (40, -5))
 
 
@@ -340,13 +340,13 @@ def _every_kind(mut canvas: Canvas) raises:
     """Every kind of command, stroked thick with mitred corners, each
     alignment, its outer shadows hard and soft, and its inset shadows."""
     var image = _picture()
-    canvas.set_fill(Color.BLUE)
-    canvas.set_stroke(Color.BLACK, 6)
-    canvas.set_stroke_join(StrokeJoin.MITER)
-    canvas.set_stroke_cap(StrokeCap.SQUARE)
-    canvas.set_font_size(24)
+    canvas.fill(Color.BLUE)
+    canvas.stroke(Color.BLACK, 6)
+    canvas.stroke_join(StrokeJoin.MITER)
+    canvas.stroke_cap(StrokeCap.SQUARE)
+    canvas.font_size(24)
     for align in [StrokeAlign.INSIDE, StrokeAlign.CENTER, StrokeAlign.OUTSIDE]:
-        canvas.set_stroke_alignment(align)
+        canvas.stroke_alignment(align)
         canvas.rectangle((0, 0), 40, 20)
         canvas.rectangle((0, 0), 40, 20, corner_radius=6)
         canvas.circle((0, 0), 15)
@@ -363,7 +363,7 @@ def _every_kind(mut canvas: Canvas) raises:
     canvas.image(image, (0, 0), 30, 20)
     canvas.text("Wg", (0, 0))
     for blur in [0, 6]:
-        canvas.set_shadow(Color.RED, offset=Vector(9, -7), blur=blur, spread=3)
+        canvas.shadow(Color.RED, offset=Vector(9, -7), blur=blur, spread=3)
         canvas.rectangle((0, 0), 40, 20)
         canvas.circle((0, 0), 15)
         canvas.triangle((-30, -10), (30, -4), (-28, -2))
@@ -372,7 +372,7 @@ def _every_kind(mut canvas: Canvas) raises:
         canvas.bezier((-30, 0), (30, 30), (-30, 30), (30, 0))
         canvas.image(image, (0, 0), 30, 20)
         canvas.text("Wg", (0, 0))
-    canvas.set_shadow(Color.RED, offset=Vector(4, -4), blur=3, inset=True)
+    canvas.shadow(Color.RED, offset=Vector(4, -4), blur=3, inset=True)
     canvas.rectangle((0, 0), 40, 20)
     canvas.polygon((-25, -20), (0, 20), (25, -20), (0, 15))
     canvas.image(image, (0, 0), 30, 20)
@@ -399,16 +399,16 @@ def test_a_stroke_squashed_flat_writes_only_its_rows() raises -> None:
     # Squashed to a dot, it is one pixel across, the thinnest stroke, so
     # antialiasing is off, where a pixel is the sample.
     var canvas = _canvas(Antialiasing.OFF)
-    canvas.set_stroke(Color.WHITE, 4)
-    canvas.set_stroke_cap(StrokeCap.ROUND)
-    canvas.set_shadow(Color.RED, offset=Vector(0, -10), blur=6)
+    canvas.stroke(Color.WHITE, 4)
+    canvas.stroke_cap(StrokeCap.ROUND)
+    canvas.shadow(Color.RED, offset=Vector(0, -10), blur=6)
     with canvas.transform(Transform(scale_x=1, scale_y=0)):
         canvas.line((-30, 0), (30, 0))
         canvas.bezier((-30, 0), (-10, 40), (10, -40), (30, 0))
     with canvas.transform(Transform(translation=Vector(0.5, -20.5))):
         with canvas.transform(Transform(scale=0)):
             canvas.line((-30, 0), (30, 0))
-    canvas.set_shadow(blur=0)
+    canvas.shadow(blur=0)
     # A dot one pixel across, on a pixel's centre.
     with canvas.transform(Transform(translation=Vector(0.5, 10.5))):
         with canvas.transform(Transform(scale=0)):

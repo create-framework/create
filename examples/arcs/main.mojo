@@ -38,22 +38,22 @@ struct App(Program):
         var clockwise = Point(-200, -20)
         var counter = Point(200, -20)
 
-        canvas.set_stroke(TRACK, thickness=RING_THICKNESS)
+        canvas.stroke(TRACK, thickness=RING_THICKNESS)
         canvas.arc(clockwise, RING_RADIUS, 0, TAU)
         canvas.arc(counter, RING_RADIUS, 0, TAU)
 
         # The progress, drawn over the tracks.
-        canvas.set_stroke(CLOCKWISE)
+        canvas.stroke(CLOCKWISE)
         canvas.arc(clockwise, RING_RADIUS, PI / 2, -sweep)
-        canvas.set_stroke(COUNTER)
+        canvas.stroke(COUNTER)
         canvas.arc(counter, RING_RADIUS, PI / 2, sweep)
 
-        canvas.set_text_color(TEXT)
-        canvas.set_font_size(30)
-        canvas.set_text_alignment(Align.TOP)
+        canvas.text_color(TEXT)
+        canvas.font_size(30)
+        canvas.text_alignment(Align.TOP)
         canvas.text("Arcs", (0, canvas.top() - 38))
 
-        canvas.set_font_size(18)
+        canvas.font_size(18)
         canvas.text(
             "One tween, swept clockwise and counter-clockwise from the top",
             (0, canvas.top() - 78),

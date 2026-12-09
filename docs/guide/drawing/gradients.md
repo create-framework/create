@@ -6,10 +6,9 @@ explains how to build one, how it fits each shape and how it combines with the r
 
 ## Filling with a gradient
 
-A `Gradient` fills shapes and backgrounds: `canvas.set_fill(gradient)` and
-`canvas.background(gradient)` work like their colour versions. Build a gradient once in `create` and
-keep it as a field (or in a `Style`): building one does some work up front, and every drawing of it
-then reuses that work:
+A `Gradient` fills shapes and backgrounds: `canvas.fill(gradient)` and `canvas.background(gradient)`
+work like their colour versions. Build a gradient once in `create` and keep it as a field (or in a
+`Style`): building one does some work up front, and every drawing of it then reuses that work:
 
 ```mojo
 # In `create`, building the `sky` and `glow` fields:
@@ -65,10 +64,10 @@ whole circle.
 
 ## Gradients and the rest of the style
 
-- In `Style` and `canvas.style`, `fill=` takes a gradient as well as a colour, as `canvas.set_fill`
+- In `Style` and `canvas.style`, `fill=` takes a gradient as well as a colour, as `canvas.fill`
   does.
-- While a gradient is set, it fills in place of the fill colour, which is kept. `set_fill(color)`
-  removes the gradient, while `set_fill()` and `set_fill_enabled(...)` keep it.
+- While a gradient is set, it fills in place of the fill colour, which is kept. `fill(color)`
+  removes the gradient, while `fill()` and `set_fill_enabled(...)` keep it.
 - A gradient only fills. Strokes, lines, curves and text ignore it, and a shadow is still cast in
   the shadow's own colour, so a fill fading to transparent still casts a full shadow.
 - `background(gradient)` spans the whole screen, from `left()` to `right()` and `bottom()` to

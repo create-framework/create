@@ -34,9 +34,9 @@ struct Example(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         if context.mouse.is_down():  # held this frame; the left button by default
-            canvas.set_fill(Color.ORANGE)
+            canvas.fill(Color.ORANGE)
         else:
-            canvas.set_fill(Color.BLUE)
+            canvas.fill(Color.BLUE)
         canvas.circle(context.mouse.position, 40)
 
 
@@ -172,7 +172,8 @@ Some things reset every frame, some last until a `with` block ends, and some las
 
 | What | Lasts | Where it is explained |
 |---|---|---|
-| Style (`fill`, `stroke`, `font`, …) and `camera`, set with a plain call | Until the end of the frame | [Style](../drawing/style.md), [Coordinates](coordinates.md#the-camera) |
+| Style, set with a call named after its `Style` keyword (`canvas.fill`, `canvas.stroke`, `canvas.font`, …) | Until the end of the frame | [Style](../drawing/style.md) |
+| The camera, set with `canvas.set_camera` | Until the end of the frame | [Coordinates](coordinates.md#the-camera) |
 | The transform set with `canvas.translate`, `rotate` and `scale` | Until the end of the frame, or of the `with canvas.transform():` block around it | [Transforms](../math/transforms.md#transforming-what-you-draw) |
 | Anything set by a `with` block: `canvas.style(...)`, `transform`, `overlay`, `clip` | Until the block ends | [The canvas](../drawing/canvas.md#transforms-and-guards) |
 | The canvas settings: `autoclear`, `letterbox_color`, `antialiasing`, `colors` | Until changed; `colors` from the call on, the others for the whole frame they are set in | [The canvas](../drawing/canvas.md#settings-that-outlive-the-frame) |
