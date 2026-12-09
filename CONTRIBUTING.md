@@ -149,12 +149,13 @@ test fails it too: `pixi run test` compiles each test file, and each stop-cases 
 
 ### Checks
 
-The two hooks and CI check every change automatically, and the macOS checks run by hand:
+The three hooks and CI check every change automatically, and the macOS checks run by hand:
 
 | Where | Runs |
 |---|---|
 | `pre-commit` hook (after `pixi run setup`) | Wraps staged Markdown at 100 columns and restages it, lints the staged files (`pixi run lint --staged`), then checks the formatting of staged `.mojo` files and builds `tests/app/test_smoke.mojo`. Constant cost |
 | `commit-msg` hook (after `pixi run setup`) | Checks the commit message (see [Commit messages](#commit-messages)) |
+| `pre-push` hook (after `pixi run setup`) | When the pushed commits change `src/create`, `docs/reference`, `scripts/docs.py` or `pixi.lock`, regenerates the API reference from each pushed commit and stops the push if the committed `docs/reference` differs, as CI's `linux-docs` would. About 15 s, once per push |
 | CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark, a `mojo build` program run outside the environment (`pixi run check-standalone`), the number of functions hello compiles (`pixi run check-program-size`), the conda package (`pixi run check-package`), the test suite (where a GL test that skips fails the job), the lint (`pixi run lint`), every commit message of a pull request and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date, Markdown isn't wrapped or the public API breaks a convention (`pixi run lint --api build/docs/api.json`, from the JSON the site is built from). Linux only |
 | macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples, the standalone build, the test suite in four shards and the conda package on Apple silicon (`macos-examples`, `macos-tests-1`…`macos-tests-4`, `macos-package`). Run it before relying on a change that could behave differently there (windowing, GL, library search, the package), and before a release |
 
@@ -213,7 +214,7 @@ merge commits are off.
 
 ```bash
 git switch -c some-change                 # from an up-to-date main
-git push -u origin some-change            # pushes run no hook; CI runs on the PR
+git push -u origin some-change            # pre-push checks docs/reference; CI runs on the PR
 gh pr create --fill
 gh pr merge --auto --rebase               # merges itself once CI is green
 git switch main && git pull --ff-only

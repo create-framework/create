@@ -1,0 +1,41 @@
+#!/bin/sh
+# Checks that each pushed commit's docs/reference matches its docstrings, as
+# CI's linux-docs job does, so a stale reference is caught before the push
+# rather than after a CI run. It costs about 15 s, so it runs once per push
+# rather than in pre-commit, and only when the pushed commits touch what the
+# reference is generated from.
+#
+# The reference is generated from the pushed commit, exported to a temporary
+# folder, so an uncommitted edit in the checkout can neither mask nor cause a
+# failure.
+set -u
+
+zero=0000000000000000000000000000000000000000
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+
+# Git passes one line per ref pushed: <local ref> <local sha> <remote ref>
+# <remote sha>. A deleted ref has an all-zero local sha.
+while read -r _ local_sha _ _; do
+    [ "$local_sha" = "$zero" ] && continue
+    # The files changed by the commits the remote doesn't have yet.
+    changed=$(git log --format= --name-only "$local_sha" --not --remotes)
+    echo "$changed" | grep -qE '^(src/create/|docs/reference/|scripts/docs\.py$|pixi\.lock$)' \
+        || continue
+
+    echo "Checking docs/reference at $(git rev-parse --short "$local_sha")..."
+    tree="$out/$local_sha"
+    mkdir -p "$tree"
+    git archive "$local_sha" | tar -x -C "$tree"
+    cp -r "$tree/docs/reference" "$out/committed"
+    pixi run -e docs python "$tree/scripts/docs.py" --reference >/dev/null \
+        || { echo "Generating the API reference failed — push aborted."; exit 1; }
+    if ! diff -r -q "$out/committed" "$tree/docs/reference"; then
+        echo "docs/reference differs from the docstrings: run 'pixi run reference'"
+        echo "and commit the result. Push aborted."
+        exit 1
+    fi
+    rm -rf "$tree" "$out/committed"
+done
+
+exit 0
