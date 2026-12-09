@@ -23,7 +23,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
     it goes. Each part is optional, and a part left unset changes nothing.
 
     The canvas holds a whole style, set piece by piece through `canvas.fill`,
-    `canvas.stroke` and the other style setters, read by every render call
+    `canvas.stroke` and the other style calls, read by every render call
     until changed and rebuilt fresh each frame. A `Style` is a reusable set
     of changes to it: `with canvas.style(s):` applies the parts `s` sets,
     keeps the rest, and restores the whole style when the block ends.
@@ -56,8 +56,9 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
     radius, so `canvas.draw(shape)` and `canvas.clip(shape)` ignore the
     style's: what is drawn from a shape is what its `contains` tests.
 
-    The keywords are named after the canvas setters and act like them when
-    the style is applied: naming any part of the fill, stroke or shadow
+    Each keyword is named after the canvas's style call that sets the same
+    part, such as `canvas.fill(...)` or `canvas.fill_enabled(...)`, and acts
+    like it when the style is applied: naming any part of the fill, stroke or shadow
     switches it on (a part, not a modifier such as `stroke_alignment`,
     `stroke_cap`, `stroke_join`, `stroke_dash` or `corner_radius`), unless `fill_enabled`,
     `stroke_enabled` or `shadow_enabled` says otherwise, so
@@ -574,10 +575,10 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
 
     def apply(mut self, style: Style, colors: ColorScheme):
         """Apply `style`'s parts to this style, its colour roles taken from
-        `colors`, as the canvas setters of the same names would apply them,
-        each `*_enabled` after the parts it switches, so an explicit `False`
-        wins. A fill colour clears the gradient, and a gradient keeps the
-        colour, as `canvas.fill`'s two overloads do."""
+        `colors`, as the canvas's style calls of the same names would apply
+        them, each `*_enabled` after the parts it switches, so an explicit
+        `False` wins. A fill colour clears the gradient, and a gradient keeps
+        the colour, as `canvas.fill`'s overloads do."""
         if style.fill._gradient:
             self.fill_gradient = style.fill._gradient
             self.fill_enabled = True
