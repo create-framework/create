@@ -15,7 +15,17 @@ string is only caught when it is read:
 comptime JUMP = Action("jump")
 ```
 
+Some actions are built in, and the run acts on them itself:
+`FULLSCREEN` and `QUIT`. They are ordinary actions in player 0's
+`ActionMap`, so a program rebinds or unbinds them with the same calls,
+and reads them as it reads its own.
+
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
+
+## Constants
+
+- `FULLSCREEN = Action("fullscreen")`: Switches between a window and the full screen: from `WINDOWED`, `MAXIMIZED` or `BORDERLESS` to `FULLSCREEN`, and back to the mode it was in. Bound to F11 and Alt+Enter in player 0's actions. The run acts on it from any player's actions after `update` returns, unless text is being typed or a `UI` used the key.
+- `QUIT = Action("quit")`: Quits the run, as `context.quit()` does. Bound to nothing until the program binds it, such as to Escape: `context.actions().bind(Action.QUIT, Key.ESCAPE)`. The run acts on it from any player's actions after `update` returns, unless text is being typed or a `UI` used the key.
 
 ## Fields
 

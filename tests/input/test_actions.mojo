@@ -85,6 +85,19 @@ def test_a_second_binding_held_is_no_second_press() raises:
     assert_true(context.actions().just_released("jump"))
 
 
+def test_one_binding_taking_over_from_another_is_no_new_press() raises:
+    var context = Context()
+    context.actions().bind("jump", Key.W, Key.SPACE)
+    _press(context, Key.W)
+    _next_frame(context)
+    context.keyboard._key_up(Key.W)
+    context.keyboard._key_down(Key.SPACE)
+    _read(context)
+    assert_true(context.actions().is_down("jump"))
+    assert_false(context.actions().just_pressed("jump"))
+    assert_false(context.actions().just_released("jump"))
+
+
 def test_a_tap_within_one_frame_presses_and_releases() raises:
     var context = Context()
     context.actions().bind("jump", Key.SPACE)
@@ -100,6 +113,19 @@ def test_a_tap_within_one_frame_presses_and_releases() raises:
     _read(context)
     assert_false(context.actions().just_pressed("jump"))
     assert_false(context.actions().just_released("jump"))
+
+
+def test_a_key_let_go_and_pressed_between_frames_presses_again() raises:
+    var context = Context()
+    context.actions().bind("jump", Key.SPACE)
+    _press(context, Key.SPACE)
+    _next_frame(context)
+    context.keyboard._key_up(Key.SPACE)
+    context.keyboard._key_down(Key.SPACE)
+    _read(context)
+    assert_true(context.actions().is_down("jump"))
+    assert_true(context.actions().just_released("jump"))
+    assert_true(context.actions().just_pressed("jump"))
 
 
 def test_focus_loss_releases_an_action() raises:

@@ -27,7 +27,12 @@ so a mistyped name is caught at once rather than reading as never
 pressed. So does reading an action in a way it isn't bound for, such as
 `is_down` on a vector, and binding an action in another way than it is
 bound already. An action unbound with `unbind` is still known, reads as
-never down, and can be bound again in any way.
+never down, and can be bound again in any way; a built-in action only
+as buttons, since the run and a `UI` read it so.
+
+Player 0's map starts with the built-in actions, `Action.FULLSCREEN`
+bound to F11 and Alt+Enter and `Action.QUIT` bound to nothing, which the
+run acts on after `update` returns.
 
 It prints each action with its bindings:
 `ActionMap(jump=[Key.SPACE, GamepadButton.SOUTH])`.
@@ -71,7 +76,7 @@ def bind_axis(
 )
 ```
 
-Bind `action` as an axis, read with `axis` as a number from -1 to 1: `negative` held reads -1, `positive` held reads 1, and `gamepad_axis` adds how far a stick is pushed or a trigger pulled. Each is optional, and a call adds to what `action` already has, so a second call binds more keys. An action bound as buttons or a vector stops the program: unbind it first.
+Bind `action` as an axis, read with `axis` as a number from -1 to 1: `negative` held reads -1, `positive` held reads 1, and `gamepad_axis` adds how far a stick is pushed or a trigger pulled. Each is optional, and a call adds to what `action` already has, so a second call binds more keys. An action bound as buttons or a vector stops the program: unbind it first. So does a built-in action, which is always bound as buttons.
 
 ```mojo
 # In `create`: Q and E, or the right stick's sideways push, turn.
@@ -95,7 +100,7 @@ def bind_vector(
 )
 ```
 
-Bind `action` as a vector, read with `vector` as a `Vector` inside the unit circle: each of `left`, `right`, `down` and `up` held pulls it that way, and `stick` adds where that stick points. Each is optional, and a call adds to what `action` already has, so a second call binds the arrows beside WASD. An action bound as buttons or an axis stops the program: unbind it first.
+Bind `action` as a vector, read with `vector` as a `Vector` inside the unit circle: each of `left`, `right`, `down` and `up` held pulls it that way, and `stick` adds where that stick points. Each is optional, and a call adds to what `action` already has, so a second call binds the arrows beside WASD. An action bound as buttons or an axis stops the program: unbind it first. So does a built-in action, which is always bound as buttons.
 
 ```mojo
 # In `create`: WASD, the arrows or the left stick move.
@@ -113,7 +118,7 @@ context.actions().bind_vector(
 def unbind(mut self, action: Action)
 ```
 
-Remove every binding from `action`, which then reads as never down, or as zero. Binding it again starts from none, in any way, which is how a program changes an action's keys.
+Remove every binding from `action`, which then reads as never down, or as zero. Binding it again starts from none, in any way (a built-in action only as buttons), which is how a program changes an action's keys.
 
 ```mojo
 # In `create`: the jump key, read from a settings file.

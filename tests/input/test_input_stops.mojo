@@ -85,5 +85,21 @@ def test_binding_an_action_another_way_stops() raises:
     )
 
 
+def test_binding_a_built_in_action_but_as_buttons_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "bind-vector-built-in",
+        (
+            'ActionMap.bind_vector: "quit" is a built-in action, bound as'
+            " buttons; bind it with ActionMap.bind"
+        ),
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "bind-axis-built-in",
+        'ActionMap.bind_axis: "fullscreen" is a built-in action',
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
