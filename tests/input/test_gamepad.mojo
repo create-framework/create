@@ -7,6 +7,9 @@ from std.testing import (
 )
 from create.app.context import Context
 from create.input.gamepad import Gamepad
+from create.input.gamepad_axis import GamepadAxis
+from create.input.gamepad_event import GamepadEvent
+from create.input.gamepad_event_kind import GamepadEventKind
 from create.input.gamepad_button import GamepadButton
 from create.app._events import apply_events
 from create.render._viewport import Viewport
@@ -232,6 +235,51 @@ def test_pad_replacing_one_that_left_this_frame_keeps_both_edges() raises -> (
     assert_equal(pad.name, "New")
 
 
+def test_pad_replacing_one_that_left_this_frame_keeps_its_events_and_edges() raises -> (
+    None
+):
+    # The slot's events and flags agree: the release the old pad's leaving
+    # logged is also its `just_released`.
+    var context = Context()
+    _frame(context, [Event(GamepadAdded(1, "Old"))])
+    _frame(
+        context,
+        [
+            Event(GamepadButtonDown(1, GamepadButton.SOUTH.value)),
+            Event(GamepadButtonDown(1, GamepadButton.EAST.value)),
+            Event(GamepadButtonUp(1, GamepadButton.SOUTH.value)),
+            Event(GamepadRemoved(1)),
+            Event(GamepadAdded(2, "New")),
+        ],
+    )
+    var pad = context.gamepad()
+    ref log = pad.events()
+    assert_equal(len(log), 4)
+    assert_true(log[2].is_release(GamepadButton.SOUTH))
+    assert_true(log[3].is_release(GamepadButton.EAST))
+    assert_true(pad.just_pressed(GamepadButton.SOUTH))
+    assert_true(pad.just_pressed(GamepadButton.EAST))
+    assert_true(pad.just_released(GamepadButton.SOUTH))
+    assert_true(pad.just_released(GamepadButton.EAST))
+    assert_false(pad.is_down(GamepadButton.EAST))
+
+
+def test_a_button_let_go_after_focus_lost_is_released_once() raises -> None:
+    var context = Context()
+    _frame(
+        context,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadButtonDown(1, GamepadButton.SOUTH.value)),
+        ],
+    )
+    _frame(context, [Event(FocusLost())])
+    _frame(context, [Event(GamepadButtonUp(1, GamepadButton.SOUTH.value))])
+    var pad = context.gamepad()
+    assert_equal(len(pad.events()), 0)
+    assert_false(pad.just_released(GamepadButton.SOUTH))
+
+
 def test_rumble_queues_for_a_connected_pad_only() raises -> None:
     var context = Context()
     context.rumble(0.5)
@@ -362,6 +410,147 @@ def test_gamepad_button_from_name() raises -> None:
         GamepadButton.RIGHT_TRIGGER,
     )
     assert_false(GamepadButton.from_name("a"))
+
+
+def test_two_taps_in_one_frame_are_two_presses() raises -> None:
+    var context = Context()
+    _frame(
+        context,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadButtonDown(1, GamepadButton.SOUTH.value)),
+            Event(GamepadButtonUp(1, GamepadButton.SOUTH.value)),
+            Event(GamepadButtonDown(1, GamepadButton.SOUTH.value)),
+        ],
+    )
+    var pad = context.gamepad()
+    ref log = pad.events()
+    assert_equal(len(log), 3)
+    assert_true(log[0].is_press(GamepadButton.SOUTH))
+    assert_true(log[1].is_release(GamepadButton.SOUTH))
+    assert_true(log[2].is_press(GamepadButton.SOUTH))
+    assert_true(pad.just_pressed(GamepadButton.SOUTH))
+
+
+def test_axis_events_are_raw_and_y_up() raises -> None:
+    # Before the dead zone, so a small move still shows; y flipped as the
+    # sticks are.
+    var context = Context()
+    _frame(
+        context,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadAxisMoved(1, 0, 0.1)),
+            Event(GamepadAxisMoved(1, 1, -0.5)),
+        ],
+    )
+    var pad = context.gamepad()
+    ref log = pad.events()
+    assert_equal(log[0].kind, GamepadEventKind.AXIS)
+    assert_equal(log[0].axis, GamepadAxis.LEFT_X)
+    assert_almost_equal(log[0].value, 0.1)
+    assert_equal(log[1].axis, GamepadAxis.LEFT_Y)
+    assert_almost_equal(log[1].value, 0.5)
+    assert_equal(log[1].button, GamepadButton.NONE)
+
+
+def test_a_trigger_pull_is_an_axis_then_a_press() raises -> None:
+    var context = Context()
+    _frame(
+        context,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadAxisMoved(1, 5, 0.3)),
+            Event(GamepadAxisMoved(1, 5, 0.9)),
+        ],
+    )
+    var pad = context.gamepad()
+    ref log = pad.events()
+    assert_equal(len(log), 3)
+    assert_equal(log[1].axis, GamepadAxis.RIGHT_TRIGGER)
+    assert_true(log[2].is_press(GamepadButton.RIGHT_TRIGGER))
+
+
+def test_an_unplugged_pad_releases_what_it_held() raises -> None:
+    var context = Context()
+    _frame(context, [Event(GamepadAdded(1, "Pad 1"))])
+    _frame(
+        context,
+        [
+            Event(GamepadButtonDown(1, GamepadButton.EAST.value)),
+            Event(GamepadRemoved(1)),
+        ],
+    )
+    var pad = context.gamepad()
+    ref log = pad.events()
+    assert_equal(len(log), 2)
+    assert_true(log[0].is_press(GamepadButton.EAST))
+    assert_true(log[1].is_release(GamepadButton.EAST))
+
+
+def test_focus_lost_releases_each_held_button_as_an_event() raises -> None:
+    var context = Context()
+    _frame(
+        context,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadButtonDown(1, GamepadButton.NORTH.value)),
+        ],
+    )
+    _frame(context, [Event(FocusLost())])
+    var pad = context.gamepad()
+    assert_equal(len(pad.events()), 1)
+    assert_true(pad.events()[0].is_release(GamepadButton.NORTH))
+
+
+def test_gamepad_events_clear_each_frame() raises -> None:
+    var context = Context()
+    _frame(
+        context,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadButtonDown(1, GamepadButton.NORTH.value)),
+        ],
+    )
+    _frame(context, [])
+    assert_equal(len(context.gamepad().events()), 0)
+
+
+def test_a_gamepad_events_time_is_on_the_real_clock() raises -> None:
+    var context = Context()
+    context.time._start(3_000_000_000)
+    _frame(
+        context,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(
+                GamepadButtonDown(
+                    1, GamepadButton.SOUTH.value, timestamp=3_400_000_000
+                )
+            ),
+            Event(GamepadAxisMoved(1, 0, 1.0, timestamp=3_500_000_000)),
+        ],
+    )
+    var pad = context.gamepad()
+    assert_almost_equal(pad.events()[0].time, 0.4)
+    assert_almost_equal(pad.events()[1].time, 0.5)
+
+
+def test_a_gamepad_event_prints_in_keyword_form() raises -> None:
+    var event = GamepadEvent(
+        GamepadEventKind.AXIS, axis=GamepadAxis.LEFT_Y, value=0.5, time=2
+    )
+    assert_equal(
+        String(event),
+        (
+            "GamepadEvent(kind=GamepadEventKind.AXIS,"
+            " button=GamepadButton.NONE, axis=GamepadAxis.LEFT_Y, value=0.5,"
+            " time=2.0)"
+        ),
+    )
+    assert_equal(String(GamepadEventKind.PRESS), "GamepadEventKind.PRESS")
+    assert_equal(String(GamepadAxis.RIGHT_TRIGGER), "GamepadAxis.RIGHT_TRIGGER")
+    assert_equal(String(GamepadAxis(9)), "GamepadAxis(9)")
 
 
 def main() raises:

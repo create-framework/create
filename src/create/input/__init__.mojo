@@ -1,6 +1,7 @@
 """The input devices `Context` holds: `Keyboard`, `Mouse` and `Gamepad`, the
 `Key`, `MouseButton` and `GamepadButton` they are read with, and the events
-each keeps in the order they came (`KeyboardEvent`, `MouseEvent`).
+each keeps in the order they came (`KeyboardEvent`, `MouseEvent`,
+`GamepadEvent`).
 """
 from .keyboard import Keyboard
 from .keyboard_event import KeyboardEvent
@@ -11,4 +12,7 @@ from .mouse_event import MouseEvent
 from .mouse_event_kind import MouseEventKind
 from .mouse_button import MouseButton
 from .gamepad import Gamepad
+from .gamepad_axis import GamepadAxis
+from .gamepad_event import GamepadEvent
+from .gamepad_event_kind import GamepadEventKind
 from .gamepad_button import GamepadButton

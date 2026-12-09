@@ -561,7 +561,7 @@ struct Context(Copyable, Movable):
         and what is released while it is away is never reported to it."""
         self.keyboard._release_all(time)
         self.mouse._release_all(time)
-        self._gamepads._release_all()
+        self._gamepads._release_all(time)
 
     def _advance_frame(mut self, now: Int):
         """Tick the clock and count the frame, before each `update`."""
