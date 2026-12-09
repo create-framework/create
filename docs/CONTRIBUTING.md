@@ -14,7 +14,8 @@ repo by `pixi run docs`, so a change and its documentation land together.
 - The **API reference** is [reference/](reference/README.md), generated from the docstrings by `mojo
   doc`. It is committed, so it reads on GitHub as well as on the site. Never edit it by hand: after
   changing a docstring or the public surface, run `pixi run reference` and commit what changed. CI's
-  `linux-docs` regenerates it and fails when the committed copy differs.
+  `linux-docs` regenerates it and fails when the committed copy differs, and the `pre-push` hook
+  checks the same before a push.
 
 How the reference is laid out decides how a docstring should be written:
 
