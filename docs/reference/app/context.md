@@ -162,7 +162,24 @@ def set_resizable(mut self, enabled: Bool)
 Let the user drag the window's edges to resize it, or stop them.
 
 Applied with the frame it is set in, like `title`. A headless run
-ignores it.
+ignores it. For a fixed choice, `enable_resizing()` and
+`disable_resizing()` read better.
+
+### `enable_resizing`
+
+```mojo
+def enable_resizing(mut self)
+```
+
+Let the user drag the window's edges to resize it, as they can by default. Applied with the frame it is set in, like `title`.
+
+### `disable_resizing`
+
+```mojo
+def disable_resizing(mut self)
+```
+
+Stop the user from resizing the window by dragging its edges. Applied with the frame it is set in, like `title`. A headless run ignores it.
 
 ### `cursor`
 
@@ -206,7 +223,24 @@ Lock the pointer to the window, for a first-person camera or an endless drag: it
 
 Applied with the frame it is set in, like `title`. Unlock it for a
 pause menu, where the pointer is needed again. A headless run, and a
-video driver without a pointer, ignore it.
+video driver without a pointer, ignore it. For a fixed choice,
+`lock_mouse()` and `unlock_mouse()` read better.
+
+### `lock_mouse`
+
+```mojo
+def lock_mouse(mut self)
+```
+
+Lock the pointer to the window: it is hidden and held in place, and the mouse reports only `context.mouse.movement`. Applied with the frame it is set in, like `title`. See `set_mouse_locked`.
+
+### `unlock_mouse`
+
+```mojo
+def unlock_mouse(mut self)
+```
+
+Let the pointer go again, as it is by default: shown, and free to leave the window. Applied with the frame it is set in.
 
 ### `is_text_input_enabled`
 
@@ -231,7 +265,24 @@ away. While text input is on, the system may show an input
 method's composition window or an on-screen keyboard.
 
 Applied with the frame it is set in, like `title`. A headless run
-ignores it: there, text is whatever the program feeds in.
+ignores it: there, text is whatever the program feeds in. For a fixed
+choice, `enable_text_input()` and `disable_text_input()` read better.
+
+### `enable_text_input`
+
+```mojo
+def enable_text_input(mut self)
+```
+
+Take typed text, to read `context.keyboard.text` in a windowed run. Applied with the frame it is set in, like `title`. See `set_text_input_enabled`.
+
+### `disable_text_input`
+
+```mojo
+def disable_text_input(mut self)
+```
+
+Stop taking typed text, as by default. A `TextField` with focus still takes it. Applied with the frame it is set in.
 
 ### `clipboard`
 
@@ -366,7 +417,24 @@ every `Animator` and `Tween` freezes, and so does anything the
 program moves by `delta`. Real time runs on, for a pause menu to
 animate by. Separate from `time_scale`, so unpausing returns to the
 scale that was set, slow motion included. Applies from the next
-frame's tick, like `time_scale`.
+frame's tick, like `time_scale`. For a fixed choice, `pause_time()`
+and `resume_time()` read better.
+
+### `pause_time`
+
+```mojo
+def pause_time(mut self)
+```
+
+Pause the program's time: from the next frame, `context.time.delta` is zero and `elapsed` holds, so every `Animator` and `Tween` freezes. Real time runs on. See `set_time_paused`.
+
+### `resume_time`
+
+```mojo
+def resume_time(mut self)
+```
+
+Let the program's time run on after `pause_time()`, at the time scale that was set. Applies from the next frame's tick.
 
 ### `quit`
 

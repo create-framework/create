@@ -259,9 +259,21 @@ struct Context(Copyable, Movable):
         """Let the user drag the window's edges to resize it, or stop them.
 
         Applied with the frame it is set in, like `title`. A headless run
-        ignores it.
+        ignores it. For a fixed choice, `enable_resizing()` and
+        `disable_resizing()` read better.
         """
         self._resizable = enabled
+
+    def enable_resizing(mut self):
+        """Let the user drag the window's edges to resize it, as they can by
+        default. Applied with the frame it is set in, like `title`."""
+        self.set_resizable(True)
+
+    def disable_resizing(mut self):
+        """Stop the user from resizing the window by dragging its edges.
+        Applied with the frame it is set in, like `title`. A headless run
+        ignores it."""
+        self.set_resizable(False)
 
     def cursor(self) -> Cursor:
         """The mouse cursor over the window: `ARROW` unless set."""
@@ -316,9 +328,21 @@ struct Context(Copyable, Movable):
 
         Applied with the frame it is set in, like `title`. Unlock it for a
         pause menu, where the pointer is needed again. A headless run, and a
-        video driver without a pointer, ignore it.
+        video driver without a pointer, ignore it. For a fixed choice,
+        `lock_mouse()` and `unlock_mouse()` read better.
         """
         self._lock_mouse = enabled
+
+    def lock_mouse(mut self):
+        """Lock the pointer to the window: it is hidden and held in place,
+        and the mouse reports only `context.mouse.movement`. Applied with the
+        frame it is set in, like `title`. See `set_mouse_locked`."""
+        self.set_mouse_locked(True)
+
+    def unlock_mouse(mut self):
+        """Let the pointer go again, as it is by default: shown, and free to
+        leave the window. Applied with the frame it is set in."""
+        self.set_mouse_locked(False)
 
     def is_text_input_enabled(self) -> Bool:
         """Whether the window is asked to take typed text. Starts off."""
@@ -334,9 +358,21 @@ struct Context(Copyable, Movable):
         method's composition window or an on-screen keyboard.
 
         Applied with the frame it is set in, like `title`. A headless run
-        ignores it: there, text is whatever the program feeds in.
+        ignores it: there, text is whatever the program feeds in. For a fixed
+        choice, `enable_text_input()` and `disable_text_input()` read better.
         """
         self._text_input = enabled
+
+    def enable_text_input(mut self):
+        """Take typed text, to read `context.keyboard.text` in a windowed
+        run. Applied with the frame it is set in, like `title`. See
+        `set_text_input_enabled`."""
+        self.set_text_input_enabled(True)
+
+    def disable_text_input(mut self):
+        """Stop taking typed text, as by default. A `TextField` with focus
+        still takes it. Applied with the frame it is set in."""
+        self.set_text_input_enabled(False)
 
     def _request_text_input(mut self):
         """Take typed text for this frame only, over the program's own
@@ -463,9 +499,21 @@ struct Context(Copyable, Movable):
         program moves by `delta`. Real time runs on, for a pause menu to
         animate by. Separate from `time_scale`, so unpausing returns to the
         scale that was set, slow motion included. Applies from the next
-        frame's tick, like `time_scale`.
+        frame's tick, like `time_scale`. For a fixed choice, `pause_time()`
+        and `resume_time()` read better.
         """
         self._time_paused = paused
+
+    def pause_time(mut self):
+        """Pause the program's time: from the next frame, `context.time.delta`
+        is zero and `elapsed` holds, so every `Animator` and `Tween` freezes.
+        Real time runs on. See `set_time_paused`."""
+        self.set_time_paused(True)
+
+    def resume_time(mut self):
+        """Let the program's time run on after `pause_time()`, at the time
+        scale that was set. Applies from the next frame's tick."""
+        self.set_time_paused(False)
 
     def _set_viewport(
         self,

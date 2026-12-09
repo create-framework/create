@@ -178,7 +178,7 @@ def test_save_image_and_save_screenshot_write_at_once() raises -> None:
 
 def test_autoclear_and_letterbox_have_no_effect() raises -> None:
     var canvas = _canvas()
-    canvas.set_autoclear_enabled(True)
+    canvas.enable_autoclear()
     canvas.set_letterbox_color(Color.RED)
     _square(canvas, (0, 0), Color.BLUE)
     assert_equal(canvas.color_at((0, 0)), Color.BLUE)

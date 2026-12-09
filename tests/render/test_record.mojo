@@ -87,7 +87,7 @@ struct Painter[scenario: Int](Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Self:
-        canvas.set_autoclear_enabled(False)
+        canvas.disable_autoclear()
         canvas.background(Color.WHITE)
         _square(canvas, 0)
         if Self.scenario == 0 or Self.scenario == 2:
