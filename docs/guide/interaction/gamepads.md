@@ -45,6 +45,9 @@ a small dead zone round the centre (`Gamepad.STICK_DEAD_ZONE`, the inner 0.2 of 
 as zero. Past it, the reading starts again from zero and still reaches 1 at the rim, so a slight
 push gives a slight value rather than a jump.
 
+To read a stick together with keys, so a player can move with either, bind both to one action (see
+[Axes and vectors](actions.md#axes-and-vectors)).
+
 ## Triggers
 
 The triggers, `left_trigger` and `right_trigger`, run from 0 (released) to 1 (pulled fully), for an
