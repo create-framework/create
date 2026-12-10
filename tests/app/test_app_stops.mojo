@@ -57,6 +57,17 @@ def test_actions_player_must_not_be_negative() raises:
     )
 
 
+def test_actions_of_a_missing_player_stop_through_an_immutable_context() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "actions-missing",
+        (
+            "Context.actions: player 1 has no actions yet; bind them first"
+            " with ActionMap.bind"
+        ),
+    )
+
+
 def test_run_needs_a_design_size() raises:
     assert_stops(
         "stops_app.mojo",

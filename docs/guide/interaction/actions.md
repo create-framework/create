@@ -194,8 +194,10 @@ context.actions(1).bind("jump", GamepadButton.SOUTH)
 ```
 
 A key or mouse button binding reads the keyboard or the mouse, whichever player's actions hold it,
-so two players sharing a keyboard bind different keys. Every player starts with no actions, and a
-negative `player` stops the program.
+so two players sharing a keyboard bind different keys. Every player starts with only the [built-in
+actions](#built-in-actions), and a negative `player` stops the program. A `mut` context makes a
+player's actions the first time they are asked for, but one without `mut` can't, so reading through
+it the actions of a player that nothing has bound yet stops the program too.
 
 ## Built-in actions
 
