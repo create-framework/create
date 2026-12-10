@@ -4,7 +4,7 @@ from create.render.autoscale import Autoscale
 from create.render.render_backend import RenderBackend
 from create.render.canvas import _PersistentCanvasState
 from create.app.context import Context, _check_size
-from std.reflection import SourceLocation, call_location
+from std.reflection import call_location
 from ._events import apply_events
 from ._step import first_step, step
 from ._window_loop import (
@@ -179,6 +179,7 @@ def run[
 
     A `width` or `height` that isn't more than 0 stops the program.
     """
+    _check_size("run", width, height, call_location())
     _start[P](
         title,
         RunSettings(
@@ -190,7 +191,6 @@ def run[
             antialiasing=antialiasing,
             autoscale=autoscale,
         ),
-        call_location(),
     )
 
 
@@ -213,16 +213,15 @@ def run[P: Program](title: String, settings: RunSettings) raises:
     A `width` or `height` that isn't more than 0, or a negative `frames`,
     stops the program.
     """
-    _start[P](title, settings, call_location())
+    _check_size("run", settings.width, settings.height, call_location())
+    _check_frames("run", settings.frames, call_location())
+    _start[P](title, settings)
 
 
-def _start[
-    P: Program
-](title: String, settings: RunSettings, at: SourceLocation) raises:
-    """Check `settings` for the `run` call at `at`, then run `P` in the
-    compiled library."""
-    _check_size("run", settings.width, settings.height, at)
-    _check_frames("run", settings.frames, at)
+def _start[P: Program](title: String, settings: RunSettings) raises:
+    """Run `P` in the compiled library with `settings`, which `run` has
+    checked: the checks stay in `run`, which is inlined into the program, so
+    a program whose settings are constants compiles none of them."""
     # On the heap, since the library writes the program into it.
     var host = Slot(_Host[P]())
     var driver = _Driver.of[P](host.address())

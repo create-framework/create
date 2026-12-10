@@ -65,6 +65,14 @@ def run_headless[
     A `width`, `height` or `window_size` that isn't more than 0, or a
     negative `frames`, stops the program.
     """
+    _check_size("run_headless", width, height, call_location())
+    if frames < 0:
+        _stop(
+            "run_headless",
+            String("frames must be 0 or more, got ", frames),
+            call_location(),
+        )
+    _check_window_size(window_size, call_location())
     return _start_headless[P](
         RunSettings(
             width=width,
@@ -76,7 +84,6 @@ def run_headless[
             frames=frames,
         ),
         window_size,
-        call_location(),
     )
 
 
@@ -99,20 +106,19 @@ def run_headless[
     A `width`, `height` or `window_size` that isn't more than 0, or a
     negative `frames`, stops the program.
     """
-    return _start_headless[P](settings, window_size, call_location())
+    _check_size(
+        "run_headless", settings.width, settings.height, call_location()
+    )
+    _check_frames("run_headless", settings.frames, call_location())
+    _check_window_size(window_size, call_location())
+    return _start_headless[P](settings, window_size)
 
 
-def _start_headless[
-    P: Program
-](
-    settings: RunSettings,
-    window_size: Optional[Tuple[Int, Int]],
-    at: SourceLocation,
-) raises -> Image:
-    """Check the arguments of the `run_headless` call at `at`, then run `P`
-    headless in the compiled library."""
-    _check_size("run_headless", settings.width, settings.height, at)
-    _check_frames("run_headless", settings.frames, at)
+def _check_window_size(
+    window_size: Optional[Tuple[Int, Int]], at: SourceLocation
+):
+    """Stop the program unless `window_size`, if given, is more than 0 each
+    way."""
     if window_size:
         var (window_width, window_height) = window_size.value()
         if window_width <= 0 or window_height <= 0:
@@ -130,6 +136,15 @@ def _start_headless[
                 ),
                 at,
             )
+
+
+def _start_headless[
+    P: Program
+](
+    settings: RunSettings, window_size: Optional[Tuple[Int, Int]]
+) raises -> Image:
+    """Run `P` headless in the compiled library, with arguments
+    `run_headless` has checked where it is inlined."""
     # On the heap, since the library writes the program into it.
     var host = Slot(_Host[P]())
     var driver = _Driver.of[P](host.address())
