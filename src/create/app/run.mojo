@@ -134,6 +134,8 @@ def run[
     resizable: Bool = True,
     antialiasing: Antialiasing = Antialiasing.MEDIUM,
     autoscale: Autoscale = Autoscale.FIT,
+    *,
+    command_line: Bool = True,
 ) raises:
     """Open a window and run `P` in it until it quits.
 
@@ -177,6 +179,12 @@ def run[
     to `run`'s other form, which can also run without a window or for a set
     number of frames.
 
+    The command line can change every setting: `./game --fullscreen --gpu`.
+    Its flags are `RunSettings.from_arguments`'s, applied over the settings
+    given here, and a flag's bad value raises. `command_line=False` ignores
+    them, for a program that reads such flags itself or keeps its settings
+    as they are.
+
     A `width` or `height` that isn't more than 0 stops the program.
     """
     _check_size("run", width, height, call_location())
@@ -191,11 +199,14 @@ def run[
             antialiasing=antialiasing,
             autoscale=autoscale,
         ),
+        command_line,
     )
 
 
 @always_inline
-def run[P: Program](title: String, settings: RunSettings) raises:
+def run[
+    P: Program
+](title: String, settings: RunSettings, *, command_line: Bool = True) raises:
     """Run `P` with `settings` until it quits: in a window, or without one
     when `settings.headless` is set.
 
@@ -207,7 +218,20 @@ def run[P: Program](title: String, settings: RunSettings) raises:
 
     ```mojo
     var development = RunSettings(width=800, height=600, backend=RenderBackend.GPU)
-    run[Game]("Game", RunSettings.from_arguments(development))
+    run[Game]("Game", development)
+    ```
+
+    The command line changes the settings as it does for `run`'s other form,
+    unless `command_line` is `False`. To let it change all but some, read it
+    with `RunSettings.from_arguments`, set those again with `with`, and pass
+    `command_line=False`:
+
+    ```mojo
+    run[Game](
+        "Game",
+        RunSettings.from_arguments(development).with(backend=RenderBackend.CPU),
+        command_line=False,
+    )
     ```
 
     A `width` or `height` that isn't more than 0, or a negative `frames`,
@@ -215,17 +239,21 @@ def run[P: Program](title: String, settings: RunSettings) raises:
     """
     _check_size("run", settings.width, settings.height, call_location())
     _check_frames("run", settings.frames, call_location())
-    _start[P](title, settings)
+    _start[P](title, settings, command_line)
 
 
-def _start[P: Program](title: String, settings: RunSettings) raises:
+def _start[
+    P: Program
+](title: String, settings: RunSettings, command_line: Bool) raises:
     """Run `P` in the compiled library with `settings`, which `run` has
     checked: the checks stay in `run`, which is inlined into the program, so
-    a program whose settings are constants compiles none of them."""
+    a program whose settings are constants compiles none of them. The
+    command line is read in the library too, so no program compiles the
+    flags' parser."""
     # On the heap, since the library writes the program into it.
     var host = Slot(_Host[P]())
     var driver = _Driver.of[P](host.address())
-    var run_settings = _RunSettings(title, settings)
+    var run_settings = _RunSettings(title, settings, command_line=command_line)
     var error = Slot(String())
     var ok = entry[_Run, "create_run"]()(
         address(run_settings), address(driver), error.address()
@@ -239,11 +267,14 @@ def _start[P: Program](title: String, settings: RunSettings) raises:
 
 
 def _run(settings: _RunSettings, mut driver: _Driver) raises:
-    """`run`, in the compiled library: run the loop the settings pick,
-    headless, on the GPU or on the CPU."""
-    ref run = settings.settings
+    """`run`, in the compiled library: apply the command line's flags unless
+    the program said not to, then run the loop the settings pick, headless,
+    on the GPU or on the CPU."""
+    var run = settings.settings
+    if settings.command_line:
+        run = RunSettings.from_arguments(run)
     if run.headless:
-        _ = _run_headless(settings, driver)
+        _ = _run_headless(_RunSettings(settings.title, run), driver)
         return
     var title = settings.title
     var mode = run.mode

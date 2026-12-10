@@ -10,6 +10,8 @@ def run[P: Program](
     resizable: Bool = True,
     antialiasing: Antialiasing = Antialiasing.MEDIUM,
     autoscale: Autoscale = Autoscale.FIT,
+    *,
+    command_line: Bool = True,
 ) raises
 ```
 
@@ -55,10 +57,21 @@ The settings can be kept as a value instead, a `RunSettings`, and given
 to `run`'s other form, which can also run without a window or for a set
 number of frames.
 
+The command line can change every setting: `./game --fullscreen --gpu`.
+Its flags are `RunSettings.from_arguments`'s, applied over the settings
+given here, and a flag's bad value raises. `command_line=False` ignores
+them, for a program that reads such flags itself or keeps its settings
+as they are.
+
 A `width` or `height` that isn't more than 0 stops the program.
 
 ```mojo
-def run[P: Program](title: String, settings: RunSettings) raises
+def run[P: Program](
+    title: String,
+    settings: RunSettings,
+    *,
+    command_line: Bool = True,
+) raises
 ```
 
 Run `P` with `settings` until it quits: in a window, or without one when `settings.headless` is set.
@@ -71,7 +84,20 @@ window settings are ignored.
 
 ```mojo
 var development = RunSettings(width=800, height=600, backend=RenderBackend.GPU)
-run[Game]("Game", RunSettings.from_arguments(development))
+run[Game]("Game", development)
+```
+
+The command line changes the settings as it does for `run`'s other form,
+unless `command_line` is `False`. To let it change all but some, read it
+with `RunSettings.from_arguments`, set those again with `with`, and pass
+`command_line=False`:
+
+```mojo
+run[Game](
+    "Game",
+    RunSettings.from_arguments(development).with(backend=RenderBackend.CPU),
+    command_line=False,
+)
 ```
 
 A `width` or `height` that isn't more than 0, or a negative `frames`,

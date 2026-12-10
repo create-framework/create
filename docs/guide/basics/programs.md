@@ -64,9 +64,10 @@ with defaults:
 | `resizable` | `True` | Whether the user can resize the window |
 | `antialiasing` | `Antialiasing.MEDIUM` | See [The canvas](../drawing/canvas.md#antialiasing) |
 | `autoscale` | `Autoscale.FIT` | How the design size maps onto the window |
+| `command_line` | `True` | Whether the command line's flags can change these, see [Settings from the command line](#settings-from-the-command-line) |
 
-Every argument but `backend` is only a starting value, changed later through a setter (see [The
-run's settings](#the-runs-settings)).
+Every setting but `backend` is only a starting value, changed later through a setter (see [The run's
+settings](#the-runs-settings)).
 
 **The backend** is the part of the computer that draws the frames, and it is fixed for the run. By
 default the CPU draws them; `RenderBackend.GPU` draws the same program on the graphics card, through
@@ -78,9 +79,8 @@ OpenGL 3.3, instead. The two draw the same frame, apart from tiny differences al
 run[Example]("Example", backend=RenderBackend.GPU)
 ```
 
-The person running a program can choose the backend too, with `--gpu` or `--cpu` on the command
-line, when the program reads its settings from it (see [Settings from the command
-line](#settings-from-the-command-line)).
+The person running a program can choose the backend too, with `--gpu` or `--cpu` on the command line
+(see [Settings from the command line](#settings-from-the-command-line)).
 
 **The CPU backend draws on several cores.** A large or busy frame is split into bands of rows, and
 each core draws some of the bands at the same time, so the frame is finished sooner. It uses every
@@ -121,21 +121,16 @@ run[Game]("Game", development)
   `None` by default, for a run with no limit.
 
 Together they run a program for a few frames and end, such as to check in CI that it starts without
-an error.
+an error. CI runs every example this way.
 
 ### Settings from the command line
 
-`RunSettings.from_arguments(base)` is `base` with each setting the command line names changed, so
-the person running a program can change its settings without editing it. A program reads the command
-line only when it asks to:
-
-```mojo
-# In `main`:
-run[Game]("Game", RunSettings.from_arguments(development))
-```
+**Every program takes its settings from the command line too**, so the person running it can change
+them without editing it. `run` applies the flags it is given over the settings in the program:
+`hello` runs in a window on the CPU, but run as `./hello --fullscreen --gpu` it fills the screen and
+draws on the GPU. The examples take them after their name:
 
 ```bash
-./game --fullscreen --gpu
 pixi run example shadows --antialiasing off
 pixi run example shadows --headless --frames 60
 ```
@@ -153,18 +148,30 @@ pixi run example shadows --headless --frames 60
 | `--gpu`, `--cpu` | `backend`, as `--backend gpu` and `--backend cpu` |
 | `--fullscreen`, `--maximized` | `mode`, as `--mode fullscreen` and `--mode maximized` |
 
-When a setting is named twice, the last one wins. Arguments it doesn't know are left for the
-program, so a program can read flags of its own beside these. A value the setting doesn't take, such
-as `--width abc`, raises an error naming the flag.
+A flag's value can also follow an `=`: `--width=800`. When a setting is named twice, the last one
+wins. Arguments `run` doesn't know are left for the program, so a program can read flags of its own
+beside these. A value the setting doesn't take, such as `--width abc`, raises an error naming the
+flag.
 
-**To keep a setting from the command line**, set it again afterwards with `with`. This program runs
-on the CPU whatever the command line says:
+**To turn the flags off**, pass `command_line=False` to `run`. A program does so when it reads flags
+of the same names for something else, or when its settings must stay as they are:
+
+```mojo
+# In `main`:
+run[Game]("Game", width=800, height=600, command_line=False)
+```
+
+**To let the command line change all but some settings**, read the flags yourself with
+`RunSettings.from_arguments(base)`, which is `base` with the flags applied. Set the ones to keep
+again with `with`, and pass the result to `run` with the flags turned off, so they aren't applied a
+second time. This program runs on the CPU whatever the command line says:
 
 ```mojo
 # In `main`:
 run[Game](
     "Game",
     RunSettings.from_arguments(development).with(backend=RenderBackend.CPU),
+    command_line=False,
 )
 ```
 
