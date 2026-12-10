@@ -116,9 +116,12 @@ contributors:
 |----------|--------|
 | Linux (x86-64) | Supported, used day to day |
 | Windows through WSL2 | Supported, used day to day |
-| macOS on Apple silicon | Built and tested by a CI workflow on demand, not on every change; little use on a real desktop yet |
+| Linux (64-bit ARM) | The package is built and tested on every change, and the rest by a CI workflow on demand; not yet used on a real machine |
+| macOS on Apple silicon | The package is built and tested on every change, and the rest by a CI workflow on demand; little use on a real desktop yet |
 
-Intel Macs and native Windows are not supported: Mojo doesn't run on either. Every dependency, Mojo
-included, comes from [pixi](https://pixi.sh), so `pixi run` is all a supported machine needs. A
-program built with `mojo build` finds the libraries it needs, regardless of which directory it is
-run from, as long as the pixi environment it was built in stays where it is.
+Intel Macs and native Windows are not supported: Mojo doesn't run on either. On 64-bit ARM Linux,
+Mojo needs a CPU at least as new as a Raspberry Pi 5's (a Cortex-A76) or an AWS Graviton2: it
+doesn't run on a Raspberry Pi 4 or older. Every dependency, Mojo included, comes from
+[pixi](https://pixi.sh), so `pixi run` is all a supported machine needs. A program built with `mojo
+build` finds the libraries it needs, regardless of which directory it is run from, as long as the
+pixi environment it was built in stays where it is.

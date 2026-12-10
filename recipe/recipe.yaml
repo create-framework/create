@@ -36,11 +36,14 @@ build:
         # Built for a fixed CPU rather than the build machine's, so the
         # instructions it needs don't depend on which runner GitHub assigns:
         # built on a runner with AVX-512, it would stop with an illegal
-        # instruction on most desktop CPUs. x86-64-v3 (AVX2, FMA, BMI2) is
-        # what Mojo's own runtime needs, so it leaves out no machine that
-        # runs Mojo. A new platform names its CPU here too.
+        # instruction on most desktop CPUs. Each target is what Mojo's own
+        # runtime needs, so it leaves out no machine that runs Mojo: AVX2, FMA
+        # and BMI2 on x86-64, and on ARM Linux the Cortex-A76's LSE atomics,
+        # dot product and RCpc (a Raspberry Pi 5, Graviton2 or later). A new
+        # platform names its CPU here too.
         case "${target_platform}" in
             linux-64) export CREATE_TARGET_CPU=x86-64-v3 ;;
+            linux-aarch64) export CREATE_TARGET_CPU=cortex-a76 ;;
             osx-arm64) export CREATE_TARGET_CPU=apple-m1 ;;
             *) echo "recipe: no target CPU for ${target_platform}" >&2; exit 1 ;;
         esac

@@ -32,8 +32,8 @@ together.
 
 [.github/workflows/release.yml](.github/workflows/release.yml) runs on a pushed `v*` tag. It fails
 unless the tag names `pixi.toml`'s version. Then it builds and tests the package on each platform
-`pixi.toml` lists (linux-64, osx-arm64) with `pixi run check-package`, and uploads them all once
-every build has passed, so a release reaches every platform or none. Then it runs
+`pixi.toml` lists (linux-64, linux-aarch64, osx-arm64) with `pixi run check-package`, and uploads
+them all once every build has passed, so a release reaches every platform or none. Then it runs
 [docs.yml](.github/workflows/docs.yml) on `main`, so the site's `/latest/` shows the release: the
 documentation follows the newest `vX.Y.Z` tag, not the package channel.
 
