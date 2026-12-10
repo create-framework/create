@@ -2,6 +2,7 @@
 they present through. Separate from `_step.mojo`, which the headless loops
 import and which must not pull in a window."""
 
+from std.math import ceil
 from std.time import sleep
 
 from create.app._window import (
@@ -22,6 +23,7 @@ from create.app._window import (
 from create.app.context import Context
 from create.app.cursor import Cursor
 from create.app.window_mode import WindowMode
+from create.render._viewport import Viewport
 
 
 struct _AppliedWindow(Movable):
@@ -82,12 +84,59 @@ struct _FramePacer(Movable):
         return max(next - now, 0)
 
 
+struct _ShownFrame(Movable):
+    """The mapping of the last frame the window showed, which a kept image
+    was drawn for: when the next frame's differs, the image no longer fits
+    and the frame has to be drawn (`context.is_redraw_needed()`)."""
+
+    var view: Viewport
+
+    def __init__(out self, view: Viewport):
+        self.view = view
+
+    def fits(self, view: Viewport) -> Bool:
+        """Whether an image drawn for the shown frame fits a frame mapped by
+        `view`: the same pixels, and the design in the same place on them."""
+        var shown = self.view
+        return (
+            shown.pixel_w == view.pixel_w
+            and shown.pixel_h == view.pixel_h
+            and shown.scale == view.scale
+            and shown.offset_x == view.offset_x
+            and shown.offset_y == view.offset_y
+            and shown.width == view.width
+            and shown.height == view.height
+        )
+
+
+def _wait_if_idle[
+    W: NativeWindow
+](mut win: W, context: Context, every_frame: Bool) raises -> Int:
+    """Wait for an event, or until the time a frame was asked for, if
+    `context._wake_time` says to wait; return the nanoseconds waited, which
+    the clock leaves out of scaled time. `every_frame` never waits: a
+    recording runs, or the run is limited to a number of frames, which a
+    wait for an event could hold up for ever."""
+    var wake = context._wake_time(every_frame)
+    if not wake:
+        return 0
+    var start = win.ticks()
+    var timeout_ms = -1
+    if wake.value() < Float64.MAX:
+        var seconds = wake.value() - context.time._seconds_at(start)
+        if seconds <= 0:
+            return 0
+        timeout_ms = Int(ceil(seconds * 1000))
+    win.wait_events(timeout_ms)
+    return win.ticks() - start
+
+
 def _apply_window_dials[
     W: NativeWindow
 ](mut win: W, mut applied: _AppliedWindow, context: Context) raises:
     """Send the window the title, resizability, cursor, pointer lock, text
-    input and clipboard the program set, if they changed. Called before presenting, so the change shows with the
-    frame it was made in."""
+    input and clipboard the program set, if they changed. Called before
+    presenting, so the change shows with the frame it was made in."""
     if context._title != applied.title:
         win.set_title(context._title)
         applied.title = context._title
@@ -162,11 +211,23 @@ def _apply_window_mode[
     applied.mode = mode
 
 
+def _frame_rate_cap(max_frame_rate: Int, kept: Bool, refresh_rate: Int) -> Int:
+    """The rate `_FramePacer` holds a frame to, 0 for none. A presented
+    frame waits for the display itself, so only `max_frame_rate` caps it. A
+    frame that kept the last image presents nothing, so the display doesn't
+    pace it: it is held to the display's `refresh_rate` too, or a stream of
+    events, such as a fast mouse's, would run a frame for each."""
+    if not kept or (max_frame_rate > 0 and max_frame_rate <= refresh_rate):
+        return max_frame_rate
+    return refresh_rate
+
+
 def _finish_frame[
     W: NativeWindow
-](mut win: W, context: Context, mut pacer: _FramePacer) raises:
+](mut win: W, context: Context, mut pacer: _FramePacer, kept: Bool) raises:
     """Hand this frame's `context.rumble` calls to the pads, then sleep
-    until the frame's deadline under `max_frame_rate`, if it has one."""
+    until the frame's deadline under `_frame_rate_cap`, if it has one.
+    `kept` when the frame kept the last image rather than presenting."""
     for rumble in context._rumbles:
         win.rumble_gamepad(
             rumble.id,
@@ -174,6 +235,10 @@ def _finish_frame[
             rumble.high_frequency,
             rumble.seconds,
         )
-    var nanoseconds = pacer.wait(win.ticks(), context._max_frame_rate)
+    var refresh_rate = win.refresh_rate() if kept else 0
+    var nanoseconds = pacer.wait(
+        win.ticks(),
+        _frame_rate_cap(context._max_frame_rate, kept, refresh_rate),
+    )
     if nanoseconds > 0:
         sleep(Float64(nanoseconds) / 1e9)

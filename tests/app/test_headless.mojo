@@ -94,6 +94,29 @@ def test_create_is_frame_one_and_the_first_update_frame_two() raises -> None:
 
 
 @fieldwise_init
+struct DrawsOnce(Program):
+    """On demand, never asking for a frame, and drawing nothing until its
+    second `update`: green if a headless run still ran that update."""
+
+    var updates: Int
+
+    @staticmethod
+    def create(mut context: Context, mut canvas: Canvas) raises -> DrawsOnce:
+        context.set_frame_mode(FrameMode.ON_DEMAND)
+        return DrawsOnce(0)
+
+    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+        self.updates += 1
+        if self.updates == 2:
+            canvas.background(Color.GREEN)
+
+
+def test_a_headless_run_ignores_the_frame_mode() raises -> None:
+    var m = run_headless[DrawsOnce](10, 10, 2)
+    assert_equal(m.pixel(5, 5), Color.GREEN)
+
+
+@fieldwise_init
 struct LowersTheDensity(Program):
     """Asks for half the density in `create`, and draws a 100x50 rectangle
     at the centre of every later frame."""

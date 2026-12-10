@@ -162,6 +162,9 @@ struct Window(NativeWindow):
     def wait_events(mut self, timeout_ms: Int) raises:
         self._native.wait_events(timeout_ms)
 
+    def refresh_rate(self) raises -> Int:
+        return self._native.refresh_rate()
+
     def events(mut self) raises -> List[Event]:
         """A resize changes `window_size()`, not the pixel buffer: the loop
         sizes that with `resize`, for the density it draws at."""

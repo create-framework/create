@@ -2,7 +2,7 @@
 # them, and pace frames under `max_frame_rate`. Driven through a stand-in
 # window, so no display is needed.
 
-from std.testing import TestSuite, assert_equal
+from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
 from create.app._window import NativeWindow
@@ -11,8 +11,12 @@ from create.app._window_loop import (
     _AppliedWindow,
     _FramePacer,
     _apply_window_dials,
+    _frame_rate_cap,
     _apply_window_mode,
+    _ShownFrame,
+    _wait_if_idle,
 )
+from create.render._viewport import Viewport
 from create.app._window import SYSTEM_CURSOR_ARROW, SYSTEM_CURSOR_CROSSHAIR
 
 
@@ -35,6 +39,10 @@ struct CountingWindow(NativeWindow):
     var text_input: Bool
     var clipboard_writes: Int
     var clipboard_text: String
+    var now: Int
+    """What `ticks` reads, in nanoseconds; a wait moves it on."""
+    var waits: List[Int]
+    """The timeout of each `wait_events`, in milliseconds."""
 
     def __init__(out self):
         self.titles = 0
@@ -53,6 +61,8 @@ struct CountingWindow(NativeWindow):
         self.text_input = False
         self.clipboard_writes = 0
         self.clipboard_text = ""
+        self.now = 0
+        self.waits = []
 
     def is_open(self) -> Bool:
         return True
@@ -61,7 +71,7 @@ struct CountingWindow(NativeWindow):
         pass
 
     def ticks(self) raises -> Int:
-        return 0
+        return self.now
 
     def rumble_gamepad(
         self,
@@ -76,7 +86,12 @@ struct CountingWindow(NativeWindow):
         return []
 
     def wait_events(mut self, timeout_ms: Int) raises:
-        pass
+        self.waits.append(timeout_ms)
+        # an event arrives after 5 ms when there is no timeout
+        self.now += (5 if timeout_ms < 0 else timeout_ms) * 1_000_000
+
+    def refresh_rate(self) raises -> Int:
+        return 60
 
     def set_title(mut self, title: String) raises:
         self.titles += 1
@@ -154,6 +169,21 @@ def test_no_cap_never_sleeps() raises -> None:
     # A cap set later starts its own count.
     assert_equal(pacer.wait(1_002_000_000, 100), 0)
     assert_equal(pacer.wait(1_004_000_000, 100), 8_000_000)
+
+
+def test_a_presented_frame_is_capped_only_by_the_program() raises -> None:
+    # Presenting waits for the display, which paces the frame itself.
+    assert_equal(_frame_rate_cap(0, kept=False, refresh_rate=60), 0)
+    assert_equal(_frame_rate_cap(30, kept=False, refresh_rate=60), 30)
+
+
+def test_a_kept_frame_is_held_to_the_display() raises -> None:
+    # A kept frame presents nothing, so nothing else stops a stream of
+    # events from running a frame for each.
+    assert_equal(_frame_rate_cap(0, kept=True, refresh_rate=60), 60)
+    assert_equal(_frame_rate_cap(144, kept=True, refresh_rate=60), 60)
+    # A tighter cap of the program's own still holds.
+    assert_equal(_frame_rate_cap(30, kept=True, refresh_rate=60), 30)
 
 
 def test_an_unchanged_dial_is_not_sent() raises -> None:
@@ -305,6 +335,75 @@ def test_each_clipboard_write_is_sent_once() raises -> None:
     _apply_window_dials(win, applied, context)
     assert_equal(win.clipboard_writes, 1)
     assert_equal(win.clipboard_text, "copied")
+
+
+def _on_demand() -> Context:
+    var context = Context()
+    context.time._start(1_000_000_000)
+    context.set_frame_mode(FrameMode.ON_DEMAND)
+    return context^
+
+
+def test_a_continuous_loop_never_waits() raises -> None:
+    var win = CountingWindow()
+    var context = Context()
+    assert_equal(_wait_if_idle(win, context, False), 0)
+    assert_equal(len(win.waits), 0)
+
+
+def test_an_idle_loop_waits_for_an_event() raises -> None:
+    var win = CountingWindow()
+    win.now = 1_000_000_000
+    var context = _on_demand()
+    assert_equal(_wait_if_idle(win, context, False), 5_000_000)
+    assert_equal(win.waits, [-1])
+
+
+def test_an_idle_loop_waits_until_the_time_asked_for() raises -> None:
+    var win = CountingWindow()
+    win.now = 1_200_000_000  # 0.2 s on the real clock
+    var context = _on_demand()
+    context._request_frame_at(0.5)
+    assert_equal(_wait_if_idle(win, context, False), 300_000_000)
+    assert_equal(win.waits, [300])
+
+
+def test_a_time_already_past_does_not_wait() raises -> None:
+    var win = CountingWindow()
+    win.now = 2_000_000_000
+    var context = _on_demand()
+    context._request_frame_at(0.5)
+    assert_equal(_wait_if_idle(win, context, False), 0)
+    assert_equal(len(win.waits), 0)
+
+
+def test_a_request_or_every_frame_does_not_wait() raises -> None:
+    # Every frame runs while a recording runs or a frame limit is set.
+    var win = CountingWindow()
+    var context = _on_demand()
+    assert_equal(_wait_if_idle(win, context, True), 0)
+    context.request_frame()
+    assert_equal(_wait_if_idle(win, context, False), 0)
+    assert_equal(len(win.waits), 0)
+
+
+def _view(pixel_w: Int, scale: Float64) -> Viewport:
+    var view = Viewport()
+    view.pixel_w = pixel_w
+    view.pixel_h = 100
+    view.scale = scale
+    return view
+
+
+def test_an_image_fits_a_frame_mapped_the_same() raises -> None:
+    var shown = _ShownFrame(_view(200, 1.0))
+    assert_true(shown.fits(_view(200, 1.0)))
+
+
+def test_an_image_does_not_fit_a_resized_or_rescaled_frame() raises -> None:
+    var shown = _ShownFrame(_view(200, 1.0))
+    assert_false(shown.fits(_view(300, 1.0)))
+    assert_false(shown.fits(_view(200, 2.0)))
 
 
 def main() raises:
