@@ -45,7 +45,8 @@ did, and `render` turns drawing into pixels.
 3. **Every later frame**, the loop pumps the window's events (from `_window`) and folds them into
    the `Context`'s devices with `apply_events`, ticks `context.time`, then calls `step`, which reads
    every player's actions from the devices (`context._read_actions`), builds a fresh `Canvas`
-   (`context._new_canvas`) and calls `update`.
+   (`context._new_canvas`) and calls `update`. Once `update` returns, it acts on the built-in
+   actions the run handles itself, full screen and quit (`context._apply_builtin_actions`).
 4. **A render call records, never paints** (`render`). Each `Canvas` call appends a command to the
    frame's `Backend`, carrying the style and transform as they were when the call was made.
 5. **Presenting replays the frame**: on the CPU, the commands are rasterised onto the window's
@@ -64,7 +65,7 @@ flowchart LR
     gl --> pump
     pump --> apply["apply_events: fold them into<br/>keyboard, mouse, gamepads"]
     apply --> tick["Tick context.time"]
-    tick --> step["step: fresh Canvas, call update"]
+    tick --> step["step: read the actions, fresh Canvas,<br/>call update, act on the built-ins"]
     step --> record
 ```
 

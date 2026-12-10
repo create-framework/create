@@ -7,7 +7,7 @@ struct Player(Copyable, Drawable, Movable):
 
     Two allowances make the jump feel fair. Coyote time keeps the jump from
     the ground for a moment after walking off a ledge, and the jump buffer
-    keeps a press of W made just before landing, to jump as the player
+    keeps a press of jump made just before landing, to jump as the player
     lands.
 
     `Drawable`, so the game draws it with `canvas.draw(player)`, in the
@@ -22,10 +22,10 @@ struct Player(Copyable, Drawable, Movable):
     comptime SPEED = 550.0  # units/s
     comptime GRAVITY = -5000.0  # units/s^2
     comptime JUMP_SPEED = 1250.0  # units/s
-    comptime JUMP_HOLD = 1500.0  # units/s^2, against gravity while W is held
+    comptime JUMP_HOLD = 1500.0  # units/s^2, against gravity while jump is held
     comptime JUMPS = 2  # one from the ground, one in the air
     comptime COYOTE_TIME = 0.15  # s after leaving a ledge, the ground jump works
-    comptime JUMP_BUFFER = 0.15  # s before landing, a press of W still counts
+    comptime JUMP_BUFFER = 0.15  # s before landing, a press of jump still counts
     comptime HEAD_RADIUS = 18.0
     comptime NECK = 5.0  # the gap between the head and the body
 
@@ -36,7 +36,7 @@ struct Player(Copyable, Drawable, Movable):
     var coyote: Float64
     """How much longer the ground jump lasts in the air, counting down."""
     var jump_buffer: Float64
-    """How much longer the last press of W waits to jump, counting down."""
+    """How much longer the last press of jump waits to jump, counting down."""
 
     def __init__(out self, position: Point):
         self.position = position
@@ -67,16 +67,12 @@ struct Player(Copyable, Drawable, Movable):
     def update(mut self, context: Context, platforms: List[Rectangle]):
         var dt = context.time.delta
 
-        var run = 0.0
-        if context.keyboard.is_down(Key.A):
-            run -= Self.SPEED
-        if context.keyboard.is_down(Key.D):
-            run += Self.SPEED
+        var run = context.actions().axis("run") * Self.SPEED
 
-        # A press of W waits up to JUMP_BUFFER for a jump to be left, so
+        # A press of jump waits up to JUMP_BUFFER for a jump to be left, so
         # pressing it just before landing jumps as the player lands.
         self.jump_buffer = max(self.jump_buffer - dt, 0)
-        if context.keyboard.just_pressed(Key.W):
+        if context.actions().just_pressed("jump"):
             self.jump_buffer = Self.JUMP_BUFFER
 
         # A waiting press jumps, if the player has a jump left.
@@ -86,10 +82,10 @@ struct Player(Copyable, Drawable, Movable):
             self.jumps_left -= 1
             self.jump_buffer = 0
 
-        # Holding W on the way up pulls against gravity, so a longer press jumps
+        # Holding jump on the way up pulls against gravity, so a longer press jumps
         # higher.
         var gravity = Self.GRAVITY
-        if context.keyboard.is_down(Key.W) and rise > 0:
+        if context.actions().is_down("jump") and rise > 0:
             gravity += Self.JUMP_HOLD
         self.velocity = Vector(run, rise + gravity * dt)
 
@@ -105,7 +101,7 @@ struct Player(Copyable, Drawable, Movable):
 
         # In the air. Once coyote time runs out, the jump from the ground is
         # gone, and only the double jump is left: after walking off a ledge,
-        # W still jumps from the ground for a moment.
+        # a press of jump still leaves the ground for a moment.
         self.coyote -= dt
         if self.coyote <= 0:
             self.jumps_left = min(self.jumps_left, Self.JUMPS - 1)
