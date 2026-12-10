@@ -23,6 +23,31 @@ if context.keyboard.just_pressed(Key.SPACE):
 
 `context.keyboard.key` is the most recently pressed key, or `Key.NONE` before any.
 
+## Every key, in order
+
+`context.keyboard.events()` lists everything the keyboard did this frame, in the order it came (see
+[Every event, in order](input.md#every-event-in-order)). Each item is a `KeyboardEvent`, whose
+`kind` is one of:
+
+| Kind | What happened | Fields that are set |
+|---|---|---|
+| `KeyboardEventKind.PRESS` | A key went down | `key` |
+| `KeyboardEventKind.REPEAT` | A held key repeated, at the system's repeat rate | `key` |
+| `KeyboardEventKind.RELEASE` | A key came up | `key` |
+| `KeyboardEventKind.TEXT` | Text was typed (see [Typing](typing.md)) | `text` |
+
+Every event also has `ctrl`, `shift`, `alt` and `super_key`, which say whether each modifier was
+held at the time, and its `time`. `event.is_press(key)` and `event.is_release(key)` ask about one
+key; `is_press` is false for a repeat. A key tapped twice within one frame is two `PRESS` events,
+though `just_pressed` is true only once:
+
+```mojo
+# In `update`: fire once for every tap of Space, however fast they come.
+for event in context.keyboard.events():
+    if event.is_press(Key.SPACE):
+        self.fire()
+```
+
 ## Keys by position
 
 A `Key` names a key **by where it sits**, not by the letter printed on it. Each constant names the
