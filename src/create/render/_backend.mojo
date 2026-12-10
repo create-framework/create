@@ -379,6 +379,19 @@ struct Backend(Movable):
         self.frame_read = None
         _ = self.resources.expire_images()
 
+    def _keep_last_frame(mut self):
+        """Drop the frame's commands without replaying them, so the pixels
+        the last present left stay as they are: a frame that drew nothing
+        keeps the last image. Presenting after this redraws nothing, which
+        is how the loop shows the kept image again when the window is
+        exposed. The images stay interned, since nothing drew this frame to
+        say which are still in use."""
+        self.buffer.commands.clear()
+        self.buffer.clips.clear()
+        self.buffer.clip = 0
+        self.buffer.autoclear_head = False
+        self.frame_read = None
+
     def discard(mut self):
         """Drop everything recorded so far, and an offscreen canvas's
         pixels with it. The clips stay while one is open, as in `bake`."""
