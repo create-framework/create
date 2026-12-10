@@ -256,7 +256,7 @@ struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
             return
         # down marks the item below, up the one above, turned with its rect
         var by = _step_along(
-            _arrow_axis(self.rect, Vector.DOWN), context.keyboard, focus
+            _arrow_axis(self.rect, Vector.DOWN), context, focus
         )
         if by != 0 and self.options:
             var last = len(self.options) - 1

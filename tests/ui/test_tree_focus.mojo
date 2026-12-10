@@ -385,5 +385,64 @@ def test_a_held_dpad_moves_focus_again_after_a_while() raises -> None:
     assert_equal(panel.focused(), 4)
 
 
+def test_rebinding_ui_next_moves_focus_on_its_new_key() raises -> None:
+    var panel = _Panel()
+    panel.context.actions().unbind(Action.UI_NEXT)
+    panel.context.actions().bind(Action.UI_NEXT, Key.N)
+    _ = panel.frame()
+    panel.key(Key.TAB)
+    assert_equal(panel.focused(), -1)
+    panel.key(Key.N)
+    assert_equal(panel.focused(), 0)
+    panel.key(Key.TAB, shift=True)  # UI_PREVIOUS is still Shift+Tab
+    assert_equal(panel.focused(), 4)
+
+
+def test_unbinding_ui_back_leaves_escape_to_the_program() raises -> None:
+    var panel = _Panel()
+    panel.context.actions().unbind(Action.UI_BACK)
+    _ = panel.frame()
+    panel.key(Key.TAB)
+    panel.key(Key.ESCAPE)
+    assert_equal(panel.focused(), 0)
+
+
+def test_rebinding_a_direction_steps_a_slider_on_its_new_key() raises -> None:
+    var panel = _Panel()
+    panel.context.actions().bind(Action.UI_RIGHT, Key.D)
+    _ = panel.frame()
+    for _ in range(4):
+        panel.key(Key.TAB)
+    assert_equal(panel.focused(), 3)
+    var before = panel.ui[panel.slider].value
+    panel.key(Key.D)
+    assert_true(panel.ui[panel.slider].value > before)
+
+
+def test_a_players_tree_follows_that_players_buttons() raises -> None:
+    var ui = UI(player=1)
+    var ok = ui.add(Button("OK", Rectangle((0, 0), 100, 40)))
+    var context = Context()
+    connect_pad(context, 1)
+    connect_pad(context, 2)
+    context.actions(1).unbind(Action.UI_ACCEPT)
+    context.actions(1).bind(Action.UI_ACCEPT, GamepadButton.WEST)
+    var canvas = Canvas(400, 200)
+    ui.update(context, canvas)
+    ui.focus(ok)
+    next_frame(context)
+    press_pad(context, GamepadButton.SOUTH, 2)
+    ui.update(context, canvas)
+    assert_false(ui[ok].just_released())
+    next_frame(context)
+    press_pad(context, GamepadButton.WEST, 1)  # player 0's pad
+    ui.update(context, canvas)
+    assert_false(ui[ok].just_released())
+    next_frame(context)
+    press_pad(context, GamepadButton.WEST, 2)
+    ui.update(context, canvas)
+    assert_true(ui[ok].just_released())
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -72,6 +72,33 @@ A button pressed with a key or the gamepad reports it as `just_released()`, as a
 `if` handles both. A slider steps by its `step`, or by a twentieth of its range without one, and
 always lands on a whole number of steps from its `minimum`.
 
+**The keys and buttons are actions a program can rebind.** Each of the navigation keys above is a
+built-in [action](../interaction/actions.md#built-in-actions), so a program changes them with `bind`
+and `unbind`, as it does its own:
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| `Action.UI_UP`, `UI_DOWN`, `UI_LEFT`, `UI_RIGHT` | The arrows | The d-pad |
+| `Action.UI_ACCEPT` | Enter and Space | South |
+| `Action.UI_BACK` | Escape | East |
+| `Action.UI_NEXT` | Tab | |
+| `Action.UI_PREVIOUS` | Shift+Tab | |
+
+A direction both moves focus and steps the focused widget, as the table above says, so binding D to
+`UI_RIGHT` moves focus right and steps a slider up. Home, End and a text field's editing keys stay
+on their keys. The keys are in player 0's actions and are read from the keyboard whichever player a
+`UI` belongs to; the gamepad buttons are in every player's, and each pad reads its own player's (see
+[Several UIs](#several-uis)). The left stick moves focus as the d-pad does, and isn't an action.
+
+```mojo
+# In `create`: Space is the game's jump, so only Enter presses a focused button,
+# and Escape opens the pause menu rather than taking focus away.
+context.actions().unbind(Action.UI_ACCEPT)
+context.actions().bind(Action.UI_ACCEPT, Key.ENTER, GamepadButton.SOUTH)
+context.actions().unbind(Action.UI_BACK)
+context.actions().bind(Action.UI_BACK, GamepadButton.EAST)
+```
+
 **Keys act only on focus from the keyboard, a gamepad or `ui.focus`, not on focus from a click.** A
 button the player just clicked has focus, but Space doesn't press it again: in a game, Space usually
 belongs to the game. The arrows are the same: after a click they still move the player, not the

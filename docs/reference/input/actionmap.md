@@ -30,9 +30,10 @@ bound already. An action unbound with `unbind` is still known, reads as
 never down, and can be bound again in any way; a built-in action only
 as buttons, since the run and a `UI` read it so.
 
-Player 0's map starts with the built-in actions, `Action.FULLSCREEN`
-bound to F11 and Alt+Enter and `Action.QUIT` bound to nothing, which the
-run acts on after `update` returns.
+Every map starts with the built-in actions (see `Action`): player 0's
+with their keys, such as `Action.FULLSCREEN` on F11 and Alt+Enter and
+`Action.UI_NEXT` on Tab, and every player's with their gamepad
+buttons, such as `Action.UI_ACCEPT` on the south button.
 
 It prints each action with its bindings:
 `ActionMap(jump=[Key.SPACE, GamepadButton.SOUTH])`.
