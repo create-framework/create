@@ -18,7 +18,7 @@ rules.
 | `ui.mojo` | `UI`, the widget tree: its `_Node`s, `add`, `remove` and `visible`; `update` (layout, then the topmost widget under the pointer unless another tree holds the mouse, then focus moved for this frame's clicks, Tab, Escape and gamepad, then every widget in drawing order with its `_Focus` and whether its part of the tree is disabled, each panel passing its surface down, then the device claims) and `draw_to`, the focus ring last; `wants_mouse` and `wants_keyboard`; focus and its navigation; tooltips |
 | `_node.mojo` | `_Node`, a node of the tree: a `_Widget` variant of the built-in widgets and layout nodes, a parent, children, whether the tree enables and shows it, and its generation; `_Description`; `_describe_widget`, which turns what `_describe_kind` gives onto the canvas, `_describe_kind`, `_draw_widget`, `_update_widget`, `_measure_widget` and `_place_widget`, the only code that knows which kinds of node a tree holds |
 | `_tree_layout.mojo` | The tree's layout in two passes over its nodes, sizes from the inside out (`_measure_from`), then places from the top level in (`_place_from`, `_place_stack`), after taking in the rects the program set (`_take_moves`) |
-| `_navigation.mojo` | `_Focus`, what the tree's focus means for a widget this frame (focused, keys act, activated, a gamepad's step); the arrows' and the gamepad's push, with `_PadRepeat` repeating a held direction, and the nearest-in-a-direction choice |
+| `_navigation.mojo` | `_Focus`, what the tree's focus means for a widget this frame (focused, keys act, activated, a gamepad's step); the readings of the built-in `UI_` actions that move it (`_keys`, `_pad`); the arrows' and the gamepad's push, with `_PadRepeat` repeating a held direction, and the nearest-in-a-direction choice |
 | `widget_handle.mojo` | `WidgetHandle`, where a widget is in a `UI`: its index, its generation and which `UI` made it |
 | `_layout.mojo` | The sums of layout, on sizes and rects rather than the tree: `_UNSIZED`, the size a widget leaves for the tree to choose, `_sized`, `_Placement`, how a node fits in its column or row, the layout's sums (`_shares`, `_across`), and `_stack_size` and `_stack`, which measure and place what a column, row, panel or scroll area stacks |
 | `_frame.mojo` | A turned rect's own frame, where a widget draws and measures as if upright: `_Framed`, which draws a widget turned, `_upright`, `_frame_transform`, `_to_frame` and `_from_frame`, `_pointer_in`, the pointer in a widget's frame, `_turned` and `_in_frame` for a child placed in a turned parent; `_visible` and `_sticks_out`, which keep a popup on the canvas |
@@ -273,6 +273,16 @@ push and has keys act on it however it got focus; Escape and the east button the
 in a tree, it takes the tree's. What its `focus` method asked for is kept as `_focus_request` until
 its next update, and `_navigate` first acts on it (`_take_focus_requests`), so `ui[field].focus()`
 works as `ui.focus(field)` does.
+
+**Navigation reads the built-in `UI_` actions,** never keys or buttons by name, so a program that
+rebinds `Action.UI_ACCEPT` or `Action.UI_UP` moves every widget's focus with its own controls.
+`_keys` reads an action's keys and mouse buttons from every player's map, since the keyboard is
+everyone's, and `_pad` reads its gamepad buttons from each pad that drives the tree, each by its own
+player's map. `_navigate` first grows the maps of players whose pads are connected
+(`context._grow_actions`), so a pad the program never named still drives a `UI`. The left stick
+pushes as the d-pad does, whatever the bindings. A key the tree acted on, such as Escape leaving a
+text field, is marked with `context._use_keys()`, so the run's own built-ins, full screen and quit,
+don't act on it too.
 
 **The arrows follow a turned widget.** A widget that steps with the arrows has its own forward
 direction, right for a slider or tabs and down for a choice group or a dropdown's open list;

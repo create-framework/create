@@ -2,9 +2,10 @@
 platforms, and a camera that follows it through a world wider than the
 screen.
 
-A and D move, W jumps (again in the air); hold W to jump higher. W still
-jumps for 150 ms after running off a ledge (coyote time), and a press of W
-up to 150 ms before landing jumps on landing (jump buffering).
+A and D or a gamepad's left stick run, W or the south button jumps (again
+in the air); hold it to jump higher. A jump still works for 150 ms after
+running off a ledge (coyote time), and a jump pressed up to 150 ms before
+landing jumps on landing (jump buffering).
 """
 
 from create import *
@@ -78,6 +79,13 @@ struct Game(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Game:
+        context.actions().bind_axis(
+            "run",
+            negative=Key.A,
+            positive=Key.D,
+            gamepad_axis=GamepadAxis.LEFT_X,
+        )
+        context.actions().bind("jump", Key.W, GamepadButton.SOUTH)
         return Game(
             player=Player(Point(0, GROUND_TOP + Player.HEIGHT / 2)),
             platforms=platforms(),
