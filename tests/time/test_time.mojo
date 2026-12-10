@@ -112,6 +112,31 @@ def test_a_zero_scale_holds_scaled_time() raises -> None:
     assert_almost_equal(t.real_delta, 0.2)
 
 
+def test_a_waited_span_is_left_out_of_scaled_time_only() raises -> None:
+    # A frame 1 s after the last, 0.98 s of it spent waiting for an event:
+    # the scaled clock moves by the 20 ms the loop ran, the real one by all.
+    var t = _started(0)
+    t._tick(1_000_000_000, 1.0, waited=980_000_000)
+    assert_almost_equal(t.delta, 0.02)
+    assert_almost_equal(t.elapsed, 0.02)
+    assert_almost_equal(t.real_delta, 1.0)
+    assert_almost_equal(t.real_elapsed, 1.0)
+
+
+def test_a_waited_span_is_left_out_before_the_scale() raises -> None:
+    var t = _started(0)
+    t._tick(1_000_000_000, 0.5, waited=900_000_000)
+    assert_almost_equal(t.delta, 0.05)
+
+
+def test_a_wait_longer_than_the_step_gives_no_scaled_time() raises -> None:
+    var t = _started(0)
+    t._tick(100_000_000, 1.0, waited=200_000_000)
+    assert_equal(t.delta, 0.0)
+    assert_equal(t.elapsed, 0.0)
+    assert_almost_equal(t.real_delta, 0.1)
+
+
 def test_an_event_time_is_seconds_on_the_real_clock() raises -> None:
     # The same clock real_elapsed reads, from the same origin.
     var t = _started(5_000_000_000)
