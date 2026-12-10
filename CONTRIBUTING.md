@@ -62,10 +62,10 @@ environment the first time it is used.
    next](#read-next)).
 
 4. **Test what the change can reach**: `pixi run test render` runs one subpackage's tests (see
-   [Building and testing](#building-and-testing)), `pixi run build-examples` type-checks every
-   example, which catches a change of the public API, and `pixi run lint` checks the conventions
-   (see [Lint](#lint)). New behaviour gets a test; how tests are written is in
-   [tests/README.md](tests/README.md).
+   [Building and testing](#building-and-testing)), `pixi run run-examples` builds every example and
+   runs it headless for a few frames, which catches a change of the public API and a failure at
+   startup, and `pixi run lint` checks the conventions (see [Lint](#lint)). New behaviour gets a
+   test; how tests are written is in [tests/README.md](tests/README.md).
 
 5. **Commit** with a [Conventional Commits](#commit-messages) message. The pre-commit hook wraps
    staged Markdown, lints the staged files, checks the formatting of staged Mojo (`pixi run format`
@@ -87,7 +87,8 @@ pixi run test --shard 2/4                 # every 4th file from the 2nd; CI runs
 pixi run precompile                       # type-check the library into build/create.mojoc; a warning fails it
 pixi run native                           # build the compiled library, build/libcreate.so; a warning fails it
 pixi run build                            # both of the above, at once
-pixi run build-examples                   # type-check every example, benchmark and the template; a warning fails it
+pixi run run-examples                     # build every example, benchmark and the template, and run each headless; a warning fails it
+pixi run run-examples --shard 2/3         # every 3rd from the 2nd, as for test
 pixi run check-standalone                 # a `mojo build` program, run outside the environment
 pixi run check-program-size               # hello compiles none of the machinery (ARCHITECTURE.md)
 pixi run check-package                    # the conda package from recipe/, built and tested as installed
@@ -117,11 +118,11 @@ depend on the `build` task, which builds both into `build/` at once, as `precomp
 one at a time. `test` builds its two at once too: the compiler works mostly on one core, so the pair
 takes about as long as the slower of them.
 
-`test`, `build-examples` and `check-standalone` each build a package of their own into a temporary
-folder (and `test` and `check-standalone` build the compiled library beside it), then build every
-file against that package. So the library is parsed once rather than once for every file. `test`
-also builds the compiled library with every `debug_assert` on (`-D ASSERT=all`), and the test files
-too, so the tests check Create's internal invariants, which a normal build doesn't.
+`test`, `run-examples` and `check-standalone` each build a package of their own into a temporary
+folder, and the compiled library beside it, then build every file against that package. So the
+library is parsed once rather than once for every file. `test` also builds the compiled library with
+every `debug_assert` on (`-D ASSERT=all`), and the test files too, so the tests check Create's
+internal invariants, which a normal build doesn't.
 
 **Both are cached by their source.** `scripts/build.sh` builds the package and the compiled library
 for all of these, and keeps each result in a cache, `~/.cache/create`, under a hash of what it was
@@ -159,9 +160,9 @@ hand:
 | `pre-commit` hook (after `pixi run setup`) | Wraps staged Markdown at 100 columns and restages it, lints the staged files (`pixi run lint --staged`), then checks the formatting of staged `.mojo` files and builds `tests/app/test_smoke.mojo`. Constant cost |
 | `commit-msg` hook (after `pixi run setup`) | Checks the commit message (see [Commit messages](#commit-messages)) |
 | `pre-push` hook (after `pixi run setup`) | When the pushed commits change `src/create`, `docs/reference`, `scripts/docs.py` or `pixi.lock`, regenerates the API reference from each pushed commit and stops the push if the committed `docs/reference` differs, as CI's `linux-docs` would. About 15 s, once per push |
-| CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark, a `mojo build` program run outside the environment (`pixi run check-standalone`), the number of functions hello compiles (`pixi run check-program-size`), the conda package (`pixi run check-package`) on x86-64 and ARM Linux and on macOS, the test suite (where a GL test that skips fails the job), the lint (`pixi run lint`), every commit message of a pull request and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date, Markdown isn't wrapped or the public API breaks a convention (`pixi run lint --api build/docs/api.json`, from the JSON the site is built from). x86-64 Linux, apart from the package |
-| macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples, the standalone build and the test suite in four shards on Apple silicon (`macos-examples`, `macos-tests-1`…`macos-tests-4`). Run it before relying on a change that could behave differently there (windowing, GL, library search), and before a release |
-| Linux aarch64 ([.github/workflows/linux-aarch64.yml](.github/workflows/linux-aarch64.yml)), by hand: Actions → Linux aarch64 → Run workflow, on any branch | The same on 64-bit ARM Linux (`linux-aarch64-examples`, `linux-aarch64-tests-1`…`linux-aarch64-tests-4`). Run it before relying on a change that could behave differently there (atomics and threads, SIMD widths, GL, library search), and before a release |
+| CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark built, and each example run headless for 30 frames (`pixi run run-examples`), a `mojo build` program run outside the environment (`pixi run check-standalone`), the number of functions hello compiles (`pixi run check-program-size`), the conda package (`pixi run check-package`) on x86-64 and ARM Linux and on macOS, the test suite (where a GL test that skips fails the job), the lint (`pixi run lint`), every commit message of a pull request and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date, Markdown isn't wrapped or the public API breaks a convention (`pixi run lint --api build/docs/api.json`, from the JSON the site is built from). x86-64 Linux, apart from the package |
+| macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples in two shards, the standalone build and the test suite in four shards on Apple silicon (`macos-examples-1`, `macos-examples-2`, `macos-tests-1`…`macos-tests-4`). Run it before relying on a change that could behave differently there (windowing, GL, library search), and before a release |
+| Linux aarch64 ([.github/workflows/linux-aarch64.yml](.github/workflows/linux-aarch64.yml)), by hand: Actions → Linux aarch64 → Run workflow, on any branch | The same on 64-bit ARM Linux (`linux-aarch64-examples-1`, `linux-aarch64-examples-2`, `linux-aarch64-tests-1`…`linux-aarch64-tests-4`). Run it before relying on a change that could behave differently there (atomics and threads, SIMD widths, GL, library search), and before a release |
 
 Both by-hand workflows call [.github/workflows/platform.yml](.github/workflows/platform.yml), which
 holds their steps.
@@ -215,11 +216,12 @@ rule fixes what the rule finds in the same change, so the tree always passes.
 history. Every change lands as a pull request, merged once the required check `ci` passes. No
 approval is required. `ci` passes when `linux-docs` and `linux-lint` have passed and each of the
 other checks has either passed or been skipped because the change is inert. The other checks are
-`linux-format`, `linux-precompile`, `linux-examples`, `linux-package`, `linux-aarch64-package` and
-the four test shards `linux-tests-1`…`linux-tests-4`. `macos-package` runs on every pull request
-too, but `ci` doesn't require it: GitHub's macOS runners are sometimes not available at all, which
-would block every merge. When it fails, rerun it or find out why before merging. **Rebase and
-merge** is the only merge method enabled: squash and merge commits are off.
+`linux-format`, `linux-precompile`, the two example shards `linux-examples-1` and
+`linux-examples-2`, `linux-package`, `linux-aarch64-package` and the four test shards
+`linux-tests-1`…`linux-tests-4`. `macos-package` runs on every pull request too, but `ci` doesn't
+require it: GitHub's macOS runners are sometimes not available at all, which would block every
+merge. When it fails, rerun it or find out why before merging. **Rebase and merge** is the only
+merge method enabled: squash and merge commits are off.
 
 ```bash
 git switch -c some-change                 # from an up-to-date main

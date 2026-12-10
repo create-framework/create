@@ -9,7 +9,11 @@ names, the opening docstring and the paths (see [Lint](../CONTRIBUTING.md#lint))
 
 Every example is a folder, `examples/<name>/`, run from its `main.mojo`, beside any modules and
 assets of its own. `pixi run example <name>` runs it, and `pixi run example` with no name lists them
-all. `pixi run build-examples` type-checks every example, and a warning fails it, as it fails CI.
+all. `pixi run run-examples` builds every example and runs it without a window for 30 frames, as CI
+does: a warning, a stop or a raised error in that time fails it. It runs each with `--headless
+--frames 30 --cpu`, which every program takes (see [Settings from the command
+line](../docs/guide/basics/programs.md#settings-from-the-command-line)), so an example passes as
+long as it starts with `run`, and doesn't turn its command line off.
 
 ## Style
 
@@ -64,5 +68,5 @@ all. `pixi run build-examples` type-checks every example, and a warning fails it
 and the `assets/` it loads. The Create package installs the template to `share/create/template`, so
 a new project always starts from the template that matches the installed Create. `create new`
 replaces `{{name}}` in `main.mojo` with the project's name. The placeholder sits inside a string, so
-the file builds as it is. `build-examples` builds the template along with the examples, so a change
-to the API that breaks the template fails CI here, and is fixed in the same pull request.
+the file builds as it is. `run-examples` builds and runs the template along with the examples, so a
+change to the API that breaks the template fails CI here, and is fixed in the same pull request.
