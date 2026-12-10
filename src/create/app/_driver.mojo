@@ -111,6 +111,8 @@ struct _RunSettings(Movable):
     var settings: RunSettings
     var window_size: Optional[Tuple[Int, Int]]
     """Headless only: the pixel size of the window it stands in for."""
+    var command_line: Bool
+    """Whether `run` applies the command line's flags over `settings`."""
     var layout: Int
     """`_RUN_LAYOUT` in the program, which the library
     checks against its own: a library built from other source would
@@ -121,10 +123,13 @@ struct _RunSettings(Movable):
         title: String,
         settings: RunSettings,
         window_size: Optional[Tuple[Int, Int]] = None,
+        *,
+        command_line: Bool = False,
     ):
         self.title = title
         self.settings = settings
         self.window_size = window_size
+        self.command_line = command_line
         self.layout = _RUN_LAYOUT
 
     def check_layout(self) raises:

@@ -16,9 +16,10 @@ var development = RunSettings(width=800, height=600, backend=RenderBackend.GPU)
 var release = development.with(mode=WindowMode.FULLSCREEN)
 ```
 
-`RunSettings.from_arguments(base)` is `base` with the settings the
-command line names changed, so the person running a program can change
-them without editing it.
+`run` applies the command line's flags over the settings it is given,
+unless it is passed `command_line=False`, so the person running a program
+can change them without editing it. `RunSettings.from_arguments(base)`
+reads the same flags into a value.
 
 `run` checks the settings when it is called: a `width` or `height` that
 isn't more than 0, or a negative `frames`, stops the program there.
@@ -70,13 +71,16 @@ def from_arguments(
 Each setting has a flag named after its keyword: `--mode
 fullscreen`, `--width 800`, `--height 600`, `--backend gpu`,
 `--resizable false`, `--antialiasing off`, `--autoscale extend`,
-`--headless` and `--frames 60`. A few shortcuts name a value
-directly: `--gpu`, `--cpu`, `--fullscreen` and `--maximized`. When a
-setting is named twice, the last one wins. Arguments it doesn't know
+`--headless` and `--frames 60`; a flag's value can also follow an
+`=`, as in `--width=800`. A few shortcuts name a value directly:
+`--gpu`, `--cpu`, `--fullscreen` and `--maximized`. When a setting is
+named twice, the last one wins. Arguments it doesn't know
 are left for the program.
 
-A program keeps a setting from the command line by setting it again
-afterwards: `RunSettings.from_arguments(base).with(backend=RenderBackend.CPU)`.
+`run` reads these flags on its own. Call this to read them yourself.
+To keep one setting from the command line, set it again with `with`
+and pass the result to `run` with `command_line=False`:
+`RunSettings.from_arguments(base).with(backend=RenderBackend.CPU)`.
 
 Raises when a flag's value is missing or isn't one the setting
 takes, such as `--width abc`.

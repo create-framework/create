@@ -137,7 +137,7 @@ def main() raises:
         )
     )
     if settings.backend == RenderBackend.CPU or settings.headless:
-        run[Bench]("Bench (CPU)", settings)
+        run[Bench]("Bench (CPU)", settings, command_line=False)
     else:
         var host = Slot(_Host[Bench]())
         var driver = _Driver.of[Bench](host.address())

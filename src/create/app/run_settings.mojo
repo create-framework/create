@@ -22,9 +22,10 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
     var release = development.with(mode=WindowMode.FULLSCREEN)
     ```
 
-    `RunSettings.from_arguments(base)` is `base` with the settings the
-    command line names changed, so the person running a program can change
-    them without editing it.
+    `run` applies the command line's flags over the settings it is given,
+    unless it is passed `command_line=False`, so the person running a program
+    can change them without editing it. `RunSettings.from_arguments(base)`
+    reads the same flags into a value.
 
     `run` checks the settings when it is called: a `width` or `height` that
     isn't more than 0, or a negative `frames`, stops the program there.
@@ -116,23 +117,22 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
         Each setting has a flag named after its keyword: `--mode
         fullscreen`, `--width 800`, `--height 600`, `--backend gpu`,
         `--resizable false`, `--antialiasing off`, `--autoscale extend`,
-        `--headless` and `--frames 60`. A few shortcuts name a value
-        directly: `--gpu`, `--cpu`, `--fullscreen` and `--maximized`. When a
-        setting is named twice, the last one wins. Arguments it doesn't know
+        `--headless` and `--frames 60`; a flag's value can also follow an
+        `=`, as in `--width=800`. A few shortcuts name a value directly:
+        `--gpu`, `--cpu`, `--fullscreen` and `--maximized`. When a setting is
+        named twice, the last one wins. Arguments it doesn't know
         are left for the program.
 
-        A program keeps a setting from the command line by setting it again
-        afterwards: `RunSettings.from_arguments(base).with(backend=RenderBackend.CPU)`.
+        `run` reads these flags on its own. Call this to read them yourself.
+        To keep one setting from the command line, set it again with `with`
+        and pass the result to `run` with `command_line=False`:
+        `RunSettings.from_arguments(base).with(backend=RenderBackend.CPU)`.
 
         Raises when a flag's value is missing or isn't one the setting
         takes, such as `--width abc`.
         """
-        var arguments = List[String]()
-        var raw = argv()
-        for i in range(1, len(raw)):
-            arguments.append(String(raw[i]))
         try:
-            return RunSettings._from_argument_list(arguments, base)
+            return RunSettings._from_argument_list(_arguments(), base)
         except e:
             raise Error("RunSettings.from_arguments: ", e)
 
@@ -145,8 +145,17 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
         var settings = base
         var i = 0
         while i < len(arguments):
-            var flag = arguments[i]
+            var argument = arguments[i]
             i += 1
+            # `--width=800` is `--width 800`.
+            var flag = argument
+            var joined = Optional[String]()
+            var equals = argument.find("=")
+            if argument.startswith("--") and equals > 0:
+                joined = String(
+                    argument[byte = equals + 1 : argument.byte_length()]
+                )
+                flag = String(argument[byte=0:equals])
             if flag == "--headless":
                 settings.headless = True
             elif flag == "--gpu":
@@ -167,10 +176,14 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
                 or flag == "--autoscale"
                 or flag == "--frames"
             ):
-                if i == len(arguments):
+                var value: String
+                if joined:
+                    value = joined.value()
+                elif i == len(arguments):
                     raise Error(flag, " needs a value")
-                var value = arguments[i]
-                i += 1
+                else:
+                    value = arguments[i]
+                    i += 1
                 _apply(settings, flag, value)
         return settings
 
@@ -199,6 +212,15 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
         else:
             writer.write("None")
         writer.write(")")
+
+
+def _arguments() -> List[String]:
+    """The command line's arguments, without the program's own path."""
+    var arguments = List[String]()
+    var raw = argv()
+    for i in range(1, len(raw)):
+        arguments.append(String(raw[i]))
+    return arguments^
 
 
 def _apply(mut settings: RunSettings, flag: String, value: String) raises:
