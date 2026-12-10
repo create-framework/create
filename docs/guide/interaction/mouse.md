@@ -38,6 +38,63 @@ The positions are in screen space, in the same units as everything else, measure
 the screen with y increasing upwards (see [Coordinates](../basics/coordinates.md)), and they don't
 move with the camera.
 
+## The pointer's whole path
+
+`position` is where the pointer is at the end of the frame. A quick flick of the mouse passes
+through many points on its way there, and `context.mouse.events()` keeps every one: it lists
+everything the mouse did this frame, in the order it came (see [Every event, in
+order](input.md#every-event-in-order)). Each item is a `MouseEvent`, whose `kind` is one of:
+
+| Kind | What happened | Fields that are set |
+|---|---|---|
+| `MouseEventKind.MOVE` | The pointer moved | `movement` |
+| `MouseEventKind.PRESS` | A button went down | `button` |
+| `MouseEventKind.RELEASE` | A button came up | `button` |
+| `MouseEventKind.WHEEL` | The wheel turned | `wheel` |
+
+Every event also has `position`, where the pointer was at the time, in screen space like
+`context.mouse.position`, and its `time`. `event.is_press()` and `event.is_release()` ask about the
+left button, or the one you name.
+
+A drawing program that joins the pointer's positions once a frame draws a quick curve as a few
+straight lines. Joining the position of every `MOVE` event follows the curve as the pointer made it.
+Following the presses and releases among the events, rather than asking `is_down` once a frame,
+starts and ends each line exactly where the button went down and came up:
+
+```mojo
+from create import *
+
+
+@fieldwise_init
+struct Sketchbook(Program):
+    var last: Point  # where the pointer was at the last event
+    var drawing: Bool  # whether the left button is down, event by event
+
+    @staticmethod
+    def create(mut context: Context, mut canvas: Canvas) raises -> Sketchbook:
+        canvas.disable_autoclear()  # keep what is drawn from frame to frame
+        canvas.background(Color.WHITE)
+        return Sketchbook(context.mouse.position, False)
+
+    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+        canvas.stroke(Color.BLACK, thickness=3)
+        for event in context.mouse.events():
+            if event.is_press():
+                self.drawing = True
+            elif event.is_release():
+                self.drawing = False
+            elif event.kind == MouseEventKind.MOVE and self.drawing:
+                canvas.line(self.last, event.position)
+            self.last = event.position
+
+
+def main() raises:
+    run[Sketchbook]("Sketchbook")
+```
+
+Two clicks within one frame are two `PRESS` events, each with its own `position`, while
+`press_position` holds only the second.
+
 ## What is under the pointer
 
 `context.mouse.position` is in screen space, but what you draw may be moved by a camera or a
