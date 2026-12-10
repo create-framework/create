@@ -73,10 +73,14 @@ jobs:
             no-compile-cache: true
           - name: linux-precompile
             run: pixi run precompile
-          # Examples, a built program run outside the environment, and the
-          # size of a program, which tells whether it compiles the machinery.
-          - name: linux-examples
-            run: pixi run build-examples && pixi run check-standalone && pixi run check-program-size
+          # Every example run headless for a few frames, in two shards: built
+          # cold, they take longer than a test shard. The first also builds a
+          # program run outside the environment, and checks the size of a
+          # program, which tells whether it compiles the machinery.
+          - name: linux-examples-1
+            run: pixi run run-examples --shard 1/2 && pixi run check-standalone && pixi run check-program-size
+          - name: linux-examples-2
+            run: pixi run run-examples --shard 2/2
           # The suite in four shards on four runners: built cold, after a
           # library change, it is about an hour of CPU, three times what one
           # runner gets through in the time the other checks take. GL tests

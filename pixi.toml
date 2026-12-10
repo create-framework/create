@@ -12,7 +12,7 @@ scripts = ["scripts/activate.sh"]
 example = { cmd = "bash scripts/example.sh", depends-on = ["build"] }
 benchmark = { cmd = "bash scripts/benchmark.sh", depends-on = ["build"] }
 test = "bash scripts/test.sh"
-build-examples = "bash scripts/build_examples.sh"
+run-examples = "bash scripts/run_examples.sh"
 check-standalone = "bash scripts/check_standalone.sh"
 check-program-size = "bash scripts/check_program_size.sh"
 # The precompiled package example and benchmark build against, and the

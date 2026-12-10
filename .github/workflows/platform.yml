@@ -43,8 +43,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: examples
-            run: pixi run build-examples && pixi run check-standalone
+          - name: examples-1
+            run: pixi run run-examples --shard 1/2 && pixi run check-standalone
+          - name: examples-2
+            run: pixi run run-examples --shard 2/2
           - name: tests-1
             run: pixi run test --shard 1/4 | tee test.log && ! grep -q SKIP test.log
           - name: tests-2
