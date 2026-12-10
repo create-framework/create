@@ -45,7 +45,7 @@ def captions() -> List[String]:
 struct App(Program):
     var backend: RenderBackend
     """The backend `run` was given: `from_arguments` reads the same command
-    line in `main` and here."""
+    line here as `run` does."""
     var logo: Image
     var angle: Float64
 
@@ -156,7 +156,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App](
-        "Backends",
-        RunSettings.from_arguments(RunSettings(width=800, height=600)),
-    )
+    run[App]("Backends", width=800, height=600)

@@ -10,6 +10,10 @@ from std.testing import (
     assert_true,
 )
 
+from std.reflection import call_location
+from std.subprocess import run as run_command
+
+from _stops import _built
 from create import *
 
 
@@ -79,6 +83,16 @@ def test_each_flag_sets_its_setting() raises -> None:
             " antialiasing=Antialiasing.OFF, autoscale=Autoscale.EXTEND,"
             " headless=True, frames=60)"
         ),
+    )
+
+
+def test_a_value_can_follow_an_equals_sign() raises -> None:
+    var settings = _parse(["--width=800", "--mode=fullscreen", "--frames=0"])
+    assert_equal(settings.width, 800)
+    assert_equal(settings.mode, WindowMode.FULLSCREEN)
+    assert_equal(settings.frames.value(), 0)
+    _assert_raises_with(
+        ["--height="], '--height must be a whole number, got ""'
     )
 
 
@@ -220,6 +234,39 @@ def test_a_headless_run_with_no_limit_runs_until_quit() raises -> None:
     run[QuitsOnFive](
         "Headless", RunSettings(width=16, height=16, headless=True)
     )
+
+
+def _run_flags_program(arguments: String) raises -> String:
+    """Build `_flags_program.mojo`, run it with `arguments`, and return what
+    it printed, then `EXIT:` and its exit status."""
+    var test_file = String(call_location().file_name())
+    var program = String(
+        test_file[byte = 0 : test_file.rfind("/") + 1], "_flags_program.mojo"
+    )
+    return run_command(
+        String("'", _built(program), "' ", arguments, " 2>&1; echo EXIT:$?")
+    )
+
+
+def test_run_reads_the_command_line() raises -> None:
+    # Without the flags, `run` would open a window and never return.
+    var output = _run_flags_program("--headless --frames 2")
+    assert_true("frame 3\nEXIT:0" in output, String("it printed:\n", output))
+
+
+def test_run_raises_on_a_flag_it_cannot_read() raises -> None:
+    var output = _run_flags_program("--headless --frames abc")
+    assert_true(
+        'RunSettings.from_arguments: --frames must be a whole number, got "abc"'
+        in output,
+        String("it printed:\n", output),
+    )
+    assert_false("EXIT:0" in output, String("it printed:\n", output))
+
+
+def test_command_line_false_ignores_the_flags() raises -> None:
+    var output = _run_flags_program("off --frames 5 --width abc")
+    assert_true("frame 1\nEXIT:0" in output, String("it printed:\n", output))
 
 
 def main() raises:

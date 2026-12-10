@@ -126,7 +126,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App](
-        "Gradients",
-        RunSettings.from_arguments(RunSettings(autoscale=Autoscale.EXTEND)),
-    )
+    run[App]("Gradients", autoscale=Autoscale.EXTEND)
