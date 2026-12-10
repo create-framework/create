@@ -199,14 +199,19 @@ negative `player` stops the program.
 
 ## Built-in actions
 
-Two actions are built in, and the run acts on them itself, once `update` returns. They are ordinary
-actions in player 0's `context.actions()`, so a program reads, rebinds and unbinds them with the
-same calls as its own:
+Some actions are built in. The run acts on two of them itself, once `update` returns, and a `UI`
+moves its focus by the others. They are ordinary actions, so a program reads, rebinds and unbinds
+them with the same calls as its own. Their keys are in player 0's `context.actions()`, and their
+gamepad buttons in every player's:
 
-| Action | What the run does | Bound to |
+| Action | What it does | Bound to |
 |---|---|---|
 | `Action.FULLSCREEN` | Switches the window to `FULLSCREEN`, and back to the mode it was in (see [The window](../basics/programs.md#the-window)) | F11 and Alt+Enter |
 | `Action.QUIT` | Quits the run, as `context.quit()` does | Nothing, until the program binds it |
+| `Action.UI_UP`, `UI_DOWN`, `UI_LEFT`, `UI_RIGHT` | Move a `UI`'s focus, or step the focused widget (see [Focus and navigation](../ui/focus.md#the-keys-and-buttons)) | The arrows; the d-pad |
+| `Action.UI_ACCEPT` | Presses a `UI`'s focused widget | Enter and Space; south |
+| `Action.UI_BACK` | Takes a `UI`'s focus away, or closes an open dropdown | Escape; east |
+| `Action.UI_NEXT`, `UI_PREVIOUS` | Move a `UI`'s focus to the next or previous widget | Tab, Shift+Tab |
 
 ```mojo
 # In `create`: Escape quits, and F12 switches full screen instead of F11 and Alt+Enter.
@@ -215,9 +220,9 @@ context.actions().unbind(Action.FULLSCREEN)
 context.actions().bind(Action.FULLSCREEN, Key.F12)
 ```
 
-**The built-in actions are quiet while the player types,** and for a key a `UI` acts on. While text
-input is on, such as for a focused `TextField`, the run doesn't act on them, and nor does it in a
-frame a `UI` used the key, such as Escape closing an open `Dropdown`. So Escape bound to quit
+**`FULLSCREEN` and `QUIT` are quiet while the player types,** and for a key a `UI` acts on. While
+text input is on, such as for a focused `TextField`, the run doesn't act on them, and nor does it in
+a frame a `UI` used the key, such as Escape closing an open `Dropdown`. So Escape bound to quit
 cancels an edit rather than ending the program, and typing never switches full screen. A key the
 `UI` leaves alone still acts while it has focus, so F11 switches full screen with a button focused.
 The program still reads them as it reads any action.

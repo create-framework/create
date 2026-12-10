@@ -4,7 +4,7 @@ places its caret by."""
 from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Line, Rectangle
-from create.input import Key
+from create.input import Action, Key
 from create.math import Point
 from create.render import Align, Canvas, Style, Text
 from create.render.style import _ResolvedStyle
@@ -16,7 +16,7 @@ from create.color.color_scheme import ColorScheme
 from ._theme import _TextFieldLook, _Theme, _fills, _text_look
 from ._layout import _UNSIZED
 from .slider import _CONTROL_WIDTH
-from ._navigation import _Focus
+from ._navigation import _Focus, _keys
 from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
@@ -33,9 +33,10 @@ struct TextField(
 
     A click gives it focus and places the caret under the pointer; while it
     has focus, typing and the editing keys change its text, Enter submits
-    it, and a click elsewhere or Escape takes its focus away. While it has
-    focus it takes typed text, whatever `context.set_text_input_enabled`
-    last set; when it loses focus, text input goes back to that setting.
+    it, and a click elsewhere or Escape (`Action.UI_BACK`) takes its focus
+    away. While it has focus it takes typed text, whatever
+    `context.set_text_input_enabled` last set; when it loses focus, text
+    input goes back to that setting.
 
     ```mojo
     # In `create`, building the `name` field:
@@ -201,7 +202,7 @@ struct TextField(
                 self._focused = True
             elif mouse.just_pressed() and not inside:
                 self._focused = False
-            elif self._focused and context.keyboard.just_pressed(Key.ESCAPE):
+            elif self._focused and _keys(context, Action.UI_BACK).pressed:
                 self._focused = False
                 context._use_keys()  # not for a built-in action too
             if self._focused:
