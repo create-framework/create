@@ -6,20 +6,20 @@ from .bezier import _curve_segments
 from ._overlap import _shapes_overlap
 from .curve import Curve
 from .shape import Shape
-from ._shared import (
-    _FILLET_STEP,
-    _arc_middles,
-    _circle_crossings,
-    _closed_outline,
-    _closest_on_segment,
-    _cross,
-    _cut_at_circle,
-    _cut_at_line,
-    _orientation,
-    _point_on_segment,
-    _segment_middles,
-    _swapped,
-    _winds,
+from ._shared import _FILLET_STEP, _closed_outline
+from ._region import (
+    _Edges,
+    _boundary_meets,
+    _closest_point,
+    _contains_arc,
+    _contains_line,
+    _contains_point,
+    _edges,
+    _holds_strictly,
+    _pieces,
+    _rim,
+    _winding,
+    _wound_beside,
 )
 from .arc import Arc
 from .capsule import Capsule
@@ -31,7 +31,7 @@ from .sector import Sector
 from .triangle import Triangle
 
 
-struct Polygon(Copyable, Equatable, Movable, Shape, Writable):
+struct Polygon(Copyable, Equatable, Movable, Shape, Writable, _Edges):
     """A polygon through `vertices`, in order, closed back to the first:
     `regular`, `star`, `center`, `area`, `bounds`, `closest_point`, `contains`,
     `move_to`, `move_by`, `rotate`, `scale`.
@@ -206,25 +206,13 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable):
         polygon with no vertices has no points, and returns `p`."""
         if self._is_rounded():
             return self._outline().closest_point(p)
-        if len(self.vertices) == 0 or self.contains(p):
-            return p
-        var best = self.vertices[0]
-        for i in range(len(self.vertices)):
-            var e = self._edge(i)
-            var q = _closest_on_segment(p, e.start, e.end)
-            if p.distance_squared(q) < p.distance_squared(best):
-                best = q
-        return best
+        return _closest_point(self, p)
 
     def contains(self, p: Point) -> Bool:
         """Whether `p` is inside, its boundary included."""
         if self._is_rounded():
             return self._outline().contains(p)
-        for i in range(len(self.vertices)):
-            var e = self._edge(i)
-            if _point_on_segment(p, e.start, e.end):
-                return True
-        return self._winding(p) != 0
+        return _contains_point(self, p)
 
     # A polygon may be concave, so a shape with its outline inside can
     # still bridge a notch; and it may wind round a hole, which a shape
@@ -238,18 +226,7 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable):
         boundary included. Rounded corners count, on both."""
         if self._is_rounded():
             return self._outline().contains(l)
-        if not (self.contains(l.start) and self.contains(l.end)):
-            return False
-        var edges = self._edges()
-        var cuts = List[Float64]()
-        for edge in edges:
-            _cut_at_line(l, edge, cuts)
-        # A piece along an edge is on the boundary, so inside, though its
-        # computed middle may land a rounding error outside.
-        for middle in _segment_middles(l, cuts^):
-            if not (self.contains(middle) or _runs_along(l, middle, edges)):
-                return False
-        return True
+        return _contains_line(self, l)
 
     def contains[C: Curve](self, curve: C) -> Bool:
         """Whether the whole of `curve` (an `Arc`, `Bezier` or `Spline`) is
@@ -421,191 +398,40 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable):
             self.vertices[i], self.vertices[(i + 1) % len(self.vertices)]
         )
 
-    def _boundary_meets(self, l: Line) -> Bool:
-        for i in range(len(self.vertices)):
-            if l.intersects(self._edge(i)):
-                return True
+    def _edge_count(self) -> Int:
+        return len(self.vertices)
+
+    def _next(self, i: Int) -> Int:
+        return (i + 1) % len(self.vertices)
+
+    def _even_odd(self) -> Bool:
         return False
+
+    def _boundary_meets(self, l: Line) -> Bool:
+        return _boundary_meets(self, l)
 
     def _boundary_meets(self, a: Arc) -> Bool:
-        for i in range(len(self.vertices)):
-            if a.intersects(self._edge(i)):
-                return True
-        return False
+        return _boundary_meets(self, a)
 
     def _winding(self, p: Point) -> Int:
-        """How many times the edges wind counter-clockwise round `p`,
-        clockwise counting negative. Each edge counts where it crosses the
-        horizontal through `p` to its right, half-open in y so a vertex on
-        that line is counted once; a point on an edge gets whatever the
-        rounding of the crossing gives, so `contains` settles edges first.
-        """
-        var w = 0
-        for i in range(len(self.vertices)):
-            var e = self._edge(i)
-            w += _winds(e.start, e.end, p)
-        return w
+        return _winding(self, p)
 
     def _wound_beside(self, i: Int, p: Point) -> Bool:
-        """Whether the polygon is wound on both sides of edge `i` at `p`,
-        a point on it but on no edge crossing it. The windings just either
-        side are exact: rays from there cross the same edges as the ray
-        from `p`, save that the one from the left also crosses every edge
-        running along edge `i` through `p`. A horizontal edge has no left,
-        so its sides are read across in y, the axes swapped."""
-        var e = self._edge(i)
-        var swap = e.start.y == e.end.y
-        var q = _swapped(p) if swap else p
-        var right = 0
-        var along = 0
-        for j in range(len(self.vertices)):
-            var f = self._edge(j)
-            var a = _swapped(f.start) if swap else f.start
-            var b = _swapped(f.end) if swap else f.end
-            if a.y == b.y:
-                continue
-            if j == i or (
-                _orientation(e.start, e.end, f.start) == 0
-                and _orientation(e.start, e.end, f.end) == 0
-                and min(a.y, b.y) <= q.y <= max(a.y, b.y)
-            ):
-                along += 1 if b.y > a.y else -1
-            else:
-                right += _winds(a, b, q)
-        return right != 0 and right + along != 0
+        return _wound_beside(self, i, p)
 
     def _rim(self, lines: List[Line], arcs: List[Arc]) -> List[Point]:
-        """The middles of the edge pieces with the outside on one side,
-        each edge cut where another edge, one of `lines` or a circle of
-        `arcs` crosses it, so each piece lies wholly inside or wholly
-        outside a shape with that boundary, and on one side of it or the
-        other runs the outside all along.
-
-        A piece running along one of `lines` is on that shape's boundary,
-        never strictly inside it, so it is left out: its middle, computed,
-        can land a rounding error inside, where a shape sharing an edge
-        with this polygon would read it as held strictly. Running along is
-        decided exactly, as `_cut_at_line` decides it, which also cut the
-        edge at the line's ends."""
-        var rim = List[Point]()
-        for i in range(len(self.vertices)):
-            var e = self._edge(i)
-            var cuts = List[Float64]()
-            for j in range(len(self.vertices)):
-                if j != i:
-                    _cut_at_line(e, self._edge(j), cuts)
-            for l in lines:
-                _cut_at_line(e, l, cuts)
-            for a in arcs:
-                _cut_at_circle(e, a.position, a.radius, cuts)
-            for middle in _segment_middles(e, cuts^):
-                if not self._wound_beside(i, middle) and not _runs_along(
-                    e, middle, lines
-                ):
-                    rim.append(middle)
-        return rim^
+        return _rim(self, lines, arcs)
 
     def _pieces(self) -> Tuple[List[Line], List[Line]]:
-        """The edges cut wherever another edge crosses them, in two lists:
-        the rim, pieces with the outside along one side, then the seams,
-        pieces wound on both sides, running through the inside."""
-        var rim = List[Line]()
-        var seams = List[Line]()
-        var n = len(self.vertices)
-        for i in range(n):
-            var e = self._edge(i)
-            var d = e.end - e.start
-            if e.start == e.end:
-                continue
-            var cuts = List[Point]()
-            for j in range(n):
-                var other = self._edge(j)
-                if j == i or not e.intersects(other):
-                    continue
-                if _cross(d, other.end - other.start) == 0.0:
-                    # Running along it: cut where the other's ends fall.
-                    cuts.append(other.start)
-                    cuts.append(other.end)
-                    continue
-                # A neighbour meets the edge only at their shared vertex.
-                if j == (i + 1) % n or i == (j + 1) % n:
-                    continue
-                # Found along the lower of the two edges, so both are cut at
-                # the very same point and their pieces share their ends.
-                var first = e if i < j else other
-                var second = other if i < j else e
-                var fraction = List[Float64]()
-                _cut_at_line(first, second, fraction)
-                cuts.append(
-                    first.start + (first.end - first.start) * fraction[0]
-                )
-            # In order along the edge; there are only a handful.
-            var along = List[Float64](capacity=len(cuts))
-            for p in cuts:
-                along.append((p - e.start).dot(d) / d.magnitude_squared())
-            for k in range(1, len(cuts)):
-                var m = k
-                while m > 0 and along[m - 1] > along[m]:
-                    along.swap_elements(m - 1, m)
-                    cuts.swap_elements(m - 1, m)
-                    m -= 1
-            var start = e.start
-            var at = 0.0
-            for k in range(len(cuts) + 1):
-                var end = e.end
-                if k < len(cuts):
-                    if along[k] <= at or along[k] >= 1.0:
-                        continue
-                    at = along[k]
-                    end = cuts[k]
-                if end == start:
-                    continue
-                var piece = Line(start, end)
-                if self._wound_beside(i, piece.midpoint()):
-                    seams.append(piece)
-                else:
-                    rim.append(piece)
-                start = end
-        return (rim^, seams^)
+        """The edges cut wherever another edge crosses them: the rim, then
+        the seams (see `_region._pieces`)."""
+        return _pieces(self)
 
     def _holds_strictly(self, p: Point) -> Bool:
-        """Whether everything close round `p` is inside: `p` inside and
-        off the boundary, which an edge through it is only when the
-        outside lies along one side of it."""
-        for i in range(len(self.vertices)):
-            var e = self._edge(i)
-            if e.start != e.end and _point_on_segment(p, e.start, e.end):
-                return self._wound_beside(i, p)
-        return self._winding(p) != 0
+        return _holds_strictly(self, p)
 
     def _edges(self) -> List[Line]:
-        var edges = List[Line](capacity=len(self.vertices))
-        for i in range(len(self.vertices)):
-            edges.append(self._edge(i))
-        return edges^
+        return _edges(self)
 
     def _contains_arc(self, a: Arc) -> Bool:
-        if not (self.contains(a.at(0.0)) and self.contains(a.at(1.0))):
-            return False
-        var crossings = List[Point]()
-        for i in range(len(self.vertices)):
-            _circle_crossings(self._edge(i), a.position, a.radius, crossings)
-        for middle in _arc_middles(a, crossings):
-            if not self.contains(middle):
-                return False
-        return True
-
-
-def _runs_along(e: Line, middle: Point, lines: List[Line]) -> Bool:
-    """Whether the piece of `e` with middle `middle` lies on one of
-    `lines`: `e` runs along its line, by the exact test `_cut_at_line`
-    makes, and the middle falls between its ends."""
-    var d = e.end - e.start
-    for l in lines:
-        var f = l.end - l.start
-        if _cross(d, f) != 0.0 or _cross(l.start - e.start, d) != 0.0:
-            continue
-        var along = (middle - l.start).dot(f)
-        if 0.0 <= along <= f.magnitude_squared():
-            return True
-    return False
+        return _contains_arc(self, a)
