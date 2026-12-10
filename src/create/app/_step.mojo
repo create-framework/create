@@ -65,7 +65,11 @@ def step(
     var canvas = context._new_canvas(state^)
     program.update(context, canvas)
     context._apply_builtin_actions()
+    # Read before the letterbox, which the loop records, not the program.
+    var drew = canvas._drew()
     # Recorded last, so it doubles as the clip for anything rendered out of
     # bounds: the replay honours the buffer's order.
     canvas._render_letterbox()
-    return canvas^._release()
+    var released = canvas^._release()
+    released.drew = drew
+    return released^

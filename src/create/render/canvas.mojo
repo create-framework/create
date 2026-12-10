@@ -134,6 +134,10 @@ struct _PersistentCanvasState(Movable):
     var colors: ColorScheme
     """The colour scheme a style's colour roles are taken from, set through
     `canvas.colors`."""
+    var drew: Bool
+    """Whether the last frame's program drew anything, as `Canvas._drew`
+    says, set by the loop's `step`. A windowed loop in
+    `FrameMode.ON_DEMAND` keeps the last image when it didn't."""
 
     def __init__(out self) raises:
         self._backend = BackendHandle()
@@ -141,6 +145,7 @@ struct _PersistentCanvasState(Movable):
         self.letterbox_color = Color.BLACK
         self.autoclear = True
         self.colors = ColorScheme.light()
+        self.drew = True
 
     def _set_viewport(
         mut self,
@@ -385,6 +390,8 @@ struct Canvas(Movable, _GeometryTarget):
             self._state._backend[].buffer.open_with_clear(
                 clear_command(_AUTOCLEAR_COLOR)
             )
+        ref buffer = self._state._backend[].buffer
+        buffer.opened_at = buffer.recorded
 
     @always_inline
     def __init__(
@@ -542,6 +549,20 @@ struct Canvas(Movable, _GeometryTarget):
     def top(self) -> Float64:
         """Screen y of the top edge: positive, since y grows upward."""
         return self._view.top()
+
+    def _drew(self) -> Bool:
+        """Whether anything was recorded since the frame opened, or a
+        capture asked for. A draw, `background`, a frame-wide setting such as
+        the antialiasing or the letterbox colour, or a `save_image` or
+        `save_screenshot` all count; the frame's own autoclear doesn't. Read
+        before `_render_letterbox`, which is the loop's, not the
+        program's."""
+        ref backend = self._state._backend[]
+        return (
+            backend.buffer.recorded != backend.buffer.opened_at
+            or len(backend.captures.pending_screenshots) > 0
+            or len(backend.captures.pending_images) > 0
+        )
 
     def _render_letterbox(mut self):
         """Record the window area outside the design bounds.
@@ -2358,6 +2379,9 @@ struct Canvas(Movable, _GeometryTarget):
         it lasts until changed: set it once in `create`. Not part of a
         style. No effect on an offscreen canvas, which has no window to bar.
         """
+        if color != self._state.letterbox_color:
+            # a change the frame has to show, as a draw does
+            self._state._backend[].buffer.recorded += 1
         self._state.letterbox_color = color
 
     def font(mut self, font: Font):

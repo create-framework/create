@@ -44,6 +44,10 @@ struct CommandBuffer(Movable):
     whether a frame starts from its own commands or from the last frame's
     pixels, which a recording needs to know. Unlike `autoclear_head`, an
     opaque `background()` leaves it as it is."""
+    var opened_at: Int
+    """`recorded` once the frame's canvas was built, its autoclear included:
+    anything recorded after it is the program's, which is how a frame tells
+    whether `update` drew anything (`Canvas._drew`)."""
 
     def __init__(out self):
         self.commands = List[RenderCommand]()
@@ -52,6 +56,7 @@ struct CommandBuffer(Movable):
         self.recorded = 0
         self.autoclear_head = False
         self.autoclear = True
+        self.opened_at = 0
 
     def record(mut self, var c: RenderCommand):
         """Append one render to the frame being recorded, under the current

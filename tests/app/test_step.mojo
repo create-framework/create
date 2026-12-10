@@ -291,5 +291,89 @@ def test_window_mode_writes_its_constant_name() raises -> None:
     assert_equal(String(WindowMode(99)), "WindowMode(99)")
 
 
+@fieldwise_init
+struct Quiet(Program):
+    """Does one thing in `update`, or nothing, by `kind`."""
+
+    var kind: Int
+
+    @staticmethod
+    def create(mut context: Context, mut canvas: Canvas) raises -> Quiet:
+        return Quiet(0)
+
+    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+        if self.kind == 1:
+            canvas.circle((0, 0), 5)
+        elif self.kind == 2:
+            canvas.background(Color.BLUE)
+        elif self.kind == 3:
+            canvas.set_antialiasing(Antialiasing.OFF)
+        elif self.kind == 4:
+            canvas.set_letterbox_color(Color.RED)
+        elif self.kind == 5:
+            canvas.set_letterbox_color(canvas.letterbox_color())
+        elif self.kind == 6:
+            canvas.save_screenshot("never-written.png")
+        elif self.kind == 7:
+            canvas.disable_autoclear()
+
+
+def _drew(kind: Int) raises -> Bool:
+    var start = _PersistentCanvasState()
+    var context = Context()
+    context.set_design_size(64, 32)
+    # a scaled viewport, so the frame records a letterbox
+    context._set_viewport(start, 64, 64)
+    var state = _step(Quiet(kind), context, start^)
+    return state.drew
+
+
+def test_a_frame_that_records_nothing_drew_nothing() raises -> None:
+    # The autoclear and the letterbox are the frame's, not the program's.
+    assert_false(_drew(0))
+
+
+def test_drawing_and_frame_settings_count_as_drawing() raises -> None:
+    assert_true(_drew(1))  # a shape
+    assert_true(_drew(2))  # the background
+    assert_true(_drew(3))  # the antialiasing
+    assert_true(_drew(4))  # a new letterbox colour
+    assert_true(_drew(6))  # a screenshot to take
+    assert_true(_drew(7))  # the autoclear switched
+
+
+def test_setting_the_letterbox_colour_it_has_draws_nothing() raises -> None:
+    assert_false(_drew(5))
+
+
+def test_a_kept_frame_leaves_the_last_image() raises -> None:
+    var start = _PersistentCanvasState()
+    var context = Context()
+    context.set_design_size(64, 64)
+    context._set_viewport(start, 64, 64)
+    var mem = MemorySurface(64, 64)
+    var state = _step(Painter(0), context, start^)
+    state._backend[].present(mem.surface(), state._view.scale)
+    state = _step(Quiet(0), context, state^)
+    state._backend[]._keep_last_frame()
+    state._backend[].present(mem.surface(), state._view.scale)
+    assert_equal(mem.pixel(32, 32), Color.RED)
+    assert_equal(mem.pixel(0, 0), Color.BLUE)
+
+
+def test_a_frame_not_kept_is_cleared() raises -> None:
+    # The same frames without keeping: the autoclear paints over the last.
+    var start = _PersistentCanvasState()
+    var context = Context()
+    context.set_design_size(64, 64)
+    context._set_viewport(start, 64, 64)
+    var mem = MemorySurface(64, 64)
+    var state = _step(Painter(0), context, start^)
+    state._backend[].present(mem.surface(), state._view.scale)
+    state = _step(Quiet(0), context, state^)
+    state._backend[].present(mem.surface(), state._view.scale)
+    assert_true(mem.pixel(0, 0) != Color.BLUE)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
