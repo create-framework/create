@@ -1,0 +1,367 @@
+"""The region tests a `Polygon` makes, shared with regions of several loops.
+
+A region here is a set of closed loops of straight edges and a fill rule:
+a point is inside where the edges wind round it, by the nonzero rule (any
+count but 0) or the even-odd rule (an odd count). `_Edges` is what the
+tests need of one: its edges by index, which edge follows each in its loop,
+and the rule. A `Polygon` is one loop under the nonzero rule; `_Region` is
+any number of loops under either rule.
+
+Under the even-odd rule, crossing any edge changes whether a point is
+inside, so every edge piece has the outside along one side: such a region
+has a rim and no seams.
+"""
+
+from std.math import min, max
+from create.math import Point
+from .arc import Arc
+from .line import Line
+from ._shared import (
+    _arc_middles,
+    _circle_crossings,
+    _closest_on_segment,
+    _cross,
+    _cut_at_circle,
+    _cut_at_line,
+    _orientation,
+    _point_on_segment,
+    _segment_middles,
+    _swapped,
+    _winds,
+)
+
+
+trait _Edges:
+    """A region as closed loops of edges, and the rule that says what they
+    enclose."""
+
+    def _edge_count(self) -> Int:
+        """How many edges there are, across every loop."""
+        ...
+
+    def _edge(self, i: Int) -> Line:
+        """Edge `i`, from its loop's point `i` to the next."""
+        ...
+
+    def _next(self, i: Int) -> Int:
+        """The edge after edge `i` in its loop, the last wrapping to the
+        loop's first."""
+        ...
+
+    def _even_odd(self) -> Bool:
+        """Whether an odd winding is inside, rather than any but 0."""
+        ...
+
+
+struct _Region(Copyable, Movable, _Edges):
+    """Closed loops of points, each edge running to the next point of its
+    loop and the last back to the first, and the rule they are filled by.
+
+    The points of every loop sit in one list, in order, and `nexts` holds
+    the index each one's edge runs to, so an edge is found without looking
+    up its loop. A loop of one point is one edge of no length."""
+
+    var points: List[Point]
+    var nexts: List[Int]
+    var loop_start: Int
+    """Where the last loop begins in `points`."""
+    var even_odd: Bool
+
+    def __init__(out self, *, even_odd: Bool):
+        self.points = List[Point]()
+        self.nexts = List[Int]()
+        self.loop_start = 0
+        self.even_odd = even_odd
+
+    def __init__(out self, loops: List[List[Point]], *, even_odd: Bool):
+        self = Self(even_odd=even_odd)
+        for loop in loops:
+            if len(loop) == 0:
+                continue
+            self.begin_loop(loop[0])
+            for i in range(1, len(loop)):
+                self.append_point(loop[i])
+
+    def begin_loop(mut self, p: Point):
+        """Start a new loop at `p`."""
+        self.loop_start = len(self.points)
+        self.points.append(p)
+        self.nexts.append(self.loop_start)
+
+    def append_point(mut self, p: Point):
+        """Add `p` to the last loop, after its last point."""
+        debug_assert(
+            len(self.points) > 0, "a point is added to a region with no loop"
+        )
+        var i = len(self.points)
+        self.nexts[i - 1] = i
+        self.points.append(p)
+        self.nexts.append(self.loop_start)
+
+    def _edge_count(self) -> Int:
+        return len(self.points)
+
+    def _edge(self, i: Int) -> Line:
+        return Line(self.points[i], self.points[self.nexts[i]])
+
+    def _next(self, i: Int) -> Int:
+        return self.nexts[i]
+
+    def _even_odd(self) -> Bool:
+        return self.even_odd
+
+
+def _inside[E: _Edges](region: E, winding: Int) -> Bool:
+    """Whether a point the edges wind round `winding` times is inside, by
+    the region's rule."""
+    if region._even_odd():
+        return winding % 2 != 0
+    return winding != 0
+
+
+def _edges[E: _Edges](region: E) -> List[Line]:
+    var edges = List[Line](capacity=region._edge_count())
+    for i in range(region._edge_count()):
+        edges.append(region._edge(i))
+    return edges^
+
+
+def _winding[E: _Edges](region: E, p: Point) -> Int:
+    """How many times the edges wind counter-clockwise round `p`,
+    clockwise counting negative. Each edge counts where it crosses the
+    horizontal through `p` to its right, half-open in y so a vertex on
+    that line is counted once; a point on an edge gets whatever the
+    rounding of the crossing gives, so `_contains_point` settles edges
+    first."""
+    var w = 0
+    for i in range(region._edge_count()):
+        var e = region._edge(i)
+        w += _winds(e.start, e.end, p)
+    return w
+
+
+def _contains_point[E: _Edges](region: E, p: Point) -> Bool:
+    """Whether `p` is inside, its boundary included."""
+    for i in range(region._edge_count()):
+        var e = region._edge(i)
+        if _point_on_segment(p, e.start, e.end):
+            return True
+    return _inside(region, _winding(region, p))
+
+
+def _closest_point[E: _Edges](region: E, p: Point) -> Point:
+    """`p` itself when inside, else the nearest point on an edge; `p` for a
+    region with no edges."""
+    if region._edge_count() == 0 or _contains_point(region, p):
+        return p
+    var best = region._edge(0).start
+    for i in range(region._edge_count()):
+        var e = region._edge(i)
+        var q = _closest_on_segment(p, e.start, e.end)
+        if p.distance_squared(q) < p.distance_squared(best):
+            best = q
+    return best
+
+
+def _boundary_meets[E: _Edges](region: E, l: Line) -> Bool:
+    for i in range(region._edge_count()):
+        if l.intersects(region._edge(i)):
+            return True
+    return False
+
+
+def _boundary_meets[E: _Edges](region: E, a: Arc) -> Bool:
+    for i in range(region._edge_count()):
+        if a.intersects(region._edge(i)):
+            return True
+    return False
+
+
+def _wound_beside[E: _Edges](region: E, i: Int, p: Point) -> Bool:
+    """Whether the region is inside on both sides of edge `i` at `p`, a
+    point on it but on no edge crossing it. The windings just either side
+    are exact: rays from there cross the same edges as the ray from `p`,
+    save that the one from the left also crosses every edge running along
+    edge `i` through `p`. A horizontal edge has no left, so its sides are
+    read across in y, the axes swapped."""
+    var e = region._edge(i)
+    var swap = e.start.y == e.end.y
+    var q = _swapped(p) if swap else p
+    var right = 0
+    var along = 0
+    for j in range(region._edge_count()):
+        var f = region._edge(j)
+        var a = _swapped(f.start) if swap else f.start
+        var b = _swapped(f.end) if swap else f.end
+        if a.y == b.y:
+            continue
+        if j == i or (
+            _orientation(e.start, e.end, f.start) == 0
+            and _orientation(e.start, e.end, f.end) == 0
+            and min(a.y, b.y) <= q.y <= max(a.y, b.y)
+        ):
+            along += 1 if b.y > a.y else -1
+        else:
+            right += _winds(a, b, q)
+    return _inside(region, right) and _inside(region, right + along)
+
+
+def _holds_strictly[E: _Edges](region: E, p: Point) -> Bool:
+    """Whether everything close round `p` is inside: `p` inside and off the
+    boundary, which an edge through it is only when the region is inside
+    on both sides of it."""
+    for i in range(region._edge_count()):
+        var e = region._edge(i)
+        if e.start != e.end and _point_on_segment(p, e.start, e.end):
+            return _wound_beside(region, i, p)
+    return _inside(region, _winding(region, p))
+
+
+def _rim[
+    E: _Edges
+](region: E, lines: List[Line], arcs: List[Arc]) -> List[Point]:
+    """The middles of the edge pieces with the outside on one side, each
+    edge cut where another edge, one of `lines` or a circle of `arcs`
+    crosses it, so each piece lies wholly inside or wholly outside a shape
+    with that boundary, and on one side of it or the other runs the
+    outside all along.
+
+    A piece running along one of `lines` is on that shape's boundary,
+    never strictly inside it, so it is left out: its middle, computed, can
+    land a rounding error inside, where a shape sharing an edge with this
+    region would read it as held strictly. Running along is decided
+    exactly, as `_cut_at_line` decides it, which also cut the edge at the
+    line's ends."""
+    var rim = List[Point]()
+    for i in range(region._edge_count()):
+        var e = region._edge(i)
+        var cuts = List[Float64]()
+        for j in range(region._edge_count()):
+            if j != i:
+                _cut_at_line(e, region._edge(j), cuts)
+        for l in lines:
+            _cut_at_line(e, l, cuts)
+        for a in arcs:
+            _cut_at_circle(e, a.position, a.radius, cuts)
+        for middle in _segment_middles(e, cuts^):
+            if not _wound_beside(region, i, middle) and not _runs_along(
+                e, middle, lines
+            ):
+                rim.append(middle)
+    return rim^
+
+
+def _pieces[E: _Edges](region: E) -> Tuple[List[Line], List[Line]]:
+    """The edges cut wherever another edge crosses them, in two lists: the
+    rim, pieces with the outside along one side, then the seams, pieces
+    inside on both sides, running through the inside."""
+    var rim = List[Line]()
+    var seams = List[Line]()
+    var n = region._edge_count()
+    for i in range(n):
+        var e = region._edge(i)
+        var d = e.end - e.start
+        if e.start == e.end:
+            continue
+        var cuts = List[Point]()
+        for j in range(n):
+            var other = region._edge(j)
+            if j == i or not e.intersects(other):
+                continue
+            if _cross(d, other.end - other.start) == 0.0:
+                # Running along it: cut where the other's ends fall.
+                cuts.append(other.start)
+                cuts.append(other.end)
+                continue
+            # A neighbour meets the edge only at their shared vertex.
+            if j == region._next(i) or i == region._next(j):
+                continue
+            # Found along the lower of the two edges, so both are cut at
+            # the very same point and their pieces share their ends.
+            var first = e if i < j else other
+            var second = other if i < j else e
+            var fraction = List[Float64]()
+            _cut_at_line(first, second, fraction)
+            cuts.append(first.start + (first.end - first.start) * fraction[0])
+        # In order along the edge; there are only a handful.
+        var along = List[Float64](capacity=len(cuts))
+        for p in cuts:
+            along.append((p - e.start).dot(d) / d.magnitude_squared())
+        for k in range(1, len(cuts)):
+            var m = k
+            while m > 0 and along[m - 1] > along[m]:
+                along.swap_elements(m - 1, m)
+                cuts.swap_elements(m - 1, m)
+                m -= 1
+        var start = e.start
+        var at = 0.0
+        for k in range(len(cuts) + 1):
+            var end = e.end
+            if k < len(cuts):
+                if along[k] <= at or along[k] >= 1.0:
+                    continue
+                at = along[k]
+                end = cuts[k]
+            if end == start:
+                continue
+            var piece = Line(start, end)
+            if _wound_beside(region, i, piece.midpoint()):
+                seams.append(piece)
+            else:
+                rim.append(piece)
+            start = end
+    return (rim^, seams^)
+
+
+def _contains_line[E: _Edges](region: E, l: Line) -> Bool:
+    """Whether the whole of `l` is inside, its boundary included: its ends
+    inside, and the middle of every piece between where it crosses the
+    lines of the edges inside, or running along an edge."""
+    if not (
+        _contains_point(region, l.start) and _contains_point(region, l.end)
+    ):
+        return False
+    var edges = _edges(region)
+    var cuts = List[Float64]()
+    for edge in edges:
+        _cut_at_line(l, edge, cuts)
+    # A piece along an edge is on the boundary, so inside, though its
+    # computed middle may land a rounding error outside.
+    for middle in _segment_middles(l, cuts^):
+        if not (
+            _contains_point(region, middle) or _runs_along(l, middle, edges)
+        ):
+            return False
+    return True
+
+
+def _contains_arc[E: _Edges](region: E, a: Arc) -> Bool:
+    """Whether the whole of `a` is inside: its ends, and the middle of every
+    piece between where it crosses an edge."""
+    if not (
+        _contains_point(region, a.at(0.0))
+        and _contains_point(region, a.at(1.0))
+    ):
+        return False
+    var crossings = List[Point]()
+    for i in range(region._edge_count()):
+        _circle_crossings(region._edge(i), a.position, a.radius, crossings)
+    for middle in _arc_middles(a, crossings):
+        if not _contains_point(region, middle):
+            return False
+    return True
+
+
+def _runs_along(e: Line, middle: Point, lines: List[Line]) -> Bool:
+    """Whether the piece of `e` with middle `middle` lies on one of
+    `lines`: `e` runs along its line, by the exact test `_cut_at_line`
+    makes, and the middle falls between its ends."""
+    var d = e.end - e.start
+    for l in lines:
+        var f = l.end - l.start
+        if _cross(d, f) != 0.0 or _cross(l.start - e.start, d) != 0.0:
+            continue
+        var along = (middle - l.start).dot(f)
+        if 0.0 <= along <= f.magnitude_squared():
+            return True
+    return False
