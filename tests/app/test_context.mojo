@@ -17,6 +17,7 @@ from create.app._events import apply_events
 from create.render._viewport import Viewport
 from create.app._window.event import ClipboardChanged, Event, Exposed
 from create.app.window_mode import WindowMode
+from create.app.frame_mode import FrameMode
 from create.render import Autoscale
 
 
@@ -313,6 +314,91 @@ def test_exposure_lasts_the_frame_it_arrives_in() raises -> None:
     assert_true(context._exposed)
     _ = apply_events(List[Event](), Viewport(), context)
     assert_false(context._exposed)
+
+
+def test_frame_mode_prints_by_name() raises -> None:
+    assert_equal(String(FrameMode.CONTINUOUS), "FrameMode.CONTINUOUS")
+    assert_equal(String(FrameMode.ON_DEMAND), "FrameMode.ON_DEMAND")
+    assert_equal(String(FrameMode(7)), "FrameMode(7)")
+
+
+def test_frame_mode_is_continuous_until_set() raises -> None:
+    var context = Context()
+    assert_equal(context.frame_mode(), FrameMode.CONTINUOUS)
+    context.set_frame_mode(FrameMode.ON_DEMAND)
+    assert_equal(context.frame_mode(), FrameMode.ON_DEMAND)
+
+
+def test_a_continuous_run_wakes_at_once() raises -> None:
+    var context = Context()
+    assert_false(context._wake_time(every_frame=False))
+
+
+def test_a_mode_other_than_on_demand_wakes_at_once() raises -> None:
+    # An unnamed mode runs as `CONTINUOUS` does, in the wait as in keeping
+    # the last image.
+    var context = Context()
+    context.set_frame_mode(FrameMode(7))
+    assert_false(context._wake_time(every_frame=False))
+    assert_false(context._keeps_last_image(drew=False, recording=False))
+
+
+def test_an_idle_on_demand_run_waits_for_an_event() raises -> None:
+    var context = Context()
+    context.set_frame_mode(FrameMode.ON_DEMAND)
+    assert_equal(context._wake_time(every_frame=False).value(), Float64.MAX)
+
+
+def test_a_request_every_frame_or_quitting_wakes_at_once() raises -> None:
+    var context = Context()
+    context.set_frame_mode(FrameMode.ON_DEMAND)
+    assert_false(context._wake_time(every_frame=True))
+    context.request_frame()
+    assert_false(context._wake_time(every_frame=False))
+    var quitting = Context()
+    quitting.set_frame_mode(FrameMode.ON_DEMAND)
+    quitting.quit()
+    assert_false(quitting._wake_time(every_frame=False))
+
+
+def test_an_on_demand_run_wakes_at_the_earliest_time_asked_for() raises -> None:
+    var context = Context()
+    context.set_frame_mode(FrameMode.ON_DEMAND)
+    context._request_frame_at(2.0)
+    context._request_frame_at(0.5)
+    context._request_frame_at(1.0)
+    assert_equal(context._wake_time(every_frame=False).value(), 0.5)
+
+
+def test_requests_last_until_the_next_frame_starts() raises -> None:
+    var context = Context()
+    context.set_frame_mode(FrameMode.ON_DEMAND)
+    context.time._start(0)
+    context.request_frame()
+    context._request_frame_at(0.5)
+    context._advance_frame(16_000_000)
+    assert_equal(context._wake_time(every_frame=False).value(), Float64.MAX)
+
+
+def test_a_redraw_is_needed_only_on_demand() raises -> None:
+    var context = Context()
+    context._redraw_needed = True
+    assert_false(context.is_redraw_needed())
+    context.set_frame_mode(FrameMode.ON_DEMAND)
+    assert_true(context.is_redraw_needed())
+
+
+def test_the_last_image_is_kept_only_for_an_empty_on_demand_frame() raises -> (
+    None
+):
+    var context = Context()
+    assert_false(context._keeps_last_image(drew=False, recording=False))
+    context.set_frame_mode(FrameMode.ON_DEMAND)
+    assert_true(context._keeps_last_image(drew=False, recording=False))
+    assert_false(context._keeps_last_image(drew=True, recording=False))
+    assert_false(context._keeps_last_image(drew=False, recording=True))
+    context._redraw_needed = True
+    assert_false(context._keeps_last_image(drew=False, recording=False))
 
 
 def main() raises:

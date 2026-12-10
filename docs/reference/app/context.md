@@ -339,6 +339,51 @@ def frame_count(self) -> Int
 
 Frames rendered so far: 1 in `create`, which draws the first, and 2 during the first `update`.
 
+### `frame_mode`
+
+```mojo
+def frame_mode(self) -> FrameMode
+```
+
+When the loop runs a frame. `FrameMode.CONTINUOUS` unless set.
+
+### `set_frame_mode`
+
+```mojo
+def set_frame_mode(mut self, mode: FrameMode)
+```
+
+Run a frame every frame (`FrameMode.CONTINUOUS`, the default), or only when something happens (`FrameMode.ON_DEMAND`).
+
+In `ON_DEMAND`, the loop waits once `update` returns, using no CPU or
+GPU, until there is an event (a key, the mouse, a gamepad, the
+window) or a frame was asked for with `request_frame()`. A frame
+whose `update` draws nothing keeps the last image on screen, unless
+`is_redraw_needed()`. The time spent waiting is left out of
+`context.time.delta` and `elapsed`, as a pause is, so no animation
+jumps ahead after a wait; `real_elapsed` counts it.
+
+A running recording runs every frame, whatever the mode, and so does
+a run limited to a number of frames (`RunSettings.frames`).
+`set_max_frame_rate` still caps the frames that run, and
+`run_headless` ignores the mode. Applies once the frame returns.
+
+### `request_frame`
+
+```mojo
+def request_frame(mut self)
+```
+
+Ask for another frame after this one, without waiting for an event: call it every frame while something moves, such as while a `Tween` plays. Works in `create` too. No effect in `FrameMode.CONTINUOUS`, which runs every frame anyway.
+
+### `is_redraw_needed`
+
+```mojo
+def is_redraw_needed(self) -> Bool
+```
+
+Whether this frame has to be drawn in full in `FrameMode.ON_DEMAND`: the window's size, the pixel density, the design size or the autoscale changed since the last frame shown, as a change of window mode usually does, so the last image no longer fits. A frame that draws nothing is then cleared rather than kept. Always `False` in `FrameMode.CONTINUOUS`, where every frame is drawn.
+
 ### `frame_rate`
 
 ```mojo

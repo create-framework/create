@@ -214,6 +214,9 @@ struct GLWindow(NativeWindow):
     def wait_events(mut self, timeout_ms: Int) raises:
         self._native.wait_events(timeout_ms)
 
+    def refresh_rate(self) raises -> Int:
+        return self._native.refresh_rate()
+
     def events(mut self) raises -> List[Event]:
         """A resize updates `width()`/`height()` only: there is no pixel
         buffer or texture to reallocate for a GL-backed window."""

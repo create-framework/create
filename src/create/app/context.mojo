@@ -7,6 +7,7 @@ from create.render.canvas import Canvas, _PersistentCanvasState
 from create.time._run_clock import _set_run_clock
 from create.time.time import Time
 from .window_mode import WindowMode
+from .frame_mode import FrameMode
 from .cursor import Cursor
 from create.input.keyboard import Keyboard
 from create.input.mouse import Mouse
@@ -122,6 +123,14 @@ struct Context(Copyable, Movable):
     # Whether the window was exposed this frame: uncovered, or its contents
     # otherwise lost, so the last frame has to be shown again.
     var _exposed: Bool
+    var _frame_mode: FrameMode
+    # This frame's requests for the next: `request_frame` and the earliest
+    # `_request_frame_at`, cleared as each frame starts.
+    var _frame_requested: Bool
+    var _frame_wanted_at: Optional[Float64]
+    # Whether the window's size or the design's mapping changed since the
+    # last frame shown, which the loop sets before `update`.
+    var _redraw_needed: Bool
 
     def __init__(out self):
         self.time = Time()
@@ -158,6 +167,10 @@ struct Context(Copyable, Movable):
         self._rumbles = []
         self._claimants = 0
         self._exposed = False
+        self._frame_mode = FrameMode.CONTINUOUS
+        self._frame_requested = False
+        self._frame_wanted_at = None
+        self._redraw_needed = False
         # A new run starts the playheads' clock at zero.
         self._publish_clock()
 
@@ -451,6 +464,83 @@ struct Context(Copyable, Movable):
         2 during the first `update`."""
         return self._frame_count
 
+    def frame_mode(self) -> FrameMode:
+        """When the loop runs a frame. `FrameMode.CONTINUOUS` unless set."""
+        return self._frame_mode
+
+    def set_frame_mode(mut self, mode: FrameMode):
+        """Run a frame every frame (`FrameMode.CONTINUOUS`, the default), or
+        only when something happens (`FrameMode.ON_DEMAND`).
+
+        In `ON_DEMAND`, the loop waits once `update` returns, using no CPU or
+        GPU, until there is an event (a key, the mouse, a gamepad, the
+        window) or a frame was asked for with `request_frame()`. A frame
+        whose `update` draws nothing keeps the last image on screen, unless
+        `is_redraw_needed()`. The time spent waiting is left out of
+        `context.time.delta` and `elapsed`, as a pause is, so no animation
+        jumps ahead after a wait; `real_elapsed` counts it.
+
+        A running recording runs every frame, whatever the mode, and so does
+        a run limited to a number of frames (`RunSettings.frames`).
+        `set_max_frame_rate` still caps the frames that run, and
+        `run_headless` ignores the mode. Applies once the frame returns.
+        """
+        self._frame_mode = mode
+
+    def request_frame(mut self):
+        """Ask for another frame after this one, without waiting for an
+        event: call it every frame while something moves, such as while a
+        `Tween` plays. Works in `create` too. No effect in
+        `FrameMode.CONTINUOUS`, which runs every frame anyway."""
+        self._frame_requested = True
+
+    def is_redraw_needed(self) -> Bool:
+        """Whether this frame has to be drawn in full in
+        `FrameMode.ON_DEMAND`: the window's size, the pixel density, the
+        design size or the autoscale changed since the last frame shown, as
+        a change of window mode usually does, so the last image no longer
+        fits. A frame that draws nothing is then cleared rather than kept.
+        Always `False` in `FrameMode.CONTINUOUS`, where every frame is
+        drawn."""
+        return self._frame_mode == FrameMode.ON_DEMAND and self._redraw_needed
+
+    def _request_frame_at(mut self, seconds: Float64):
+        """Ask for a frame at `seconds` on the `time.real_elapsed` clock, such
+        as when a caret next blinks; the loop waits until the earliest time
+        asked for this frame. A time already past asks for the next frame."""
+        if not self._frame_wanted_at or seconds < self._frame_wanted_at.value():
+            self._frame_wanted_at = seconds
+
+    def _wake_time(self, every_frame: Bool) -> Optional[Float64]:
+        """When the loop should run the next frame, on the
+        `time.real_elapsed` clock: `None` to run it at once, infinity to wait
+        for an event. Read once the frame is presented, from what the frame
+        asked for. `every_frame` is the loop's own reason to run every
+        frame: a recording runs, or the run is limited to a number of
+        frames. Any mode but `ON_DEMAND` runs every frame, as `CONTINUOUS`
+        does."""
+        if (
+            self._frame_mode != FrameMode.ON_DEMAND
+            or self._frame_requested
+            or every_frame
+            or self._quit
+        ):
+            return None
+        if self._frame_wanted_at:
+            return self._frame_wanted_at.value()
+        return Float64.MAX
+
+    def _keeps_last_image(self, drew: Bool, recording: Bool) -> Bool:
+        """Whether the loop keeps the last image rather than presenting this
+        frame: in `ON_DEMAND`, when `update` drew nothing, no redraw is
+        needed and no recording runs."""
+        return (
+            self._frame_mode == FrameMode.ON_DEMAND
+            and not drew
+            and not self._redraw_needed
+            and not recording
+        )
+
     def frame_rate(self) -> Float64:
         """Average frames per second, refreshed about every half second of
         real time. The time scale and pause do not affect it.
@@ -621,10 +711,13 @@ struct Context(Copyable, Movable):
         """Count a frame without ticking the clock: on its own, the first
         frame's, which `create` draws before the clock has started.
 
-        Also drops last frame's rumbles: the windowed loops sent them already,
-        and the headless one has nowhere to send them.
+        Also drops last frame's rumbles, since the windowed loops sent them
+        already and the headless one has nowhere to send them, and its
+        requests for a frame, which the loop read before waiting.
         """
         self._rumbles.clear()
+        self._frame_requested = False
+        self._frame_wanted_at = None
         self._frame_count += 1
 
     def quit(mut self):

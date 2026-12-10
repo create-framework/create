@@ -1,0 +1,41 @@
+# FrameMode
+
+```mojo
+struct FrameMode
+```
+
+When the loop runs a frame: every frame, or only when something happens. Set with `context.set_frame_mode(mode)` and read with `context.frame_mode()`.
+
+`CONTINUOUS` is the default. Compare modes with `==`.
+
+Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
+
+## Constants
+
+- `CONTINUOUS = FrameMode(Int(0))`: A frame every frame, at the display's pace or the frame-rate cap, whether anything changed or not: for a game, or anything that moves all the time.
+- `ON_DEMAND = FrameMode(Int(1))`: A frame only when something happens: a key, the mouse, a gamepad, the window, or `context.request_frame()`. While nothing happens, the program uses no CPU or GPU. A frame whose `update` draws nothing keeps the last image on screen. For a tool, a still picture or a visualisation that changes only when the user does something.
+
+## Fields
+
+- `value: Int`
+
+## Constructors
+
+```mojo
+@staticmethod
+def __init__(out self, value: Int)
+```
+
+## Special methods
+
+### `__eq__`
+
+```mojo
+def __eq__(self, other: Self) -> Bool
+```
+
+### `__ne__`
+
+```mojo
+def __ne__(self, other: Self) -> Bool
+```

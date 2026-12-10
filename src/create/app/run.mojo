@@ -13,6 +13,8 @@ from ._window_loop import (
     _apply_window_mode,
     _FramePacer,
     _finish_frame,
+    _ShownFrame,
+    _wait_if_idle,
 )
 from create.render._surface import Surface
 from .program import Program
@@ -92,9 +94,17 @@ def _run_loop(
     # load fonts or decode audio) does not land in the first frame's delta.
     context.time._start(win.ticks())
     var pacer = _FramePacer()
+    var shown = _ShownFrame(state._view)
     var updates = 0
     while win.is_open() and not context._quit and _more(updates, frames):
         updates += 1
+        # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
+        # unless a recording or a frame limit has to run every frame.
+        var waited = _wait_if_idle(
+            win,
+            context,
+            Bool(state._backend[].captures.recording) or Bool(frames),
+        )
         # Dimensions are refreshed before events so pointer positions are
         # mapped with this frame's scale, not the previous one's.
         var px_per_point = _update_dimensions(win, state, context)
@@ -107,16 +117,27 @@ def _run_loop(
         # `set_pixel_density` in the last `update` reaches the buffer here too.
         _ = _update_dimensions(win, state, context)
         var frame_start = win.ticks()
-        context._advance_frame(frame_start)
+        context._advance_frame(frame_start, waited)
+        context._redraw_needed = not shown.fits(state._view)
         # The Surface is taken in `_present`, after the buffer was last
         # resized: one taken before could point at freed memory. Its extent
         # comes from the window's buffer rather than the viewport for the
         # same reason: a stale width would run the raster loops off it.
         state = step(driver, context, state^)
         _apply_window_dials(win, applied, context)
-        _present(win, state)
+        var recording = Bool(state._backend[].captures.recording)
+        var kept = context._keeps_last_image(state.drew, recording)
+        if kept:
+            # The pixel buffer still holds the last frame: drop this one's
+            # commands, and show the buffer again only if the window lost it.
+            state._backend[]._keep_last_frame()
+            if context._exposed:
+                _present(win, state)
+        else:
+            _present(win, state)
+            shown = _ShownFrame(state._view)
         _apply_window_mode(win, applied, context)
-        _finish_frame(win, context, pacer)
+        _finish_frame(win, context, pacer, kept)
     # A recording still running when the window closes gets its last frame
     # and its trailer, so the file is complete.
     state._backend[].captures.finish_recording()

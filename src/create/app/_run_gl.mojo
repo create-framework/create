@@ -28,6 +28,8 @@ from ._window_loop import (
     _apply_window_mode,
     _FramePacer,
     _finish_frame,
+    _ShownFrame,
+    _wait_if_idle,
 )
 from ._driver import _Driver
 from .run_settings import RunSettings, _more
@@ -114,9 +116,17 @@ def _run_loop(
 ) raises:
     context.time._start(win.ticks())
     var pacer = _FramePacer()
+    var shown = _ShownFrame(state._view)
     var updates = 0
     while win.is_open() and not context._quit and _more(updates, frames):
         updates += 1
+        # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
+        # unless a recording or a frame limit has to run every frame.
+        var waited = _wait_if_idle(
+            win,
+            context,
+            Bool(state._backend[].captures.recording) or Bool(frames),
+        )
         var px_per_point = _update_dimensions(win, state, context)
         if apply_events(win.events(), state._view, context, px_per_point):
             win.close()
@@ -127,12 +137,24 @@ def _run_loop(
         # of the resized drawable.
         _ = _update_dimensions(win, state, context)
         var frame_start = win.ticks()
-        context._advance_frame(frame_start)
+        context._advance_frame(frame_start, waited)
+        context._redraw_needed = not shown.fits(state._view)
         state = step(driver, context, state^)
         _apply_window_dials(win, applied, context)
-        _present(win, gl, state)
+        var recording = Bool(state._backend[].captures.recording)
+        var kept = context._keeps_last_image(state.drew, recording)
+        if kept:
+            # The renderer's frame target still holds the last frame: drop
+            # this one's commands, and copy the target to the window again
+            # only if the window lost it.
+            state._backend[]._keep_last_frame()
+            if context._exposed:
+                _present(win, gl, state)
+        else:
+            _present(win, gl, state)
+            shown = _ShownFrame(state._view)
         _apply_window_mode(win, applied, context)
-        _finish_frame(win, context, pacer)
+        _finish_frame(win, context, pacer, kept)
     state._backend[].captures.finish_recording()
     # Rule 3 from `_gl.mojo`: the context owner must outlive the last GL call,
     # and the renderer makes them when it is destroyed.

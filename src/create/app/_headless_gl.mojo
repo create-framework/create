@@ -92,6 +92,7 @@ def _run_headless_gl(
         context._new_input_frame()
         now += _FRAME_NANOSECONDS
         context._advance_frame(now)
+        # every frame drawn, whatever the frame mode: nothing to wait for
         state = step(driver, context, state^)
         state._backend[].present_gpu(gl, pw, ph, state._view.scale)
     state._backend[].captures.finish_recording()
