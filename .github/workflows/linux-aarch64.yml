@@ -7,6 +7,8 @@ name: Linux aarch64
 
 on:
   workflow_dispatch:
+  push:
+    branches: [linux-aarch64]
 
 jobs:
   check:
