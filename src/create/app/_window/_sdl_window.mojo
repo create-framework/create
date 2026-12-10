@@ -81,6 +81,11 @@ trait NativeWindow:
         `Event`s. A quit event also flips the window to closed."""
         ...
 
+    def wait_events(mut self, timeout_ms: Int) raises:
+        """Block until an event arrives or `timeout_ms` milliseconds pass,
+        forever for `-1`. Takes no event: `events()` drains them after."""
+        ...
+
     def set_title(mut self, title: String) raises:
         ...
 
@@ -275,6 +280,11 @@ struct _SDLWindow:
         self.sdl.rumble_gamepad(
             UInt32(id), low_frequency, high_frequency, seconds
         )
+
+    def wait_events(mut self, timeout_ms: Int) raises:
+        """Block until an event arrives or `timeout_ms` milliseconds pass,
+        forever for `-1`, leaving the event for `events()`."""
+        _ = self.sdl.wait_event_timeout(timeout_ms)
 
     def events(mut self) raises -> List[Event]:
         """Drains this frame's events; quit closes, resize updates

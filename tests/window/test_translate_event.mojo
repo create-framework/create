@@ -15,6 +15,7 @@ from create.app._window import (
     MouseButtonUp,
     MouseWheel,
     FocusLost,
+    Exposed,
     GamepadAxisMoved,
     GamepadButtonDown,
     GamepadButtonUp,
@@ -38,6 +39,7 @@ from create.app._window._sdl import (
     SDL_EVENT_MOUSE_BUTTON_UP,
     SDL_EVENT_MOUSE_WHEEL,
     SDL_EVENT_WINDOW_FOCUS_LOST,
+    SDL_EVENT_WINDOW_EXPOSED,
     _OFF_KEY_SCANCODE,
     _OFF_KEY_KEYCODE,
     _OFF_TEXT_TEXT,
@@ -225,6 +227,12 @@ def test_focus_lost_translates() raises -> None:
         SDL_EVENT_WINDOW_FOCUS_LOST, buf.unsafe_ptr()
     )
     assert_true(translated.value().isa[FocusLost]())
+
+
+def test_exposed_translates() raises -> None:
+    var buf = new_event_buffer(SDL_EVENT_WINDOW_EXPOSED)
+    var translated = translate_event(SDL_EVENT_WINDOW_EXPOSED, buf.unsafe_ptr())
+    assert_true(translated.value().isa[Exposed]())
 
 
 def test_key_down_carries_its_position_and_its_label() raises -> None:

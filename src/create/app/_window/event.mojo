@@ -17,6 +17,7 @@ from ._sdl import (
     SDL_EVENT_MOUSE_BUTTON_DOWN,
     SDL_EVENT_MOUSE_BUTTON_UP,
     SDL_EVENT_MOUSE_WHEEL,
+    SDL_EVENT_WINDOW_EXPOSED,
     SDL_EVENT_WINDOW_FOCUS_LOST,
     event_timestamp,
     key_scancode,
@@ -47,6 +48,14 @@ struct Quit(ImplicitlyCopyable, Movable):
 struct Resized(ImplicitlyCopyable, Movable):
     var width: Int
     var height: Int
+
+
+@fieldwise_init
+struct Exposed(ImplicitlyCopyable, Movable):
+    """The window has to be drawn again without anything having changed:
+    it was uncovered, or the system otherwise lost what it showed."""
+
+    pass
 
 
 struct FocusLost(ImplicitlyCopyable, Movable):
@@ -281,6 +290,7 @@ struct GamepadButtonUp(ImplicitlyCopyable, Movable):
 comptime Event = Variant[
     Quit,
     Resized,
+    Exposed,
     FocusLost,
     ClipboardChanged,
     KeyDown,
@@ -324,6 +334,8 @@ def translate_event(kind: UInt32, ptr: Pointer[UInt8, _]) -> Optional[Event]:
         return Event(KeyUp(Int(key_scancode(ptr)), timestamp=timestamp))
     elif kind == SDL_EVENT_TEXT_INPUT:
         return Event(TextInput(text_input_text(ptr), timestamp=timestamp))
+    elif kind == SDL_EVENT_WINDOW_EXPOSED:
+        return Event(Exposed())
     elif kind == SDL_EVENT_WINDOW_FOCUS_LOST:
         return Event(FocusLost(timestamp=timestamp))
     elif kind == SDL_EVENT_MOUSE_MOTION:

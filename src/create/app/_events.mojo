@@ -13,6 +13,7 @@ The window itself is deliberately absent: the arms only ever need to say
 from create.app._window.event import (
     ClipboardChanged,
     Event,
+    Exposed,
     FocusLost,
     GamepadAdded,
     GamepadAxisMoved,
@@ -63,6 +64,8 @@ def apply_events(
     for event in events:
         if event.isa[Quit]():
             quit = True
+        elif event.isa[Exposed]():
+            context._exposed = True
         elif event.isa[KeyDown]():
             ref down = event[KeyDown]
             context.keyboard._key_down(

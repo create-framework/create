@@ -20,7 +20,9 @@ from create.app._window import (
     SYSTEM_CURSOR_TEXT,
     SYSTEM_CURSOR_WAIT,
 )
-from _raw_event import events_without_focus
+from create.app._window import KeyDown
+from create.app._window._sdl import SDL, SDL_EVENT_KEY_DOWN
+from _raw_event import events_without_focus, new_event_buffer
 
 
 def test_open_then_close() raises -> None:
@@ -148,6 +150,30 @@ def test_events_empty_when_none_pending() raises -> None:
     var w = Window("t", 64, 64)
     var events = events_without_focus(w)
     assert_equal(len(events), 0)
+
+
+def test_waiting_with_nothing_queued_lasts_the_timeout() raises -> None:
+    var w = Window("t", 64, 64)
+    _ = w.events()  # what opening the window queued
+    var before = w.ticks()
+    w.wait_events(50)
+    var waited = w.ticks() - before
+    assert_true(waited >= 40_000_000)
+    assert_true(waited < 5_000_000_000)
+
+
+def test_waiting_returns_when_an_event_is_queued() raises -> None:
+    var w = Window("t", 64, 64)
+    _ = w.events()
+    var buf = new_event_buffer(SDL_EVENT_KEY_DOWN)
+    assert_true(SDL().push_event(buf.unsafe_ptr()))
+    var before = w.ticks()
+    w.wait_events(5_000)
+    assert_true(w.ticks() - before < 1_000_000_000)
+    # The wait leaves the event for `events()` to drain.
+    var events = events_without_focus(w)
+    assert_equal(len(events), 1)
+    assert_true(events[0].isa[KeyDown]())
 
 
 def main() raises:

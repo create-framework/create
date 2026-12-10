@@ -75,6 +75,9 @@ struct CountingWindow(NativeWindow):
     def events(mut self) raises -> List[Event]:
         return []
 
+    def wait_events(mut self, timeout_ms: Int) raises:
+        pass
+
     def set_title(mut self, title: String) raises:
         self.titles += 1
         self.title = title

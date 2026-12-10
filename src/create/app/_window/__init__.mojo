@@ -34,6 +34,7 @@ from .event import (
     Event,
     Quit,
     Resized,
+    Exposed,
     FocusLost,
     ClipboardChanged,
     KeyDown,

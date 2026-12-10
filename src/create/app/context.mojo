@@ -119,6 +119,9 @@ struct Context(Copyable, Movable):
     # How many claimant numbers have been handed out: each reader that
     # shares the devices, such as a `UI`, takes one.
     var _claimants: Int
+    # Whether the window was exposed this frame: uncovered, or its contents
+    # otherwise lost, so the last frame has to be shown again.
+    var _exposed: Bool
 
     def __init__(out self):
         self.time = Time()
@@ -154,6 +157,7 @@ struct Context(Copyable, Movable):
         self._quit = False
         self._rumbles = []
         self._claimants = 0
+        self._exposed = False
         # A new run starts the playheads' clock at zero.
         self._publish_clock()
 
@@ -568,8 +572,9 @@ struct Context(Copyable, Movable):
         return self._claimants
 
     def _new_input_frame(mut self):
-        """Clear every device's edges, keeping what is held, before a frame's
-        events are folded in."""
+        """Clear every device's edges, keeping what is held, and the window's
+        exposure, before a frame's events are folded in."""
+        self._exposed = False
         self.keyboard._new_frame()
         self.mouse._new_frame()
         self._gamepads._new_frame()
