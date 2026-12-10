@@ -646,7 +646,9 @@ struct Context(Copyable, Movable):
         return self._gamepads.get(player)
 
     @always_inline
-    def actions(mut self, player: Int = 0) -> ref[self._actions[0]] ActionMap:
+    def actions[
+        mut: Bool, origin: Origin[mut=mut], //
+    ](ref[origin] self, player: Int = 0) -> ref[self._actions[0]] ActionMap:
         """Player `player`'s actions, to bind keys and buttons to and to
         read: player one is 0, the default, so a one-player program needs
         no argument.
@@ -663,8 +665,14 @@ struct Context(Copyable, Movable):
         A gamepad binding reads this player's pad, `context.gamepad(player)`;
         a key or mouse button reads the keyboard or the mouse. Every
         player starts with the built-in actions (see `Action`): player 0's
-        with their keys, and every player's with their gamepad buttons. A negative `player` stops the
-        program.
+        with their keys, and every player's with their gamepad buttons.
+
+        It reads through any `Context`, so a function that takes the
+        context without `mut` can read actions too; binding needs `mut`.
+        A `mut` context makes a player's actions the first time they are
+        asked for. One without `mut` can't, so asking it for a player's
+        actions that nothing has made yet stops the program, as a
+        negative `player` does.
         """
         if player < 0:
             _stop(
@@ -672,7 +680,20 @@ struct Context(Copyable, Movable):
                 String("player must be 0 or more, got ", player),
                 call_location(),
             )
-        self._grow_actions(player + 1)
+        comptime if mut:
+            # Only when `self` is mutable: the cast restores what `ref`
+            # hides from a method shared by both kinds of caller.
+            Pointer(to=self).unsafe_mut_cast[True]()[]._grow_actions(player + 1)
+        if player >= len(self._actions):
+            _stop(
+                "Context.actions",
+                String(
+                    "player ",
+                    player,
+                    " has no actions yet; bind them first with ActionMap.bind",
+                ),
+                call_location(),
+            )
         return self._actions[player]
 
     def _grow_actions(mut self, players: Int):
