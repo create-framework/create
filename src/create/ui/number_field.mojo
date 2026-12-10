@@ -4,7 +4,7 @@ within a range."""
 from std.reflection import SourceLocation, call_location
 from create.app import Context, Cursor
 from create.geometry import Rectangle
-from create.input import Key
+from create.input import Action
 from create.math import Number, OptionalNumber, Point
 from create.render import Canvas, Style
 from .button import Button
@@ -12,7 +12,7 @@ from create.color.color_scheme import ColorScheme
 from ._frame import _turned, _upright
 from ._theme import _Theme, _Styles
 from ._layout import _UNSIZED
-from ._navigation import _Focus
+from ._navigation import _Focus, _keys
 from .text_field import TextField
 from ._pointer import _Clickable, _Pointer
 from .clickable import Clickable
@@ -205,9 +205,9 @@ struct NumberField(
                 by = -1
             elif self._plus.just_released():
                 by = 1
-            elif focused and context.keyboard.just_typed(Key.UP):
+            elif focused and _keys(context, Action.UI_UP).typed:
                 by = 1
-            elif focused and context.keyboard.just_typed(Key.DOWN):
+            elif focused and _keys(context, Action.UI_DOWN).typed:
                 by = -1
             elif focus.push.y != 0:
                 by = 1 if focus.push.y > 0 else -1

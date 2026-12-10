@@ -245,7 +245,7 @@ struct Slider(
                 self.value = moved.value()
                 self._changed = True
         if enabled and (focus.keys or focus.push != Vector.ZERO):
-            var towards_max = _step_along(self._axis(), context.keyboard, focus)
+            var towards_max = _step_along(self._axis(), context, focus)
             var keyed = _keyed_value(
                 self.value,
                 self.minimum,

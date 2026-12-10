@@ -9,6 +9,7 @@ from .mouse import Mouse
 from .gamepad import Gamepad
 from .gamepad_axis import GamepadAxis
 from .key import Key
+from .gamepad_button import GamepadButton
 from .stick import Stick
 from create.math import Vector, clamp
 
@@ -113,9 +114,10 @@ struct ActionMap(Copyable, Movable, Writable):
     never down, and can be bound again in any way; a built-in action only
     as buttons, since the run and a `UI` read it so.
 
-    Player 0's map starts with the built-in actions, `Action.FULLSCREEN`
-    bound to F11 and Alt+Enter and `Action.QUIT` bound to nothing, which the
-    run acts on after `update` returns.
+    Every map starts with the built-in actions (see `Action`): player 0's
+    with their keys, such as `Action.FULLSCREEN` on F11 and Alt+Enter and
+    `Action.UI_NEXT` on Tab, and every player's with their gamepad
+    buttons, such as `Action.UI_ACCEPT` on the south button.
 
     It prints each action with its bindings:
     `ActionMap(jump=[Key.SPACE, GamepadButton.SOUTH])`.
@@ -129,16 +131,36 @@ struct ActionMap(Copyable, Movable, Writable):
 
     @staticmethod
     def _for_player(player: Int) -> ActionMap:
-        """Player `player`'s map as a run starts: player 0's holds the
-        built-in actions with their default bindings, every other player's
-        none."""
+        """Player `player`'s map as a run starts: the built-in actions with
+        their default bindings, keys in player 0's and gamepad buttons in
+        every player's."""
         var map = ActionMap()
         if player == 0:
-            ref fullscreen = map._declare(Action.FULLSCREEN)
-            fullscreen.add(Key.F11, Vector.ZERO)
-            fullscreen.add(Binding(Key.ENTER, alt=True), Vector.ZERO)
+            map._default(Action.FULLSCREEN, Key.F11)
+            map._default(Action.FULLSCREEN, Binding(Key.ENTER, alt=True))
             _ = map._declare(Action.QUIT)
+            map._default(Action.UI_UP, Key.UP)
+            map._default(Action.UI_DOWN, Key.DOWN)
+            map._default(Action.UI_LEFT, Key.LEFT)
+            map._default(Action.UI_RIGHT, Key.RIGHT)
+            map._default(Action.UI_ACCEPT, Key.ENTER)
+            map._default(Action.UI_ACCEPT, Key.SPACE)
+            map._default(Action.UI_BACK, Key.ESCAPE)
+            map._default(Action.UI_NEXT, Key.TAB)
+            map._default(Action.UI_PREVIOUS, Binding(Key.TAB, shift=True))
+        map._default(Action.UI_UP, GamepadButton.DPAD_UP)
+        map._default(Action.UI_DOWN, GamepadButton.DPAD_DOWN)
+        map._default(Action.UI_LEFT, GamepadButton.DPAD_LEFT)
+        map._default(Action.UI_RIGHT, GamepadButton.DPAD_RIGHT)
+        map._default(Action.UI_ACCEPT, GamepadButton.SOUTH)
+        map._default(Action.UI_BACK, GamepadButton.EAST)
+        _ = map._declare(Action.UI_NEXT)
+        _ = map._declare(Action.UI_PREVIOUS)
         return map^
+
+    def _default(mut self, action: Action, binding: Binding):
+        """Bind `binding` to the built-in `action`, as the run starts."""
+        self._declare(action).add(binding, Vector.ZERO)
 
     def _declare(
         mut self, action: Action

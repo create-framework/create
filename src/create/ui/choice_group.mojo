@@ -169,7 +169,7 @@ struct ChoiceGroup(
         if enabled and self.options:
             # down moves the choice to the option below, up to the one
             # above, turned with its rect
-            var by = _step_along(self._axis(), context.keyboard, focus)
+            var by = _step_along(self._axis(), context, focus)
             if by != 0:
                 var last = len(self.options) - 1
                 if self.selected < 0 or self.selected > last:

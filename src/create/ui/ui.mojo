@@ -10,7 +10,7 @@ from std.reflection import SourceLocation, call_location
 
 from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
-from create.input import GamepadButton, Key
+from create.input import Action, Key
 from create.math import Number, OptionalNumber, Point, Vector, clamp
 from create.render import Align, Canvas, Drawable, Style, Text
 from create._native import (
@@ -39,8 +39,9 @@ from ._navigation import (
     _Focus,
     _PadRepeat,
     _arrow_push,
+    _keys,
     _nearest,
-    _pad_pressed,
+    _pad,
     _pad_push,
 )
 from ._layout import _Placement, _sized
@@ -198,6 +199,15 @@ struct UI(Drawable, Movable):
     var _arrow_moved: Bool
     """Whether an arrow key moved focus this frame, so it doesn't also
     step the slider it lands on."""
+    var _accepted_by_keys: Bool
+    """Whether `Action.UI_ACCEPT`'s keys went down this frame, read once
+    for every node's focus."""
+    var _accepted_by_pad: Bool
+    """Whether `Action.UI_ACCEPT`'s buttons went down this frame on a pad
+    that drives the tree."""
+    var _direction_typed: Bool
+    """Whether a key of `UI_UP`, `UI_DOWN`, `UI_LEFT` or `UI_RIGHT` was
+    typed this frame."""
     var _back: Bool
     """Whether Escape or the east button backed out of the focused widget
     this frame, rather than taking its focus away."""
@@ -232,6 +242,9 @@ struct UI(Drawable, Movable):
         self._focus_from_gamepad = False
         self._pad_repeat = _PadRepeat()
         self._arrow_moved = False
+        self._accepted_by_keys = False
+        self._accepted_by_pad = False
+        self._direction_typed = False
         self._pad_move = Vector.ZERO
         self._back = False
         self._claimant = 0
@@ -1701,14 +1714,22 @@ struct UI(Drawable, Movable):
             self._reveal = index
 
     def _navigate(mut self, mut context: Context, topmost: Optional[Int]):
-        """Move focus for this frame's input, before any widget acts: away
-        for Escape, a gamepad's east button or a click on nothing focusable;
-        onto a clicked widget; along for Tab; and towards an arrow, while
-        keys act on the focus, or a gamepad's push. First, though, do what
-        a widget was asked for itself, such as `ui[field].focus()`, as
-        `ui.focus` would. Then switch typing on while a text field has
-        focus."""
+        """Move focus for this frame's input, before any widget acts, by
+        the built-in `UI_` actions, which name the keys and buttons below
+        unless the program rebound them: away for Escape, a gamepad's east
+        button or a click on nothing focusable; onto a clicked widget;
+        along for Tab; and towards an arrow, while keys act on the focus,
+        or a gamepad's push. First, though, do what a widget was asked for
+        itself, such as `ui[field].focus()`, as `ui.focus` would. Then
+        switch typing on while a text field has focus."""
         self._take_focus_requests()
+        context._grow_actions(len(context._gamepads._slots))
+        var arrow = _arrow_push(context)
+        self._direction_typed = arrow != Vector.ZERO
+        self._accepted_by_keys = _keys(context, Action.UI_ACCEPT).pressed
+        self._accepted_by_pad = _pad(
+            context, self._player, Action.UI_ACCEPT
+        ).pressed
         ref keyboard = context.keyboard
         var frame = context.frame_count()
         var keyboard_taken = keyboard._claim.held_by_other(
@@ -1725,7 +1746,7 @@ struct UI(Drawable, Movable):
         self._back = False
         if (
             self._focused
-            and keyboard.just_pressed(Key.ESCAPE)
+            and _keys(context, Action.UI_BACK).pressed
             and not keyboard_taken
         ):
             # Focus a click gave a button takes no keys, so Escape clearing it
@@ -1743,22 +1764,21 @@ struct UI(Drawable, Movable):
                 )
             else:
                 self.clear_focus()  # a click on nothing, or on a panel
-        if keyboard.just_typed(Key.TAB) and not keyboard_taken:
+        var previous = _keys(context, Action.UI_PREVIOUS).typed
+        if (
+            previous or _keys(context, Action.UI_NEXT).typed
+        ) and not keyboard_taken:
             self._key_used = True
-            self._tab(
-                backwards=keyboard.is_down(Key.LEFT_SHIFT)
-                or keyboard.is_down(Key.RIGHT_SHIFT)
-            )
+            self._tab(backwards=previous)
         self._arrow_moved = False
         if not keyboard_taken and self._holds_keys():
-            var arrow = _arrow_push(keyboard)
             if arrow != Vector.ZERO and not self._takes_arrow(arrow):
                 self._move_focus(arrow, from_gamepad=False)
                 self._key_used = True
                 self._arrow_moved = True
         var push = _pad_push(context, self._player, self._pad_repeat)
         self._pad_move = push
-        if _pad_pressed(context, self._player, GamepadButton.EAST):
+        if _pad(context, self._player, Action.UI_BACK).pressed:
             if self._captures():
                 self._back = True
             else:
@@ -1875,25 +1895,14 @@ struct UI(Drawable, Movable):
             and not self._arrow_moved
         )
         if keys and (
-            keyboard.just_pressed(Key.ENTER)
-            or keyboard.just_pressed(Key.SPACE)
-            or keyboard.just_typed(Key.LEFT)
-            or keyboard.just_typed(Key.RIGHT)
-            or keyboard.just_typed(Key.UP)
-            or keyboard.just_typed(Key.DOWN)
+            self._accepted_by_keys
+            or self._direction_typed
             or keyboard.just_pressed(Key.HOME)
             or keyboard.just_pressed(Key.END)
         ):
             self._key_used = True
-        var activated = (
-            keys
-            and (
-                keyboard.just_pressed(Key.ENTER)
-                or keyboard.just_pressed(Key.SPACE)
-            )
-        ) or (
-            (shown or captures)
-            and _pad_pressed(context, self._player, GamepadButton.SOUTH)
+        var activated = (keys and self._accepted_by_keys) or (
+            (shown or captures) and self._accepted_by_pad
         )
         return _Focus(
             in_tree=True,

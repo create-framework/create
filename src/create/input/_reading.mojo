@@ -1,5 +1,5 @@
-"""Internal: what some of an action's bindings read, read live by `ActionMap`
-for a `UI`'s navigation."""
+"""Internal: what some of an action's bindings read, shared by `ActionMap`
+and a `UI`'s navigation."""
 
 
 struct _Reading(Copyable, ImplicitlyCopyable, Movable):
@@ -16,3 +16,8 @@ struct _Reading(Copyable, ImplicitlyCopyable, Movable):
         self.pressed = False
         self.typed = False
 
+    def merge(mut self, other: _Reading):
+        """Add what `other` read, as a second set of bindings would."""
+        self.down = self.down or other.down
+        self.pressed = self.pressed or other.pressed
+        self.typed = self.typed or other.typed

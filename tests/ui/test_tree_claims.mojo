@@ -240,5 +240,22 @@ def test_escape_leaving_a_text_field_on_its_own_doesnt_quit() raises -> None:
     assert_false(_quits_on_escape(context))
 
 
+def test_a_text_field_leaves_on_ui_back_rather_than_escape() raises -> None:
+    var field = TextField(rect=Rectangle((0, 0), 200, 40))
+    var canvas = Canvas(400, 300)
+    var context = Context()
+    context.actions().unbind(Action.UI_BACK)
+    context.actions().bind(Action.QUIT, Key.ESCAPE)
+    point_at(context, (0, 0))
+    press(context, (0, 0))
+    field.update(context, canvas)
+    next_frame(context)
+    press_key(context, Key.ESCAPE)
+    context._read_actions()
+    field.update(context, canvas)
+    assert_true(field.is_focused())
+    assert_false(_quits_on_escape(context))  # still typing into the field
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

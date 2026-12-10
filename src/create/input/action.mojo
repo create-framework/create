@@ -11,10 +11,12 @@ struct Action(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime JUMP = Action("jump")
     ```
 
-    Some actions are built in, and the run acts on them itself:
-    `FULLSCREEN` and `QUIT`. They are ordinary actions in player 0's
-    `ActionMap`, so a program rebinds or unbinds them with the same calls,
-    and reads them as it reads its own.
+    Some actions are built in. The run acts on `FULLSCREEN` and `QUIT`
+    itself, and a `UI` moves its focus and works its widgets by the `UI_`
+    actions, such as `UI_NEXT` and `UI_ACCEPT`. They are ordinary actions,
+    with their keys in player 0's `ActionMap` and their gamepad buttons in
+    every player's, so a program rebinds or unbinds them with the same
+    calls, and reads them as it reads its own.
     """
 
     var name: String
@@ -33,6 +35,30 @@ struct Action(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     `context.actions().bind(Action.QUIT, Key.ESCAPE)`. The run acts on it
     from any player's actions after `update` returns, unless text is being
     typed or a `UI` used the key."""
+
+    comptime UI_UP = Action("ui_up")
+    """Moves a `UI`'s focus up, or steps the focused widget up, as a
+    number field's value: the Up arrow, and the d-pad's up on every
+    player's pad."""
+    comptime UI_DOWN = Action("ui_down")
+    """Moves a `UI`'s focus down, or steps the focused widget down: the
+    Down arrow, and the d-pad's down."""
+    comptime UI_LEFT = Action("ui_left")
+    """Moves a `UI`'s focus left, or steps the focused widget left, as a
+    slider's value: the Left arrow, and the d-pad's left."""
+    comptime UI_RIGHT = Action("ui_right")
+    """Moves a `UI`'s focus right, or steps the focused widget right: the
+    Right arrow, and the d-pad's right."""
+    comptime UI_ACCEPT = Action("ui_accept")
+    """Presses the focused widget of a `UI`, as a click does: Enter and
+    Space, and a pad's south button."""
+    comptime UI_BACK = Action("ui_back")
+    """Takes a `UI`'s focus away, or closes what the focused widget has
+    open, such as a dropdown's list: Escape, and a pad's east button."""
+    comptime UI_NEXT = Action("ui_next")
+    """Moves a `UI`'s focus on to the next widget: Tab."""
+    comptime UI_PREVIOUS = Action("ui_previous")
+    """Moves a `UI`'s focus back to the widget before: Shift+Tab."""
 
     @implicit
     def __init__(out self, name: StringLiteral):
@@ -54,4 +80,15 @@ struct Action(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     def _is_built_in(self) -> Bool:
         """Whether it is one of the built-in actions."""
-        return self == Action.FULLSCREEN or self == Action.QUIT
+        return (
+            self == Action.FULLSCREEN
+            or self == Action.QUIT
+            or self == Action.UI_UP
+            or self == Action.UI_DOWN
+            or self == Action.UI_LEFT
+            or self == Action.UI_RIGHT
+            or self == Action.UI_ACCEPT
+            or self == Action.UI_BACK
+            or self == Action.UI_NEXT
+            or self == Action.UI_PREVIOUS
+        )
