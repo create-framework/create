@@ -1,7 +1,11 @@
 """The same heavy frame on both backends, timed.
 
-    pixi run benchmark frame        # GPU, vsync off
-    pixi run benchmark frame cpu    # CPU replay, for comparison
+    pixi run benchmark frame                 # GPU, vsync off
+    pixi run benchmark frame --cpu           # CPU replay, for comparison
+    pixi run benchmark frame --frames 600    # closes itself after 600 frames
+
+It reads the rest of `RunSettings.from_arguments`'s flags too, such as
+`--antialiasing off`.
 
 The sketch is deliberately more than a display is worth: a few thousand
 animated shapes, two images and a block of text, all of it re-recorded every
@@ -19,8 +23,6 @@ calls it by path, through a `_Driver` as `run` does. It runs in the
 benchmark's own build rather than the compiled library: the same code,
 compiled the same way.
 """
-
-from std.sys import argv
 
 from create import *
 from create._native import Slot
@@ -126,24 +128,19 @@ struct Bench(Program):
 
 
 def main() raises:
-    var cpu = False
-    for i in range(1, len(argv())):
-        if argv()[i] == "cpu":
-            cpu = True
-    if cpu:
-        run[Bench](
-            "Bench (CPU)", width=1920, height=1080, autoscale=Autoscale.OFF
+    var settings = RunSettings.from_arguments(
+        RunSettings(
+            width=1920,
+            height=1080,
+            backend=RenderBackend.GPU,
+            autoscale=Autoscale.OFF,
         )
+    )
+    if settings.backend == RenderBackend.CPU or settings.headless:
+        run[Bench]("Bench (CPU)", settings)
     else:
         var host = Slot(_Host[Bench]())
         var driver = _Driver.of[Bench](host.address())
-        run_gl(
-            driver,
-            "Bench (GPU)",
-            width=1920,
-            height=1080,
-            vsync=False,
-            autoscale=Autoscale.OFF,
-        )
+        run_gl(driver, "Bench (GPU)", settings, vsync=False)
         _ = driver^
         _ = host^

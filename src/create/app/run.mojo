@@ -4,7 +4,7 @@ from create.render.autoscale import Autoscale
 from create.render.render_backend import RenderBackend
 from create.render.canvas import _PersistentCanvasState
 from create.app.context import Context, _check_size
-from std.reflection import call_location
+from std.reflection import SourceLocation, call_location
 from ._events import apply_events
 from ._step import first_step, step
 from ._window_loop import (
@@ -19,6 +19,8 @@ from .program import Program
 from .window_mode import WindowMode
 from ._run_gl import run_gl
 from ._driver import _Driver, _Host, _Run, _RunSettings
+from .headless import _run_headless
+from .run_settings import RunSettings, _check_frames, _more
 from create._native import Slot, address, check, entry
 
 
@@ -84,12 +86,15 @@ def _run_loop(
     var state: _PersistentCanvasState,
     mut context: Context,
     var applied: _AppliedWindow,
+    frames: Optional[Int],
 ) raises:
     # Seeded here rather than in run() so the program's create() (which may
     # load fonts or decode audio) does not land in the first frame's delta.
     context.time._start(win.ticks())
     var pacer = _FramePacer()
-    while win.is_open() and not context._quit:
+    var updates = 0
+    while win.is_open() and not context._quit and _more(updates, frames):
+        updates += 1
         # Dimensions are refreshed before events so pointer positions are
         # mapped with this frame's scale, not the previous one's.
         var px_per_point = _update_dimensions(win, state, context)
@@ -168,59 +173,91 @@ def run[
     (`Antialiasing.MEDIUM` by default, `OFF` for hard pixels). See
     `Antialiasing`.
 
+    The settings can be kept as a value instead, a `RunSettings`, and given
+    to `run`'s other form, which can also run without a window or for a set
+    number of frames.
+
     A `width` or `height` that isn't more than 0 stops the program.
     """
-    _check_size("run", width, height, call_location())
+    _start[P](
+        title,
+        RunSettings(
+            mode=mode,
+            width=width,
+            height=height,
+            backend=backend,
+            resizable=resizable,
+            antialiasing=antialiasing,
+            autoscale=autoscale,
+        ),
+        call_location(),
+    )
+
+
+@always_inline
+def run[P: Program](title: String, settings: RunSettings) raises:
+    """Run `P` with `settings` until it quits: in a window, or without one
+    when `settings.headless` is set.
+
+    The settings mean what `run`'s keywords mean. A `frames` limit quits
+    after `create`'s frame and that many `update`s, with a window or without
+    one. A headless run draws as `run_headless` does, 16 ms a frame with no
+    input, and lasts until `context.quit()` or the frame limit; its title and
+    window settings are ignored.
+
+    ```mojo
+    var development = RunSettings(width=800, height=600, backend=RenderBackend.GPU)
+    run[Game]("Game", RunSettings.from_arguments(development))
+    ```
+
+    A `width` or `height` that isn't more than 0, or a negative `frames`,
+    stops the program.
+    """
+    _start[P](title, settings, call_location())
+
+
+def _start[
+    P: Program
+](title: String, settings: RunSettings, at: SourceLocation) raises:
+    """Check `settings` for the `run` call at `at`, then run `P` in the
+    compiled library."""
+    _check_size("run", settings.width, settings.height, at)
+    _check_frames("run", settings.frames, at)
     # On the heap, since the library writes the program into it.
     var host = Slot(_Host[P]())
     var driver = _Driver.of[P](host.address())
-    var settings = _RunSettings(
-        title,
-        mode,
-        width,
-        height,
-        backend,
-        resizable,
-        antialiasing,
-        autoscale,
-    )
+    var run_settings = _RunSettings(title, settings)
     var error = Slot(String())
     var ok = entry[_Run, "create_run"]()(
-        address(settings), address(driver), error.address()
+        address(run_settings), address(driver), error.address()
     )
     # Passed by address only, so kept alive past the call by hand: the
     # program in `host` is dropped here, once the run is over.
-    _ = settings^
+    _ = run_settings^
     _ = driver^
     _ = host^
     check(ok, error^)
 
 
 def _run(settings: _RunSettings, mut driver: _Driver) raises:
-    """`run`, in the compiled library: open the window and run the loop
-    `settings.backend` picks."""
+    """`run`, in the compiled library: run the loop the settings pick,
+    headless, on the GPU or on the CPU."""
+    ref run = settings.settings
+    if run.headless:
+        _ = _run_headless(settings, driver)
+        return
     var title = settings.title
-    var mode = settings.mode
-    var width = settings.width
-    var height = settings.height
-    var backend = settings.backend
-    var resizable = settings.resizable
-    var antialiasing = settings.antialiasing
-    var autoscale = settings.autoscale
+    var mode = run.mode
+    var width = run.width
+    var height = run.height
+    var resizable = run.resizable
+    var antialiasing = run.antialiasing
+    var autoscale = run.autoscale
     var fullscreen = mode == WindowMode.FULLSCREEN
     var borderless = mode == WindowMode.BORDERLESS
     var maximized = mode == WindowMode.MAXIMIZED
-    if backend == RenderBackend.GPU:
-        run_gl(
-            driver,
-            title,
-            mode,
-            width,
-            height,
-            resizable=resizable,
-            antialiasing=antialiasing,
-            autoscale=autoscale,
-        )
+    if run.backend == RenderBackend.GPU:
+        run_gl(driver, title, run)
         return
     var win = Window(
         title,
@@ -262,4 +299,4 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     _apply_window_dials(win, applied, context)
     _present(win, state)
     _apply_window_mode(win, applied, context)
-    _run_loop(driver, win, state^, context, applied^)
+    _run_loop(driver, win, state^, context, applied^, run.frames)

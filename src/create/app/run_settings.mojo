@@ -1,0 +1,295 @@
+from std.reflection import SourceLocation
+from std.sys import argv
+
+from create._stop import _stop
+
+from create.render.antialiasing import Antialiasing
+from create.render.autoscale import Autoscale
+from create.render.render_backend import RenderBackend
+from .window_mode import WindowMode
+
+
+struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
+    """A run's settings as a value: what `run` is given.
+
+    Its fields are `run`'s keywords, with the same defaults, plus `headless`
+    and `frames`, so `RunSettings()` holds the defaults and
+    `run[P]("Title", settings)` runs `P` with them. A set that differs from
+    another in a few settings is made with `with`:
+
+    ```mojo
+    var development = RunSettings(width=800, height=600, backend=RenderBackend.GPU)
+    var release = development.with(mode=WindowMode.FULLSCREEN)
+    ```
+
+    `RunSettings.from_arguments(base)` is `base` with the settings the
+    command line names changed, so the person running a program can change
+    them without editing it.
+
+    `run` checks the settings when it is called: a `width` or `height` that
+    isn't more than 0, or a negative `frames`, stops the program there.
+    """
+
+    var mode: WindowMode
+    """How the window presents itself. `WindowMode.WINDOWED` by default."""
+    var width: Int
+    """The design's width, in units. 1280 by default."""
+    var height: Int
+    """The design's height, in units. 720 by default."""
+    var backend: RenderBackend
+    """Which renderer draws the frames. `RenderBackend.CPU` by default."""
+    var resizable: Bool
+    """Whether the user can resize the window. `True` by default."""
+    var antialiasing: Antialiasing
+    """How much edges are smoothed. `Antialiasing.MEDIUM` by default."""
+    var autoscale: Autoscale
+    """How the design size maps onto the window. `Autoscale.FIT` by
+    default."""
+    var headless: Bool
+    """Whether to run without a window, as `run_headless` does: time
+    advances 16 ms a frame, the input is empty and the window settings are
+    ignored. The run lasts until `context.quit()`, or until `frames` is
+    reached. `False` by default."""
+    var frames: Optional[Int]
+    """How many `update`s to run after `create`'s frame before quitting, with
+    a window or without one, or `None` to run until the program quits or
+    the window is closed. `None` by default."""
+
+    def __init__(
+        out self,
+        *,
+        mode: WindowMode = WindowMode.WINDOWED,
+        width: Int = 1280,
+        height: Int = 720,
+        backend: RenderBackend = RenderBackend.CPU,
+        resizable: Bool = True,
+        antialiasing: Antialiasing = Antialiasing.MEDIUM,
+        autoscale: Autoscale = Autoscale.FIT,
+        headless: Bool = False,
+        frames: Optional[Int] = None,
+    ):
+        self.mode = mode
+        self.width = width
+        self.height = height
+        self.backend = backend
+        self.resizable = resizable
+        self.antialiasing = antialiasing
+        self.autoscale = autoscale
+        self.headless = headless
+        self.frames = frames
+
+    def `with`(
+        self,
+        *,
+        mode: Optional[WindowMode] = None,
+        width: Optional[Int] = None,
+        height: Optional[Int] = None,
+        backend: Optional[RenderBackend] = None,
+        resizable: Optional[Bool] = None,
+        antialiasing: Optional[Antialiasing] = None,
+        autoscale: Optional[Autoscale] = None,
+        headless: Optional[Bool] = None,
+        frames: Optional[Int] = None,
+    ) -> RunSettings:
+        """These settings with the ones named changed, and the rest kept.
+
+        `settings.with(mode=WindowMode.FULLSCREEN)` is `settings` in full
+        screen. A setting left out keeps its value, so `with` can't take
+        away a frame limit: assign `settings.frames = None` for that.
+        """
+        return RunSettings(
+            mode=mode.or_else(self.mode),
+            width=width.or_else(self.width),
+            height=height.or_else(self.height),
+            backend=backend.or_else(self.backend),
+            resizable=resizable.or_else(self.resizable),
+            antialiasing=antialiasing.or_else(self.antialiasing),
+            autoscale=autoscale.or_else(self.autoscale),
+            headless=headless.or_else(self.headless),
+            frames=frames if frames else self.frames,
+        )
+
+    @staticmethod
+    def from_arguments(base: RunSettings = RunSettings()) raises -> RunSettings:
+        """`base` with each setting the command line names changed.
+
+        Each setting has a flag named after its keyword: `--mode
+        fullscreen`, `--width 800`, `--height 600`, `--backend gpu`,
+        `--resizable false`, `--antialiasing off`, `--autoscale extend`,
+        `--headless` and `--frames 60`. A few shortcuts name a value
+        directly: `--gpu`, `--cpu`, `--fullscreen` and `--maximized`. When a
+        setting is named twice, the last one wins. Arguments it doesn't know
+        are left for the program.
+
+        A program keeps a setting from the command line by setting it again
+        afterwards: `RunSettings.from_arguments(base).with(backend=RenderBackend.CPU)`.
+
+        Raises when a flag's value is missing or isn't one the setting
+        takes, such as `--width abc`.
+        """
+        var arguments = List[String]()
+        var raw = argv()
+        for i in range(1, len(raw)):
+            arguments.append(String(raw[i]))
+        try:
+            return RunSettings._from_argument_list(arguments, base)
+        except e:
+            raise Error("RunSettings.from_arguments: ", e)
+
+    @staticmethod
+    def _from_argument_list(
+        arguments: List[String], base: RunSettings
+    ) raises -> RunSettings:
+        """`from_arguments` over a given list, so it can be tested without a
+        command line. Raises only what is wrong, without the subject."""
+        var settings = base
+        var i = 0
+        while i < len(arguments):
+            var flag = arguments[i]
+            i += 1
+            if flag == "--headless":
+                settings.headless = True
+            elif flag == "--gpu":
+                settings.backend = RenderBackend.GPU
+            elif flag == "--cpu":
+                settings.backend = RenderBackend.CPU
+            elif flag == "--fullscreen":
+                settings.mode = WindowMode.FULLSCREEN
+            elif flag == "--maximized":
+                settings.mode = WindowMode.MAXIMIZED
+            elif (
+                flag == "--mode"
+                or flag == "--width"
+                or flag == "--height"
+                or flag == "--backend"
+                or flag == "--resizable"
+                or flag == "--antialiasing"
+                or flag == "--autoscale"
+                or flag == "--frames"
+            ):
+                if i == len(arguments):
+                    raise Error(flag, " needs a value")
+                var value = arguments[i]
+                i += 1
+                _apply(settings, flag, value)
+        return settings
+
+    def write_to[W: Writer](self, mut writer: W):
+        writer.write(
+            "RunSettings(mode=",
+            self.mode,
+            ", width=",
+            self.width,
+            ", height=",
+            self.height,
+            ", backend=",
+            self.backend,
+            ", resizable=",
+            self.resizable,
+            ", antialiasing=",
+            self.antialiasing,
+            ", autoscale=",
+            self.autoscale,
+            ", headless=",
+            self.headless,
+            ", frames=",
+        )
+        if self.frames:
+            writer.write(self.frames.value())
+        else:
+            writer.write("None")
+        writer.write(")")
+
+
+def _apply(mut settings: RunSettings, flag: String, value: String) raises:
+    """Set the setting `flag` names from the word after it."""
+    var word = value.lower()
+    if flag == "--mode":
+        if word == "windowed":
+            settings.mode = WindowMode.WINDOWED
+        elif word == "maximized":
+            settings.mode = WindowMode.MAXIMIZED
+        elif word == "fullscreen":
+            settings.mode = WindowMode.FULLSCREEN
+        elif word == "borderless":
+            settings.mode = WindowMode.BORDERLESS
+        else:
+            _not_one_of(
+                flag, "windowed, maximized, fullscreen, borderless", value
+            )
+    elif flag == "--backend":
+        if word == "cpu":
+            settings.backend = RenderBackend.CPU
+        elif word == "gpu":
+            settings.backend = RenderBackend.GPU
+        else:
+            _not_one_of(flag, "cpu, gpu", value)
+    elif flag == "--resizable":
+        if word == "true":
+            settings.resizable = True
+        elif word == "false":
+            settings.resizable = False
+        else:
+            _not_one_of(flag, "true, false", value)
+    elif flag == "--antialiasing":
+        if word == "off":
+            settings.antialiasing = Antialiasing.OFF
+        elif word == "low":
+            settings.antialiasing = Antialiasing.LOW
+        elif word == "medium":
+            settings.antialiasing = Antialiasing.MEDIUM
+        elif word == "high":
+            settings.antialiasing = Antialiasing.HIGH
+        else:
+            _not_one_of(flag, "off, low, medium, high", value)
+    elif flag == "--autoscale":
+        if word == "fit":
+            settings.autoscale = Autoscale.FIT
+        elif word == "extend":
+            settings.autoscale = Autoscale.EXTEND
+        elif word == "off":
+            settings.autoscale = Autoscale.OFF
+        else:
+            _not_one_of(flag, "fit, extend, off", value)
+    elif flag == "--width":
+        settings.width = _number(flag, value, least=1)
+    elif flag == "--height":
+        settings.height = _number(flag, value, least=1)
+    elif flag == "--frames":
+        settings.frames = _number(flag, value, least=0)
+
+
+def _not_one_of(flag: String, choices: String, value: String) raises:
+    raise Error(flag, " must be one of ", choices, ', got "', value, '"')
+
+
+def _number(flag: String, value: String, least: Int) raises -> Int:
+    """`value` as a whole number of at least `least`."""
+    var number: Int
+    try:
+        number = Int(value)
+    except:
+        raise Error(flag, ' must be a whole number, got "', value, '"')
+    if number < least:
+        if least == 0:
+            raise Error(flag, " must be 0 or more, got ", number)
+        raise Error(flag, " must be more than ", least - 1, ", got ", number)
+    return number
+
+
+def _check_frames(
+    subject: StaticString, frames: Optional[Int], at: SourceLocation
+):
+    """Stop the program if `frames` is a negative limit."""
+    if frames and frames.value() < 0:
+        _stop(
+            subject,
+            String("frames must be 0 or more, got ", frames.value()),
+            at,
+        )
+
+
+def _more(updates: Int, frames: Optional[Int]) -> Bool:
+    """Whether a run that has made `updates` updates may make another under
+    the limit `frames`."""
+    return not frames or updates < frames.value()
