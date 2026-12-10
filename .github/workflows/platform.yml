@@ -1,0 +1,112 @@
+# The checks run by hand on a platform CI doesn't test on every change:
+# called by macos.yml and linux-aarch64.yml, each started from Actions → Run
+# workflow, on any branch. CI builds and tests the conda package on every
+# platform on every change; this runs the rest there too.
+#
+# The same steps as ci.yml's check job. Format and precompile are
+# platform-independent enough that x86-64 Linux covers them (and `pixi run
+# test` precompiles anyway). GL tests skip without a context; here a skip
+# means the platform's GL setup broke, so it fails the job.
+name: Platform checks
+
+on:
+  workflow_call:
+    inputs:
+      platform:
+        description: The prefix of every job's name, such as macos
+        type: string
+        required: true
+      runner:
+        type: string
+        required: true
+      target-cpu:
+        description: The CPU the tests and the compiled library are built for, as in ci.yml; empty for the runner's own
+        type: string
+        default: ""
+      mesa:
+        description: Install Mesa's EGL, for headless GL on Linux
+        type: boolean
+        default: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: ${{ inputs.platform }}-${{ matrix.name }}
+    runs-on: ${{ inputs.runner }}
+    env:
+      MOJO_CACHE: .pixi/envs/default/share/max/cache/.mojo_cache
+      CREATE_TARGET_CPU: ${{ inputs.target-cpu }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: examples
+            run: pixi run build-examples && pixi run check-standalone
+          - name: tests-1
+            run: pixi run test --shard 1/4 | tee test.log && ! grep -q SKIP test.log
+          - name: tests-2
+            run: pixi run test --shard 2/4 | tee test.log && ! grep -q SKIP test.log
+          - name: tests-3
+            run: pixi run test --shard 3/4 | tee test.log && ! grep -q SKIP test.log
+          - name: tests-4
+            run: pixi run test --shard 4/4 | tee test.log && ! grep -q SKIP test.log
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Mesa EGL
+        if: ${{ inputs.mesa && startsWith(matrix.name, 'tests') }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1-mesa-dri
+      - uses: prefix-dev/setup-pixi@v0.11.0
+        with:
+          cache: true
+          locked: true
+      # As in ci.yml: Mojo's compile cache, restored by toolchain and
+      # trimmed to what this run read before it is saved.
+      - name: Restore the Mojo compile cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.MOJO_CACHE }}
+          key: mojo-${{ inputs.platform }}-${{ matrix.name }}-${{ hashFiles('pixi.lock') }}-${{ github.sha }}
+          restore-keys: mojo-${{ inputs.platform }}-${{ matrix.name }}-${{ hashFiles('pixi.lock') }}-
+      - name: Mark the cache entries unread
+        run: |
+          mkdir -p "$MOJO_CACHE"
+          find "$MOJO_CACHE" -type f -exec touch -a -t 200001010000 {} +
+          touch "$RUNNER_TEMP/cache-marker"
+      # As in ci.yml: the package and compiled library, kept by their
+      # source's key.
+      - name: Key the build cache
+        id: build-key
+        run: echo "key=$(pixi run sh scripts/build.sh key)" >> "$GITHUB_OUTPUT"
+      - name: Restore the build cache
+        id: build-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/create
+          key: build-${{ inputs.platform }}-${{ matrix.name }}-${{ steps.build-key.outputs.key }}
+      - run: ${{ matrix.run }}
+      - name: Drop the entries this run didn't read
+        if: ${{ steps.build-cache.outputs.cache-hit != 'true' }}
+        run: find "$MOJO_CACHE" -type f ! -anewer "$RUNNER_TEMP/cache-marker" -delete
+      - name: Save the Mojo compile cache
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.MOJO_CACHE }}
+          key: mojo-${{ inputs.platform }}-${{ matrix.name }}-${{ hashFiles('pixi.lock') }}-${{ github.sha }}
+      - name: Check the build cache was filled
+        id: build-filled
+        if: ${{ !cancelled() && steps.build-cache.outputs.cache-hit != 'true' }}
+        run: |
+          if [ -n "$(ls -A ~/.cache/create 2> /dev/null)" ]; then
+              echo "filled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save the build cache
+        if: ${{ !cancelled() && steps.build-filled.outputs.filled == 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/create
+          key: build-${{ inputs.platform }}-${{ matrix.name }}-${{ steps.build-key.outputs.key }}

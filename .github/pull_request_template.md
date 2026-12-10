@@ -16,5 +16,8 @@ public API, show a few lines of a program using it. -->
 - [ ] The user guide describes the new behaviour, and the examples use it where they should.
 - [ ] `docs/reference` is regenerated (`pixi run reference`), if a docstring changed.
 - [ ] The CPU and GPU backends draw the same, if drawing changed.
+- [ ] `macos-package` passes: `ci` doesn't require it.
 - [ ] The [macOS workflow](https://github.com/create-framework/create/actions/workflows/macos.yml)
-  passes, if the change could behave differently there (windowing, GL, library search).
+  and the [Linux aarch64
+  workflow](https://github.com/create-framework/create/actions/workflows/linux-aarch64.yml) pass, if
+  the change could behave differently there (windowing, GL, threads, library search).
