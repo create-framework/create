@@ -74,17 +74,24 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
             return 0.0
         return Float64(timestamp - self._origin) / 1e9
 
-    def _tick(mut self, now: Int, scale: Float64 = 1.0):
+    def _tick(mut self, now: Int, scale: Float64 = 1.0, waited: Int = 0):
         """Advance both clocks to the window clock's `now`, in nanoseconds,
         scaled time by `scale` times the real step.
 
         Scaled time is summed step by step rather than derived from real time,
         so changing the scale never makes it jump.
+
+        `waited` is how many of the step's nanoseconds the loop spent waiting
+        for something to happen. Real time counts them, so it stays the wall
+        clock's, which event times are measured on. Scaled time leaves them
+        out, as a pause does, so the first frame after a wait has an
+        ordinary `delta` and no animation jumps ahead.
         """
         var nanoseconds = now - self._last
         self._real_nanoseconds += nanoseconds
         self.real_delta = Float64(nanoseconds) / 1e9
         self.real_elapsed = Float64(self._real_nanoseconds) / 1e9
-        self.delta = self.real_delta * scale
+        var running = max(nanoseconds - waited, 0)
+        self.delta = Float64(running) / 1e9 * scale
         self.elapsed += self.delta
         self._last = now

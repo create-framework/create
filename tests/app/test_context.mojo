@@ -84,6 +84,17 @@ def test_pausing_time_stops_the_scaled_clock_and_keeps_the_scale() raises -> (
     assert_almost_equal(context.time.delta, 0.2)
 
 
+def test_advancing_after_a_wait_leaves_it_out_of_scaled_time() raises -> None:
+    var context = Context()
+    context.time._start(0)
+    context.set_time_scale(2.0)
+    context._advance_frame(1_000_000_000, waited=900_000_000)
+    assert_almost_equal(context.time.delta, 0.2)
+    assert_almost_equal(context.time.real_delta, 1.0)
+    assert_almost_equal(_scaled_now(), 0.2)
+    assert_almost_equal(_real_now(), 1.0)
+
+
 def test_pause_time_and_resume_time_switch_the_scaled_clock() raises -> None:
     var context = Context()
     context.time._start(0)

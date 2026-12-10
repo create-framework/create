@@ -582,10 +582,14 @@ struct Context(Copyable, Movable):
         self.mouse._release_all(time)
         self._gamepads._release_all(time)
 
-    def _advance_frame(mut self, now: Int):
-        """Tick the clock and count the frame, before each `update`."""
+    def _advance_frame(mut self, now: Int, waited: Int = 0):
+        """Tick the clock and count the frame, before each `update`.
+        `waited` is the nanoseconds since the last frame that the loop spent
+        waiting for something to happen, which scaled time leaves out."""
         self._count_frame()
-        self.time._tick(now, 0.0 if self._time_paused else self._time_scale)
+        self.time._tick(
+            now, 0.0 if self._time_paused else self._time_scale, waited
+        )
         self._frame_rate_sample_frames += 1
         self._frame_rate_sample_seconds += self.time.real_delta
         var sample_complete = (
