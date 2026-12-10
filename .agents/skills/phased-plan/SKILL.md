@@ -87,7 +87,7 @@ Pick the gates from what the phase touches; leave out what doesn't apply:
 | Adds or changes a function nothing calls yet | `pixi run precompile` (a program build only checks what it reaches) |
 | Changes a public declaration or its docstring | `pixi run reference`, and the regenerated `docs/reference` is part of the commit |
 | Changes the guide or other docs | `pixi run docs` builds |
-| Touches the window, GL, library loading or the package | Note it in the plan; ask the user once, before the pull request, to run the macOS workflow on the branch |
+| Touches the window, GL, threads, library loading or the package | Note it in the plan; ask the user once, before the pull request, to run the macOS and Linux aarch64 workflows on the branch |
 
 **`main` passes CI, so a test failure is the phase's own**, unless it is in a test the phase can't
 reach. Then run that file on `main`; if it fails there too, record it in the plan's working rules
