@@ -2,6 +2,7 @@ from std.reflection import SourceLocation, call_location
 
 from create._stop import _stop
 from .action import Action
+from ._reading import _Reading
 from .binding import Binding
 from .keyboard import Keyboard
 from .mouse import Mouse
@@ -457,16 +458,15 @@ struct ActionMap(Copyable, Movable, Writable):
 
         Of the key bindings that match on the same key, only those needing
         the most modifiers count, so Ctrl+S held doesn't also read as S."""
-        var most = self._most_modifiers(keyboard, mouse, pad)
-        for ref state in self._actions:
+        for a in range(len(self._actions)):
             var down = False
             var any_pressed = False
             var held_along = False
             var handed_over = False
             var value = Vector.ZERO
-            for i in range(len(state.bindings)):
-                ref binding = state.bindings[i]
-                if not _counts(binding, most):
+            for i in range(len(self._actions[a].bindings)):
+                ref binding = self._actions[a].bindings[i]
+                if self._outranked(binding, keyboard):
                     continue
                 var held = binding._is_down(keyboard, mouse, pad)
                 var just_pressed = binding._just_pressed(keyboard, mouse, pad)
@@ -478,7 +478,8 @@ struct ActionMap(Copyable, Movable, Writable):
                     and binding._just_released(keyboard, mouse, pad)
                 )
                 if held:
-                    value = value + state.pulls[i]
+                    value = value + self._actions[a].pulls[i]
+            ref state = self._actions[a]
             for analog in state.analogs:
                 if state.kind == _VECTOR:
                     value = value + _stick(pad, analog)
@@ -501,33 +502,71 @@ struct ActionMap(Copyable, Movable, Writable):
             state.down = down
             state.value = value
 
-    def _most_modifiers(
-        self, keyboard: Keyboard, mouse: Mouse, pad: Gamepad
-    ) -> Dict[Int, Int]:
-        """For each key with a matching binding this frame, the most
-        modifiers any of its matching bindings needs."""
-        var most = Dict[Int, Int]()
+    def _keyboard_reading(
+        self, action: Action, keyboard: Keyboard, mouse: Mouse
+    ) -> _Reading:
+        """What `action`'s key and mouse bindings read from the devices
+        right now, leaving its gamepad bindings out: for a reader that
+        tells the keyboard from a gamepad, as a `UI`'s focus does. Read live
+        rather than kept from the loop's read, so it holds wherever in the
+        frame it is called; an action not in the map reads nothing."""
+        return self._live_reading(
+            action, keyboard, mouse, Gamepad(), gamepad=False
+        )
+
+    def _gamepad_reading(
+        self, action: Action, keyboard: Keyboard, pad: Gamepad
+    ) -> _Reading:
+        """What `action`'s gamepad bindings read from `pad` right now, as
+        `_keyboard_reading` reads its keys."""
+        return self._live_reading(action, keyboard, Mouse(), pad, gamepad=True)
+
+    def _live_reading(
+        self,
+        action: Action,
+        keyboard: Keyboard,
+        mouse: Mouse,
+        pad: Gamepad,
+        *,
+        gamepad: Bool,
+    ) -> _Reading:
+        var reading = _Reading()
+        var index = self._find(action)
+        if index == -1:
+            return reading
+        for ref binding in self._actions[index].bindings:
+            if binding._is_gamepad() != gamepad or self._outranked(
+                binding, keyboard
+            ):
+                continue
+            reading.down = reading.down or binding._is_down(
+                keyboard, mouse, pad
+            )
+            reading.pressed = reading.pressed or binding._just_pressed(
+                keyboard, mouse, pad
+            )
+            reading.typed = reading.typed or binding._just_typed(keyboard)
+        reading.typed = reading.typed or reading.pressed
+        return reading
+
+    def _outranked(self, binding: Binding, keyboard: Keyboard) -> Bool:
+        """Whether a key binding on `binding`'s key that needs more
+        modifiers matches right now, so `binding` doesn't count: Ctrl+S
+        held doesn't also read as S. The map is searched only while
+        `binding`'s own key is down or pressed, which is seldom."""
+        if not binding._is_key() or not binding._key_matches(keyboard):
+            return False
+        var count = binding._modifier_count()
         for ref state in self._actions:
-            for binding in state.bindings:
-                if not binding._is_key():
-                    continue
-                if not (
-                    binding._is_down(keyboard, mouse, pad)
-                    or binding._just_pressed(keyboard, mouse, pad)
+            for ref other in state.bindings:
+                if (
+                    other._is_key()
+                    and other._code == binding._code
+                    and other._modifier_count() > count
+                    and other._modifiers_held(keyboard)
                 ):
-                    continue
-                var count = binding._modifier_count()
-                if count > most.get(binding._code, -1):
-                    most[binding._code] = count
-        return most^
-
-
-def _counts(binding: Binding, most: Dict[Int, Int]) -> Bool:
-    """Whether `binding` counts this frame: a key binding needing fewer
-    modifiers than another that matches on its key doesn't."""
-    if not binding._is_key():
-        return True
-    return binding._modifier_count() >= most.get(binding._code, 0)
+                    return True
+        return False
 
 
 def _stick(pad: Gamepad, stick: Int) -> Vector:

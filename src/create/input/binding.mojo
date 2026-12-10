@@ -124,6 +124,14 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             and (not (self._modifiers & _SUPER) or keyboard.is_down(Key.SUPER))
         )
 
+    def _key_matches(self, keyboard: Keyboard) -> Bool:
+        """Whether its key is held or went down this frame, with its
+        modifiers held; for a key binding."""
+        var key = Key(self._code)
+        return (
+            keyboard.is_down(key) or keyboard.just_pressed(key)
+        ) and self._modifiers_held(keyboard)
+
     def _is_down(self, keyboard: Keyboard, mouse: Mouse, pad: Gamepad) -> Bool:
         if self._kind == _KEY:
             return keyboard.is_down(Key(self._code)) and self._modifiers_held(
@@ -132,6 +140,18 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         if self._kind == _MOUSE_BUTTON:
             return mouse.is_down(MouseButton(self._code))
         return pad.is_down(GamepadButton(self._code))
+
+    def _is_gamepad(self) -> Bool:
+        return self._kind == _GAMEPAD_BUTTON
+
+    def _just_typed(self, keyboard: Keyboard) -> Bool:
+        """Whether its key went down or auto-repeated this frame, with its
+        modifiers held; never, for a button."""
+        return (
+            self._kind == _KEY
+            and keyboard.just_typed(Key(self._code))
+            and self._modifiers_held(keyboard)
+        )
 
     def _just_released(
         self, keyboard: Keyboard, mouse: Mouse, pad: Gamepad
