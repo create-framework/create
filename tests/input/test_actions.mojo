@@ -163,6 +163,20 @@ def test_a_key_binding_reads_the_keyboard_in_any_players_map() raises:
     assert_true(context.actions(1).just_pressed("jump"))
 
 
+def _is_jumping(context: Context) -> Bool:
+    """Read an action through an immutable `Context`."""
+    return context.actions().is_down("jump")
+
+
+def test_actions_read_through_an_immutable_context() raises:
+    var context = Context()
+    context.actions().bind("jump", Key.SPACE)
+    _next_frame(context)
+    context.keyboard._key_down(Key.SPACE)
+    _read(context)
+    assert_true(_is_jumping(context))
+
+
 def test_unbind_leaves_the_action_never_down() raises:
     var context = Context()
     context.actions().bind("jump", Key.SPACE)

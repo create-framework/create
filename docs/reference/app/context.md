@@ -464,7 +464,10 @@ first. A negative `player` stops the program.
 ### `actions`
 
 ```mojo
-def actions(mut self, player: Int = Int(0)) -> ref[self._actions["element"]] ActionMap
+def actions[mut: Bool, origin: Origin[mut=mut], //](
+    ref[origin] self,
+    player: Int = Int(0),
+) -> ref[origin._actions["element"]] ActionMap
 ```
 
 Player `player`'s actions, to bind keys and buttons to and to read: player one is 0, the default, so a one-player program needs no argument.
@@ -481,8 +484,14 @@ if context.actions().just_pressed("jump"):
 A gamepad binding reads this player's pad, `context.gamepad(player)`;
 a key or mouse button reads the keyboard or the mouse. Every
 player starts with the built-in actions (see `Action`): player 0's
-with their keys, and every player's with their gamepad buttons. A negative `player` stops the
-program.
+with their keys, and every player's with their gamepad buttons.
+
+It reads through any `Context`, so a function that takes the
+context without `mut` can read actions too; binding needs `mut`.
+A `mut` context makes a player's actions the first time they are
+asked for. One without `mut` can't, so asking it for a player's
+actions that nothing has made yet stops the program, as a
+negative `player` does.
 
 ### `rumble`
 

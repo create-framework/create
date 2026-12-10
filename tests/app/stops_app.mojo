@@ -16,6 +16,11 @@ struct Blank(Program):
         pass
 
 
+def _read_missing_player(context: Context):
+    """Read player 1's actions through an immutable `Context`."""
+    _ = context.actions(1).is_down("jump")
+
+
 def main() raises:
     var which = String(argv()[1])
     var context = Context()
@@ -33,6 +38,8 @@ def main() raises:
         _ = context.gamepad(-1)
     elif which == "actions":
         _ = context.actions(-1).bindings("jump")
+    elif which == "actions-missing":
+        _read_missing_player(context)
     elif which == "run-size":
         run[Blank]("Blank", width=0)
     elif which == "headless-size":
