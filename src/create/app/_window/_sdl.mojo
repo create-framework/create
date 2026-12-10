@@ -349,6 +349,23 @@ struct SDL:
             Int(0), Int32(timeout_ms)
         )
 
+    def window_refresh_rate(self, window: Int) raises -> Float64:
+        """The refresh rate of the display `window` is on, in frames per
+        second; 0.0 if SDL can't tell."""
+        var display = self.lib.call["SDL_GetDisplayForWindow", UInt32](window)
+        if display == 0:
+            return 0.0
+        var mode = self.lib.call["SDL_GetCurrentDisplayMode", Int](display)
+        if mode == 0:
+            return 0.0
+        # `SDL_DisplayMode.refresh_rate`, a float after two 32-bit ids, `w`,
+        # `h` and `pixel_density`.
+        return Float64(
+            Pointer[Float32, MutUntrackedOrigin](
+                unsafe_from_address=mode + 20
+            )[]
+        )
+
     def push_event(self, buf: Pointer[UInt8, _]) raises -> Bool:
         """Queues a caller-built `SDL_Event` buffer for the next `poll_event`.
 

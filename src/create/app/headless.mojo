@@ -46,8 +46,10 @@ def run_headless[
     window maps 1:1 and leaves no bars. The returned image is that size.
 
     Time is synthetic and the input is empty, so the result depends only on
-    the program. A program that feeds `context.keyboard` or `context.mouse`
-    itself (a test pressing keys) gets the windowed loops' frame boundaries: a press,
+    the program. Every frame runs and is drawn, whatever
+    `context.set_frame_mode` asks for: there are no events to wait for. A
+    program that feeds `context.keyboard` or `context.mouse` itself (a test
+    pressing keys) gets the windowed loops' frame boundaries: a press,
     release or typed text lasts the frame it was fed in, while a key held
     down stays down.
 
@@ -210,6 +212,7 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
         context._new_input_frame()
         now += _FRAME_NANOSECONDS
         context._advance_frame(now)
+        # every frame drawn, whatever the frame mode: nothing to wait for
         state = step(driver, context, state^)
         state._backend[].present(mem.surface(), state._view.scale)
     state._backend[].captures.finish_recording()

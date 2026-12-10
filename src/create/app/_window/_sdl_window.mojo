@@ -86,6 +86,11 @@ trait NativeWindow:
         forever for `-1`. Takes no event: `events()` drains them after."""
         ...
 
+    def refresh_rate(self) raises -> Int:
+        """How many times a second the window's display shows a new image,
+        rounded; 60 if the system can't tell."""
+        ...
+
     def set_title(mut self, title: String) raises:
         ...
 
@@ -285,6 +290,11 @@ struct _SDLWindow:
         """Block until an event arrives or `timeout_ms` milliseconds pass,
         forever for `-1`, leaving the event for `events()`."""
         _ = self.sdl.wait_event_timeout(timeout_ms)
+
+    def refresh_rate(self) raises -> Int:
+        """The display's refresh rate, rounded; 60 if SDL can't tell."""
+        var rate = Int(round(self.sdl.window_refresh_rate(self.handle)))
+        return rate if rate > 0 else 60
 
     def events(mut self) raises -> List[Event]:
         """Drains this frame's events; quit closes, resize updates
