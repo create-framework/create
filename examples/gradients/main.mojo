@@ -1,7 +1,7 @@
 """Gradients: a sky behind everything, and a fill on every kind of shape.
 
-    pixi run example gradients cpu    # CPU
-    pixi run example gradients gpu    # the same scene through the GPU backend
+    pixi run example gradients          # CPU
+    pixi run example gradients --gpu    # the same scene through the GPU backend
 
 The background spans the whole window (`EXTEND`), so resize it to watch the
 sky stretch. A gradient spans each shape's own box, so the card's turns with
@@ -128,8 +128,5 @@ struct App(Program):
 def main() raises:
     run[App](
         "Gradients",
-        width=1280,
-        height=720,
-        autoscale=Autoscale.EXTEND,
-        backend=RenderBackend.from_arguments(),
+        RunSettings.from_arguments(RunSettings(autoscale=Autoscale.EXTEND)),
     )

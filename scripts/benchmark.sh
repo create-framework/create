@@ -2,7 +2,7 @@
 # Resolve a benchmark name to a path and run it.
 #
 #   pixi run benchmark raster        -> benchmarks/raster.mojo
-#   pixi run benchmark frame cpu     -> extra arguments are passed through
+#   pixi run benchmark frame --cpu   -> extra arguments are passed through
 #
 # It runs against build/create.mojoc, which the pixi task rebuilds first only
 # when the library changed, so the library is not recompiled on every run.

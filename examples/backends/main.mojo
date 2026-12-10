@@ -1,9 +1,9 @@
 """One scene to run on each backend, CPU and GPU, made of the cases where
 they could disagree.
 
-    pixi run example backends cpu             # CPU
-    pixi run example backends gpu             # the same scene through the GPU
-    pixi run example backends gpu fullscreen  # letterboxed on a wide display
+    pixi run example backends                     # CPU
+    pixi run example backends --gpu               # the same scene through the GPU
+    pixi run example backends --gpu --fullscreen  # letterboxed on a wide display
 
 The two frames should look the same, apart from the GPU's multisampled
 edges. Each card holds one case: a filled and stroked shape, translucent
@@ -13,8 +13,6 @@ In full screen the scene also has the letterbox bars of `FIT`: the 4:3
 design keeps its size, so on a 16:9 display the bars show from the first
 frame. A cycles the antialiasing level, to compare the edges at each.
 """
-
-from std.sys import argv
 
 from create import *
 
@@ -46,15 +44,15 @@ def captions() -> List[String]:
 @fieldwise_init
 struct App(Program):
     var backend: RenderBackend
-    """The backend `run` was given: `from_arguments` returns the same backend
-    in `main` and here, and asks for it only once."""
+    """The backend `run` was given: `from_arguments` reads the same command
+    line in `main` and here."""
     var logo: Image
     var angle: Float64
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> App:
         var logo = Image.load("../../assets/logo/png/logo-cutout.png")
-        return App(RenderBackend.from_arguments(), logo^, 0)
+        return App(RunSettings.from_arguments().backend, logo^, 0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         self.angle += TURN_SPEED * context.time.delta
@@ -158,15 +156,7 @@ struct App(Program):
 
 
 def main() raises:
-    var mode = WindowMode.WINDOWED
-    for i in range(1, len(argv())):
-        if argv()[i] == "fullscreen":
-            mode = WindowMode.FULLSCREEN
-
     run[App](
         "Backends",
-        mode,
-        width=800,
-        height=600,
-        backend=RenderBackend.from_arguments(),
+        RunSettings.from_arguments(RunSettings(width=800, height=600)),
     )

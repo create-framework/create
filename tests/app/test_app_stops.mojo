@@ -108,5 +108,23 @@ def test_a_nan_that_would_be_kept_stops() raises:
     )
 
 
+def test_run_checks_its_settings() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "run-settings-size",
+        "run: width and height must be more than 0, got width=1280, height=-1",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "run-frames",
+        "run: frames must be 0 or more, got -2",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "headless-settings-frames",
+        "run_headless: frames must be 0 or more, got -1",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

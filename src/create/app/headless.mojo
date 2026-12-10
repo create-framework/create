@@ -1,15 +1,15 @@
 from create.render.canvas import _PersistentCanvasState
 from create.app.context import Context, _check_size
 from create._stop import _stop
-from std.reflection import call_location
+from std.reflection import SourceLocation, call_location
 from create.render.antialiasing import Antialiasing
 from create.render.autoscale import Autoscale
 from create.render.render_backend import RenderBackend
 from ._step import first_step, step
 from ._headless_gl import _run_headless_gl
 from .program import Program
-from .window_mode import WindowMode
 from ._driver import _Driver, _Host, _RunHeadless, _RunSettings
+from .run_settings import RunSettings, _check_frames, _more
 from create._native import Slot, address, check, entry
 from create.render._surface import MemorySurface
 from create.image.image import Image
@@ -65,13 +65,54 @@ def run_headless[
     A `width`, `height` or `window_size` that isn't more than 0, or a
     negative `frames`, stops the program.
     """
-    _check_size("run_headless", width, height, call_location())
-    if frames < 0:
-        _stop(
-            "run_headless",
-            String("frames must be 0 or more, got ", frames),
-            call_location(),
-        )
+    return _start_headless[P](
+        RunSettings(
+            width=width,
+            height=height,
+            backend=backend,
+            antialiasing=antialiasing,
+            autoscale=autoscale,
+            headless=True,
+            frames=frames,
+        ),
+        window_size,
+        call_location(),
+    )
+
+
+@always_inline
+def run_headless[
+    P: Program
+](
+    settings: RunSettings,
+    window_size: Optional[Tuple[Int, Int]] = None,
+) raises -> Image:
+    """Run `P` without a window with `settings`, and return the last frame
+    as an `Image`, as `run_headless`'s other form does.
+
+    The design size, the frame limit, the backend, the antialiasing and the
+    autoscale are the settings'; `headless` and the window settings are
+    ignored. A run whose `frames` is `None` lasts until `context.quit()`.
+    `window_size` is the pixel size of the window the run stands in for, as
+    in the other form.
+
+    A `width`, `height` or `window_size` that isn't more than 0, or a
+    negative `frames`, stops the program.
+    """
+    return _start_headless[P](settings, window_size, call_location())
+
+
+def _start_headless[
+    P: Program
+](
+    settings: RunSettings,
+    window_size: Optional[Tuple[Int, Int]],
+    at: SourceLocation,
+) raises -> Image:
+    """Check the arguments of the `run_headless` call at `at`, then run `P`
+    headless in the compiled library."""
+    _check_size("run_headless", settings.width, settings.height, at)
+    _check_frames("run_headless", settings.frames, at)
     if window_size:
         var (window_width, window_height) = window_size.value()
         if window_width <= 0 or window_height <= 0:
@@ -87,30 +128,19 @@ def run_headless[
                     window_height,
                     ")",
                 ),
-                call_location(),
+                at,
             )
     # On the heap, since the library writes the program into it.
     var host = Slot(_Host[P]())
     var driver = _Driver.of[P](host.address())
-    var settings = _RunSettings(
-        "headless",
-        WindowMode.WINDOWED,
-        width,
-        height,
-        backend,
-        False,
-        antialiasing,
-        autoscale,
-        frames=frames,
-        window_size=window_size,
-    )
+    var run_settings = _RunSettings("headless", settings, window_size)
     var image = Slot(Optional[Image]())
     var error = Slot(String())
     var ok = entry[_RunHeadless, "create_run_headless"]()(
-        address(settings), address(driver), image.address(), error.address()
+        address(run_settings), address(driver), image.address(), error.address()
     )
     # Passed by address only, so kept alive past the call by hand.
-    _ = settings^
+    _ = run_settings^
     _ = driver^
     _ = host^
     check(ok, error^)
@@ -120,13 +150,13 @@ def run_headless[
 
 def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
     """`run_headless`, in the compiled library."""
-    var width = settings.width
-    var height = settings.height
-    var frames = settings.frames
+    var width = settings.settings.width
+    var height = settings.settings.height
+    var frames = settings.settings.frames
     var window_size = settings.window_size
-    var backend = settings.backend
-    var antialiasing = settings.antialiasing
-    var autoscale = settings.autoscale
+    var backend = settings.settings.backend
+    var antialiasing = settings.settings.antialiasing
+    var autoscale = settings.settings.autoscale
     if backend == RenderBackend.GPU:
         return _image_of(
             _run_headless_gl(
@@ -153,9 +183,9 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
     state._backend[].present(mem.surface(), state._view.scale)
     var now = 0
     context.time._start(now)
-    for _ in range(frames):
-        if context._quit:
-            break
+    var updates = 0
+    while not context._quit and _more(updates, frames):
+        updates += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in create() or a previous update() reaches this one.
         context._set_viewport(state, pw, ph)

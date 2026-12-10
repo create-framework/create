@@ -4,7 +4,7 @@
 
 No window: this drives `_raster.mojo` and the CPU replay directly over a
 `MemorySurface`, so it measures rasterisation alone, with no SDL present and
-no event pump. `pixi run benchmark frame cpu` is the other half of the
+no event pump. `pixi run benchmark frame --cpu` is the other half of the
 picture: a sketch through the real window loop, which is what a program
 actually pays.
 

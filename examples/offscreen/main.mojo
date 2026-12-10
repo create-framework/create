@@ -123,7 +123,5 @@ struct Offscreen(Program):
 def main() raises:
     run[Offscreen](
         "Offscreen",
-        width=800,
-        height=600,
-        backend=RenderBackend.from_arguments(),
+        RunSettings.from_arguments(RunSettings(width=800, height=600)),
     )

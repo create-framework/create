@@ -16,8 +16,6 @@ two loops cannot drift in what a frame is.
 
 from create.app._window import GLWindow
 
-from create.render.antialiasing import Antialiasing
-from create.render.autoscale import Autoscale
 from create.render._gl_backend import GLRenderer
 from create.render.canvas import _PersistentCanvasState
 from create.app.context import Context
@@ -32,6 +30,7 @@ from ._window_loop import (
     _finish_frame,
 )
 from ._driver import _Driver
+from .run_settings import RunSettings, _more
 from .window_mode import WindowMode
 
 
@@ -111,10 +110,13 @@ def _run_loop(
     var state: _PersistentCanvasState,
     mut context: Context,
     var applied: _AppliedWindow,
+    frames: Optional[Int],
 ) raises:
     context.time._start(win.ticks())
     var pacer = _FramePacer()
-    while win.is_open() and not context._quit:
+    var updates = 0
+    while win.is_open() and not context._quit and _more(updates, frames):
+        updates += 1
         var px_per_point = _update_dimensions(win, state, context)
         if apply_events(win.events(), state._view, context, px_per_point):
             win.close()
@@ -141,24 +143,19 @@ def _run_loop(
 def run_gl(
     mut driver: _Driver,
     title: String,
-    mode: WindowMode = WindowMode.WINDOWED,
-    width: Int = 1280,
-    height: Int = 720,
+    settings: RunSettings,
     vsync: Bool = True,
-    resizable: Bool = True,
-    antialiasing: Antialiasing = Antialiasing.MEDIUM,
-    autoscale: Autoscale = Autoscale.FIT,
 ) raises:
     """Open a GL window and run the program `driver` calls on the GPU
-    backend until it quits.
+    backend, with `settings`, until it quits or reaches `settings.frames`.
 
-    `mode` covers the display (`WindowMode.FULLSCREEN`/`BORDERLESS`); the
-    design size is still `width`/`height`, so the program is authored
+    `settings.mode` covers the display (`WindowMode.FULLSCREEN`/`BORDERLESS`);
+    the design size is still `width`/`height`, so the program is authored
     in the same space either way and the viewport scales it to whatever the
     display turns out to be.
 
-    `antialiasing` is the multisampling level, capped at the driver's
-    maximum; pixel reads replay at the same level on the CPU. See
+    `settings.antialiasing` is the multisampling level, capped at the
+    driver's maximum; pixel reads replay at the same level on the CPU. See
     `Antialiasing`.
 
     `vsync=False` is for benchmarking only: without it every frame waits for
@@ -167,8 +164,14 @@ def run_gl(
 
     The design-size contract is `run`'s, unchanged: `width`/`height` are
     both the window size and the space the program is authored in, scaled to
-    the window by `autoscale`.
+    the window by `autoscale`. `settings.backend` and `settings.headless`
+    are the caller's to have read: this is the windowed GPU loop whatever
+    they say.
     """
+    var mode = settings.mode
+    var width = settings.width
+    var height = settings.height
+    var resizable = settings.resizable
     var win = _open_window(title, mode, width, height, resizable)
     # A driver that can't change it (WSLg's) keeps its own interval, which
     # may be none: frames then run as fast as they draw unless
@@ -179,10 +182,10 @@ def run_gl(
     # `_wait_for_dimensions` rather than inside the loop.
     var gl = GLRenderer()
     var state = _PersistentCanvasState()
-    state._backend[].antialiasing = antialiasing
+    state._backend[].antialiasing = settings.antialiasing
     var context = Context()
     context.set_design_size(width, height)
-    context.set_autoscale(autoscale)
+    context.set_autoscale(settings.autoscale)
     context.set_title(title)
     context.set_resizable(resizable)
     context.set_window_mode(mode)
@@ -194,4 +197,4 @@ def run_gl(
     _apply_window_dials(win, applied, context)
     _present(win, gl, state)
     _apply_window_mode(win, applied, context)
-    _run_loop(driver, win, gl^, state^, context, applied^)
+    _run_loop(driver, win, gl^, state^, context, applied^, settings.frames)

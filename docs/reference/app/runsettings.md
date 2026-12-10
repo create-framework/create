@@ -1,0 +1,108 @@
+# RunSettings
+
+```mojo
+struct RunSettings
+```
+
+A run's settings as a value: what `run` is given.
+
+Its fields are `run`'s keywords, with the same defaults, plus `headless`
+and `frames`, so `RunSettings()` holds the defaults and
+`run[P]("Title", settings)` runs `P` with them. A set that differs from
+another in a few settings is made with `with`:
+
+```mojo
+var development = RunSettings(width=800, height=600, backend=RenderBackend.GPU)
+var release = development.with(mode=WindowMode.FULLSCREEN)
+```
+
+`RunSettings.from_arguments(base)` is `base` with the settings the
+command line names changed, so the person running a program can change
+them without editing it.
+
+`run` checks the settings when it is called: a `width` or `height` that
+isn't more than 0, or a negative `frames`, stops the program there.
+
+Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
+
+## Fields
+
+- `mode: WindowMode`: How the window presents itself. `WindowMode.WINDOWED` by default.
+- `width: Int`: The design's width, in units. 1280 by default.
+- `height: Int`: The design's height, in units. 720 by default.
+- `backend: RenderBackend`: Which renderer draws the frames. `RenderBackend.CPU` by default.
+- `resizable: Bool`: Whether the user can resize the window. `True` by default.
+- `antialiasing: Antialiasing`: How much edges are smoothed. `Antialiasing.MEDIUM` by default.
+- `autoscale: Autoscale`: How the design size maps onto the window. `Autoscale.FIT` by default.
+- `headless: Bool`: Whether to run without a window, as `run_headless` does: time advances 16 ms a frame, the input is empty and the window settings are ignored. The run lasts until `context.quit()`, or until `frames` is reached. `False` by default.
+- `frames: Optional[Int]`: How many `update`s to run after `create`'s frame before quitting, with a window or without one, or `None` to run until the program quits or the window is closed. `None` by default.
+
+## Constructors
+
+```mojo
+@staticmethod
+def __init__(
+    out self,
+    *,
+    mode: WindowMode = WindowMode.WINDOWED,
+    width: Int = Int(1280),
+    height: Int = Int(720),
+    backend: RenderBackend = RenderBackend.CPU,
+    resizable: Bool = True,
+    antialiasing: Antialiasing = Antialiasing.MEDIUM,
+    autoscale: Autoscale = Autoscale.FIT,
+    headless: Bool = False,
+    frames: Optional[Int] = None,
+)
+```
+
+### `from_arguments`
+
+```mojo
+@staticmethod
+def from_arguments(
+    base = RunSettings(mode=WindowMode.WINDOWED, width=Int(1280), height=Int(720), backend=RenderBackend.CPU, resizable=True, antialiasing=Antialiasing.MEDIUM, autoscale=Autoscale.FIT, headless=False, frames=Optional(None)),
+) raises -> Self
+```
+
+`base` with each setting the command line names changed.
+
+Each setting has a flag named after its keyword: `--mode
+fullscreen`, `--width 800`, `--height 600`, `--backend gpu`,
+`--resizable false`, `--antialiasing off`, `--autoscale extend`,
+`--headless` and `--frames 60`. A few shortcuts name a value
+directly: `--gpu`, `--cpu`, `--fullscreen` and `--maximized`. When a
+setting is named twice, the last one wins. Arguments it doesn't know
+are left for the program.
+
+A program keeps a setting from the command line by setting it again
+afterwards: `RunSettings.from_arguments(base).with(backend=RenderBackend.CPU)`.
+
+Raises when a flag's value is missing or isn't one the setting
+takes, such as `--width abc`.
+
+## Methods
+
+### `with`
+
+```mojo
+def with(
+    self,
+    *,
+    mode: Optional[WindowMode] = None,
+    width: Optional[Int] = None,
+    height: Optional[Int] = None,
+    backend: Optional[RenderBackend] = None,
+    resizable: Optional[Bool] = None,
+    antialiasing: Optional[Antialiasing] = None,
+    autoscale: Optional[Autoscale] = None,
+    headless: Optional[Bool] = None,
+    frames: Optional[Int] = None,
+) -> Self
+```
+
+These settings with the ones named changed, and the rest kept.
+
+`settings.with(mode=WindowMode.FULLSCREEN)` is `settings` in full
+screen. A setting left out keeps its value, so `with` can't take
+away a frame limit: assign `settings.frames = None` for that.

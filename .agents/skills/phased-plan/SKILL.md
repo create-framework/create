@@ -120,9 +120,8 @@ changes, in which case name it (`pixi run example <name>`) instead.
 - **Make the behaviour quick to reach.** Put the cases side by side on one screen, and use keys to
   switch between states the user would otherwise have to set up by hand (such as a key that turns
   everything by 45°). Draw a line of text on screen saying what each key does.
-- **Pick the backend in the sketch**, rather than with `RenderBackend.from_arguments()`, which asks
-  in the terminal when run without an argument. Read it from the arguments only when the change
-  concerns the GPU.
+- **Pick the backend in the sketch.** Read it from the command line, with
+  `RunSettings.from_arguments()` and `--gpu`, only when the change concerns the GPU.
 - **Run it with `pixi run example <sketch>/main.mojo`.** The task takes a path as well as a name,
   rebuilds the precompiled package and the compiled library only when the source changed, and runs
   against them. Record the command, and the sketch's keys, in the plan's working rules.

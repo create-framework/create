@@ -8,8 +8,8 @@ stroke. With Inset on, each casts it inside itself instead: within its fill,
 its stroke, its letters or its opaque pixels.
 Follows transform turns the turning triangle's shadow with it.
 
-    pixi run example shadows cpu    # CPU
-    pixi run example shadows gpu    # the same scene through the GPU backend
+    pixi run example shadows          # CPU
+    pixi run example shadows --gpu    # the same scene through the GPU backend
 """
 
 from create import *
@@ -213,9 +213,4 @@ struct Shadows(Program):
 
 
 def main() raises:
-    run[Shadows](
-        "Shadows",
-        width=1280,
-        height=720,
-        backend=RenderBackend.from_arguments(),
-    )
+    run[Shadows]("Shadows", RunSettings.from_arguments())

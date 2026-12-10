@@ -41,3 +41,21 @@ backends as it does in a window.
 
 A `width`, `height` or `window_size` that isn't more than 0, or a
 negative `frames`, stops the program.
+
+```mojo
+def run_headless[P: Program](
+    settings: RunSettings,
+    window_size: Optional[Tuple[Int, Int]] = None,
+) raises -> Image
+```
+
+Run `P` without a window with `settings`, and return the last frame as an `Image`, as `run_headless`'s other form does.
+
+The design size, the frame limit, the backend, the antialiasing and the
+autoscale are the settings'; `headless` and the window settings are
+ignored. A run whose `frames` is `None` lasts until `context.quit()`.
+`window_size` is the pixel size of the window the run stands in for, as
+in the other form.
+
+A `width`, `height` or `window_size` that isn't more than 0, or a
+negative `frames`, stops the program.

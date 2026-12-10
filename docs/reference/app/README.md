@@ -1,6 +1,6 @@
 # create.app
 
-The run: the `Program` trait, `run` and `run_headless`, the run's state (`Context`) and its settings (`WindowMode`, `Cursor`).
+The run: the `Program` trait, `run` and `run_headless`, the run's state (`Context`) and its settings (`RunSettings`, `WindowMode`, `Cursor`).
 
 ## Types
 
@@ -9,6 +9,7 @@ The run: the `Program` trait, `run` and `run_headless`, the run's state (`Contex
 | [`Context`](context.md) | The run's state: everything that outlives a frame. |
 | [`WindowMode`](windowmode.md) | How the window presents itself: `run`'s `mode`, and read with `context.window_mode()`. |
 | [`Cursor`](cursor.md) | The mouse cursor over the window: read with `context.cursor()`. |
+| [`RunSettings`](runsettings.md) | A run's settings as a value: what `run` is given. |
 
 ## Traits
 
