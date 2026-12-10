@@ -17,12 +17,19 @@ export CREATE_LIBRARY
 # and SDL reports it only as "Couldn't find matching GLX visual" or "Could
 # not get EGL display". Preloading the system copies puts them first.
 #
-# A no-op where ldconfig knows no system libdrm (a container, say).
+# Only a copy for this machine's architecture, as ldconfig names it, is
+# preloaded. A no-op where ldconfig knows no system libdrm (a container, say).
+case "$(uname -m)" in
+    x86_64) _abi=x86-64 ;;
+    aarch64) _abi=AArch64 ;;
+    *) _abi= ;;
+esac
 for _lib in libdrm.so.2 libdrm_amdgpu.so.1 libdrm_intel.so.1 \
     libdrm_nouveau.so.2 libdrm_radeon.so.1; do
-    _path=$(/sbin/ldconfig -p 2>/dev/null \
-        | awk -v lib="$_lib" '$1 == lib && /x86-64/ { print $NF; exit }')
+    [ -n "$_abi" ] || break
+    _path=$(/sbin/ldconfig -p 2>/dev/null | awk -v lib="$_lib" -v abi="$_abi" \
+        '$1 == lib && index($0, "," abi ")") { print $NF; exit }')
     [ -n "$_path" ] && LD_PRELOAD="$_path${LD_PRELOAD:+ $LD_PRELOAD}"
 done
-unset _lib _path
+unset _lib _path _abi
 [ -n "${LD_PRELOAD:-}" ] && export LD_PRELOAD
