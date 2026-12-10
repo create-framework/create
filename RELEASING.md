@@ -12,11 +12,12 @@ README's `pixi add mojo create` installs from.
 ## The package recipe
 
 [recipe/recipe.yaml](recipe/recipe.yaml) builds the package from the checkout. `pixi run
-check-package` (CI's `linux-package`) builds it with rattler-build, in its own `package`
-environment, and runs [recipe/test.mojo](recipe/test.mojo) against the installed package. It is the
-only check that sees Create as installed rather than as source. Besides the library, the package
-installs the [project template](examples/CONTRIBUTING.md#the-project-template) to
-`share/create/template`, where create-cli's `create new` reads it, and its test checks it is there.
+check-package` (CI's `linux-package`, `linux-aarch64-package` and `macos-package`) builds it with
+rattler-build, in its own `package` environment, and runs [recipe/test.mojo](recipe/test.mojo)
+against the installed package. It is the only check that sees Create as installed rather than as
+source. Besides the library, the package installs the [project
+template](examples/CONTRIBUTING.md#the-project-template) to `share/create/template`, where
+create-cli's `create new` reads it, and its test checks it is there.
 
 **A local build has a name of its own.** `pixi run check-package` names its package
 `create-X.Y.Z-local_h…`, and only the release workflow, which sets `CREATE_RELEASE`, builds the name
@@ -44,9 +45,11 @@ file breaks that until the setting is updated.
 ## Steps
 
 1. **Bump the version.** Change `version` in `pixi.toml` in a pull request, run the [macOS
-   workflow](.github/workflows/macos.yml) on its branch (Actions → macOS → Run workflow), and merge
-   it once both pass. CI builds the package on Linux only, and the release builds it on macOS too,
-   so `macos-package` is what catches a package that builds on Linux alone.
+   workflow](.github/workflows/macos.yml) and the [Linux aarch64
+   workflow](.github/workflows/linux-aarch64.yml) on its branch (Actions → macOS → Run workflow, and
+   the same for Linux aarch64), and merge it once all of them pass, `macos-package` included. CI
+   builds the package on every platform, but `ci` doesn't require `macos-package`, so check it
+   passed: the release needs it.
 2. **Tag the merged commit**, taken from the remote's `main` rather than whatever is checked out
    locally, and create the GitHub release:
    ```bash

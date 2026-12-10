@@ -1,96 +1,16 @@
 # The Apple silicon checks, run by hand: Actions → macOS → Run workflow, on
 # any branch. Run them before relying on a change that could behave
-# differently there (windowing, GL, library search, the package), and
-# before a release.
-#
-# The same steps as ci.yml's check job. Format and precompile are
-# platform-independent enough that Linux covers them (and `pixi run test`
-# precompiles anyway). Headless GL runs in a hidden Cocoa window, which the
-# runner's desktop session supports, so a SKIP fails here too.
+# differently there (windowing, GL, library search), and before a release.
+# Headless GL runs in a hidden Cocoa window, which the runner's desktop
+# session supports. The steps are platform.yml's.
 name: macOS
 
 on:
   workflow_dispatch:
 
-defaults:
-  run:
-    shell: bash
-
 jobs:
   check:
-    name: ${{ matrix.name }}
-    runs-on: macos-15
-    env:
-      MOJO_CACHE: .pixi/envs/default/share/max/cache/.mojo_cache
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: macos-examples
-            run: pixi run build-examples && pixi run check-standalone
-          - name: macos-tests-1
-            run: pixi run test --shard 1/4 | tee test.log && ! grep -q SKIP test.log
-          - name: macos-tests-2
-            run: pixi run test --shard 2/4 | tee test.log && ! grep -q SKIP test.log
-          - name: macos-tests-3
-            run: pixi run test --shard 3/4 | tee test.log && ! grep -q SKIP test.log
-          - name: macos-tests-4
-            run: pixi run test --shard 4/4 | tee test.log && ! grep -q SKIP test.log
-          # The conda package, as the release workflow builds and tests it.
-          - name: macos-package
-            run: pixi run check-package
-    steps:
-      - uses: actions/checkout@v7
-      - uses: prefix-dev/setup-pixi@v0.11.0
-        with:
-          cache: true
-          locked: true
-      # As in ci.yml: Mojo's compile cache, restored by toolchain and
-      # trimmed to what this run read before it is saved.
-      - name: Restore the Mojo compile cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ env.MOJO_CACHE }}
-          key: mojo-${{ matrix.name }}-${{ hashFiles('pixi.lock') }}-${{ github.sha }}
-          restore-keys: mojo-${{ matrix.name }}-${{ hashFiles('pixi.lock') }}-
-      - name: Mark the cache entries unread
-        run: |
-          mkdir -p "$MOJO_CACHE"
-          find "$MOJO_CACHE" -type f -exec touch -a -t 200001010000 {} +
-          touch "$RUNNER_TEMP/cache-marker"
-      # As in ci.yml: the package and compiled library, kept by their
-      # source's key. The package job builds in rattler-build's environments
-      # instead.
-      - name: Key the build cache
-        id: build-key
-        if: ${{ matrix.name != 'macos-package' }}
-        run: echo "key=$(pixi run sh scripts/build.sh key)" >> "$GITHUB_OUTPUT"
-      - name: Restore the build cache
-        id: build-cache
-        if: ${{ matrix.name != 'macos-package' }}
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/.cache/create
-          key: build-${{ matrix.name }}-${{ steps.build-key.outputs.key }}
-      - run: ${{ matrix.run }}
-      - name: Drop the entries this run didn't read
-        if: ${{ steps.build-cache.outputs.cache-hit != 'true' }}
-        run: find "$MOJO_CACHE" -type f ! -anewer "$RUNNER_TEMP/cache-marker" -delete
-      - name: Save the Mojo compile cache
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ env.MOJO_CACHE }}
-          key: mojo-${{ matrix.name }}-${{ hashFiles('pixi.lock') }}-${{ github.sha }}
-      - name: Check the build cache was filled
-        id: build-filled
-        if: ${{ !cancelled() && steps.build-key.outputs.key && steps.build-cache.outputs.cache-hit != 'true' }}
-        run: |
-          if [ -n "$(ls -A ~/.cache/create 2> /dev/null)" ]; then
-              echo "filled=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Save the build cache
-        if: ${{ !cancelled() && steps.build-filled.outputs.filled == 'true' }}
-        uses: actions/cache/save@v6
-        with:
-          path: ~/.cache/create
-          key: build-${{ matrix.name }}-${{ steps.build-key.outputs.key }}
+    uses: ./.github/workflows/platform.yml
+    with:
+      platform: macos
+      runner: macos-15

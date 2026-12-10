@@ -27,7 +27,7 @@ A phase refers back here rather than repeating it.>
 - The sketch (`<path>`) shows every visible change so far; keep it updated, and rebuild it from
   the phases' "Sketch:" lines if it is gone. Run it with `pixi run example <path>/main.mojo`.
   Keys: <such as: R turns 45°, Shift+R back>.
-- <Phases that need the macOS workflow before the pull request, if any.>
+- <Phases that need the macOS and Linux aarch64 workflows before the pull request, if any.>
 
 ---
 

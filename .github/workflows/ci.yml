@@ -1,6 +1,8 @@
 # The checks too slow for a commit hook. pre-commit covers formatting and the
 # smoke build locally; everything else runs here, on every pull request and
-# on main. Linux only: the macOS jobs are in macos.yml, run by hand.
+# on main. Linux on x86-64, apart from the conda package, which is built and
+# tested on every platform a release publishes. The rest of the checks on
+# the other platforms are in macos.yml and linux-aarch64.yml, run by hand.
 #
 # A change touching only inert paths (.githooks/_inert.sh, the list the hook
 # skips on too) skips the checks. Not through `paths-ignore`: a required
@@ -75,11 +77,6 @@ jobs:
           # size of a program, which tells whether it compiles the machinery.
           - name: linux-examples
             run: pixi run build-examples && pixi run check-standalone && pixi run check-program-size
-          # The conda package built and tested as installed. rattler-build
-          # compiles in environments of its own, so no compile cache.
-          - name: linux-package
-            run: pixi run check-package
-            no-compile-cache: true
           # The suite in four shards on four runners: built cold, after a
           # library change, it is about an hour of CPU, three times what one
           # runner gets through in the time the other checks take. GL tests
@@ -173,6 +170,50 @@ jobs:
           path: ~/.cache/create
           key: build-${{ matrix.name }}-${{ steps.build-key.outputs.key }}
 
+  # The conda package, built and tested as installed, on each platform a
+  # release publishes, so a change that breaks one platform's package fails
+  # its pull request rather than the release. rattler-build compiles in
+  # environments of its own, so no compile cache, and the recipe picks the
+  # CPU the library is built for.
+  package:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-package
+            runner: ubuntu-latest
+          - name: linux-aarch64-package
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.0
+        with:
+          cache: true
+          locked: true
+          environments: package
+      - run: pixi run check-package
+
+  # The same on Apple silicon, but not required by `ci`: macOS runners are
+  # sometimes not available at all, and a required check would then block
+  # every merge with nothing wrong in the change. Rerun it, or find out why
+  # it failed, before merging.
+  macos-package:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.0
+        with:
+          cache: true
+          locked: true
+          environments: package
+      - run: pixi run check-package
+
   # The documentation site (zensical.toml), built strict: a broken link or
   # anchor, or a public name `mojo doc` can't find, fails it. Not gated on
   # `changes`, since a change to Markdown alone can break the site. This
@@ -235,9 +276,9 @@ jobs:
 
   # The required check. A skipped matrix job reports under its unexpanded
   # name, not as linux-format/linux-precompile/..., so those can't be
-  # required directly.
+  # required directly. macos-package isn't among them (see above).
   ci:
-    needs: [changes, check, docs, lint]
+    needs: [changes, check, package, docs, lint]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -245,7 +286,7 @@ jobs:
         run: |
           [ "${{ needs.docs.result }}" = success ] || exit 1
           [ "${{ needs.lint.result }}" = success ] || exit 1
-          case "${{ needs.changes.result }}/${{ needs.check.result }}" in
-              success/success | success/skipped) exit 0 ;;
+          case "${{ needs.changes.result }}/${{ needs.check.result }}/${{ needs.package.result }}" in
+              success/success/success | success/skipped/skipped) exit 0 ;;
           esac
           exit 1
