@@ -83,7 +83,7 @@ Pick the gates from what the phase touches; leave out what doesn't apply:
 |---|---|
 | Changes any code | `pixi run test <targets>`: the tests the change can reach, which are its package's and those of every package that imports it (see ARCHITECTURE.md's layering), with no new failures (below). Leave the rest to CI |
 | Fixes a bug, with a test | The new test fails against the unfixed code (below) |
-| Changes a public name, signature or behaviour | `pixi run build-examples` (type-checks every example, benchmark and the template; a warning fails it) |
+| Changes a public name, signature or behaviour | `pixi run run-examples` (builds every example, benchmark and the template, and runs each that calls `run` headless for 30 frames; a warning or a failed run fails it) |
 | Adds or changes a function nothing calls yet | `pixi run precompile` (a program build only checks what it reaches) |
 | Changes a public declaration or its docstring | `pixi run reference`, and the regenerated `docs/reference` is part of the commit |
 | Changes the guide or other docs | `pixi run docs` builds |
