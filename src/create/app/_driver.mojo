@@ -23,11 +23,8 @@ from create._native import (
     check,
     layout_of,
 )
-from create.render.antialiasing import Antialiasing
-from create.render.autoscale import Autoscale
 from create.render.canvas import Canvas
-from create.render.render_backend import RenderBackend
-from .window_mode import WindowMode
+from .run_settings import RunSettings
 from .context import Context
 from .program import Program
 
@@ -111,15 +108,7 @@ struct _RunSettings(Movable):
     with the layouts the program was compiled against."""
 
     var title: String
-    var mode: WindowMode
-    var width: Int
-    var height: Int
-    var backend: RenderBackend
-    var resizable: Bool
-    var antialiasing: Antialiasing
-    var autoscale: Autoscale
-    var frames: Int
-    """Headless only: how many `update`s to run."""
+    var settings: RunSettings
     var window_size: Optional[Tuple[Int, Int]]
     """Headless only: the pixel size of the window it stands in for."""
     var layout: Int
@@ -130,25 +119,11 @@ struct _RunSettings(Movable):
     def __init__(
         out self,
         title: String,
-        mode: WindowMode,
-        width: Int,
-        height: Int,
-        backend: RenderBackend,
-        resizable: Bool,
-        antialiasing: Antialiasing,
-        autoscale: Autoscale,
-        frames: Int = 0,
+        settings: RunSettings,
         window_size: Optional[Tuple[Int, Int]] = None,
     ):
         self.title = title
-        self.mode = mode
-        self.width = width
-        self.height = height
-        self.backend = backend
-        self.resizable = resizable
-        self.antialiasing = antialiasing
-        self.autoscale = autoscale
-        self.frames = frames
+        self.settings = settings
         self.window_size = window_size
         self.layout = _RUN_LAYOUT
 

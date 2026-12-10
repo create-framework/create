@@ -79,7 +79,7 @@ environment the first time it is used.
 ```bash
 mojo run -I src examples/hello/main.mojo       # -I src is required, see below
 pixi run example hello                    # by name; no argument lists them
-pixi run benchmark frame                  # benchmarks/, same form; frame cpu for the CPU backend
+pixi run benchmark frame                  # benchmarks/, same form; frame --cpu for the CPU backend
 pixi run test                             # whole suite, concurrent; a warning in a test fails it
 pixi run test render                      # subpackage, file name sans test_, or path; several allowed
 pixi run test -j 4 canvas tween           # pin worker count (default nproc, max 8)

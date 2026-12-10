@@ -4,9 +4,9 @@ This is the complete API reference for Create, one page per subpackage. How impo
 
 ## [`create.app`](app/README.md)
 
-The run: the `Program` trait, `run` and `run_headless`, the run's state (`Context`) and its settings (`WindowMode`, `Cursor`).
+The run: the `Program` trait, `run` and `run_headless`, the run's state (`Context`) and its settings (`RunSettings`, `WindowMode`, `Cursor`).
 
-- **Types:** [`Context`](app/context.md), [`WindowMode`](app/windowmode.md), [`Cursor`](app/cursor.md)
+- **Types:** [`Context`](app/context.md), [`WindowMode`](app/windowmode.md), [`Cursor`](app/cursor.md), [`RunSettings`](app/runsettings.md)
 - **Traits:** [`Program`](app/program.md)
 - **Functions:** [`run`](app/run.md), [`run_headless`](app/run_headless.md)
 

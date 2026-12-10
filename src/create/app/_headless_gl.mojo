@@ -25,6 +25,7 @@ from create.render._surface import MemorySurface
 from ._step import first_step, step
 from .headless import _FRAME_NANOSECONDS
 from ._driver import _Driver
+from .run_settings import _more
 
 
 def _open_headless_window() raises -> GLWindow:
@@ -42,7 +43,7 @@ def _run_headless_gl(
     mut driver: _Driver,
     width: Int,
     height: Int,
-    frames: Int = 1,
+    frames: Optional[Int] = 1,
     window_size: Optional[Tuple[Int, Int]] = None,
     antialiasing: Antialiasing = Antialiasing.OFF,
     autoscale: Autoscale = Autoscale.FIT,
@@ -79,9 +80,9 @@ def _run_headless_gl(
     state._backend[].present_gpu(gl, pw, ph, state._view.scale)
     var now = 0
     context.time._start(now)
-    for _ in range(frames):
-        if context._quit:
-            break
+    var updates = 0
+    while not context._quit and _more(updates, frames):
+        updates += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in create() or a previous update() reaches this one.
         context._set_viewport(state, pw, ph)

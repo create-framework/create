@@ -51,4 +51,28 @@ has no dynamic trait dispatch: each loop calls its own replay directly.
 (`Antialiasing.MEDIUM` by default, `OFF` for hard pixels). See
 `Antialiasing`.
 
+The settings can be kept as a value instead, a `RunSettings`, and given
+to `run`'s other form, which can also run without a window or for a set
+number of frames.
+
 A `width` or `height` that isn't more than 0 stops the program.
+
+```mojo
+def run[P: Program](title: String, settings: RunSettings) raises
+```
+
+Run `P` with `settings` until it quits: in a window, or without one when `settings.headless` is set.
+
+The settings mean what `run`'s keywords mean. A `frames` limit quits
+after `create`'s frame and that many `update`s, with a window or without
+one. A headless run draws as `run_headless` does, 16 ms a frame with no
+input, and lasts until `context.quit()` or the frame limit; its title and
+window settings are ignored.
+
+```mojo
+var development = RunSettings(width=800, height=600, backend=RenderBackend.GPU)
+run[Game]("Game", RunSettings.from_arguments(development))
+```
+
+A `width` or `height` that isn't more than 0, or a negative `frames`,
+stops the program.

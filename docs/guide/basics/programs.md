@@ -78,23 +78,9 @@ OpenGL 3.3, instead. The two draw the same frame, apart from tiny differences al
 run[Example]("Example", backend=RenderBackend.GPU)
 ```
 
-`RenderBackend.from_arguments()` lets the command line choose, so one program runs on either: the
-GPU when it is run with a `gpu` argument (`./example gpu`), the CPU with a `cpu` argument. Other
-arguments are left for the program. Run with neither, the program asks in the terminal before its
-window opens:
-
-```text
-Select a rendering backend. Type `gpu` or `cpu` and hit ENTER:
-```
-
-A program not started from a terminal can't be asked, so it prints what to add to the command and
-exits. [examples/backends](../../../examples/backends/main.mojo) reads it this way, so `pixi run
-example backends cpu` and `pixi run example backends gpu` compare the two.
-
-```mojo
-# In `main`:
-run[Example]("Example", backend=RenderBackend.from_arguments())
-```
+The person running a program can choose the backend too, with `--gpu` or `--cpu` on the command
+line, when the program reads its settings from it (see [Settings from the command
+line](#settings-from-the-command-line)).
 
 **The CPU backend draws on several cores.** A large or busy frame is split into bands of rows, and
 each core draws some of the bands at the same time, so the frame is finished sooner. It uses every
@@ -111,6 +97,76 @@ CREATE_THREADS=1 pixi run example hello
 
 A value that isn't a whole number of 1 or more is ignored. The frame looks the same however many
 cores draw it.
+
+## Settings as a value
+
+`run`'s settings can be kept as a value, a `RunSettings`, and handed to `run` in one. Its fields are
+`run`'s keywords, with the same defaults, so `RunSettings()` holds the defaults.
+`settings.with(...)` is a copy with some of them changed, which makes it easy to keep two sets that
+differ in a few settings, such as one for working on a game and one for playing it:
+
+```mojo
+# In `main`:
+var development = RunSettings(width=800, height=600, backend=RenderBackend.GPU)
+var release = development.with(mode=WindowMode.FULLSCREEN)
+run[Game]("Game", development)
+```
+
+`RunSettings` has two settings `run`'s keywords don't:
+
+- **`headless=True`** runs the program without a window, as `run_headless` does: time advances 16 ms
+  a frame, there is no input and the window's settings are ignored. The run lasts until the program
+  calls `context.quit()`.
+- **`frames=N`** quits after `create`'s frame and N `update`s, with a window or without one. It is
+  `None` by default, for a run with no limit.
+
+Together they run a program for a few frames and end, such as to check in CI that it starts without
+an error.
+
+### Settings from the command line
+
+`RunSettings.from_arguments(base)` is `base` with each setting the command line names changed, so
+the person running a program can change its settings without editing it. A program reads the command
+line only when it asks to:
+
+```mojo
+# In `main`:
+run[Game]("Game", RunSettings.from_arguments(development))
+```
+
+```bash
+./game --fullscreen --gpu
+pixi run example shadows --antialiasing off
+pixi run example shadows --headless --frames 60
+```
+
+| Flag | Sets |
+|---|---|
+| `--mode windowed`, `maximized`, `fullscreen` or `borderless` | `mode` |
+| `--width 800`, `--height 600` | `width`, `height` |
+| `--backend cpu` or `gpu` | `backend` |
+| `--resizable true` or `false` | `resizable` |
+| `--antialiasing off`, `low`, `medium` or `high` | `antialiasing` |
+| `--autoscale fit`, `extend` or `off` | `autoscale` |
+| `--headless` | `headless` to `True` |
+| `--frames 60` | `frames` |
+| `--gpu`, `--cpu` | `backend`, as `--backend gpu` and `--backend cpu` |
+| `--fullscreen`, `--maximized` | `mode`, as `--mode fullscreen` and `--mode maximized` |
+
+When a setting is named twice, the last one wins. Arguments it doesn't know are left for the
+program, so a program can read flags of its own beside these. A value the setting doesn't take, such
+as `--width abc`, raises an error naming the flag.
+
+**To keep a setting from the command line**, set it again afterwards with `with`. This program runs
+on the CPU whatever the command line says:
+
+```mojo
+# In `main`:
+run[Game](
+    "Game",
+    RunSettings.from_arguments(development).with(backend=RenderBackend.CPU),
+)
+```
 
 ## The first frame
 
@@ -134,7 +190,8 @@ def create(mut context: Context, mut canvas: Canvas) raises -> Self:
 
 `run_headless[P](width, height, frames=N)` runs a program without a window, as tests do. It runs
 `create`'s frame and then N `update`s, and returns the last frame as an `Image`, so `frames=0` gives
-`create`'s frame alone.
+`create`'s frame alone. `run_headless[P](settings)` takes the size and the number of frames from a
+`RunSettings` instead.
 
 ## Parameters and fields
 
