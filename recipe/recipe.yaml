@@ -32,6 +32,18 @@ build:
         # The compiled library the package calls into, found in lib/ through
         # CONDA_PREFIX or the run path (src/create/_native.mojo). Built
         # without the build cache, which belongs to a checkout.
+        #
+        # Built for a fixed CPU rather than the build machine's, so the
+        # instructions it needs don't depend on which runner GitHub assigns:
+        # built on a runner with AVX-512, it would stop with an illegal
+        # instruction on most desktop CPUs. x86-64-v3 (AVX2, FMA, BMI2) is
+        # what Mojo's own runtime needs, so it leaves out no machine that
+        # runs Mojo. A new platform names its CPU here too.
+        case "${target_platform}" in
+            linux-64) export CREATE_TARGET_CPU=x86-64-v3 ;;
+            osx-arm64) export CREATE_TARGET_CPU=apple-m1 ;;
+            *) echo "recipe: no target CPU for ${target_platform}" >&2; exit 1 ;;
+        esac
         CREATE_BUILD_CACHE= sh scripts/build.sh library "${PREFIX}/lib"
         # Not part of the package: the debug bundle `mojo build` writes beside
         # the library on macOS, whose copy of the binary rattler-build can't
