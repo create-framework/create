@@ -72,6 +72,34 @@ The other buttons are named for what they are:
 
 `pad.button` is the most recently pressed button, or `GamepadButton.NONE` before any.
 
+## Every press and move, in order
+
+`pad.events()` lists everything the pad did this frame, in the order it came (see [Every event, in
+order](input.md#every-event-in-order)). Each item is a `GamepadEvent`, whose `kind` is one of:
+
+| Kind | What happened | Fields that are set |
+|---|---|---|
+| `GamepadEventKind.PRESS` | A button went down | `button` |
+| `GamepadEventKind.RELEASE` | A button came up | `button` |
+| `GamepadEventKind.AXIS` | A stick or a trigger moved | `axis`, `value` |
+
+Every event also has its `time`. `event.is_press(button)` and `event.is_release(button)` ask about
+one button. A button tapped twice within one frame is two `PRESS` events, though `just_pressed` is
+true only once:
+
+```mojo
+# In `update`: count every tap of the south button.
+for event in context.gamepad().events():
+    if event.is_press(GamepadButton.SOUTH):
+        self.taps += 1
+```
+
+An `AXIS` event's `axis` says which axis moved, a `GamepadAxis`: `LEFT_X`, `LEFT_Y`, `RIGHT_X` and
+`RIGHT_Y` for the sticks, and `LEFT_TRIGGER` and `RIGHT_TRIGGER`. Its `value` is where that axis
+moved to: from -1 to 1 for a stick, with y increasing upwards, and from 0 to 1 for a trigger. It is
+the reading as the pad sent it, without the dead zone, so even a slight move shows. A trigger pulled
+past `Gamepad.TRIGGER_PRESS` gives its `AXIS` event, then a `PRESS` of its button.
+
 ## Rumble
 
 `context.rumble(seconds)` makes player 0's pad rumble for that long. Optional `low_frequency=` and

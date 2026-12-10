@@ -1,7 +1,8 @@
 # Input
 
 A program learns what the player is doing from three kinds of device: the keyboard, the mouse and
-gamepads. This page explains what they have in common; the [Keyboard](keyboard.md),
+gamepads. This page explains what they have in common, including the list of events each keeps for a
+program that needs every press and move in the order it came; the [Keyboard](keyboard.md),
 [Typing](typing.md), [Mouse](mouse.md) and [Gamepads](gamepads.md) pages go into each one.
 
 ## Asking the devices
@@ -65,6 +66,64 @@ def main() raises:
   buttons the same way.
 - `keyboard.key`, `mouse.button` and `pad.button` hold each device's most recent press. Before
   anything has been pressed, they are `Key.NONE`, `MouseButton.NONE` and `GamepadButton.NONE`.
+
+## Every event, in order
+
+`is_down`, `just_pressed` and `just_released` say where things stand at the end of the frame, which
+is what most programs need. But a frame is a short stretch of time, not a moment, and some of what
+happens within it can't be told from where it ends:
+
+- a key tapped twice in one frame is still one `just_pressed`;
+- of two keys pressed in the same frame, nothing says which went down first;
+- `mouse.position` is where the pointer ended up, not the path it took to get there;
+- nothing says *when* within the frame something happened.
+
+A drawing program that follows the pointer's real path, a rhythm game that judges each tap to the
+millisecond, and a fast game where two quick taps should count twice all need this. So each device
+also keeps the frame's **events**: everything that happened to it, in the order it came.
+`context.keyboard.events()`, `context.mouse.events()` and `context.gamepad(player).events()` each
+give a list of them, which `update` reads in a loop:
+
+```mojo
+# In `update`, with a `taps` field: count every tap of Space, however many came this frame.
+for event in context.keyboard.events():
+    if event.is_press(Key.SPACE):
+        self.taps += 1
+```
+
+Each event has a `kind`, which says what happened, such as `KeyboardEventKind.PRESS` or
+`MouseEventKind.MOVE`, and the fields that go with it. Each device has its own kind of event, with
+only the fields it needs: a `KeyboardEvent`'s key and text, a `MouseEvent`'s position and buttons
+and a `GamepadEvent`'s buttons and sticks. The [Keyboard](keyboard.md#every-key-in-order),
+[Mouse](mouse.md#the-pointers-whole-path) and [Gamepads](gamepads.md#every-press-and-move-in-order)
+pages describe them.
+
+**Every event has a `time`**, in seconds on the same clock as `context.time.real_elapsed` (see
+[Time](../motion/time.md)). It is the moment the system saw the event, not the moment the program
+read it, so it is never later than the frame's `real_elapsed`, and it keeps counting when the
+program's time is slowed or paused. Compare it with a time of your own, such as when a beat was due:
+
+```mojo
+# In `update`, with a `beat` field, the `real_elapsed` time the next beat is due:
+for event in context.keyboard.events():
+    if event.is_press(Key.SPACE):
+        var off_by = abs(event.time - self.beat)
+        if off_by < 0.05:  # within 50 milliseconds
+            self.perfect += 1
+```
+
+Each device keeps its own list, but every list uses the same clock, so a program that needs to know
+which of a key and a click came first compares their times.
+
+The events and the flags agree. Both are worked out from the same input, and both start afresh every
+frame: on a frame where nothing happened, the lists are empty. When the window loses focus and
+everything held is released, each device lists a release for each key or button it let go of, and a
+gamepad that disconnects does the same.
+
+The events show everything, even while a `UI` holds the keyboard or the mouse, just as
+`just_pressed` does. Ask `ui.wants_keyboard(context)` or `ui.wants_mouse(context)` before acting on
+them, as you would before acting on a key (see [Keeping the game's input
+apart](../ui/focus.md#keeping-the-games-input-apart)).
 
 ## Keys and buttons by name
 

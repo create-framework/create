@@ -58,9 +58,10 @@ if self.name.just_submitted():  # Enter was pressed
 Clicking the field gives it focus and puts the caret where it was clicked; a click elsewhere, or
 Escape, takes focus away. In a `UI`, Tab reaches it from the keyboard too (see [Focus and
 navigation](../ui/focus.md)). While it has focus, it takes the frame's typing and editing keys in
-the order they came, so text and keys typed within one frame land where they were typed. It always
-moves and deletes whole characters, so an accented letter is never split in half, and it handles the
-keys people expect:
+the order they came, so text and keys typed within one frame land where they were typed: the order
+`context.keyboard.events()` gives (see [Every key, in order](keyboard.md#every-key-in-order)). It
+always moves and deletes whole characters, so an accented letter is never split in half, and it
+handles the keys people expect:
 
 - Backspace and Delete delete, and the arrows, Home and End move the caret. Holding Shift while
   moving extends the selection.
