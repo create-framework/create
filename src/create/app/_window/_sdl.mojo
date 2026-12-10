@@ -59,6 +59,7 @@ comptime SDL_GL_CONTEXT_PROFILE_MASK: Int32 = 20
 comptime SDL_GL_CONTEXT_PROFILE_CORE: Int32 = 0x0001
 
 comptime SDL_EVENT_QUIT: UInt32 = 0x100
+comptime SDL_EVENT_WINDOW_EXPOSED: UInt32 = 0x204
 comptime SDL_EVENT_WINDOW_RESIZED: UInt32 = 0x206
 comptime SDL_EVENT_WINDOW_FOCUS_LOST: UInt32 = 0x20F
 comptime SDL_EVENT_KEY_DOWN: UInt32 = 0x300
@@ -339,6 +340,14 @@ struct SDL:
 
     def poll_event(self, buf: Pointer[UInt8, _]) raises -> Bool:
         return self.lib.call["SDL_PollEvent", Bool](buf)
+
+    def wait_event_timeout(self, timeout_ms: Int) raises -> Bool:
+        """Block until an event is queued or `timeout_ms` milliseconds pass,
+        forever for `-1`; True if an event is waiting. The event stays in
+        the queue for `poll_event`, since no buffer is given to take it."""
+        return self.lib.call["SDL_WaitEventTimeout", Bool](
+            Int(0), Int32(timeout_ms)
+        )
 
     def push_event(self, buf: Pointer[UInt8, _]) raises -> Bool:
         """Queues a caller-built `SDL_Event` buffer for the next `poll_event`.
