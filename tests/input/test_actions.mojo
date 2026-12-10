@@ -392,6 +392,75 @@ def test_sticks_and_axes_by_name() raises:
     assert_false(GamepadAxis.from_name("none"))  # names no axis
 
 
+def test_a_live_reading_tells_the_keyboard_from_a_gamepad() raises:
+    var context = Context()
+    context._gamepads._connect(1, "Test pad")
+    context.actions().bind("accept", Key.ENTER, GamepadButton.SOUTH)
+    _next_frame(context)
+    context._gamepads._button_down(1, GamepadButton.SOUTH)
+    var pad = context.gamepad()
+    var keys = context.actions()._keyboard_reading(
+        "accept", context.keyboard, context.mouse
+    )
+    var buttons = context.actions()._gamepad_reading(
+        "accept", context.keyboard, pad
+    )
+    assert_false(keys.pressed)
+    assert_true(buttons.pressed)
+    assert_true(buttons.down)
+
+
+def test_a_live_reading_needs_no_read_by_the_loop() raises:
+    var context = Context()
+    context.actions().bind("next", Key.TAB)
+    _next_frame(context)
+    context.keyboard._key_down(Key.TAB)  # no `_read_actions` after it
+    var reading = context.actions()._keyboard_reading(
+        "next", context.keyboard, context.mouse
+    )
+    assert_true(reading.pressed)
+    assert_true(reading.typed)
+    assert_true(reading.down)
+
+
+def test_a_live_reading_repeats_with_a_held_key() raises:
+    var context = Context()
+    context.actions().bind("next", Key.TAB)
+    _press(context, Key.TAB)
+    _next_frame(context)
+    context.keyboard._key_down(Key.TAB)  # the system's auto-repeat
+    var reading = context.actions()._keyboard_reading(
+        "next", context.keyboard, context.mouse
+    )
+    assert_false(reading.pressed)
+    assert_true(reading.typed)
+
+
+def test_a_live_reading_keeps_the_most_specific_binding() raises:
+    var context = Context()
+    context.actions().bind("next", Key.TAB)
+    context.actions().bind("previous", Binding(Key.TAB, shift=True))
+    _next_frame(context)
+    context.keyboard._key_down(Key.LEFT_SHIFT)
+    context.keyboard._key_down(Key.TAB)
+    var next = context.actions()._keyboard_reading(
+        "next", context.keyboard, context.mouse
+    )
+    var previous = context.actions()._keyboard_reading(
+        "previous", context.keyboard, context.mouse
+    )
+    assert_false(next.typed)
+    assert_true(previous.typed)
+
+
+def test_a_live_reading_of_an_unknown_action_reads_nothing() raises:
+    var context = Context()
+    var reading = context.actions()._keyboard_reading(
+        "nothing", context.keyboard, context.mouse
+    )
+    assert_false(reading.down or reading.pressed or reading.typed)
+
+
 def test_printing() raises:
     assert_equal(String(Action("jump")), 'Action("jump")')
     assert_equal(String(Binding(Key.SPACE)), "Key.SPACE")
