@@ -15,7 +15,7 @@ from create.time._run_clock import _scaled_now, _real_now, _set_run_clock
 from create.app.cursor import Cursor
 from create.app._events import apply_events
 from create.render._viewport import Viewport
-from create.app._window.event import ClipboardChanged, Event
+from create.app._window.event import ClipboardChanged, Event, Exposed
 from create.app.window_mode import WindowMode
 from create.render import Autoscale
 
@@ -304,6 +304,15 @@ def test_clipboard_reads_back_and_follows_the_system() raises -> None:
     var events: List[Event] = [ClipboardChanged("theirs")]
     _ = apply_events(events, Viewport(), context)
     assert_equal(context.clipboard(), "theirs")
+
+
+def test_exposure_lasts_the_frame_it_arrives_in() raises -> None:
+    var context = Context()
+    var events: List[Event] = [Exposed()]
+    _ = apply_events(events, Viewport(), context)
+    assert_true(context._exposed)
+    _ = apply_events(List[Event](), Viewport(), context)
+    assert_false(context._exposed)
 
 
 def main() raises:
