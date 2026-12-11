@@ -63,6 +63,9 @@ These look like Processing but behave differently, and each one catches people o
 |---|---|
 | `rect(x, y, w, h)`, `ellipse(...)`, `line(...)` | `canvas.rectangle((x, y), w, h)`, `canvas.ellipse(...)`, `canvas.line(...)`, all [centred](../drawing/canvas.md#shapes) |
 | `point(x, y)` | `canvas.point((x, y))`, a dot as wide as the stroke is thick, round unless the cap is `SQUARE` |
+| `beginShape()`, `vertex`, `bezierVertex`, `quadraticVertex`, `endShape(CLOSE)` | `Path(start).line_to(…).bezier_to(…).quadratic_to(…)`, drawn with `canvas.draw(path)` (see [Path](../geometry/shapes.md#path)) |
+| `beginContour()` / `endContour()` | `path.begin_at(start)`, an outline that cuts a hole (see [Holes and the fill rule](../geometry/shapes.md#holes-and-the-fill-rule)) |
+| `endShape()` without `CLOSE` | No equivalent yet: a path's outlines are always closed. For an open line of curves, `canvas.draw(Spline(points))` or `canvas.bezier(...)` |
 | `background(c)` | `canvas.background(c)` |
 | `fill(c)`, `noFill()` | `canvas.fill(c)`, `canvas.disable_fill()` |
 | `stroke(c)`, `strokeWeight(w)`, `noStroke()` | `canvas.stroke(c, w)`, `canvas.disable_stroke()` |
