@@ -537,10 +537,13 @@ def _contains_arc[E: _Edges](region: E, a: Arc) -> Bool:
 def _runs_along(e: Line, middle: Point, lines: List[Line]) -> Bool:
     """Whether the piece of `e` with middle `middle` lies on one of
     `lines`: `e` runs along its line, by the exact test `_cut_at_line`
-    makes, and the middle falls between its ends."""
+    makes, and the middle falls between its ends. A line of no length has
+    no direction to run along, and is a single point no piece lies on."""
     var d = e.end - e.start
     for l in lines:
         var f = l.end - l.start
+        if f.magnitude_squared() == 0.0:
+            continue
         if _cross(d, f) != 0.0 or _cross(l.start - e.start, d) != 0.0:
             continue
         var along = (middle - l.start).dot(f)
