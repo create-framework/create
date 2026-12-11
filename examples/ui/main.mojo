@@ -12,6 +12,9 @@ Each page is built in a file of its own (`buttons.mojo`, `toggles.mojo`,
 the tabs and a column for each page, shows the selected tab's page, and
 shows what the pages report in a line at the foot.
 
+A menu changes only when the player does something, so it runs frames only
+then (`FrameMode.ON_DEMAND`): while nothing happens, it uses no CPU.
+
 Click the enabled widgets, or Tab through them and use Enter, Space and the
 arrows; a gamepad's d-pad and A button work too. Left and right switch the
 tabs.
@@ -57,6 +60,7 @@ struct Menu(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Menu:
+        context.set_frame_mode(FrameMode.ON_DEMAND)
         var ui = UI()
         var panel = ui.add(Panel(PANEL, style=RAISED))
         var title = ui.add(
@@ -129,11 +133,13 @@ struct Menu(Program):
         self.ui.update(context, canvas)
         canvas.draw(self.ui)
 
-        # Show the selected tab's page.
+        # Show the selected tab's page. The menu is already drawn, so ask for
+        # another frame to show it at once.
         if self.ui[self.tabs].just_changed():
             var selected = self.ui[self.tabs].selected
             for i in range(len(self.pages)):
                 self.ui.set_visible(self.pages[i], i == selected)
+            context.request_frame()
 
         # Each page reports what the player did to it, if anything.
         var reports = [
@@ -145,11 +151,13 @@ struct Menu(Program):
         for report in reports:
             if report:
                 self.ui[self.message].text = report.value()
+                context.request_frame()
 
         # The Show tooltips checkbox shows or takes away every tooltip.
         var shown = self.toggles.hints_shown(self.ui)
         if shown != self.hints_shown:
             self.hints(shown)
+            context.request_frame()
 
         if self.buttons.quit(self.ui):
             context.quit()
