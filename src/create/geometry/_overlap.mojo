@@ -218,11 +218,64 @@ def _regions_overlap(a: Capsule, b: Polygon) -> Bool:
 
 
 # A `Path` is any number of loops under either fill rule, which may be
-# disjoint and may have holes, so it takes the test any two regions share
-# (`_regions_meet`): their boundaries meet, or one holds a loop of the
-# other.
+# disjoint and may have holes, so it takes the test any two regions share:
+# their boundaries meet, or one holds the other. While no edge of the path
+# meets the other shape, each of its loops lies wholly inside that shape
+# or wholly outside it; and the other shape is in one piece, so if none of
+# the path's loops lies in it, one of its points stands for all of it.
+# Against another path, `_regions_meet` does the same for each region.
 def _regions_overlap(a: Path, b: Path) -> Bool:
-    return _regions_meet(a._flat, b._flat)
+    return _bounds_meet(a.bounds(), b.bounds()) and _regions_meet(
+        a._flat, b._flat
+    )
+
+
+def _regions_overlap[B: Shape](a: Path, b: B) -> Bool:
+    if not _bounds_meet(a.bounds(), b.bounds()):
+        return False
+    ref region = a._flat
+    if region._edge_count() == 0:
+        return False
+    # A polygon with no vertices has no points to meet.
+    comptime if B == Polygon:
+        if len(rebind[Polygon](b).vertices) == 0:
+            return False
+    # A loop of one point is one edge of no length, so this finds a loop
+    # that lies in `b` as well as an edge crossing into it.
+    for i in range(region._edge_count()):
+        if _line_meets(region._edge(i), b):
+            return True
+    return a.contains(b.closest_point(region.points[0]))
+
+
+def _bounds_meet(a: Rectangle, b: Rectangle) -> Bool:
+    """Whether two upright rectangles, such as two shapes' bounds, share
+    any point."""
+    return (
+        a.left() <= b.right()
+        and b.left() <= a.right()
+        and a.bottom() <= b.top()
+        and b.bottom() <= a.top()
+    )
+
+
+def _line_meets[B: Shape](l: Line, b: B) -> Bool:
+    """`l.intersects(b)`, for a `b` known only as a `Shape`: `Line` has an
+    overload for each kind, picked here when the program is compiled."""
+    comptime if B == Rectangle:
+        return l.intersects(rebind[Rectangle](b))
+    elif B == Circle:
+        return l.intersects(rebind[Circle](b))
+    elif B == Ellipse:
+        return l.intersects(rebind[Ellipse](b))
+    elif B == Capsule:
+        return l.intersects(rebind[Capsule](b))
+    elif B == Triangle:
+        return l.intersects(rebind[Triangle](b))
+    elif B == Sector:
+        return l.intersects(rebind[Sector](b))
+    else:
+        return l.intersects(rebind[Polygon](b))
 
 
 def _overlap_rank[S: Shape]() -> Int:
@@ -277,10 +330,10 @@ def _rectangles_overlap(a: Rectangle, b: Rectangle) -> Bool:
 
 
 def _path_overlaps[B: Shape](a: Path, b: B) -> Bool:
-    comptime assert (
-        B == Path
-    ), "a Path overlaps only another Path so far; the other shapes follow"
-    return _regions_overlap(a, rebind[Path](b))
+    comptime if B == Path:
+        return _regions_overlap(a, rebind[Path](b))
+    else:
+        return _regions_overlap(a, b)
 
 
 def _capsule_overlaps[B: Shape](a: Capsule, b: B) -> Bool:
