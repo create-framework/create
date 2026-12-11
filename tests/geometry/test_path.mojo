@@ -524,5 +524,67 @@ def test_a_path_holds_a_ring_nested_in_it() raises -> None:
     assert_false(around.contains(ring))
 
 
+def test_round_shapes_hold_a_path_reaching_its_corners() raises -> None:
+    # The ring's square reaches 141.4 from the centre, at its corners.
+    var ring = _ring()
+    assert_true(Circle((0, 0), 150).contains(ring))
+    assert_false(Circle((0, 0), 140).contains(ring))
+    assert_true(Ellipse((0, 0), 300, 300, rotation=0.4).contains(ring))
+    assert_false(Ellipse((0, 0), 300, 200).contains(ring))
+    assert_true(Capsule((-10, 0), (10, 0), 150).contains(ring))
+    # The spine's end is 134.5 from the corners.
+    assert_false(Capsule((-10, 0), (10, 0), 130).contains(ring))
+
+
+def test_a_rectangle_holds_a_path_unless_it_pokes_out() raises -> None:
+    var ring = _ring()
+    assert_true(Rectangle((0, 0), 210, 210).contains(ring))
+    assert_false(Rectangle((0, 0), 190, 250).contains(ring))
+    # Rounded, its corners cut across the square's.
+    assert_false(Rectangle((0, 0), 210, 210, corner_radius=20).contains(ring))
+    assert_true(Rectangle((0, 0), 210, 210, rotation=PI / 2).contains(ring))
+
+
+def test_a_triangle_holds_a_path_inside_it() raises -> None:
+    var tab = _tab()
+    assert_true(Triangle((-200, -10), (200, -10), (0, 300)).contains(tab))
+    assert_false(Triangle((-200, 10), (200, 10), (0, 300)).contains(tab))
+
+
+def test_a_polygon_holds_a_path_unless_across_its_notch() raises -> None:
+    var tab = _tab()
+    assert_true(Polygon.regular((0, 40), 120, 6).contains(tab))
+    # A U whose notch, x from -20 to 20 above y = 20, the tab bridges.
+    var u = Polygon(
+        (-60, -10),
+        (60, -10),
+        (60, 100),
+        (20, 100),
+        (20, 20),
+        (-20, 20),
+        (-20, 100),
+        (-60, 100),
+    )
+    assert_false(u.contains(tab))
+    assert_true(u.contains(_square(Point(40, 60), 10)))
+    assert_true(
+        Polygon((-100, -100), (100, -100), (100, 100), (-100, 100)).contains(
+            _ring()
+        )
+    )
+
+
+def test_a_sector_holds_a_path_in_its_wedge_only() raises -> None:
+    var wedge = Sector((0, 0), 100, 0, PI / 2)
+    assert_true(wedge.contains(_square(Point(40, 40), 10)))
+    assert_false(wedge.contains(_square(Point(0, 0), 10)))  # across its tip
+    assert_false(wedge.contains(_square(Point(70, 70), 10)))  # past its arc
+    var rounded = Sector((0, 0), 100, 0, PI / 2, corner_radius=10)
+    assert_true(rounded.contains(_square(Point(40, 40), 10)))
+    # A wide sector, more than half a disc, holds a path across its tip.
+    var wide = Sector((0, 0), 100, -PI / 4, 3 * PI / 2)
+    assert_true(wide.contains(_square(Point(-10, 10), 10)))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -24,6 +24,8 @@ from .circle import Circle
 from .ellipse import Ellipse
 from .line import Line
 from .polygon import Polygon
+from ._region import _edges
+from .path import Path
 from .rectangle import Rectangle
 from .triangle import Triangle
 
@@ -281,6 +283,19 @@ struct Sector(
             return self.contains(p._outline())
         for i in range(len(p.vertices)):
             if not self.contains(p._edge(i)):
+                return False
+        return True
+
+    def contains(self, p: Path) -> Bool:
+        """Whether the whole of the other shape, or the line, lies inside, its
+        boundary included. Rounded corners count, on both. A path is decided
+        within the flattening of its curves."""
+        # A sector has no holes, so it holds whatever the path's edges
+        # enclose once it holds the edges.
+        if self._is_rounded():
+            return self._outline().contains(p)
+        for e in _edges(p._flat):
+            if not self.contains(e):
                 return False
         return True
 
