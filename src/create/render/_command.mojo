@@ -7,6 +7,7 @@ from ._text import NO_WRAP
 from .stroke_join import StrokeJoin, _MITER_LIMIT
 from .style import _ResolvedStyle
 from create.geometry.bezier import Bezier
+from create.geometry._region import _Region
 from create.math.transform import Transform
 from create.math.point import Point
 from create.math.vector import Vector
@@ -155,16 +156,53 @@ struct SectorPayload(Copyable, Movable):
     var grow: Float64
 
 
-@fieldwise_init
 struct PolygonPayload(Copyable, Movable):
-    """A polygon through `vertices`, in order, filled by the nonzero rule.
-    `grow` is as for a sector. `gradient_box`, when set, is the centre and
+    """A region of one or more closed loops through `vertices`, filled by
+    the nonzero rule or, if `even_odd`, the even-odd one. The loops sit in
+    `vertices` one after another, and `loop_ends` holds the index just past
+    each one's last vertex; empty, it is one loop through them all. `grow`
+    is as for a sector. `gradient_box`, when set, is the centre and
     half-extents a fill gradient spans instead of the vertices' bounds: a
     curved shape flattened to a polygon, whose chords fall short of it."""
 
     var vertices: List[Point]
     var grow: Float64
     var gradient_box: Optional[Tuple[Point, Vector]]
+    var loop_ends: List[Int]
+    var even_odd: Bool
+
+    def __init__(
+        out self,
+        var vertices: List[Point],
+        grow: Float64,
+        gradient_box: Optional[Tuple[Point, Vector]],
+        *,
+        var loop_ends: List[Int] = List[Int](),
+        even_odd: Bool = False,
+    ):
+        self.vertices = vertices^
+        self.grow = grow
+        self.gradient_box = gradient_box
+        self.loop_ends = loop_ends^
+        self.even_odd = even_odd
+
+    def loops(self) -> List[List[Point]]:
+        """Each loop's vertices, in order."""
+        if len(self.loop_ends) == 0:
+            return [self.vertices.copy()]
+        var loops = List[List[Point]](capacity=len(self.loop_ends))
+        var start = 0
+        for end in self.loop_ends:
+            var loop = List[Point](capacity=end - start)
+            for i in range(start, end):
+                loop.append(self.vertices[i])
+            loops.append(loop^)
+            start = end
+        return loops^
+
+    def region(self) -> _Region:
+        """The loops as a region filled by the payload's rule."""
+        return _Region(self.loops(), even_odd=self.even_odd)
 
 
 comptime RenderPayload = Variant[

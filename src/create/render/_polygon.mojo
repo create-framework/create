@@ -10,8 +10,9 @@ folds over itself.
 The tiling cuts the plane into horizontal slabs at every y where an edge
 ends or two edges cross. Inside a slab no edges cross, so they keep one
 left-to-right order, and each stretch between two neighbours is one
-trapezoid whose winding is counted walking in from the left. The fill rule
-is nonzero.
+trapezoid whose winding is counted walking in from the left. A polygon may
+have several loops, such as an outline and its holes, and is filled by the
+nonzero rule or the even-odd one, as its command says.
 
 The edges are cut where others cross them into the *rim*, pieces with the
 outside along one side, and the *seams*, pieces running through the inside
@@ -55,7 +56,8 @@ so its seams' band grows by the spread as well.
 from std.math import cos, max, min, nan, sin, sqrt
 from create.math import TAU
 
-from create.geometry import Line, Polygon
+from create.geometry import Line
+from create.geometry._region import _contains_point, _pieces, _Region
 from create.math.transform import Transform
 from create.math.point import Point
 from create.math.vector import Vector
@@ -126,10 +128,10 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     """
     var out = Pieces()
     ref polygon = c.payload[PolygonPayload]
-    var vertices = polygon.vertices.copy()
     # Fewer than three encloses nothing; not even a shadow grows from it.
-    if len(vertices) < 3:
+    if len(polygon.vertices) < 3:
         return out^
+    var shape = polygon.region()
     var grow = polygon.grow
     var sf = pixel_scale(m, scale)
     var t = 0.0
@@ -142,14 +144,14 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     var outer = grow
     var inner = grow - t
     var edges = List[_Edge]()
-    _add_loop(edges, vertices, 0)
+    for loop in polygon.loops():
+        _add_loop(edges, loop, 0)
     var layers = _Layers()
     var pieces = (List[Line](), List[Line]())
     if outer != 0.0 or t > 0.0:
-        pieces = Polygon(vertices^)._pieces()
+        pieces = _pieces(shape)
     ref rim = pieces[0]
     ref seams = pieces[1]
-    var shape = Polygon(polygon.vertices.copy())
     var rim_corners = _rim_corners(rim, shape)
     # Corners that get a whole disc in a rim band, whichever side it is on.
     var discs = List[Point]()
@@ -267,7 +269,9 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
                 1.0 + abs(middles[i])
             ):
                 continue
-            var cls = _classify(counts, outer, inner, layers, t > 0.0)
+            var cls = _classify(
+                counts, polygon.even_odd, outer, inner, layers, t > 0.0
+            )
             if cls == run_class:
                 continue
             if run_class != _NOTHING:
@@ -301,6 +305,7 @@ struct _Layers(Copyable, ImplicitlyCopyable, Movable):
 
 def _classify(
     counts: Array[Int, 4],
+    even_odd: Bool,
     outer: Float64,
     inner: Float64,
     layers: _Layers,
@@ -308,8 +313,10 @@ def _classify(
 ) -> Int:
     """Whether a stretch with these winding counts is fill, stroke or
     neither: inside the polygon offset by `outer` and, if stroked, inside
-    it offset by `inner` and off the seams, or not."""
-    var inside = counts[0] != 0
+    it offset by `inner` and off the seams, or not. The polygon's own count
+    is read by its rule, `even_odd` or nonzero; a band's is always
+    nonzero."""
+    var inside = counts[0] % 2 != 0 if even_odd else counts[0] != 0
     if not _offset_holds(inside, counts[layers.outer] != 0, outer):
         return _NOTHING
     if not stroked:
@@ -429,7 +436,7 @@ struct _RimCorner(Copyable, ImplicitlyCopyable, Movable):
     var known: Bool
 
 
-def _rim_corners(rim: List[Line], shape: Polygon) -> List[_RimCorner]:
+def _rim_corners(rim: List[Line], shape: _Region) -> List[_RimCorner]:
     """Every end of `rim`, with how the polygon lies about it."""
     var corners = List[_RimCorner]()
     for p in _ends(rim):
@@ -457,13 +464,13 @@ def _rim_corners(rim: List[Line], shape: Polygon) -> List[_RimCorner]:
             corners.append(_RimCorner(p, a, b, False, True))
             continue
         var probe = p + between.normalize() * (shortest * 1e-4)
-        corners.append(_RimCorner(p, a, b, shape.contains(probe), True))
+        corners.append(_RimCorner(p, a, b, _contains_point(shape, probe), True))
     return corners^
 
 
 def _add_rim_band(
     mut edges: List[_Edge],
-    shape: Polygon,
+    shape: _Region,
     rim: List[Line],
     corners: List[_RimCorner],
     d: Float64,
@@ -492,7 +499,7 @@ def _add_rim_band(
         var n = Vector(along.y, -along.x) * (d / length)
         var middle = l.start + along * 0.5
         var probe = middle + n * (1e-4 * min(length, d) / d)
-        if shape.contains(probe) == outside:
+        if _contains_point(shape, probe) == outside:
             n = -n
         var half: List[Point] = [l.start, l.end, l.end + n, l.start + n]
         if _signed_area2(half) < 0.0:
