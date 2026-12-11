@@ -57,19 +57,28 @@ is asked.
   changes nothing. It applies when `update` returns, and headless runs ignore it. A negative limit
   stops the program.
 
-## Drawing only when something changes
+## Running frames only when something happens
 
 **By default, the loop runs a frame every frame**, whether anything changed or not. That suits a
 game, where something moves all the time. A program that changes only when the user does something,
 such as a tool built with [widgets](../ui/widgets.md), a still picture or a chart, uses the
 computer's CPU or graphics card for nothing between those moments, which drains a laptop's battery
-and spins up its fan.
+and spins up its fan. Two things save that work, and the second builds on the first:
+
+1. **Waiting for something to happen**, with one call in `create`: the loop runs no frames while
+   nothing happens. This is all most programs need.
+2. **Drawing only on a change**, a way of writing `update`: the program also skips drawing the
+   frames where something happened but nothing it shows changed, such as a move of the mouse over
+   empty space. It works only while the loop waits for something to happen.
+
+### Waiting for something to happen
 
 `context.set_frame_mode(FrameMode.ON_DEMAND)` runs a frame only when something happens. Once
 `update` returns, the loop waits, using no CPU or graphics card, until there is an event: a key, the
 mouse, a gamepad, or the window being resized, uncovered or closed. Then it runs the next frame as
-usual. `context.frame_mode()` reads the mode back, and `FrameMode.CONTINUOUS` returns to a frame
-every frame:
+usual, so a program that draws its whole scene in every `update` keeps working as it is.
+`context.frame_mode()` reads the mode back, and `FrameMode.CONTINUOUS` returns to a frame every
+frame:
 
 ```mojo
 # In `create`:
@@ -89,12 +98,33 @@ if self.tween.is_playing():
 anyway. Widgets ask for the frames they need by themselves, such as a text field's caret blinking
 (see [Widgets](../ui/widgets.md#running-on-demand)).
 
-**A frame that draws nothing keeps the last image.** Waking up and running `update` costs little;
-drawing the frame is what costs. So when `update` draws nothing, the loop leaves the last frame on
-the screen instead of clearing it to grey, and doesn't draw it again. A program that draws its whole
-scene on every `update`, as most do, still draws a full frame for every event, such as every move of
-the mouse, and saves only while nothing happens. To save on those frames too, draw only when
-something you show has changed, such as with a field set when the state changes:
+- **Time stops while the loop waits.** The time spent waiting is left out of `context.time.delta`
+  and `elapsed`, as a pause leaves it out: the first frame after a wait moves things on only by the
+  time the loop was running, so no tween or animator jumps ahead. `real_delta` and `real_elapsed`
+  count it, since they are the seconds that actually passed. So `context.frame_rate()` reads low
+  while little happens, which is true.
+- **A change made after drawing shows from the next frame**, which an on-demand loop runs only for
+  the next event. Ask for it with `context.request_frame()`, or make the change before drawing.
+- **When the window is covered and uncovered**, the loop shows the last image again by itself,
+  without running `update`.
+- **A recording runs every frame** while it records, whatever the mode, and so does a run limited to
+  a number of frames, with `frames=` or `--frames` (see [Settings as a
+  value](../basics/programs.md#settings-as-a-value)). `frame_mode()` still reads back the mode you
+  set.
+- **`set_max_frame_rate` still caps** the frames that run, and headless runs ignore the mode, as
+  they ignore the window's settings.
+
+### Drawing only on a change
+
+A program that draws its whole scene in every `update`, as most do, still draws a full frame for
+every event, such as every move of the mouse, and saves only while nothing happens. Waking up and
+running `update` costs little; drawing the frame is what costs. So to save on those frames too, draw
+only when something you show has changed.
+
+**In `ON_DEMAND`, a frame that draws nothing keeps the last image.** When `update` draws nothing,
+the loop leaves the last frame on the screen instead of clearing it to grey, and doesn't draw it
+again. That is what makes skipping a frame's drawing safe. Keep a field that says whether anything
+changed, and draw when it is set:
 
 ```mojo
 # In `update`, with `changed: Bool` and `slider: Slider` fields:
@@ -110,30 +140,27 @@ if self.changed or context.is_redraw_needed():
 Anything drawn counts, `canvas.background` included, and so do the canvas settings that change the
 frame, such as `canvas.set_antialiasing`, and a `canvas.save_screenshot` asked for in the frame.
 
+**A frame that keeps the last image is paced like one that draws.** The loop runs no more of them a
+second than the display shows images, or than `set_max_frame_rate` allows, if that is fewer. So a
+quick stream of events, such as a fast mouse moved over the window, runs at most one frame for each
+image the display shows, not one for every event.
+
+**In `CONTINUOUS`, a frame that draws nothing is cleared**, as it always is, so drawing only on a
+change shows a grey screen between changes. Use it with `ON_DEMAND`. (With the autoclear off, every
+frame starts from the last one's pixels in either mode, so nothing is cleared; see [The
+background](../drawing/canvas.md#the-background).)
+
 **A change of the window's size has to be drawn.** After the window is resized, or the pixel
 density, design size or autoscale changes, the last image no longer fits the window.
 `context.is_redraw_needed()` is then `True` for a frame, and if that frame draws nothing, it is
-cleared rather than kept, so check it beside your own flag, as above. Under `Autoscale.EXTEND` or
+cleared rather than kept, so check it beside your own field, as above. Under `Autoscale.EXTEND` or
 `OFF`, the canvas's edges move with the window, so only the program can lay out the new frame. It is
-always `False` in `CONTINUOUS`, where every frame is drawn anyway. When the window is only covered
-and uncovered, the loop shows the last image again by itself, without running `update`.
+always `False` in `CONTINUOUS`, where every frame is drawn anyway.
 
 **A program with widgets draws them every `update`.** A `UI` wakes the loop by itself when it needs
 to, such as for a caret's blink or a tooltip's delay, but with no event the program can see, so a
-flag of its own can't tell that the frame should be drawn. `ON_DEMAND` still saves every frame
-between them.
-
-- **Time stops while the loop waits.** The time spent waiting is left out of `context.time.delta`
-  and `elapsed`, as a pause leaves it out: the first frame after a wait moves things on only by the
-  time the loop was running, so no tween or animator jumps ahead. `real_delta` and `real_elapsed`
-  count it, since they are the seconds that actually passed. So `context.frame_rate()` reads low
-  while little happens, which is true.
-- **A change made after drawing shows from the next frame**, which an on-demand loop runs only for
-  the next event. Ask for it with `context.request_frame()`, or make the change before drawing.
-- **A recording runs every frame** while it records, whatever the mode, and `frame_mode()` still
-  reads back the mode you set.
-- **`set_max_frame_rate` still caps** the frames that run, and headless runs ignore the mode, as
-  they ignore the window's settings.
+field of its own can't tell that the frame should be drawn. Waiting for something to happen still
+saves every frame between them.
 
 ## Slowing and pausing time
 

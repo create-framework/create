@@ -273,7 +273,7 @@ You can change the settings passed to `run` from the program. Antialiasing is se
 Set the [pixel density](coordinates.md#pixel-density), [cursor](../interaction/mouse.md#the-cursor),
 [mouse lock](../interaction/mouse.md#locking-the-mouse), [text
 input](../interaction/typing.md#enabling-text-input), [frame-rate cap](../motion/time.md#frames),
-[frame mode](../motion/time.md#drawing-only-when-something-changes), [time scale and
+[frame mode](../motion/time.md#waiting-for-something-to-happen), [time scale and
 pause](../motion/time.md#slowing-and-pausing-time) from the program. Use `create` for a setting that
 should hold from the start.
 
