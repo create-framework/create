@@ -484,12 +484,11 @@ for i in range(len(self.items)):
 ## Running on demand
 
 A tool built with widgets changes only when the user does something, so it can run its frames only
-then, with `context.set_frame_mode(FrameMode.ON_DEMAND)` (see [Drawing only when something
-changes](../motion/time.md#drawing-only-when-something-changes)). **Widgets keep working without
-asking for frames:** a focused text field wakes the loop each time its caret blinks, a tooltip when
-the pointer has rested long enough for it to show, and a held gamepad direction each time it
-repeats. None of these is an event the program sees, so update and draw a `UI` on every `update`, as
-usual:
+then, with `context.set_frame_mode(FrameMode.ON_DEMAND)` (see [Waiting for something to
+happen](../motion/time.md#waiting-for-something-to-happen)). **Widgets keep working without asking
+for frames:** a focused text field wakes the loop each time its caret blinks, a tooltip when the
+pointer has rested long enough for it to show, and a held gamepad direction each time it repeats.
+None of these is an event the program sees, so update and draw a `UI` on every `update`, as usual:
 
 ```mojo
 # In `create`:
