@@ -397,6 +397,10 @@ def _rim[
     var rim = List[Point]()
     for i in range(region._edge_count()):
         var e = region._edge(i)
+        # A repeated point, such as where a full arc closes its outline,
+        # is an edge with no length and no sides.
+        if e.start == e.end:
+            continue
         var cuts = List[Float64]()
         for j in range(region._edge_count()):
             if j != i:

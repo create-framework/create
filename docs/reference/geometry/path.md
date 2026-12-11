@@ -192,6 +192,31 @@ def contains(self, p: Point) -> Bool
 
 Whether `p` is inside, by the path's `fill_rule`, its outlines included.
 
+```mojo
+def contains(self, l: Line) -> Bool
+```
+
+Whether the whole of the other shape, or the line, lies inside, its boundary included, within the flattening of the path's curves. Rounded corners count.
+
+```mojo
+def contains[C: Curve](self, curve: C) -> Bool
+```
+
+Whether the whole of `curve` (an `Arc`, `Bezier` or `Spline`) is inside: every segment of it flattened to within 1e-4 of its size, as `intersects` follows it, so a curve grazing the edge from inside is decided only that closely.
+
+```mojo
+def contains(self, r: Rectangle) -> Bool
+def contains(self, t: Triangle) -> Bool
+def contains(self, c: Circle) -> Bool
+def contains(self, s: Sector) -> Bool
+def contains(self, other: Polygon) -> Bool
+def contains(self, e: Ellipse) -> Bool
+def contains(self, c: Capsule) -> Bool
+def contains(self, other: Self) -> Bool
+```
+
+Whether the whole of the other shape, or the line, lies inside, its boundary included, within the flattening of the path's curves. Rounded corners count.
+
 ### `overlaps`
 
 ```mojo

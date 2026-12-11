@@ -417,5 +417,112 @@ def test_a_spline_meets_a_path_unless_in_its_hole() raises -> None:
     assert_false(Spline(far^).intersects(ring))
 
 
+def test_a_path_holds_a_circle_in_its_band_only() raises -> None:
+    var ring = _ring()
+    assert_true(ring.contains(Circle((60, 60), 10)))
+    assert_false(ring.contains(Circle((0, 0), 10)))  # in the hole
+    assert_false(ring.contains(Circle((0, 0), 50)))  # round the hole
+    assert_false(ring.contains(Circle((95, 0), 10)))  # out past the side
+    assert_true(ring.contains(Circle((65, 0), 35)))  # touching both edges
+
+
+def test_a_union_holds_a_shape_across_an_outline_s_start() raises -> None:
+    # Two overlapping discs, the first circle starting at (100, 0) inside
+    # the second: that point is a seam, not the rim.
+    var union = Path(Circle((0, 0), 100), fill_rule=FillRule.NONZERO).add(
+        Circle((50, 0), 100)
+    )
+    assert_true(union.contains(Circle((90, 0), 20)))
+    assert_true(union.contains(_square(Point(100, 0), 10)))
+    assert_false(union.contains(Circle((150, 0), 20)))
+
+
+def test_a_path_holds_every_shape_in_its_band() raises -> None:
+    # Each shape, about the origin, is held moved into the band, and not
+    # where it bridges the hole.
+    var ring = _ring()
+    var band = Vector(60, 60)
+    assert_true(
+        ring.contains(
+            Rectangle((0, 0), 30, 20, corner_radius=4, rotation=0.5).move_by(
+                band
+            )
+        )
+    )
+    assert_false(
+        ring.contains(Rectangle((0, 0), 30, 20, corner_radius=4, rotation=0.5))
+    )
+    assert_true(
+        ring.contains(Rectangle((0, 0), 30, 20, rotation=0.5).move_by(band))
+    )
+    assert_false(ring.contains(Rectangle((0, 0), 30, 20, rotation=0.5)))
+    assert_true(
+        ring.contains(
+            Triangle((-15, -10), (15, -10), (0, 15), corner_radius=3).move_by(
+                band
+            )
+        )
+    )
+    assert_false(
+        ring.contains(Triangle((-15, -10), (15, -10), (0, 15), corner_radius=3))
+    )
+    assert_true(
+        ring.contains(Triangle((-15, -10), (15, -10), (0, 15)).move_by(band))
+    )
+    assert_false(ring.contains(Triangle((-15, -10), (15, -10), (0, 15))))
+    assert_true(
+        ring.contains(Ellipse((0, 0), 30, 16, rotation=0.7).move_by(band))
+    )
+    assert_false(ring.contains(Ellipse((0, 0), 30, 16, rotation=0.7)))
+    assert_true(ring.contains(Capsule((-12, 0), (12, 0), 6).move_by(band)))
+    assert_false(ring.contains(Capsule((-12, 0), (12, 0), 6)))
+    assert_true(ring.contains(Sector((0, 0), 18, 0.3, 4.0).move_by(band)))
+    assert_false(ring.contains(Sector((0, 0), 18, 0.3, 4.0)))
+    assert_true(
+        ring.contains(
+            Sector((0, 0), 18, 0.3, 4.0, corner_radius=3).move_by(band)
+        )
+    )
+    assert_false(ring.contains(Sector((0, 0), 18, 0.3, 4.0, corner_radius=3)))
+    assert_true(ring.contains(Polygon.star((0, 0), 18, 8, 5).move_by(band)))
+    assert_false(ring.contains(Polygon.star((0, 0), 18, 8, 5)))
+    assert_true(
+        ring.contains(
+            Polygon.star((0, 0), 18, 8, 5, corner_radius=2).move_by(band)
+        )
+    )
+    assert_false(ring.contains(Polygon.star((0, 0), 18, 8, 5, corner_radius=2)))
+    assert_true(ring.contains(_square(Point(0, 0), 12).move_by(band)))
+    assert_false(ring.contains(_square(Point(0, 0), 12)))
+
+
+def test_a_path_holds_a_curve_in_its_band_only() raises -> None:
+    var ring = _ring()
+    assert_true(ring.contains(Line((50, 50), (70, 60))))
+    assert_false(ring.contains(Line((50, 0), (-50, 0))))  # across the hole
+    assert_true(ring.contains(Arc((60, 60), 10, 0, PI)))
+    assert_true(ring.contains(Arc((0, 0), 40, 0, TAU)))  # round the hole
+    assert_false(ring.contains(Arc((40, 0), 20, PI / 2, PI)))  # into it
+    assert_true(ring.contains(Bezier((40, 60), (50, 80), (70, 40), (80, 60))))
+    assert_false(ring.contains(Bezier((-50, 0), (-20, 40), (20, 40), (50, 0))))
+
+
+def test_a_path_holds_a_ring_nested_in_it() raises -> None:
+    var ring = _ring()
+    assert_true(
+        ring.contains(_ring().scale(0.2, about=(0, 0)).move_by(Vector(65, 65)))
+    )
+    assert_false(ring.contains(_ring().scale(0.4, about=(0, 0))))
+    # A ring round the hole, its own hole round that one: held, since the
+    # path's hole lies in the other's.
+    var around = (
+        Path((-50, -50))
+        .lines_to([(50, -50), (50, 50), (-50, 50)])
+        .add(Circle((0, 0), 40))
+    )
+    assert_true(ring.contains(around))
+    assert_false(around.contains(ring))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

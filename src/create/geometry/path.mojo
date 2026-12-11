@@ -3,7 +3,8 @@ from std.reflection import SourceLocation, call_location
 from create._stop import _stop
 from create.math import PI, TAU, Number, Point, Transform, Vector
 from .arc import Arc
-from .bezier import Bezier, _INTERSECT_PRECISION
+from .curve import Curve
+from .bezier import Bezier, _INTERSECT_PRECISION, _curve_segments
 from .capsule import Capsule
 from .circle import Circle
 from .ellipse import Ellipse
@@ -29,8 +30,26 @@ from ._region import (
     _area,
     _centroid,
     _closest_point,
+    _contains_arc,
+    _contains_line,
     _contains_point,
+    _edges,
+    _holds_strictly,
+    _rim,
 )
+from ._shared import _closed_outline
+
+
+def _holds_circle(region: _Region, c: Circle) -> Bool:
+    """Whether `region` holds the whole of `c`: its circle inside, and no
+    rim piece strictly inside it."""
+    var outline = Arc(c.position, c.radius, 0.0, TAU)
+    if not _contains_arc(region, outline):
+        return False
+    for p in _rim(region, [], [outline]):
+        if p.distance_squared(c.position) < c.radius * c.radius:
+            return False
+    return True
 
 
 struct _Segment(Copyable, Equatable, ImplicitlyCopyable, Movable):
@@ -560,6 +579,138 @@ struct Path(Copyable, Equatable, Movable, Shape, Writable):
         """Whether `p` is inside, by the path's `fill_rule`, its outlines
         included."""
         return _contains_point(self._flat, p)
+
+    # As for `Polygon`: a path holds a shape when it holds the shape's
+    # outline, and no rim piece strictly inside the shape has the outside
+    # along it, so a shape round a hole or bridging a notch isn't held.
+    def contains(self, l: Line) -> Bool:
+        """Whether the whole of the other shape, or the line, lies inside,
+        its boundary included, within the flattening of the path's curves.
+        Rounded corners count."""
+        return _contains_line(self._flat, l)
+
+    def contains[C: Curve](self, curve: C) -> Bool:
+        """Whether the whole of `curve` (an `Arc`, `Bezier` or `Spline`) is
+        inside: every segment of it flattened to within 1e-4 of its size,
+        as `intersects` follows it, so a curve grazing the edge from inside
+        is decided only that closely."""
+        for segment in _curve_segments(curve):
+            if not self.contains(segment):
+                return False
+        return True
+
+    def contains(self, r: Rectangle) -> Bool:
+        """Whether the whole of the other shape, or the line, lies inside,
+        its boundary included, within the flattening of the path's curves.
+        Rounded corners count."""
+        if r._radius() > 0.0:
+            return self.contains(r._outline())
+        var outline = _closed_outline(r._points())
+        if not self._holds_outline(outline, []):
+            return False
+        for p in _rim(self._flat, outline, []):
+            if r._holds_strictly(p):
+                return False
+        return True
+
+    def contains(self, t: Triangle) -> Bool:
+        """Whether the whole of the other shape, or the line, lies inside,
+        its boundary included, within the flattening of the path's curves.
+        Rounded corners count."""
+        if t._radius() > 0.0:
+            return self.contains(t._outline())
+        var outline = _closed_outline(t._points())
+        if not self._holds_outline(outline, []):
+            return False
+        for p in _rim(self._flat, outline, []):
+            if t._holds_strictly(p):
+                return False
+        return True
+
+    def contains(self, c: Circle) -> Bool:
+        """Whether the whole of the other shape, or the line, lies inside,
+        its boundary included, within the flattening of the path's curves.
+        Rounded corners count."""
+        return _holds_circle(self._flat, c)
+
+    def contains(self, s: Sector) -> Bool:
+        """Whether the whole of the other shape, or the line, lies inside,
+        its boundary included, within the flattening of the path's curves.
+        Rounded corners count."""
+        if s._is_rounded():
+            return self.contains(s._outline())
+        var radii = s._radii()
+        var outline: List[Line] = [radii[0], radii[1]]
+        if not self._holds_outline(outline, [s.arc()]):
+            return False
+        for p in _rim(self._flat, outline, [s.arc()]):
+            if s._holds_strictly(p):
+                return False
+        return True
+
+    def contains(self, other: Polygon) -> Bool:
+        """Whether the whole of the other shape, or the line, lies inside,
+        its boundary included, within the flattening of the path's curves.
+        Rounded corners count."""
+        if other._is_rounded():
+            return self.contains(other._outline())
+        var outline = other._edges()
+        if not self._holds_outline(outline, []):
+            return False
+        for p in _rim(self._flat, outline, []):
+            if other._holds_strictly(p):
+                return False
+        return True
+
+    def contains(self, e: Ellipse) -> Bool:
+        """Whether the whole of the other shape, or the line, lies inside,
+        its boundary included, within the flattening of the path's curves.
+        Rounded corners count."""
+        # With `e` mapped onto the unit circle, the path mapped alike is
+        # still one, its flattening with it.
+        if e._is_flat():
+            return self.contains(e._segment())
+        var unit = self._flat.copy()
+        for i in range(len(unit.points)):
+            unit.points[i] = e._to_unit(unit.points[i])
+        return _holds_circle(unit, Circle(Point(0.0, 0.0), 1.0))
+
+    def contains(self, c: Capsule) -> Bool:
+        """Whether the whole of the other shape, or the line, lies inside,
+        its boundary included, within the flattening of the path's curves.
+        Rounded corners count."""
+        if c.radius <= 0.0:
+            return self.contains(c._spine())
+        var sides = c._sides()
+        var caps = c._caps()
+        if not self._holds_outline(sides, caps):
+            return False
+        for p in _rim(self._flat, sides, caps):
+            if c._holds_strictly(p):
+                return False
+        return True
+
+    def contains(self, other: Path) -> Bool:
+        """Whether the whole of the other shape, or the line, lies inside,
+        its boundary included, within the flattening of the path's curves.
+        Rounded corners count."""
+        var outline = _edges(other._flat)
+        if not self._holds_outline(outline, []):
+            return False
+        for p in _rim(self._flat, outline, []):
+            if _holds_strictly(other._flat, p):
+                return False
+        return True
+
+    def _holds_outline(self, lines: List[Line], arcs: List[Arc]) -> Bool:
+        """Whether every one of `lines` and `arcs` is inside."""
+        for l in lines:
+            if not _contains_line(self._flat, l):
+                return False
+        for a in arcs:
+            if not _contains_arc(self._flat, a):
+                return False
+        return True
 
     def overlaps[S: Shape](self, other: S) -> Bool:
         """Whether this and `other` share any point, their boundaries
