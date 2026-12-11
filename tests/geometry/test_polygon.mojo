@@ -1,6 +1,7 @@
 from std.testing import (
     TestSuite,
     assert_equal,
+    assert_false,
     assert_true,
     assert_almost_equal,
 )
@@ -492,6 +493,25 @@ def test_regular_and_star_take_int_radii() raises -> None:
         Polygon.star(Point(0.0, 0.0), r, inner, 5),
         Polygon.star(Point(0.0, 0.0), 10.0, 4.0, 5),
     )
+
+
+def test_a_repeated_vertex_doesnt_hold_a_line_across_a_notch() raises -> None:
+    # A U whose left side repeats a vertex at y = 40: the edge of no length
+    # there lies on the line's own line, which crosses the notch.
+    var u = Polygon(
+        (-50, -50),
+        (50, -50),
+        (50, 50),
+        (20, 50),
+        (20, -20),
+        (-20, -20),
+        (-20, 50),
+        (-50, 50),
+        (-50, 40),
+        (-50, 40),
+    )
+    assert_false(u.contains(Line((-40, 40), (40, 40))))
+    assert_true(u.contains(Line((-40, 40), (-30, 40))))
 
 
 def main() raises:
