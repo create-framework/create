@@ -334,15 +334,19 @@ circle of its radius is drawn), via `rounded_sector_command`, which keeps the se
 
 ## Polygons
 
-A `PolygonPayload` (`vertices` and a `grow`) is tiled at replay by `polygon_quads` into the same
-kind of shared convex device quads as a sector, in local space and mapped per corner. The cut is
-into **horizontal slabs**: every y where an edge ends or two edges cross, so within a slab no edges
-cross, the edges sort by x, and a walk from the left keeps a winding count per *layer*. The slabs
-come from a sweep upwards: each runs to the next edge's start or end, cut down to the lowest
-crossing between neighbours in its middle's order until none cross. Only neighbours need searching,
-because any crossing inside a slab flips some neighbouring pair. Each stretch between neighbouring
-edges is classified fill, stroke or nothing (`_classify`), runs of one class merge, and each run is
-one trapezoid, every x taken from the edge's lower end so neighbouring quads share corners exactly.
+A `PolygonPayload` (`vertices`, a `grow`, and `loop_ends` and `even_odd` for a region of several
+loops and its fill rule) is tiled at replay by `polygon_quads` into the same kind of shared convex
+device quads as a sector, in local space and mapped per corner. Its loops are one `_Region`, so the
+rim, the seams and the inside are the geometry package's, and the polygon's own count is read by its
+rule while a band's is always nonzero. A dashed stroke dashes each loop on its own, a hole's middle
+moved away from the hole. The cut is into **horizontal slabs**: every y where an edge ends or two
+edges cross, so within a slab no edges cross, the edges sort by x, and a walk from the left keeps a
+winding count per *layer*. The slabs come from a sweep upwards: each runs to the next edge's start
+or end, cut down to the lowest crossing between neighbours in its middle's order until none cross.
+Only neighbours need searching, because any crossing inside a slab flips some neighbouring pair.
+Each stretch between neighbouring edges is classified fill, stroke or nothing (`_classify`), runs of
+one class merge, and each run is one trapezoid, every x taken from the edge's lower end so
+neighbouring quads share corners exactly.
 
 Layer 0 is the polygon (nonzero). The others are **bands**: points within `d` of some lines,
 counter-clockwise pieces wound together, inside where the count is not zero. The seams' band is a

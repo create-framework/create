@@ -15,6 +15,8 @@ from create.render._command import PolygonPayload, polygon_command
 from create.render._polygon import (
     polygon_quads,
 )
+from create.render._dash import dashed_stroke
+from create.render.stroke_dash import StrokeDash
 from create.render._raster import fill_quad
 from create.render._transform import stroke_thickness_px, pixel_scale
 from create.render.style import _ResolvedStyle
@@ -414,3 +416,121 @@ def test_degenerate_polygons_give_no_quads() raises -> None:
 
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
+
+
+def _ring(
+    style: _ResolvedStyle, *, even_odd: Bool, hole_reversed: Bool = False
+) -> Pieces:
+    """A 40-wide square with a 20-wide square inside it, recorded as one
+    command of two loops, the inner one wound the same way or reversed."""
+    var outer: List[Point] = [
+        (-20.0, -20.0),
+        (20.0, -20.0),
+        (20.0, 20.0),
+        (-20.0, 20.0),
+    ]
+    var inner: List[Point] = [
+        (-10.0, -10.0),
+        (10.0, -10.0),
+        (10.0, 10.0),
+        (-10.0, 10.0),
+    ]
+    if hole_reversed:
+        inner.reverse()
+    var vertices = outer^
+    vertices.extend(inner^)
+    var c = polygon_command(Transform(), style, vertices^)
+    c.payload[PolygonPayload].loop_ends = [4, 8]
+    c.payload[PolygonPayload].even_odd = even_odd
+    return polygon_quads(c, c.transform, 1.0)
+
+
+def _mitred(thickness: Float64) -> _ResolvedStyle:
+    return _ResolvedStyle(
+        fill=Color.RED, stroke_thickness=thickness, stroke_join=StrokeJoin.MITER
+    )
+
+
+def test_a_polygon_of_two_loops_reads_each_loop() raises -> None:
+    var c = polygon_command(
+        Transform(),
+        _ResolvedStyle(),
+        [
+            (0.0, 0.0),
+            (1.0, 0.0),
+            (0.0, 1.0),
+            (5.0, 5.0),
+            (6.0, 5.0),
+            (5.0, 6.0),
+        ],
+    )
+    assert_equal(len(c.payload[PolygonPayload].loops()), 1)
+    c.payload[PolygonPayload].loop_ends = [3, 6]
+    var loops = c.payload[PolygonPayload].loops()
+    assert_equal(len(loops), 2)
+    assert_true(loops[1][0] == Point(5.0, 5.0))
+    assert_equal(len(loops[1]), 3)
+
+
+def test_even_odd_leaves_a_hole_wound_either_way() raises -> None:
+    var fill_only = _ResolvedStyle(fill=Color.RED, stroke_enabled=False)
+    for reversed in [False, True]:
+        var q = _ring(fill_only, even_odd=True, hole_reversed=reversed)
+        assert_true(abs(_area(q.fill_quads) - 1200.0) < 1e-6)
+
+
+def test_nonzero_fills_a_hole_wound_the_same_way() raises -> None:
+    var fill_only = _ResolvedStyle(fill=Color.RED, stroke_enabled=False)
+    var same = _ring(fill_only, even_odd=False)
+    assert_true(abs(_area(same.fill_quads) - 1600.0) < 1e-6)
+    var reversed = _ring(fill_only, even_odd=False, hole_reversed=True)
+    assert_true(abs(_area(reversed.fill_quads) - 1200.0) < 1e-6)
+
+
+def test_both_loops_of_a_ring_are_stroked() raises -> None:
+    # 3 thick: inside the outer square, 1600 - 34²; round the hole, 26² - 400.
+    var q = _ring(_mitred(3), even_odd=True)
+    assert_true(abs(_area(q.stroke_quads) - 720.0) < 1e-6)
+    assert_true(abs(_area(q.fill_quads) - 480.0) < 1e-6)
+
+
+def test_a_filled_over_hole_is_stroked_as_a_seam() raises -> None:
+    # Nonzero, wound alike: the inner square runs through the inside, so its
+    # stroke is centred on it, 1.5 either side, its outer corners round: a
+    # little less than 23² - 17², and more than that less the corners'
+    # 9 - 2.25π.
+    var q = _ring(_mitred(3), even_odd=False)
+    var total = _area(q.fill_quads) + _area(q.stroke_quads)
+    assert_true(abs(total - 1600.0) < 1e-6)
+    var seam = _area(q.stroke_quads) - 444.0
+    assert_true(seam < 240.0 and seam > 237.0)
+
+
+def test_a_dashed_ring_dashes_both_loops() raises -> None:
+    var outer: List[Point] = [
+        (-20.0, -20.0),
+        (20.0, -20.0),
+        (20.0, 20.0),
+        (-20.0, 20.0),
+    ]
+    var vertices = outer^
+    for p in [(-10.0, -10.0), (10.0, -10.0), (10.0, 10.0), (-10.0, 10.0)]:
+        vertices.append(Point(p[0], p[1]))
+    var style = _ResolvedStyle(stroke_thickness=2, stroke_dash=StrokeDash(4, 4))
+    var c = polygon_command(Transform(), style, vertices^)
+    c.payload[PolygonPayload].loop_ends = [4, 8]
+    c.payload[PolygonPayload].even_odd = True
+    var pieces = dashed_stroke(c, c.transform, 1.0)
+    # The middle of the stroke runs 1 inside the outer square and 1 outside
+    # the hole: dashes lie along both, and none in the hole.
+    var near_outer = False
+    var near_inner = False
+    for p in pieces.quads:
+        var reach = max(abs(p.x), abs(p.y))
+        assert_true(reach > 10.0 - 1e-9)
+        if reach > 17.0:
+            near_outer = True
+        elif reach < 13.0:
+            near_inner = True
+    assert_true(near_outer)
+    assert_true(near_inner)
