@@ -4,7 +4,8 @@ A widget is a button, a slider, a checkbox, a switch, a choice group, tabs, a dr
 number field, a progress bar, a label or a panel: something drawn on the screen that the player can
 point at, click, drag or type into, or that shows them something. This page explains what a widget
 is, how a program updates and draws one, how a `UI` keeps many together, lays them out, turns them,
-gives them tooltips and changes the cursor over them, and how to draw things of your own among them.
+gives them tooltips and changes the cursor over them, how to draw things of your own among them, and
+how widgets work in a program that runs frames only when something happens.
 
 ## A widget is a value
 
@@ -479,6 +480,29 @@ for i in range(len(self.items)):
         self.ui.remove(self.items.pop(i))
         break
 ```
+
+## Running on demand
+
+A tool built with widgets changes only when the user does something, so it can run its frames only
+then, with `context.set_frame_mode(FrameMode.ON_DEMAND)` (see [Drawing only when something
+changes](../motion/time.md#drawing-only-when-something-changes)). **Widgets keep working without
+asking for frames:** a focused text field wakes the loop each time its caret blinks, a tooltip when
+the pointer has rested long enough for it to show, and a held gamepad direction each time it
+repeats. None of these is an event the program sees, so update and draw a `UI` on every `update`, as
+usual:
+
+```mojo
+# In `create`:
+context.set_frame_mode(FrameMode.ON_DEMAND)
+
+# In `update`, with a `ui: UI` field:
+self.ui.update(context, canvas)
+canvas.draw(self.ui)
+```
+
+A change made after `canvas.draw(self.ui)`, such as showing the page of a tab just picked, shows
+from the next frame, which an on-demand loop runs only for the next event. Call
+`context.request_frame()` after making it, so it shows at once.
 
 ## One UI for widgets that belong together
 

@@ -59,8 +59,8 @@ Processing](basics/coming-from-processing.md) first: it lists what works differe
 
 ## [Motion](motion/README.md)
 
-- [Time](motion/time.md): moving by time, frames and the frame rate, slowing and pausing time, and
-  the date and time.
+- [Time](motion/time.md): moving by time, frames and the frame rate, running frames only when
+  something happens, slowing and pausing time, and the date and time.
 - [Tweens](motion/tweens.md): moving a value smoothly from one number to another over a set time.
 - [Animations](motion/animations.md): sprite animation from sprite sheets and folders of images.
 

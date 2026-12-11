@@ -14,8 +14,9 @@ the [user guide](../../../docs/guide/README.md) covers using it,
 | `run_settings.mojo` | `RunSettings`, `run`'s settings as a value, and `from_arguments`, which reads them from the command line; `_more`, the frame limit every loop checks |
 | `headless.mojo`, `_headless_gl.mojo` | `run_headless`, the same way, and its loops over an owned buffer, CPU and GPU |
 | `_driver.mojo` | `_Driver`, the program's `create` and `update` as C callbacks for the library's loops; `_Host[P]`, which keeps the program; `_RunSettings`, the arguments passed across: a `RunSettings`, the title and `run_headless`'s `window_size` |
-| `_step.mojo` | `first_step` (frame 1, drawn by `create` through the driver) and `step`, every later frame's body, which reads the actions (`context._read_actions`) before `update` and acts on the built-in ones (`context._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`context._use_keys`) |
-| `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap) |
+| `_step.mojo` | `first_step` (frame 1, drawn by `create` through the driver) and `step`, every later frame's body, which reads the actions (`context._read_actions`) before `update` and acts on the built-in ones (`context._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`context._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
+| `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a kept frame to the display's rate) |
+| `frame_mode.mojo`, `window_mode.mojo`, `cursor.mojo` | The settings' enums: `FrameMode`, `WindowMode`, `Cursor` |
 | `_events.mojo` | `apply_events`: the one `Event` fold, into `context.keyboard`, `context.mouse` and the gamepads, through each device's per-event methods |
 | `context.mojo` | The run state the loop owns and the program reads: `Context`. Its `time` reading is `create.time`'s `Time`, and its devices (`keyboard`, `mouse`, `_gamepads`) are `create.input`'s |
 
@@ -118,6 +119,35 @@ release and scroll as a `MouseEvent`, with the pointer's position then, the same
 included. An event's `time` is its SDL timestamp on the `real_elapsed` clock,
 `context.time._seconds_at(timestamp)`, so `apply_events` passes it to each device's `_` method, and
 `FocusLost`'s to the releases `_release_held` adds.
+
+**`FrameMode.ON_DEMAND` waits before a frame, not after it.** At the top of each windowed frame,
+`_wait_if_idle` asks `context._wake_time(every_frame)` what the last frame asked for. `None` means
+run at once: the mode isn't `ON_DEMAND`, the program called `request_frame()`, the loop runs every
+frame anyway (`every_frame`: a recording runs, or `frames` limits the run, which a wait for an event
+could hold up for ever) or the program quit. Otherwise it is the earliest time a `_request_frame_at`
+named, on the `real_elapsed` clock, or infinity for none, and the loop blocks in
+`win.wait_events(timeout_ms)` until then or an event (`SDL_WaitEventTimeout`, which leaves the event
+for `events()`). The nanoseconds it waited go to `_advance_frame`, and `Time._tick` leaves them out
+of scaled time only, so event times, the caret's blink and the wake-up times all stay on the wall
+clock. The requests are cleared by `_count_frame`, as each frame starts, so a `UI` asks again every
+frame it needs one.
+
+**A frame that drew nothing keeps the last image.** `step` sets `state.drew` from `Canvas._drew()`:
+whether `recorded` moved since the canvas opened (`CommandBuffer.opened_at`), or a capture is
+waiting. When `context._keeps_last_image(drew, recording)` holds (`ON_DEMAND`, nothing drawn, no
+redraw needed, no recording), the loop calls `Backend._keep_last_frame()`, which drops the commands
+without replaying them, and skips presenting. The CPU loop's pixel buffer and the GL renderer's
+frame target outlive the frame, so when the window was exposed this frame (`context._exposed`, from
+an `Exposed` event), presenting the emptied frame shows the kept image again. `_ShownFrame` holds
+the viewport of the last frame presented; a frame whose viewport differs sets
+`context._redraw_needed`, which `is_redraw_needed()` reads in `ON_DEMAND`, and is never kept.
+
+**A kept frame is held to the display's rate.** Presenting waits for the display (vsync), which is
+what paces a frame, so a kept frame, which presents nothing, would otherwise end at once. A stream
+of events, such as a fast mouse's, would then run hundreds of frames a second. `_finish_frame` is
+told whether the frame was kept, and `_frame_rate_cap` holds a kept frame to the display's refresh
+rate (`win.refresh_rate()`, from `SDL_GetCurrentDisplayMode`), or to `max_frame_rate` when that is
+tighter, through the same `_FramePacer`.
 
 **Rumble flows the other way.** `context.rumble` queues a request addressed by SDL's id; both
 windowed loops send the queue after presenting (`_finish_frame`), and `_advance_frame` empties it,

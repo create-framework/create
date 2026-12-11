@@ -247,6 +247,14 @@ node in the node's own frame, turned with it, or above it where that sticks out 
 (`_sticks_out`), then moves it back inside the canvas from side to side. `draw_to` draws it last,
 over the focus ring, its text turned with the box. It never takes part in hit-testing.
 
+**What is timed wakes an on-demand loop.** In `FrameMode.ON_DEMAND` the loop runs a frame only for
+an event or a request, and three things in `ui` change with time alone, by the real clock. Each asks
+with `context._request_frame_at(time)` every frame it waits, since the requests last one frame: a
+focused, enabled `TextField` for when its caret next turns on or off (a second after `last_change`,
+then every half second), `_place_tooltip` for when a pending tooltip is due, and `_navigate` for a
+held gamepad direction's next repeat (`_PadRepeat.next`), held on the d-pad or the stick alike. A
+program can't see these wake-ups, which is why the guide has a program draw its `UI` every `update`.
+
 **The cursor is asked for, not set.** `_describe` gives each widget's `cursor` for this frame: the
 hand while a clickable widget or a scroll area's thumb is hovered or held, the I-beam while a text
 field is, and for a number field whichever part is. After the widgets are updated, `_ask_for_cursor`

@@ -273,8 +273,9 @@ You can change the settings passed to `run` from the program. Antialiasing is se
 Set the [pixel density](coordinates.md#pixel-density), [cursor](../interaction/mouse.md#the-cursor),
 [mouse lock](../interaction/mouse.md#locking-the-mouse), [text
 input](../interaction/typing.md#enabling-text-input), [frame-rate cap](../motion/time.md#frames),
-[time scale and pause](../motion/time.md#slowing-and-pausing-time) from the program. Use `create`
-for a setting that should hold from the start.
+[frame mode](../motion/time.md#drawing-only-when-something-changes), [time scale and
+pause](../motion/time.md#slowing-and-pausing-time) from the program. Use `create` for a setting that
+should hold from the start.
 
 ## When a change applies
 
@@ -286,7 +287,8 @@ Each setting takes effect at one of three points:
   change to the time scale or pause also applies from the next frame, since the current frame
   already has its `delta`. Some desktops take an extra frame to report the new size after a change
   of window mode.
-- The frame-rate cap, `quit()` and `rumble()` take effect when `update` returns.
+- The frame-rate cap, the frame mode, `request_frame()`, `quit()` and `rumble()` take effect when
+  `update` returns.
 
 Reading a setting back gives the new value at once, even before it takes effect. Headless runs
 ignore the window settings and `rumble`.
