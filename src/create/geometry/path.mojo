@@ -1,12 +1,28 @@
 from std.math import max, min
 from std.reflection import SourceLocation, call_location
 from create._stop import _stop
-from create.math import Number, Point, Transform, Vector
+from create.math import PI, TAU, Number, Point, Transform, Vector
 from .arc import Arc
 from .bezier import Bezier, _INTERSECT_PRECISION
+from .capsule import Capsule
+from .circle import Circle
+from .ellipse import Ellipse
 from .fill_rule import FillRule
+from .geometry import Geometry
+from .line import Line
+from .polygon import Polygon
 from .rectangle import Rectangle
+from .sector import Sector
 from .shape import Shape
+from .spline import Spline
+from .triangle import Triangle
+from ._fillet import (
+    _SHARP,
+    _Turn,
+    convex_rounded_corners,
+    rounded_corners,
+    rounded_sector_corners,
+)
 from ._overlap import _shapes_overlap
 from ._region import (
     _Region,
@@ -94,6 +110,10 @@ struct Path(Copyable, Equatable, Movable, Shape, Writable):
     what is inside: under `FillRule.EVEN_ODD`, the default, an outline
     inside another is a hole.
 
+    `Path(shape)` makes a path of any shape or curve, and `add` adds one to
+    a path, so shapes combine into one: a circle with a square added inside
+    it is a ring with a square hole.
+
     It is a `Shape`. Its tests (`contains`, `closest_point`, `area`,
     `center`, `overlaps`) follow each curve flattened to within 1e-4 of its
     own size, as `Polygon.contains` follows a curve, so a point grazing a
@@ -125,6 +145,22 @@ struct Path(Copyable, Equatable, Movable, Shape, Writable):
         to add to."""
         self = Self(fill_rule=fill_rule)
         self._begin_at(start)
+
+    def __init__[
+        G: Geometry
+    ](out self, shape: G, *, fill_rule: FillRule = FillRule.EVEN_ODD):
+        """`shape`, any shape or curve, as a path: a shape's outline
+        exactly, rounded corners as arcs and an ellipse as four Béziers, and
+        a curve as one outline closed back to its start by a straight edge.
+        Another `Path` keeps its outlines, but takes `fill_rule`.
+
+        `fill_rule` is `FillRule.EVEN_ODD` by default, as for every path, so
+        a shape added to it later makes a hole. A `Polygon` that crosses
+        itself, such as a five-pointed star drawn as one outline, then has a
+        hole where it crosses: pass `fill_rule=FillRule.NONZERO` to keep it
+        solid, as the polygon is."""
+        self = Self(fill_rule=fill_rule)
+        self._add_geometry(shape)
 
     def __eq__(self, other: Path) -> Bool:
         return (
@@ -265,19 +301,7 @@ struct Path(Copyable, Equatable, Movable, Shape, Writable):
 
     def _with_arc_to(self, center: Point, sweep_angle: Float64) -> Self:
         var path = self.copy()
-        var start = path._outlines[len(path._outlines) - 1].end()
-        var radius = start.distance(center)
-        var arc = Arc(center, radius, (start - center).angle(), sweep_angle)
-        for curve in arc.beziers():
-            # The first starts exactly at the current point, which `cos`
-            # and `sin` would miss by a rounding error.
-            var first = path._outlines[len(path._outlines) - 1].end()
-            path._add(
-                _Segment(
-                    Bezier(first, curve.control1, curve.control2, curve.end),
-                    False,
-                )
-            )
+        path._arc_to(center, sweep_angle)
         return path^
 
     def _with_lines_to(self, points: List[Point]) -> Self:
@@ -294,15 +318,13 @@ struct Path(Copyable, Equatable, Movable, Shape, Writable):
             path._add(_Segment(curve, False))
         return path^
 
-    def add(self, other: Path) -> Self:
-        """It with every outline of `other` added after its own, under its
-        own `fill_rule`; this one is unchanged. An outline of `other`
-        inside one of this path's is a hole under `FillRule.EVEN_ODD`."""
+    def add[G: Geometry](self, other: G) -> Self:
+        """It with `other`, any shape, curve or path, added after its own
+        outlines, converted as `Path(other)` converts it, under this path's
+        own `fill_rule`; this one is unchanged. An outline added inside one
+        of this path's is a hole under `FillRule.EVEN_ODD`."""
         var path = self.copy()
-        for outline in other._outlines:
-            path._begin_at(outline.start)
-            for segment in outline.segments:
-                path._add(segment)
+        path._add_geometry(other)
         return path^
 
     def `with`(self, *, fill_rule: Optional[FillRule] = None) -> Self:
@@ -313,6 +335,143 @@ struct Path(Copyable, Equatable, Movable, Shape, Writable):
             path._flat.even_odd = path.fill_rule == FillRule.EVEN_ODD
         return path^
 
+    def _add_geometry[G: Geometry](mut self, g: G):
+        """Add `g`'s outline as new outlines; see `Path(shape)`."""
+        comptime if G == Path:
+            for outline in rebind[Path](g)._outlines:
+                self._begin_at(outline.start)
+                for segment in outline.segments:
+                    self._add(segment)
+        elif G == Rectangle:
+            var r = rebind[Rectangle](g)
+            var radius = r._radius()
+            if radius > 0.0:
+                self._add_turns(
+                    convex_rounded_corners(
+                        r._inner()._points(), r._points(), radius
+                    )
+                )
+            else:
+                self._add_corners(r._points())
+        elif G == Triangle:
+            var t = rebind[Triangle](g)
+            var radius = t._radius()
+            if radius > 0.0:
+                self._add_turns(
+                    convex_rounded_corners(
+                        t._inner()._points(), t._points(), radius
+                    )
+                )
+            else:
+                self._add_corners(t._points())
+        elif G == Polygon:
+            ref p = rebind[Polygon](g)
+            self._add_turns(rounded_corners(p.vertices, p.corner_radius))
+        elif G == Sector:
+            var s = rebind[Sector](g)
+            self._add_turns(
+                rounded_sector_corners(
+                    s.position,
+                    max(s.radius, 0.0),
+                    s.start_angle,
+                    s.sweep_angle,
+                    s.corner_radius,
+                )
+            )
+        elif G == Circle:
+            var c = rebind[Circle](g)
+            var r = max(c.radius, 0.0)
+            self._begin_at(c.position + Vector(r, 0.0))
+            self._arc_to(c.position, TAU)
+        elif G == Ellipse:
+            var e = rebind[Ellipse](g)
+            var t = Transform(
+                translation=Vector(e.position),
+                rotation=e.rotation,
+                scale_x=max(e.width, 0.0) / 2.0,
+                scale_y=max(e.height, 0.0) / 2.0,
+            )
+            var curves = List[Bezier]()
+            for c in Arc(Point(0.0, 0.0), 1.0, 0.0, TAU).beziers():
+                curves.append(
+                    Bezier(
+                        t.apply(c.start),
+                        t.apply(c.control1),
+                        t.apply(c.control2),
+                        t.apply(c.end),
+                    )
+                )
+            self._add_curves(curves)
+        elif G == Capsule:
+            var c = rebind[Capsule](g)
+            if c.radius <= 0.0:
+                self._begin_at(c.start)
+                self._line_to(c.end)
+            else:
+                # Counter-clockwise: a side, the cap about `end`, the other
+                # side, the cap about `start`.
+                var sides = c._sides()
+                self._begin_at(sides[0].start)
+                self._line_to(sides[0].end)
+                self._arc_to(c.end, PI)
+                self._line_to(sides[1].end)
+                self._arc_to(c.start, PI)
+        elif G == Line:
+            var l = rebind[Line](g)
+            self._begin_at(l.start)
+            self._line_to(l.end)
+        elif G == Bezier:
+            self._add_curves([rebind[Bezier](g)])
+        elif G == Arc:
+            var a = rebind[Arc](g)
+            var curves = a.beziers()
+            if len(curves) == 0:
+                self._begin_at(a.at(0.0))
+            else:
+                self._add_curves(curves)
+        elif G == Spline:
+            ref spline = rebind[Spline](g)
+            var curves = spline.beziers()
+            if len(curves) > 0:
+                self._add_curves(curves)
+            elif len(spline.points) > 0:
+                self._begin_at(spline.points[0])
+        else:
+            comptime assert (
+                False
+            ), "a Path is made from the library's shapes and curves"
+
+    def _add_corners[N: Int](mut self, corners: Array[Point, N]):
+        """A new outline through `corners`, each sharp."""
+        self._begin_at(corners[0])
+        for i in range(1, N):
+            self._line_to(corners[i])
+
+    def _add_turns(mut self, turns: List[_Turn]):
+        """A new outline through `turns`: each sharp corner a point, each
+        arc followed exactly, joined by straight lines."""
+        if len(turns) == 0:
+            return
+        self._begin_at(turns[0].first())
+        for i in range(len(turns)):
+            ref t = turns[i]
+            var at = self._outlines[len(self._outlines) - 1].end()
+            # An arc ends a rounding error from where the next turn begins,
+            # both found through `cos` and `sin`: no edge joins those.
+            var gap = t.first().distance(at)
+            if i > 0 and gap > 1e-12 * (1.0 + abs(at.x) + abs(at.y)):
+                self._line_to(t.first())
+            if t.kind != _SHARP:
+                self._arc_to(t.center, t.sweep)
+
+    def _add_curves(mut self, curves: List[Bezier]):
+        """A new outline along `curves`, from the first's start."""
+        self._begin_at(curves[0].start)
+        for c in curves:
+            if self._outlines[len(self._outlines) - 1].end() != c.start:
+                self._line_to(c.start)
+            self._add(_Segment(c, False))
+
     @always_inline
     def _needs_outline(self, subject: StaticString, at: SourceLocation):
         if len(self._outlines) == 0:
@@ -321,6 +480,25 @@ struct Path(Copyable, Equatable, Movable, Shape, Writable):
     def _begin_at(mut self, start: Point):
         self._outlines.append(_Outline(start))
         self._flat.begin_loop(start)
+
+    def _arc_to(mut self, center: Point, sweep_angle: Float64):
+        var start = self._outlines[len(self._outlines) - 1].end()
+        var arc = Arc(
+            center,
+            start.distance(center),
+            (start - center).angle(),
+            sweep_angle,
+        )
+        for curve in arc.beziers():
+            # Each starts exactly where the last ended, which `cos` and `sin`
+            # would miss by a rounding error.
+            var first = self._outlines[len(self._outlines) - 1].end()
+            self._add(
+                _Segment(
+                    Bezier(first, curve.control1, curve.control2, curve.end),
+                    False,
+                )
+            )
 
     def _line_to(mut self, end: Point):
         var start = self._outlines[len(self._outlines) - 1].end()

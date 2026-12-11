@@ -25,6 +25,10 @@ open outline. Where outlines overlap or cross, its `fill_rule` decides
 what is inside: under `FillRule.EVEN_ODD`, the default, an outline
 inside another is a hole.
 
+`Path(shape)` makes a path of any shape or curve, and `add` adds one to
+a path, so shapes combine into one: a circle with a square added inside
+it is a ring with a square hole.
+
 It is a `Shape`. Its tests (`contains`, `closest_point`, `area`,
 `center`, `overlaps`) follow each curve flattened to within 1e-4 of its
 own size, as `Polygon.contains` follows a curve, so a point grazing a
@@ -55,6 +59,24 @@ def __init__(out self, start: Point, *, fill_rule: FillRule = FillRule.EVEN_ODD)
 ```
 
 A path with one outline begun at `start`, for the calls after it to add to.
+
+```mojo
+@staticmethod
+def __init__[G: Geometry](
+    out self,
+    shape: G,
+    *,
+    fill_rule: FillRule = FillRule.EVEN_ODD,
+)
+```
+
+`shape`, any shape or curve, as a path: a shape's outline exactly, rounded corners as arcs and an ellipse as four Béziers, and a curve as one outline closed back to its start by a straight edge. Another `Path` keeps its outlines, but takes `fill_rule`.
+
+`fill_rule` is `FillRule.EVEN_ODD` by default, as for every path, so
+a shape added to it later makes a hole. A `Polygon` that crosses
+itself, such as a five-pointed star drawn as one outline, then has a
+hole where it crosses: pass `fill_rule=FillRule.NONZERO` to keep it
+solid, as the polygon is.
 
 ## Methods
 
@@ -117,10 +139,10 @@ It with each of `beziers` in turn, from the current point; this one is unchanged
 ### `add`
 
 ```mojo
-def add(self, other: Self) -> Self
+def add[G: Geometry](self, other: G) -> Self
 ```
 
-It with every outline of `other` added after its own, under its own `fill_rule`; this one is unchanged. An outline of `other` inside one of this path's is a hole under `FillRule.EVEN_ODD`.
+It with `other`, any shape, curve or path, added after its own outlines, converted as `Path(other)` converts it, under this path's own `fill_rule`; this one is unchanged. An outline added inside one of this path's is a hole under `FillRule.EVEN_ODD`.
 
 ### `with`
 

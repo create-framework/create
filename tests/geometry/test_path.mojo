@@ -5,7 +5,22 @@ from std.testing import (
     assert_false,
     assert_true,
 )
-from create.geometry import Bezier, FillRule, Path
+from create.geometry import (
+    Arc,
+    Bezier,
+    Capsule,
+    Circle,
+    Ellipse,
+    FillRule,
+    Line,
+    Path,
+    Polygon,
+    Rectangle,
+    Sector,
+    Shape,
+    Spline,
+    Triangle,
+)
 from create.math import PI, TAU, Point, Vector
 
 
@@ -252,6 +267,108 @@ def test_paths_overlap_unless_one_sits_in_a_hole() raises -> None:
     # Only a second outline of a path reaches the ring.
     var two = _square(Point(500, 0), 5).add(in_band)
     assert_true(ring.overlaps(two) and two.overlaps(ring))
+
+
+def _assert_converts[S: Shape](shape: S, rtol: Float64 = 1e-3) raises:
+    """`Path(shape)` covers what `shape` does: the same area and bounds,
+    within the flattening, and the same points on a grid across it."""
+    var path = Path(shape)
+    assert_almost_equal(path.area(), shape.area(), rtol=rtol)
+    var a = path.bounds()
+    var b = shape.bounds()
+    # A rounded shape's own bounds may come from its flattened outline,
+    # just inside its curves.
+    var size = max(b.width, b.height)
+    assert_almost_equal(a.left(), b.left(), atol=2e-4 * size)
+    assert_almost_equal(a.right(), b.right(), atol=2e-4 * size)
+    assert_almost_equal(a.bottom(), b.bottom(), atol=2e-4 * size)
+    assert_almost_equal(a.top(), b.top(), atol=2e-4 * size)
+    # Off the boundary by more than the flattening, the two agree.
+    for i in range(11):
+        for j in range(11):
+            var p = Point(
+                b.left() - 5 + (b.width + 10) * Float64(i) / 10.0,
+                b.bottom() - 5 + (b.height + 10) * Float64(j) / 10.0,
+            )
+            var near = shape.closest_point(p).distance(p) < 1e-2 * size
+            if shape.contains(p) and not near:
+                assert_true(path.contains(p))
+            elif not shape.contains(p):
+                var gap = shape.closest_point(p).distance(p)
+                if gap > 1e-2 * size:
+                    assert_false(path.contains(p))
+
+
+def test_every_shape_converts_to_the_same_region() raises -> None:
+    _assert_converts(Rectangle((10, 5), 80, 40))
+    _assert_converts(Rectangle((10, 5), 80, 40, corner_radius=12))
+    _assert_converts(Rectangle((10, 5), 80, 40, corner_radius=12, rotation=0.4))
+    _assert_converts(Circle((3, -2), 25))
+    _assert_converts(Ellipse((3, -2), 80, 30, rotation=0.7))
+    _assert_converts(Capsule((-20, 0), (30, 10), 12))
+    _assert_converts(Triangle((0, 0), (60, 5), (10, 50)))
+    _assert_converts(Triangle((0, 0), (60, 5), (10, 50), corner_radius=6))
+    _assert_converts(Sector((0, 0), 50, 0.3, 2.0))
+    # A rounded sector's own area is its outline polygon's, its arc cut
+    # into chords 64 to a turn, which miss 0.14% of it here; the path
+    # follows the arc far more closely.
+    _assert_converts(Sector((0, 0), 50, 0.3, -4.5, corner_radius=8), rtol=2e-3)
+    _assert_converts(
+        Polygon((0, 0), (40, 0), (40, 20), (20, 20), (20, 40), (0, 40))
+    )
+    _assert_converts(Polygon.star((0, 0), 50, 20, 5, corner_radius=5))
+
+
+def test_a_rounded_corner_is_an_arc() raises -> None:
+    var path = Path(Rectangle((0, 0), 80, 40, corner_radius=10))
+    var straight = 0
+    for segment in path._outlines[0].segments:
+        if segment.straight:
+            straight += 1
+    # Four sides between quarter circles of two Béziers each, the last side
+    # the edge closing the outline, which is no segment.
+    assert_equal(straight, 3)
+    assert_equal(len(path._outlines[0].segments), 3 + 4 * 2)
+
+
+def test_a_curve_closes_back_to_its_start() raises -> None:
+    var arc = Path(Arc((0, 0), 10, 0, PI))
+    # A half disc: the arc, closed by its diameter.
+    assert_almost_equal(arc.area(), PI * 50.0, rtol=1e-4)
+    assert_equal(Path(Line((0, 0), (10, 0))).area(), 0.0)
+    var bezier = Bezier((0, 0), (0, 10), (10, 10), (10, 0))
+    assert_true(Path(bezier).contains((5, 5)))
+    var spline = Spline([Point(0, 0), Point(10, 10), Point(20, 0)])
+    assert_true(Path(spline).contains((10, 5)))
+
+
+def test_a_shape_added_inside_makes_a_hole() raises -> None:
+    var ring = Path(Circle((0, 0), 100)).add(Rectangle((0, 0), 60, 60))
+    assert_false(ring.contains((0, 0)))
+    assert_true(ring.contains((70, 0)))
+    assert_almost_equal(ring.area(), PI * 100.0 * 100.0 - 3600.0, rtol=1e-4)
+    # Under nonzero, both running counter-clockwise, the hole fills.
+    var solid = ring.with(fill_rule=FillRule.NONZERO)
+    assert_true(solid.contains((0, 0)))
+
+
+def test_a_crossing_polygon_has_a_hole_unless_nonzero() raises -> None:
+    var star = Polygon(
+        Point(0, 50),
+        Point(29.39, -40.45),
+        Point(-47.55, 15.45),
+        Point(47.55, 15.45),
+        Point(-29.39, -40.45),
+    )
+    assert_true(star.contains((0, 0)))
+    assert_false(Path(star).contains((0, 0)))
+    assert_true(Path(star, fill_rule=FillRule.NONZERO).contains((0, 0)))
+
+
+def test_a_pair_still_begins_an_outline() raises -> None:
+    var path = Path((3, 4))
+    assert_equal(len(path._outlines), 1)
+    assert_equal(path._outlines[0].start, Point(3, 4))
 
 
 def main() raises:
