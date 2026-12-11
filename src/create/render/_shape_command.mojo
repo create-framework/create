@@ -1,8 +1,8 @@
 """A shape as the command that records it, for the canvas and its clips.
 
 `shape_command` has one overload per kind of shape: the command a render
-call records for it, in `style`, mapped by `transform`. Ellipses, capsules and
-rounded polygons and sectors are flattened here, as finely as a circle of their
+call records for it, in `style`, mapped by `transform`. Ellipses, capsules,
+paths and rounded polygons and sectors are flattened here, as finely as a circle of their
 radius is drawn at that transform and `scale`, so every replay sees a plain
 polygon. `Canvas`'s
 geometry primitives record these, and `RegionCapture` takes the one a
@@ -19,7 +19,9 @@ from create.geometry import (
     Capsule,
     Circle,
     Ellipse,
+    FillRule,
     Line,
+    Path,
     Polygon,
     Rectangle,
     Sector,
@@ -36,6 +38,7 @@ from create.math.vector import Vector
 
 from ._clip import clip_style
 from ._command import (
+    PolygonPayload,
     RenderCommand,
     bezier_chain_command,
     circle_command,
@@ -48,7 +51,7 @@ from ._command import (
     triangle_command,
 )
 from .style import _ResolvedStyle
-from ._curve import circle_segments
+from ._curve import FLATTEN_TOLERANCE_PX, circle_segments
 from ._transform import pixel_scale
 
 
@@ -207,6 +210,41 @@ def shape_command(
 
 
 def shape_command(
+    p: Path, transform: Transform, style: _ResolvedStyle, scale: Float64
+) -> RenderCommand:
+    """The polygon through each of the path's outlines, one loop apiece,
+    every curve flattened now, in local space, as finely as a curve is
+    drawn at that transform and `scale`; filled by the path's rule, its
+    gradient spanning its exact bounds."""
+    var tolerance = FLATTEN_TOLERANCE_PX / pixel_scale(transform, scale)
+    var vertices = List[Point]()
+    var loop_ends = List[Int](capacity=len(p._outlines))
+    for outline in p._outlines:
+        vertices.append(outline.start)
+        for segment in outline.segments:
+            if segment.straight:
+                vertices.append(segment.curve.end)
+                continue
+            var points = segment.curve.flatten(tolerance)
+            for i in range(1, len(points)):
+                vertices.append(points[i])
+        loop_ends.append(len(vertices))
+    var b = p.bounds()
+    var c = framed_polygon_command(
+        transform,
+        style,
+        vertices^,
+        b.position.x,
+        b.position.y,
+        b.width / 2.0,
+        b.height / 2.0,
+    )
+    c.payload[PolygonPayload].loop_ends = loop_ends^
+    c.payload[PolygonPayload].even_odd = p.fill_rule == FillRule.EVEN_ODD
+    return c^
+
+
+def shape_command(
     l: Line, transform: Transform, style: _ResolvedStyle, scale: Float64
 ) -> RenderCommand:
     return line_command(
@@ -274,6 +312,11 @@ struct RegionCapture(_GeometryTarget):
         )
 
     def _polygon(mut self, p: Polygon):
+        self.command = shape_command(
+            p, self.transform, clip_style(), self.scale
+        )
+
+    def _path(mut self, p: Path):
         self.command = shape_command(
             p, self.transform, clip_style(), self.scale
         )
