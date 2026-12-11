@@ -167,6 +167,16 @@ commands were recorded before it, as when a canvas is built over a frame that wa
 clear at index 0. Either way, it bumps `recorded`. `set_autoclear` asserts that the frame still
 opens with a clear while `autoclear_head` holds, before taking it out.
 
+**Whether a frame drew anything** is `Canvas._drew()`, which an on-demand loop reads to keep the
+last image (see the [`app` README](../app/README.md)). The frame canvas's constructor sets
+`CommandBuffer.opened_at` to `recorded` once the autoclear is in, so anything recorded after it is
+the program's: a draw, a `background()`, `set_autoclear`, `set_antialiasing` and a change of
+`set_letterbox_color` all bump `recorded`. A `save_image` or `save_screenshot` waiting in `Captures`
+counts too. `step` reads it before `_render_letterbox`, which is the loop's own. A frame that drew
+nothing is dropped with `Backend._keep_last_frame()`, which clears the commands and clips as a
+present does, without replaying them and without expiring images, so the window's pixels, or the GL
+renderer's frame target, keep the last frame.
+
 ## Gradients
 
 A fill gradient rides on the command's `Paint` (`fill_gradient`); tint and opacity multiply its
