@@ -269,6 +269,13 @@ def test_paths_overlap_unless_one_sits_in_a_hole() raises -> None:
     assert_true(ring.overlaps(two) and two.overlaps(ring))
 
 
+def test_a_path_overlaps_no_empty_polygon() raises -> None:
+    var square = _square(Point(0, 0), 100)
+    var empty = Polygon(List[Point]())
+    assert_false(square.overlaps(empty))
+    assert_false(empty.overlaps(square))
+
+
 def _assert_converts[S: Shape](shape: S, rtol: Float64 = 1e-3) raises:
     """`Path(shape)` covers what `shape` does: the same area and bounds,
     within the flattening, and the same points on a grid across it."""
