@@ -57,7 +57,12 @@ from std.math import cos, max, min, nan, sin, sqrt
 from create.math import TAU
 
 from create.geometry import Line
-from create.geometry._region import _contains_point, _pieces, _Region
+from create.geometry._region import (
+    _Bands,
+    _contains_point_near,
+    _pieces,
+    _Region,
+)
 from create.math.transform import Transform
 from create.math.point import Point
 from create.math.vector import Vector
@@ -152,7 +157,8 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
         pieces = _pieces(shape)
     ref rim = pieces[0]
     ref seams = pieces[1]
-    var rim_corners = _rim_corners(rim, shape)
+    var bands = _Bands(shape)
+    var rim_corners = _rim_corners(rim, shape, bands)
     # Corners that get a whole disc in a rim band, whichever side it is on.
     var discs = List[Point]()
     if outer != 0.0:
@@ -160,6 +166,7 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
         _add_rim_band(
             edges,
             shape,
+            bands,
             rim,
             rim_corners,
             abs(outer),
@@ -173,6 +180,7 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
         _add_rim_band(
             edges,
             shape,
+            bands,
             rim,
             rim_corners,
             abs(inner),
@@ -423,6 +431,24 @@ def _add_band(
 
 
 @fieldwise_init
+struct _End(Copyable, ImplicitlyCopyable, Movable):
+    """A point and a number sorted with it."""
+
+    var point: Point
+    var number: Int
+
+
+@fieldwise_init
+struct _Run(Copyable, ImplicitlyCopyable, Movable):
+    """The ends from `start` up to `stop` in a sorted list, all one point;
+    `number` is the first one's."""
+
+    var start: Int
+    var stop: Int
+    var number: Int
+
+
+@fieldwise_init
 struct _RimCorner(Copyable, ImplicitlyCopyable, Movable):
     """Where two rim pieces meet, seen from the corner: `a` and `b` are the
     unit directions along them, `inside_between` whether the polygon fills
@@ -436,19 +462,56 @@ struct _RimCorner(Copyable, ImplicitlyCopyable, Movable):
     var known: Bool
 
 
-def _rim_corners(rim: List[Line], shape: _Region) -> List[_RimCorner]:
-    """Every end of `rim`, with how the polygon lies about it."""
-    var corners = List[_RimCorner]()
-    for p in _ends(rim):
+def _rim_corners(
+    rim: List[Line], shape: _Region, bands: _Bands
+) -> List[_RimCorner]:
+    """Every end of `rim`, with how the polygon lies about it, in the order
+    the ends first appear along `rim`. The ends are sorted to find the
+    pieces meeting at each, so a rim of many pieces costs little more than
+    sorting them."""
+    # Each piece's start then end, numbered 2 * piece and 2 * piece + 1,
+    # sorted by place and then number, so the pieces meeting at an end sit
+    # together in the rim's order.
+    var ends = List[_End](capacity=2 * len(rim))
+    for i in range(len(rim)):
+        ends.append(_End(rim[i].start, 2 * i))
+        ends.append(_End(rim[i].end, 2 * i + 1))
+
+    def before(a: _End, b: _End) -> Bool:
+        if a.point.x != b.point.x:
+            return a.point.x < b.point.x
+        if a.point.y != b.point.y:
+            return a.point.y < b.point.y
+        return a.number < b.number
+
+    sort(ends, before)
+    # The runs of equal ends, in the order each first appears.
+    var runs = List[_Run]()
+    var first = 0
+    for k in range(1, len(ends) + 1):
+        if k == len(ends) or ends[k].point != ends[first].point:
+            runs.append(_Run(first, k, ends[first].number))
+            first = k
+
+    def appears_first(a: _Run, b: _Run) -> Bool:
+        return a.number < b.number
+
+    sort(runs, appears_first)
+    var corners = List[_RimCorner](capacity=len(runs))
+    for run in runs:
+        var p = ends[run.start].point
         var directions = List[Vector]()
         var shortest = Float64.MAX
-        for l in rim:
-            if l.start == p:
-                directions.append(l.end - p)
-            elif l.end == p:
-                directions.append(l.start - p)
-            else:
+        var last_piece = -1
+        for k in range(run.start, run.stop):
+            # A piece with both ends here counts once, by its start, as a
+            # scan along the rim would find it.
+            var piece = ends[k].number // 2
+            if piece == last_piece:
                 continue
+            last_piece = piece
+            ref l = rim[piece]
+            directions.append((l.end if l.start == p else l.start) - p)
             shortest = min(
                 shortest, directions[len(directions) - 1].magnitude()
             )
@@ -464,13 +527,16 @@ def _rim_corners(rim: List[Line], shape: _Region) -> List[_RimCorner]:
             corners.append(_RimCorner(p, a, b, False, True))
             continue
         var probe = p + between.normalize() * (shortest * 1e-4)
-        corners.append(_RimCorner(p, a, b, _contains_point(shape, probe), True))
+        corners.append(
+            _RimCorner(p, a, b, _contains_point_near(shape, bands, probe), True)
+        )
     return corners^
 
 
 def _add_rim_band(
     mut edges: List[_Edge],
     shape: _Region,
+    bands: _Bands,
     rim: List[Line],
     corners: List[_RimCorner],
     d: Float64,
@@ -499,7 +565,7 @@ def _add_rim_band(
         var n = Vector(along.y, -along.x) * (d / length)
         var middle = l.start + along * 0.5
         var probe = middle + n * (1e-4 * min(length, d) / d)
-        if _contains_point(shape, probe) == outside:
+        if _contains_point_near(shape, bands, probe) == outside:
             n = -n
         var half: List[Point] = [l.start, l.end, l.end + n, l.start + n]
         if _signed_area2(half) < 0.0:

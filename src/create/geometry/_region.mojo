@@ -134,6 +134,105 @@ def _edges[E: _Edges](region: E) -> List[Line]:
     return edges^
 
 
+struct _Bands(Movable):
+    """A region's edges sorted into equal bands across y (x if `across_x`),
+    each edge in every band its span touches: every edge whose span holds
+    a value is in that value's band, so a test that reads only those edges
+    reads that band alone rather than every edge. A region's edges are
+    mostly short, so a band holds a few of them, and the tests that read
+    every edge once per edge run in about linear time rather than
+    quadratic."""
+
+    var lo: Float64
+    var per_unit: Float64
+    var bands: List[List[Int]]
+    var across_x: Bool
+    var edge_count: Int
+
+    def __init__[E: _Edges](out self, region: E, *, across_x: Bool = False):
+        var n = region._edge_count()
+        self.across_x = across_x
+        self.edge_count = n
+        self.lo = 0.0
+        self.per_unit = 0.0
+        self.bands = List[List[Int]]()
+        var hi = 0.0
+        for i in range(n):
+            var span = _span(region._edge(i), across_x)
+            if i == 0 or span[0] < self.lo:
+                self.lo = span[0]
+            if i == 0 or span[1] > hi:
+                hi = span[1]
+        var count = max(n, 1)
+        self.per_unit = Float64(count) / (hi - self.lo) if hi > self.lo else 0.0
+        self.bands = List[List[Int]](capacity=count)
+        for _ in range(count):
+            self.bands.append(List[Int]())
+        for i in range(n):
+            var span = _span(region._edge(i), across_x)
+            for k in range(self.band(span[0]), self.band(span[1]) + 1):
+                self.bands[k].append(i)
+
+    def band(self, v: Float64) -> Int:
+        """The band that holds `v`, the nearest one if it is outside them
+        all."""
+        var k = Int((v - self.lo) * self.per_unit)
+        return min(max(k, 0), len(self.bands) - 1)
+
+    def near(self, lo: Float64, hi: Float64) -> List[Int]:
+        """Every edge whose span overlaps `lo` to `hi`, and some others,
+        each once and in order."""
+        var first = self.band(lo)
+        var last = self.band(hi)
+        if first == last:
+            return self.bands[first].copy()
+        # Bands full of long edges hold most of them over and over: reading
+        # them all costs less than sorting out the repeats.
+        var total = 0
+        for k in range(first, last + 1):
+            total += len(self.bands[k])
+        if total > self.edge_count // 2:
+            return List[Int](range(self.edge_count))
+        var found = List[Int](capacity=total)
+        for k in range(first, last + 1):
+            for i in self.bands[k]:
+                found.append(i)
+        sort(found)
+        var kept = 0
+        for i in range(len(found)):
+            if i == 0 or found[i] != found[kept - 1]:
+                found[kept] = found[i]
+                kept += 1
+        while len(found) > kept:
+            _ = found.pop()
+        return found^
+
+
+def _span(e: Line, across_x: Bool) -> Tuple[Float64, Float64]:
+    """How far `e` reaches across y, or across x if `across_x`."""
+    if across_x:
+        return (min(e.start.x, e.end.x), max(e.start.x, e.end.x))
+    return (min(e.start.y, e.end.y), max(e.start.y, e.end.y))
+
+
+def _winding_near[E: _Edges](region: E, bands: _Bands, p: Point) -> Int:
+    """`_winding`, reading only the edges in `p`'s band across y."""
+    var w = 0
+    for i in bands.bands[bands.band(p.y)]:
+        var e = region._edge(i)
+        w += _winds(e.start, e.end, p)
+    return w
+
+
+def _contains_point_near[E: _Edges](region: E, bands: _Bands, p: Point) -> Bool:
+    """`_contains_point`, reading only the edges in `p`'s band across y."""
+    for i in bands.bands[bands.band(p.y)]:
+        var e = region._edge(i)
+        if _point_on_segment(p, e.start, e.end):
+            return True
+    return _inside(region, _winding_near(region, bands, p))
+
+
 def _winding[E: _Edges](region: E, p: Point) -> Int:
     """How many times the edges wind counter-clockwise round `p`,
     clockwise counting negative. Each edge counts where it crosses the
@@ -195,26 +294,65 @@ def _sides[E: _Edges](region: E, i: Int, p: Point) -> Tuple[Bool, Bool]:
     the axes swapped."""
     var e = region._edge(i)
     var swap = e.start.y == e.end.y
-    var q = _swapped(p) if swap else p
-    var right = 0
-    var along = 0
+    var counts = (0, 0)
     for j in range(region._edge_count()):
-        var f = region._edge(j)
-        var a = _swapped(f.start) if swap else f.start
-        var b = _swapped(f.end) if swap else f.end
-        if a.y == b.y:
-            continue
-        if j == i or (
-            _orientation(e.start, e.end, f.start) == 0
-            and _orientation(e.start, e.end, f.end) == 0
-            and min(a.y, b.y) <= q.y <= max(a.y, b.y)
-        ):
-            along += 1 if b.y > a.y else -1
-        else:
-            right += _winds(a, b, q)
+        _count_side(region, e, swap, p, i, j, counts)
+    return _read_sides(region, e, swap, counts)
+
+
+def _sides_near[
+    E: _Edges
+](region: E, across_y: _Bands, across_x: _Bands, i: Int, p: Point) -> Tuple[
+    Bool, Bool
+]:
+    """`_sides`, reading only the edges in `p`'s band: across y, or across
+    x for a horizontal edge, whose sides are read across in y."""
+    var e = region._edge(i)
+    var swap = e.start.y == e.end.y
+    var counts = (0, 0)
+    ref bands = across_x if swap else across_y
+    for j in bands.bands[bands.band(p.x if swap else p.y)]:
+        _count_side(region, e, swap, p, i, j, counts)
+    return _read_sides(region, e, swap, counts)
+
+
+def _count_side[
+    E: _Edges
+](
+    region: E,
+    e: Line,
+    swap: Bool,
+    p: Point,
+    i: Int,
+    j: Int,
+    mut counts: Tuple[Int, Int],
+):
+    """Add edge `j` to `counts`, the winding to the right of `p` and that
+    of the edges running along edge `e` (edge `i`) through it."""
+    var q = _swapped(p) if swap else p
+    var f = region._edge(j)
+    var a = _swapped(f.start) if swap else f.start
+    var b = _swapped(f.end) if swap else f.end
+    if a.y == b.y:
+        return
+    if j == i or (
+        _orientation(e.start, e.end, f.start) == 0
+        and _orientation(e.start, e.end, f.end) == 0
+        and min(a.y, b.y) <= q.y <= max(a.y, b.y)
+    ):
+        counts[1] += 1 if b.y > a.y else -1
+    else:
+        counts[0] += _winds(a, b, q)
+
+
+def _read_sides[
+    E: _Edges
+](region: E, e: Line, swap: Bool, counts: Tuple[Int, Int]) -> Tuple[Bool, Bool]:
     # `right` is the winding on the side towards +x (+y when swapped), and
     # `right + along` on the other; which is the edge's left depends on
     # which way it runs.
+    var right = counts[0]
+    var along = counts[1]
     var near = _inside(region, right)
     var far = _inside(region, right + along)
     var left_is_far = e.end.x < e.start.x if swap else e.end.y > e.start.y
@@ -290,13 +428,18 @@ def _pieces[
     var rim = List[Line]()
     var seams = List[Line]()
     var n = region._edge_count()
+    var across_y = _Bands(region)
+    var across_x = _Bands(region, across_x=True)
     for i in range(n):
         var e = region._edge(i)
         var d = e.end - e.start
         if e.start == e.end:
             continue
         var cuts = List[Point]()
-        for j in range(n):
+        # An edge that meets this one shares some y with it.
+        for j in across_y.near(
+            min(e.start.y, e.end.y), max(e.start.y, e.end.y)
+        ):
             var other = region._edge(j)
             if j == i or not e.intersects(other):
                 continue
@@ -337,7 +480,9 @@ def _pieces[
             if end == start:
                 continue
             var piece = Line(start, end)
-            var sides = _sides(region, i, piece.midpoint())
+            var sides = _sides_near(
+                region, across_y, across_x, i, piece.midpoint()
+            )
             if sides[0] and sides[1]:
                 seams.append(piece)
             elif not inside_left:

@@ -384,16 +384,20 @@ width between them rather than starting a run there.
 `grow` is 0 for a render call and the spread for a shadow; a stroke-only shadow's thickness `t +
 2·spread` grows the seam band by the spread too, so the ring is the stroke grown. The cost is the
 number of slabs times the edges spanning each, bands included: every slab runs the polygon's whole
-width, so a crossing in one corner cuts quads everywhere. Stroked, at `MEDIUM` on the CPU: ~160 µs
-per 5-tip star, ~380 µs per pentagram, ~2 ms per 40-tip star. Filled only, a 5-tip star is ~30 µs.
+width, so a crossing in one corner cuts quads everywhere. Before the sweep, the stroke needs the
+edges cut where they cross (`_pieces`), the rim's corners and which side of each piece the inside
+is. Each of these reads, for every edge, only the edges near it, sorted into bands across y by
+`_Bands`, so a polygon of many short edges costs about linear time there rather than quadratic.
+Tiling alone (`polygon_quads`, stroked 4 thick, on a Ryzen 5 2600X): ~55 µs per 5-tip star, ~170 µs
+per pentagram, ~750 µs per 40-tip star.
 
 A **rounded** polygon (`Polygon.corner_radius`) is flattened by its `shape_command` when recorded,
 through `rounded_vertices`, each fillet as finely as a circle of that radius is drawn at the current
 transform, so every replay, shadow and clip sees an ordinary polygon. Its fillets add vertices and
-so slabs: stroked, ~360 µs per rounded 5-tip star, ~460 µs per rounded pentagram, ~20 ms per rounded
-40-tip star. Drawing a simple polygon's stroke from its inset loop instead of bands would be far
-cheaper, but the inset folds wherever a fillet is tighter than the stroke or a tip or neck is thin,
-which a band never does; that needs a fold check and a band fallback.
+so slabs: tiled as above, ~190 µs per rounded 5-tip star, ~260 µs per rounded pentagram, ~5.5 ms per
+rounded 40-tip star. Drawing a simple polygon's stroke from its inset loop instead of bands would be
+far cheaper, but the inset folds wherever a fillet is tighter than the stroke or a tip or neck is
+thin, which a band never does; that needs a fold check and a band fallback.
 
 An **ellipse** has no command of its own: its `shape_command` records a `PolygonPayload` through
 `Ellipse._vertices`, as many as `circle_segments` gives its larger radius at the current transform,
