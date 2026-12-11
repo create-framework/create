@@ -6,7 +6,7 @@ from create.math import Point
 
 trait Shape(Geometry):
     """Geometry with an inside: `Rectangle`, `Circle`, `Ellipse`, `Capsule`,
-    `Triangle`, `Sector` and `Polygon`: what `overlaps` and `contains`
+    `Triangle`, `Sector`, `Polygon` and `Path`: what `overlaps` and `contains`
     take, and what `canvas.clip` takes. A curve has no inside, so it is
     not one."""
 

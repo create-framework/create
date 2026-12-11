@@ -40,7 +40,7 @@ Files: a program's own files. Loading and saving text (`load_text`, `save_text`)
 
 Shapes and curves, the traits they share, and the collision tests: each shape's `overlaps` and `contains`, and each curve's `intersects`. How they are drawn is `render`'s.
 
-- **Types:** [`Rectangle`](geometry/rectangle.md), [`Circle`](geometry/circle.md), [`Ellipse`](geometry/ellipse.md), [`Capsule`](geometry/capsule.md), [`Line`](geometry/line.md), [`Triangle`](geometry/triangle.md), [`Arc`](geometry/arc.md), [`Sector`](geometry/sector.md), [`Polygon`](geometry/polygon.md), [`Bezier`](geometry/bezier.md), [`Spline`](geometry/spline.md)
+- **Types:** [`Rectangle`](geometry/rectangle.md), [`Circle`](geometry/circle.md), [`Ellipse`](geometry/ellipse.md), [`Capsule`](geometry/capsule.md), [`Line`](geometry/line.md), [`Triangle`](geometry/triangle.md), [`Arc`](geometry/arc.md), [`Sector`](geometry/sector.md), [`Polygon`](geometry/polygon.md), [`Path`](geometry/path.md), [`FillRule`](geometry/fillrule.md), [`Bezier`](geometry/bezier.md), [`Spline`](geometry/spline.md)
 - **Traits:** [`Curve`](geometry/curve.md), [`Geometry`](geometry/geometry.md), [`Shape`](geometry/shape.md)
 
 ## [`create.color`](color/README.md)
