@@ -127,12 +127,89 @@ def corner_fillet(
     return (cx, cy, tin_x, tin_y, tout_x, tout_y, angle_in, angle_out)
 
 
-def rounded_vertices(
-    vertices: List[Point], radius: Float64, max_step: Float64
+comptime _SHARP = 0
+comptime _FILLET = 1
+comptime _ARC = 2
+
+
+struct _Turn(Copyable, ImplicitlyCopyable, Movable):
+    """One corner of a rounded outline: an arc about `center` of `radius`,
+    from the angle `start` round by `sweep` radians, or a sharp corner at
+    `center`. An outline is a list of turns, each joined to the next by a
+    straight edge, the last back to the first, so a rounded shape's corners
+    are worked out once and then either flattened (`flattened`) or followed
+    exactly (`Path`).
+
+    `kind` is `_SHARP`, `_FILLET` (a corner's rounding) or `_ARC` (a
+    sector's own arc), since the two arcs are flattened at their own steps.
+    """
+
+    var center: Point
+    var radius: Float64
+    var start: Float64
+    var sweep: Float64
+    var kind: Int
+
+    def __init__(
+        out self,
+        center: Point,
+        radius: Float64,
+        start: Float64,
+        sweep: Float64,
+        kind: Int,
+    ):
+        self.center = center
+        self.radius = radius
+        self.start = start
+        self.sweep = sweep
+        self.kind = kind
+
+    @staticmethod
+    def sharp(corner: Point) -> _Turn:
+        return _Turn(corner, 0.0, 0.0, 0.0, _SHARP)
+
+    def first(self) -> Point:
+        """Where the turn begins: the corner itself if sharp."""
+        if self.kind == _SHARP:
+            return self.center
+        return _on_circle(self.center, self.radius, self.start)
+
+    def last(self) -> Point:
+        """Where the turn ends: the corner itself if sharp."""
+        if self.kind == _SHARP:
+            return self.center
+        return _on_circle(self.center, self.radius, self.start + self.sweep)
+
+
+def _on_circle(center: Point, r: Float64, angle: Float64) -> Point:
+    return Point(center.x + r * cos(angle), center.y + r * sin(angle))
+
+
+def flattened(
+    turns: List[_Turn], fillet_step: Float64, arc_step: Float64
 ) -> List[Point]:
+    """The outline through `turns` as points: each sharp corner one point,
+    each arc points at most `fillet_step` radians apart for a fillet and
+    `arc_step` for a sector's arc, both ends included."""
+    var out = List[Point]()
+    for t in turns:
+        if t.kind == _SHARP:
+            out.append(t.center)
+        else:
+            _append_arc(
+                out,
+                t.center,
+                t.radius,
+                t.start,
+                t.sweep,
+                fillet_step if t.kind == _FILLET else arc_step,
+            )
+    return out^
+
+
+def rounded_corners(vertices: List[Point], radius: Float64) -> List[_Turn]:
     """The closed outline through `vertices` with every corner rounded by
-    `radius`, its fillets flattened into points at most `max_step` radians
-    apart.
+    `radius`, as turns.
 
     Each corner is clamped on its own (`_vertex_max_radius`), so a sharp
     tip rounds less without holding back the rest. A concave corner rounds
@@ -142,9 +219,11 @@ def rounded_vertices(
     all, stays the vertex it was.
     """
     var n = len(vertices)
+    var turns = List[_Turn](capacity=n)
     if radius <= 0.0 or n < 3:
-        return vertices.copy()
-    var out = List[Point](capacity=n * 4)
+        for v in vertices:
+            turns.append(_Turn.sharp(v))
+        return turns^
     for i in range(n):
         var v = vertices[i]
         var before = vertices[(i + n - 1) % n]
@@ -154,30 +233,33 @@ def rounded_vertices(
             _vertex_max_radius(v.x, v.y, before.x, before.y, after.x, after.y),
         )
         if r <= 0.0:
-            out.append(v)
+            turns.append(_Turn.sharp(v))
             continue
-        _append_corner(out, v, before, after, r, max_step)
-    return out^
+        turns.append(_corner_turn(v, before, after, r))
+    return turns^
 
 
-def _append_corner(
-    mut out: List[Point],
-    v: Point,
-    before: Point,
-    after: Point,
-    r: Float64,
-    max_step: Float64,
-):
+def rounded_vertices(
+    vertices: List[Point], radius: Float64, max_step: Float64
+) -> List[Point]:
+    """The closed outline through `vertices` with every corner rounded by
+    `radius` (`rounded_corners`), its fillets flattened into points at most
+    `max_step` radians apart."""
+    if radius <= 0.0 or len(vertices) < 3:
+        return vertices.copy()
+    return flattened(rounded_corners(vertices, radius), max_step, max_step)
+
+
+def _corner_turn(v: Point, before: Point, after: Point, r: Float64) -> _Turn:
     """The fillet of radius `r` at the corner `v` between the lines to
-    `before` and `after`, from the first's side to the second's; `v` itself
-    where the lines run straight on."""
+    `before` and `after`, from the first's side to the second's; the sharp
+    corner `v` where the lines run straight on."""
     var f = corner_fillet(v.x, v.y, before.x, before.y, after.x, after.y, r)
     # The arc facing the vertex, the shorter way round.
     var sweep = _shorter(f[7] - f[6])
     if abs(sweep) < 1e-9:
-        out.append(v)
-        return
-    _append_arc(out, Point(f[0], f[1]), r, f[6], sweep, max_step)
+        return _Turn.sharp(v)
+    return _Turn(Point(f[0], f[1]), r, f[6], sweep, _FILLET)
 
 
 def _shorter(sweep: Float64) -> Float64:
@@ -202,7 +284,39 @@ def _append_arc(
     var steps = max(Int(ceil(abs(sweep) / max_step)), 1)
     for k in range(steps + 1):
         var a = start + sweep * Float64(k) / Float64(steps)
-        out.append(Point(center.x + r * cos(a), center.y + r * sin(a)))
+        out.append(_on_circle(center, r, a))
+
+
+def convex_rounded_corners[
+    N: Int
+](inner: Array[Point, N], corners: Array[Point, N], r: Float64) -> List[_Turn]:
+    """The convex shape with `corners`, each rounded by `r`, as turns
+    counter-clockwise.
+
+    `inner` is the shape with every edge moved in by `r`: its corners are
+    the centres of the fillets. Each fillet turns from one edge's outward
+    normal to the next's, taken from `corners` so they stay defined when
+    `inner` collapses to a segment or a point.
+    """
+    var area2 = 0.0
+    for i in range(N):
+        var a = corners[i]
+        var b = corners[(i + 1) % N]
+        area2 += a.x * b.y - b.x * a.y
+    var turns = List[_Turn](capacity=N)
+    for k in range(N):
+        # Counter-clockwise, so the outward normal is the edge turned right.
+        var i = k if area2 > 0.0 else N - 1 - k
+        var before = (i + N - 1) % N if area2 > 0.0 else (i + 1) % N
+        var after = (i + 1) % N if area2 > 0.0 else (i + N - 1) % N
+        var e0 = corners[i] - corners[before]
+        var e1 = corners[after] - corners[i]
+        var a0 = atan2(-e0.x, e0.y)
+        var sweep = atan2(-e1.x, e1.y) - a0
+        while sweep < 0.0:
+            sweep += TAU
+        turns.append(_Turn(inner[i], r, a0, sweep, _FILLET))
+    return turns^
 
 
 def sector_corner_radii(
@@ -235,19 +349,17 @@ def sector_corner_radii(
     return (max(tip, 0.0), max(ends, 0.0))
 
 
-def rounded_sector_vertices(
+def rounded_sector_corners(
     position: Point,
     r: Float64,
     start: Float64,
     sweep: Float64,
     radius: Float64,
-    fillet_step: Float64,
-    arc_step: Float64,
-) -> List[Point]:
+) -> List[_Turn]:
     """The outline of the sector at `position` with radius `r`, from
     `start` round by `sweep`, its tip and both ends of its arc rounded by
-    `radius` (clamped by `sector_corner_radii`): the fillets at most
-    `fillet_step` radians between points, the arc at most `arc_step`.
+    `radius` (clamped by `sector_corner_radii`), as turns: the tip, the
+    start's fillet, the arc, the end's fillet.
 
     The ends' fillets are tangent to their radius and, from inside, to the
     sector's circle. The tip's is a polygon corner's, so past a half turn,
@@ -260,14 +372,14 @@ def rounded_sector_vertices(
     var u0 = (cos(start), sin(start))
     var end_angle = start + sweep
     var u1 = (cos(end_angle), sin(end_angle))
-    var out = List[Point]()
+    var turns = List[_Turn]()
     # The tip, from the end radius round to the start one.
     var on_end = Point(position.x + r * u1[0], position.y + r * u1[1])
     var on_start = Point(position.x + r * u0[0], position.y + r * u0[1])
     if tip_r > 0.0:
-        _append_corner(out, position, on_end, on_start, tip_r, fillet_step)
+        turns.append(_corner_turn(position, on_end, on_start, tip_r))
     else:
-        out.append(position)
+        turns.append(_Turn.sharp(position))
     # Out along the start radius, round the arc, back down the end radius.
     var along = sqrt(max(r * r - 2.0 * r * end_r, 0.0))
     var offset = atan2(end_r, along) if end_r > 0.0 else 0.0
@@ -281,16 +393,17 @@ def rounded_sector_vertices(
             position.y + along * u0[1] - c.y, position.x + along * u0[0] - c.x
         )
         var on_arc = start + side * offset
-        _append_arc(
-            out, c, end_r, on_line, _shorter(on_arc - on_line), fillet_step
+        turns.append(
+            _Turn(c, end_r, on_line, _shorter(on_arc - on_line), _FILLET)
         )
-    _append_arc(
-        out,
-        position,
-        r,
-        start + side * offset,
-        sweep - 2.0 * side * offset,
-        arc_step,
+    turns.append(
+        _Turn(
+            position,
+            r,
+            start + side * offset,
+            sweep - 2.0 * side * offset,
+            _ARC,
+        )
     )
     if end_r > 0.0:
         var c = Point(
@@ -301,7 +414,26 @@ def rounded_sector_vertices(
         var on_line = atan2(
             position.y + along * u1[1] - c.y, position.x + along * u1[0] - c.x
         )
-        _append_arc(
-            out, c, end_r, on_arc, _shorter(on_line - on_arc), fillet_step
+        turns.append(
+            _Turn(c, end_r, on_arc, _shorter(on_line - on_arc), _FILLET)
         )
-    return out^
+    return turns^
+
+
+def rounded_sector_vertices(
+    position: Point,
+    r: Float64,
+    start: Float64,
+    sweep: Float64,
+    radius: Float64,
+    fillet_step: Float64,
+    arc_step: Float64,
+) -> List[Point]:
+    """The outline of the sector `rounded_sector_corners` describes,
+    flattened: the fillets at most `fillet_step` radians between points,
+    the arc at most `arc_step`."""
+    return flattened(
+        rounded_sector_corners(position, r, start, sweep, radius),
+        fillet_step,
+        arc_step,
+    )

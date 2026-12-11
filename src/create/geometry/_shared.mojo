@@ -3,6 +3,7 @@ from create.math import PI, TAU, Point, Vector
 from .arc import Arc
 from .line import Line
 from .polygon import Polygon
+from ._fillet import convex_rounded_corners, flattened
 
 
 comptime _ANGLE_EPSILON = 1e-12
@@ -234,35 +235,15 @@ def _arc_middles(a: Arc, crossings: List[Point]) -> List[Point]:
 def _rounded_outline[
     N: Int
 ](inner: Array[Point, N], corners: Array[Point, N], r: Float64) -> Polygon:
-    """The convex shape with `corners`, each rounded by `r`, as a polygon.
-
-    `inner` is the shape with every edge moved in by `r`: its corners are
-    the centres of the fillets. Each fillet turns from one edge's outward
-    normal to the next's, taken from `corners` so they stay defined when
-    `inner` collapses to a segment or a point.
-    """
-    var area2 = 0.0
-    for i in range(N):
-        var a = corners[i]
-        var b = corners[(i + 1) % N]
-        area2 += a.x * b.y - b.x * a.y
-    var points = List[Point]()
-    for k in range(N):
-        # Counter-clockwise, so the outward normal is the edge turned right.
-        var i = k if area2 > 0.0 else N - 1 - k
-        var before = (i + N - 1) % N if area2 > 0.0 else (i + 1) % N
-        var after = (i + 1) % N if area2 > 0.0 else (i + N - 1) % N
-        var e0 = corners[i] - corners[before]
-        var e1 = corners[after] - corners[i]
-        var a0 = atan2(-e0.x, e0.y)
-        var sweep = atan2(-e1.x, e1.y) - a0
-        while sweep < 0.0:
-            sweep += TAU
-        var steps = max(Int(ceil(sweep / _FILLET_STEP)), 1)
-        for j in range(steps + 1):
-            var angle = a0 + sweep * Float64(j) / Float64(steps)
-            points.append(inner[i] + Vector.from_angle(angle, r))
-    return Polygon(points^)
+    """The convex shape with `corners`, each rounded by `r`, as a polygon:
+    its turns (`convex_rounded_corners`) flattened at `_FILLET_STEP`."""
+    return Polygon(
+        flattened(
+            convex_rounded_corners(inner, corners, r),
+            _FILLET_STEP,
+            _FILLET_STEP,
+        )
+    )
 
 
 def _winds(a: Point, b: Point, p: Point) -> Int:
