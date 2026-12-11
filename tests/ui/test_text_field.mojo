@@ -259,5 +259,29 @@ def test_the_caret_blinks_while_the_game_is_paused() raises -> None:
     assert_true(shown[3])
 
 
+def test_a_focused_field_asks_for_a_frame_when_the_caret_turns() raises -> None:
+    var field = TextField(rect=_FIRST)
+    var context = Context()
+    var canvas = Canvas(400, 200)
+    field.focus()
+    var wanted = List[Float64]()
+    for time in [0.0, 0.6, 1.1, 1.6]:
+        next_frame(context)
+        context.time.real_elapsed = time
+        field.update(context, canvas)
+        wanted.append(context._frame_wanted_at.value())
+    # steady for a second, then turning every half second
+    assert_equal(wanted, [1.0, 1.0, 1.5, 2.0])
+
+
+def test_a_field_without_focus_asks_for_no_frame() raises -> None:
+    var field = TextField(rect=_FIRST)
+    var context = Context()
+    var canvas = Canvas(400, 200)
+    next_frame(context)
+    field.update(context, canvas)
+    assert_false(Bool(context._frame_wanted_at))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
