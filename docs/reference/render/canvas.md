@@ -329,7 +329,7 @@ def clip[S: Shape](
 ) -> _ClipGuard[origin_of(self)]
 ```
 
-Render only inside `shape` for a `with` block, or, with `invert`, only outside it. `shape` is any `Shape`: a `Rectangle`, `Circle`, `Triangle`, `Sector` or `Polygon`, rounded by its own `corner_radius`; a polygon's inside is by the nonzero rule.
+Render only inside `shape` for a `with` block, or, with `invert`, only outside it. `shape` is any `Shape`: a `Rectangle`, `Circle`, `Triangle`, `Sector`, `Polygon` or `Path`, rounded by its own `corner_radius`; a polygon's inside is by the nonzero rule, and a path's by its `fill_rule`.
 
 ```mojo
 with canvas.clip(Rectangle((0, 0), 200, 120)):

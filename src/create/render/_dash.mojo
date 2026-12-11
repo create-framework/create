@@ -16,12 +16,20 @@ corner where the edges part by the join, less their `grow` (a shadow's
 spread, an alignment), which moves it back out. The outline is built in local units
 and mapped, so it lands where the solid band would.
 
+A polygon of several loops, or one whose loops cross, has its inside on
+one side of a loop in places and on the other elsewhere. Where no edge
+crosses another, each loop keeps its inside on one side, and is moved that
+way whole. Otherwise the middle follows the solid band piece by piece, as
+`_polygon.mojo` cuts it: the rim, the pieces with the outside along one
+side, joined into loops with the inside on their left and moved that way,
+and the seams, running through the inside, dashed where they lie.
+
 The pattern's lengths are world units, scaled to device pixels as the
 thickness is (`pixel_scale`); `StrokeDash._resolved` has already turned a
 preset into lengths when the command was recorded.
 """
 
-from std.math import floor, max, min, sqrt
+from std.math import atan2, floor, max, min, sqrt
 
 from create.geometry._fillet import (
     rect_corner_radius,
@@ -29,7 +37,8 @@ from create.geometry._fillet import (
     rounded_vertices,
     triangle_corner_radius,
 )
-from create.geometry._region import _inside, _Region, _winding
+from create.geometry import Line
+from create.geometry._region import _inside, _pieces, _Region, _winding
 from create.math import TAU
 from create.math.transform import Transform
 from create.math.point import Point
@@ -56,6 +65,7 @@ from ._curve import (
 )
 from ._transform import pixel_scale, stroke_thickness_px
 from ._join import join_corner
+from ._polygon import _signed_area2
 from .stroke_cap import StrokeCap
 from .stroke_join import StrokeJoin, _MITER_LIMIT
 
@@ -80,33 +90,32 @@ def dashed_stroke(
     device matrix `m`, as convex device pieces."""
     var width = Float64(stroke_thickness_px(c.paint, m, scale))
     var sf = pixel_scale(m, scale)
-    var closed: Bool
+    # The first `closed` paths are closed, the rest open.
+    var closed = 0
     var paths = List[List[Point]]()
     if c.payload.isa[LinePayload]():
         ref line = c.payload[LinePayload]
         paths.append([_mapped(m, line.start), _mapped(m, line.end)])
-        closed = False
     elif c.payload.isa[CurvesPayload]():
         paths.append(bezier_device_points(c, m))
-        closed = False
     else:
         # A region of several loops dashes each, the pattern starting
         # afresh on each one.
-        for local in _region_middles(c, width / sf, sf, c.paint.stroke_join):
-            var points = List[Point](capacity=len(local))
-            for p in local:
-                points.append(_mapped(m, p))
-            paths.append(points^)
-        closed = True
+        var middles = _region_middles(c, width / sf, sf, c.paint.stroke_join)
+        for local in middles.closed:
+            paths.append(_mapped_all(m, local))
+        closed = len(paths)
+        for local in middles.open:
+            paths.append(_mapped_all(m, local))
     ref dash = c.paint.stroke_dash
     var pattern = List[Float64](capacity=dash._len())
     for i in range(dash._len()):
         pattern.append(dash._length(i) * sf)
     var out = StrokePieces()
-    for points in paths:
+    for k in range(len(paths)):
         var pieces = dash_path(
-            points,
-            closed,
+            paths[k],
+            k < closed,
             pattern,
             dash.offset() * sf,
             width,
@@ -300,31 +309,150 @@ def _mapped(m: Transform, p: Point) -> Point:
     return Point(q[0], q[1])
 
 
+def _mapped_all(m: Transform, points: List[Point]) -> List[Point]:
+    var out = List[Point](capacity=len(points))
+    for p in points:
+        out.append(_mapped(m, p))
+    return out^
+
+
+@fieldwise_init
+struct _Middles(Movable):
+    """The middle lines of a region's stroke: `closed` loops, and `open`
+    runs of a seam that end where it meets the rim."""
+
+    var closed: List[List[Point]]
+    var open: List[List[Point]]
+
+
 def _region_middles(
     c: RenderCommand, thickness: Float64, sf: Float64, join: StrokeJoin
-) -> List[List[Point]]:
-    """The middle of the region `c`'s stroke along each of its loops, as
-    `_region_middle` describes. Every loop is moved towards the region's
-    inside, which for a hole is away from the hole."""
+) -> _Middles:
+    """The middle of the region `c`'s stroke, as `_region_middle`
+    describes, along each of its loops; for a polygon whose inside changes
+    side along a loop, along the pieces of its solid band instead (see the
+    module's docstring)."""
     if not c.payload.isa[PolygonPayload]():
-        return [_region_middle(c, thickness, sf, join)]
+        return _Middles([_region_middle(c, thickness, sf, join)], [])
     ref polygon = c.payload[PolygonPayload]
-    var loops = polygon.loops()
     var d = thickness / 2.0 - polygon.grow
-    if len(loops) == 1:
-        return [_inset(loops[0], d, join, sf)]
     var region = polygon.region()
-    var middles = List[List[Point]](capacity=len(loops))
-    for loop in loops:
-        # `_inset` moves a loop towards what it encloses, which for a hole
-        # is the region's outside: a hole is moved the other way.
-        var area = 0.0
-        for i in range(len(loop)):
-            var q = loop[(i + 1) % len(loop)]
-            area += loop[i].x * q.y - q.x * loop[i].y
-        var towards = _inside_on_left(region, loop) == (area > 0.0)
-        middles.append(_inset(loop, d if towards else -d, join, sf))
+    var pieces = _pieces[inside_left=True](region)
+    var middles = _Middles(List[List[Point]](), List[List[Point]]())
+    if _uncut(region, pieces[0], pieces[1]):
+        # No edge is cut, so each loop has the inside on one side all
+        # along, and keeps its own start and direction.
+        for loop in polygon.loops():
+            # `_inset` moves a loop towards what it encloses, which for a
+            # hole is the region's outside: a hole is moved the other way.
+            var towards = _inside_on_left(region, loop) == (
+                _signed_area2(loop) > 0.0
+            )
+            middles.closed.append(_inset(loop, d if towards else -d, join, sf))
+        return middles^
+    for loop in _chains(pieces[0], rim=True):
+        # The inside is on its left: what it encloses if counter-clockwise.
+        var towards = _signed_area2(loop) > 0.0
+        middles.closed.append(_inset(loop, d if towards else -d, join, sf))
+    for var run in _chains(pieces[1], rim=False):
+        if len(run) > 3 and run[0] == run[len(run) - 1]:
+            _ = run.pop()
+            middles.closed.append(run^)
+        else:
+            middles.open.append(run^)
     return middles^
+
+
+def _uncut(region: _Region, rim: List[Line], seams: List[Line]) -> Bool:
+    """Whether `_pieces` cut no edge of `region`: every piece of the rim is
+    a whole edge, in the edges' order, and there are no seams."""
+    if len(seams) > 0:
+        return False
+    var k = 0
+    for i in range(region._edge_count()):
+        var e = region._edge(i)
+        if e.start == e.end:
+            continue
+        if k == len(rim):
+            return False
+        var r = rim[k]
+        if r != e and (r.start != e.end or r.end != e.start):
+            return False
+        k += 1
+    return k == len(rim)
+
+
+def _chains(pieces: List[Line], *, rim: Bool) -> List[List[Point]]:
+    """`pieces` joined end to start into runs of points, each begun at the
+    first piece not yet in one, a piece repeating another left out and ended where no piece goes on, or back
+    at its start. Where several pieces leave a point, a `rim` run, whose
+    pieces have the inside on their left, turns furthest left, so it
+    follows the edge of one stretch of inside, as the band does; a seam
+    goes on as straight as it can."""
+    # The pieces leaving each point, as lists threaded through `next`:
+    # `first[key]` is the last piece added with its start under that key.
+    # A piece that repeats another, as where two loops share an edge, is
+    # marked used from the start: the band is the same along both.
+    var first = Dict[Int, Int]()
+    var next = List[Int](capacity=len(pieces))
+    var used = List[Bool](length=len(pieces), fill=False)
+    for i in range(len(pieces)):
+        var key = _point_key(pieces[i].start)
+        var head = first.get(key).or_else(-1)
+        var j = head
+        while j >= 0:
+            if pieces[j] == pieces[i]:
+                used[i] = True
+                break
+            j = next[j]
+        next.append(head)
+        first[key] = i
+    var chains = List[List[Point]]()
+    for begin in range(len(pieces)):
+        if used[begin]:
+            continue
+        used[begin] = True
+        var run: List[Point] = [pieces[begin].start, pieces[begin].end]
+        var at = begin
+        while True:
+            var here = pieces[at].end
+            var t = here - pieces[at].start
+            var best = -1
+            var best_score = 0.0
+            var j = first.get(_point_key(here)).or_else(-1)
+            while j >= 0:
+                if (not used[j] or j == begin) and pieces[j].start == here:
+                    var score = _turn_score(t, pieces[j].end - here, rim)
+                    if best < 0 or score < best_score:
+                        best = j
+                        best_score = score
+                j = next[j]
+            if best < 0 or best == begin:
+                break
+            used[best] = True
+            run.append(pieces[best].end)
+            at = best
+        chains.append(run^)
+    return chains^
+
+
+def _point_key(p: Point) -> Int:
+    """A key equal for equal points, to find the pieces leaving one."""
+    return Int(p.x * 64.0) * 1_000_003 + Int(p.y * 64.0)
+
+
+def _turn_score(t: Vector, u: Vector, rim: Bool) -> Float64:
+    """How little a run arriving along `t` wants to leave along `u`. On the
+    rim, the clockwise angle from back along `t` round to `u`, so the
+    sharpest left turn scores least and going straight back most; on a
+    seam, how far `u` turns from `t` either way."""
+    var counter = atan2(t.x * u.y - t.y * u.x, t.dot(u))
+    if not rim:
+        return abs(counter)
+    # From back along `t`, clockwise: the counter-clockwise turn from `t`
+    # is PI less it.
+    var clockwise = TAU / 2.0 - counter
+    return clockwise if clockwise > 0.0 else TAU
 
 
 def _inside_on_left(region: _Region, loop: List[Point]) -> Bool:

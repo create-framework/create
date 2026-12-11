@@ -209,7 +209,15 @@ comptime _INSET_NAMES: List[String] = [
     "inset image",
     "blurred inset turned image",
 ]
-comptime _SHAPE_COUNT = _SHAPE_INSET + len(_INSET_NAMES)
+comptime _SHAPE_PATHS = _SHAPE_INSET + len(_INSET_NAMES)
+"""The first of the path cases (`_draw_path`, named by `_PATH_NAMES`)."""
+comptime _PATH_NAMES: List[String] = [
+    "translucent stroked path ring",
+    "stroked path tab",
+    "blurred path ring",
+    "dashed path ring",
+]
+comptime _SHAPE_COUNT = _SHAPE_PATHS + len(_PATH_NAMES)
 
 comptime _SHADOW_INK = Color(0x10, 0x10, 0x10)
 """Opaque and far from `_BACKGROUND`, so a shadow counts as ink and its
@@ -295,6 +303,45 @@ def _draw_dashed(mut canvas: Canvas, i: Int) raises:
             canvas.line((-80, -40), (80, 30))
         else:
             canvas.bezier((-80, -40), (-20, 60), (20, -60), (80, 40))
+
+
+def _draw_path(mut canvas: Canvas, i: Int) raises:
+    """A path of two outlines, its hole showing the background, and one of
+    lines and a curve (`_PATH_NAMES`)."""
+    var ring = Path(Circle((0, 0), 80)).add(Ellipse((10, 0), 70, 50))
+    if i == 0:
+        with canvas.style(
+            fill=Color(0xE0, 0x60, 0x40, 0xA0),
+            stroke=Color(0x30, 0x30, 0xA0, 0xA0),
+            stroke_thickness=6,
+        ):
+            canvas.draw(ring)
+    elif i == 1:
+        var tab = (
+            Path((-70, -50))
+            .line_to((70, -50))
+            .line_to((70, 10))
+            .bezier_to((70, 90), (-70, 90), (-70, 10))
+        )
+        with canvas.style(
+            fill=Color(0x40, 0xC0, 0xE0),
+            stroke=Color(0x30, 0x30, 0xA0),
+            stroke_thickness=5,
+        ):
+            canvas.draw(tab)
+    elif i == 2:
+        with canvas.style(
+            _blurred(Style(fill=Color(0xFF, 0xC0, 0x20), stroke_thickness=4))
+        ):
+            canvas.draw(ring)
+    else:
+        with canvas.style(
+            fill=Color(0x40, 0xC0, 0xE0),
+            stroke=Color(0x30, 0x30, 0xA0),
+            stroke_thickness=6,
+            stroke_dash=StrokeDash(14, 8),
+        ):
+            canvas.draw(ring)
 
 
 def _draw_region(mut canvas: Canvas, kind: Int) raises:
@@ -418,6 +465,8 @@ def _draw_inset(mut canvas: Canvas, i: Int, block: Image) raises:
 
 
 def _shape_name(shape: Int) -> String:
+    if shape >= _SHAPE_PATHS:
+        return materialize[_PATH_NAMES]()[shape - _SHAPE_PATHS]
     if shape >= _SHAPE_INSET:
         return materialize[_INSET_NAMES]()[shape - _SHAPE_INSET]
     if shape >= _SHAPE_DASHED:
@@ -661,7 +710,9 @@ struct _Parity(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(_BACKGROUND)
 
-        if self.shape >= _SHAPE_INSET:
+        if self.shape >= _SHAPE_PATHS:
+            _draw_path(canvas, self.shape - _SHAPE_PATHS)
+        elif self.shape >= _SHAPE_INSET:
             _draw_inset(canvas, self.shape - _SHAPE_INSET, self.block)
         elif self.shape >= _SHAPE_DASHED:
             _draw_dashed(canvas, self.shape - _SHAPE_DASHED)
