@@ -52,8 +52,9 @@ def main() raises:
 ```
 
 - **`shape.overlaps(other)`** asks whether two shapes (`Rectangle`, `Circle`, `Ellipse`, `Capsule`,
-  `Triangle`, `Sector`, `Polygon`) share any point. It works both ways round: `a.overlaps(b)` and
-  `b.overlaps(a)` always agree.
+  `Triangle`, `Sector`, `Polygon`, `Path`) share any point. A shape wholly inside a path's hole
+  doesn't overlap the path. It works both ways round: `a.overlaps(b)` and `b.overlaps(a)` always
+  agree.
 - **`curve.intersects(x)`** asks whether a curve (`Line`, `Arc`, `Bezier`, `Spline`) crosses or
   touches `x`, which can be any shape, curve or `Point`. It is a method of curves only, since
   crossing is all a curve can do: write `line.intersects(circle)`, not the other way round.
@@ -68,7 +69,8 @@ take a shape's rounded corners into account.
 tested as a chain of very short straight lines that follow it to within a ten-thousandth of its
 size. So a crossing is always found. Whether a curve just grazes a shape or just misses it is
 decided only to within that distance, which is far finer than anything visible. A shape's `contains`
-treats an `Arc`, `Bezier` or `Spline` inside it the same way.
+treats an `Arc`, `Bezier` or `Spline` inside it the same way, and a [`Path`](shapes.md#path)'s
+curves are followed alike in every test it takes part in.
 
 ## Moving shapes
 
