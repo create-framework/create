@@ -86,7 +86,7 @@ further in and from the leaves; within a layer, `app` imports `input` and `anima
 | Application | `app`, `input` | `app`: `input`, `render`, `image`, `math`, `time`, `_native`, `_stop`; `input`: `math`, `_stop` |
 | Rendering | `render` | `geometry`, `color`, `image`, `animation`, `text`, `math`, `_bytes`, `_library`, `_path`, `_native`, `_stop` |
 | Media and data | `image`, `text`, `audio`, `animation`, `data`, `files` | `animation`: `image`, `math`, `time`, `_path`, `_stop`; `image`: `color`, `_bytes`, `_library`, `_path`, `_stop`; `audio`: `math`, `_bytes`, `_library`, `_path`, `_stop`; `text`: `_bytes`, `_library`, `_path`; `data` and `files`: `_path`, `_stop` |
-| Core | `math`, `color`, `time`, `geometry` | `math`: `_stop`; `time`: nothing; `color` and `geometry`: `math` |
+| Core | `math`, `color`, `time`, `geometry` | `math`: `_stop`; `time`: nothing; `color`: `math`; `geometry`: `math`, `_stop` |
 | Leaves | `_bytes`, `_library`, `_path`, `_native`, `_stop` | Nothing |
 
 `scripts/lint/layering.py` holds the same table as data, and `pixi run lint` checks every import

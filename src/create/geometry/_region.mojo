@@ -13,7 +13,7 @@ has a rim and no seams.
 """
 
 from std.math import min, max
-from create.math import Point
+from create.math import Point, Vector
 from .arc import Arc
 from .line import Line
 from ._shared import (
@@ -98,6 +98,14 @@ struct _Region(Copyable, Movable, _Edges):
         self.points.append(p)
         self.nexts.append(self.loop_start)
 
+    def loop_starts(self) -> List[Point]:
+        """The first point of every loop."""
+        var starts = List[Point]()
+        for i in range(len(self.points)):
+            if i == 0 or self.nexts[i - 1] != i:
+                starts.append(self.points[i])
+        return starts^
+
     def _edge_count(self) -> Int:
         return len(self.points)
 
@@ -177,13 +185,14 @@ def _boundary_meets[E: _Edges](region: E, a: Arc) -> Bool:
     return False
 
 
-def _wound_beside[E: _Edges](region: E, i: Int, p: Point) -> Bool:
-    """Whether the region is inside on both sides of edge `i` at `p`, a
-    point on it but on no edge crossing it. The windings just either side
-    are exact: rays from there cross the same edges as the ray from `p`,
-    save that the one from the left also crosses every edge running along
-    edge `i` through `p`. A horizontal edge has no left, so its sides are
-    read across in y, the axes swapped."""
+def _sides[E: _Edges](region: E, i: Int, p: Point) -> Tuple[Bool, Bool]:
+    """Whether the region is inside just left of edge `i` at `p`, and just
+    right of it, facing along the edge; `p` is a point on it but on no edge
+    crossing it. The windings just either side are exact: rays from there
+    cross the same edges as the ray from `p`, save that the one from the
+    left also crosses every edge running along edge `i` through `p`. A
+    horizontal edge has no left in x, so its sides are read across in y,
+    the axes swapped."""
     var e = region._edge(i)
     var swap = e.start.y == e.end.y
     var q = _swapped(p) if swap else p
@@ -203,7 +212,22 @@ def _wound_beside[E: _Edges](region: E, i: Int, p: Point) -> Bool:
             along += 1 if b.y > a.y else -1
         else:
             right += _winds(a, b, q)
-    return _inside(region, right) and _inside(region, right + along)
+    # `right` is the winding on the side towards +x (+y when swapped), and
+    # `right + along` on the other; which is the edge's left depends on
+    # which way it runs.
+    var near = _inside(region, right)
+    var far = _inside(region, right + along)
+    var left_is_far = e.end.x < e.start.x if swap else e.end.y > e.start.y
+    if left_is_far:
+        return (far, near)
+    return (near, far)
+
+
+def _wound_beside[E: _Edges](region: E, i: Int, p: Point) -> Bool:
+    """Whether the region is inside on both sides of edge `i` at `p`, a
+    point on it but on no edge crossing it (see `_sides`)."""
+    var sides = _sides(region, i, p)
+    return sides[0] and sides[1]
 
 
 def _holds_strictly[E: _Edges](region: E, p: Point) -> Bool:
@@ -251,10 +275,18 @@ def _rim[
     return rim^
 
 
-def _pieces[E: _Edges](region: E) -> Tuple[List[Line], List[Line]]:
+def _pieces[
+    E: _Edges, //, inside_left: Bool = False
+](region: E) -> Tuple[List[Line], List[Line]]:
     """The edges cut wherever another edge crosses them, in two lists: the
     rim, pieces with the outside along one side, then the seams, pieces
-    inside on both sides, running through the inside."""
+    inside on both sides, running through the inside.
+
+    With `inside_left`, each rim piece runs with the inside on its left,
+    so the rim winds counter-clockwise round what it encloses, and a piece
+    with the outside on both sides (an edge doubled back on itself) is left
+    out: the rim is then the region's boundary, as `_area` and `_centroid`
+    read it."""
     var rim = List[Line]()
     var seams = List[Line]()
     var n = region._edge_count()
@@ -305,10 +337,15 @@ def _pieces[E: _Edges](region: E) -> Tuple[List[Line], List[Line]]:
             if end == start:
                 continue
             var piece = Line(start, end)
-            if _wound_beside(region, i, piece.midpoint()):
+            var sides = _sides(region, i, piece.midpoint())
+            if sides[0] and sides[1]:
                 seams.append(piece)
-            else:
+            elif not inside_left:
                 rim.append(piece)
+            elif sides[0]:
+                rim.append(piece)
+            elif sides[1]:
+                rim.append(Line(end, start))
             start = end
     return (rim^, seams^)
 
@@ -363,5 +400,61 @@ def _runs_along(e: Line, middle: Point, lines: List[Line]) -> Bool:
             continue
         var along = (middle - l.start).dot(f)
         if 0.0 <= along <= f.magnitude_squared():
+            return True
+    return False
+
+
+def _area[E: _Edges](region: E) -> Float64:
+    """How much room the region encloses: the shoelace sum over its rim,
+    wound counter-clockwise round the inside, so crossing and nested loops
+    count by the region's rule."""
+    var sum = 0.0
+    for piece in _pieces[inside_left=True](region)[0]:
+        sum += _cross(Vector(piece.start), Vector(piece.end))
+    return sum / 2.0
+
+
+def _centroid[E: _Edges](region: E) -> Point:
+    """The centroid of the area enclosed, by Green's theorem over the rim
+    as `_area` reads it; with no area, the mean of the edges' starts (the
+    origin for none)."""
+    var area2 = 0.0
+    var cx = 0.0
+    var cy = 0.0
+    for piece in _pieces[inside_left=True](region)[0]:
+        var a = piece.start
+        var b = piece.end
+        var cross = _cross(Vector(a), Vector(b))
+        area2 += cross
+        cx += (a.x + b.x) * cross
+        cy += (a.y + b.y) * cross
+    if area2 != 0.0:
+        return Point(cx / (3.0 * area2), cy / (3.0 * area2))
+    var n = region._edge_count()
+    if n == 0:
+        return Point(0.0, 0.0)
+    var sx = 0.0
+    var sy = 0.0
+    for i in range(n):
+        var p = region._edge(i).start
+        sx += p.x
+        sy += p.y
+    return Point(sx / Float64(n), sy / Float64(n))
+
+
+def _regions_meet(a: _Region, b: _Region) -> Bool:
+    """Whether two regions share any point, boundaries included: an edge of
+    one meets an edge of the other, or one holds a loop of the other.
+    While no edges meet, each loop lies wholly inside the other region or
+    wholly outside it, so a loop's first point stands for the whole loop;
+    and if the regions share a point, some loop of one lies in the other."""
+    for i in range(a._edge_count()):
+        if _boundary_meets(b, a._edge(i)):
+            return True
+    for p in b.loop_starts():
+        if _contains_point(a, p):
+            return True
+    for p in a.loop_starts():
+        if _contains_point(b, p):
             return True
     return False

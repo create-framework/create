@@ -4,7 +4,7 @@
 trait Shape
 ```
 
-Geometry with an inside: `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector` and `Polygon`: what `overlaps` and `contains` take, and what `canvas.clip` takes. A curve has no inside, so it is not one.
+Geometry with an inside: `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon` and `Path`: what `overlaps` and `contains` take, and what `canvas.clip` takes. A curve has no inside, so it is not one.
 
 Implements `Copyable`, `Deinitable`, `Geometry`, `Movable`.
 

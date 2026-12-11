@@ -38,7 +38,7 @@ ALLOWED = {
     "math": {"_stop"},
     "time": set(),
     "color": {"math"},
-    "geometry": {"math"},
+    "geometry": {"math", "_stop"},
     "_bytes": set(),
     "_library": set(),
     "_path": set(),
