@@ -373,5 +373,89 @@ def test_a_turned_pictures_bounds_turn_with_it() raises -> None:
     assert_equal(picture.move_by(Vector(10, 0)).rotation, 1.0)
 
 
+def _ring() -> Path:
+    """A disc of radius 40 with a hole of radius 20, both wound alike."""
+    return Path(Circle((0, 0), 40)).add(Circle((0, 0), 20))
+
+
+def _plain(fill: Color) raises -> Canvas:
+    var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
+    canvas.fill(fill)
+    canvas.disable_stroke()
+    return canvas^
+
+
+def test_a_path_leaves_its_hole_empty() raises -> None:
+    var canvas = _plain(Color.RED)
+    canvas.draw(_ring())
+    assert_equal(canvas.color_at((0, 0)), Color.TRANSPARENT)
+    assert_equal(canvas.color_at((15, 0)), Color.TRANSPARENT)
+    assert_equal(canvas.color_at((30, 0)), Color.RED)
+    assert_equal(canvas.color_at((0, -30)), Color.RED)
+    assert_equal(canvas.color_at((45, 0)), Color.TRANSPARENT)
+
+
+def test_nonzero_fills_a_hole_wound_alike() raises -> None:
+    var canvas = _plain(Color.RED)
+    canvas.draw(_ring().with(fill_rule=FillRule.NONZERO))
+    assert_equal(canvas.color_at((0, 0)), Color.RED)
+    assert_equal(canvas.color_at((30, 0)), Color.RED)
+
+
+def test_a_path_strokes_every_outline() raises -> None:
+    var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
+    canvas.disable_fill()
+    canvas.stroke(Color.BLACK, thickness=4)
+    canvas.draw(_ring())
+    assert_equal(canvas.color_at((39, 0)), Color.BLACK)
+    assert_equal(canvas.color_at((21, 0)), Color.BLACK)
+    assert_equal(canvas.color_at((30, 0)), Color.TRANSPARENT)
+    assert_equal(canvas.color_at((0, 0)), Color.TRANSPARENT)
+
+
+def test_a_path_fills_its_curves() raises -> None:
+    # A tab: a square whose top bulges up to y = 30.
+    var tab = (
+        Path((-20, -20))
+        .line_to((20, -20))
+        .line_to((20, 0))
+        .bezier_to((20, 40), (-20, 40), (-20, 0))
+    )
+    var canvas = _plain(Color.RED)
+    canvas.draw(tab)
+    assert_equal(canvas.color_at((0, -10)), Color.RED)
+    assert_equal(canvas.color_at((0, 25)), Color.RED)
+    assert_equal(canvas.color_at((0, 35)), Color.TRANSPARENT)
+    assert_equal(canvas.color_at((18, 25)), Color.TRANSPARENT)
+
+
+def test_a_clip_to_a_path_keeps_nothing_in_its_hole() raises -> None:
+    var canvas = _plain(Color.RED)
+    with canvas.clip(_ring()):
+        canvas.rectangle((0, 0), 120, 100)
+    assert_equal(canvas.color_at((0, 0)), Color.TRANSPARENT)
+    assert_equal(canvas.color_at((30, 0)), Color.RED)
+    assert_equal(canvas.color_at((50, 40)), Color.TRANSPARENT)
+    var inverted = _plain(Color.RED)
+    with inverted.clip(_ring(), invert=True):
+        inverted.rectangle((0, 0), 120, 100)
+    assert_equal(inverted.color_at((0, 0)), Color.RED)
+    assert_equal(inverted.color_at((30, 0)), Color.TRANSPARENT)
+    assert_equal(inverted.color_at((50, 40)), Color.RED)
+
+
+def test_a_path_casts_its_shadow_into_its_hole() raises -> None:
+    var canvas = _plain(Color.RED)
+    with canvas.style(
+        shadow=Color.BLACK, shadow_offset=Vector(8, 0), shadow_blur=0
+    ):
+        canvas.draw(_ring())
+    # The shadow is the ring moved right by 8: it shows in the hole's left
+    # half, and the hole's middle stays empty.
+    assert_equal(canvas.color_at((-14, 0)), Color.BLACK)
+    assert_equal(canvas.color_at((0, 0)), Color.TRANSPARENT)
+    assert_equal(canvas.color_at((30, 0)), Color.RED)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

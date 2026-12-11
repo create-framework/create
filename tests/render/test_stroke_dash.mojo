@@ -539,6 +539,43 @@ def test_a_polygon_starts_at_its_first_vertex() raises -> None:
     assert_equal(canvas.color_at((-20, 38)), Color.TRANSPARENT)
 
 
+def _overlapping_squares(fill_rule: FillRule) -> Path:
+    """Two 50-unit squares overlapping between x = -10 and x = 10."""
+    return Path(Rectangle((-15, 0), 50, 50), fill_rule=fill_rule).add(
+        Rectangle((15, 0), 50, 50)
+    )
+
+
+def test_a_path_s_dashes_follow_the_inside_where_its_loops_cross() raises -> (
+    None
+):
+    # Under even-odd the overlap is outside: each square's edge across it
+    # is dashed on the far side, inside the other square.
+    var canvas = _canvas()
+    canvas.disable_fill()
+    canvas.stroke_dash(StrokeDash(1000, 1))
+    canvas.draw(_overlapping_squares(FillRule.EVEN_ODD))
+    assert_equal(canvas.color_at((8.5, 0.5)), Color.TRANSPARENT)
+    assert_equal(canvas.color_at((11.5, 0.5)), Color.WHITE)
+    assert_equal(canvas.color_at((-8.5, 0.5)), Color.TRANSPARENT)
+    assert_equal(canvas.color_at((-11.5, 0.5)), Color.WHITE)
+    assert_equal(canvas.color_at((-38.5, 0.5)), Color.WHITE)
+
+
+def test_a_path_s_dashes_run_along_the_middle_of_a_seam() raises -> None:
+    # Under nonzero the overlap is inside, so each square's edge across it
+    # is a seam, stroked centred on it; the bottom edge both squares share
+    # is stroked once, inside.
+    var canvas = _canvas()
+    canvas.disable_fill()
+    canvas.stroke_dash(StrokeDash(1000, 1))
+    canvas.draw(_overlapping_squares(FillRule.NONZERO))
+    assert_equal(canvas.color_at((11.5, 0.5)), Color.WHITE)
+    assert_equal(canvas.color_at((8.5, 0.5)), Color.WHITE)
+    assert_equal(canvas.color_at((0.5, -23.5)), Color.WHITE)
+    assert_equal(canvas.color_at((0.5, -25.5)), Color.TRANSPARENT)
+
+
 def test_a_dashed_region_casts_a_dashed_ring() raises -> None:
     var canvas = _canvas()
     canvas.disable_fill()

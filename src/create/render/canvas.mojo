@@ -31,6 +31,7 @@ from create.geometry import (
     Circle,
     Ellipse,
     Line,
+    Path,
     Rectangle,
     Polygon,
     Sector,
@@ -847,8 +848,9 @@ struct Canvas(Movable, _GeometryTarget):
     ](mut self, shape: S, invert: Bool = False) -> _ClipGuard[origin_of(self)]:
         """Render only inside `shape` for a `with` block, or, with
         `invert`, only outside it. `shape` is any `Shape`: a `Rectangle`,
-        `Circle`, `Triangle`, `Sector` or `Polygon`, rounded by its own
-        `corner_radius`; a polygon's inside is by the nonzero rule.
+        `Circle`, `Triangle`, `Sector`, `Polygon` or `Path`, rounded by its
+        own `corner_radius`; a polygon's inside is by the nonzero rule, and
+        a path's by its `fill_rule`.
 
         ```mojo
         with canvas.clip(Rectangle((0, 0), 200, 120)):
@@ -2024,6 +2026,11 @@ struct Canvas(Movable, _GeometryTarget):
         )
 
     def _polygon(mut self, p: Polygon):
+        self._state._backend[].buffer.record(
+            shape_command(p, self._transform, self._style, self._scale)
+        )
+
+    def _path(mut self, p: Path):
         self._state._backend[].buffer.record(
             shape_command(p, self._transform, self._style, self._scale)
         )

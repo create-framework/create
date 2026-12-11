@@ -399,6 +399,12 @@ rounded 40-tip star. Drawing a simple polygon's stroke from its inset loop inste
 far cheaper, but the inset folds wherever a fillet is tighter than the stroke or a tip or neck is
 thin, which a band never does; that needs a fold check and a band fallback.
 
+A **path** (`Path`) is flattened by its `shape_command` when recorded too: each curved segment
+within `FLATTEN_TOLERANCE_PX` at the current transform, each outline one loop of the
+`PolygonPayload`, and the path's `fill_rule` its rule. Its gradient spans the path's exact bounds.
+Its stroke, dashes, shadows and clip are a polygon's of several loops. Stroked, tiling a blob of 100
+curves (806 edges) takes ~7.5 ms, nearly all of it the sweep, and filled only, ~0.3 ms.
+
 An **ellipse** has no command of its own: its `shape_command` records a `PolygonPayload` through
 `Ellipse._vertices`, as many as `circle_segments` gives its larger radius at the current transform,
 rounded up to a multiple of four so a vertex lands on each end of both axes and `_fill_box` (the
