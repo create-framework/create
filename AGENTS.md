@@ -63,7 +63,7 @@ page:
 | [time](docs/guide/motion/time.md) | `context.time` and moving by `delta`, frames and the frame rate, the time scale and pause, `Clock`, `DateTime` |
 | [tweens](docs/guide/motion/tweens.md) | `Tween` |
 | [animations](docs/guide/motion/animations.md) | `Animation` and `Animator` |
-| [shapes](docs/guide/geometry/shapes.md) | the shapes (`Rectangle` … `Polygon`), moving, turning and scaling a shape (`move_by`, `move_to`, `rotate`, `scale`, `about=`, `center`), a turned `Rectangle` or `Ellipse` (`rotation=`), `corner_radius`, cutting a `Rectangle` with `inset`, `rows` and `columns`, the `Geometry` and `Shape` traits |
+| [shapes](docs/guide/geometry/shapes.md) | the shapes (`Rectangle` … `Polygon`), `Path` (lines and curves with holes, `FillRule`, `Path(shape)`), moving, turning and scaling a shape (`move_by`, `move_to`, `rotate`, `scale`, `about=`, `center`), a turned `Rectangle` or `Ellipse` (`rotation=`), `corner_radius`, cutting a `Rectangle` with `inset`, `rows` and `columns`, the `Geometry` and `Shape` traits |
 | [curves](docs/guide/geometry/curves.md) | `Line`, `Arc`, `Bezier`, `Spline`, the `Curve` trait, sampling along a curve, a curve's `center` and turning and scaling it |
 | [collisions](docs/guide/geometry/collisions.md) | `overlaps`/`contains`/`intersects`, their accuracy, `closest_point` |
 | [images](docs/guide/media/images.md) | `Image`, `canvas.image`, offscreen canvases |
