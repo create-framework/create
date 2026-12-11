@@ -29,6 +29,7 @@ from create.geometry._fillet import (
     rounded_vertices,
     triangle_corner_radius,
 )
+from create.geometry._region import _inside, _Region, _winding
 from create.math import TAU
 from create.math.transform import Transform
 from create.math.point import Point
@@ -80,38 +81,45 @@ def dashed_stroke(
     var width = Float64(stroke_thickness_px(c.paint, m, scale))
     var sf = pixel_scale(m, scale)
     var closed: Bool
-    var points: List[Point]
+    var paths = List[List[Point]]()
     if c.payload.isa[LinePayload]():
         ref line = c.payload[LinePayload]
-        points = [
-            _mapped(m, line.start),
-            _mapped(m, line.end),
-        ]
+        paths.append([_mapped(m, line.start), _mapped(m, line.end)])
         closed = False
     elif c.payload.isa[CurvesPayload]():
-        points = bezier_device_points(c, m)
+        paths.append(bezier_device_points(c, m))
         closed = False
     else:
-        var local = _region_middle(c, width / sf, sf, c.paint.stroke_join)
-        points = List[Point](capacity=len(local))
-        for p in local:
-            points.append(_mapped(m, p))
+        # A region of several loops dashes each, the pattern starting
+        # afresh on each one.
+        for local in _region_middles(c, width / sf, sf, c.paint.stroke_join):
+            var points = List[Point](capacity=len(local))
+            for p in local:
+                points.append(_mapped(m, p))
+            paths.append(points^)
         closed = True
     ref dash = c.paint.stroke_dash
     var pattern = List[Float64](capacity=dash._len())
     for i in range(dash._len()):
         pattern.append(dash._length(i) * sf)
-    return dash_path(
-        points,
-        closed,
-        pattern,
-        dash.offset() * sf,
-        width,
-        c.paint.stroke_cap,
-        c.paint.stroke_join,
-        device_x_axis(m),
-        fit=dash._fit,
-    )
+    var out = StrokePieces()
+    for points in paths:
+        var pieces = dash_path(
+            points,
+            closed,
+            pattern,
+            dash.offset() * sf,
+            width,
+            c.paint.stroke_cap,
+            c.paint.stroke_join,
+            device_x_axis(m),
+            fit=dash._fit,
+        )
+        for q in pieces.quads:
+            out.quads.append(q)
+        for polygon in pieces.polygons:
+            out.polygons.append(polygon.copy())
+    return out^
 
 
 def dash_path(
@@ -292,6 +300,53 @@ def _mapped(m: Transform, p: Point) -> Point:
     return Point(q[0], q[1])
 
 
+def _region_middles(
+    c: RenderCommand, thickness: Float64, sf: Float64, join: StrokeJoin
+) -> List[List[Point]]:
+    """The middle of the region `c`'s stroke along each of its loops, as
+    `_region_middle` describes. Every loop is moved towards the region's
+    inside, which for a hole is away from the hole."""
+    if not c.payload.isa[PolygonPayload]():
+        return [_region_middle(c, thickness, sf, join)]
+    ref polygon = c.payload[PolygonPayload]
+    var loops = polygon.loops()
+    var d = thickness / 2.0 - polygon.grow
+    if len(loops) == 1:
+        return [_inset(loops[0], d, join, sf)]
+    var region = polygon.region()
+    var middles = List[List[Point]](capacity=len(loops))
+    for loop in loops:
+        # `_inset` moves a loop towards what it encloses, which for a hole
+        # is the region's outside: a hole is moved the other way.
+        var area = 0.0
+        for i in range(len(loop)):
+            var q = loop[(i + 1) % len(loop)]
+            area += loop[i].x * q.y - q.x * loop[i].y
+        var towards = _inside_on_left(region, loop) == (area > 0.0)
+        middles.append(_inset(loop, d if towards else -d, join, sf))
+    return middles^
+
+
+def _inside_on_left(region: _Region, loop: List[Point]) -> Bool:
+    """Whether `region`'s inside lies to the left of `loop`, one of its
+    loops, judged just beside its longest edge."""
+    var n = len(loop)
+    var longest = 0.0
+    var at = 0
+    for i in range(n):
+        var length = (loop[(i + 1) % n] - loop[i]).magnitude()
+        if length > longest:
+            longest = length
+            at = i
+    if longest == 0.0:
+        return True
+    var along = loop[(at + 1) % n] - loop[at]
+    # The winding alone: `_contains_point` counts a point this close to
+    # the edge as on it.
+    var left = Vector(-along.y, along.x) * 1e-6
+    return _inside(region, _winding(region, loop[at] + along * 0.5 + left))
+
+
 def _region_middle(
     c: RenderCommand, thickness: Float64, sf: Float64, join: StrokeJoin
 ) -> List[Point]:
@@ -363,9 +418,6 @@ def _region_middle(
             sector.center, sector.r, sector.start_angle, sweep, 0.0, step, step
         )
         return _inset(outline, half - sector.grow, join, sf)
-    if c.payload.isa[PolygonPayload]():
-        ref polygon = c.payload[PolygonPayload]
-        return _inset(polygon.vertices, half - polygon.grow, join, sf)
     return List[Point]()
 
 
