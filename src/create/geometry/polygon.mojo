@@ -26,6 +26,7 @@ from .capsule import Capsule
 from .circle import Circle
 from .ellipse import Ellipse, _UNIT_CIRCLE
 from .line import Line
+from .path import Path
 from .rectangle import Rectangle
 from .sector import Sector
 from .triangle import Triangle
@@ -315,6 +316,21 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable, _Edges):
                 return False
         for p in self._rim(outline, []):
             if other._holds_strictly(p):
+                return False
+        return True
+
+    def contains(self, p: Path) -> Bool:
+        """Whether the whole of the other shape, or the line, lies inside, its
+        boundary included. Rounded corners count, on both. A path is decided
+        within the flattening of its curves."""
+        if self._is_rounded():
+            return self._outline().contains(p)
+        var outline = _edges(p._flat)
+        for edge in outline:
+            if not self.contains(edge):
+                return False
+        for point in self._rim(outline, []):
+            if _holds_strictly(p._flat, point):
                 return False
         return True
 

@@ -11,6 +11,7 @@ from .circle import Circle
 from .ellipse import Ellipse
 from .line import Line
 from .polygon import Polygon
+from .path import Path
 from .rectangle import Rectangle
 from .sector import Sector
 from .triangle import Triangle
@@ -135,6 +136,8 @@ struct Capsule(
             return self.contains(rebind[Sector](other))
         elif G == Polygon:
             return self.contains(rebind[Polygon](other))
+        elif G == Path:
+            return self.contains(rebind[Path](other))
         else:
             return self.contains(rebind[Ellipse](other))
 
@@ -151,6 +154,17 @@ struct Capsule(
         if p._is_rounded():
             return self.contains(p._outline())
         for v in p.vertices:
+            if not self.contains(v):
+                return False
+        return True
+
+    def contains(self, p: Path) -> Bool:
+        """Whether the whole of the other shape, or the line, lies inside, its
+        boundary included. Rounded corners count, on both. A path is decided
+        within the flattening of its curves."""
+        # It is convex, so it holds the path when it holds every point of
+        # the path's outlines, flattened.
+        for v in p._flat.points:
             if not self.contains(v):
                 return False
         return True
