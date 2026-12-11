@@ -4,9 +4,12 @@ from create import *
 
 
 def next_frame(mut context: Context):
-    """Start a new frame: clear last frame's presses and releases."""
+    """Start a new frame: clear last frame's presses and releases, and its
+    requests for a frame, as the loop does."""
     context._new_input_frame()
     context._frame_count += 1
+    context._frame_requested = False
+    context._frame_wanted_at = None
 
 
 def point_at(mut context: Context, position: Point):

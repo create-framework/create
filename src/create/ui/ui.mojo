@@ -1386,11 +1386,11 @@ struct UI(Drawable, Movable):
         if context.mouse.just_pressed():
             self._tip_dismissed = True
         var shown = Optional[Int](None)
-        if (
-            pointed
-            and not self._tip_dismissed
-            and now - self._tip_since >= _TOOLTIP_DELAY
-        ):
+        var due = self._tip_since + _TOOLTIP_DELAY
+        if pointed and not self._tip_dismissed and now < due:
+            # resting on it sends no events: wake an on-demand loop to show it
+            context._request_frame_at(due)
+        if pointed and not self._tip_dismissed and now >= due:
             shown = pointed
         elif self._focused and self._focus_visible:
             shown = self._tooltip_of(self._focused)
@@ -1778,6 +1778,10 @@ struct UI(Drawable, Movable):
                 self._arrow_moved = True
         var push = _pad_push(context, self._player, self._pad_repeat)
         self._pad_move = push
+        if self._pad_repeat.direction != Vector.ZERO:
+            # A held button or stick sends no events, so an on-demand loop
+            # is woken for the repeat.
+            context._request_frame_at(self._pad_repeat.next)
         if _pad(context, self._player, Action.UI_BACK).pressed:
             if self._captures():
                 self._back = True
