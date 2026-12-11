@@ -118,6 +118,7 @@ def intersects(self, b: Bezier) -> Bool
 def intersects(self, s: Spline) -> Bool
 def intersects(self, s: Sector) -> Bool
 def intersects(self, p: Polygon) -> Bool
+def intersects(self, p: Path) -> Bool
 def intersects(self, c: Circle) -> Bool
 def intersects(self, c: Capsule) -> Bool
 def intersects(self, e: Ellipse) -> Bool

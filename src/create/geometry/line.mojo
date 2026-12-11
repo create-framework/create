@@ -14,6 +14,8 @@ from .capsule import Capsule
 from .circle import Circle
 from .ellipse import Ellipse, _UNIT_CIRCLE
 from .polygon import Polygon
+from .path import Path
+from ._region import _boundary_meets
 from .rectangle import Rectangle
 from .sector import Sector
 from .triangle import Triangle
@@ -173,6 +175,13 @@ struct Line(
         if p.contains(self.start) or p.contains(self.end):
             return True
         return p._boundary_meets(self)
+
+    def intersects(self, p: Path) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        if p.contains(self.start) or p.contains(self.end):
+            return True
+        return _boundary_meets(p._flat, self)
 
     def intersects(self, c: Circle) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a

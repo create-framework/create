@@ -144,6 +144,7 @@ def intersects(self, r: Rectangle) -> Bool
 def intersects(self, t: Triangle) -> Bool
 def intersects(self, s: Sector) -> Bool
 def intersects(self, p: Polygon) -> Bool
+def intersects(self, p: Path) -> Bool
 def intersects(self, b: Bezier) -> Bool
 def intersects(self, s: Spline) -> Bool
 ```

@@ -378,5 +378,44 @@ def test_a_pair_still_begins_an_outline() raises -> None:
     assert_equal(path._outlines[0].start, Point(3, 4))
 
 
+def test_a_line_meets_a_path_unless_in_its_hole() raises -> None:
+    var ring = _ring()
+    assert_true(Line((50, 50), (70, 60)).intersects(ring))  # in the band
+    assert_false(Line((-10, 0), (10, 5)).intersects(ring))  # in the hole
+    assert_true(Line((10, 0), (50, 0)).intersects(ring))  # across its edge
+    assert_true(Line((-150, 0), (150, 0)).intersects(ring))  # ends outside
+    assert_false(Line((200, 200), (220, 200)).intersects(ring))
+
+
+def test_an_arc_meets_a_path_unless_in_its_hole() raises -> None:
+    var ring = _ring()
+    assert_true(Arc((0, 0), 60, 0, PI).intersects(ring))
+    assert_false(Arc((0, 0), 15, 0, PI).intersects(ring))
+    assert_true(Arc((30, 0), 10, 0, TAU).intersects(ring))
+    assert_false(Arc((300, 0), 10, 0, TAU).intersects(ring))
+
+
+def test_a_bezier_meets_a_path_unless_in_its_hole() raises -> None:
+    var ring = _ring()
+    assert_true(Bezier((50, 0), (60, 20), (70, -20), (80, 0)).intersects(ring))
+    assert_false(Bezier((-10, 0), (-5, 10), (5, -10), (10, 0)).intersects(ring))
+    assert_true(Bezier((0, 0), (20, 20), (40, 20), (60, 0)).intersects(ring))
+    assert_false(
+        Bezier((200, 0), (210, 20), (220, 20), (230, 0)).intersects(ring)
+    )
+
+
+def test_a_spline_meets_a_path_unless_in_its_hole() raises -> None:
+    var ring = _ring()
+    var inside: List[Point] = [(50, 0), (60, 10), (70, 0)]
+    var in_hole: List[Point] = [(-10, 0), (0, 10), (10, 0)]
+    var across: List[Point] = [(0, 0), (20, 10), (60, 0)]
+    var far: List[Point] = [(200, 0), (210, 10), (220, 0)]
+    assert_true(Spline(inside^).intersects(ring))
+    assert_false(Spline(in_hole^).intersects(ring))
+    assert_true(Spline(across^).intersects(ring))
+    assert_false(Spline(far^).intersects(ring))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
