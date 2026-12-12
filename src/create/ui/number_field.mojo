@@ -19,7 +19,7 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
-from ._standalone import _update_through_library
+from ._standalone import _draw_through_library, _update_through_library
 
 
 comptime _FIELD_WIDTH = 120.0
@@ -326,10 +326,15 @@ struct NumberField(
         state.released = field.clicked() or minus.clicked() or plus.clicked()
         return state
 
+    @always_inline
     def draw_to(self, mut canvas: Canvas):
-        canvas.draw(self._field)
-        canvas.draw(self._minus)
-        canvas.draw(self._plus)
+        _draw_through_library(self, canvas)
+
+    def _draw_here(self, mut canvas: Canvas):
+        """Draw its field and buttons: `draw_to`, in the library."""
+        self._field._draw_framed(canvas)
+        self._minus._draw_framed(canvas)
+        self._plus._draw_framed(canvas)
 
 
 def _kept(

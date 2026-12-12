@@ -29,7 +29,11 @@ from create.render._backend_handle import free_backend, new_backend
 from create.render.canvas import Canvas, _RecordingRequest, intern_image
 from create.render.file_naming import _numbered_path_here
 from create.ui._layout import _Placement
-from create.ui._node import _update_alone, _widget_layout
+from create.ui._node import (
+    _draw_alone,
+    _update_alone,
+    _widget_layout,
+)
 from create.ui._standalone import _STANDALONE_LAYOUT
 from create.ui._widgets import free_widgets
 from create.ui.ui import UI, _UI_LAYOUT
@@ -257,6 +261,16 @@ def create_widget_update(
     except e:
         at[String](error) = String(e)
         return False
+
+
+@export
+def create_widget_draw(
+    kind: Int, widget: Int, canvas: Int, layout: Int
+) abi("C") -> Bool:
+    if layout != _widget_layout(kind, _STANDALONE_LAYOUT):
+        return False
+    _draw_alone(kind, widget, at[Canvas](canvas))
+    return True
 
 
 @export

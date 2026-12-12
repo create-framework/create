@@ -107,7 +107,7 @@ a node's widget, matching its kind and handing it to that kind's own fields and 
 whether it takes the pointer or focus, its ring, its shapes upright), which `UI` reaches through
 `_describe(index)` and `_describe_widget`, which turns the shapes onto the canvas, `_draw_widget`,
 `_update_widget`, `_measure_widget` and `_place_widget`. Each of the last four has one branch for
-every widget that conforms to a trait, `_TreeWidget` or `Drawable`, written as a `comptime for` over
+every widget that conforms to a trait, `_TreeWidget` or `_Framed`, written as a `comptime for` over
 the `Variant`'s types, and branches of its own only for the layout nodes and the widgets that
 differ, such as a panel, which passes its surface down, or a dropdown, whose list is drawn later. So
 a new widget needs an arm in `_Widget`, the conformance and a branch in `_describe_kind`, whose
