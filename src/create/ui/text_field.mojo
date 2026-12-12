@@ -1,6 +1,7 @@
 """`TextField`, a field the keyboard types into, and the text measuring it
 places its caret by."""
 
+from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Line, Rectangle
@@ -13,7 +14,7 @@ from ._frame import _Framed, _pointer_in, _upright
 from ._pointer import _Clickable, _Pointer
 from ._text_buffer import _TextBuffer
 from create.color.color_scheme import ColorScheme
-from ._theme import _TextFieldLook, _Theme, _fills, _text_look
+from ._theme import _TextFieldLook, _Theme, _fills, _text_look, _replace_look
 from ._layout import _UNSIZED
 from .slider import _CONTROL_WIDTH
 from ._navigation import _Focus, _keys
@@ -21,7 +22,11 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
-from ._standalone import _update_through_library
+from ._standalone import (
+    _look_through_library,
+    _Looked,
+    _update_through_library,
+)
 
 
 comptime _PADDING = 12.0
@@ -36,6 +41,7 @@ struct TextField(
     _Clickable,
     _Framed,
     _Kind,
+    _Looked,
     _TreeWidget,
 ):
     """A field to type a line of text into.
@@ -110,7 +116,7 @@ struct TextField(
     var _last_text: String
     var _changed: Bool
     var _submitted: Bool
-    var _look: _TextFieldLook
+    var _look: ArcPointer[_TextFieldLook]
     var _caret_x: Float64
     """Where the caret is, measured from the start of the text."""
     var _selection_start: Float64
@@ -150,23 +156,37 @@ struct TextField(
         self._last_text = text
         self._changed = False
         self._submitted = False
-        self._look = _Theme.default().text_field(
-            container,
-            focused_container,
-            text_style,
-            placeholder_style,
-            caret,
-            selection,
-            hovered=False,
-            focused=False,
-            disabled=not enabled,
+        self._look = ArcPointer(
+            _TextFieldLook(
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+            )
         )
         self._caret_x = 0
         self._selection_start = 0
         self._selection_width = 0
         self._caret_shown = False
+        _look_through_library(self)
 
     # ------------------------------------------------------------- update
+
+    def _settle_look(mut self):
+        self._look = ArcPointer(
+            _Theme.default().text_field(
+                self.container,
+                self.focused_container,
+                self.text_style,
+                self.placeholder_style,
+                self.caret,
+                self.selection,
+                hovered=False,
+                focused=False,
+                disabled=not self.enabled,
+            )
+        )
 
     @always_inline
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
@@ -215,18 +235,21 @@ struct TextField(
             if self._focused:
                 context._request_text_input()
 
-        self._look = theme.text_field(
-            self.container,
-            self.focused_container,
-            self.text_style,
-            self.placeholder_style,
-            self.caret,
-            self.selection,
-            hovered=self._pointer.hovered,
-            focused=self._focused,
-            disabled=not enabled,
+        _replace_look(
+            self._look,
+            theme.text_field(
+                self.container,
+                self.focused_container,
+                self.text_style,
+                self.placeholder_style,
+                self.caret,
+                self.selection,
+                hovered=self._pointer.hovered,
+                focused=self._focused,
+                disabled=not enabled,
+            ),
         )
-        var look = _text_look(self._look.typed, Align.LEFT)
+        var look = _text_look(self._look[].typed, Align.LEFT)
         var left = _upright(self.rect).left() + self.padding
         var inner = self.rect.width - 2 * self.padding
         # the real clock, so the caret blinks in a paused game's menu too
@@ -446,7 +469,7 @@ struct TextField(
         container was last drawn, so a rounded corner's empty space misses
         it."""
         var shape = _upright(self.rect)
-        shape.corner_radius = self._look.container.corner_radius
+        shape.corner_radius = self._look[].container.corner_radius
         return shape^
 
     # ------------------------------------------------------------ drawing
@@ -455,7 +478,7 @@ struct TextField(
         return self.rect
 
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
-        ref look = self._look
+        ref look = self._look[]
         ref field = look.container
         if _fills(field) or (
             field.stroke_enabled and field.stroke_thickness > 0

@@ -11,6 +11,7 @@ from create._native import DIFFERENT_VERSION, Slot, address, entry, layout_of
 from create.ui._standalone import (
     _DrawWidget,
     _STANDALONE_LAYOUT,
+    _SettleLook,
     _UpdateWidget,
 )
 
@@ -64,6 +65,22 @@ def test_a_draw_from_another_layout_is_refused() raises -> None:
     # Passed by address only, so kept alive past the calls by hand.
     _ = button^
     _ = canvas^
+
+
+def test_a_look_from_another_layout_is_refused() raises -> None:
+    var button = Button("OK")
+    var settle = entry[_SettleLook, "create_widget_look"]()
+    var layout = layout_of[Button](_STANDALONE_LAYOUT)
+    assert_false(settle(Button._KIND, address(button), layout + 1))
+    assert_true(settle(Button._KIND, address(button), layout))
+    _ = button^  # passed by address only: kept alive past the calls
+
+
+def test_a_widget_is_built_with_its_look() raises -> None:
+    # The constructor has the library work out the look, so a widget drawn
+    # before its first update is drawn in its own style.
+    var button = Button("OK", style=Style(corner_radius=7))
+    assert_equal(button._look[].corner_radius, 7.0)
 
 
 def test_every_kind_updates_and_draws_on_its_own() raises -> None:

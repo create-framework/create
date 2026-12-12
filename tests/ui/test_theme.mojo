@@ -79,7 +79,7 @@ def test_a_fade_past_either_end_stays_in_range() raises -> None:
     var context = Context()
     var canvas = Canvas(400, 300)
     ui.update(context, canvas)
-    assert_equal(ui[button]._look.text.text_color.alpha, 255)
+    assert_equal(ui[button]._look[].text.text_color.alpha, 255)
     assert_equal(_faded(Color(10, 20, 30, 200), -0.5).alpha, 0)
     assert_equal(_faded(Color(10, 20, 30, 200), 0.5).alpha, 100)
 

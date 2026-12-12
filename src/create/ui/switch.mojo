@@ -1,10 +1,12 @@
 """`Switch`: a setting turned on or off, drawn as a handle in a track, with
 text beside it."""
 
+from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Rectangle
 from create.math import Point
+from create.render.style import _ResolvedStyle
 from create.render import Canvas, Style, Text
 from ._frame import _Framed, _upright
 from ._pointer import _Clickable, _Pointer
@@ -15,6 +17,7 @@ from ._theme import (
     _Theme,
     _SWITCH_TRACK_WIDTH,
     _SWITCH_TRACK_HEIGHT,
+    _replace_look,
 )
 from ._layout import _UNSIZED
 from .text_field import _measure
@@ -23,7 +26,11 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
-from ._standalone import _update_through_library
+from ._standalone import (
+    _look_through_library,
+    _Looked,
+    _update_through_library,
+)
 
 
 comptime _TRACK_WIDTH = _SWITCH_TRACK_WIDTH
@@ -38,6 +45,7 @@ struct Switch(
     _Clickable,
     _Framed,
     _Kind,
+    _Looked,
     _TreeWidget,
 ):
     """A setting that is on or off and applies at once, such as music or
@@ -93,7 +101,7 @@ struct Switch(
     """Whether it reacts to the mouse. A disabled switch is faded."""
     var _pointer: _Pointer
     var _changed: Bool
-    var _look: _SwitchLook
+    var _look: ArcPointer[_SwitchLook]
 
     def __init__(
         out self,
@@ -117,15 +125,25 @@ struct Switch(
         self.enabled = enabled
         self._pointer = _Pointer()
         self._changed = False
-        self._look = _Theme.default().switch(
-            track,
-            on_track,
-            handle,
-            text_style,
-            on=on,
-            hovered=False,
-            pressed=False,
-            disabled=not enabled,
+        self._look = ArcPointer(
+            _SwitchLook(
+                _ResolvedStyle(), _ResolvedStyle(), 0.0, _ResolvedStyle()
+            )
+        )
+        _look_through_library(self)
+
+    def _settle_look(mut self):
+        self._look = ArcPointer(
+            _Theme.default().switch(
+                self.track,
+                self.on_track,
+                self.handle,
+                self.text_style,
+                on=self.on,
+                hovered=False,
+                pressed=False,
+                disabled=not self.enabled,
+            )
         )
 
     @always_inline
@@ -165,15 +183,18 @@ struct Switch(
         self._changed = self._pointer.clicked()
         if self._changed:
             self.on = not self.on
-        self._look = theme.switch(
-            self.track,
-            self.on_track,
-            self.handle,
-            self.text_style,
-            on=self.on,
-            hovered=self._pointer.hovered,
-            pressed=self._pointer.looks_pressed(),
-            disabled=not enabled,
+        _replace_look(
+            self._look,
+            theme.switch(
+                self.track,
+                self.on_track,
+                self.handle,
+                self.text_style,
+                on=self.on,
+                hovered=self._pointer.hovered,
+                pressed=self._pointer.looks_pressed(),
+                disabled=not enabled,
+            ),
         )
 
     def _place(mut self, rect: Rectangle):
@@ -200,7 +221,7 @@ struct Switch(
     def _ring(self) -> Rectangle:
         """The shape its focus ring goes round: its track."""
         return _switch_track(
-            _upright(self.rect), self._look.track.corner_radius
+            _upright(self.rect), self._look[].track.corner_radius
         )
 
     def just_changed(self) -> Bool:
@@ -214,29 +235,29 @@ struct Switch(
         return self.rect
 
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
-        var track = _switch_track(rect, self._look.track.corner_radius)
+        var track = _switch_track(rect, self._look[].track.corner_radius)
         # the handle sits in the end it is turned to, as far from the
         # track's end as from its top and bottom
         var inset = _TRACK_HEIGHT / 2
         var x = track.left() + inset
         if self.on:
             x = track.right() - inset
-        var size = self._look.handle_size
+        var size = self._look[].handle_size
         var text_at = Point(
             rect.left() + _TRACK_WIDTH + _TEXT_GAP, rect.position.y
         )
-        with canvas._with_style(self._look.track):
+        with canvas._with_style(self._look[].track):
             canvas.draw(track)
-        with canvas._with_style(self._look.handle):
+        with canvas._with_style(self._look[].handle):
             canvas.draw(
                 Rectangle(
                     Point(x, track.position.y),
                     size,
                     size,
-                    corner_radius=self._look.handle.corner_radius,
+                    corner_radius=self._look[].handle.corner_radius,
                 )
             )
-        with canvas._with_style(self._look.text):
+        with canvas._with_style(self._look[].text):
             canvas.draw(Text(self.text, text_at))
 
 

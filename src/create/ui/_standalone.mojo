@@ -22,6 +22,7 @@ from create._native import (
 from create.app import Context
 from create.render import Canvas
 from ._kind import _Kind
+from ._theme import _LOOKS_LAYOUT
 
 
 comptime _DrawWidget = def(Int, Int, Int, Int) thin abi("C") -> Bool
@@ -30,9 +31,15 @@ comptime _DrawWidget = def(Int, Int, Int, Int) thin abi("C") -> Bool
 for the widget's type `W`; `False`, having drawn nothing, if the layouts
 differ."""
 
-comptime _STANDALONE_LAYOUT = layout_of[Context, Canvas]()
+comptime _SettleLook = def(Int, Int, Int) thin abi("C") -> Bool
+"""`create_widget_look`: the widget's kind (`_Kind`), its address and the
+program's `layout_of[W](_STANDALONE_LAYOUT)` for its type `W`; `False`,
+having changed nothing, if the layouts differ."""
+
+comptime _STANDALONE_LAYOUT = layout_of[Context, Canvas](_LOOKS_LAYOUT)
 """What a widget's own layout is carried on from when it crosses on its
-own: the layouts of the `Context` and the `Canvas` that cross with it."""
+own: the layouts of the `Context` and the `Canvas` that cross with it, and
+of the looks (`_LOOKS_LAYOUT`)."""
 
 comptime _UpdateWidget = def(Int, Int, Int, Int, Int, Int, Int) thin abi(
     "C"
@@ -90,4 +97,37 @@ def _draw_through_library[W: _Kind](widget: W, mut canvas: Canvas):
     except e:
         abort(String(e))
     if not drawn:
+        abort(DIFFERENT_VERSION)
+
+
+trait _Looked(_Kind):
+    """A widget with a look worked out from its fields, which its
+    constructor has the library work out.
+
+    It keeps the look behind an `ArcPointer`. A look is several resolved
+    styles, each dozens of fields, and a program keeping the widget in a
+    field would otherwise spend seconds of its build optimising the moves
+    of every one of them. The look is only ever replaced whole, never
+    changed in place, so copies of a widget can share it."""
+
+    def _settle_look(mut self):
+        """Work out its look from its fields, in the default theme: what
+        it looks like until its first `update`."""
+        ...
+
+
+@always_inline
+def _look_through_library[W: _Looked](mut widget: W):
+    """Have the library work out `widget`'s look, `_settle_look`: the end of
+    a widget's constructor. Resolving a look's styles is much of `render`'s
+    style code, which a program would otherwise compile with every widget
+    it builds."""
+    var settled: Bool
+    try:
+        settled = entry[_SettleLook, "create_widget_look"]()(
+            W._KIND, address(widget), layout_of[W](_STANDALONE_LAYOUT)
+        )
+    except e:
+        abort(String(e))
+    if not settled:
         abort(DIFFERENT_VERSION)

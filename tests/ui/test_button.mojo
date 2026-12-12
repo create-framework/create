@@ -164,7 +164,7 @@ def test_a_style_over_a_ready_made_one_keeps_the_rest() raises -> None:
     canvas.draw(button)
     assert_equal(canvas.color_at(_EDGE), Color.RED)
     assert_equal(
-        button._look.text.text_color, ColorScheme.light().primary
+        button._look[].text.text_color, ColorScheme.light().primary
     )  # the outlined button's text
 
 

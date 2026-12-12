@@ -1,5 +1,6 @@
 """`Slider`: a handle dragged along a track to set a value."""
 
+from std.memory import ArcPointer
 from std.os import abort
 from std.reflection import SourceLocation, call_location
 
@@ -8,11 +9,12 @@ from create.app import Context
 from create.geometry import Line, Rectangle
 from create.input import Key
 from create.math import Number, Point, Vector, ceil, clamp, floor
+from create.render.style import _ResolvedStyle
 from create.render import Canvas, Style, StrokeCap
 from create.math import OptionalNumber
 from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
-from ._theme import _SliderLook, _Theme
+from ._theme import _SliderLook, _Theme, _replace_look
 from ._layout import _UNSIZED
 from ._frame import _Framed, _pointer_in, _upright
 from ._navigation import _Focus, _arrow_axis, _step_along
@@ -20,7 +22,11 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
-from ._standalone import _update_through_library
+from ._standalone import (
+    _look_through_library,
+    _Looked,
+    _update_through_library,
+)
 
 
 comptime _CONTROL_WIDTH = 200.0
@@ -35,6 +41,7 @@ struct Slider(
     _Clickable,
     _Framed,
     _Kind,
+    _Looked,
     _TreeWidget,
 ):
     """A handle on a track, dragged to set `value` between `minimum` and
@@ -106,7 +113,7 @@ struct Slider(
     """Whether it reacts to the mouse. A disabled slider is faded."""
     var _pointer: _Pointer
     var _changed: Bool
-    var _look: _SliderLook
+    var _look: ArcPointer[_SliderLook]
     var _handle_size: Tuple[Float64, Float64]
     """The handle's width and height as last updated."""
 
@@ -139,16 +146,24 @@ struct Slider(
         self.enabled = enabled
         self._pointer = _Pointer()
         self._changed = False
-        var theme = _Theme.default()
-        self._look = theme.slider(
-            track,
-            active_track,
-            handle,
-            hovered=False,
-            dragging=False,
-            disabled=not enabled,
+        self._look = ArcPointer(
+            _SliderLook(_ResolvedStyle(), _ResolvedStyle(), _ResolvedStyle())
         )
         self._handle_size = (0.0, 0.0)
+        _look_through_library(self)
+
+    def _settle_look(mut self):
+        var theme = _Theme.default()
+        self._look = ArcPointer(
+            theme.slider(
+                self.track,
+                self.active_track,
+                self.handle,
+                hovered=False,
+                dragging=False,
+                disabled=not self.enabled,
+            )
+        )
         self._handle_size = self._handle_in(theme)
 
     def __init__(
@@ -231,13 +246,16 @@ struct Slider(
             free=free,
             enabled=enabled,
         )
-        self._look = theme.slider(
-            self.track,
-            self.active_track,
-            self.handle,
-            hovered=self._pointer.hovered,
-            dragging=self._pointer.dragged,
-            disabled=not enabled,
+        _replace_look(
+            self._look,
+            theme.slider(
+                self.track,
+                self.active_track,
+                self.handle,
+                hovered=self._pointer.hovered,
+                dragging=self._pointer.dragged,
+                disabled=not enabled,
+            ),
         )
         self._handle_size = self._handle_in(theme)
         self._changed = False
@@ -310,7 +328,7 @@ struct Slider(
             Point(x, rect.position.y),
             width,
             self._handle_size[1],
-            corner_radius=self._look.handle.corner_radius,
+            corner_radius=self._look[].handle.corner_radius,
         )
 
     def _frame(self) -> Rectangle:
@@ -323,7 +341,7 @@ struct Slider(
         # square cap reaches half its thickness past its end.
         var left = rect.left()
         var right = rect.right()
-        ref track = self._look.track
+        ref track = self._look[].track
         if track.stroke_cap != StrokeCap.BUTT:
             left += track.stroke_thickness / 2
             right -= track.stroke_thickness / 2
@@ -331,9 +349,9 @@ struct Slider(
         with canvas._with_style(track):
             canvas.draw(Line(Point(left, y), Point(right, y)))
         if handle_x > left:
-            with canvas._with_style(self._look.active):
+            with canvas._with_style(self._look[].active):
                 canvas.draw(Line(Point(left, y), Point(handle_x, y)))
-        with canvas._with_style(self._look.handle):
+        with canvas._with_style(self._look[].handle):
             canvas.draw(handle)
 
 
