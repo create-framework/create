@@ -316,9 +316,7 @@ struct Slot[T: Deinitable & Movable](Movable):
     var _address: Int
 
     def __init__(out self, var value: Self.T):
-        var allocation = alloc(Layout[Self.T](count=1))
-        allocation.unsafe_ptr().unsafe_write(value^)
-        self._address = Int(allocation^.unsafe_leak())
+        self._address = hand_over(value^)
 
     def address(self) -> Int:
         """Where the other side reads or writes the value."""
@@ -326,14 +324,27 @@ struct Slot[T: Deinitable & Movable](Movable):
 
     def take(deinit self) -> Self.T:
         """The value, as the other side left it."""
-        return _take[Self.T](self._address)
+        return take[Self.T](self._address)
 
     def __deinit__(deinit self):
-        _ = _take[Self.T](self._address)
+        _ = take[Self.T](self._address)
 
 
-def _take[T: Deinitable & Movable](address: Int) -> T:
-    """Move the value out of the heap cell at `address`, and free it."""
+def hand_over[T: Movable](var value: T) -> Int:
+    """`value`, moved into a heap cell of its own, by the cell's address:
+    for the other side of the boundary to own, with `take`.
+
+    Unlike a `Slot`, nothing on this side drops the cell, so the value
+    changes hands without this side compiling its destructor. Each cell is
+    taken exactly once, or the value leaks."""
+    var allocation = alloc(Layout[T](count=1))
+    allocation.unsafe_ptr().unsafe_write(value^)
+    return Int(allocation^.unsafe_leak())
+
+
+def take[T: Deinitable & Movable](address: Int) -> T:
+    """Move the value out of the heap cell at `address`, and free the cell:
+    a `Slot`'s, or one `hand_over` made."""
     var pointer = Pointer[T, MutUntrackedOrigin](unsafe_from_address=address)
     var value = pointer.unsafe_take_pointee()
     dealloc(Allocation(unsafe_owned_ptr=pointer, layout=Layout[T](count=1)))

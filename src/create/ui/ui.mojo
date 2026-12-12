@@ -20,6 +20,7 @@ from create._native import (
     address,
     check,
     entry,
+    hand_over,
     layout_of,
 )
 from create._stop import _stop
@@ -55,6 +56,7 @@ from ._node import (
     _Widget,
     _describe_widget,
     _draw_popup,
+    _kind_of,
     _draw_widget,
     _update_widget,
 )
@@ -82,6 +84,13 @@ comptime _DrawUI = def(Int, Int, Int) thin abi("C") -> Bool
 program's `_UI_LAYOUT`; `False`, having drawn nothing, if the layouts
 differ."""
 
+
+comptime _AddNode = def(Int, Int, Int, Int, Int, Int) thin abi("C") -> Int
+"""`create_ui_add_node`: the `UI`'s address, the widget's kind (`_kind_of`),
+the address of the cell `hand_over` moved the widget into, the parent's
+index or -1 at the top level, the `_Placement`'s address and the program's
+`_UI_LAYOUT`; the new node's index, or -1, having taken nothing, if the
+layouts differ."""
 
 comptime _UI_LAYOUT = layout_of[*_Widget.Ts](
     layout_of[UI, _Node, _Styles, Style, _Tooltip]()
@@ -280,9 +289,7 @@ struct UI(Drawable, Movable):
         `ScrollArea`;
         anything else doesn't compile."""
         comptime assert _Widget.is_type_supported[W](), _NOT_A_NODE
-        var handle = self._new_node[W](_Widget(widget^), None, _Placement())
-        self._roots.append(handle._index)
-        return handle
+        return self._new_node(widget^, None, _Placement())
 
     @always_inline
     def add[
@@ -361,25 +368,61 @@ struct UI(Drawable, Movable):
         var placement = _Placement(
             grow.or_else(0), width._value, height._value, align
         )
-        var handle = self._new_node[W](_Widget(widget^), inside, placement^)
-        self._nodes[inside].children.append(handle._index)
-        return handle
+        return self._new_node(widget^, inside, placement^)
 
+    @always_inline
     def _new_node[
         W: Copyable
     ](
         mut self,
-        var widget: _Widget,
+        var widget: W,
         parent: Optional[Int],
         var placement: _Placement,
     ) -> WidgetHandle[W]:
-        """Keep `widget` in a node of its own, in a place a removed node
-        left when there is one, and hand back its handle."""
+        """Keep `widget` in a node of its own, inside `parent` or at the top
+        level, and hand back its handle.
+
+        The library builds the node (`_new_node_here`): building it reads
+        the widget's rect through `_describe`, which reaches every kind of
+        widget, and wrapping the widget in a `_Widget` would compile every
+        kind's moves. So the widget crosses as itself, with its kind's
+        number, and only the library builds the `_Widget`."""
         var index: Int
-        var generation = 0
+        comptime if IN_LIBRARY:
+            index = self._new_node_here(_Widget(widget^), parent, placement^)
+        else:
+            var widget_address = hand_over(widget^)
+            try:
+                index = entry[_AddNode, "create_ui_add_node"]()(
+                    address(self),
+                    _kind_of[W](),
+                    widget_address,
+                    parent.or_else(-1),
+                    address(placement),
+                    _UI_LAYOUT,
+                )
+            except e:
+                # `ui.add` can't raise: a library that can't be found ends
+                # the program, as drawing a `UI` through one does.
+                abort(String(e))
+            _ = placement^  # passed by address only: kept alive past the call
+            if index < 0:
+                abort(DIFFERENT_VERSION)
+        return WidgetHandle[W](index, self._nodes[index].generation, self._id())
+
+    def _new_node_here(
+        mut self,
+        var widget: _Widget,
+        parent: Optional[Int],
+        var placement: _Placement,
+    ) -> Int:
+        """`_new_node`, in the library: the node, in a place a removed node
+        left when there is one, added to `parent`'s children or to the top
+        level. Gives back its index."""
+        var index: Int
         if self._free:
             index = self._free.pop()
-            generation = self._nodes[index].generation + 1
+            var generation = self._nodes[index].generation + 1
             self._nodes[index] = _Node(
                 OwnedPointer(widget^),
                 parent,
@@ -423,7 +466,11 @@ struct UI(Drawable, Movable):
             # from the origin at the top level
             self._nodes[index].local = rect
         self._nodes[index].laid = rect
-        return WidgetHandle[W](index, generation, self._id())
+        if parent:
+            self._nodes[parent.value()].children.append(index)
+        else:
+            self._roots.append(index)
+        return index
 
     def _id(self) -> Int:
         """Its identity: the address of its `_identity` cell."""

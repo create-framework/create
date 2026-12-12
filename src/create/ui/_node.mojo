@@ -5,6 +5,7 @@ from std.memory import OwnedPointer
 from std.reflection import SourceLocation
 from std.utils import Variant
 
+from create._native import take
 from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
 from create.math import OptionalNumber, Point
@@ -59,6 +60,31 @@ reached through `_describe_kind`, `_draw_widget`, `_update_widget`,
 
 comptime _Container = Variant[Panel, Column, Row, ScrollArea]
 """The kinds of node another can be added inside."""
+
+
+def _kind_of[W: Movable]() -> Int:
+    """`W`'s place among the kinds `_Widget` holds, or -1 if it holds no
+    `W`: how a widget's kind crosses into the compiled library, so that the
+    program never builds a `_Widget`, whose moves and destructor reach
+    every kind."""
+    comptime for i in range(len(_Widget.Ts)):
+        comptime if Variant[_Widget.Ts[i]].is_type_supported[W]():
+            return i
+    return -1
+
+
+def _take_widget(kind: Int, address: Int) -> _Widget:
+    """The widget of kind `kind` (see `_kind_of`) that `hand_over` put at
+    `address`, moved out of its cell into a `_Widget`: the library's half of
+    a widget crossing the boundary."""
+    comptime for i in range(len(_Widget.Ts)):
+        comptime T = _Widget.Ts[i]
+        comptime assert conforms_to(T, Movable)
+        comptime assert conforms_to(T, Deinitable)
+        if kind == i:
+            return _Widget(take[T](address))
+    debug_assert(False, "no kind of widget has the number ", kind)
+    return _Widget(Space())
 
 
 @fieldwise_init
