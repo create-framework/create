@@ -318,6 +318,10 @@ seconds:
 - **A value built and dropped costs nothing** once optimised, since the optimiser deletes it: to
   measure what a call costs, keep its result.
 
+To measure the build time itself, `pixi run benchmark-compile` builds a program for each package and
+one using them all, and compares them with another commit's library (see [Compile
+time](CONTRIBUTING.md#compile-time)).
+
 ## Imports and public surface
 
 A program writes `from create import *`. Code inside the library imports by name from the package
