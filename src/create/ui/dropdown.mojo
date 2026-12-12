@@ -1,10 +1,12 @@
 """`Dropdown`: a field showing the chosen option, which opens a list of
 the options over everything else."""
 
+from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Line, Rectangle
 from create.math import Point, Vector, clamp
+from create.render.style import _ResolvedStyle
 from create.render import Canvas, Style, Text
 from ._frame import (
     _frame_transform,
@@ -16,7 +18,7 @@ from ._frame import (
 )
 from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
-from ._theme import _DropdownLook, _Theme
+from ._theme import _DropdownLook, _Theme, _replace_look
 from ._layout import _UNSIZED
 from .slider import _CONTROL_WIDTH
 from .text_field import _measure
@@ -25,7 +27,12 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
-from ._standalone import _draw_through_library, _update_through_library
+from ._standalone import (
+    _draw_through_library,
+    _look_through_library,
+    _Looked,
+    _update_through_library,
+)
 
 
 comptime _TEXT_INSET = 12.0
@@ -40,7 +47,14 @@ inside the list."""
 
 
 struct Dropdown(
-    Clickable, Copyable, Movable, Widget, _Clickable, _Kind, _TreeWidget
+    Clickable,
+    Copyable,
+    Movable,
+    Widget,
+    _Clickable,
+    _Kind,
+    _Looked,
+    _TreeWidget,
 ):
     """A field showing the chosen one of its options, which opens a list of
     them all when clicked, drawn over everything else. Use it to choose one
@@ -123,7 +137,7 @@ struct Dropdown(
     var _list_rect: Rectangle
     """Where the open list is, as last worked out."""
     var _changed: Bool
-    var _look: _DropdownLook
+    var _look: ArcPointer[_DropdownLook]
 
     def __init__(
         out self,
@@ -153,13 +167,30 @@ struct Dropdown(
         self._scroll = 0
         self._list_rect = _UNSIZED
         self._changed = False
-        self._look = _Theme.default().dropdown(
-            field,
-            list,
-            item,
-            hovered=False,
-            pressed=False,
-            disabled=not enabled,
+        self._look = ArcPointer(
+            _DropdownLook(
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+            )
+        )
+        _look_through_library(self)
+
+    def _settle_look(mut self):
+        self._look = ArcPointer(
+            _Theme.default().dropdown(
+                self.field,
+                self.list,
+                self.item,
+                hovered=False,
+                pressed=False,
+                disabled=not self.enabled,
+            )
         )
 
     @always_inline
@@ -235,13 +266,16 @@ struct Dropdown(
         ):
             self._open_list(canvas, theme)
         self._changed = self.selected != before
-        self._look = theme.dropdown(
-            self.field,
-            self.list,
-            self.item,
-            hovered=self._pointer.hovered and in_field,
-            pressed=self._pointer.looks_pressed() and in_field,
-            disabled=not enabled,
+        _replace_look(
+            self._look,
+            theme.dropdown(
+                self.field,
+                self.list,
+                self.item,
+                hovered=self._pointer.hovered and in_field,
+                pressed=self._pointer.looks_pressed() and in_field,
+                disabled=not enabled,
+            ),
         )
 
     def _keys_while_open(mut self, context: Context, focus: _Focus):
@@ -324,7 +358,7 @@ struct Dropdown(
                 ),
                 field.width,
                 height,
-                corner_radius=self._look.list.corner_radius,
+                corner_radius=self._look[].list.corner_radius,
             ),
         )
         var above = _turned(
@@ -333,7 +367,7 @@ struct Dropdown(
                 Point(field.position.x, field.top() + _LIST_GAP + height / 2),
                 field.width,
                 height,
-                corner_radius=self._look.list.corner_radius,
+                corner_radius=self._look[].list.corner_radius,
             ),
         )
         var visible = _visible(canvas)
@@ -387,7 +421,7 @@ struct Dropdown(
         """The shape its focus ring goes round, and the pointer hits its
         field in: its rect, rounded as its field was last drawn."""
         var field = _upright(self.rect)
-        field.corner_radius = self._look.field.corner_radius
+        field.corner_radius = self._look[].field.corner_radius
         return field
 
     def _popup(self) -> Optional[Rectangle]:
@@ -421,21 +455,21 @@ struct Dropdown(
         """Draw the field: its box, the chosen option and the chevron, in
         its rect's frame."""
         var field = _upright(self.rect)
-        field.corner_radius = self._look.field.corner_radius
+        field.corner_radius = self._look[].field.corner_radius
         # a chevron pointing down while closed, up while open
         var tip = Point(field.right() - _CHEVRON_ROOM / 2, field.position.y)
         var lean = 3.0 if self._open else -3.0
         with canvas.transform(_frame_transform(self.rect)):
-            with canvas._with_style(self._look.field):
+            with canvas._with_style(self._look[].field):
                 canvas.draw(field)
-            with canvas._with_style(self._look.field_text):
+            with canvas._with_style(self._look[].field_text):
                 canvas.draw(
                     Text(
                         self.selected_text(),
                         Point(field.left() + _TEXT_INSET, field.position.y),
                     )
                 )
-            with canvas._with_style(self._look.chevron):
+            with canvas._with_style(self._look[].chevron):
                 canvas.draw(
                     Line(tip + Vector(-5, -lean), tip + Vector(0, lean))
                 )
@@ -452,7 +486,7 @@ struct Dropdown(
 
     def _draw_list_upright(self, mut canvas: Canvas):
         """Draw the open list as if it were upright."""
-        with canvas._with_style(self._look.list):
+        with canvas._with_style(self._look[].list):
             canvas.draw(_upright(self._list_rect))
         var area = self._items_area()
         var height = self._item_height()
@@ -469,14 +503,14 @@ struct Dropdown(
                     Point(area.position.x, middle),
                     area.width,
                     height,
-                    corner_radius=self._look.list.corner_radius / 2,
+                    corner_radius=self._look[].list.corner_radius / 2,
                 )
                 if i == self._highlight:
-                    with canvas._with_style(self._look.layer):
+                    with canvas._with_style(self._look[].layer):
                         canvas.draw(row)
                 with canvas._with_style(
-                    self._look.selected_text if i
-                    == self.selected else self._look.item_text
+                    self._look[].selected_text if i
+                    == self.selected else self._look[].item_text
                 ):
                     canvas.draw(
                         Text(
@@ -492,5 +526,5 @@ struct Dropdown(
             var length = span * (span / (span + room))
             var top = area.top() - (self._scroll / room) * (span - length)
             var x = area.right() - 3
-            with canvas._with_style(self._look.thumb):
+            with canvas._with_style(self._look[].thumb):
                 canvas.draw(Line(Point(x, top), Point(x, top - length)))

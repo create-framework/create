@@ -68,6 +68,7 @@ from .text_field import _measure
 from ._theme import (
     _CONTROL_HEIGHT,
     _CORNER_RADIUS,
+    _LOOKS_LAYOUT,
     _SPACING,
     _Styles,
     _Theme,
@@ -99,9 +100,9 @@ comptime _RemoveNode = def(Int, Int, Int) thin abi("C") -> Bool
 and the program's `_UI_LAYOUT`; `False`, having removed nothing, if the
 layouts differ."""
 
-comptime _UI_LAYOUT = layout_of[UI, _Node, _Styles, Style, _Tooltip]()
-"""The sizes of `UI` and of what it keeps behind pointers, its nodes and
-styles, as one number. The program passes its own to the library, which
+comptime _UI_LAYOUT = layout_of[UI, _Node, Style, _Tooltip](_LOOKS_LAYOUT)
+"""The sizes of `UI` and of what it keeps behind pointers, its nodes,
+styles and looks (`_LOOKS_LAYOUT`), as one number. The program passes its own to the library, which
 refuses a `UI` whose number differs from its own: the sign of a library
 built from other source. A widget's layout is checked where it crosses, by
 `layout_of[W](_UI_LAYOUT)`: listing every kind's here would make every
@@ -135,7 +136,8 @@ struct _Tooltip(Copyable, Movable):
 
     var text: String
     var rect: Rectangle
-    var look: _TooltipLook
+    var look: ArcPointer[_TooltipLook]
+    """Behind a pointer, as a widget's look is: see `_Looked`."""
 
 
 struct UI(Drawable, Movable):
@@ -1522,7 +1524,7 @@ struct UI(Drawable, Movable):
                 visible.right() - bounds.right(), visible.left() - bounds.left()
             )
         box = box.move_by(Vector(nudge, 0))
-        self._tip = _Tooltip(text, box^, look^)
+        self._tip = _Tooltip(text, box^, ArcPointer(look^))
 
     def _wheel_target(self, topmost: Optional[Int]) -> Optional[Int]:
         """The scroll area the mouse wheel scrolls: the innermost of those
@@ -1646,9 +1648,9 @@ struct UI(Drawable, Movable):
         # the tooltip over everything, the ring included
         if self._tip:
             ref tip = self._tip.value()
-            with canvas._with_style(tip.look.box):
+            with canvas._with_style(tip.look[].box):
                 canvas.draw(tip.rect)
-            with canvas._with_style(tip.look.text):
+            with canvas._with_style(tip.look[].text):
                 # upright in the box's own frame, so it turns with the box
                 with canvas.transform(_frame_transform(tip.rect)):
                     canvas.draw(Text(tip.text, tip.rect.position))

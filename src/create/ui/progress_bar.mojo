@@ -1,12 +1,14 @@
 """`ProgressBar`: a bar showing how far something has got."""
 
+from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Line, Rectangle
 from create.math import Number, OptionalNumber, Point, clamp
+from create.render.style import _ResolvedStyle
 from create.render import Canvas, Style
 from create.color.color_scheme import ColorScheme
-from ._theme import _ProgressBarLook, _Theme
+from ._theme import _ProgressBarLook, _Theme, _replace_look
 from ._frame import _Framed
 from ._layout import _UNSIZED
 from .slider import _CONTROL_WIDTH
@@ -14,10 +16,16 @@ from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._navigation import _Focus
 from ._kind import _Kind
-from ._standalone import _update_through_library
+from ._standalone import (
+    _look_through_library,
+    _Looked,
+    _update_through_library,
+)
 
 
-struct ProgressBar(Copyable, Movable, Widget, _Framed, _Kind, _TreeWidget):
+struct ProgressBar(
+    Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget
+):
     """A bar filled as far as `value` has got from `minimum` to `maximum`,
     such as a level loading, a health bar or a cooldown. It reacts to
     nothing.
@@ -61,7 +69,7 @@ struct ProgressBar(Copyable, Movable, Widget, _Framed, _Kind, _TreeWidget):
     leaves unset from it."""
     var enabled: Bool
     """Whether it is shown as active. A disabled bar is faded."""
-    var _look: _ProgressBarLook
+    var _look: ArcPointer[_ProgressBarLook]
 
     def __init__(
         out self,
@@ -81,8 +89,16 @@ struct ProgressBar(Copyable, Movable, Widget, _Framed, _Kind, _TreeWidget):
         self.track = track
         self.indicator = indicator
         self.enabled = enabled
-        self._look = _Theme.default().progress_bar(
-            track, indicator, disabled=not enabled
+        self._look = ArcPointer(
+            _ProgressBarLook(_ResolvedStyle(), _ResolvedStyle())
+        )
+        _look_through_library(self)
+
+    def _settle_look(mut self):
+        self._look = ArcPointer(
+            _Theme.default().progress_bar(
+                self.track, self.indicator, disabled=not self.enabled
+            )
         )
 
     @always_inline
@@ -107,10 +123,13 @@ struct ProgressBar(Copyable, Movable, Widget, _Framed, _Kind, _TreeWidget):
         """`update` in `theme`, as a `UI` updates it; `disabled` fades it as
         part of a disabled part of the `UI`, whatever its own `enabled`.
         It takes no input, so `free`, `focus` and `at` go unused."""
-        self._look = theme.progress_bar(
-            self.track,
-            self.indicator,
-            disabled=disabled or not self.enabled,
+        _replace_look(
+            self._look,
+            theme.progress_bar(
+                self.track,
+                self.indicator,
+                disabled=disabled or not self.enabled,
+            ),
         )
 
     def _place(mut self, rect: Rectangle):
@@ -138,14 +157,14 @@ struct ProgressBar(Copyable, Movable, Widget, _Framed, _Kind, _TreeWidget):
 
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
         # the ends inset by half the thickness, so round ends stay inside
-        var inset = self._look.track.stroke_thickness / 2
+        var inset = self._look[].track.stroke_thickness / 2
         var left = rect.left() + inset
         var right = rect.right() - inset
         var y = rect.position.y
-        with canvas._with_style(self._look.track):
+        with canvas._with_style(self._look[].track):
             canvas.draw(Line(Point(left, y), Point(right, y)))
         var fraction = self.fraction()
         if fraction > 0:
             var end = left + fraction * (right - left)
-            with canvas._with_style(self._look.indicator):
+            with canvas._with_style(self._look[].indicator):
                 canvas.draw(Line(Point(left, y), Point(end, y)))
