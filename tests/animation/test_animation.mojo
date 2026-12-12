@@ -1,6 +1,20 @@
-from std.testing import TestSuite, assert_equal, assert_true, assert_raises
+from std.testing import (
+    TestSuite,
+    assert_equal,
+    assert_false,
+    assert_raises,
+    assert_true,
+)
 from create.image import Image
 from create.animation import Animation
+from create.animation.animation import _LoadFolder
+from create._native import (
+    DIFFERENT_VERSION,
+    Slot,
+    address,
+    entry,
+    layout_of,
+)
 from create.color import Color
 
 
@@ -156,6 +170,25 @@ def test_from_folder_without_images_raises() raises -> None:
 def test_from_folder_missing_directory_raises() raises -> None:
     with assert_raises(contains="Animation.from_folder: "):
         _ = Animation.from_folder("../fixtures/does_not_exist")
+
+
+def test_a_folder_from_another_layout_is_refused() raises -> None:
+    # The library loads the frames, and refuses a program whose `Animation`
+    # is laid out differently from its own rather than write one.
+    var path = String("/nonexistent")
+    var animation = Slot(Optional[Animation]())
+    var error = Slot(String())
+    var ok = entry[_LoadFolder, "create_animation_from_folder"]()(
+        address(path),
+        12.0,
+        animation.address(),
+        layout_of[Animation]() + 1,
+        error.address(),
+    )
+    assert_false(ok)
+    assert_equal(error^.take(), DIFFERENT_VERSION)
+    assert_false(Bool(animation^.take()))
+    _ = path^
 
 
 def main() raises:

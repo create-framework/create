@@ -1,11 +1,25 @@
 from std.memory import ArcPointer
 
 from create.math import Number, OptionalNumber
+from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _sorted_names
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
 from create.image.image import Image
 from create.image.pixel_buffer import PixelBuffer
+
+
+comptime _LoadFolder = def(Int, Float64, Int, Int, Int) thin abi("C") -> Bool
+"""`create_animation_from_folder`: the address of the resolved path, the
+frame rate, the address of the `Optional[Animation]` to load into, the
+program's `_ANIMATION_LAYOUT` and the address of the error `String`;
+`False`, having written the error, if the frames can't be loaded or the
+layouts differ."""
+
+comptime _ANIMATION_LAYOUT = layout_of[Animation, Image]()
+"""The sizes of `Animation` and of the `Image`s it shares, as one number: the
+program passes it to the library, which refuses a value laid out differently
+from its own."""
 
 
 struct Animation(Copyable, ImplicitlyCopyable, Movable):
@@ -229,10 +243,25 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
         `fps` that isn't more than 0 stops the program.
         """
         _check_fps("Animation.from_folder", Float64(fps), call_location())
+        # As in `Image.load`: the path is resolved here, and the library
+        # loads the frames.
+        var resolved = _caller_relative(path)
+        var animation = Slot(Optional[Animation]())
+        var error = Slot(String())
         try:
-            return Animation._from_folder(_caller_relative(path), Float64(fps))
+            var ok = entry[_LoadFolder, "create_animation_from_folder"]()(
+                address(resolved),
+                Float64(fps),
+                animation.address(),
+                _ANIMATION_LAYOUT,
+                error.address(),
+            )
+            _ = resolved^  # passed by address only: kept alive past the call
+            check(ok, error^)
         except e:
             raise Error("Animation.from_folder: ", e)
+        var loaded = animation^.take()
+        return loaded.take()
 
     @staticmethod
     def _from_folder(path: String, fps: Float64) raises -> Animation:

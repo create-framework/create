@@ -6,10 +6,19 @@ from std.reflection import call_location
 
 from create._bytes import le_uint, sign_extend_32
 from create._library import load_library
+from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _file_read_error, _open_file
 from create._stop import _stop
 from create.color.color import Color
 from .pixel_buffer import PixelBuffer, _check_dimensions, _fits_rgba
+
+
+comptime _LoadImage = def(Int, Int, Int, Int) thin abi("C") -> Bool
+"""`create_image_load`: the address of the resolved path, of the
+`Optional[Image]` to load the image into, the program's
+`layout_of[Image]()` and the address of the error `String`; `False`,
+having written the error, if the file can't be read or decoded or the
+layouts differ."""
 
 
 def _new_image_ids() -> Atomic[Int64]:
@@ -373,10 +382,25 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         write a 32-bit BMP's fourth byte as 0 without meaning it as
         transparency.
         """
+        # The path is resolved here, where the program's line is known; the
+        # library reads and decodes the file, which a program would
+        # otherwise compile.
+        var resolved = _caller_relative(path)
+        var image = Slot(Optional[Image]())
+        var error = Slot(String())
         try:
-            return Image._load(_caller_relative(path))
+            var ok = entry[_LoadImage, "create_image_load"]()(
+                address(resolved),
+                image.address(),
+                layout_of[Image](),
+                error.address(),
+            )
+            _ = resolved^  # passed by address only: kept alive past the call
+            check(ok, error^)
         except e:
             raise Error("Image.load: ", e)
+        var loaded = image^.take()
+        return loaded.take()
 
     @staticmethod
     def _load(path: String) raises -> Image:

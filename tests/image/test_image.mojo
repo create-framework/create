@@ -7,7 +7,14 @@ from std.testing import (
     assert_raises,
 )
 from create.color.color import Color
-from create.image.image import Image
+from create._native import (
+    DIFFERENT_VERSION,
+    Slot,
+    address,
+    entry,
+    layout_of,
+)
+from create.image.image import Image, _LoadImage
 from create.image.pixel_buffer import PixelBuffer
 
 
@@ -602,6 +609,21 @@ def test_resize_leaves_the_original_unchanged() raises -> None:
     assert_equal(s.height(), 2)
     assert_equal(s._id, before)
     assert_equal(s.pixel(1, 1), Color(255, 0, 0))
+
+
+def test_a_load_from_another_layout_is_refused() raises -> None:
+    # The library reads and decodes the file, and refuses a program whose
+    # `Image` is laid out differently from its own rather than write one.
+    var path = String("/nonexistent/a.png")
+    var image = Slot(Optional[Image]())
+    var error = Slot(String())
+    var ok = entry[_LoadImage, "create_image_load"]()(
+        address(path), image.address(), layout_of[Image]() + 1, error.address()
+    )
+    assert_false(ok)
+    assert_equal(error^.take(), DIFFERENT_VERSION)
+    assert_false(Bool(image^.take()))
+    _ = path^
 
 
 def main() raises:
