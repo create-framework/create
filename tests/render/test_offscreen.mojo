@@ -4,10 +4,14 @@ into and reads back, outside any run loop.
 A 100 x 60 canvas: screen x in -50..50, y in -30..30, y up.
 """
 
-from std.testing import TestSuite, assert_equal, assert_true
+from std.reflection import call_location
+from std.sys import size_of
+from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
+from create._native import DIFFERENT_VERSION, Slot, address, entry
 from create.app.headless import run_headless
+from create.render.canvas import _NewCanvas
 from create.render.render_backend import RenderBackend
 
 comptime _IMAGE = "/tmp/mojo_create_test_offscreen_image.png"
@@ -259,6 +263,30 @@ def test_int_variables_size_the_canvas_and_its_calls() raises -> None:
     canvas.image(Image.solid(1, 1, Color.RED), (0, 0), size, size)
     assert_equal(canvas.color_at((0, 0)), Color.RED)
     assert_equal(canvas.color_at((15, 0)), Color.TRANSPARENT)
+
+
+def test_a_canvas_from_another_layout_is_refused() raises -> None:
+    # The library builds an offscreen canvas, and refuses a program whose
+    # `Canvas` has another size rather than write one.
+    var antialiasing = Antialiasing.MEDIUM
+    var location = Slot(call_location())
+    var canvas = Slot(Optional[Canvas]())
+    var error = Slot(String())
+    var ok = entry[_NewCanvas, "create_canvas_new"]()(
+        100,
+        50,
+        1,
+        address(antialiasing),
+        location.address(),
+        size_of[Canvas]() + 1,
+        canvas.address(),
+        error.address(),
+    )
+    assert_false(ok)
+    assert_equal(error^.take(), DIFFERENT_VERSION)
+    assert_false(Bool(canvas^.take()))
+    _ = location^
+    _ = antialiasing^
 
 
 def main() raises:

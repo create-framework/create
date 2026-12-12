@@ -62,10 +62,27 @@ def _capture_path(
 ) raises -> String:
     """The file a capture writes: `resolved`, numbered when `naming` says so,
     or, left unset, when no path was `given`."""
-    var default = FileNaming.EXACT if given else FileNaming.NUMBERED
-    if naming.or_else(default) == FileNaming.NUMBERED:
+    if _numbers(given, naming):
         return _numbered_path(resolved)
     return resolved
+
+
+def _capture_path_here(
+    resolved: String, given: Bool, naming: Optional[FileNaming]
+) raises -> String:
+    """`_capture_path`, in the library: for a capture whose arguments the
+    library checks first, so a mistake in them stops the program before a
+    number is used up."""
+    if _numbers(given, naming):
+        return _numbered_path_here(resolved)
+    return resolved
+
+
+def _numbers(given: Bool, naming: Optional[FileNaming]) -> Bool:
+    """Whether a capture's path is numbered: when `naming` says so, or, left
+    unset, when no path was `given`."""
+    var default = FileNaming.EXACT if given else FileNaming.NUMBERED
+    return naming.or_else(default) == FileNaming.NUMBERED
 
 
 def _numbered_path(path: String) raises -> String:
