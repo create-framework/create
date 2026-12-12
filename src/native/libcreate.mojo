@@ -19,6 +19,8 @@ from create._native import DIFFERENT_VERSION, at, layout_of, stale_source
 from create.animation.animation import Animation, _ANIMATION_LAYOUT
 from create._path import _read_text_file, _write_text_file
 from create.audio.sound import Sound
+from create.data.json import JSON, _JSON_LAYOUT
+from create.data.table import Table, _TABLE_LAYOUT
 from create.app._driver import _Driver, _RunSettings
 from create.app.context import Context
 from create.app.headless import _run_headless
@@ -280,6 +282,110 @@ def create_sound_load(
         return False
     try:
         at[Optional[Sound]](sound) = Sound._load(at[String](path))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_json_load(
+    path: Int, json: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != _JSON_LAYOUT:
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Optional[JSON]](json) = JSON._load(at[String](path))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_json_parse(
+    text: Int, json: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != _JSON_LAYOUT:
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Optional[JSON]](json) = JSON._parse_here(at[String](text))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_json_save(
+    json: Int, path: Int, indent: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != _JSON_LAYOUT:
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[JSON](json)._save(at[String](path), indent)
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_table_load(
+    path: Int,
+    header: Bool,
+    separator: Int,
+    table: Int,
+    layout: Int,
+    error: Int,
+) abi("C") -> Bool:
+    if layout != _TABLE_LAYOUT:
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Optional[Table]](table) = Table._load(
+            at[String](path), header, at[String](separator)
+        )
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_table_parse(
+    text: Int,
+    header: Bool,
+    separator: Int,
+    table: Int,
+    layout: Int,
+    error: Int,
+) abi("C") -> Bool:
+    if layout != _TABLE_LAYOUT:
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Optional[Table]](table) = Table._parse_here(
+            at[String](text), header, at[String](separator)
+        )
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_table_save(
+    table: Int, path: Int, separator: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != _TABLE_LAYOUT:
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Table](table)._save(at[String](path), at[String](separator))
         return True
     except e:
         at[String](error) = String(e)

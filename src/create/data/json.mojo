@@ -2,10 +2,30 @@ from std.math import isinf, isnan
 from std.memory import ArcPointer
 from std.reflection import call_location
 
+from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _read_text_file, _write_text_file
 from create._stop import _stop
 
 from .json_kind import JSONKind
+
+
+comptime _ReadJSON = def(Int, Int, Int, Int) thin abi("C") -> Bool
+"""`create_json_load` and `create_json_parse`: the address of the resolved
+path or of the text, of the `Optional[JSON]` to read into, the program's
+`_JSON_LAYOUT` and the address of the error `String`; `False`,
+having written the error, if the file can't be read, the text doesn't
+parse or the layouts differ."""
+
+comptime _SaveJSON = def(Int, Int, Int, Int, Int) thin abi("C") -> Bool
+"""`create_json_save`: the `JSON`'s address, the resolved path's, the
+indent, the program's `_JSON_LAYOUT` and the address of the error
+`String`; `False`, having written the error, if the value can't be
+written or the layouts differ."""
+
+comptime _JSON_LAYOUT = layout_of[JSON, _Document, _Node]()
+"""The sizes of `JSON` and of the document and nodes it shares, as one number:
+the program passes it to the library, which refuses a value laid out differently
+from its own."""
 
 
 @fieldwise_init
@@ -155,23 +175,54 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
         A relative `path` is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.
         """
+        # The path is resolved here, where the program's line is known; the
+        # library reads and parses the file, which a program would
+        # otherwise compile.
+        var resolved = _caller_relative(path)
+        var json = Slot(Optional[JSON]())
+        var error = Slot(String())
         try:
-            return JSON._load(_caller_relative(path))
+            var ok = entry[_ReadJSON, "create_json_load"]()(
+                address(resolved),
+                json.address(),
+                _JSON_LAYOUT,
+                error.address(),
+            )
+            _ = resolved^  # passed by address only: kept alive past the call
+            check(ok, error^)
         except e:
             raise Error("JSON.load: ", e)
+        var loaded = json^.take()
+        return loaded.take()
 
     @staticmethod
     def _load(path: String) raises -> JSON:
-        """`load`, from a path already resolved."""
+        """`load`, from a path already resolved: the library's half."""
         return _parse(_read_text_file(path), path)
 
     @staticmethod
+    def _parse_here(text: String) raises -> JSON:
+        """`parse`, without the call's subject: the library's half."""
+        return _parse(text, "<input>")
+
+    @staticmethod
+    @always_inline
     def parse(text: String) raises -> JSON:
         """Parse JSON text already in memory."""
+        var json = Slot(Optional[JSON]())
+        var error = Slot(String())
         try:
-            return _parse(text, "<input>")
+            var ok = entry[_ReadJSON, "create_json_parse"]()(
+                address(text),
+                json.address(),
+                _JSON_LAYOUT,
+                error.address(),
+            )
+            check(ok, error^)
         except e:
             raise Error("JSON.parse: ", e)
+        var parsed = json^.take()
+        return parsed.take()
 
     def kind(self) -> JSONKind:
         """Which kind of value this is."""
@@ -349,8 +400,18 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
                 String("indent must be 0 or more, got ", indent),
                 call_location(),
             )
+        var resolved = _caller_relative(path)
+        var error = Slot(String())
         try:
-            self._save(_caller_relative(path), indent)
+            var ok = entry[_SaveJSON, "create_json_save"]()(
+                address(self),
+                address(resolved),
+                indent,
+                _JSON_LAYOUT,
+                error.address(),
+            )
+            _ = resolved^  # passed by address only: kept alive past the call
+            check(ok, error^)
         except e:
             raise Error("JSON.save: ", e)
 

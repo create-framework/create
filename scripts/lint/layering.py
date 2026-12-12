@@ -33,7 +33,7 @@ ALLOWED = {
     "image": {"color", "_bytes", "_library", "_native", "_path", "_stop"},
     "audio": {"math", "_bytes", "_library", "_native", "_path", "_stop"},
     "text": {"_bytes", "_library", "_native", "_path"},
-    "data": {"_path", "_stop"},
+    "data": {"_native", "_path", "_stop"},
     "files": {"_native", "_path", "_stop"},
     "math": {"_stop"},
     "time": set(),

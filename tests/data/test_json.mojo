@@ -6,7 +6,15 @@ from std.testing import (
     assert_true,
 )
 from create.files import source_path
+from create._native import (
+    DIFFERENT_VERSION,
+    Slot,
+    address,
+    entry,
+    layout_of,
+)
 from create.data import JSON, JSONKind
+from create.data.json import _ReadJSON, _SaveJSON
 from std.os import makedirs
 
 comptime FIXTURES = "../fixtures/data/"
@@ -517,6 +525,38 @@ def test_save_refuses_a_non_finite_number() raises -> None:
     ):
         JSON(Float64.MAX * 2).save(_scratch("inf.json"))
     assert_equal(String(doc), '{"list":[1.0,null]}')  # printing can't raise
+
+
+def test_a_parse_from_another_layout_is_refused() raises -> None:
+    # The library parses, and refuses a program whose `JSON` is laid out
+    # differently from its own rather than write one.
+    var text = String("{}")
+    var json = Slot(Optional[JSON]())
+    var error = Slot(String())
+    var ok = entry[_ReadJSON, "create_json_parse"]()(
+        address(text), json.address(), layout_of[JSON]() + 1, error.address()
+    )
+    assert_false(ok)
+    assert_equal(error^.take(), DIFFERENT_VERSION)
+    assert_false(Bool(json^.take()))
+    _ = text^
+
+
+def test_a_save_from_another_layout_is_refused() raises -> None:
+    var value = JSON.parse("{}")
+    var path = String("/nonexistent/a.json")
+    var error = Slot(String())
+    var ok = entry[_SaveJSON, "create_json_save"]()(
+        address(value),
+        address(path),
+        2,
+        layout_of[JSON]() + 1,
+        error.address(),
+    )
+    assert_false(ok)
+    assert_equal(error^.take(), DIFFERENT_VERSION)
+    _ = value^
+    _ = path^
 
 
 def main() raises:
