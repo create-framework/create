@@ -26,9 +26,7 @@ even in the library's own build.** The compiler checks both branches of a
 in the library, would still make every program that reaches the call site
 work through everything the call reaches: for a `UI`, about two and a half
 seconds of every build. Inside the library, `entry` finds the library
-itself, already loaded, the same way a program does. The library is built
-with `-D CREATE_LIBRARY_BUILD`, so `IN_LIBRARY` is true there, for the few
-call sites whose direct call reaches little.
+itself, already loaded, the same way a program does.
 
 A library built from a checkout is refused once any of the checkout's
 source is newer than it (`stale_source`): it would run the code from before
@@ -56,13 +54,8 @@ from std.memory import Allocation, Layout, alloc, dealloc
 from std.os import abort, getenv, listdir, stat
 from std.os.path import exists, isdir
 from std.reflection import source_location
-from std.sys import is_defined, size_of
+from std.sys import size_of
 from std.sys.info import CompilationTarget
-
-comptime IN_LIBRARY = is_defined["CREATE_LIBRARY_BUILD"]()
-"""Whether this is the library's own build, where a call site may call the
-machinery directly rather than through `entry`: only where what it calls
-is small, since a program's build checks the direct call too."""
 
 comptime DIFFERENT_VERSION = (
     "create: the compiled library was built from a different version of"

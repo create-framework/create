@@ -1,7 +1,7 @@
 from std.ffi import _Global
 from std.os import abort, listdir
 
-from create._native import IN_LIBRARY, Slot, address, check, entry
+from create._native import Slot, address, check, entry
 
 
 struct FileNaming(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
@@ -70,16 +70,13 @@ def _capture_path(
 
 def _numbered_path(path: String) raises -> String:
     """`path` with the run's next number for it added before the extension."""
-    comptime if IN_LIBRARY:
-        return _numbered_path_here(path)
-    else:
-        var result = Slot(String())
-        var error = Slot(String())
-        var ok = entry[_NumberedPath, "create_numbered_path"]()(
-            address(path), result.address(), error.address()
-        )
-        check(ok, error^)
-        return result^.take()
+    var result = Slot(String())
+    var error = Slot(String())
+    var ok = entry[_NumberedPath, "create_numbered_path"]()(
+        address(path), result.address(), error.address()
+    )
+    check(ok, error^)
+    return result^.take()
 
 
 struct _FileNumbers(Movable):

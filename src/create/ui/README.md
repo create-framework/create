@@ -153,13 +153,13 @@ inside a scroll area to its window, then the focus ring, so nothing covers it.
 **The tree's `update` and `draw_to` run in the compiled library.** A program's `ui.update` calls
 `create_ui_update` in `libcreate`, and `canvas.draw(ui)` calls `create_ui_draw`, so the program
 doesn't compile the layout, hit-testing, focus, tooltips and drawing behind them (see [The compiled
-library](../../../ARCHITECTURE.md#the-compiled-library)). Inside the library, the two call `_update`
-and `_draw_here` directly. The program's line crosses to `_update` in a `_native.Slot`, so a stop
-inside it names the program's line. Each entry point also takes the program's `_UI_LAYOUT`, a number
-made from the sizes of `UI`, its nodes, its styles and every widget's look (`_LOOKS_LAYOUT`), and
-the library refuses a `UI` whose number differs from its own: `update` raises, and `draw_to`, which
-can't raise, ends the program, as it does when the library has no `create_ui_draw`. A widget's own
-size is checked as it crosses, by `ui.add`.
+library](../../../ARCHITECTURE.md#the-compiled-library)). They call it through `entry` even in the
+library's own build, where `entry` finds the library itself. The program's line crosses to `_update`
+in a `_native.Slot`, so a stop inside it names the program's line. Each entry point also takes the
+program's `_UI_LAYOUT`, a number made from the sizes of `UI`, its nodes, its styles and every
+widget's look (`_LOOKS_LAYOUT`), and the library refuses a `UI` whose number differs from its own:
+`update` raises, and `draw_to`, which can't raise, ends the program, as it does when the library has
+no `create_ui_draw`. A widget's own size is checked as it crosses, by `ui.add`.
 
 ## Layout
 

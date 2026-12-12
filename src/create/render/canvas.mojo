@@ -44,7 +44,7 @@ from create.image.image import Image
 from create.animation.animator import Animator
 from ._backend import Backend, _seed
 from ._backend_handle import BackendHandle
-from create._native import IN_LIBRARY, Slot, address, at, check, entry
+from create._native import Slot, address, at, check, entry
 from ._captures import _ImageRequest, _Recording
 from ._gif import GifWriter
 from ._command import (
@@ -1171,18 +1171,15 @@ struct Canvas(Movable, _GeometryTarget):
         mut self, path: String, pixel_scale: Float64, transparent: Bool
     ) raises:
         """`save_image`, to a path already resolved."""
-        comptime if IN_LIBRARY:
-            self._save_image_here(path, pixel_scale, transparent)
-        else:
-            var error = Slot(String())
-            var ok = entry[_SaveImage, "create_canvas_save_image"]()(
-                address(self),
-                address(path),
-                pixel_scale,
-                transparent,
-                error.address(),
-            )
-            check(ok, error^)
+        var error = Slot(String())
+        var ok = entry[_SaveImage, "create_canvas_save_image"]()(
+            address(self),
+            address(path),
+            pixel_scale,
+            transparent,
+            error.address(),
+        )
+        check(ok, error^)
 
     def _save_image_here(
         mut self, path: String, pixel_scale: Float64, transparent: Bool
@@ -1236,19 +1233,16 @@ struct Canvas(Movable, _GeometryTarget):
         On an offscreen canvas a read replays what was drawn since the last
         one onto the canvas's own pixels, at its own `scale`.
         """
-        comptime if IN_LIBRARY:
-            return self._color_at_here(position)
-        else:
-            var color = Slot(Color.TRANSPARENT)
-            var error = Slot(String())
-            var ok = entry[_ColorAt, "create_canvas_color_at"]()(
-                address(self),
-                address(position),
-                color.address(),
-                error.address(),
-            )
-            check(ok, error^)
-            return color^.take()
+        var color = Slot(Color.TRANSPARENT)
+        var error = Slot(String())
+        var ok = entry[_ColorAt, "create_canvas_color_at"]()(
+            address(self),
+            address(position),
+            color.address(),
+            error.address(),
+        )
+        check(ok, error^)
+        return color^.take()
 
     def _color_at_here(mut self, position: Point) raises -> Color:
         """`color_at`, in the library."""
@@ -1328,21 +1322,18 @@ struct Canvas(Movable, _GeometryTarget):
                 ),
                 at,
             )
-        comptime if IN_LIBRARY:
-            return self._snapshot_here(region, pixel_scale)
-        else:
-            var image = Slot(Optional[Image]())
-            var error = Slot(String())
-            var ok = entry[_Snapshot, "create_canvas_snapshot"]()(
-                address(self),
-                address(region),
-                pixel_scale,
-                image.address(),
-                error.address(),
-            )
-            check(ok, error^)
-            var shot = image^.take()
-            return shot.take()
+        var image = Slot(Optional[Image]())
+        var error = Slot(String())
+        var ok = entry[_Snapshot, "create_canvas_snapshot"]()(
+            address(self),
+            address(region),
+            pixel_scale,
+            image.address(),
+            error.address(),
+        )
+        check(ok, error^)
+        var shot = image^.take()
+        return shot.take()
 
     def _snapshot_here(
         mut self, region: Rectangle, pixel_scale: Float64
@@ -1442,14 +1433,11 @@ struct Canvas(Movable, _GeometryTarget):
 
     def _save_screenshot(mut self, path: String) raises:
         """`save_screenshot`, to a path already resolved."""
-        comptime if IN_LIBRARY:
-            self._save_screenshot_here(path)
-        else:
-            var error = Slot(String())
-            var ok = entry[_CanvasPath, "create_canvas_save_screenshot"]()(
-                address(self), address(path), error.address()
-            )
-            check(ok, error^)
+        var error = Slot(String())
+        var ok = entry[_CanvasPath, "create_canvas_save_screenshot"]()(
+            address(self), address(path), error.address()
+        )
+        check(ok, error^)
 
     def _save_screenshot_here(mut self, path: String) raises:
         """`_save_screenshot`, in the library."""
@@ -1615,20 +1603,15 @@ struct Canvas(Movable, _GeometryTarget):
         transparent: Bool,
     ) raises:
         """`start_recording`, to a path already resolved."""
-        comptime if IN_LIBRARY:
-            self._start_recording_here(
-                path, seconds, frames, fps, scale, dither, transparent
-            )
-        else:
-            var request = _RecordingRequest(
-                path, seconds, frames, fps, scale, dither, transparent
-            )
-            var error = Slot(String())
-            var ok = entry[_CanvasPath, "create_canvas_start_recording"]()(
-                address(self), address(request), error.address()
-            )
-            _ = request^  # passed by address only: kept alive past the call
-            check(ok, error^)
+        var request = _RecordingRequest(
+            path, seconds, frames, fps, scale, dither, transparent
+        )
+        var error = Slot(String())
+        var ok = entry[_CanvasPath, "create_canvas_start_recording"]()(
+            address(self), address(request), error.address()
+        )
+        _ = request^  # passed by address only: kept alive past the call
+        check(ok, error^)
 
     def _start_recording_here(
         mut self,
@@ -1668,19 +1651,13 @@ struct Canvas(Movable, _GeometryTarget):
         complete when this returns, and the frame it is called in is not in
         it. `cancel_recording` ends one without saving. Nothing happens when
         nothing is being recorded."""
-        comptime if IN_LIBRARY:
-            self._state._backend[].captures.finish_recording()
-        else:
-            self._recording_call["create_canvas_stop_recording"]()
+        self._recording_call["create_canvas_stop_recording"]()
 
     def cancel_recording(mut self) raises:
         """End the recording in progress without saving it: no file appears
         at its path, and a file already there is left as it was. Nothing
         happens when nothing is being recorded."""
-        comptime if IN_LIBRARY:
-            self._state._backend[].captures.cancel_recording()
-        else:
-            self._recording_call["create_canvas_cancel_recording"]()
+        self._recording_call["create_canvas_cancel_recording"]()
 
     def _recording_call[name: StaticString](mut self) raises:
         """Stop or cancel the recording, through the library."""
@@ -2079,15 +2056,12 @@ struct Canvas(Movable, _GeometryTarget):
         # an id rather than a borrow of the program's pixels, which is what
         # keeps caller-owned memory out of a buffer that outlives the call.
         var id: Int
-        comptime if IN_LIBRARY:
-            id = intern_image(self._state._backend[], image)
-        else:
-            try:
-                id = entry[_InternImage, "create_backend_intern_image"]()(
-                    address(self._state._backend[]), address(image)
-                )
-            except:
-                id = 0  # unreachable: the library is open, it built the backend
+        try:
+            id = entry[_InternImage, "create_backend_intern_image"]()(
+                address(self._state._backend[]), address(image)
+            )
+        except:
+            id = 0  # unreachable: the library is open, it built the backend
         self._state._backend[].buffer.record(
             image_command(
                 self._transform,
@@ -2462,23 +2436,18 @@ struct Canvas(Movable, _GeometryTarget):
     ) raises -> Float64:
         """`text`'s width, or its height, wrapped at `wrap`, through the
         library, whose text renderer lays it out."""
-        comptime if IN_LIBRARY:
-            if height:
-                return self._measure_height_here(text, wrap)
-            return self._measure_width_here(text, wrap)
-        else:
-            var result = Slot(0.0)
-            var error = Slot(String())
-            var ok = entry[_Measure, "create_canvas_measure"]()(
-                address(self),
-                address(text),
-                wrap,
-                height,
-                result.address(),
-                error.address(),
-            )
-            check(ok, error^)
-            return result^.take()
+        var result = Slot(0.0)
+        var error = Slot(String())
+        var ok = entry[_Measure, "create_canvas_measure"]()(
+            address(self),
+            address(text),
+            wrap,
+            height,
+            result.address(),
+            error.address(),
+        )
+        check(ok, error^)
+        return result^.take()
 
     def _measure_width_here(
         self, text: String, wrap: Float64

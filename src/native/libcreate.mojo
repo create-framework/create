@@ -1,5 +1,5 @@
 """The compiled library's entry points: `libcreate`, built by `pixi run
-native` with `-D CREATE_LIBRARY_BUILD`.
+native`.
 
 Each entry point takes plain addresses, reads the values there as the types
 both halves share, and calls the code a program would otherwise have
