@@ -25,6 +25,7 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
+from ._standalone import _update_through_library
 
 
 comptime _TEXT_INSET = 12.0
@@ -161,19 +162,14 @@ struct Dropdown(
             disabled=not enabled,
         )
 
+    @always_inline
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         """Read what the mouse did to it this frame, opening, choosing and
         closing, and work out its look: call it before drawing it.
 
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
-        self._update(
-            context,
-            canvas,
-            _Theme.default(canvas.colors()),
-            free=True,
-            at=call_location(),
-        )
+        _update_through_library(self, context, canvas, call_location())
 
     def _update(
         mut self,

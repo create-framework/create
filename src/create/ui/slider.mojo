@@ -1,5 +1,6 @@
 """`Slider`: a handle dragged along a track to set a value."""
 
+from std.os import abort
 from std.reflection import SourceLocation, call_location
 
 from create._stop import _stop
@@ -19,6 +20,7 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
+from ._standalone import _update_through_library
 
 
 comptime _CONTROL_WIDTH = 200.0
@@ -198,13 +200,12 @@ struct Slider(
 
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
-        self._update(
-            context,
-            canvas,
-            _Theme.default(canvas.colors()),
-            free=True,
-            at=call_location(),
-        )
+        try:
+            _update_through_library(self, context, canvas, call_location())
+        except e:
+            # `update` doesn't raise, so a library that can't update the
+            # slider ends the program, as drawing a `UI` through one does.
+            abort(String(e))
 
     def _update(
         mut self,

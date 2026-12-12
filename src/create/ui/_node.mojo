@@ -4,7 +4,7 @@ kinds of widget a node holds."""
 from std.reflection import SourceLocation
 from std.utils import Variant
 
-from create._native import layout_of, take
+from create._native import at, layout_of, take
 from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
 from create.math import OptionalNumber, Point
@@ -125,6 +125,29 @@ def _take_widget(kind: Int, address: Int) -> _Widget:
             return _Widget(take[T](address))
     debug_assert(False, "no kind of widget has the number ", kind)
     return _Widget(Space())
+
+
+def _update_alone(
+    kind: Int,
+    widget: Int,
+    mut context: Context,
+    mut canvas: Canvas,
+    location: SourceLocation,
+) raises:
+    """Update the widget of kind `kind` at `widget`, used on its own, in
+    the canvas's colours: the library's half of a widget's public
+    `update`."""
+    comptime for i in range(len(_Widget.Ts)):
+        comptime T = _Widget.Ts[i]
+        if kind == i:
+            var theme = _Theme.default(canvas.colors())
+            comptime if conforms_to(T, _TreeWidget):
+                at[T](widget)._update(
+                    context, canvas, theme, free=True, at=location
+                )
+            elif i == Panel._KIND:
+                at[Panel](widget)._update(context, canvas, theme)
+            return
 
 
 @fieldwise_init
