@@ -16,6 +16,7 @@ from std.reflection import SourceLocation
 from std.sys import size_of
 
 from create._native import DIFFERENT_VERSION, at, stale_source
+from create._path import _read_text_file, _write_text_file
 from create.app._driver import _Driver, _RunSettings
 from create.app.context import Context
 from create.app.headless import _run_headless
@@ -212,6 +213,26 @@ def create_run_headless(
         ref s = at[_RunSettings](settings)
         s.check_layout()
         at[Optional[Image]](image) = _run_headless(s, at[_Driver](driver))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_load_text(path: Int, text: Int, error: Int) abi("C") -> Bool:
+    try:
+        at[String](text) = _read_text_file(at[String](path))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_save_text(path: Int, text: Int, error: Int) abi("C") -> Bool:
+    try:
+        _write_text_file(at[String](path), at[String](text))
         return True
     except e:
         at[String](error) = String(e)

@@ -34,7 +34,7 @@ ALLOWED = {
     "audio": {"math", "_bytes", "_library", "_path", "_stop"},
     "text": {"_bytes", "_library", "_path"},
     "data": {"_path", "_stop"},
-    "files": {"_path", "_stop"},
+    "files": {"_native", "_path", "_stop"},
     "math": {"_stop"},
     "time": set(),
     "color": {"math"},
