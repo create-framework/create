@@ -90,7 +90,7 @@ pixi run build                            # both of the above, at once
 pixi run run-examples                     # build every example, benchmark and the template, and run each headless; a warning fails it
 pixi run run-examples --shard 2/3         # every 3rd from the 2nd, as for test
 pixi run check-standalone                 # a `mojo build` program, run outside the environment
-pixi run check-program-size               # hello compiles none of the machinery (ARCHITECTURE.md)
+pixi run check-program-size               # three programs compile none of the machinery (ARCHITECTURE.md)
 pixi run check-package                    # the conda package from recipe/, built and tested as installed
 pixi run lint                             # check the conventions the guides describe; --list lists the rules
 pixi run lint --api build/docs/api.json   # the rules over the public API, after pixi run docs
@@ -131,12 +131,12 @@ the CPU, since the compiler builds for the CPU it runs on. Set `CREATE_TARGET_CP
 compiled library and the tests for another CPU, such as `x86-64-v3`, instead: CI does, so that what
 one runner builds and caches serves runners with other CPUs too. The package is built from every
 file under `src/create`. The compiled library is built from `src/native` and the packages its
-imports reach, which leaves out `data` and `audio`, so a change to one of those builds only the
-package. A build whose hash is already there copies the result instead, in under a second. So only a
-change to the source costs a build, about 20 s for the package and 15 s for the compiled library
-(about 50 s for the first build, while the compiler's own cache is empty), and a test run, a switch
-back to a branch or an edit undone costs a copy. A result is only ever served for the source it was
-built from, so it is never stale. The cache keeps the 20 entries used last, about 200 MB; set
+imports reach, which is every package but `files`, so a change anywhere else under `src/create`
+builds both. A build whose hash is already there copies the result instead, in under a second. So
+only a change to the source costs a build, about 20 s for the package and 16 s for the compiled
+library (about 50 s for the first build, while the compiler's own cache is empty), and a test run, a
+switch back to a branch or an edit undone costs a copy. A result is only ever served for the source
+it was built from, so it is never stale. The cache keeps the 20 entries used last, about 200 MB; set
 `CREATE_BUILD_CACHE` to another folder to move it, or to nothing to build without it. CI keeps the
 cache between runs, so a push that leaves `src/` alone, or a rerun, copies them too.
 
@@ -160,7 +160,7 @@ hand:
 | `pre-commit` hook (after `pixi run setup`) | Wraps staged Markdown at 100 columns and restages it, lints the staged files (`pixi run lint --staged`), then checks the formatting of staged `.mojo` files and builds `tests/app/test_smoke.mojo`. Constant cost |
 | `commit-msg` hook (after `pixi run setup`) | Checks the commit message (see [Commit messages](#commit-messages)) |
 | `pre-push` hook (after `pixi run setup`) | When the pushed commits change `src/create`, `docs/reference`, `scripts/docs.py` or `pixi.lock`, regenerates the API reference from each pushed commit and stops the push if the committed `docs/reference` differs, as CI's `linux-x86-64-docs` would. About 15 s, once per push |
-| CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark built, and each example run headless for 30 frames (`pixi run run-examples`), a `mojo build` program run outside the environment (`pixi run check-standalone`), the number of functions hello compiles (`pixi run check-program-size`), the conda package (`pixi run check-package`) on x86-64 and ARM Linux and on macOS, the test suite (where a GL test that skips fails the job), the lint (`pixi run lint`), every commit message of a pull request and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date, Markdown isn't wrapped or the public API breaks a convention (`pixi run lint --api build/docs/api.json`, from the JSON the site is built from). x86-64 Linux, apart from the package |
+| CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark built, and each example run headless for 30 frames (`pixi run run-examples`), a `mojo build` program run outside the environment (`pixi run check-standalone`), the number of functions hello, a program with a `UI` and one calling every loader compile (`pixi run check-program-size`), the conda package (`pixi run check-package`) on x86-64 and ARM Linux and on macOS, the test suite (where a GL test that skips fails the job), the lint (`pixi run lint`), every commit message of a pull request and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date, Markdown isn't wrapped or the public API breaks a convention (`pixi run lint --api build/docs/api.json`, from the JSON the site is built from). x86-64 Linux, apart from the package |
 | macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples in two shards, the standalone build and the test suite in four shards on Apple silicon (`macos-examples-1`, `macos-examples-2`, `macos-tests-1`…`macos-tests-4`). Run it before relying on a change that could behave differently there (windowing, GL, library search), and before a release |
 | Linux aarch64 ([.github/workflows/linux-aarch64.yml](.github/workflows/linux-aarch64.yml)), by hand: Actions → Linux aarch64 → Run workflow, on any branch | The same on 64-bit ARM Linux (`linux-aarch64-examples-1`, `linux-aarch64-examples-2`, `linux-aarch64-tests-1`…`linux-aarch64-tests-4`). Run it before relying on a change that could behave differently there (atomics and threads, SIMD widths, GL, library search), and before a release |
 

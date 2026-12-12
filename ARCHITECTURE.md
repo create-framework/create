@@ -228,8 +228,9 @@ The rules behind it, and what each one buys:
     [src/CONTRIBUTING.md](src/CONTRIBUTING.md#file-paths).
   - **`_library`** is imported by every package with FFI bindings, `_window` included. How a binding
     uses it is in [src/CONTRIBUTING.md](src/CONTRIBUTING.md#shared-libraries).
-  - **`_native`** is how `render`, `app` and `ui` reach the compiled library, which holds their
-    machinery. See [The compiled library](#the-compiled-library).
+  - **`_native`** is how a package reaches the compiled library, which holds its machinery:
+    `render`, `app` and `ui`, and the loaders in `image`, `animation`, `text`, `audio`, `data` and
+    `files`. See [The compiled library](#the-compiled-library).
   - **`_stop`** is imported by every package with a public function that stops the program over a
     mistake in it. How such a function uses it is in
     [src/CONTRIBUTING.md](src/CONTRIBUTING.md#stopping-the-program).
@@ -238,8 +239,17 @@ The rules behind it, and what each one buys:
 
 Create's machinery, the parts of the library a program reaches through `run` but never names, is
 compiled once into a shared library, `libcreate` (`src/native/libcreate.mojo`, built by `pixi run
-native`), and a program calls into it. That machinery is the loops, the window, both replays, text
-layout, the capture encoders, and a `UI` tree's update and drawing (`UI.update` and `UI.draw_to`).
+native`), and a program calls into it. That machinery is:
+
+- the loops, the window, both replays, text layout and the capture encoders, with the checks
+  `snapshot`, `save_image` and `start_recording` make and the building of an offscreen `Canvas`;
+- a `UI`'s tree: its widgets, which the library builds, keeps and drops (`ui.add`, `ui[handle]`,
+  `ui.remove`), and its update and drawing (`UI.update` and `UI.draw_to`);
+- a widget's own update, drawing and look, for a widget used outside a `UI` (`widget.update`,
+  `canvas.draw(widget)` and its constructor);
+- every loader and save: reading and decoding an `Image`, an `Animation`'s frames, a `Font`, a
+  `Sound`, parsing and saving `JSON` and a `Table`, and `load_text` and `save_text`. The program
+  resolves the path, where the calling line is known, and the library reads the file.
 
 The reason is build time. A program is compiled from source, along with every function in Create it
 reaches. If this machinery were compiled into each program, it would make even small programs
@@ -252,9 +262,10 @@ recording calls, is compiled into the program itself and inlined there.
   side, `_native.at[Canvas](…)` on the library's. Both allocate through the Mojo runtime's shared
   allocator, and `_Global`s are process-wide, so a value allocated on one side may be dropped on the
   other. The library refuses a program whose `Context`, `Canvas` or `Backend` has a different size,
-  or whose `UI` tree's types do (`_UI_LAYOUT`), the sign of another version. A size can stay the
-  same across a change of layout, so the check catches most mismatches rather than every one; in a
-  checkout, the stale-source check below catches the rest.
+  or whose `UI` tree's types do (`_UI_LAYOUT`), or whose widget, `Image`, `Font` or other value it
+  is handed or fills has a different size (`layout_of`), the sign of another version. A size can
+  stay the same across a change of layout, so the check catches most mismatches rather than every
+  one; in a checkout, the stale-source check below catches the rest.
 - **A call site reaches the machinery through an entry point, even in the library's own build.** It
   calls the library's entry point through `_native.entry`, which inside the library finds the
   library itself. A branch that called the machinery directly in the library alone would still cost
@@ -290,10 +301,22 @@ recording calls, is compiled into the program itself and inlined there.
   checkout that only changes the files' times is cleared by `pixi run native`.
 
 A new call from source into the machinery (a canvas method that replays, say) goes through an entry
-point the same way, so that a program doesn't compile the machinery behind it. `pixi run
-check-program-size`, run in CI, checks that it doesn't: it counts the functions hello's IR defines
-(`mojo build --emit llvm`, then its `define`s), which a call reaching the machinery directly
-multiplies.
+point the same way, so that a program doesn't compile the machinery behind it. So does a check whose
+stop message formats values, such as a `Rectangle`, when the call already crosses: the program's
+line crosses with it in a `Slot[SourceLocation]`, and the stop still names it.
+
+`pixi run check-program-size`, run in CI, checks that a call doesn't reach the machinery directly:
+it counts the functions the IR of three programs defines (`mojo build --emit llvm`, then its
+`define`s): hello, a program with a `UI` (`scripts/program_size/ui.mojo`) and one calling every
+loader (`scripts/program_size/loaders.mojo`). A call reaching the machinery directly multiplies the
+count. The count doesn't follow build time in general, since a few functions can cost the compiler
+seconds:
+
+- **A large value kept in a field** costs the optimiser time on every move of the program's struct,
+  growing faster than its fields. So a widget keeps its look, several resolved styles, behind an
+  `ArcPointer` (`ui/_standalone.mojo`, `_Looked`).
+- **A value built and dropped costs nothing** once optimised, since the optimiser deletes it: to
+  measure what a call costs, keep its result.
 
 ## Imports and public surface
 
