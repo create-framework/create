@@ -15,6 +15,7 @@ from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._navigation import _Focus
 from ._kind import _Kind
+from ._standalone import _update_through_library
 
 
 struct Label(Copyable, Movable, Widget, _Framed, _Kind, _TreeWidget):
@@ -65,18 +66,13 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _TreeWidget):
         self.style = style
         self._look = _Theme.default().label(style, alignment, disabled=False)
 
+    @always_inline
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         """Work out its look from its fields: call it before drawing it.
 
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
-        self._update(
-            context,
-            canvas,
-            _Theme.default(canvas.colors()),
-            free=True,
-            at=call_location(),
-        )
+        _update_through_library(self, context, canvas, call_location())
 
     def _update(
         mut self,

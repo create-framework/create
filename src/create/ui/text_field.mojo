@@ -21,6 +21,7 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
+from ._standalone import _update_through_library
 
 
 comptime _PADDING = 12.0
@@ -167,6 +168,7 @@ struct TextField(
 
     # ------------------------------------------------------------- update
 
+    @always_inline
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         """Read what the mouse and keyboard did to it this frame, taking
         focus on a click and typing while it has it, and work out its look:
@@ -174,13 +176,7 @@ struct TextField(
 
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
-        self._update(
-            context,
-            canvas,
-            _Theme.default(canvas.colors()),
-            free=True,
-            at=call_location(),
-        )
+        _update_through_library(self, context, canvas, call_location())
 
     def _update(
         mut self,
