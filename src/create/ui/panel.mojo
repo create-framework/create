@@ -1,5 +1,7 @@
 """`Panel`: a surface for widgets to sit on."""
 
+from std.reflection import call_location
+
 from create.color import Color
 from create.app import Context
 from create.geometry import Rectangle
@@ -11,6 +13,7 @@ from ._frame import _Framed
 from ._layout import _UNSIZED
 from .widget import Widget
 from ._kind import _Kind
+from ._standalone import _update_through_library
 
 
 struct Panel(Copyable, Movable, Widget, _Framed, _Kind):
@@ -74,12 +77,13 @@ struct Panel(Copyable, Movable, Widget, _Framed, _Kind):
         self.align = align
         self._look = _Theme.default().panel(style)
 
+    @always_inline
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         """Work out its look from its fields: call it before drawing it.
 
         It is drawn in the canvas's colours,
         `canvas.colors()`."""
-        self._update(context, canvas, _Theme.default(canvas.colors()))
+        _update_through_library(self, context, canvas, call_location())
 
     def _update(
         mut self, mut context: Context, mut canvas: Canvas, theme: _Theme
