@@ -8,7 +8,11 @@ from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
 from create._native import DIFFERENT_VERSION, Slot, address, entry, layout_of
-from create.ui._standalone import _STANDALONE_LAYOUT, _UpdateWidget
+from create.ui._standalone import (
+    _DrawWidget,
+    _STANDALONE_LAYOUT,
+    _UpdateWidget,
+)
 
 
 def _update(mut button: Button, layout: Int) raises -> Tuple[Bool, String]:
@@ -48,9 +52,23 @@ def test_an_update_from_the_same_layout_runs() raises -> None:
     assert_equal(error, "")
 
 
-def test_every_kind_updates_on_its_own() raises -> None:
-    # Each kind's own `update` crosses into the library with its kind's
-    # number, which the library dispatches on.
+def test_a_draw_from_another_layout_is_refused() raises -> None:
+    var button = Button("OK")
+    var canvas = Canvas(200, 100)
+    var draw = entry[_DrawWidget, "create_widget_draw"]()
+    var layout = layout_of[Button](_STANDALONE_LAYOUT)
+    assert_false(
+        draw(Button._KIND, address(button), address(canvas), layout + 1)
+    )
+    assert_true(draw(Button._KIND, address(button), address(canvas), layout))
+    # Passed by address only, so kept alive past the calls by hand.
+    _ = button^
+    _ = canvas^
+
+
+def test_every_kind_updates_and_draws_on_its_own() raises -> None:
+    # Each kind's own `update` and `draw_to` cross into the library with
+    # its kind's number, which the library dispatches on.
     var context = Context()
     var canvas = Canvas(200, 100)
     var button = Button("OK")
@@ -77,6 +95,18 @@ def test_every_kind_updates_on_its_own() raises -> None:
     number.update(context, canvas)
     dropdown.update(context, canvas)
     progress.update(context, canvas)
+    canvas.draw(button)
+    canvas.draw(checkbox)
+    canvas.draw(switch)
+    canvas.draw(choices)
+    canvas.draw(tabs)
+    canvas.draw(label)
+    canvas.draw(panel)
+    canvas.draw(slider)
+    canvas.draw(field)
+    canvas.draw(number)
+    canvas.draw(dropdown)
+    canvas.draw(progress)
     assert_false(button.just_released())
     assert_equal(slider.value, 0.5)
 

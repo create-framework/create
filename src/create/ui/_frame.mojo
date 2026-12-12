@@ -13,12 +13,15 @@ from create.app import Context
 from create.geometry import Rectangle
 from create.math import Point, Transform, Vector
 from create.render import Canvas, Drawable
+from ._kind import _Kind
+from ._standalone import _draw_through_library
 
 
-trait _Framed(Drawable):
+trait _Framed(Drawable, _Kind):
     """A widget drawn in its rect's frame: it draws itself upright, and
-    `draw_to`, written once here, turns it with its rect, so its text,
-    clips and shadows turn too."""
+    `_draw_framed`, written once here, turns it with its rect, so its text,
+    clips and shadows turn too. `draw_to` has the library draw it, so that
+    a program drawing a widget doesn't compile its drawing."""
 
     def _frame(self) -> Rectangle:
         """The rect it is drawn in, turned or not."""
@@ -28,8 +31,13 @@ trait _Framed(Drawable):
         """Draw it against `rect`, `_frame()` made upright."""
         ...
 
+    @always_inline
     def draw_to(self, mut canvas: Canvas):
         """Draw this onto `canvas`."""
+        _draw_through_library(self, canvas)
+
+    def _draw_framed(self, mut canvas: Canvas):
+        """Draw it turned with its rect: `draw_to`, in the library."""
         var frame = self._frame()
         with canvas.transform(_frame_transform(frame)):
             self._draw_upright(canvas, _upright(frame))
