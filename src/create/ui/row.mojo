@@ -4,9 +4,10 @@ from create.geometry import Rectangle
 from create.math import OptionalNumber
 from create.render import Align
 from ._layout import _UNSIZED
+from ._kind import _Kind
 
 
-struct Row(Copyable, Movable):
+struct Row(Copyable, Movable, _Kind):
     """Widgets side by side, from the left, each as tall as the row and as
     wide as it prefers, or as the `width` it was added with.
 
@@ -28,6 +29,9 @@ struct Row(Copyable, Movable):
     tallest widget, or the `height` it was added with. Elsewhere, with no
     `rect` of its own, it is as big as what is inside it.
     """
+
+    comptime _KIND = 14
+    """Its kind's number (see `_Kind`)."""
 
     var rect: Rectangle
     """Where it is: given, or set by what it is in. A turned `rect` turns

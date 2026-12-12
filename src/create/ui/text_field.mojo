@@ -20,6 +20,7 @@ from ._navigation import _Focus, _keys
 from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
+from ._kind import _Kind
 
 
 comptime _PADDING = 12.0
@@ -27,7 +28,14 @@ comptime _PADDING = 12.0
 
 
 struct TextField(
-    Clickable, Copyable, Movable, Widget, _Clickable, _Framed, _TreeWidget
+    Clickable,
+    Copyable,
+    Movable,
+    Widget,
+    _Clickable,
+    _Framed,
+    _Kind,
+    _TreeWidget,
 ):
     """A field to type a line of text into.
 
@@ -65,6 +73,9 @@ struct TextField(
     so its stroke is the caret's colour and width; and `selection` is the
     rectangle behind selected text.
     """
+
+    comptime _KIND = 8
+    """Its kind's number (see `_Kind`)."""
 
     var rect: Rectangle
     """Where it is, and how big. A turned `rect` turns it, its text and

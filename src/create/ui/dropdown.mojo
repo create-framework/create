@@ -24,6 +24,7 @@ from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
+from ._kind import _Kind
 
 
 comptime _TEXT_INSET = 12.0
@@ -37,7 +38,9 @@ comptime _LIST_GAP = 4.0
 inside the list."""
 
 
-struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
+struct Dropdown(
+    Clickable, Copyable, Movable, Widget, _Clickable, _Kind, _TreeWidget
+):
     """A field showing the chosen one of its options, which opens a list of
     them all when clicked, drawn over everything else. Use it to choose one
     of many options, such as a screen resolution, where a `ChoiceGroup`
@@ -82,6 +85,9 @@ struct Dropdown(Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget):
     list, a rectangle; and `item` is each item's text, the chosen one in
     the accent colour.
     """
+
+    comptime _KIND = 10
+    """Its kind's number (see `_Kind`)."""
 
     var options: List[String]
     """The options' text, in the order they are listed."""

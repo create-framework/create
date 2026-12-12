@@ -22,6 +22,7 @@ from ._navigation import _Focus
 from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
+from ._kind import _Kind
 
 
 comptime _BUTTON_PADDING = 24.0
@@ -30,7 +31,14 @@ prefers."""
 
 
 struct Button(
-    Clickable, Copyable, Movable, Widget, _Clickable, _Framed, _TreeWidget
+    Clickable,
+    Copyable,
+    Movable,
+    Widget,
+    _Clickable,
+    _Framed,
+    _Kind,
+    _TreeWidget,
 ):
     """A button with a line of text on it, which the mouse clicks.
 
@@ -64,6 +72,9 @@ struct Button(
     steps lighter or darker while hovered and pressed, and fades while not
     `enabled`, when it reacts to nothing.
     """
+
+    comptime _KIND = 0
+    """Its kind's number (see `_Kind`)."""
 
     comptime FILLED = _BUTTON_FILLED
     """Filled in `primary`, with its text in `on_primary`: for the main

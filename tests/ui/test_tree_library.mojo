@@ -7,8 +7,23 @@ from std.reflection import call_location
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
-from create._native import DIFFERENT_VERSION, Slot, address, entry
-from create.ui.ui import _DrawUI, _UI_LAYOUT, _UpdateUI
+from create._native import (
+    DIFFERENT_VERSION,
+    Slot,
+    address,
+    entry,
+    hand_over,
+    take,
+)
+from create.ui._layout import _Placement
+from create.ui._node import _kind_of
+from create.ui.ui import (
+    _AddNode,
+    _DrawUI,
+    _RemoveNode,
+    _UI_LAYOUT,
+    _UpdateUI,
+)
 
 
 def _update(mut ui: UI, layout: Int) raises -> Tuple[Bool, String]:
@@ -59,6 +74,59 @@ def test_a_draw_from_another_layout_is_refused() raises -> None:
     # Passed by address only, so kept alive past the calls by hand.
     _ = ui^
     _ = canvas^
+
+
+def test_an_add_from_another_layout_is_refused() raises -> None:
+    var ui = UI()
+    var placement = _Placement()
+    var widget = hand_over(Button("OK"))
+    var index = entry[_AddNode, "create_ui_add_node"]()(
+        address(ui),
+        _kind_of[Button](),
+        widget,
+        -1,
+        address(placement),
+        _UI_LAYOUT + 1,
+    )
+    assert_equal(index, -1)
+    # Refused, the library took nothing: the widget is still there to take.
+    assert_equal(take[Button](widget).text, "OK")
+    _ = placement^
+    _ = ui^
+
+
+def test_a_remove_from_another_layout_is_refused() raises -> None:
+    var ui = UI()
+    var ok = ui.add(Button("OK"))
+    var remove = entry[_RemoveNode, "create_ui_remove"]()
+    assert_false(remove(address(ui), ok._index, _UI_LAYOUT + 1))
+    assert_equal(ui[ok].text, "OK")
+    assert_true(remove(address(ui), ok._index, _UI_LAYOUT))
+    _ = ui^
+
+
+def test_a_tree_of_every_kind_is_built_removed_and_dropped() raises -> None:
+    # Each kind of widget crosses into the library on `ui.add`, is dropped
+    # there on `ui.remove`, and the rest go when the `UI` is dropped. With
+    # assertions on, as the tests build, every removal checks the tree.
+    for _ in range(3):
+        var ui = UI()
+        var panel = ui.add(Panel(Rectangle((0, 0), 300, 300)))
+        var column = ui.add(Column(), panel)
+        var button = ui.add(Button("Play"), column)
+        _ = ui.add(TextField("Name"), column)
+        _ = ui.add(Dropdown(["a", "b"]), column)
+        var row = ui.add(Row(), column)
+        _ = ui.add(Slider(0.5, 0, 1), row)
+        _ = ui.add(Space(), row)
+        ui.remove(button)
+        # The place the button left is used again, by a newer generation.
+        var again = ui.add(Button("Again"), column)
+        assert_equal(again._index, button._index)
+        assert_equal(again._generation, 1)
+        assert_equal(ui[again].text, "Again")
+        ui.remove(row)
+        _ = ui^
 
 
 def main() raises:

@@ -4,9 +4,10 @@ from create.geometry import Rectangle
 from create.math import OptionalNumber
 from create.render import Align
 from ._layout import _UNSIZED
+from ._kind import _Kind
 
 
-struct Column(Copyable, Movable):
+struct Column(Copyable, Movable, _Kind):
     """Widgets one under the other, from the top down, each across the
     column's whole width and as tall as it prefers, or as the `height` it
     was added with: a button or a slider the `UI`'s `control_height`, a
@@ -34,6 +35,9 @@ struct Column(Copyable, Movable):
     it, centred on its `rect`'s position. It draws nothing itself, and the
     pointer passes through it.
     """
+
+    comptime _KIND = 13
+    """Its kind's number (see `_Kind`)."""
 
     var rect: Rectangle
     """Where it is: given, or set by what it is in. A turned `rect` turns

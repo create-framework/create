@@ -20,11 +20,15 @@ refuses a program whose `Context`, `Canvas` or `Backend` has another size,
 or whose `UI` tree's types do (`create.ui.ui._UI_LAYOUT`), the sign of a
 library built from other source.
 
-**A call site picks its half at compile time.** The library is built with
-`-D CREATE_LIBRARY_BUILD`, so `IN_LIBRARY` is true there: a call site that
-reaches the machinery calls it directly inside the library, and through
-`entry` everywhere else. Only the library's own build elaborates the
-machinery.
+**A call site a program compiles reaches the machinery through `entry`,
+even in the library's own build.** The compiler checks both branches of a
+`comptime if`, so a branch that called the machinery directly, taken only
+in the library, would still make every program that reaches the call site
+work through everything the call reaches: for a `UI`, about two and a half
+seconds of every build. Inside the library, `entry` finds the library
+itself, already loaded, the same way a program does. The library is built
+with `-D CREATE_LIBRARY_BUILD`, so `IN_LIBRARY` is true there, for the few
+call sites whose direct call reaches little.
 
 A library built from a checkout is refused once any of the checkout's
 source is newer than it (`stale_source`): it would run the code from before
@@ -56,8 +60,9 @@ from std.sys import is_defined, size_of
 from std.sys.info import CompilationTarget
 
 comptime IN_LIBRARY = is_defined["CREATE_LIBRARY_BUILD"]()
-"""Whether this is the library's own build, where call sites call the
-machinery directly rather than through `entry`."""
+"""Whether this is the library's own build, where a call site may call the
+machinery directly rather than through `entry`: only where what it calls
+is small, since a program's build checks the direct call too."""
 
 comptime DIFFERENT_VERSION = (
     "create: the compiled library was built from a different version of"

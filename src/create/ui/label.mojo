@@ -14,9 +14,10 @@ from .text_field import _measure
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._navigation import _Focus
+from ._kind import _Kind
 
 
-struct Label(Copyable, Movable, Widget, _Framed, _TreeWidget):
+struct Label(Copyable, Movable, Widget, _Framed, _Kind, _TreeWidget):
     """Text placed in a rectangle, by an alignment: against its left edge
     unless told otherwise, as text in a form reads, in its centre with
     `Align.CENTER`, and so on. It reacts to nothing.
@@ -34,6 +35,9 @@ struct Label(Copyable, Movable, Widget, _Framed, _TreeWidget):
     over that; `Style(font_size=22)` makes a heading of it. The text is not
     wrapped or cut to the rectangle: the rectangle only places it.
     """
+
+    comptime _KIND = 5
+    """Its kind's number (see `_Kind`)."""
 
     var text: String
     """The text drawn."""

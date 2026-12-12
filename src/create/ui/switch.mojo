@@ -22,6 +22,7 @@ from ._navigation import _Focus
 from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
+from ._kind import _Kind
 
 
 comptime _TRACK_WIDTH = _SWITCH_TRACK_WIDTH
@@ -29,7 +30,14 @@ comptime _TRACK_HEIGHT = _SWITCH_TRACK_HEIGHT
 
 
 struct Switch(
-    Clickable, Copyable, Movable, Widget, _Clickable, _Framed, _TreeWidget
+    Clickable,
+    Copyable,
+    Movable,
+    Widget,
+    _Clickable,
+    _Framed,
+    _Kind,
+    _TreeWidget,
 ):
     """A setting that is on or off and applies at once, such as music or
     full screen: a track against the left edge of a rectangle, its handle
@@ -60,6 +68,9 @@ struct Switch(
     less than the track as it sits inside it, so a track rounded into a
     pill, `corner_radius=12`, holds a round handle.
     """
+
+    comptime _KIND = 2
+    """Its kind's number (see `_Kind`)."""
 
     var text: String
     """The text beside the track."""

@@ -15,6 +15,7 @@ from ._navigation import _Focus
 from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
+from ._kind import _Kind
 
 
 comptime _BOX_SIZE = 18.0
@@ -29,7 +30,14 @@ comptime _TEXT_GAP = 12.0
 
 
 struct Checkbox(
-    Clickable, Copyable, Movable, Widget, _Clickable, _Framed, _TreeWidget
+    Clickable,
+    Copyable,
+    Movable,
+    Widget,
+    _Clickable,
+    _Framed,
+    _Kind,
+    _TreeWidget,
 ):
     """A box against the left edge of a rectangle, ticked while `checked`,
     with text beside it. A click anywhere in the rectangle ticks or unticks
@@ -52,6 +60,9 @@ struct Checkbox(
     of the tick, so its stroke is their colour and width; and `text_style`
     is the text's.
     """
+
+    comptime _KIND = 1
+    """Its kind's number (see `_Kind`)."""
 
     var text: String
     """The text beside the box."""

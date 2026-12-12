@@ -538,10 +538,7 @@ Whether the widget `handle` names has focus.
 ### `__getitem__`
 
 ```mojo
-def __getitem__[W: Copyable](
-    ref self,
-    handle: WidgetHandle[W],
-) -> ref[self._nodes["element"].widget["value"]["value"]] W
+def __getitem__[W: Copyable](ref self, handle: WidgetHandle[W]) -> ref[self] W
 ```
 
 The widget `handle` names, to read or change: `ui[play].text = "Go"`, or `if ui[play].just_released():`.

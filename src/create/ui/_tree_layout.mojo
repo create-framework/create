@@ -20,10 +20,12 @@ from ._node import (
     _place_widget,
 )
 from ._theme import _Theme
+from ._widgets import _Widgets
 
 
 def _lay_out_tree(
     mut nodes: List[_Node],
+    mut widgets: _Widgets,
     roots: List[Int],
     order: List[Int],
     mut canvas: Canvas,
@@ -32,18 +34,19 @@ def _lay_out_tree(
     """Take in the rects the program set since the last layout, size
     every widget, from what is inside it outwards, then place them, from
     the top level inwards."""
-    _take_moves(nodes)
+    _take_moves(nodes, widgets)
     var sizes = List[Tuple[Float64, Float64]](
         length=len(nodes), fill=(0.0, 0.0)
     )
     # backwards through the drawing order: every node after what is in it
     var i = len(order) - 1
     while i >= 0:
-        _measure_from(nodes, order[i], canvas, theme, sizes)
+        _measure_from(nodes, widgets, order[i], canvas, theme, sizes)
         i -= 1
     for root in roots.copy():
         _place_from(
             nodes,
+            widgets,
             root,
             nodes[root].local.copy(),
             List[Rectangle](),
@@ -53,7 +56,7 @@ def _lay_out_tree(
         )
 
 
-def _take_moves(mut nodes: List[_Node]):
+def _take_moves(mut nodes: List[_Node], widgets: _Widgets):
     """Place by hand each widget whose rect the program set since the
     last layout, where it set it: its `local` measured back from the
     frame it was last placed in. A widget at the top level that the
@@ -61,7 +64,7 @@ def _take_moves(mut nodes: List[_Node]):
     for index in range(len(nodes)):
         if nodes[index].removed or not nodes[index].laid:
             continue
-        var rect = _describe_widget(nodes[index].widget[]).rect
+        var rect = _describe_widget(widgets[index]).rect
         if rect == nodes[index].laid.value():
             continue
         nodes[index].laid = rect
@@ -74,6 +77,7 @@ def _take_moves(mut nodes: List[_Node]):
 
 def _measure_from(
     mut nodes: List[_Node],
+    mut widgets: _Widgets,
     index: Int,
     mut canvas: Canvas,
     theme: _Theme,
@@ -81,7 +85,7 @@ def _measure_from(
 ) raises:
     """Work out the size the node at `index` prefers, into `sizes`, from
     the sizes of what is in it, already there."""
-    var node = _describe_widget(nodes[index].widget[])
+    var node = _describe_widget(widgets[index])
     var width: Float64
     var height: Float64
     if node.kind == _COLUMN or node.kind == _ROW:
@@ -134,7 +138,7 @@ def _measure_from(
             width += 2 * padding
             height += 2 * padding
     else:
-        width, height = _measure_widget(nodes[index].widget[], canvas, theme)
+        width, height = _measure_widget(widgets[index], canvas, theme)
     # the size `ui.add` was given wins over the one it prefers
     ref placement = nodes[index].placement
     sizes[index] = (
@@ -145,6 +149,7 @@ def _measure_from(
 
 def _place_from(
     mut nodes: List[_Node],
+    mut widgets: _Widgets,
     index: Int,
     slot: Optional[Rectangle],
     clips: List[Rectangle],
@@ -160,7 +165,7 @@ def _place_from(
     if not nodes[index].visible:
         return
     nodes[index].clips = clips.copy()
-    var node = _describe_widget(nodes[index].widget[])
+    var node = _describe_widget(widgets[index])
     var rect = node.rect
     if slot:
         rect = slot.value()
@@ -185,12 +190,13 @@ def _place_from(
             + 2 * theme.ring_reach()
         )
     if slot or nodes[index].sized_by_ui or node.kind == _SCROLL_AREA:
-        _place_widget(nodes[index].widget[], rect, content, theme)
+        _place_widget(widgets[index], rect, content, theme)
     # what the layout left it with, to tell a rect the program sets
-    nodes[index].laid = _describe_widget(nodes[index].widget[]).rect
+    nodes[index].laid = _describe_widget(widgets[index]).rect
     if node.kind == _COLUMN or node.kind == _ROW:
         _place_stack(
             nodes,
+            widgets,
             index,
             rect,
             rect,
@@ -210,6 +216,7 @@ def _place_from(
         )
         _place_stack(
             nodes,
+            widgets,
             index,
             inside,
             rect,
@@ -224,7 +231,7 @@ def _place_from(
     elif node.kind == _SCROLL_AREA:
         # its widgets, stacked as tall as they are, moved up by the
         # offset; what is inside sees no more than the window
-        var described = _describe_widget(nodes[index].widget[])
+        var described = _describe_widget(widgets[index])
         var offset = described.offset
         # the stack leaves room for the bar while it is taller, and for
         # a focus ring all round
@@ -257,6 +264,7 @@ def _place_from(
         )
         _place_stack(
             nodes,
+            widgets,
             index,
             stacked,
             scrolled,
@@ -270,11 +278,14 @@ def _place_from(
         )
     else:
         for child in children:
-            _place_from(nodes, child, None, clips, canvas, theme, sizes)
+            _place_from(
+                nodes, widgets, child, None, clips, canvas, theme, sizes
+            )
 
 
 def _place_stack(
     mut nodes: List[_Node],
+    mut widgets: _Widgets,
     index: Int,
     rect: Rectangle,
     frame: Rectangle,
@@ -309,7 +320,7 @@ def _place_stack(
         if nodes[child].visible:
             # a rect the program sets is measured back from it
             nodes[child].frame = frame
-        _place_from(nodes, child, given, clips, canvas, theme, sizes)
+        _place_from(nodes, widgets, child, given, clips, canvas, theme, sizes)
 
 
 def _placed_children(nodes: List[_Node], index: Int) -> List[Int]:

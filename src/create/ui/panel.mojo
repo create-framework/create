@@ -10,9 +10,10 @@ from ._theme import _PanelLook, _Theme
 from ._frame import _Framed
 from ._layout import _UNSIZED
 from .widget import Widget
+from ._kind import _Kind
 
 
-struct Panel(Copyable, Movable, Widget, _Framed):
+struct Panel(Copyable, Movable, Widget, _Framed, _Kind):
     """A surface filling a rectangle, for widgets to sit on: a rounded card
     in its colours' `surface_container`, unless its `style` says
     otherwise. It reacts to nothing.
@@ -36,6 +37,9 @@ struct Panel(Copyable, Movable, Widget, _Framed):
     it is one of those widgets; give it `grow=1` to fill the panel's
     height. With no `rect` of its own, it fits round them.
     """
+
+    comptime _KIND = 6
+    """Its kind's number (see `_Kind`)."""
 
     var rect: Rectangle
     """Where it is, and how big. A turned `rect` turns it, and in a `UI`

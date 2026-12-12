@@ -1,11 +1,10 @@
 """Internal: the nodes a `UI` keeps, and the only code that knows which
 kinds of widget a node holds."""
 
-from std.memory import OwnedPointer
 from std.reflection import SourceLocation
 from std.utils import Variant
 
-from create._native import take
+from create._native import layout_of, take
 from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
 from create.math import OptionalNumber, Point
@@ -32,6 +31,7 @@ from .number_field import NumberField
 from .dropdown import Dropdown
 from .text_field import TextField
 from ._theme import _Theme
+from ._kind import _Kind
 
 
 comptime _Widget = Variant[
@@ -58,25 +58,65 @@ reached through `_describe_kind`, `_draw_widget`, `_update_widget`,
 `_measure_widget` and `_place_widget`."""
 
 
-comptime _Container = Variant[Panel, Column, Row, ScrollArea]
-"""The kinds of node another can be added inside."""
-
-
-def _kind_of[W: Movable]() -> Int:
+def _kind_of[W: AnyType]() -> Int:
     """`W`'s place among the kinds `_Widget` holds, or -1 if it holds no
     `W`: how a widget's kind crosses into the compiled library, so that the
     program never builds a `_Widget`, whose moves and destructor reach
-    every kind."""
-    comptime for i in range(len(_Widget.Ts)):
-        comptime if Variant[_Widget.Ts[i]].is_type_supported[W]():
-            return i
+    every kind.
+
+    Each of `ui`'s widgets carries its number (`_Kind`); `Picture` is
+    `render`'s, so it is compared by type, which costs only `Picture`'s
+    elaboration. `_check_kinds` holds the numbers to `_Widget`'s order."""
+    comptime if conforms_to(W, _Kind):
+        return W._KIND
+    elif conforms_to(W, Movable):
+        comptime if Variant[Picture].is_type_supported[W]():
+            return _PICTURE
     return -1
+
+
+comptime _PICTURE = 11
+"""`Picture`'s place among the kinds `_Widget` holds: the one kind that is
+not `ui`'s, so it carries no `_KIND`."""
+
+
+def _holds_widgets[W: AnyType]() -> Bool:
+    """Whether a widget can be added inside a `W`."""
+    comptime kind = _kind_of[W]()
+    return (
+        kind == Panel._KIND
+        or kind == Column._KIND
+        or kind == Row._KIND
+        or kind == ScrollArea._KIND
+    )
+
+
+def _check_kinds():
+    """Fail the library's build when a widget's `_KIND` isn't its place
+    among the kinds `_Widget` holds."""
+    comptime for i in range(len(_Widget.Ts)):
+        comptime T = _Widget.Ts[i]
+        comptime if conforms_to(T, _Kind):
+            comptime assert T._KIND == i, "a widget's _KIND is out of order"
+        else:
+            comptime assert i == _PICTURE, "_PICTURE is out of order"
+
+
+def _widget_layout(kind: Int, seed: Int) -> Int:
+    """`layout_of` the widget of kind `kind` (see `_kind_of`), carried on
+    from `seed`: what the library compares with the number the program
+    passes for the widget it hands over."""
+    comptime for i in range(len(_Widget.Ts)):
+        if kind == i:
+            return layout_of[_Widget.Ts[i]](seed)
+    return 0
 
 
 def _take_widget(kind: Int, address: Int) -> _Widget:
     """The widget of kind `kind` (see `_kind_of`) that `hand_over` put at
     `address`, moved out of its cell into a `_Widget`: the library's half of
     a widget crossing the boundary."""
+    _check_kinds()
     comptime for i in range(len(_Widget.Ts)):
         comptime T = _Widget.Ts[i]
         comptime assert conforms_to(T, Movable)
@@ -89,12 +129,12 @@ def _take_widget(kind: Int, address: Int) -> _Widget:
 
 @fieldwise_init
 struct _Node(Movable):
-    var widget: OwnedPointer[_Widget]
-    """The widget, on the heap so that moving a node moves only a pointer.
-    Kept in place, a node's every move would be a move of every kind the
-    `Variant` holds, which a program compiles wherever a node moves, such
-    as each time the list of nodes grows: it made a program that uses a
-    `UI` take a third longer to build."""
+    """Where a widget is in the tree, and how the tree treats it. The widget
+    itself is kept apart, in the `UI`'s `_Widgets`: laying out a `_Node`
+    then needs no widget's layout, so the program, which reads nodes, never
+    lays out every kind of widget, which cost every program that uses a
+    `UI` about two and a half seconds of its build."""
+
     var parent: Optional[Int]
     var children: List[Int]
     var sized_by_ui: Bool
@@ -133,6 +173,11 @@ struct _Node(Movable):
     """What the last layout measured its `local` from: what it is in, or,
     in a scroll area, its window moved by the offset. `None` at the top
     level and before the first layout, where a rect is its own `local`."""
+    var widget: Int
+    """Where its widget is, as its own type rather than the `_Widget` around
+    it, set by the library as it keeps the widget: what `ui[handle]` reads,
+    without a call into the library. The widget sits on the heap, so the
+    address holds until the node is removed. 0 for a removed node."""
 
 
 comptime _WIDGET = 0
