@@ -7,7 +7,14 @@ from std.testing import (
 )
 from create.files import source_path
 from create.data import Table
-from create.data.table import _parse_delimited
+from create._native import (
+    DIFFERENT_VERSION,
+    Slot,
+    address,
+    entry,
+    layout_of,
+)
+from create.data.table import _ReadTable, _SaveTable, _parse_delimited
 from std.os import makedirs
 
 comptime FIXTURES = "../fixtures/data/"
@@ -446,6 +453,47 @@ def test_sort_handles_empty_and_single_row_tables() raises -> None:
     assert_equal(_names(t), ["a"])
     with assert_raises(contains='Table.sort: no column "x"'):
         t.sort("x")
+
+
+def test_a_parse_from_another_layout_is_refused() raises -> None:
+    # The library parses, and refuses a program whose `Table` is laid out
+    # differently from its own rather than write one.
+    var text = String("a,b")
+    var separator = String(",")
+    var table = Slot(Optional[Table]())
+    var error = Slot(String())
+    var ok = entry[_ReadTable, "create_table_parse"]()(
+        address(text),
+        True,
+        address(separator),
+        table.address(),
+        layout_of[Table]() + 1,
+        error.address(),
+    )
+    assert_false(ok)
+    assert_equal(error^.take(), DIFFERENT_VERSION)
+    assert_false(Bool(table^.take()))
+    _ = text^
+    _ = separator^
+
+
+def test_a_save_from_another_layout_is_refused() raises -> None:
+    var table = Table(["a"])
+    var path = String("/nonexistent/a.csv")
+    var separator = String(",")
+    var error = Slot(String())
+    var ok = entry[_SaveTable, "create_table_save"]()(
+        address(table),
+        address(path),
+        address(separator),
+        layout_of[Table]() + 1,
+        error.address(),
+    )
+    assert_false(ok)
+    assert_equal(error^.take(), DIFFERENT_VERSION)
+    _ = table^
+    _ = path^
+    _ = separator^
 
 
 def main() raises:
