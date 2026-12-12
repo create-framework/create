@@ -14,7 +14,7 @@ from .button import Button
 from .checkbox import Checkbox
 from .label import Label
 from ._navigation import _Focus
-from ._frame import _from_frame, _turned
+from ._frame import _Framed, _from_frame, _turned
 from ._layout import _Placement
 from ._tree_widget import _TreeWidget
 from .column import Column
@@ -147,6 +147,22 @@ def _update_alone(
                 )
             elif i == Panel._KIND:
                 at[Panel](widget)._update(context, canvas, theme)
+            return
+
+
+def _draw_alone(kind: Int, widget: Int, mut canvas: Canvas):
+    """Draw the widget of kind `kind` at `widget`, used on its own: the
+    library's half of a widget's `draw_to`."""
+    comptime for i in range(len(_Widget.Ts)):
+        comptime T = _Widget.Ts[i]
+        if kind == i:
+            comptime if conforms_to(T, _Framed):
+                at[T](widget)._draw_framed(canvas)
+            elif i == Dropdown._KIND:
+                at[Dropdown](widget)._draw_field(canvas)
+                at[Dropdown](widget)._draw_list(canvas)
+            elif i == NumberField._KIND:
+                at[NumberField](widget)._draw_here(canvas)
             return
 
 
@@ -318,7 +334,7 @@ struct _Reply(Copyable, Movable):
 # matches a node's kind and hands it to that kind's own fields and methods.
 # A widget that is a `_TreeWidget` is updated, measured and placed through
 # one branch shared by every such kind, and drawn through one shared by
-# every `Drawable`, so a new widget needs an arm in `_Widget`, the
+# every `_Framed` widget, so a new widget needs an arm in `_Widget`, the
 # conformance and a branch in `_describe_kind`, which differs for each.
 # The layout nodes, and the widgets that are updated, placed or drawn their
 # own way, keep branches of their own.
@@ -511,10 +527,12 @@ def _draw_widget(
     else:
         comptime for i in range(len(_Widget.Ts)):
             comptime T = _Widget.Ts[i]
-            comptime if conforms_to(T, Drawable):
+            comptime if conforms_to(T, _Framed):
                 if widget.isa[T]():
-                    canvas.draw(widget[T])
+                    widget[T]._draw_framed(canvas)
                     return
+        if widget.isa[NumberField]():
+            widget[NumberField]._draw_here(canvas)
 
 
 def _update_widget(

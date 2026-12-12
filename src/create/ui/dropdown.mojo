@@ -25,7 +25,7 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
-from ._standalone import _update_through_library
+from ._standalone import _draw_through_library, _update_through_library
 
 
 comptime _TEXT_INSET = 12.0
@@ -413,9 +413,9 @@ struct Dropdown(
     def _pointer_state(self) -> _Pointer:
         return self._pointer
 
+    @always_inline
     def draw_to(self, mut canvas: Canvas):
-        self._draw_field(canvas)
-        self._draw_list(canvas)
+        _draw_through_library(self, canvas)
 
     def _draw_field(self, mut canvas: Canvas):
         """Draw the field: its box, the chosen option and the chevron, in
