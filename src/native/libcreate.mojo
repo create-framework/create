@@ -15,7 +15,8 @@ from every program.
 from std.reflection import SourceLocation
 from std.sys import size_of
 
-from create._native import DIFFERENT_VERSION, at, stale_source
+from create._native import DIFFERENT_VERSION, at, layout_of, stale_source
+from create.animation.animation import Animation, _ANIMATION_LAYOUT
 from create._path import _read_text_file, _write_text_file
 from create.app._driver import _Driver, _RunSettings
 from create.app.context import Context
@@ -213,6 +214,38 @@ def create_run_headless(
         ref s = at[_RunSettings](settings)
         s.check_layout()
         at[Optional[Image]](image) = _run_headless(s, at[_Driver](driver))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_image_load(
+    path: Int, image: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != layout_of[Image]():
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Optional[Image]](image) = Image._load(at[String](path))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_animation_from_folder(
+    path: Int, fps: Float64, animation: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != _ANIMATION_LAYOUT:
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Optional[Animation]](animation) = Animation._from_folder(
+            at[String](path), fps
+        )
         return True
     except e:
         at[String](error) = String(e)
