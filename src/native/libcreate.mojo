@@ -18,6 +18,7 @@ from std.sys import size_of
 from create._native import DIFFERENT_VERSION, at, layout_of, stale_source
 from create.animation.animation import Animation, _ANIMATION_LAYOUT
 from create._path import _read_text_file, _write_text_file
+from create.audio.sound import Sound
 from create.app._driver import _Driver, _RunSettings
 from create.app.context import Context
 from create.app.headless import _run_headless
@@ -264,6 +265,21 @@ def create_font_load(
         at[Optional[Font]](font) = Font._load(
             at[String](path), at[Optional[String]](italic_path)
         )
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_sound_load(
+    path: Int, sound: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != layout_of[Sound]():
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Optional[Sound]](sound) = Sound._load(at[String](path))
         return True
     except e:
         at[String](error) = String(e)
