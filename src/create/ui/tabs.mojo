@@ -15,6 +15,7 @@ from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
+from ._kind import _Kind
 
 
 comptime _TAB_PADDING = 24.0
@@ -22,7 +23,14 @@ comptime _TAB_PADDING = 24.0
 
 
 struct Tabs(
-    Clickable, Copyable, Movable, Widget, _Clickable, _Framed, _TreeWidget
+    Clickable,
+    Copyable,
+    Movable,
+    Widget,
+    _Clickable,
+    _Framed,
+    _Kind,
+    _TreeWidget,
 ):
     """A row of tabs, one of them selected, for switching between pages of
     a menu: the selected one's text in the accent colour, with a line
@@ -53,6 +61,9 @@ struct Tabs(
     its stroke is its colour and thickness; and `divider` is a faint line
     beneath them all, which the indicator sits on.
     """
+
+    comptime _KIND = 4
+    """Its kind's number (see `_Kind`)."""
 
     var options: List[String]
     """The tabs' text, the first at the left."""

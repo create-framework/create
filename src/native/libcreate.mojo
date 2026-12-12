@@ -29,7 +29,8 @@ from create.render._backend_handle import free_backend, new_backend
 from create.render.canvas import Canvas, _RecordingRequest, intern_image
 from create.render.file_naming import _numbered_path_here
 from create.ui._layout import _Placement
-from create.ui._node import _take_widget
+from create.ui._node import _widget_layout
+from create.ui._widgets import free_widgets
 from create.ui.ui import UI, _UI_LAYOUT
 
 
@@ -242,11 +243,24 @@ def create_ui_draw(ui: Int, canvas: Int, layout: Int) abi("C") -> Bool:
 def create_ui_add_node(
     ui: Int, kind: Int, widget: Int, parent: Int, placement: Int, layout: Int
 ) abi("C") -> Int:
-    if layout != _UI_LAYOUT:
+    if layout != _widget_layout(kind, _UI_LAYOUT):
         return -1
     var inside = Optional[Int](None)
     if parent >= 0:
         inside = parent
     return at[UI](ui)._new_node_here(
-        _take_widget(kind, widget), inside, at[_Placement](placement).copy()
+        kind, widget, inside, at[_Placement](placement).copy()
     )
+
+
+@export
+def create_ui_widgets_free(widgets: Int) abi("C"):
+    free_widgets(widgets)
+
+
+@export
+def create_ui_remove(ui: Int, index: Int, layout: Int) abi("C") -> Bool:
+    if layout != _UI_LAYOUT:
+        return False
+    at[UI](ui)._remove(index)
+    return True

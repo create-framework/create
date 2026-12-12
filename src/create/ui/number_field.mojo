@@ -18,6 +18,7 @@ from ._pointer import _Clickable, _Pointer
 from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
+from ._kind import _Kind
 
 
 comptime _FIELD_WIDTH = 120.0
@@ -29,7 +30,7 @@ the buttons."""
 
 
 struct NumberField(
-    Clickable, Copyable, Movable, Widget, _Clickable, _TreeWidget
+    Clickable, Copyable, Movable, Widget, _Clickable, _Kind, _TreeWidget
 ):
     """A number between `minimum` and `maximum`, typed into a field or
     stepped with the − and + buttons beside it, such as a count of players
@@ -58,6 +59,9 @@ struct NumberField(
     field's are, and `buttons` is the style of both buttons, as a button's
     `style` is.
     """
+
+    comptime _KIND = 9
+    """Its kind's number (see `_Kind`)."""
 
     var value: Float64
     """The number. Set it to change it from the program; the field shows it

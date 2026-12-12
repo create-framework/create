@@ -18,6 +18,7 @@ from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
+from ._kind import _Kind
 
 
 comptime _CONTROL_WIDTH = 200.0
@@ -25,7 +26,14 @@ comptime _CONTROL_WIDTH = 200.0
 
 
 struct Slider(
-    Clickable, Copyable, Movable, Widget, _Clickable, _Framed, _TreeWidget
+    Clickable,
+    Copyable,
+    Movable,
+    Widget,
+    _Clickable,
+    _Framed,
+    _Kind,
+    _TreeWidget,
 ):
     """A handle on a track, dragged to set `value` between `minimum` and
     `maximum`.
@@ -62,6 +70,9 @@ struct Slider(
     half its width inside the left end of `rect` to as far inside the right
     end, so the whole handle stays inside `rect`.
     """
+
+    comptime _KIND = 7
+    """Its kind's number (see `_Kind`)."""
 
     var value: Float64
     """The value it sets. Set it to move the handle from the program."""

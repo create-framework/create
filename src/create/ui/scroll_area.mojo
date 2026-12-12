@@ -9,9 +9,10 @@ from ._layout import _UNSIZED
 from ._frame import _frame_transform, _pointer_in, _upright
 from ._pointer import _Pointer
 from ._theme import _ScrollAreaLook, _Theme
+from ._kind import _Kind
 
 
-struct ScrollArea(Copyable, Movable):
+struct ScrollArea(Copyable, Movable, _Kind):
     """A window onto widgets stacked as a column, showing the part that
     fits.
 
@@ -48,6 +49,9 @@ struct ScrollArea(Copyable, Movable):
     shows how much of the stack the window shows. The stroke of each is
     its colour and thickness.
     """
+
+    comptime _KIND = 16
+    """Its kind's number (see `_Kind`)."""
 
     var rect: Rectangle
     """Where the window is: given, or set by what it is in. A turned `rect`

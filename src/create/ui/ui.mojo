@@ -46,9 +46,9 @@ from ._navigation import (
     _pad_push,
 )
 from ._layout import _Placement, _sized
+from ._widgets import _Widgets
 from ._tree_layout import _lay_out_tree
 from ._node import (
-    _Container,
     _Description,
     _Node,
     _SCROLL_AREA,
@@ -56,7 +56,9 @@ from ._node import (
     _Widget,
     _describe_widget,
     _draw_popup,
+    _holds_widgets,
     _kind_of,
+    _take_widget,
     _draw_widget,
     _update_widget,
 )
@@ -89,16 +91,21 @@ comptime _AddNode = def(Int, Int, Int, Int, Int, Int) thin abi("C") -> Int
 """`create_ui_add_node`: the `UI`'s address, the widget's kind (`_kind_of`),
 the address of the cell `hand_over` moved the widget into, the parent's
 index or -1 at the top level, the `_Placement`'s address and the program's
-`_UI_LAYOUT`; the new node's index, or -1, having taken nothing, if the
+`layout_of[W](_UI_LAYOUT)` for the widget's type `W`; the new node's index,
+or -1, having taken nothing, if the layouts differ."""
+
+comptime _RemoveNode = def(Int, Int, Int) thin abi("C") -> Bool
+"""`create_ui_remove`: the `UI`'s address, the index of the node to remove
+and the program's `_UI_LAYOUT`; `False`, having removed nothing, if the
 layouts differ."""
 
-comptime _UI_LAYOUT = layout_of[*_Widget.Ts](
-    layout_of[UI, _Node, _Styles, Style, _Tooltip]()
-)
-"""The sizes of `UI` and of what it keeps behind pointers, its nodes, styles
-and every kind of widget, as one number. The program passes its own to the
-library, which refuses a `UI` whose number differs from its own: the sign of
-a library built from other source."""
+comptime _UI_LAYOUT = layout_of[UI, _Node, _Styles, Style, _Tooltip]()
+"""The sizes of `UI` and of what it keeps behind pointers, its nodes and
+styles, as one number. The program passes its own to the library, which
+refuses a `UI` whose number differs from its own: the sign of a library
+built from other source. A widget's layout is checked where it crosses, by
+`layout_of[W](_UI_LAYOUT)`: listing every kind's here would make every
+program lay out every kind, which costs seconds to compile."""
 
 comptime _TOOLTIP_DELAY = 0.5
 """How long, in seconds, the pointer rests on a widget before its tooltip
@@ -172,6 +179,9 @@ struct UI(Drawable, Movable):
     """
 
     var _nodes: List[_Node]
+    var _widgets: _Widgets
+    """Each node's widget, by the node's index: kept apart from the nodes,
+    by the library, so that the program never names a `_Widget`."""
     var _roots: List[Int]
     var _free: List[Int]
     """The places in `_nodes` that removed nodes left, for the next nodes
@@ -261,6 +271,7 @@ struct UI(Drawable, Movable):
         self._pointed_at = False
         self._key_used = False
         self._nodes = []
+        self._widgets = _Widgets()
         self._roots = []
         self._free = []
         self._identity = ArcPointer(0)
@@ -288,7 +299,7 @@ struct UI(Drawable, Movable):
         `TextField`, `Picture`, `ProgressBar`, `Column`, `Row`, `Space` or
         `ScrollArea`;
         anything else doesn't compile."""
-        comptime assert _Widget.is_type_supported[W](), _NOT_A_NODE
+        comptime assert _kind_of[W]() >= 0, _NOT_A_NODE
         return self._new_node(widget^, None, _Placement())
 
     @always_inline
@@ -345,8 +356,8 @@ struct UI(Drawable, Movable):
         A negative or NaN `grow`, `width`
         or `height` stops the program.
         """
-        comptime assert _Widget.is_type_supported[W](), _NOT_A_NODE
-        comptime assert _Container.is_type_supported[P](), _NOT_A_CONTAINER
+        comptime assert _kind_of[W]() >= 0, _NOT_A_NODE
+        comptime assert _holds_widgets[P](), _NOT_A_CONTAINER
         if not (  # NaN included
             grow.or_else(0) >= 0
             and width.or_else(0) >= 0
@@ -388,43 +399,46 @@ struct UI(Drawable, Movable):
         kind's moves. So the widget crosses as itself, with its kind's
         number, and only the library builds the `_Widget`."""
         var index: Int
-        comptime if IN_LIBRARY:
-            index = self._new_node_here(_Widget(widget^), parent, placement^)
-        else:
-            var widget_address = hand_over(widget^)
-            try:
-                index = entry[_AddNode, "create_ui_add_node"]()(
-                    address(self),
-                    _kind_of[W](),
-                    widget_address,
-                    parent.or_else(-1),
-                    address(placement),
-                    _UI_LAYOUT,
-                )
-            except e:
-                # `ui.add` can't raise: a library that can't be found ends
-                # the program, as drawing a `UI` through one does.
-                abort(String(e))
-            _ = placement^  # passed by address only: kept alive past the call
-            if index < 0:
-                abort(DIFFERENT_VERSION)
+        var widget_address = hand_over(widget^)
+        try:
+            index = entry[_AddNode, "create_ui_add_node"]()(
+                address(self),
+                _kind_of[W](),
+                widget_address,
+                parent.or_else(-1),
+                address(placement),
+                layout_of[W](_UI_LAYOUT),
+            )
+        except e:
+            # `ui.add` can't raise: a library that can't be found ends
+            # the program, as drawing a `UI` through one does.
+            abort(String(e))
+        _ = placement^  # passed by address only: kept alive past the call
+        if index < 0:
+            abort(DIFFERENT_VERSION)
         return WidgetHandle[W](index, self._nodes[index].generation, self._id())
 
     def _new_node_here(
         mut self,
-        var widget: _Widget,
+        kind: Int,
+        widget: Int,
         parent: Optional[Int],
         var placement: _Placement,
     ) -> Int:
-        """`_new_node`, in the library: the node, in a place a removed node
-        left when there is one, added to `parent`'s children or to the top
-        level. Gives back its index."""
+        """`_new_node`, in the library: the node for the widget of `kind`'s
+        number handed over at `widget`, in a place a removed node left when
+        there is one, added to `parent`'s children or to the top level.
+        Gives back its index.
+
+        It takes the widget by address, as the entry point does, rather than
+        as a `_Widget`: naming a `_Widget` in a `UI` method's signature
+        makes every program that names a `UI` lay out every kind of widget.
+        """
         var index: Int
         if self._free:
             index = self._free.pop()
             var generation = self._nodes[index].generation + 1
             self._nodes[index] = _Node(
-                OwnedPointer(widget^),
                 parent,
                 [],
                 False,
@@ -438,12 +452,12 @@ struct UI(Drawable, Movable):
                 None,
                 None,
                 None,
+                0,
             )
         else:
             index = len(self._nodes)
             self._nodes.append(
                 _Node(
-                    OwnedPointer(widget^),
                     parent,
                     [],
                     False,
@@ -457,8 +471,11 @@ struct UI(Drawable, Movable):
                     None,
                     None,
                     None,
+                    0,
                 )
             )
+        self._widgets.put(index, _take_widget(kind, widget))
+        self._nodes[index].widget = self._widgets.address_of(index)
         var rect = self._describe(index).rect
         self._nodes[index].sized_by_ui = not _sized(rect)
         if not self._nodes[index].sized_by_ui:
@@ -499,9 +516,7 @@ struct UI(Drawable, Movable):
     @always_inline
     def __getitem__[
         W: Copyable
-    ](ref self, handle: WidgetHandle[W]) -> ref[
-        self._nodes[handle._index].widget[][W]
-    ] W:
+    ](ref self, handle: WidgetHandle[W]) -> ref[self] W:
         """The widget `handle` names, to read or change:
         `ui[play].text = "Go"`, or `if ui[play].just_released():`.
 
@@ -521,9 +536,10 @@ struct UI(Drawable, Movable):
         # In `update`: the badge follows the mouse, wherever its panel is.
         self.ui[self.badge].rect.position = context.mouse.position
         ```"""
-        return self._nodes[
-            self._index_of(handle, "UI.__getitem__", call_location())
-        ].widget[][W]
+        var index = self._index_of(handle, "UI.__getitem__", call_location())
+        return Pointer[W, origin_of(self)](
+            unsafe_from_address=self._widget_address[W](index)
+        )[]
 
     @always_inline
     def get[W: Copyable](self, handle: WidgetHandle[W]) -> W:
@@ -532,11 +548,18 @@ struct UI(Drawable, Movable):
         `Vector(ui.get(x).value, ui.get(y).value)`. Changing the copy
         changes nothing in the `UI`; change a widget through `ui[handle]`.
         """
-        return (
-            self._nodes[self._index_of(handle, "UI.get", call_location())]
-            .widget[][W]
-            .copy()
-        )
+        var index = self._index_of(handle, "UI.get", call_location())
+        return Pointer[W, origin_of(self)](
+            unsafe_from_address=self._widget_address[W](index)
+        )[].copy()
+
+    @always_inline
+    def _widget_address[W: Copyable](self, index: Int) -> Int:
+        """Where the widget of the node at `index`, a `W`, is: kept in its
+        node by the library, which keeps the widgets, so that the program
+        never names a `_Widget`. `ui.add` checked `W`'s layout as the
+        widget crossed, and the handle's checks hold it to that widget."""
+        return self._nodes[index].widget
 
     @always_inline
     def remove[W: Copyable](mut self, handle: WidgetHandle[W]):
@@ -555,7 +578,18 @@ struct UI(Drawable, Movable):
                 break
         ```
         """
-        self._remove(self._index_of(handle, "UI.remove", call_location()))
+        var index = self._index_of(handle, "UI.remove", call_location())
+        # Removing drops the widget, whose `_Widget` destructor reaches
+        # every kind, so the library does it.
+        var removed: Bool
+        try:
+            removed = entry[_RemoveNode, "create_ui_remove"]()(
+                address(self), index, _UI_LAYOUT
+            )
+        except e:
+            abort(String(e))  # unreachable: `ui.add` found the library
+        if not removed:
+            abort(DIFFERENT_VERSION)
 
     def _remove(mut self, index: Int):
         """`remove`, given the node's index."""
@@ -573,9 +607,8 @@ struct UI(Drawable, Movable):
             ref node = self._nodes[at]
             pending.extend(node.children.copy())
             node.children = []
-            node.widget = OwnedPointer(
-                _Widget(Space())
-            )  # lets go of what it held
+            self._widgets.put(at, _Widget(Space()))  # lets go of what it held
+            node.widget = 0
             node.parent = None
             node.removed = True
             self._free.append(at)
@@ -1090,23 +1123,20 @@ struct UI(Drawable, Movable):
         """Update every widget, a parent before what is inside it, in the
         shared look: only the topmost widget under the pointer reacts to it.
         Call it before drawing the tree, in the same transform."""
-        comptime if IN_LIBRARY:
-            self._update(context, canvas, call_location())
-        else:
-            # The location crosses in a slot: passed as a local's address,
-            # it crashed the stop that names the program's line.
-            var location = Slot(call_location())
-            var error = Slot(String())
-            var ok = entry[_UpdateUI, "create_ui_update"]()(
-                address(self),
-                address(context),
-                address(canvas),
-                location.address(),
-                _UI_LAYOUT,
-                error.address(),
-            )
-            _ = location^  # passed by address only: kept alive past the call
-            check(ok, error^)
+        # The location crosses in a slot: passed as a local's address,
+        # it crashed the stop that names the program's line.
+        var location = Slot(call_location())
+        var error = Slot(String())
+        var ok = entry[_UpdateUI, "create_ui_update"]()(
+            address(self),
+            address(context),
+            address(canvas),
+            location.address(),
+            _UI_LAYOUT,
+            error.address(),
+        )
+        _ = location^  # passed by address only: kept alive past the call
+        check(ok, error^)
 
     def _update(
         mut self, mut context: Context, mut canvas: Canvas, at: SourceLocation
@@ -1345,7 +1375,7 @@ struct UI(Drawable, Movable):
         if not hidden:
             focus = self._focus_for(index, context)
         var reply = _update_widget(
-            self._nodes[index].widget[],
+            self._widgets[index],
             context,
             canvas,
             theme,
@@ -1388,7 +1418,7 @@ struct UI(Drawable, Movable):
                     offset += window.bottom() - seen.bottom()
                 offset = min(max(offset, 0.0), node.room)
                 if offset != node.offset:
-                    self._nodes[area].widget[][ScrollArea].offset = offset
+                    self._widgets[area][ScrollArea].offset = offset
                     # the node moves up the window as far as the column does
                     shown = shown.move_by(
                         Vector(0, offset - node.offset).rotate(
@@ -1581,22 +1611,19 @@ struct UI(Drawable, Movable):
         return order^
 
     def draw_to(self, mut canvas: Canvas):
-        comptime if IN_LIBRARY:
-            self._draw_here(canvas)
-        else:
-            # `draw_to` can't raise, as `Drawable` asks, so a library that
-            # can't draw this `UI` ends the program, with the message `update`
-            # would have raised.
-            var message: String
-            try:
-                if entry[_DrawUI, "create_ui_draw"]()(
-                    address(self), address(canvas), _UI_LAYOUT
-                ):
-                    return
-                message = DIFFERENT_VERSION
-            except e:
-                message = String(e)
-            abort(message)
+        # `draw_to` can't raise, as `Drawable` asks, so a library that
+        # can't draw this `UI` ends the program, with the message `update`
+        # would have raised.
+        var message: String
+        try:
+            if entry[_DrawUI, "create_ui_draw"]()(
+                address(self), address(canvas), _UI_LAYOUT
+            ):
+                return
+            message = DIFFERENT_VERSION
+        except e:
+            message = String(e)
+        abort(message)
 
     def _draw_here(self, mut canvas: Canvas):
         for root in self._roots:
@@ -1605,7 +1632,7 @@ struct UI(Drawable, Movable):
         # list, outside any scroll area's window
         for index in self._drawing_order():
             if self._describe(index).popup:
-                _draw_popup(self._nodes[index].widget[], canvas)
+                _draw_popup(self._widgets[index], canvas)
         # the focus ring last, so nothing covers it, and no further than
         # the scroll areas it is in show
         if (
@@ -1637,7 +1664,7 @@ struct UI(Drawable, Movable):
             return
         var disabled = in_disabled or not self._nodes[index].enabled
         _draw_widget(
-            self._nodes[index].widget[],
+            self._widgets[index],
             canvas,
             disabled=disabled,
             disabled_content=self._state_layers.disabled_content,
@@ -1967,7 +1994,7 @@ struct UI(Drawable, Movable):
     def _describe(self, index: Int) -> _Description:
         """What layout and hit-testing need to know about the node at
         `index`."""
-        return _describe_widget(self._nodes[index].widget[])
+        return _describe_widget(self._widgets[index])
 
     # -------------------------------------------------------------- layout
 
@@ -1978,6 +2005,7 @@ struct UI(Drawable, Movable):
         self._check_tree()
         _lay_out_tree(
             self._nodes,
+            self._widgets,
             self._roots,
             self._drawing_order(),
             canvas,

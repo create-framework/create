@@ -93,23 +93,26 @@ a checkbox is ticked by a click on its text. `_describe` passes these on as `hit
 
 ## The tree
 
-`UI` (`ui.mojo`) keeps its widgets as `_Node`s: a `_Widget`, a `Variant` of every built-in kind and
-the layout nodes, with a parent and children. The node keeps its widget behind an `OwnedPointer`, so
-moving a node, as the list of nodes does when it grows, moves a pointer rather than the widget: a
-move of the `Variant` itself is a move of every kind it holds, which a program would compile at each
-place a node moves. The `Variant` is storage only. Five functions in `_node.mojo` are the only code
-that knows which kinds it holds, each taking a node's widget, matching its kind and handing it to
-that kind's own fields and methods: `_describe_kind` (what layout, hit-testing and focus need to
-know about a node: its kind, rect, whether it takes the pointer or focus, its ring, its shapes
-upright), which `UI` reaches through `_describe(index)` and `_describe_widget`, which turns the
-shapes onto the canvas, `_draw_widget`, `_update_widget`, `_measure_widget` and `_place_widget`.
-Each of the last four has one branch for every widget that conforms to a trait, `_TreeWidget` or
-`Drawable`, written as a `comptime for` over the `Variant`'s types, and branches of its own only for
-the layout nodes and the widgets that differ, such as a panel, which passes its surface down, or a
-dropdown, whose list is drawn later. So a new widget needs an arm in `_Widget`, the conformance and
-a branch in `_describe_kind`, whose answers differ for every kind. The public API never shows the
-`Variant`: `ui.add` returns a typed `WidgetHandle[W]`, and `ui[handle]` is a reference to the `W`
-inside it.
+`UI` (`ui.mojo`) keeps a `_Node` for each widget, with its parent and children, and the widgets
+themselves apart, in `_Widgets` (`_widgets.mojo`): each a `_Widget`, a `Variant` of every built-in
+kind and the layout nodes, behind an `OwnedPointer`, by the node's index. A move, a copy or a drop
+of the `Variant` is one of every kind it holds, so the compiled library alone builds, reads and
+drops them: `ui.add` hands the widget over as itself, with its kind's number (`_Kind`, `_kind_of`),
+the library keeps the widget's address in its node, which `ui[handle]` reads without a call, and
+`ui.remove` and the `UI`'s destructor go through the library too. A program that uses a `UI`
+therefore never works through every kind of widget, only the ones it names. The `Variant` is storage
+only. Five functions in `_node.mojo` are the only code that knows which kinds it holds, each taking
+a node's widget, matching its kind and handing it to that kind's own fields and methods:
+`_describe_kind` (what layout, hit-testing and focus need to know about a node: its kind, rect,
+whether it takes the pointer or focus, its ring, its shapes upright), which `UI` reaches through
+`_describe(index)` and `_describe_widget`, which turns the shapes onto the canvas, `_draw_widget`,
+`_update_widget`, `_measure_widget` and `_place_widget`. Each of the last four has one branch for
+every widget that conforms to a trait, `_TreeWidget` or `Drawable`, written as a `comptime for` over
+the `Variant`'s types, and branches of its own only for the layout nodes and the widgets that
+differ, such as a panel, which passes its surface down, or a dropdown, whose list is drawn later. So
+a new widget needs an arm in `_Widget`, the conformance and a branch in `_describe_kind`, whose
+answers differ for every kind. The public API never shows the `Variant`: `ui.add` returns a typed
+`WidgetHandle[W]`, and `ui[handle]` is a reference to the `W` inside it.
 
 **A hidden node is skipped, and a removed one frees its place.** `ui.set_visible` (or `ui.show` and
 `ui.hide`) sets a node's `visible`, and every walk of the tree leaves a hidden node out along with
@@ -123,10 +126,11 @@ goes through, stops the program when a handle outlives its widget rather than re
 took its place. A handle also carries its `UI`'s identity, the address of the heap cell `_identity`,
 which stays put when the `UI` is moved, so a handle used on another `UI` stops the program too. What
 `ui.add` takes is checked when the program is compiled: the widget must be a kind `_Widget` holds,
-and a parent a kind `_Container` holds. `_check_tree` asserts that the links agree, at every layout
-and around every removal: walking down from the roots reaches each node in use exactly once, each
-child names its parent, a root has none, and a removed node is free and linked to nothing. Its
-message names the first link that disagrees (`_tree_fault`), worked out only when the assert fails.
+and a parent a panel, column, row or scroll area (`_holds_widgets`). `_check_tree` asserts that the
+links agree, at every layout and around every removal: walking down from the roots reaches each node
+in use exactly once, each child names its parent, a root has none, and a removed node is free and
+linked to nothing. Its message names the first link that disagrees (`_tree_fault`), worked out only
+when the assert fails.
 
 `Slider.step` is a public field. An invalid step stops the program when the slider is updated. Both
 `Slider.update` and `UI.update` pass the program's call location to the check.
