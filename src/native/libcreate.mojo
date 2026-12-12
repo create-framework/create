@@ -31,8 +31,18 @@ from create.math.point import Point
 from create.color.color import Color
 from create.render._backend import Backend
 from create.render._backend_handle import free_backend, new_backend
-from create.render.canvas import Canvas, _RecordingRequest, intern_image
-from create.render.file_naming import _numbered_path_here
+from create.render.antialiasing import Antialiasing
+from create.render.canvas import (
+    Canvas,
+    _check_pixel_scale,
+    _RecordingRequest,
+    intern_image,
+)
+from create.render.file_naming import (
+    FileNaming,
+    _capture_path_here,
+    _numbered_path_here,
+)
 from create.text.font import Font, _FONT_LAYOUT
 from create.ui._layout import _Placement
 from create.ui._node import (
@@ -92,11 +102,48 @@ def create_canvas_color_at(
 
 
 @export
-def create_canvas_snapshot(
-    canvas: Int, region: Int, pixel_scale: Float64, image: Int, error: Int
+def create_canvas_new(
+    width: Float64,
+    height: Float64,
+    pixel_scale: Float64,
+    antialiasing: Int,
+    location: Int,
+    size: Int,
+    canvas: Int,
+    error: Int,
 ) abi("C") -> Bool:
+    if size != size_of[Canvas]():
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    Canvas._check_new(width, height, pixel_scale, at[SourceLocation](location))
     try:
-        at[Optional[Image]](image) = at[Canvas](canvas)._snapshot_here(
+        at[Optional[Canvas]](canvas) = Canvas(
+            _width=width,
+            _height=height,
+            _scale=pixel_scale,
+            _antialiasing=at[Antialiasing](antialiasing),
+        )
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_canvas_snapshot(
+    canvas: Int,
+    region: Int,
+    pixel_scale: Float64,
+    location: Int,
+    image: Int,
+    error: Int,
+) abi("C") -> Bool:
+    ref shot = at[Canvas](canvas)
+    shot._check_snapshot(
+        at[Rectangle](region), pixel_scale, at[SourceLocation](location)
+    )
+    try:
+        at[Optional[Image]](image) = shot._snapshot_here(
             at[Rectangle](region), pixel_scale
         )
         return True
@@ -107,12 +154,23 @@ def create_canvas_snapshot(
 
 @export
 def create_canvas_save_image(
-    canvas: Int, path: Int, pixel_scale: Float64, transparent: Bool, error: Int
+    canvas: Int,
+    path: Int,
+    given: Bool,
+    naming: Int,
+    pixel_scale: Float64,
+    transparent: Bool,
+    location: Int,
+    error: Int,
 ) abi("C") -> Bool:
+    _check_pixel_scale(
+        "Canvas.save_image", pixel_scale, at[SourceLocation](location)
+    )
     try:
-        at[Canvas](canvas)._save_image_here(
-            at[String](path), pixel_scale, transparent
+        var named = _capture_path_here(
+            at[String](path), given, at[Optional[FileNaming]](naming)
         )
+        at[Canvas](canvas)._save_image_here(named, pixel_scale, transparent)
         return True
     except e:
         at[String](error) = String(e)
@@ -145,10 +203,13 @@ def create_canvas_save_screenshot(
 def create_canvas_start_recording(
     canvas: Int, request: Int, error: Int
 ) abi("C") -> Bool:
+    ref r = at[_RecordingRequest](request)
+    at[Canvas](canvas)._check_recording(
+        r.path, r.seconds, r.frames, r.fps, r.scale, r.at
+    )
     try:
-        ref r = at[_RecordingRequest](request)
         at[Canvas](canvas)._start_recording_here(
-            r.path,
+            _capture_path_here(r.path, r.given, r.naming),
             r.seconds,
             r.frames,
             r.fps,
