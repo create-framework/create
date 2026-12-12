@@ -19,9 +19,11 @@ set -u
 # Each line is a program and its limit:
 # - examples/hello, the smallest program
 # - scripts/program_size/ui.mojo, a UI added to, updated, drawn and read
+# - scripts/program_size/loaders.mojo, every loader and save called
 programs="
 examples/hello/main.mojo 160
-scripts/program_size/ui.mojo 240
+scripts/program_size/ui.mojo 230
+scripts/program_size/loaders.mojo 280
 "
 
 out=$(mktemp -d)

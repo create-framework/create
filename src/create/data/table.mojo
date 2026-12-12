@@ -1,11 +1,32 @@
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 
+from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _read_text_file, _write_text_file
 from create._stop import _stop
 
 from ._header import _Header
 from .table_row import TableRow
+
+
+comptime _ReadTable = def(Int, Bool, Int, Int, Int, Int) thin abi("C") -> Bool
+"""`create_table_load` and `create_table_parse`: the address of the
+resolved path or of the text, whether the first line is the header, the
+separator's address, the address of the `Optional[Table]` to read into,
+the program's `_TABLE_LAYOUT` and the address of the error `String`;
+`False`, having written the error, if the file can't be read, the text
+doesn't parse or the layouts differ."""
+
+comptime _SaveTable = def(Int, Int, Int, Int, Int) thin abi("C") -> Bool
+"""`create_table_save`: the `Table`'s address, the resolved path's and the
+separator's, the program's `_TABLE_LAYOUT` and the address of the
+error `String`; `False`, having written the error, if the file can't be
+written or the layouts differ."""
+
+comptime _TABLE_LAYOUT = layout_of[Table, _Header, TableRow]()
+"""The sizes of `Table`, of the header it shares and of a row, as one number:
+the program passes it to the library, which refuses a value laid out differently
+from its own."""
 
 
 struct Table(Copyable, Movable):
@@ -72,14 +93,31 @@ struct Table(Copyable, Movable):
         var resolved = _caller_relative(path)
         var selected = _separator_for(resolved, separator)
         _check_separator("Table.load", selected, call_location())
+        # The library reads and parses the file, which a program would
+        # otherwise compile.
+        var table = Slot(Optional[Table]())
+        var error = Slot(String())
         try:
-            return Table._load(resolved, header, selected)
+            var ok = entry[_ReadTable, "create_table_load"]()(
+                address(resolved),
+                header,
+                address(selected),
+                table.address(),
+                _TABLE_LAYOUT,
+                error.address(),
+            )
+            # Passed by address only, so kept alive past the call by hand.
+            _ = resolved^
+            _ = selected^
+            check(ok, error^)
         except e:
             raise Error("Table.load: ", e)
+        var loaded = table^.take()
+        return loaded.take()
 
     @staticmethod
     def _load(path: String, header: Bool, separator: String) raises -> Table:
-        """`load`, from a path already resolved."""
+        """`load`, from a path already resolved: the library's half."""
         return Table(
             _records=_parse_delimited(_read_text_file(path), separator, path),
             _has_header=header,
@@ -93,13 +131,32 @@ struct Table(Copyable, Movable):
         """Parse CSV or TSV text already in memory. The program stops if
         `separator` is longer or shorter than one byte."""
         _check_separator("Table.parse", separator, call_location())
+        var table = Slot(Optional[Table]())
+        var error = Slot(String())
         try:
-            return Table(
-                _records=_parse_delimited(text, separator, "<input>"),
-                _has_header=header,
+            var ok = entry[_ReadTable, "create_table_parse"]()(
+                address(text),
+                header,
+                address(separator),
+                table.address(),
+                _TABLE_LAYOUT,
+                error.address(),
             )
+            check(ok, error^)
         except e:
             raise Error("Table.parse: ", e)
+        var parsed = table^.take()
+        return parsed.take()
+
+    @staticmethod
+    def _parse_here(
+        text: String, header: Bool, separator: String
+    ) raises -> Table:
+        """`parse`, without the call's subject: the library's half."""
+        return Table(
+            _records=_parse_delimited(text, separator, "<input>"),
+            _has_header=header,
+        )
 
     def row_count(self) -> Int:
         """The number of rows, the header line not counted."""
@@ -336,10 +393,25 @@ struct Table(Copyable, Movable):
         var resolved = _caller_relative(path)
         var selected = _separator_for(resolved, separator)
         _check_separator("Table.save", selected, call_location())
+        var error = Slot(String())
         try:
-            _write_text_file(resolved, self._format(selected))
+            var ok = entry[_SaveTable, "create_table_save"]()(
+                address(self),
+                address(resolved),
+                address(selected),
+                _TABLE_LAYOUT,
+                error.address(),
+            )
+            # Passed by address only, so kept alive past the call by hand.
+            _ = resolved^
+            _ = selected^
+            check(ok, error^)
         except e:
             raise Error("Table.save: ", e)
+
+    def _save(self, path: String, separator: String) raises:
+        """`save`, to a path already resolved: the library's half."""
+        _write_text_file(path, self._format(separator))
 
     def _format(self, separator: String) -> String:
         var out = String()
