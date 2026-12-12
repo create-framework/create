@@ -29,7 +29,7 @@ internals](#package-internals).
 | `_bytes` | `src/create/_bytes.mojo` | Internal leaf: little-endian integers, C strings, base64 |
 | `_path` | `src/create/_path.mojo` | Internal leaf: `_caller_relative`, how every public function taking a file path resolves it against the caller's source file |
 | `_library` | `src/create/_library.mojo` | Internal leaf: `load_library`, every FFI binding's way to open a shared library (by soname, `.so.N`/`.N.dylib`, the pixi environment first) |
-| `_native` | `src/create/_native.mojo` | Internal leaf: opens the compiled library, `libcreate`, and passes values to it by address; `IN_LIBRARY` (see [The compiled library](#the-compiled-library)) |
+| `_native` | `src/create/_native.mojo` | Internal leaf: opens the compiled library, `libcreate`, and passes values to it by address (see [The compiled library](#the-compiled-library)) |
 | `_stop` | `src/create/_stop.mojo` | Internal leaf: `_stop`, how a public function stops the program over a mistake in it, naming the program's line (see [Failures and error messages](src/CONTRIBUTING.md#failures-and-error-messages)) |
 | `_window` | `src/create/app/_window/` | `app`'s internal platform layer: `Window`, `GLWindow`, typed `Event`s, SDL3 video bindings |
 
@@ -255,12 +255,13 @@ recording calls, is compiled into the program itself and inlined there.
   or whose `UI` tree's types do (`_UI_LAYOUT`), the sign of another version. A size can stay the
   same across a change of layout, so the check catches most mismatches rather than every one; in a
   checkout, the stale-source check below catches the rest.
-- **A call site picks its half at compile time.** The library is built with `-D
-  CREATE_LIBRARY_BUILD`, so `_native.IN_LIBRARY` is true there, and a call site that reaches the
-  machinery calls it directly; in a program it calls the library's entry point through
-  `_native.entry`. An entry point takes addresses, and one that can fail writes the error's message
-  into a `String` and returns `False`, which the program's side raises again: an error can't unwind
-  through C.
+- **A call site reaches the machinery through an entry point, even in the library's own build.** It
+  calls the library's entry point through `_native.entry`, which inside the library finds the
+  library itself. A branch that called the machinery directly in the library alone would still cost
+  every program that reaches the call site: the compiler checks both branches of a `comptime if`, so
+  the program would work through everything the direct call reaches. An entry point takes addresses,
+  and one that can fail writes the error's message into a `String` and returns `False`, which the
+  program's side raises again: an error can't unwind through C.
 - **A value the other side writes lives in a `_native.Slot`,** a heap cell, never in a plain local:
   an error message, a result, the program `run` keeps. The compiler sees an address only as an
   `Int`, so it can keep using a local's initial value after the call and miss what was written. A

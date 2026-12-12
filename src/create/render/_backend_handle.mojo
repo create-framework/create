@@ -12,7 +12,7 @@ more than the fields it touches. See `create/_native.mojo`.
 from std.memory import Allocation, Layout, alloc, dealloc
 from std.sys import size_of
 
-from create._native import IN_LIBRARY, Slot, check, entry
+from create._native import Slot, check, entry
 from ._backend import Backend
 
 
@@ -51,25 +51,19 @@ struct BackendHandle(Movable):
     var _address: Int
 
     def __init__(out self) raises:
-        comptime if IN_LIBRARY:
-            self._address = new_backend()
-        else:
-            var error = Slot(String())
-            # The size doubles as a check that the library was built from
-            # this source: a `Backend` of another layout would be misread.
-            self._address = entry[_NewBackend, "create_backend_new"]()(
-                size_of[Backend](), error.address()
-            )
-            check(self._address != 0, error^)
+        var error = Slot(String())
+        # The size doubles as a check that the library was built from
+        # this source: a `Backend` of another layout would be misread.
+        self._address = entry[_NewBackend, "create_backend_new"]()(
+            size_of[Backend](), error.address()
+        )
+        check(self._address != 0, error^)
 
     def __deinit__(deinit self):
-        comptime if IN_LIBRARY:
-            free_backend(self._address)
-        else:
-            try:
-                entry[_FreeBackend, "create_backend_free"]()(self._address)
-            except:
-                pass  # unreachable: the library built this backend
+        try:
+            entry[_FreeBackend, "create_backend_free"]()(self._address)
+        except:
+            pass  # unreachable: the library built this backend
 
     def __getitem__(ref self) -> ref[self] Backend:
         """The `Backend`, to record into or read.
