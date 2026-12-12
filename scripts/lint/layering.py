@@ -32,7 +32,7 @@ ALLOWED = {
     "animation": {"image", "math", "time", "_native", "_path", "_stop"},
     "image": {"color", "_bytes", "_library", "_native", "_path", "_stop"},
     "audio": {"math", "_bytes", "_library", "_path", "_stop"},
-    "text": {"_bytes", "_library", "_path"},
+    "text": {"_bytes", "_library", "_native", "_path"},
     "data": {"_path", "_stop"},
     "files": {"_native", "_path", "_stop"},
     "math": {"_stop"},

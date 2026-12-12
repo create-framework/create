@@ -7,9 +7,23 @@ from std.sys import size_of
 
 from create._bytes import cstr, decode_base64, le_uint, sign_extend_32
 from create._library import load_library
+from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative
 from ._noto import _NOTO_SANS, _NOTO_SANS_ITALIC, _NOTO_SANS_SYMBOLS
 from .font_weight import FontWeight
+
+
+comptime _LoadFont = def(Int, Int, Int, Int, Int) thin abi("C") -> Bool
+"""`create_font_load`: the address of the resolved path, of the resolved
+italic path (an `Optional[String]`), of the `Optional[Font]` to load
+into, the program's `_FONT_LAYOUT` and the address of the error
+`String`; `False`, having written the error, if a file can't be read as a
+font or the layouts differ."""
+
+comptime _FONT_LAYOUT = layout_of[Font, _FontFaces, _Face]()
+"""The sizes of `Font` and of the faces it shares, as one number: the program
+passes it to the library, which refuses a value laid out differently from its
+own."""
 
 # The packaged faces: Noto Sans for text, Noto Sans Italic for its italic,
 # and Noto Sans Symbols for codepoints the first face has no glyph for. All
@@ -593,17 +607,39 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
         A relative path is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.
         """
-        var italic_source: Optional[_FontSource] = None
+        # The paths are resolved here, where the program's line is known;
+        # the library reads the files and opens the faces, which a program
+        # would otherwise compile.
+        var resolved = _caller_relative(path)
+        var italic_resolved: Optional[String] = None
         if italic_path:
-            italic_source = _FontSource.file(
-                _caller_relative(italic_path.value())
-            )
+            italic_resolved = _caller_relative(italic_path.value())
+        var font = Slot(Optional[Font]())
+        var error = Slot(String())
         try:
-            return Font._open(
-                _FontSource.file(_caller_relative(path)), italic_source
+            var ok = entry[_LoadFont, "create_font_load"]()(
+                address(resolved),
+                address(italic_resolved),
+                font.address(),
+                _FONT_LAYOUT,
+                error.address(),
             )
+            # Passed by address only, so kept alive past the call by hand.
+            _ = resolved^
+            _ = italic_resolved^
+            check(ok, error^)
         except e:
             raise Error("Font.load: ", e)
+        var loaded = font^.take()
+        return loaded.take()
+
+    @staticmethod
+    def _load(path: String, italic_path: Optional[String]) raises -> Font:
+        """`load`, from paths already resolved: the library's half."""
+        var italic_source: Optional[_FontSource] = None
+        if italic_path:
+            italic_source = _FontSource.file(italic_path.value())
+        return Font._open(_FontSource.file(path), italic_source)
 
     @staticmethod
     def _open(
