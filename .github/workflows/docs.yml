@@ -2,7 +2,7 @@
 # main at /main/ and the latest release at /latest/, built side by side by
 # `pixi run docs-site` (scripts/docs_site.py). Runs on every push to main,
 # and from release.yml once a release is published, so /latest/ moves to it.
-# ci.yml's linux-docs checks main's pages on pull requests.
+# ci.yml's linux-x86-64-docs checks main's pages on pull requests.
 name: Docs
 
 on:

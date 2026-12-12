@@ -68,36 +68,36 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: linux-format
+          - name: linux-x86-64-format
             run: pixi run format && git diff --exit-code
             no-compile-cache: true
-          - name: linux-precompile
+          - name: linux-x86-64-precompile
             run: pixi run precompile
           # Every example run headless for a few frames, in two shards: built
           # cold, they take longer than a test shard. The first also builds a
           # program run outside the environment, and checks the size of a
           # program, which tells whether it compiles the machinery.
-          - name: linux-examples-1
+          - name: linux-x86-64-examples-1
             run: pixi run run-examples --shard 1/2 && pixi run check-standalone && pixi run check-program-size
-          - name: linux-examples-2
+          - name: linux-x86-64-examples-2
             run: pixi run run-examples --shard 2/2
           # The suite in four shards on four runners: built cold, after a
           # library change, it is about an hour of CPU, three times what one
           # runner gets through in the time the other checks take. GL tests
           # skip without a context; here a skip means the Mesa setup broke,
           # so it fails the job rather than passing silently.
-          - name: linux-tests-1
+          - name: linux-x86-64-tests-1
             run: pixi run test --shard 1/4 | tee test.log && ! grep -q SKIP test.log
-          - name: linux-tests-2
+          - name: linux-x86-64-tests-2
             run: pixi run test --shard 2/4 | tee test.log && ! grep -q SKIP test.log
-          - name: linux-tests-3
+          - name: linux-x86-64-tests-3
             run: pixi run test --shard 3/4 | tee test.log && ! grep -q SKIP test.log
-          - name: linux-tests-4
+          - name: linux-x86-64-tests-4
             run: pixi run test --shard 4/4 | tee test.log && ! grep -q SKIP test.log
     steps:
       - uses: actions/checkout@v7
       - name: Install Mesa EGL
-        if: startsWith(matrix.name, 'linux-tests')
+        if: startsWith(matrix.name, 'linux-x86-64-tests')
         run: |
           sudo apt-get update
           sudo apt-get install -y libegl1 libgl1-mesa-dri
@@ -188,7 +188,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: linux-package
+          - name: linux-x86-64-package
             runner: ubuntu-latest
           - name: linux-aarch64-package
             runner: ubuntu-24.04-arm
@@ -227,7 +227,7 @@ jobs:
   # Markdown not wrapped at 100 columns, which pre-commit does but a clone
   # without the hook may not.
   docs:
-    name: linux-docs
+    name: linux-x86-64-docs
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -256,7 +256,7 @@ jobs:
   # the lint's own tests. Not gated on `changes`: it takes seconds, so it
   # runs for every change, as `docs` does.
   lint:
-    name: linux-lint
+    name: linux-x86-64-lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -279,7 +279,7 @@ jobs:
         run: pixi run python -m scripts.lint.commit_message --range "$BASE..$HEAD"
 
   # The required check. A skipped matrix job reports under its unexpanded
-  # name, not as linux-format/linux-precompile/..., so those can't be
+  # name, not as linux-x86-64-format/linux-x86-64-precompile/..., so those can't be
   # required directly. macos-package isn't among them (see above).
   ci:
     needs: [changes, check, package, docs, lint]

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Checks that each pushed commit's docs/reference matches its docstrings, as
-# CI's linux-docs job does, so a stale reference is caught before the push
+# CI's linux-x86-64-docs job does, so a stale reference is caught before the push
 # rather than after a CI run. It costs about 15 s, so it runs once per push
 # rather than in pre-commit, and only when the pushed commits touch what the
 # reference is generated from.
