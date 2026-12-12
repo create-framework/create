@@ -314,6 +314,10 @@ A check shared by several public functions, such as `UI._index_of`, which every 
 through, takes the subject and the location as arguments, and each public function passes its own:
 the location is the program's line however deep the check sits.
 
+A call that already crosses into the compiled library can make its checks there, when their messages
+format values a program would otherwise compile, such as `snapshot`'s region. The location crosses
+in a `Slot[SourceLocation]` with the call, so the stop still names the program's line.
+
 ### Asserting an invariant
 
 An invariant a comment or a README states, and the code relies on, is checked with `debug_assert`
@@ -361,7 +365,10 @@ three things to make that work:
 - It is `@always_inline`, and passes the path to `_caller_relative` (in `_path.mojo`) directly from
   its own body. `call_location` counts exactly those two inlined calls, so the path resolves against
   the caller's file.
-- It hands the absolute path to a `_`-named twin that does the work, such as `Image._load`.
+- It hands the absolute path to a `_`-named twin that does the work, such as `Image._load`. A loader
+  or a save calls the twin through an entry point, so the compiled library reads, decodes or parses
+  the file, and the program compiles only resolving the path and the call (see [The compiled
+  library](../ARCHITECTURE.md#the-compiled-library)).
 - Library code calls the twin, never the public function: called from the library, the public
   function would resolve the path against the library's own file.
 

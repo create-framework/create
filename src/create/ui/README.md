@@ -63,6 +63,20 @@ calls them all through one branch. A widget's own `enabled` field is left as the
 tree's `disabled` is a separate argument, so enabling a part of the tree again restores each widget
 as it was.
 
+**A widget used on its own reaches the compiled library too** (`_standalone.mojo`). Its public
+`update` is `@always_inline` and hands the widget, the `Context` and the `Canvas` to
+`create_widget_update` by address, with the widget's kind (`_KIND`); the library calls `_update`.
+`_Framed`'s `draw_to`, and a dropdown's and a number field's, go through `create_widget_draw` the
+same way. So a program that names a `Button` compiles its fields and queries, not its update or
+drawing. The library refuses a program whose widget, `Context`, `Canvas` or widgets' looks have
+other sizes (`_STANDALONE_LAYOUT`, `_LOOKS_LAYOUT`).
+
+**A widget's look sits behind an `ArcPointer`,** and is worked out in the library. A constructor
+sets a placeholder look and calls `create_widget_look` (`_Looked`, `_settle_look`), which resolves
+it from the widget's style. Kept inline, a look is a large value, and the optimiser's cost for every
+move of a program's struct holding widgets grows faster than the number of such fields: one pointer
+in its place keeps a program with many widgets quick to compile.
+
 **A widget given a turned `rect` works in its rect's frame,** where the rect is upright, and never
 turns anything itself:
 
