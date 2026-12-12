@@ -80,7 +80,7 @@ environment the first time it is used.
 mojo run -I src examples/hello/main.mojo       # -I src is required, see below
 pixi run example hello                    # by name; no argument lists them
 pixi run benchmark frame                  # benchmarks/, same form; frame --cpu for the CPU backend
-pixi run benchmark-compile                # how long each program in benchmarks/compile takes to compile
+pixi run benchmark-compile                # how long each program in benchmarks/compile takes to compile; --against main compares
 pixi run test                             # whole suite, concurrent; a warning in a test fails it
 pixi run test render                      # subpackage, file name sans test_, or path; several allowed
 pixi run test -j 4 canvas tween           # pin worker count (default nproc, max 8)
@@ -150,6 +150,44 @@ test fails it too: `pixi run test` compiles each test file, and each stop-cases 
 
 `mojo format`'s grammar is narrower than the compiler's and will abort a commit: `where` is reserved
 (not usable as a name), and `;` statement separators don't parse.
+
+### Compile time
+
+**`pixi run benchmark-compile` measures how long a program takes to compile.** It builds a set of
+programs one after another, each with an empty compiler cache, and prints each one's median build
+time over three runs, the spread of the runs, and how many functions its LLVM IR defines:
+
+- **Three baselines:** `empty` imports nothing, so its time is Mojo's own floor; `imports` only
+  imports Create, so it adds the cost of the import alone; and `hello` is the smallest real program.
+- **One program for each package,** `benchmarks/compile/use_<package>.mojo`, which uses the package
+  as programs do: its common calls and types, and its generic calls with several types, since
+  instantiating generic code is where much of the cost is. A program that needs the frame's `Canvas`
+  or a `Context` runs a `Program` headless; one that would read a file or open a device keeps those
+  calls behind a branch that never runs.
+- **`everything.mojo`** calls every package's program, and uses types of its own with Create's
+  generics, as a real program does. Its time is a representative bound on what a program compiles,
+  not the most any program can.
+
+Each row shows its difference from `imports`, which is what the program's use of Create costs. The
+function count doesn't follow build time closely: much of the time is spent before any IR exists, so
+a package with few functions can still be slow to compile.
+
+**`--breakdown FILE` shows where one program's time goes.** It lists the compiler's largest passes
+(from `mojo build --mlir-timing`), which say which stage is slow, such as loading the declarations a
+program reaches (`Import Mojo`) or LLVM, and the program's IR functions counted by package. A
+function counts for the package its name is in and for every Create package its name mentions, so
+`List[Command]` counts for `render` as well as `std`. The pass list doesn't name the code, so to
+find what is slow, compare the packages' programs, then take calls out of the slow one.
+
+**`--against main` checks that a change helps.** It builds `main`'s package in a temporary worktree
+too, builds this checkout's programs against both, alternating between them, and prints both columns
+and the change. The programs are the same on both sides, so the change is the library's alone. Two
+builds of the same library differ by up to about 2%, so a smaller change is noise; use `--runs 5` to
+narrow it.
+
+The benchmark isn't run in CI, since build times on shared runners vary too much to check against,
+but `pixi run run-examples` builds its programs, so they keep compiling as the API changes. When you
+add a package, add its program and call it from `everything.mojo`.
 
 ### Checks
 
