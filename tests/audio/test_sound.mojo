@@ -1,5 +1,19 @@
-from std.testing import TestSuite, assert_equal, assert_true, assert_raises
+from std.testing import (
+    TestSuite,
+    assert_equal,
+    assert_false,
+    assert_raises,
+    assert_true,
+)
 from create.audio import Sound
+from create.audio.sound import _LoadSound
+from create._native import (
+    DIFFERENT_VERSION,
+    Slot,
+    address,
+    entry,
+    layout_of,
+)
 from create.files import source_path
 
 
@@ -145,6 +159,21 @@ def test_load_a_file_with_no_samples_raises() raises -> None:
         contains=String("Sound.load: the file has no samples: ", path)
     ):
         _ = Sound.load(path)
+
+
+def test_a_load_from_another_layout_is_refused() raises -> None:
+    # The library reads and decodes the file, and refuses a program whose
+    # `Sound` is laid out differently from its own rather than write one.
+    var path = String("/nonexistent/a.wav")
+    var sound = Slot(Optional[Sound]())
+    var error = Slot(String())
+    var ok = entry[_LoadSound, "create_sound_load"]()(
+        address(path), sound.address(), layout_of[Sound]() + 1, error.address()
+    )
+    assert_false(ok)
+    assert_equal(error^.take(), DIFFERENT_VERSION)
+    assert_false(Bool(sound^.take()))
+    _ = path^
 
 
 def main() raises:

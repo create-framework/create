@@ -2,11 +2,19 @@ from std.math import clamp
 from std.memory import ArcPointer
 from std.reflection import call_location
 
+from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _file_read_error, _open_file
 from create._stop import _stop
 
 from ._sdl_audio import SDLAudio
 from ._sndfile import SndFile
+
+
+comptime _LoadSound = def(Int, Int, Int, Int) thin abi("C") -> Bool
+"""`create_sound_load`: the address of the resolved path, of the
+`Optional[Sound]` to load into, the program's `layout_of[Sound]()` and the
+address of the error `String`; `False`, having written the error, if the
+file can't be read or decoded or the layouts differ."""
 
 
 struct Sound(Copyable, ImplicitlyCopyable, Movable):
@@ -73,10 +81,25 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
         A relative `path` is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.
         """
+        # The path is resolved here, where the program's line is known; the
+        # library reads and decodes the file, which a program would
+        # otherwise compile.
+        var resolved = _caller_relative(path)
+        var sound = Slot(Optional[Sound]())
+        var error = Slot(String())
         try:
-            return Sound._load(_caller_relative(path))
+            var ok = entry[_LoadSound, "create_sound_load"]()(
+                address(resolved),
+                sound.address(),
+                layout_of[Sound](),
+                error.address(),
+            )
+            _ = resolved^  # passed by address only: kept alive past the call
+            check(ok, error^)
         except e:
             raise Error("Sound.load: ", e)
+        var loaded = sound^.take()
+        return loaded.take()
 
     @staticmethod
     def _load(path: String) raises -> Sound:
