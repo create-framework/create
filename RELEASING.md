@@ -12,8 +12,8 @@ README's `pixi add mojo create` installs from.
 ## The package recipe
 
 [recipe/recipe.yaml](recipe/recipe.yaml) builds the package from the checkout. `pixi run
-check-package` (CI's `linux-package`, `linux-aarch64-package` and `macos-package`) builds it with
-rattler-build, in its own `package` environment, and runs [recipe/test.mojo](recipe/test.mojo)
+check-package` (CI's `linux-x86-64-package`, `linux-aarch64-package` and `macos-package`) builds it
+with rattler-build, in its own `package` environment, and runs [recipe/test.mojo](recipe/test.mojo)
 against the installed package. It is the only check that sees Create as installed rather than as
 source. Besides the library, the package installs the [project
 template](examples/CONTRIBUTING.md#the-project-template) to `share/create/template`, where
