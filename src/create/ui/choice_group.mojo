@@ -1,10 +1,12 @@
 """`ChoiceGroup`: one of a few options, all shown, each a circle with its
 text."""
 
+from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Circle, Line, Rectangle
 from create.math import Point, Vector
+from create.render.style import _ResolvedStyle
 from create.render import Canvas, Style, Text
 from ._frame import _Framed, _pointer_in, _upright
 from ._pointer import _Clickable, _Pointer
@@ -18,7 +20,11 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
-from ._standalone import _update_through_library
+from ._standalone import (
+    _look_through_library,
+    _Looked,
+    _update_through_library,
+)
 
 
 comptime _CIRCLE_RADIUS = 10.0
@@ -33,6 +39,7 @@ struct ChoiceGroup(
     _Clickable,
     _Framed,
     _Kind,
+    _Looked,
     _TreeWidget,
 ):
     """A few options, one under the other, of which one is chosen: each a
@@ -96,7 +103,7 @@ struct ChoiceGroup(
     var _hovered_option: Int
     """The option under the pointer, or -1."""
     var _changed: Bool
-    var _look: _ChoiceGroupLook
+    var _look: ArcPointer[_ChoiceGroupLook]
 
     def __init__(
         out self,
@@ -122,14 +129,28 @@ struct ChoiceGroup(
         self._pressed_option = -1
         self._hovered_option = -1
         self._changed = False
-        self._look = _Theme.default().choice_group(
-            circle,
-            selected_circle,
-            dot,
-            text_style,
-            hovered=False,
-            pressed=False,
-            disabled=not enabled,
+        self._look = ArcPointer(
+            _ChoiceGroupLook(
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+            )
+        )
+        _look_through_library(self)
+
+    def _settle_look(mut self):
+        self._look = ArcPointer(
+            _Theme.default().choice_group(
+                self.circle,
+                self.selected_circle,
+                self.dot,
+                self.text_style,
+                hovered=False,
+                pressed=False,
+                disabled=not self.enabled,
+            )
         )
 
     @always_inline
@@ -184,14 +205,16 @@ struct ChoiceGroup(
                 else:
                     self.selected = min(max(self.selected + by, 0), last)
         self._changed = self.selected != before
-        self._look = theme.choice_group(
-            self.circle,
-            self.selected_circle,
-            self.dot,
-            self.text_style,
-            hovered=self._pointer.hovered,
-            pressed=self._pointer.looks_pressed(),
-            disabled=not enabled,
+        self._look = ArcPointer(
+            theme.choice_group(
+                self.circle,
+                self.selected_circle,
+                self.dot,
+                self.text_style,
+                hovered=self._pointer.hovered,
+                pressed=self._pointer.looks_pressed(),
+                disabled=not enabled,
+            )
         )
 
     def _place(mut self, rect: Rectangle):
@@ -278,17 +301,17 @@ struct ChoiceGroup(
             var circle = self._circle_at(i)
             if i == self._hovered_option:
                 # a halo behind the option under the pointer
-                with canvas._with_style(self._look.halo):
+                with canvas._with_style(self._look[].halo):
                     canvas.draw(Circle(circle.position, 2 * _CIRCLE_RADIUS))
             if i == self.selected:
-                with canvas._with_style(self._look.selected_circle):
+                with canvas._with_style(self._look[].selected_circle):
                     canvas.draw(circle)
-                with canvas._with_style(self._look.dot):
+                with canvas._with_style(self._look[].dot):
                     canvas.draw(Line(circle.position, circle.position))
             else:
-                with canvas._with_style(self._look.circle):
+                with canvas._with_style(self._look[].circle):
                     canvas.draw(circle)
-            with canvas._with_style(self._look.text):
+            with canvas._with_style(self._look[].text):
                 canvas.draw(
                     Text(
                         self.options[i],

@@ -1,14 +1,16 @@
 """`Checkbox`: a box the mouse ticks and unticks, with text beside it."""
 
+from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Circle, Line, Rectangle
 from create.math import Point, Vector
+from create.render.style import _ResolvedStyle
 from create.render import Align, Canvas, Style, Text
 from ._frame import _Framed, _upright
 from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
-from ._theme import _CheckboxLook, _Theme
+from ._theme import _CheckboxLook, _Theme, _replace_look
 from ._layout import _UNSIZED
 from .text_field import _measure
 from ._navigation import _Focus
@@ -16,7 +18,11 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
-from ._standalone import _update_through_library
+from ._standalone import (
+    _look_through_library,
+    _Looked,
+    _update_through_library,
+)
 
 
 comptime _BOX_SIZE = 18.0
@@ -38,6 +44,7 @@ struct Checkbox(
     _Clickable,
     _Framed,
     _Kind,
+    _Looked,
     _TreeWidget,
 ):
     """A box against the left edge of a rectangle, ticked while `checked`,
@@ -84,7 +91,7 @@ struct Checkbox(
     """Whether it reacts to the mouse. A disabled checkbox is faded."""
     var _pointer: _Pointer
     var _changed: Bool
-    var _look: _CheckboxLook
+    var _look: ArcPointer[_CheckboxLook]
 
     def __init__(
         out self,
@@ -108,15 +115,28 @@ struct Checkbox(
         self.enabled = enabled
         self._pointer = _Pointer()
         self._changed = False
-        self._look = _Theme.default().checkbox(
-            box,
-            checked_box,
-            tick,
-            text_style,
-            checked=checked,
-            hovered=False,
-            pressed=False,
-            disabled=not enabled,
+        self._look = ArcPointer(
+            _CheckboxLook(
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+            )
+        )
+        _look_through_library(self)
+
+    def _settle_look(mut self):
+        self._look = ArcPointer(
+            _Theme.default().checkbox(
+                self.box,
+                self.checked_box,
+                self.tick,
+                self.text_style,
+                checked=self.checked,
+                hovered=False,
+                pressed=False,
+                disabled=not self.enabled,
+            )
         )
 
     @always_inline
@@ -156,15 +176,18 @@ struct Checkbox(
         self._changed = self._pointer.clicked()
         if self._changed:
             self.checked = not self.checked
-        self._look = theme.checkbox(
-            self.box,
-            self.checked_box,
-            self.tick,
-            self.text_style,
-            checked=self.checked,
-            hovered=self._pointer.hovered,
-            pressed=self._pointer.looks_pressed(),
-            disabled=not enabled,
+        _replace_look(
+            self._look,
+            theme.checkbox(
+                self.box,
+                self.checked_box,
+                self.tick,
+                self.text_style,
+                checked=self.checked,
+                hovered=self._pointer.hovered,
+                pressed=self._pointer.looks_pressed(),
+                disabled=not enabled,
+            ),
         )
 
     def _place(mut self, rect: Rectangle):
@@ -190,7 +213,9 @@ struct Checkbox(
 
     def _ring(self) -> Rectangle:
         """The shape its focus ring goes round: its box."""
-        return _checkbox_box(_upright(self.rect), self._look.box.corner_radius)
+        return _checkbox_box(
+            _upright(self.rect), self._look[].box.corner_radius
+        )
 
     def just_changed(self) -> Bool:
         """Whether its last `update` ticked or unticked it."""
@@ -203,18 +228,18 @@ struct Checkbox(
         return self.rect
 
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
-        var box = _checkbox_box(rect, self._look.box.corner_radius)
-        if self._look.halo.fill_color.alpha > 0:
-            with canvas._with_style(self._look.halo):
+        var box = _checkbox_box(rect, self._look[].box.corner_radius)
+        if self._look[].halo.fill_color.alpha > 0:
+            with canvas._with_style(self._look[].halo):
                 canvas.draw(Circle(box.position, _HALO_RADIUS))
-        with canvas._with_style(self._look.box):
+        with canvas._with_style(self._look[].box):
             canvas.draw(box)
         if self.checked:
             var lines = _tick_lines(box.position)
-            with canvas._with_style(self._look.tick):
+            with canvas._with_style(self._look[].tick):
                 canvas.draw(lines[0])
                 canvas.draw(lines[1])
-        with canvas._with_style(self._look.text):
+        with canvas._with_style(self._look[].text):
             canvas.draw(Text(self.text, _checkbox_text_at(rect)))
 
 

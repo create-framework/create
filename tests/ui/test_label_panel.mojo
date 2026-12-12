@@ -63,8 +63,8 @@ def test_a_label_sits_against_its_left_edge_unless_aligned() raises -> None:
     var canvas = Canvas(300, 100, antialiasing=Antialiasing.OFF)
     left.update(context, canvas)
     centred.update(context, canvas)
-    assert_equal(left._look.text_alignment, Align.LEFT)
-    assert_equal(centred._look.text_alignment, Align.CENTER)
+    assert_equal(left._look[].text_alignment, Align.LEFT)
+    assert_equal(centred._look[].text_alignment, Align.CENTER)
 
 
 def main() raises:

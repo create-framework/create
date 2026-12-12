@@ -1,18 +1,21 @@
 """`ScrollArea`: a window onto widgets stacked taller than the room it has,
 in a `UI`."""
 
+from std.memory import ArcPointer
 from create.app import Context
 from create.geometry import Line, Rectangle
 from create.math import OptionalNumber, Point, clamp
+from create.render.style import _ResolvedStyle
 from create.render import Align, Canvas, Style
 from ._layout import _UNSIZED
 from ._frame import _frame_transform, _pointer_in, _upright
 from ._pointer import _Pointer
-from ._theme import _ScrollAreaLook, _Theme
+from ._theme import _ScrollAreaLook, _Theme, _replace_look
 from ._kind import _Kind
+from ._standalone import _Looked, _look_through_library
 
 
-struct ScrollArea(Copyable, Movable, _Kind):
+struct ScrollArea(Copyable, Movable, _Kind, _Looked):
     """A window onto widgets stacked as a column, showing the part that
     fits.
 
@@ -86,7 +89,7 @@ struct ScrollArea(Copyable, Movable, _Kind):
     """The width of its scroll bar as last placed: 0 while the stack fits."""
     var _scrolled: Bool
     """Whether its last update moved `offset`, by the wheel or the thumb."""
-    var _look: _ScrollAreaLook
+    var _look: ArcPointer[_ScrollAreaLook]
 
     def __init__(
         out self,
@@ -110,8 +113,20 @@ struct ScrollArea(Copyable, Movable, _Kind):
         self._content = 0
         self._bar = 0
         self._scrolled = False
-        self._look = _Theme.default().scroll_area(
-            track, thumb, hovered=False, dragging=False, disabled=False
+        self._look = ArcPointer(
+            _ScrollAreaLook(_ResolvedStyle(), _ResolvedStyle())
+        )
+        _look_through_library(self)
+
+    def _settle_look(mut self):
+        self._look = ArcPointer(
+            _Theme.default().scroll_area(
+                self.track,
+                self.thumb,
+                hovered=False,
+                dragging=False,
+                disabled=False,
+            )
         )
 
     def _place(mut self, rect: Rectangle, content: Float64, bar: Float64):
@@ -163,12 +178,15 @@ struct ScrollArea(Copyable, Movable, _Kind):
             var by = context.mouse.wheel.y * theme.control_height
             self.offset = min(max(self.offset - by, 0.0), self._room())
         self._scrolled = self.offset != before
-        self._look = theme.scroll_area(
-            self.track,
-            self.thumb,
-            hovered=self._pointer.hovered,
-            dragging=self._pointer.dragged,
-            disabled=disabled,
+        _replace_look(
+            self._look,
+            theme.scroll_area(
+                self.track,
+                self.thumb,
+                hovered=self._pointer.hovered,
+                dragging=self._pointer.dragged,
+                disabled=disabled,
+            ),
         )
 
     def _overflows(self) -> Bool:
@@ -223,7 +241,7 @@ struct ScrollArea(Copyable, Movable, _Kind):
         var track = self._track_ends()
         var ends = self._thumb_ends()
         with canvas.transform(_frame_transform(self.rect)):
-            with canvas._with_style(self._look.track):
+            with canvas._with_style(self._look[].track):
                 canvas.draw(Line(Point(x, track[0]), Point(x, track[1])))
-            with canvas._with_style(self._look.thumb):
+            with canvas._with_style(self._look[].thumb):
                 canvas.draw(Line(Point(x, ends[0]), Point(x, ends[1])))

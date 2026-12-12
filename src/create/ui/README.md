@@ -156,11 +156,10 @@ doesn't compile the layout, hit-testing, focus, tooltips and drawing behind them
 library](../../../ARCHITECTURE.md#the-compiled-library)). Inside the library, the two call `_update`
 and `_draw_here` directly. The program's line crosses to `_update` in a `_native.Slot`, so a stop
 inside it names the program's line. Each entry point also takes the program's `_UI_LAYOUT`, a number
-made from the sizes of `UI`, its nodes, its styles and every kind of widget, and the library refuses
-a `UI` whose number differs from its own: `update` raises, and `draw_to`, which can't raise, ends
-the program, as it does when the library has no `create_ui_draw`. A widget's own `update` and
-`draw_to`, called on a widget the program keeps outside a tree, stay in the program: they cost
-little to compile.
+made from the sizes of `UI`, its nodes, its styles and every widget's look (`_LOOKS_LAYOUT`), and
+the library refuses a `UI` whose number differs from its own: `update` raises, and `draw_to`, which
+can't raise, ends the program, as it does when the library has no `create_ui_draw`. A widget's own
+size is checked as it crosses, by `ui.add`.
 
 ## Layout
 

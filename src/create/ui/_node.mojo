@@ -32,6 +32,7 @@ from .dropdown import Dropdown
 from .text_field import TextField
 from ._theme import _Theme
 from ._kind import _Kind
+from ._standalone import _Looked
 
 
 comptime _Widget = Variant[
@@ -163,6 +164,17 @@ def _draw_alone(kind: Int, widget: Int, mut canvas: Canvas):
                 at[Dropdown](widget)._draw_list(canvas)
             elif i == NumberField._KIND:
                 at[NumberField](widget)._draw_here(canvas)
+            return
+
+
+def _settle_look_of(kind: Int, widget: Int):
+    """Work out the look of the widget of kind `kind` at `widget`: the
+    library's half of the end of a widget's constructor."""
+    comptime for i in range(len(_Widget.Ts)):
+        comptime T = _Widget.Ts[i]
+        if kind == i:
+            comptime if conforms_to(T, _Looked):
+                at[T](widget)._settle_look()
             return
 
 

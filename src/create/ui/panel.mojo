@@ -1,22 +1,28 @@
 """`Panel`: a surface for widgets to sit on."""
 
+from std.memory import ArcPointer
 from std.reflection import call_location
 
 from create.color import Color
 from create.app import Context
 from create.geometry import Rectangle
 from create.math import OptionalNumber
+from create.render.style import _ResolvedStyle
 from create.render import Align, Canvas, Style
 from create.color.color_scheme import ColorScheme
-from ._theme import _PanelLook, _Theme
+from ._theme import _PanelLook, _Theme, _replace_look
 from ._frame import _Framed
 from ._layout import _UNSIZED
 from .widget import Widget
 from ._kind import _Kind
-from ._standalone import _update_through_library
+from ._standalone import (
+    _look_through_library,
+    _Looked,
+    _update_through_library,
+)
 
 
-struct Panel(Copyable, Movable, Widget, _Framed, _Kind):
+struct Panel(Copyable, Movable, Widget, _Framed, _Kind, _Looked):
     """A surface filling a rectangle, for widgets to sit on: a rounded card
     in its colours' `surface_container`, unless its `style` says
     otherwise. It reacts to nothing.
@@ -59,7 +65,7 @@ struct Panel(Copyable, Movable, Widget, _Framed, _Kind):
     """Where a `UI` sets the widgets in it across it, each as wide as it
     prefers: at the left, centre or right. Each stretches across it when
     `None`."""
-    var _look: _PanelLook
+    var _look: ArcPointer[_PanelLook]
 
     def __init__(
         out self,
@@ -75,7 +81,13 @@ struct Panel(Copyable, Movable, Widget, _Framed, _Kind):
         self.padding = padding._value
         self.gap = gap._value
         self.align = align
-        self._look = _Theme.default().panel(style)
+        self._look = ArcPointer(
+            _PanelLook(_ResolvedStyle(), Color(0, 0, 0), Color(0, 0, 0))
+        )
+        _look_through_library(self)
+
+    def _settle_look(mut self):
+        self._look = ArcPointer(_Theme.default().panel(self.style))
 
     @always_inline
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
@@ -89,22 +101,22 @@ struct Panel(Copyable, Movable, Widget, _Framed, _Kind):
         mut self, mut context: Context, mut canvas: Canvas, theme: _Theme
     ) raises:
         """`update` in `theme`, as a `UI` updates it."""
-        self._look = theme.panel(self.style)
+        _replace_look(self._look, theme.panel(self.style))
 
     def surface_color(self) -> Color:
         """The colour the widgets on it sit on: its fill, or, with its fill
         switched off, what is beneath it."""
-        return self._look.surface
+        return self._look[].surface
 
     def content_color(self) -> Color:
         """The colour for text on it."""
-        return self._look.content
+        return self._look[].content
 
     def _frame(self) -> Rectangle:
         return self.rect
 
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
         var shape = rect.copy()
-        shape.corner_radius = self._look.style.corner_radius
-        with canvas._with_style(self._look.style):
+        shape.corner_radius = self._look[].style.corner_radius
+        with canvas._with_style(self._look[].style):
             canvas.draw(shape)

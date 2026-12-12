@@ -1,5 +1,6 @@
 """`Label`: text placed in a rectangle."""
 
+from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Rectangle
@@ -7,7 +8,7 @@ from create.math import Point
 from create.render import Align, Canvas, Style, Text
 from create.render.style import _ResolvedStyle
 from create.color.color_scheme import ColorScheme
-from ._theme import _Theme
+from ._theme import _Theme, _replace_look
 from ._frame import _Framed
 from ._layout import _UNSIZED
 from .text_field import _measure
@@ -15,10 +16,14 @@ from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._navigation import _Focus
 from ._kind import _Kind
-from ._standalone import _update_through_library
+from ._standalone import (
+    _Looked,
+    _look_through_library,
+    _update_through_library,
+)
 
 
-struct Label(Copyable, Movable, Widget, _Framed, _Kind, _TreeWidget):
+struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
     """Text placed in a rectangle, by an alignment: against its left edge
     unless told otherwise, as text in a form reads, in its centre with
     `Align.CENTER`, and so on. It reacts to nothing.
@@ -50,7 +55,7 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _TreeWidget):
     too."""
     var style: Style
     """Its own style, over the default text style."""
-    var _look: _ResolvedStyle
+    var _look: ArcPointer[_ResolvedStyle]
 
     def __init__(
         out self,
@@ -58,13 +63,19 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _TreeWidget):
         rect: Rectangle = _UNSIZED,
         alignment: Optional[Align] = None,
         *,
-        style: Style = Style(),
+        var style: Style = Style(),
     ):
         self.text = text
         self.rect = rect
         self.alignment = alignment
-        self.style = style
-        self._look = _Theme.default().label(style, alignment, disabled=False)
+        self.style = style^
+        self._look = ArcPointer(_ResolvedStyle())
+        _look_through_library(self)
+
+    def _settle_look(mut self):
+        self._look = ArcPointer(
+            _Theme.default().label(self.style, self.alignment, disabled=False)
+        )
 
     @always_inline
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
@@ -88,7 +99,10 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _TreeWidget):
         """`update` in `theme`, as a `UI` updates it; `disabled` fades it, as
         a disabled part of a `UI` does. It takes no input, so `free`,
         `focus` and `at` go unused."""
-        self._look = theme.label(self.style, self.alignment, disabled=disabled)
+        _replace_look(
+            self._look,
+            theme.label(self.style, self.alignment, disabled=disabled),
+        )
 
     def _place(mut self, rect: Rectangle):
         self.rect = rect
@@ -106,9 +120,9 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _TreeWidget):
         return self.rect
 
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
-        with canvas._with_style(self._look):
+        with canvas._with_style(self._look[]):
             canvas.draw(
-                Text(self.text, _anchor(rect, self._look.text_alignment))
+                Text(self.text, _anchor(rect, self._look[].text_alignment))
             )
 
 

@@ -1,14 +1,16 @@
 """`Tabs`: a row of tabs, one selected, for switching between pages."""
 
+from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Line, Rectangle
 from create.math import Point, Vector
+from create.render.style import _ResolvedStyle
 from create.render import Canvas, Style, Text
 from ._frame import _Framed, _pointer_in, _upright
 from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
-from ._theme import _TabsLook, _Theme
+from ._theme import _TabsLook, _Theme, _replace_look
 from ._layout import _UNSIZED
 from .text_field import _measure
 from ._navigation import _Focus, _arrow_axis, _step_along
@@ -16,7 +18,11 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
-from ._standalone import _update_through_library
+from ._standalone import (
+    _look_through_library,
+    _Looked,
+    _update_through_library,
+)
 
 
 comptime _TAB_PADDING = 24.0
@@ -31,6 +37,7 @@ struct Tabs(
     _Clickable,
     _Framed,
     _Kind,
+    _Looked,
     _TreeWidget,
 ):
     """A row of tabs, one of them selected, for switching between pages of
@@ -93,7 +100,7 @@ struct Tabs(
     var _hovered_tab: Int
     """The tab under the pointer, or -1."""
     var _changed: Bool
-    var _look: _TabsLook
+    var _look: ArcPointer[_TabsLook]
 
     def __init__(
         out self,
@@ -119,14 +126,30 @@ struct Tabs(
         self._pressed_tab = -1
         self._hovered_tab = -1
         self._changed = False
-        self._look = _Theme.default().tabs(
-            tab,
-            selected_tab,
-            indicator,
-            divider,
-            hovered=False,
-            pressed=False,
-            disabled=not enabled,
+        self._look = ArcPointer(
+            _TabsLook(
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+            )
+        )
+        _look_through_library(self)
+
+    def _settle_look(mut self):
+        self._look = ArcPointer(
+            _Theme.default().tabs(
+                self.tab,
+                self.selected_tab,
+                self.indicator,
+                self.divider,
+                hovered=False,
+                pressed=False,
+                disabled=not self.enabled,
+            )
         )
 
     @always_inline
@@ -181,14 +204,17 @@ struct Tabs(
                 else:
                     self.selected = min(max(self.selected + by, 0), last)
         self._changed = self.selected != before
-        self._look = theme.tabs(
-            self.tab,
-            self.selected_tab,
-            self.indicator,
-            self.divider,
-            hovered=self._pointer.hovered,
-            pressed=self._pointer.looks_pressed(),
-            disabled=not enabled,
+        _replace_look(
+            self._look,
+            theme.tabs(
+                self.tab,
+                self.selected_tab,
+                self.indicator,
+                self.divider,
+                hovered=self._pointer.hovered,
+                pressed=self._pointer.looks_pressed(),
+                disabled=not enabled,
+            ),
         )
 
     def _place(mut self, rect: Rectangle):
@@ -263,7 +289,7 @@ struct Tabs(
             Point(rect.left() + (Float64(tab) + 0.5) * width, rect.position.y),
             width,
             rect.height,
-            corner_radius=self._look.tab.corner_radius,
+            corner_radius=self._look[].tab.corner_radius,
         )
 
     def _ring(self) -> Rectangle:
@@ -292,7 +318,7 @@ struct Tabs(
 
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
         # the divider along the foot of them all, under the indicator
-        ref divider = self._look.divider
+        ref divider = self._look[].divider
         if divider.stroke_enabled:
             var y = rect.bottom() + divider.stroke_thickness / 2
             with canvas._with_style(divider):
@@ -301,22 +327,22 @@ struct Tabs(
             var area = self._tab_rect(i)
             var selected = i == self.selected
             with canvas._with_style(
-                self._look.selected_tab if selected else self._look.tab
+                self._look[].selected_tab if selected else self._look[].tab
             ):
                 canvas.draw(area)
             if i == self._hovered_tab:
                 # a layer over the tab under the pointer
-                with canvas._with_style(self._look.layer):
+                with canvas._with_style(self._look[].layer):
                     canvas.draw(area)
             with canvas._with_style(
-                self._look.selected_text if selected else self._look.text
+                self._look[].selected_text if selected else self._look[].text
             ):
                 canvas.draw(Text(self.options[i], area.position))
             if selected:
                 # the indicator along the tab's foot, inside it
-                var inset = self._look.indicator.stroke_thickness / 2
+                var inset = self._look[].indicator.stroke_thickness / 2
                 var y = area.bottom() + inset
-                with canvas._with_style(self._look.indicator):
+                with canvas._with_style(self._look[].indicator):
                     canvas.draw(
                         Line(
                             Point(area.left(), y),

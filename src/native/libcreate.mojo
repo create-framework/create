@@ -31,6 +31,7 @@ from create.render.file_naming import _numbered_path_here
 from create.ui._layout import _Placement
 from create.ui._node import (
     _draw_alone,
+    _settle_look_of,
     _update_alone,
     _widget_layout,
 )
@@ -270,6 +271,14 @@ def create_widget_draw(
     if layout != _widget_layout(kind, _STANDALONE_LAYOUT):
         return False
     _draw_alone(kind, widget, at[Canvas](canvas))
+    return True
+
+
+@export
+def create_widget_look(kind: Int, widget: Int, layout: Int) abi("C") -> Bool:
+    if layout != _widget_layout(kind, _STANDALONE_LAYOUT):
+        return False
+    _settle_look_of(kind, widget)
     return True
 
 

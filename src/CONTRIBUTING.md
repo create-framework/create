@@ -210,10 +210,12 @@ point would slow every frame, and a NaN position or size draws nothing.
 Failures from the SDL windowing layer and the OpenGL driver raise. Their diagnostics retain the
 operation, driver error, or shader log used to diagnose the failure. Failures to load or match the
 compiled library also raise, naming Create and giving the information needed to rebuild or select
-the library. The exceptions are `ui.add` and `canvas.draw(ui)`, which can't raise: `ui.add` returns
-a handle, and `Drawable.draw_to` is declared without `raises`. So a `UI` added to or drawn through a
-library that can't be found, or doesn't match, ends the program with the message `ui.update` would
-raise. `ui.update`, called before drawing, raises first.
+the library. The exceptions are the calls that reach the library but can't raise: a widget's
+constructor, which works out the widget's look there, `ui.add`, which returns a handle, `ui.remove`,
+`Slider.update`, which is declared without `raises`, and `canvas.draw` of a widget or a `UI`, since
+`Drawable.draw_to` is declared without `raises`. Such a call, made through a library that can't be
+found or doesn't match, ends the program with the message a raising call would raise. `ui.update`,
+called before drawing, raises first.
 
 If the runtime cannot allocate a process-wide global needed to keep running, Create aborts. This
 applies to the native library handle, the shared libraries' table, the run clock, the image identity

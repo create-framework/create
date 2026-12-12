@@ -12,6 +12,7 @@ styles its parts are drawn in. So a look needs no `UI` to be worked out: a
 
 from std.memory import ArcPointer
 
+from create._native import layout_of
 from create.color import Color
 from create.math import Vector, clamp
 from create.text import FontWeight
@@ -264,6 +265,41 @@ struct _TextFieldLook(Copyable, Movable):
     """The placeholder's style."""
     var selection: _ResolvedStyle
     var caret: _ResolvedStyle
+
+
+def _replace_look[
+    T: Copyable & Deinitable
+](mut look: ArcPointer[T], var value: T):
+    """Make `look` hold `value`, as a widget's `_update` does every frame:
+    written into its cell when no copy of the widget shares it, so the
+    update allocates nothing, and into a new cell otherwise, so a copy keeps
+    the look it had."""
+    if look.count() == 1:
+        look[] = value^
+    else:
+        look = ArcPointer(value^)
+
+
+comptime _LOOKS_LAYOUT = layout_of[
+    _ButtonLook,
+    _PanelLook,
+    _SliderLook,
+    _ProgressBarLook,
+    _SwitchLook,
+    _ChoiceGroupLook,
+    _TabsLook,
+    _DropdownLook,
+    _TooltipLook,
+    _ScrollAreaLook,
+    _CheckboxLook,
+    _TextFieldLook,
+    _ResolvedStyle,
+    _Styles,
+]()
+"""The sizes of every widget's look, and of the styles a look is resolved
+from, as one number: what a widget's layout is carried on from where it
+crosses. A widget holds its look behind an `ArcPointer`, so the widget's
+own size leaves the look out, though the library writes it."""
 
 
 @fieldwise_init

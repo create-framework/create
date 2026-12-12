@@ -1,5 +1,6 @@
 """`Button`: a widget with a line of text on it, which the mouse clicks."""
 
+from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Rectangle
@@ -14,6 +15,7 @@ from ._theme import (
     _BUTTON_TONAL,
     _BUTTON_OUTLINED,
     _BUTTON_TEXT,
+    _replace_look,
 )
 from ._frame import _Framed, _upright
 from ._layout import _UNSIZED
@@ -23,7 +25,11 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
-from ._standalone import _update_through_library
+from ._standalone import (
+    _Looked,
+    _look_through_library,
+    _update_through_library,
+)
 
 
 comptime _BUTTON_PADDING = 24.0
@@ -39,6 +45,7 @@ struct Button(
     _Clickable,
     _Framed,
     _Kind,
+    _Looked,
     _TreeWidget,
 ):
     """A button with a line of text on it, which the mouse clicks.
@@ -100,7 +107,7 @@ struct Button(
     var enabled: Bool
     """Whether it reacts to the mouse. A disabled button is faded."""
     var _pointer: _Pointer
-    var _look: _ButtonLook
+    var _look: ArcPointer[_ButtonLook]
 
     def __init__(
         out self,
@@ -115,12 +122,18 @@ struct Button(
         self.style = style
         self.enabled = enabled
         self._pointer = _Pointer()
-        self._look = _Theme.default().button(
-            style,
-            rect.height,
-            hovered=False,
-            pressed=False,
-            disabled=not enabled,
+        self._look = ArcPointer(_ButtonLook(None, None, _ResolvedStyle(), 0.0))
+        _look_through_library(self)
+
+    def _settle_look(mut self):
+        self._look = ArcPointer(
+            _Theme.default().button(
+                self.style,
+                self.rect.height,
+                hovered=False,
+                pressed=False,
+                disabled=not self.enabled,
+            )
         )
 
     @always_inline
@@ -157,12 +170,15 @@ struct Button(
             enabled=enabled,
             activated=focus.activated,
         )
-        self._look = theme.button(
-            self.style,
-            self.rect.height,
-            hovered=self._pointer.hovered,
-            pressed=self._pointer.looks_pressed(),
-            disabled=not enabled,
+        _replace_look(
+            self._look,
+            theme.button(
+                self.style,
+                self.rect.height,
+                hovered=self._pointer.hovered,
+                pressed=self._pointer.looks_pressed(),
+                disabled=not enabled,
+            ),
         )
 
     def _place(mut self, rect: Rectangle):
@@ -194,7 +210,7 @@ struct Button(
     def _ring(self) -> Rectangle:
         """The shape its focus ring goes round."""
         var shape = _upright(self.rect)
-        shape.corner_radius = self._look.corner_radius
+        shape.corner_radius = self._look[].corner_radius
         return shape^
 
     def _frame(self) -> Rectangle:
@@ -202,12 +218,12 @@ struct Button(
 
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
         var shape = rect.copy()
-        shape.corner_radius = self._look.corner_radius
-        if self._look.body:
-            with canvas._with_style(self._look.body.value()):
+        shape.corner_radius = self._look[].corner_radius
+        if self._look[].body:
+            with canvas._with_style(self._look[].body.value()):
                 canvas.draw(shape)
-        if self._look.layer:
-            with canvas._with_style(self._look.layer.value()):
+        if self._look[].layer:
+            with canvas._with_style(self._look[].layer.value()):
                 canvas.draw(shape)
-        with canvas._with_style(self._look.text):
+        with canvas._with_style(self._look[].text):
             canvas.draw(Text(self.text, shape.position))
