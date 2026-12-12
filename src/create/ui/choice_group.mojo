@@ -17,6 +17,7 @@ from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _TreeWidget
+from ._kind import _Kind
 
 
 comptime _CIRCLE_RADIUS = 10.0
@@ -24,7 +25,14 @@ comptime _CIRCLE_RADIUS = 10.0
 
 
 struct ChoiceGroup(
-    Clickable, Copyable, Movable, Widget, _Clickable, _Framed, _TreeWidget
+    Clickable,
+    Copyable,
+    Movable,
+    Widget,
+    _Clickable,
+    _Framed,
+    _Kind,
+    _TreeWidget,
 ):
     """A few options, one under the other, of which one is chosen: each a
     circle with its text, the chosen one's circle with a dot in it. Other
@@ -56,6 +64,9 @@ struct ChoiceGroup(
     its colour and its `stroke_thickness` its diameter; and `text_style` is
     the options' text.
     """
+
+    comptime _KIND = 3
+    """Its kind's number (see `_Kind`)."""
 
     var options: List[String]
     """The options' text, the first at the top."""

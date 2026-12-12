@@ -5,36 +5,51 @@
 #
 #   pixi run check-program-size
 #
-# It builds examples/hello to LLVM IR against the package and counts the
-# functions it defines. hello defines about 140; a call that reaches the
-# machinery from the program's side instead of through an entry point pulls
-# in hundreds more (the run loop alone is about 800). The limit leaves room
-# for the library to grow a little; raise it with a change that adds to
-# what every program compiles on purpose, and say why in the commit.
+# It builds each program below to LLVM IR against the package and counts the
+# functions it defines. A call that reaches the machinery from the program's
+# side instead of through an entry point pulls in hundreds more (the run
+# loop alone is about 800), so each program has a limit a little above what
+# it defines. Raise a limit with a change that adds to what programs compile
+# on purpose, and say why in the commit.
+#
+# The count catches a call reaching the machinery. It doesn't follow build
+# time in general: a few functions can cost the compiler seconds.
 set -u
 
-limit=160
+# Each line is a program and its limit:
+# - examples/hello, the smallest program
+# - scripts/program_size/ui.mojo, a UI added to, updated, drawn and read
+programs="
+examples/hello/main.mojo 160
+scripts/program_size/ui.mojo 240
+"
 
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
 if ! sh scripts/build.sh package "$out" > /dev/null 2> "$out/package.log"; then
     cat "$out/package.log"
-    echo "The library does not compile; the program's size was not checked."
-    exit 1
-fi
-if ! mojo build -I "$out" --emit llvm examples/hello/main.mojo \
-    -o "$out/hello.ll" > "$out/hello.log" 2>&1; then
-    cat "$out/hello.log"
+    echo "The library does not compile; the programs' sizes were not checked."
     exit 1
 fi
 
-count=$(grep -c '^define' "$out/hello.ll")
-if [ "$count" -gt "$limit" ]; then
-    echo "FAIL examples/hello defines $count functions, more than $limit."
-    echo "A call from the program's side reaches the library's machinery"
-    echo "directly: call it through an entry point (see \"The compiled"
-    echo "library\" in ARCHITECTURE.md)."
-    exit 1
-fi
-echo "PASS examples/hello defines $count functions (at most $limit)."
+status=0
+for program in $(echo "$programs" | cut -d' ' -f1); do
+    limit=$(echo "$programs" | grep "^$program " | cut -d' ' -f2)
+    if ! mojo build -I "$out" --emit llvm "$program" \
+        -o "$out/program.ll" > "$out/program.log" 2>&1; then
+        cat "$out/program.log"
+        exit 1
+    fi
+    count=$(grep -c '^define' "$out/program.ll")
+    if [ "$count" -gt "$limit" ]; then
+        echo "FAIL $program defines $count functions, more than $limit."
+        echo "A call from the program's side reaches the library's machinery"
+        echo "directly: call it through an entry point (see \"The compiled"
+        echo "library\" in ARCHITECTURE.md)."
+        status=1
+    else
+        echo "PASS $program defines $count functions (at most $limit)."
+    fi
+done
+exit $status

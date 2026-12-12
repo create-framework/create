@@ -13,9 +13,10 @@ from .slider import _CONTROL_WIDTH
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._navigation import _Focus
+from ._kind import _Kind
 
 
-struct ProgressBar(Copyable, Movable, Widget, _Framed, _TreeWidget):
+struct ProgressBar(Copyable, Movable, Widget, _Framed, _Kind, _TreeWidget):
     """A bar filled as far as `value` has got from `minimum` to `maximum`,
     such as a level loading, a health bar or a cooldown. It reacts to
     nothing.
@@ -38,6 +39,9 @@ struct ProgressBar(Copyable, Movable, Widget, _Framed, _TreeWidget):
     line from the start to `value`, lies over it, taking what it leaves
     unset from `track`.
     """
+
+    comptime _KIND = 12
+    """Its kind's number (see `_Kind`)."""
 
     var value: Float64
     """How far it has got. Set it as what it shows moves on."""
