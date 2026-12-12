@@ -1,6 +1,7 @@
 from std.collections import Optional
 from std.math import ceil, floor, nan
 from std.reflection import SourceLocation, call_location
+from std.sys import size_of
 
 from create._stop import _stop
 from create.color.color import Color
@@ -74,8 +75,19 @@ comptime _AUTOCLEAR_COLOR = Color(200)
 comptime _CanvasCall = def(Int, Int) thin abi("C") -> Bool
 comptime _CanvasPath = def(Int, Int, Int) thin abi("C") -> Bool
 comptime _ColorAt = def(Int, Int, Int, Int) thin abi("C") -> Bool
-comptime _Snapshot = def(Int, Int, Float64, Int, Int) thin abi("C") -> Bool
-comptime _SaveImage = def(Int, Int, Float64, Bool, Int) thin abi("C") -> Bool
+comptime _NewCanvas = def(
+    Float64, Float64, Float64, Int, Int, Int, Int, Int
+) thin abi("C") -> Bool
+"""`create_canvas_new`: an offscreen canvas's width, height and pixel
+scale, the address of its `Antialiasing`, of the `Slot` holding the
+program's line, the program's `size_of[Canvas]()`, and the addresses of
+the `Optional[Canvas]` to build it into and of the error `String`;
+`False`, having written the error, if it can't be built or the sizes
+differ."""
+comptime _Snapshot = def(Int, Int, Float64, Int, Int, Int) thin abi("C") -> Bool
+comptime _SaveImage = def(
+    Int, Int, Bool, Int, Float64, Bool, Int, Int
+) thin abi("C") -> Bool
 comptime _Measure = def(Int, Int, Float64, Bool, Int, Int) thin abi("C") -> Bool
 comptime _InternImage = def(Int, Int) thin abi("C") -> Int
 
@@ -89,9 +101,16 @@ def intern_image(mut backend: Backend, image: Image) -> Int:
 
 @fieldwise_init
 struct _RecordingRequest(Movable):
-    """`start_recording`'s arguments, passed to the library in one."""
+    """`start_recording`'s arguments, passed to the library in one, with
+    the program's line, for the checks the library makes before it numbers
+    the path."""
 
     var path: String
+    """The path, resolved but not yet numbered."""
+    var given: Bool
+    """Whether the program gave a path."""
+    var naming: Optional[FileNaming]
+    var at: SourceLocation
     var seconds: OptionalNumber
     var frames: Optional[Int]
     var fps: Float64
@@ -412,24 +431,49 @@ struct Canvas(Movable, _GeometryTarget):
         rasterised on the CPU, whatever backend the program runs on; what
         comes out of it is an `Image`, which any canvas can draw.
         """
-        if not (Float64(width) > 0 and Float64(height) > 0):
+        # The library checks the size and builds the canvas, stopping the
+        # program over a mistake, naming this line: its checks' messages and
+        # the canvas's state would otherwise be compiled into the program.
+        # The location crosses in a slot, as in `UI.update`.
+        var location = Slot(call_location())
+        var canvas = Slot(Optional[Canvas]())
+        var error = Slot(String())
+        var ok = entry[_NewCanvas, "create_canvas_new"]()(
+            Float64(width),
+            Float64(height),
+            Float64(pixel_scale),
+            address(antialiasing),
+            location.address(),
+            size_of[Canvas](),
+            canvas.address(),
+            error.address(),
+        )
+        _ = location^  # passed by address only: kept alive past the call
+        check(ok, error^)
+        var made = canvas^.take()
+        self = made.take()
+
+    @staticmethod
+    def _check_new(
+        width: Float64,
+        height: Float64,
+        pixel_scale: Float64,
+        at: SourceLocation,
+    ):
+        """Stop the program unless an offscreen canvas can be `width` by
+        `height` at `pixel_scale`, naming `at`: in the library."""
+        if not (width > 0 and height > 0):
             _stop(
                 "Canvas",
                 String(
                     "width and height must be more than 0, got width=",
-                    Float64(width),
+                    width,
                     ", height=",
-                    Float64(height),
+                    height,
                 ),
-                call_location(),
+                at,
             )
-        _check_pixel_scale("Canvas", Float64(pixel_scale), call_location())
-        self = Self(
-            _width=Float64(width),
-            _height=Float64(height),
-            _scale=Float64(pixel_scale),
-            _antialiasing=antialiasing,
-        )
+        _check_pixel_scale("Canvas", pixel_scale, at)
 
     def __init__(
         out self,
@@ -1156,29 +1200,42 @@ struct Canvas(Movable, _GeometryTarget):
         A relative `path` is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.
         """
-        _check_pixel_scale(
-            "Canvas.save_image", Float64(pixel_scale), call_location()
-        )
         self._save_image(
-            _capture_path(
-                _caller_relative(path.or_else("image.png")), Bool(path), naming
-            ),
+            _caller_relative(path.or_else("image.png")),
+            Bool(path),
+            naming,
             Float64(pixel_scale),
             transparent,
+            call_location(),
         )
 
     def _save_image(
-        mut self, path: String, pixel_scale: Float64, transparent: Bool
+        mut self,
+        path: String,
+        given: Bool,
+        naming: Optional[FileNaming],
+        pixel_scale: Float64,
+        transparent: Bool,
+        at: SourceLocation,
     ) raises:
-        """`save_image`, to a path already resolved."""
+        """`save_image`, to a path already resolved, `given` whether the
+        program gave it. The library checks `pixel_scale`, stopping the
+        program over a mistake in it, naming `at`, and then names the file
+        as `naming` says."""
+        # The location crosses in a slot, as in `UI.update`.
+        var location = Slot(at)
         var error = Slot(String())
         var ok = entry[_SaveImage, "create_canvas_save_image"]()(
             address(self),
             address(path),
+            given,
+            address(naming),
             pixel_scale,
             transparent,
+            location.address(),
             error.address(),
         )
+        _ = location^  # passed by address only: kept alive past the call
         check(ok, error^)
 
     def _save_image_here(
@@ -1301,6 +1358,32 @@ struct Canvas(Movable, _GeometryTarget):
     def _snapshot(
         mut self, region: Rectangle, pixel_scale: Float64, at: SourceLocation
     ) raises -> Image:
+        """`snapshot`, through the library, which checks the region and
+        stops the program over a mistake in it, naming `at`: the checks'
+        messages write out the region, which a program would otherwise
+        compile."""
+        # The location crosses in a slot, as in `UI.update`.
+        var location = Slot(at)
+        var image = Slot(Optional[Image]())
+        var error = Slot(String())
+        var ok = entry[_Snapshot, "create_canvas_snapshot"]()(
+            address(self),
+            address(region),
+            pixel_scale,
+            location.address(),
+            image.address(),
+            error.address(),
+        )
+        _ = location^  # passed by address only: kept alive past the call
+        check(ok, error^)
+        var shot = image^.take()
+        return shot.take()
+
+    def _check_snapshot(
+        self, region: Rectangle, pixel_scale: Float64, at: SourceLocation
+    ):
+        """Stop the program unless `snapshot` can take `region` at
+        `pixel_scale`, naming `at`: in the library."""
         _check_pixel_scale("Canvas.snapshot", pixel_scale, at)
         if region.rotation != 0.0:
             _stop(
@@ -1322,18 +1405,6 @@ struct Canvas(Movable, _GeometryTarget):
                 ),
                 at,
             )
-        var image = Slot(Optional[Image]())
-        var error = Slot(String())
-        var ok = entry[_Snapshot, "create_canvas_snapshot"]()(
-            address(self),
-            address(region),
-            pixel_scale,
-            image.address(),
-            error.address(),
-        )
-        check(ok, error^)
-        var shot = image^.take()
-        return shot.take()
 
     def _snapshot_here(
         mut self, region: Rectangle, pixel_scale: Float64
@@ -1524,17 +1595,11 @@ struct Canvas(Movable, _GeometryTarget):
         A relative `path` is resolved against the directory of the calling
         source file, as `save_image`'s is.
         """
-        var resolved = _caller_relative(path.or_else("recording.gif"))
-        self._check_recording(
-            resolved,
-            seconds,
-            frames,
-            Float64(fps),
-            Float64(pixel_scale),
-            call_location(),
-        )
         self._start_recording(
-            _capture_path(resolved, Bool(path), naming),
+            _caller_relative(path.or_else("recording.gif")),
+            Bool(path),
+            naming,
+            call_location(),
             seconds,
             frames,
             Float64(fps),
@@ -1595,6 +1660,9 @@ struct Canvas(Movable, _GeometryTarget):
     def _start_recording(
         mut self,
         path: String,
+        given: Bool,
+        naming: Optional[FileNaming],
+        at: SourceLocation,
         seconds: OptionalNumber,
         frames: Optional[Int],
         fps: Float64,
@@ -1602,9 +1670,22 @@ struct Canvas(Movable, _GeometryTarget):
         dither: Bool,
         transparent: Bool,
     ) raises:
-        """`start_recording`, to a path already resolved."""
+        """`start_recording`, to a path already resolved, `given` whether
+        the program gave it. The library checks the arguments and stops the
+        program over a mistake in them, naming `at`: the checks' messages
+        would otherwise be compiled into the program. Only then does it name
+        the file as `naming` says."""
         var request = _RecordingRequest(
-            path, seconds, frames, fps, scale, dither, transparent
+            path,
+            given,
+            naming,
+            at,
+            seconds,
+            frames,
+            fps,
+            scale,
+            dither,
+            transparent,
         )
         var error = Slot(String())
         var ok = entry[_CanvasPath, "create_canvas_start_recording"]()(
