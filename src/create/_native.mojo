@@ -1,14 +1,16 @@
 """The compiled half of the library, `libcreate`, and how a program reaches it.
 
 Most of Create is machinery a program never names: the run loops, the window,
-both replays, text layout, the capture encoders and a `UI` tree's update and
-drawing. Compiled from source into every program, it took most of each build,
-and the compiler's cache could not help, since a cache entry is per program and
-any edit to the program misses it. So that machinery is compiled once, into a
-shared library (`src/native/libcreate.mojo`, built by `pixi run native`), and a
-program calls into it through the few entry points this module wraps. What a
-program does name, such as the value types and `Canvas`'s recording calls,
-stays Mojo source, so the compiler inlines and specialises it as before.
+both replays, text layout, the capture encoders, a `UI`'s tree and its
+widgets, a widget's own update, drawing and look, and the loaders, which read,
+decode and parse files. Compiled from source into every program, it took most
+of each build, and the compiler's cache could not help, since a cache entry is
+per program and any edit to the program misses it. So that machinery is
+compiled once, into a shared library (`src/native/libcreate.mojo`, built by
+`pixi run native`), and a program calls into it through the entry points this
+module wraps. What a program does name, such as the value types and `Canvas`'s
+recording calls, stays Mojo source, so the compiler inlines and specialises it
+as before.
 
 **Both halves are built from the same source,** so a struct has the same
 layout in each, and a value crosses the boundary as a plain address: the
@@ -17,8 +19,9 @@ there. Both allocate through the Mojo runtime's shared allocator, and its
 named globals (`_Global`) are process-wide, so a value allocated on one side
 may be freed on the other and the run clock is one clock. The library
 refuses a program whose `Context`, `Canvas` or `Backend` has another size,
-or whose `UI` tree's types do (`create.ui.ui._UI_LAYOUT`), the sign of a
-library built from other source.
+or whose `UI` tree's types do (`create.ui.ui._UI_LAYOUT`), or whose value it
+is handed or fills, such as a widget or an `Image`, has another layout
+(`layout_of`), the sign of a library built from other source.
 
 **A call site a program compiles reaches the machinery through `entry`,
 even in the library's own build.** The compiler checks both branches of a
