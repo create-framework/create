@@ -4,6 +4,7 @@
     pixi run benchmark-compile benchmarks/compile/use_ui.mojo
     pixi run benchmark-compile --runs 5              -> 5 builds each (default 3)
     pixi run benchmark-compile --breakdown benchmarks/compile/use_ui.mojo
+    pixi run benchmark-compile --against main        -> this checkout beside main
 
 It builds the package once, then builds each program with `mojo build`, one
 after another, each build missing the compiler's cache (a fresh, empty
@@ -20,6 +21,13 @@ passes (from `--mlir-timing`), and its IR functions counted by package. A
 function counts for the package its own name is in and for every Create
 package its name mentions, such as `List[Command]` for `render` as well as
 `std`, so the counts overlap.
+
+`--against REF` measures whether a change makes compiling faster. It checks
+REF out into a temporary worktree and builds its package too, then builds
+this checkout's programs against both packages, alternating between them, and
+prints both columns and their difference. The programs are the same on both
+sides, so the difference is the library's alone. A program that uses a name
+REF doesn't have shows as not building there.
 
 It is not run in CI: build times on shared runners vary too much to check
 against. Compare two builds on the same machine instead.
@@ -52,16 +60,25 @@ def default_programs() -> list[Path]:
 
 
 def build_package(root: Path, out: Path) -> None:
-    """Builds the package of the checkout at `root` into `out`, or stops."""
-    result = subprocess.run(["sh", "scripts/build.sh", "package", str(out)], cwd=root,
-                            capture_output=True, text=True)
+    """Builds the package of the checkout at `root` into `out`, or stops. A
+    checkout from before scripts/build.sh is packaged with `mojo package`."""
+    if (root / "scripts" / "build.sh").exists():
+        command = ["sh", "scripts/build.sh", "package", str(out)]
+    else:
+        out.mkdir(parents=True, exist_ok=True)
+        command = ["mojo", "package", "src/create", "-o", str(out / "create.mojoc")]
+    result = subprocess.run(command, cwd=root, capture_output=True, text=True)
     if result.returncode != 0:
-        sys.exit(result.stderr + "\nThe library does not compile; nothing was measured.")
+        sys.exit(f"{result.stderr}\nThe library in {root} does not compile; nothing was measured.")
+
+
+class BuildError(Exception):
+    """A program that doesn't build, with the compiler's output."""
 
 
 def mojo_build(package: Path, program: Path, out: Path, *flags: str) -> float:
     """Builds `program` against `package` with an empty cache, and returns the
-    seconds it took; stops when the build fails."""
+    seconds it took; raises `BuildError` when the build fails."""
     with tempfile.TemporaryDirectory() as cache:
         environment = dict(os.environ, MODULAR_CACHE_DIR=cache)
         start = time.perf_counter()
@@ -71,7 +88,7 @@ def mojo_build(package: Path, program: Path, out: Path, *flags: str) -> float:
         )
         seconds = time.perf_counter() - start
     if result.returncode != 0:
-        sys.exit(f"{relative(program)} does not build:\n{result.stdout}{result.stderr}")
+        raise BuildError(f"{relative(program)} does not build:\n{result.stdout}{result.stderr}")
     return seconds
 
 
@@ -91,6 +108,25 @@ def measure(package: Path, program: Path, runs: int, work: Path) -> dict:
     """The program's build times and IR function count."""
     times = [mojo_build(package, program, work / "program") for _ in range(runs)]
     return {"times": times, "functions": len(ir_functions(package, program, work))}
+
+
+def compare(packages: list[Path], program: Path, runs: int, work: Path) -> list:
+    """The program measured against each package, its builds alternating
+    between them so a machine that slows down slows both alike; None for a
+    package it doesn't build against."""
+    results: list = [{"times": []} for _ in packages]
+    for _ in range(runs):
+        for index, package in enumerate(packages):
+            if results[index] is None:
+                continue
+            try:
+                results[index]["times"].append(mojo_build(package, program, work / "program"))
+            except BuildError:
+                results[index] = None
+    for index, package in enumerate(packages):
+        if results[index] is not None:
+            results[index]["functions"] = len(ir_functions(package, program, work))
+    return results
 
 
 def relative(path: Path) -> str:
@@ -120,6 +156,21 @@ def print_table(programs: list[Path], results: list[dict]) -> None:
             function_delta = f"{result['functions'] - baseline['functions']:+d}"
         rows.append((label(program), f"{median:.2f}", spread, time_delta,
                      str(result["functions"]), function_delta))
+    print_rows(rows)
+
+
+def print_comparison(reference: str, programs: list[Path], results: list[list]) -> None:
+    rows = [("Program", f"{reference} (s)", "this (s)", "change (s)", "change",
+             f"{reference} functions", "this functions", "change")]
+    for program, (before, after) in zip(programs, results):
+        if before is None or after is None:
+            built = "not on " + reference if before is None else "not here"
+            rows.append((label(program), built, "", "", "", "", "", ""))
+            continue
+        old, new = statistics.median(before["times"]), statistics.median(after["times"])
+        rows.append((label(program), f"{old:.2f}", f"{new:.2f}", f"{new - old:+.2f}",
+                     f"{(new - old) / old:+.1%}", str(before["functions"]),
+                     str(after["functions"]), f"{after['functions'] - before['functions']:+d}"))
     print_rows(rows)
 
 
@@ -178,11 +229,16 @@ def main() -> None:
     parser.add_argument("--runs", type=int, default=3, help="builds of each program")
     parser.add_argument("--breakdown", type=Path, metavar="FILE",
                         help="show where FILE's compile time goes")
+    parser.add_argument("--against", metavar="REF",
+                        help="build the programs against REF's library too, and compare")
     arguments = parser.parse_args()
     if arguments.runs < 1:
         parser.error("--runs must be 1 or more")
+    if arguments.against and arguments.breakdown:
+        parser.error("--against and --breakdown can't be used together")
 
     work = Path(tempfile.mkdtemp())
+    reference = work / "reference"
     try:
         package = work / "package"
         build_package(ROOT, package)
@@ -190,12 +246,31 @@ def main() -> None:
             breakdown(package, arguments.breakdown, work)
             return
         programs = arguments.programs or default_programs()
+        if arguments.against:
+            checkout = subprocess.run(
+                ["git", "worktree", "add", "--detach", str(reference), arguments.against],
+                cwd=ROOT, capture_output=True, text=True)
+            if checkout.returncode != 0:
+                sys.exit(checkout.stderr)
+            build_package(reference, work / "reference-package")
         results = []
         for program in programs:
             print(f"building {relative(program)}…", file=sys.stderr)
-            results.append(measure(package, program, arguments.runs, work))
-        print_table(programs, results)
+            if arguments.against:
+                results.append(compare([work / "reference-package", package], program,
+                                       arguments.runs, work))
+            else:
+                results.append(measure(package, program, arguments.runs, work))
+        if arguments.against:
+            print_comparison(arguments.against, programs, results)
+        else:
+            print_table(programs, results)
+    except BuildError as error:
+        sys.exit(str(error))
     finally:
+        if reference.exists():
+            subprocess.run(["git", "worktree", "remove", "--force", str(reference)],
+                           cwd=ROOT, capture_output=True)
         shutil.rmtree(work, ignore_errors=True)
 
 
