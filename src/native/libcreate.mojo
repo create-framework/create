@@ -30,6 +30,7 @@ from create.render._backend import Backend
 from create.render._backend_handle import free_backend, new_backend
 from create.render.canvas import Canvas, _RecordingRequest, intern_image
 from create.render.file_naming import _numbered_path_here
+from create.text.font import Font, _FONT_LAYOUT
 from create.ui._layout import _Placement
 from create.ui._node import (
     _draw_alone,
@@ -245,6 +246,23 @@ def create_animation_from_folder(
     try:
         at[Optional[Animation]](animation) = Animation._from_folder(
             at[String](path), fps
+        )
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_font_load(
+    path: Int, italic_path: Int, font: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != _FONT_LAYOUT:
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Optional[Font]](font) = Font._load(
+            at[String](path), at[Optional[String]](italic_path)
         )
         return True
     except e:
