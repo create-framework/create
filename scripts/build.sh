@@ -15,13 +15,11 @@
 #
 # A program built against the precompiled package calls into the compiled
 # library (src/native/libcreate.mojo) for the run loops, the window, both
-# replays, text layout and the captures, so the two must be built from the
-# same source; see src/create/_native.mojo. CREATE_LIBRARY_BUILD tells the
-# source it is being built as the library, so its call sites call the
-# machinery directly. CREATE_NATIVE_FLAGS, when set, is passed on to the
-# library's `mojo build`: the tests set it to -D ASSERT=all, so the library's
-# debug_asserts run under test too. CREATE_TARGET_CPU, when set, is the CPU
-# the library is built for, such as x86-64-v3, rather than the one it is
+# replays, text layout and the captures, so the two must be built from the same
+# source; see src/create/_native.mojo. CREATE_NATIVE_FLAGS, when set, is passed
+# on to the library's `mojo build`: the tests set it to -D ASSERT=all, so the
+# library's debug_asserts run under test too. CREATE_TARGET_CPU, when set, is
+# the CPU the library is built for, such as x86-64-v3, rather than the one it is
 # built on; CI and recipe/recipe.yaml set it.
 #
 # Every result is kept in a cache, under a key that hashes everything the
@@ -160,7 +158,7 @@ build() {
         # and line: its machine code is the same as without them (full debug
         # info changes it, so it isn't used), for about 6 MB more.
         # shellcheck disable=SC2086 # $flags is a list of words
-        library) mojo build --Werror --emit shared-lib -D CREATE_LIBRARY_BUILD $flags \
+        library) mojo build --Werror --emit shared-lib $flags \
             $target --debug-level=line-tables -I "$root/src" \
             "$root/src/native/libcreate.mojo" -o "$1" ;;
     esac

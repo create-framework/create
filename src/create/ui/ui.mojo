@@ -15,7 +15,6 @@ from create.math import Number, OptionalNumber, Point, Vector, clamp
 from create.render import Align, Canvas, Drawable, Style, Text
 from create._native import (
     DIFFERENT_VERSION,
-    IN_LIBRARY,
     Slot,
     address,
     check,
