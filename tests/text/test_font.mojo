@@ -2,8 +2,21 @@
 
 from std.ffi import external_call
 from std.sys import CompilationTarget
-from std.testing import TestSuite, assert_equal, assert_raises, assert_true
+from std.testing import (
+    TestSuite,
+    assert_equal,
+    assert_false,
+    assert_raises,
+    assert_true,
+)
 
+from create._native import (
+    DIFFERENT_VERSION,
+    Slot,
+    address,
+    entry,
+    layout_of,
+)
 from create.files import source_path
 
 from create.text.font_weight import FontWeight
@@ -12,6 +25,7 @@ from create.text.font import (
     _Face,
     _FontSource,
     _GlyphInfo,
+    _LoadFont,
     _default_font,
     _fallback_font,
     _noto_sans,
@@ -282,6 +296,27 @@ def test_fonts_are_closed_when_dropped() raises -> None:
         assert_true(
             grown < 4000, String("50 dropped fonts kept ", grown, " KB")
         )
+
+
+def test_a_load_from_another_layout_is_refused() raises -> None:
+    # The library opens the faces, and refuses a program whose `Font` is
+    # laid out differently from its own rather than write one.
+    var path = String("/nonexistent/a.ttf")
+    var italic = Optional[String](None)
+    var font = Slot(Optional[Font]())
+    var error = Slot(String())
+    var ok = entry[_LoadFont, "create_font_load"]()(
+        address(path),
+        address(italic),
+        font.address(),
+        layout_of[Font]() + 1,
+        error.address(),
+    )
+    assert_false(ok)
+    assert_equal(error^.take(), DIFFERENT_VERSION)
+    assert_false(Bool(font^.take()))
+    _ = path^
+    _ = italic^
 
 
 def main() raises:
