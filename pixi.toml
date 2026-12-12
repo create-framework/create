@@ -11,6 +11,8 @@ scripts = ["scripts/activate.sh"]
 [tasks]
 example = { cmd = "bash scripts/example.sh", depends-on = ["build"] }
 benchmark = { cmd = "bash scripts/benchmark.sh", depends-on = ["build"] }
+# How long each program in benchmarks/compile takes to compile (see the script).
+benchmark-compile = "python scripts/benchmark_compile.py"
 test = "bash scripts/test.sh"
 run-examples = "bash scripts/run_examples.sh"
 check-standalone = "bash scripts/check_standalone.sh"
