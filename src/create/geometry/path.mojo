@@ -4,10 +4,17 @@ from std.math import max
 from create.math import Number, Point, Transform, Vector
 from .arc import Arc
 from .bezier import Bezier
+from .capsule import Capsule
+from .circle import Circle
 from .curve import Curve
+from .ellipse import Ellipse
 from .line import Line
+from .polygon import Polygon
 from .rectangle import Rectangle
+from .sector import Sector
 from .shape import Shape
+from .spline import Spline
+from .triangle import Triangle
 from ._chain import (
     _chain_at,
     _chain_at_distance,
@@ -26,7 +33,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
     a signature, a road on a map. `line_to`, `quadratic_to`, `bezier_to`,
     `arc_to`, `lines_to`, `beziers_to`, `close`, `at`, `tangent`, `length`,
     `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`,
-    `center`, `move_to`, `move_by`, `rotate`, `scale`.
+    `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
 
     A path is built a piece at a time from its start, each call returning a
     new path with the piece added, so the calls chain:
@@ -262,6 +269,153 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         if centroid:
             return centroid.value()
         return self._outline.start
+
+    # A path meets something where one of its pieces does: see
+    # `Bezier.intersects` for how closely each follows its curve. A path
+    # with no pieces is its one point, a line of no length.
+
+    def intersects(self, p: Point) -> Bool:
+        """Whether `p` lies on it."""
+        if len(self._outline.segments) == 0:
+            return self._as_line().intersects(p)
+        for curve in self.beziers():
+            if curve.intersects(p):
+                return True
+        return False
+
+    def intersects(self, l: Line) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        if len(self._outline.segments) == 0:
+            return self._as_line().intersects(l)
+        for curve in self.beziers():
+            if curve.intersects(l):
+                return True
+        return False
+
+    def intersects(self, a: Arc) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        if len(self._outline.segments) == 0:
+            return self._as_line().intersects(a)
+        for curve in self.beziers():
+            if curve.intersects(a):
+                return True
+        return False
+
+    def intersects(self, b: Bezier) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        if len(self._outline.segments) == 0:
+            return self._as_line().intersects(b)
+        for curve in self.beziers():
+            if curve.intersects(b):
+                return True
+        return False
+
+    def intersects(self, s: Spline) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        if len(self._outline.segments) == 0:
+            return self._as_line().intersects(s)
+        for curve in self.beziers():
+            if curve.intersects(s):
+                return True
+        return False
+
+    def intersects(self, c: Circle) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        if len(self._outline.segments) == 0:
+            return self._as_line().intersects(c)
+        for curve in self.beziers():
+            if curve.intersects(c):
+                return True
+        return False
+
+    def intersects(self, c: Capsule) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        if len(self._outline.segments) == 0:
+            return self._as_line().intersects(c)
+        for curve in self.beziers():
+            if curve.intersects(c):
+                return True
+        return False
+
+    def intersects(self, e: Ellipse) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        if len(self._outline.segments) == 0:
+            return self._as_line().intersects(e)
+        for curve in self.beziers():
+            if curve.intersects(e):
+                return True
+        return False
+
+    def intersects(self, r: Rectangle) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        if len(self._outline.segments) == 0:
+            return self._as_line().intersects(r)
+        for curve in self.beziers():
+            if curve.intersects(r):
+                return True
+        return False
+
+    def intersects(self, t: Triangle) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        if len(self._outline.segments) == 0:
+            return self._as_line().intersects(t)
+        for curve in self.beziers():
+            if curve.intersects(t):
+                return True
+        return False
+
+    def intersects(self, s: Sector) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        if len(self._outline.segments) == 0:
+            return self._as_line().intersects(s)
+        for curve in self.beziers():
+            if curve.intersects(s):
+                return True
+        return False
+
+    def intersects(self, p: Polygon) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        if len(self._outline.segments) == 0:
+            return self._as_line().intersects(p)
+        for curve in self.beziers():
+            if curve.intersects(p):
+                return True
+        return False
+
+    def intersects(self, s: Shape) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        if len(self._outline.segments) == 0:
+            return self._as_line().intersects(s)
+        for curve in self.beziers():
+            if curve.intersects(s):
+                return True
+        return False
+
+    def intersects(self, other: Path) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        if len(self._outline.segments) == 0:
+            return other.intersects(self._as_line())
+        for curve in self.beziers():
+            if other.intersects(curve):
+                return True
+        return False
+
+    def _as_line(self) -> Line:
+        """A path with no pieces, as the line of no length at its point."""
+        return Line(self._outline.start, self._outline.start)
 
     # Moving it.
 
