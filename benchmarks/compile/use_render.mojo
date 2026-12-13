@@ -87,7 +87,13 @@ def exercise() raises:
     canvas.draw(Sector((0, 0), 20, 0, PI / 2))
     canvas.draw(Polygon.star((0, 0), 30, 12, 5), style=Style(fill=radial))
     canvas.draw(
-        Shape((0, 0)).line_to((40, 0)).bezier_to((50, 10), (50, 40), (40, 50))
+        Path((0, 0)).line_to((40, 0)).bezier_to((50, 10), (50, 40), (40, 50))
+    )
+    canvas.draw(
+        Path((0, 0))
+        .line_to((40, 0))
+        .bezier_to((50, 10), (50, 40), (40, 50))
+        .close()
     )
     canvas.draw(
         Line((0, 0), (40, 40)), style=Style(stroke_cap=StrokeCap.SQUARE)

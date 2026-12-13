@@ -6,6 +6,7 @@ from std.testing import (
     assert_true,
 )
 from create.geometry import (
+    Path,
     Arc,
     Bezier,
     Capsule,
@@ -33,10 +34,11 @@ def _tab() -> Shape:
     """A 100 by 40 rectangle whose top bulges up into a curve, to y = 77.5
     in the middle."""
     return (
-        Shape((-50, 0))
+        Path((-50, 0))
         .line_to((50, 0))
         .line_to((50, 40))
         .bezier_to((50, 90), (-50, 90), (-50, 40))
+        .close()
     )
 
 
@@ -45,23 +47,24 @@ def _ring(
 ) -> Shape:
     """A 200-unit square, counter-clockwise, with a circle of radius 30 in
     its middle, running counter-clockwise for a positive `sweep`."""
-    return (
-        Shape((-100, -100), fill_rule=fill_rule)
-        .line_to((100, -100))
-        .line_to((100, 100))
-        .line_to((-100, 100))
-        .begin_at((30, 0))
-        .arc_to((0, 0), sweep)
+    var square = Path((-100, -100)).lines_to(
+        [(100, -100), (100, 100), (-100, 100)]
     )
+    var circle = Path((30, 0)).arc_to((0, 0), sweep)
+    return Shape(square, fill_rule=fill_rule).add(circle)
 
 
 def _square(position: Point, half: Float64) -> Shape:
-    return Shape(position + Vector(-half, -half)).lines_to(
-        [
-            position + Vector(half, -half),
-            position + Vector(half, half),
-            position + Vector(-half, half),
-        ]
+    return (
+        Path(position + Vector(-half, -half))
+        .lines_to(
+            [
+                position + Vector(half, -half),
+                position + Vector(half, half),
+                position + Vector(-half, half),
+            ]
+        )
+        .close()
     )
 
 
@@ -74,48 +77,7 @@ def test_outlines_are_begun_and_added_to() raises -> None:
     var ring = _ring()
     assert_equal(len(ring._outlines), 2)
     assert_equal(len(Shape()._outlines), 0)
-    assert_equal(len(Shape((1, 2))._outlines), 1)
-
-
-def test_building_leaves_the_shape_it_was_called_on() raises -> None:
-    var start = Shape((0, 0))
-    var longer = start.line_to((10, 0))
-    assert_equal(len(start._outlines[0].segments), 0)
-    assert_equal(len(longer._outlines[0].segments), 1)
-
-
-def test_lines_to_matches_line_to_one_at_a_time() raises -> None:
-    var one_at_a_time = Shape((0, 0)).line_to((10, 0)).line_to((10, 10))
-    var at_once = Shape((0, 0)).lines_to([Point(10, 0), Point(10, 10)])
-    assert_true(one_at_a_time == at_once)
-
-
-def test_beziers_to_joins_a_gap_with_a_line() raises -> None:
-    var curve = Bezier((10, 0), (10, 5), (5, 10), (0, 10))
-    var path = Shape((0, 0)).beziers_to([curve])
-    ref segments = path._outlines[0].segments
-    assert_equal(len(segments), 2)
-    assert_true(segments[0].straight)
-    assert_equal(segments[0].curve.end, Point(10, 0))
-    assert_true(segments[1].curve == curve)
-    # No gap, no line.
-    assert_equal(
-        len(Shape((10, 0)).beziers_to([curve])._outlines[0].segments), 1
-    )
-
-
-def test_a_quadratic_is_kept_as_its_cubic() raises -> None:
-    var path = Shape((0, 0)).quadratic_to((3, 3), (6, 0))
-    var curve = path._outlines[0].segments[0].curve
-    _assert_point_near(curve.control1, Point(2, 2))
-    _assert_point_near(curve.control2, Point(4, 2))
-    assert_equal(
-        String(path),
-        (
-            "Shape(Point(0.0, 0.0)).bezier_to(Point(2.0, 2.0), Point(4.0,"
-            " 2.0), Point(6.0, 0.0))"
-        ),
-    )
+    assert_equal(len(Path((1, 2)).close()._outlines), 1)
 
 
 def test_prints_as_the_calls_that_build_it() raises -> None:
@@ -124,30 +86,56 @@ def test_prints_as_the_calls_that_build_it() raises -> None:
         String(Shape(fill_rule=FillRule.NONZERO)),
         "Shape(fill_rule=FillRule.NONZERO)",
     )
-    var path = (
-        Shape((0, 0), fill_rule=FillRule.NONZERO)
-        .line_to((1, 0))
-        .begin_at((5, 5))
-        .line_to((6, 5))
-    )
+    var shape = Shape(
+        Path((0, 0)).line_to((1, 0)), fill_rule=FillRule.NONZERO
+    ).add(Path((5, 5)).bezier_to((6, 5), (6, 6), (5, 6)))
+    var printed = String(shape)
     assert_equal(
-        String(path),
+        printed,
         (
-            "Shape(Point(0.0, 0.0),"
-            " fill_rule=FillRule.NONZERO).line_to(Point(1.0,"
-            " 0.0)).begin_at(Point(5.0, 5.0)).line_to(Point(6.0, 5.0))"
+            "Shape(Path(Point(0.0, 0.0)).line_to(Point(1.0, 0.0)),"
+            " fill_rule=FillRule.NONZERO).add(Path(Point(5.0,"
+            " 5.0)).bezier_to(Point(6.0, 5.0), Point(6.0, 6.0), Point(5.0,"
+            " 6.0)))"
         ),
     )
+    # The printed calls build an equal shape.
+    var rebuilt = Shape(
+        Path(Point(0.0, 0.0)).line_to(Point(1.0, 0.0)),
+        fill_rule=FillRule.NONZERO,
+    ).add(
+        Path(Point(5.0, 5.0)).bezier_to(
+            Point(6.0, 5.0), Point(6.0, 6.0), Point(5.0, 6.0)
+        )
+    )
+    assert_true(rebuilt == shape)
 
 
 def test_equality_compares_outlines_and_rule() raises -> None:
     assert_true(_tab() == _tab())
-    assert_true(_tab() != _tab().line_to((0, 0)))
+    assert_true(_tab() != _tab().add(Path((0, 0)).line_to((1, 0))))
     assert_true(_ring() != _ring(fill_rule=FillRule.NONZERO))
     assert_true(
         _ring().with(fill_rule=FillRule.NONZERO)
         == _ring(fill_rule=FillRule.NONZERO)
     )
+
+
+def test_with_a_fill_rule_changes_what_the_tests_read() raises -> None:
+    var ring = _ring()
+    assert_true(ring.fill_rule() == FillRule.EVEN_ODD)
+    assert_false(ring.contains((0, 0)))
+    var solid = ring.with(fill_rule=FillRule.NONZERO)
+    assert_true(solid.fill_rule() == FillRule.NONZERO)
+    assert_true(solid.contains((0, 0)))
+    assert_true(ring.with(fill_rule=None).fill_rule() == FillRule.EVEN_ODD)
+
+
+def test_an_arc_of_negative_radius_is_its_centre_as_a_shape() raises -> None:
+    var shape = Shape(Arc((3, 4), -50, 0, PI))
+    assert_equal(len(shape._outlines), 1)
+    assert_true(shape._outlines[0].start == Point(3, 4))
+    assert_equal(len(shape._outlines[0].segments), 0)
 
 
 def test_contains_follows_the_curve() raises -> None:
@@ -183,7 +171,7 @@ def test_area_takes_out_the_hole() raises -> None:
         _ring(TAU, FillRule.NONZERO).area(), 200.0 * 200.0, rtol=1e-9
     )
     assert_equal(Shape().area(), 0.0)
-    assert_equal(Shape((1, 1)).line_to((2, 2)).area(), 0.0)
+    assert_equal(Path((1, 1)).line_to((2, 2)).close().area(), 0.0)
 
 
 def test_center_is_the_centroid_of_what_it_encloses() raises -> None:
@@ -237,7 +225,7 @@ def test_moving_keeps_the_flattening_with_the_curves() raises -> None:
     var delta = Vector(12.5, -3.0)
     var moved = _tab().move_by(delta)
     var built = (
-        Shape(Point(-50, 0) + delta)
+        Path(Point(-50, 0) + delta)
         .line_to(Point(50, 0) + delta)
         .line_to(Point(50, 40) + delta)
         .bezier_to(
@@ -245,6 +233,7 @@ def test_moving_keeps_the_flattening_with_the_curves() raises -> None:
             Point(-50, 90) + delta,
             Point(-50, 40) + delta,
         )
+        .close()
     )
     assert_equal(len(moved._flat.points), len(built._flat.points))
     for i in range(len(moved._flat.points)):
@@ -370,12 +359,6 @@ def test_a_crossing_polygon_has_a_hole_unless_nonzero() raises -> None:
     assert_true(star.contains((0, 0)))
     assert_false(Shape(star).contains((0, 0)))
     assert_true(Shape(star, fill_rule=FillRule.NONZERO).contains((0, 0)))
-
-
-def test_a_pair_still_begins_an_outline() raises -> None:
-    var path = Shape((3, 4))
-    assert_equal(len(path._outlines), 1)
-    assert_equal(path._outlines[0].start, Point(3, 4))
 
 
 def test_a_line_meets_a_shape_unless_in_its_hole() raises -> None:
@@ -516,8 +499,9 @@ def test_a_shape_holds_a_ring_nested_in_it() raises -> None:
     # A ring round the hole, its own hole round that one: held, since the
     # path's hole lies in the other's.
     var around = (
-        Shape((-50, -50))
+        Path((-50, -50))
         .lines_to([(50, -50), (50, 50), (-50, 50)])
+        .close()
         .add(Circle((0, 0), 40))
     )
     assert_true(ring.contains(around))

@@ -27,11 +27,12 @@ def exercise() raises:
     var points: List[Point] = [(0, 0), (20, 20), (40, 0), (60, 20)]
     var spline = Spline(points.copy(), alpha=0.5, closed=False)
     var path = (
-        Shape((0, 0))
+        Path((0, 0))
         .line_to((50, 0))
         .bezier_to((60, 10), (60, 40), (50, 50))
         .arc_to((25, 50), PI / 2)
         .lines_to(points)
+        .close()
         .add(Circle((20, 20), 5))
     )
     var outline = Shape(star)

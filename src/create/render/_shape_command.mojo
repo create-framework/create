@@ -4,9 +4,9 @@
 call records for it, in `style`, mapped by `transform`. Ellipses, capsules,
 `Shape`s and rounded polygons and sectors are flattened here, as finely as
 a circle of their radius is drawn at that transform and `scale`, so every
-replay sees a plain polygon. `Canvas`'s geometry primitives record these, and `RegionCapture` takes the one a
-`clip` region draws as, so a clip and a fill of the same shape are the same
-command but for its style.
+replay sees a plain polygon. `Canvas`'s geometry primitives record these,
+and `RegionCapture` takes the one a `clip` region draws as, so a clip and a
+fill of the same shape are the same command but for its style.
 """
 
 from std.math import max
@@ -239,7 +239,7 @@ def shape_command(
         b.height / 2.0,
     )
     c.payload[PolygonPayload].loop_ends = loop_ends^
-    c.payload[PolygonPayload].even_odd = p.fill_rule == FillRule.EVEN_ODD
+    c.payload[PolygonPayload].even_odd = p.fill_rule() == FillRule.EVEN_ODD
     return c^
 
 
