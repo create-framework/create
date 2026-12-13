@@ -19,7 +19,7 @@ There are eight:
 | `Triangle` | A triangle through three points | `Triangle(a, b, c, corner_radius=)` |
 | `Sector` | A slice of a circle, like a slice of pie | `Sector(position, radius, start_angle, sweep_angle, corner_radius=)` |
 | `Polygon` | Any outline of straight edges | `Polygon(vertex, vertex, …, corner_radius=)`, `Polygon.regular(…)`, `Polygon.star(…)` |
-| `Path` | Outlines of straight lines and curves, which can have holes | `Path(start).line_to(…).bezier_to(…)`, `Path(shape)` |
+| `Shape` | Outlines of straight lines and curves, which can have holes | `Shape(start).line_to(…).bezier_to(…)`, `Shape(shape)` |
 
 Every shape is positioned by its centre (see [Coordinates](../basics/coordinates.md)), and angles
 are in radians, counter-clockwise from the positive x axis (see [Angles](../math/angles.md)). Like
@@ -211,7 +211,7 @@ Both put their first vertex at `start_angle`, which is straight up unless you gi
   instead, so that every edge is stroked equally thick.
 - `corner_radius` rounds every vertex, but not the points where crossing edges meet.
 - What is inside follows the nonzero rule only. To fill a polygon by the even-odd rule instead, make
-  a `Path` of it (see [Holes and the fill rule](#holes-and-the-fill-rule)).
+  a `Shape` of it (see [Holes and the fill rule](#holes-and-the-fill-rule)).
 - The stroke is the costly part to draw. It costs more the more corners a polygon has, and rounding
   the corners multiplies the cost again: on the CPU, a stroked 40-tip star takes about 1 ms a frame,
   and about 6 ms rounded. Filled only, a polygon costs a fraction of that.
@@ -240,22 +240,22 @@ described by the same angles: it is the curved edge of a sector, without the ins
   turn the tip is a straight line, so there is nothing there to round, and a whole circle has no
   corners at all.
 
-## `Path`
+## `Shape`
 
-A path is a shape whose outline mixes straight lines and curves, and which can have holes: a letter,
-a keyhole, a cloud, a ring with a cut-out. It is drawn with `canvas.draw`, clipped to with
+A shape is a shape whose outline mixes straight lines and curves, and which can have holes: a
+letter, a keyhole, a cloud, a ring with a cut-out. It is drawn with `canvas.draw`, clipped to with
 `canvas.clip` and tested like any other shape.
 
-### Building a path
+### Building a shape
 
-A path is built a piece at a time. `Path(start)` begins an outline at a point, and each call after
-it adds a piece running on from where the last one ended. Each call returns a new path with the
+A shape is built a piece at a time. `Shape(start)` begins an outline at a point, and each call after
+it adds a piece running on from where the last one ended. Each call returns a new shape with the
 piece added, so the calls chain:
 
 ```mojo
 # In `create`, building the `tab` field: a rectangle whose top bulges up into a curve.
 var tab = (
-    Path((-50, 0))
+    Shape((-50, 0))
     .line_to((50, 0))
     .line_to((50, 40))
     .bezier_to((50, 90), (-50, 90), (-50, 40))
@@ -269,18 +269,18 @@ var tab = (
 - **`arc_to(center, sweep_angle)`** adds an arc round `center`, from where the outline is, by
   `sweep_angle` radians: counter-clockwise if positive, clockwise if negative.
 - **`lines_to(points)`** and **`beziers_to(beziers)`** add a whole list at once. Each call copies
-  the path, so a path of many pieces built one call at a time costs more the longer it gets; add a
+  the shape, so a shape of many pieces built one call at a time costs more the longer it gets; add a
   long list, such as the points of a generated shape, in one call instead.
 - **`begin_at(start)`** begins another outline, such as a hole.
 
 **Every outline is closed.** A straight edge runs from its last point back to its first, as a
 `Polygon`'s does, so the tab above has four edges, the last from `(-50, 40)` back down to `(-50,
-0)`. A path has no open outlines: to draw an open line made of curves, use a `Spline` or `Bezier`
+0)`. A shape has no open outlines: to draw an open line made of curves, use a `Spline` or `Bezier`
 (see [Curves](curves.md)).
 
 ### Holes and the fill rule
 
-Where a path's outlines overlap or cross, its **fill rule**, `path.fill_rule`, decides what is
+Where a shape's outlines overlap or cross, its **fill rule**, `shape.fill_rule`, decides what is
 inside:
 
 - **`FillRule.EVEN_ODD`**, the default, counts how many outlines a point is inside. An odd count is
@@ -292,34 +292,34 @@ inside:
 
 ```mojo
 # In `create`: a ring, a circle with a smaller one inside it.
-var ring = Path(Circle((0, 0), 80)).add(Circle((0, 0), 40))
+var ring = Shape(Circle((0, 0), 80)).add(Circle((0, 0), 40))
 var disc = ring.with(fill_rule=FillRule.NONZERO)  # both run the same way, so no hole
 ```
 
-Pass `fill_rule=` when building a path, as in `Path((0, 0), fill_rule=FillRule.NONZERO)`, or change
-it with `with`. A `Polygon` is always filled by the nonzero rule, so a pentagram drawn as a polygon
-is solid through its middle. As a path, `Path(pentagram)`, it is filled by the even-odd rule and has
-a hollow pentagon in its middle.
+Pass `fill_rule=` when building a shape, as in `Shape((0, 0), fill_rule=FillRule.NONZERO)`, or
+change it with `with`. A `Polygon` is always filled by the nonzero rule, so a pentagram drawn as a
+polygon is solid through its middle. As a shape, `Shape(pentagram)`, it is filled by the even-odd
+rule and has a hollow pentagon in its middle.
 
-### Shapes as paths
+### Any shape as a `Shape`
 
-**`Path(shape)` makes a path of any shape**, its outline traced exactly: rounded corners as arcs and
-an ellipse as four Bézier curves. A curve becomes one outline, closed back to its start by a
-straight edge. **`path.add(shape)`** adds a shape's outline to a path, so shapes combine into one,
-such as the ring above. Every shape, the `Polygon` included, can be made a path this way.
+**`Shape(shape)` makes a shape of any shape**, its outline traced exactly: rounded corners as arcs
+and an ellipse as four Bézier curves. A curve becomes one outline, closed back to its start by a
+straight edge. **`shape.add(shape)`** adds a shape's outline to a shape, so shapes combine into one,
+such as the ring above. Every shape, the `Polygon` included, can be made a shape this way.
 
-### Drawing and testing a path
+### Drawing and testing a shape
 
 - **Drawing.** Its stroke runs along every outline, a hole's included, and a dashed stroke starts
-  its pattern afresh on each outline. A gradient spans the whole path.
-- **Testing.** A path's tests, `contains`, `overlaps`, `closest_point`, `area` and `center`, follow
+  its pattern afresh on each outline. A gradient spans the whole shape.
+- **Testing.** A shape's tests, `contains`, `overlaps`, `closest_point`, `area` and `center`, follow
   each curve as many short straight lines, close to within a ten-thousandth of the curve's own size,
   so a point grazing a curved edge is decided only that closely (see [Collisions](collisions.md)).
   `bounds()` is exact.
-- **Cost.** A path is drawn as a polygon of many corners, its curves cut into short lines as finely
-  as a circle is. So, as for a polygon, its stroke is the costly part: on the CPU, a stroked path of
-  100 curves takes about 8 ms a frame, and filled only, under 1 ms.
-- **Printing.** A path prints as the calls that build it. A quadratic curve and an arc are kept as
+- **Cost.** A shape is drawn as a polygon of many corners, its curves cut into short lines as finely
+  as a circle is. So, as for a polygon, its stroke is the costly part: on the CPU, a stroked shape
+  of 100 curves takes about 8 ms a frame, and filled only, under 1 ms.
+- **Printing.** A shape prints as the calls that build it. A quadratic curve and an arc are kept as
   the cubic Bézier curves they make, so they print as `bezier_to`.
 
 See [examples/paths](../../../examples/paths/main.mojo).

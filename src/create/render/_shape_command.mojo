@@ -2,10 +2,9 @@
 
 `shape_command` has one overload per kind of shape: the command a render
 call records for it, in `style`, mapped by `transform`. Ellipses, capsules,
-paths and rounded polygons and sectors are flattened here, as finely as a circle of their
-radius is drawn at that transform and `scale`, so every replay sees a plain
-polygon. `Canvas`'s
-geometry primitives record these, and `RegionCapture` takes the one a
+`Shape`s and rounded polygons and sectors are flattened here, as finely as
+a circle of their radius is drawn at that transform and `scale`, so every
+replay sees a plain polygon. `Canvas`'s geometry primitives record these, and `RegionCapture` takes the one a
 `clip` region draws as, so a clip and a fill of the same shape are the same
 command but for its style.
 """
@@ -21,7 +20,7 @@ from create.geometry import (
     Ellipse,
     FillRule,
     Line,
-    Path,
+    Shape,
     Polygon,
     Rectangle,
     Sector,
@@ -210,11 +209,11 @@ def shape_command(
 
 
 def shape_command(
-    p: Path, transform: Transform, style: _ResolvedStyle, scale: Float64
+    p: Shape, transform: Transform, style: _ResolvedStyle, scale: Float64
 ) -> RenderCommand:
-    """The polygon through each of the path's outlines, one loop apiece,
+    """The polygon through each of the shape's outlines, one loop apiece,
     every curve flattened now, in local space, as finely as a curve is
-    drawn at that transform and `scale`; filled by the path's rule, its
+    drawn at that transform and `scale`; filled by the shape's rule, its
     gradient spanning its exact bounds."""
     var tolerance = FLATTEN_TOLERANCE_PX / pixel_scale(transform, scale)
     var vertices = List[Point]()
@@ -316,7 +315,7 @@ struct RegionCapture(_GeometryTarget):
             p, self.transform, clip_style(), self.scale
         )
 
-    def _path(mut self, p: Path):
+    def _shape(mut self, p: Shape):
         self.command = shape_command(
             p, self.transform, clip_style(), self.scale
         )

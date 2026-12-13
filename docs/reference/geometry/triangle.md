@@ -104,10 +104,10 @@ def contains(self, p: Polygon) -> Bool
 Whether the whole of the other shape, or the line, lies inside, its boundary included. Rounded corners count, on both.
 
 ```mojo
-def contains(self, p: Path) -> Bool
+def contains(self, p: Shape) -> Bool
 ```
 
-Whether the whole of the other shape, or the line, lies inside, its boundary included. Rounded corners count, on both. A path is decided within the flattening of its curves.
+Whether the whole of the other shape, or the line, lies inside, its boundary included. Rounded corners count, on both. A `Shape` is decided within the flattening of its curves.
 
 ```mojo
 def contains(self, e: Ellipse) -> Bool

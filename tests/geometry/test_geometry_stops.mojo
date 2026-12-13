@@ -6,56 +6,56 @@ from std.testing import TestSuite
 from _stops import assert_stops
 
 comptime _NEEDS_OUTLINE = (
-    ": needs an outline to add to: begin one with Path(start) or begin_at,"
-    " got an empty path"
+    ": needs an outline to add to: begin one with Shape(start) or begin_at,"
+    " got an empty shape"
 )
 
 
-def test_path_line_to_needs_an_outline() raises:
+def test_shape_line_to_needs_an_outline() raises:
     assert_stops(
         "stops_geometry.mojo",
         "line-to-empty",
-        String("Path.line_to", _NEEDS_OUTLINE),
+        String("Shape.line_to", _NEEDS_OUTLINE),
     )
 
 
-def test_path_quadratic_to_needs_an_outline() raises:
+def test_shape_quadratic_to_needs_an_outline() raises:
     assert_stops(
         "stops_geometry.mojo",
         "quadratic-to-empty",
-        String("Path.quadratic_to", _NEEDS_OUTLINE),
+        String("Shape.quadratic_to", _NEEDS_OUTLINE),
     )
 
 
-def test_path_bezier_to_needs_an_outline() raises:
+def test_shape_bezier_to_needs_an_outline() raises:
     assert_stops(
         "stops_geometry.mojo",
         "bezier-to-empty",
-        String("Path.bezier_to", _NEEDS_OUTLINE),
+        String("Shape.bezier_to", _NEEDS_OUTLINE),
     )
 
 
-def test_path_arc_to_needs_an_outline() raises:
+def test_shape_arc_to_needs_an_outline() raises:
     assert_stops(
         "stops_geometry.mojo",
         "arc-to-empty",
-        String("Path.arc_to", _NEEDS_OUTLINE),
+        String("Shape.arc_to", _NEEDS_OUTLINE),
     )
 
 
-def test_path_lines_to_needs_an_outline() raises:
+def test_shape_lines_to_needs_an_outline() raises:
     assert_stops(
         "stops_geometry.mojo",
         "lines-to-empty",
-        String("Path.lines_to", _NEEDS_OUTLINE),
+        String("Shape.lines_to", _NEEDS_OUTLINE),
     )
 
 
-def test_path_beziers_to_needs_an_outline() raises:
+def test_shape_beziers_to_needs_an_outline() raises:
     assert_stops(
         "stops_geometry.mojo",
         "beziers-to-empty",
-        String("Path.beziers_to", _NEEDS_OUTLINE),
+        String("Shape.beziers_to", _NEEDS_OUTLINE),
     )
 
 

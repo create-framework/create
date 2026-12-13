@@ -304,7 +304,7 @@ def _draw_dashed(mut canvas: Canvas, i: Int) raises:
 def _draw_path(mut canvas: Canvas, i: Int) raises:
     """A path of two outlines, its hole showing the background, and one of
     lines and a curve (`_PATH_NAMES`)."""
-    var ring = Path(Circle((0, 0), 80)).add(Ellipse((10, 0), 70, 50))
+    var ring = Shape(Circle((0, 0), 80)).add(Ellipse((10, 0), 70, 50))
     if i == 0:
         with canvas.style(
             fill=Color(0xE0, 0x60, 0x40, 0xA0),
@@ -314,7 +314,7 @@ def _draw_path(mut canvas: Canvas, i: Int) raises:
             canvas.draw(ring)
     elif i == 1:
         var tab = (
-            Path((-70, -50))
+            Shape((-70, -50))
             .line_to((70, -50))
             .line_to((70, 10))
             .bezier_to((70, 90), (-70, 90), (-70, 10))

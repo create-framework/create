@@ -9,7 +9,7 @@ from .capsule import Capsule
 from .circle import Circle
 from .line import Line
 from .polygon import Polygon
-from .path import Path
+from .shape import Shape
 from .rectangle import Rectangle
 from .sector import Sector
 from .triangle import Triangle
@@ -286,14 +286,14 @@ struct Ellipse(
                 return False
         return True
 
-    def contains(self, p: Path) -> Bool:
+    def contains(self, p: Shape) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside, its
-        boundary included. Rounded corners count, on both. A path is decided
+        boundary included. Rounded corners count, on both. A `Shape` is decided
         within the flattening of its curves."""
         if self._is_flat():
             return self._segment().contains(p)
-        # It is convex, so it holds the path when it holds every point of
-        # the path's outlines, flattened.
+        # It is convex, so it holds the shape when it holds every point of
+        # the shape's outlines, flattened.
         for v in p._flat.points:
             if not self.contains(v):
                 return False

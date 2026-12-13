@@ -138,7 +138,7 @@ struct _Turn(Copyable, ImplicitlyCopyable, Movable):
     `center`. An outline is a list of turns, each joined to the next by a
     straight edge, the last back to the first, so a rounded shape's corners
     are worked out once and then either flattened (`flattened`) or followed
-    exactly (`Path`).
+    exactly (`Shape`).
 
     `kind` is `_SHARP`, `_FILLET` (a corner's rounding) or `_ARC` (a
     sector's own arc), since the two arcs are flattened at their own steps.
