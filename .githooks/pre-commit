@@ -1,6 +1,7 @@
 #!/bin/sh
-# Fast tier: wrap staged Markdown, lint the staged files, check formatting,
-# then build one consumer program.
+# Fast tier: wrap staged Markdown and lint the staged files; then, as the
+# staged paths reach them, the command line tool's shellcheck and offline
+# tests, and the library's formatting check and one consumer program built.
 #
 # Constant cost (~1.5s) no matter how many examples exist. Catches consumer-side
 # API drift — trait changes, `run[T]` instantiation, Context/Input/Canvas
@@ -22,16 +23,27 @@ fi
 pixi run lint --staged \
     || { echo "Lint failed — commit aborted."; exit 1; }
 
-# A commit that stages only inert files (see _inert.sh) skips every check below.
+# Each project's checks run only when a staged path can reach them (see
+# _inert.sh): a commit that stages only docs and editor config skips them all.
 . "$(dirname "$0")/_inert.sh"
-inert=1
+library=0
+cli=0
 for path in $(git diff --cached --name-only); do
-    is_inert "$path" || { inert=0; break; }
+    reaches_library "$path" && library=1
+    reaches_cli "$path" && cli=1
 done
-if [ "$inert" = 1 ]; then
+if [ "$library" = 0 ] && [ "$cli" = 0 ]; then
     echo "Only docs and editor config staged — skipping checks."
     exit 0
 fi
+
+# The command line tool's fast checks, about a second: shellcheck, and the
+# offline tests against a stub pixi. Its end-to-end test and package run in CI.
+if [ "$cli" = 1 ]; then
+    pixi run cli-lint || { echo "shellcheck failed — commit aborted."; exit 1; }
+    pixi run cli-test || { echo "The CLI's offline tests failed — commit aborted."; exit 1; }
+fi
+[ "$library" = 1 ] || exit 0
 
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT

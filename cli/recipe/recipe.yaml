@@ -1,24 +1,26 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
 #
-# Built by `pixi run package`, and published by the release workflow, which
-# sets CREATE_CLI_VERSION from the release's tag. The build writes the version
-# into bin/create, so the tag is the one place it is set.
+# Built by `pixi run cli-package` (cli/scripts/package.sh), which sets
+# CREATE_CLI_VERSION to the repository's version, `version` in the root
+# pixi.toml, the one the library's package has too. The build writes it into
+# bin/create, so pixi.toml is the one place it is set.
 context:
-  version: ${{ env.get("CREATE_CLI_VERSION", default="0.0.0.dev0") }}
+  version: ${{ env.get("CREATE_CLI_VERSION") }}
 
 package:
   name: create-cli
   version: ${{ version }}
 
 source:
-  path: ..
+  # The repository's root, so the root LICENSE is in the source.
+  path: ../..
 
 build:
   number: 0
   noarch: generic
   script:
     - mkdir -p "$PREFIX/bin"
-    - sed 's/^VERSION=.*/VERSION="${{ version }}"/' bin/create >"$PREFIX/bin/create"
+    - sed 's/^VERSION=.*/VERSION="${{ version }}"/' cli/bin/create >"$PREFIX/bin/create"
     - chmod 755 "$PREFIX/bin/create"
 
 # No dependency on pixi: the CLI is installed with it, and uses the one on
