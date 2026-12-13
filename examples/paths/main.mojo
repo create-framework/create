@@ -1,10 +1,13 @@
-"""Paths: outlines that mix straight lines and curves, and have holes. A tab
-whose top is a curve, a ring with a square hole, and a star that crosses
-itself, each lit while the mouse is inside it.
+"""Paths: lines that mix straight pieces, arcs and curves. Closed, a path is a
+shape, which can have holes: a tab whose top is a curve, a ring with a square
+hole, and a star that crosses itself, each lit while the mouse is inside it.
+Left open, it is a curve: a road with a bump and a bend, and a marker
+travelling along it.
 
 F switches the fill rule, which fills the band inside the star's tips or
-leaves it hollow. The circle at the mouse turns green while a path holds all of it,
-and blue while it only overlaps one.
+leaves it hollow. The circle at the mouse turns green while a shape holds all
+of it, and blue while it only overlaps one; the road lights up where the
+circle meets it.
 """
 
 from create import *
@@ -17,12 +20,15 @@ comptime CURSOR = COLORS.on_surface
 comptime TAB = Color.CYAN
 comptime RING = Color.MAGENTA
 comptime STAR = Color.YELLOW
+comptime ROAD = Color.ORANGE
 comptime HELD = Color.GREEN
 comptime OVERLAPPING = Color.BLUE
 
 comptime CURSOR_RADIUS = 18.0
 comptime STAR_RADIUS = 150.0
 comptime STAR_POINTS = 7
+comptime MARKER_SPEED = 160.0
+"""How fast the marker travels along the road, in units a second."""
 
 
 def tab(position: Point) -> Shape:
@@ -68,10 +74,23 @@ def star(position: Point) -> Shape:
     return Path(start).lines_to(points).close()
 
 
+def road() -> Path:
+    """An open path: a straight, a half-circle bump over the top, another
+    straight and an S-bend. Left open, it is stroked with caps at its ends
+    and never filled."""
+    return (
+        Path((-560, -270))
+        .line_to((-300, -270))
+        .arc_to((-240, -270), -PI)
+        .line_to((40, -270))
+        .bezier_to((160, -170), (300, -370), (560, -270))
+    )
+
+
 @fieldwise_init
 struct App(Program):
     var fill_rule: FillRule
-    """How every path is filled; F switches it."""
+    """How every shape is filled; F switches it."""
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> App:
@@ -84,11 +103,11 @@ struct App(Program):
             else:
                 self.fill_rule = FillRule.EVEN_ODD
 
-        # Each path takes the rule chosen with F, whatever it was built with.
-        var paths: List[Shape] = [
-            tab(Point(-400, -20)).with(fill_rule=self.fill_rule),
-            ring(Point(0, -20)).with(fill_rule=self.fill_rule),
-            star(Point(400, -20)).with(fill_rule=self.fill_rule),
+        # Each shape takes the rule chosen with F, whatever it was built with.
+        var shapes: List[Shape] = [
+            tab(Point(-400, 50)).with(fill_rule=self.fill_rule),
+            ring(Point(0, 50)).with(fill_rule=self.fill_rule),
+            star(Point(400, 50)).with(fill_rule=self.fill_rule),
         ]
         var colors: List[Color] = [TAB, RING, STAR]
         var mouse = context.mouse.position
@@ -96,22 +115,35 @@ struct App(Program):
 
         canvas.background(BACKGROUND)
 
-        # A path is drawn as any shape is: filled by its rule, and stroked
-        # along every outline, a hole's included.
+        # A shape is filled by its rule, and stroked along every outline, a
+        # hole's included.
         var held = False
         var overlapping = False
-        for i in range(len(paths)):
-            ref path = paths[i]
+        for i in range(len(shapes)):
+            ref shape = shapes[i]
             var fill = colors[i].with(alpha=110)
-            if path.contains(mouse):
+            if shape.contains(mouse):
                 fill = HOVERED.with(alpha=150)
             with canvas.style(fill=fill, stroke=colors[i], stroke_thickness=4):
-                canvas.draw(path)
+                canvas.draw(shape)
 
-            if path.contains(cursor):
+            if shape.contains(cursor):
                 held = True
-            elif path.overlaps(cursor):
+            elif shape.overlaps(cursor):
                 overlapping = True
+
+        # The open road is only stroked, however the fill is set, with a
+        # round cap at each end and a marker moving along it at a steady
+        # speed.
+        var path = road()
+        var road_color = HOVERED if path.intersects(cursor) else ROAD
+        with canvas.style(
+            stroke=road_color, stroke_thickness=8, stroke_cap=StrokeCap.ROUND
+        ):
+            canvas.draw(path)
+        var travelled = wrap(context.time.elapsed * MARKER_SPEED, path.length())
+        with canvas.style(fill=TEXT, stroke_enabled=False):
+            canvas.circle(path.at_distance(travelled), 10)
 
         var cursor_color = CURSOR
         if held:
@@ -131,9 +163,9 @@ struct App(Program):
         canvas.font_size(18)
         canvas.text(
             String(
-                "Hover the paths; F switches the fill rule (now ",
+                "Hover the shapes and the road; F switches the fill rule (now ",
                 self.fill_rule,
-                "); the circle turns green inside a path, blue on its edge",
+                "); the circle turns green inside a shape, blue on its edge",
             ),
             (0, canvas.top() - 78),
         )

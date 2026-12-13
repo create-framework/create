@@ -40,8 +40,8 @@ The fill always stops where the stroke starts, so with `OUTSIDE` the fill covers
 
 ## How the ends look
 
-**`stroke_cap(...)`** sets how an open stroke ends: the stroke of a `Line`, `Arc`, `Bezier` or open
-`Spline`:
+**`stroke_cap(...)`** sets how an open stroke ends: the stroke of a `Line`, `Arc`, `Bezier`, `Path`
+or open `Spline`:
 
 | Cap | End |
 |---|---|

@@ -3,7 +3,7 @@
 A curve is a path with no inside: a straight line, part of a circle's edge or a smooth bend through
 several points. Curves are drawn with the stroke, so they show only while the stroke is on, and they
 are useful well beyond drawing: a curve can be a path for something to follow, a laser to test for
-hits or the outline of a road. This page explains what the four curves are and how to find points
+hits or the outline of a road. This page explains what the five curves are and how to find points
 along one.
 
 ## The curves
@@ -14,6 +14,7 @@ along one.
 | `Arc` | Part of a circle's edge | `Arc(position, radius, start_angle, sweep_angle)` |
 | `Bezier` | A smooth bend shaped by two control points | `Bezier(start, control1, control2, end)` |
 | `Spline` | A smooth curve through any number of points | `Spline(points, alpha=, closed=)` |
+| `Path` | Straight lines, arcs and Bézier curves, one after another | `Path(start).line_to(…).bezier_to(…)`, `Path(curve)` |
 
 A straight line counts as a curve, as in mathematics: it is a path with no inside, like the others.
 Like the shapes, a curve is a plain value, never changed by its own methods.
@@ -126,9 +127,59 @@ spline.) `closed=True` carries it on from the last point back to the first, for 
 - `beziers()` converts it exactly into Bézier curves, one per stretch, and `canvas.spline` draws
   those as one unbroken stroke.
 
+## `Path`
+
+A path is an open line made of pieces, one after another: straight lines, arcs and Bézier curves. It
+can draw what no single curve can, such as a wave, a signature or a road with straight stretches and
+bends.
+
+A path is built a piece at a time. `Path(start)` begins it at a point, and each call after it adds a
+piece running on from where the last one ended. Each call returns a new path with the piece added,
+so the calls chain:
+
+```mojo
+# In `create`, building the `road` field: a straight, a bend and a curve.
+var road = (
+    Path((-300, 0))
+    .line_to((0, 0))
+    .arc_to((0, 100), PI)  # half a turn round (0, 100)
+    .bezier_to((-100, 200), (-200, 100), (-300, 200))
+)
+```
+
+- **`line_to(end)`** adds a straight line to `end`.
+- **`bezier_to(control1, control2, end)`** adds a curve to `end`, pulled towards the two control
+  points as a [`Bezier`](#bezier) is, and **`quadratic_to(control, end)`** a curve with one control
+  point.
+- **`arc_to(center, sweep_angle)`** adds an arc round `center`, from where the path is, by
+  `sweep_angle` radians: counter-clockwise if positive, clockwise if negative.
+- **`lines_to(points)`** and **`beziers_to(beziers)`** add a whole list at once. Each call copies
+  the path, so a path of many pieces built one call at a time costs more the longer it gets; add a
+  long list, such as the points of a generated line, in one call instead.
+- **`Path(curve)`** makes a path of any other curve, to add pieces after it: `Path(spline)` or
+  `Path(Line(a, b))`.
+
+**A path is drawn with the stroke and never filled.** `canvas.draw(path)` strokes it as one line:
+the stroke's [join](../drawing/strokes.md#how-the-corners-look) where one piece meets the next, and
+its [cap](../drawing/strokes.md#how-the-ends-look) at both ends. A dashed stroke runs its pattern on
+round the corners.
+
+**`close()` gives the `Shape` a path outlines**, closed by a straight edge from its end back to its
+start, which is filled and has an inside (see [Shapes](shapes.md#shape)). So the same pieces can be
+an open line or a filled shape.
+
+- `t` is shared out evenly between the pieces, as a spline's is between its stretches, so with four
+  pieces, `t = 0.25` is where the second begins. `at_distance(d)` moves along it at a steady speed.
+- A path with no pieces yet is its one point: `at` and `at_distance` give it, and `length()` is 0.
+- `intersects` takes any shape, curve or point, and every other curve's `intersects` takes a path.
+- A path prints as the calls that build it. A quadratic curve and an arc are kept as the cubic
+  Bézier curves they make, so they print as `bezier_to`.
+
+See [examples/paths](../../../examples/paths/main.mojo), where a marker travels along an open road.
+
 ## The `Curve` trait
 
-The four curves conform to **`Curve`**, as well as to `Geometry` (see
+The five curves conform to **`Curve`**, as well as to `Geometry` (see
 [Shapes](shapes.md#the-geometry-and-region-traits)), so a function can take any of them (`def f[C:
 Curve](curve: C)`). `Curve` gives `at`, `tangent`, `length`, `at_distance`, `flatten` and `beziers`.
 `split` exists only on `Line`, `Arc` and `Bezier`.
