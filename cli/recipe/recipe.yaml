@@ -3,9 +3,15 @@
 # Built by `pixi run cli-package` (cli/scripts/package.sh), which sets
 # CREATE_CLI_VERSION to the repository's version, `version` in the root
 # pixi.toml, the one the library's package has too. The build writes it into
-# bin/create, so pixi.toml is the one place it is set.
+# bin/create, so pixi.toml is the one place it is set. The release workflow
+# (.github/workflows/release.yml) publishes it beside the library's.
 context:
   version: ${{ env.get("CREATE_CLI_VERSION") }}
+  # `local_` for a package built to check it, so it never has a published
+  # package's name: pixi's cache keys packages by name, and would install a
+  # local build in place of the release of the same version.
+  label: ${{ env.get("CREATE_BUILD_LABEL", default="") }}
+  build_number: 0
 
 package:
   name: create-cli
@@ -16,7 +22,9 @@ source:
   path: ../..
 
 build:
-  number: 0
+  number: ${{ build_number }}
+  # rattler-build's own form, `h<hash>_<number>`, after the label.
+  string: ${{ label ~ "h" ~ hash ~ "_" ~ build_number }}
   noarch: generic
   script:
     - mkdir -p "$PREFIX/bin"

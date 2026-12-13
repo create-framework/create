@@ -67,4 +67,4 @@ To update the CLI: `pixi global update create-cli`.
 - [Create's user guide](https://create-framework.org/guide/): how to write a program with Create.
 - [Contributing](CONTRIBUTING.md): how to work on the CLI itself: what it values, building and
   testing, and how changes land.
-- [Releasing](RELEASING.md): for maintainers, how a version is released.
+- [Releasing](../RELEASING.md): for maintainers, how a version is released.

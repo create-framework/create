@@ -120,7 +120,7 @@ Each of the branch's commits lands on `main` as it is, rebased (new hashes), so 
 pass the checks and carry a finished message; tidy the branch before merging rather than relying on
 a squash.
 
-Releases are cut by a maintainer, as [RELEASING.md](RELEASING.md) describes.
+Releases are cut by a maintainer, as [RELEASING.md](../RELEASING.md) describes.
 
 ### Commit messages
 
