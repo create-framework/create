@@ -12,6 +12,16 @@ from .sector import Sector
 from .triangle import Triangle
 from create.math import Number, Point
 from .curve import Curve
+from ._chain import (
+    _chain_at,
+    _chain_at_distance,
+    _chain_bounds,
+    _chain_center,
+    _chain_closest_point,
+    _chain_flatten,
+    _chain_length,
+    _chain_tangent,
+)
 from create.math import Vector
 
 
@@ -121,8 +131,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
         var curves = self.beziers()
         if len(curves) == 0:
             return self._lone_point()
-        var located = _locate(len(curves), Float64(t))
-        return curves[located[0]].at(located[1])
+        return _chain_at(curves, Float64(t))
 
     def tangent(self, t: Number) -> Vector:
         """The derivative with respect to `t` at `t`, clamped to 0..1: the
@@ -132,9 +141,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
         var curves = self.beziers()
         if len(curves) == 0:
             return Vector(0.0, 0.0)
-        var located = _locate(len(curves), Float64(t))
-        # Each stretch runs its own 0..1 in 1/n of the spline's `t`.
-        return curves[located[0]].tangent(located[1]) * Float64(len(curves))
+        return _chain_tangent(curves, Float64(t))
 
     def center(self) -> Point:
         """Its anchor, the point `move_to` places: the centroid of the curve
@@ -142,14 +149,9 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
         `Bezier.center` describes, so turning or scaling the spline turns or
         scales it exactly, to rounding. A spline of no length gives the mean
         of its points, and one with no points the origin."""
-        var total = 0.0
-        var weighed = Vector.ZERO
-        for c in self.beziers():
-            var piece = c._integral[moment=True](1.0)
-            total += piece[0]
-            weighed = weighed + piece[1]
-        if total > 0.0:
-            return Point(weighed * (1.0 / total))
+        var centroid = _chain_center(self.beziers())
+        if centroid:
+            return centroid.value()
         if len(self.points) == 0:
             return Point(0.0, 0.0)
         var sum = Vector.ZERO
@@ -160,10 +162,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def length(self) -> Float64:
         """The distance along the curve from the first point to the last,
         as each stretch's `Bezier.length` summed."""
-        var total = 0.0
-        for c in self.beziers():
-            total += c.length()
-        return total
+        return _chain_length(self.beziers())
 
     def at_distance(self, distance: Number) -> Point:
         """The point `distance` along the curve from the first point,
@@ -173,15 +172,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
         var curves = self.beziers()
         if len(curves) == 0:
             return self._lone_point()
-        if Float64(distance) <= 0.0:
-            return curves[0].start
-        var remaining = Float64(distance)
-        for c in curves:
-            var length = c.length()
-            if remaining <= length:
-                return c.at_distance(remaining)
-            remaining -= length
-        return curves[len(curves) - 1].end
+        return _chain_at_distance(curves, Float64(distance))
 
     def bounds(self) -> Rectangle:
         """The tightest axis-aligned rectangle around the curve. A spline
@@ -189,41 +180,14 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
         var curves = self.beziers()
         if len(curves) == 0:
             return Rectangle(self._lone_point(), 0.0, 0.0)
-        var box = curves[0].bounds()
-        var lo = Point(
-            box.position.x - box.width / 2.0, box.position.y - box.height / 2.0
-        )
-        var hi = Point(
-            box.position.x + box.width / 2.0, box.position.y + box.height / 2.0
-        )
-        for i in range(1, len(curves)):
-            box = curves[i].bounds()
-            lo = Point(
-                min(lo.x, box.position.x - box.width / 2.0),
-                min(lo.y, box.position.y - box.height / 2.0),
-            )
-            hi = Point(
-                max(hi.x, box.position.x + box.width / 2.0),
-                max(hi.y, box.position.y + box.height / 2.0),
-            )
-        return Rectangle(
-            Point((lo.x + hi.x) / 2.0, (lo.y + hi.y) / 2.0),
-            hi.x - lo.x,
-            hi.y - lo.y,
-        )
+        return _chain_bounds(curves)
 
     def flatten(self, tolerance: Number) -> List[Point]:
         """Points along the curve, from the first point to the last
         inclusive, straying from it by at most `tolerance` between them:
         each stretch's `Bezier.flatten`, joined without repeating the
         point where one stretch meets the next."""
-        var points = List[Point]()
-        for c in self.beziers():
-            var part = c.flatten(tolerance)
-            var first = 0 if len(points) == 0 else 1
-            for i in range(first, len(part)):
-                points.append(part[i])
-        return points^
+        return _chain_flatten(self.beziers(), Float64(tolerance))
 
     def closest_point(self, p: Point) -> Point:
         """The point on the curve nearest `p`: the nearest of each
@@ -232,15 +196,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
         var curves = self.beziers()
         if len(curves) == 0:
             return self._lone_point()
-        var best = curves[0].closest_point(p)
-        var best_distance = best.distance_squared(p)
-        for i in range(1, len(curves)):
-            var q = curves[i].closest_point(p)
-            var d = q.distance_squared(p)
-            if d < best_distance:
-                best = q
-                best_distance = d
-        return best
+        return _chain_closest_point(curves, p)
 
     # A spline meets a shape where one of its stretches does: see
     # `Bezier.intersects` for how closely each follows the curve.
@@ -410,11 +366,3 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
         if self.closed and len(p) > 1 and p[len(p) - 1] == p[0]:
             _ = p.pop()
         return p^
-
-
-def _locate(segments: Int, t: Float64) -> Tuple[Int, Float64]:
-    """Which of `segments` equal shares of 0..1 the clamped `t` falls in, and
-    how far through that share: the stretch and its own `t`."""
-    var scaled = max(0.0, min(1.0, t)) * Float64(segments)
-    var i = min(Int(scaled), segments - 1)
-    return (i, scaled - Float64(i))
