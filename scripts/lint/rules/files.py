@@ -1,5 +1,5 @@
 """Rules for how the library's source is split into files
-(src/CONTRIBUTING.md#one-public-type-per-file)."""
+(lib/src/CONTRIBUTING.md#one-public-type-per-file)."""
 
 import re
 
@@ -24,7 +24,7 @@ def declares_type(text: str, name: str) -> bool:
     "one-type-per-file",
     "Every public type, struct or trait, has a file of its own, named after "
     "it in snake case",
-    "src/CONTRIBUTING.md#one-public-type-per-file",
+    "lib/src/CONTRIBUTING.md#one-public-type-per-file",
 )
 def one_type_per_file(files):
     # A second public type in a file can't share the file's name, so naming
@@ -34,7 +34,7 @@ def one_type_per_file(files):
         for number, module, names in imports(init):
             if not re.fullmatch(r"\.\w+", module):
                 continue
-            path = f"src/create/{package}/{module[1:]}.mojo"
+            path = f"lib/src/create/{package}/{module[1:]}.mojo"
             source = by_path.get(path)
             if source is None:
                 continue

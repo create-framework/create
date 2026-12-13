@@ -7,9 +7,9 @@ from scripts.lint.rules.files import one_type_per_file, snake_case
 
 
 def failures(init: str, **modules: str) -> list:
-    files = [file_from_text("src/create/geometry/__init__.mojo", init)]
+    files = [file_from_text("lib/src/create/geometry/__init__.mojo", init)]
     files += [
-        file_from_text(f"src/create/geometry/{name}.mojo", text)
+        file_from_text(f"lib/src/create/geometry/{name}.mojo", text)
         for name, text in modules.items()
     ]
     return [f.message for f in one_type_per_file(files)]

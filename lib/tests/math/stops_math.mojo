@@ -1,0 +1,33 @@
+"""The calls in `math` that stop the program, one case each, run by
+test_math_stops.mojo (see lib/tests/README.md)."""
+
+from std.sys import argv
+
+from create import *
+
+
+def main() raises:
+    var which = String(argv()[1])
+    var random = Random(1)
+    if which == "int-reversed":
+        _ = random.int(5, 2)
+    elif which == "int-empty":
+        _ = random.int(5, 5)
+    elif which == "float-reversed":
+        _ = random.float(1, 0)
+    elif which == "choice-empty":
+        _ = random.choice(List[Int]())
+    elif which == "noise-octaves":
+        _ = Noise(1, octaves=0)
+    elif which == "noise-falloff":
+        _ = Noise(falloff=-0.5)
+    elif which == "noise-nan-falloff":
+        _ = Noise(falloff=Float64(0.0) / 0.0)
+    elif which == "noise-feature-size":
+        _ = Noise(1, feature_size=0)
+    elif which == "noise-nan-feature-size":
+        _ = Noise(1, feature_size=Float64(0.0) / 0.0)
+    elif which == "matrix-count":
+        _ = Matrix[2, 2](1.0, 2.0)
+    elif which == "transform-perspective":
+        _ = Transform(Matrix[3, 3](1, 0, 0, 0, 1, 0, 0, 1, 1))

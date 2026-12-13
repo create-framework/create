@@ -16,66 +16,66 @@ def failures(path: str, text: str) -> list:
 class LayeringTest(unittest.TestCase):
     def test_an_allowed_import_passes(self):
         self.assertEqual(
-            failures("src/create/render/canvas.mojo", "from create.geometry import Circle\n"),
+            failures("lib/src/create/render/canvas.mojo", "from create.geometry import Circle\n"),
             [],
         )
 
     def test_an_import_from_an_outer_layer_fails(self):
         found = failures(
-            "src/create/render/canvas.mojo", "x = 1\nfrom create.app import Context\n"
+            "lib/src/create/render/canvas.mojo", "x = 1\nfrom create.app import Context\n"
         )
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0][0], 2)
         self.assertIn("render may not import app", found[0][1])
 
     def test_a_plain_import_and_a_parenthesised_one_are_checked(self):
-        self.assertEqual(len(failures("src/create/math/point.mojo", "import create.render\n")), 1)
+        self.assertEqual(len(failures("lib/src/create/math/point.mojo", "import create.render\n")), 1)
         self.assertEqual(
-            len(failures("src/create/math/point.mojo", "from create.render import (\n    Canvas,\n)\n")),
+            len(failures("lib/src/create/math/point.mojo", "from create.render import (\n    Canvas,\n)\n")),
             1,
         )
 
     def test_imports_inside_the_package_and_from_std_pass(self):
         self.assertEqual(
             failures(
-                "src/create/ui/__init__.mojo",
+                "lib/src/create/ui/__init__.mojo",
                 "from .button import Button\nfrom create.ui.theme import Theme\nfrom std.math import sqrt\n",
             ),
             [],
         )
 
     def test_a_relative_import_from_a_leaf_resolves_to_its_package(self):
-        self.assertEqual(len(failures("src/create/_stop.mojo", "from .render import Canvas\n")), 1)
+        self.assertEqual(len(failures("lib/src/create/_stop.mojo", "from .render import Canvas\n")), 1)
 
     def test_an_import_in_a_docstring_is_not_checked(self):
         self.assertEqual(
             failures(
-                "src/create/math/point.mojo",
+                "lib/src/create/math/point.mojo",
                 '"""Example:\n\nfrom create.app import Context\n"""\n',
             ),
             [],
         )
 
     def test_the_root_import_fails_inside_the_library(self):
-        found = failures("src/create/math/point.mojo", "from create import *\n")
+        found = failures("lib/src/create/math/point.mojo", "from create import *\n")
         self.assertIn("the package that owns it", found[0][1])
 
     def test_only_app_imports_its_window_layer(self):
         line = "from create.app._window import Window\n"
-        self.assertEqual(failures("src/create/app/run.mojo", line), [])
-        self.assertEqual(len(failures("src/create/ui/ui.mojo", line)), 1)
+        self.assertEqual(failures("lib/src/create/app/run.mojo", line), [])
+        self.assertEqual(len(failures("lib/src/create/ui/ui.mojo", line)), 1)
 
     def test_the_window_layer_imports_only_library(self):
-        path = "src/create/app/_window/window.mojo"
+        path = "lib/src/create/app/_window/window.mojo"
         self.assertEqual(failures(path, "from create._library import load_library\n"), [])
         self.assertEqual(len(failures(path, "from create.math import Point\n")), 1)
 
     def test_a_package_missing_from_the_layering_fails(self):
-        self.assertIn("no place in the layering", failures("src/create/physics/body.mojo", "")[0][1])
+        self.assertIn("no place in the layering", failures("lib/src/create/physics/body.mojo", "")[0][1])
 
     def test_files_outside_the_package_are_not_checked(self):
-        self.assertIsNone(owner("src/native/libcreate.mojo"))
-        self.assertIsNone(owner("src/create/__init__.mojo"))
+        self.assertIsNone(owner("lib/src/native/libcreate.mojo"))
+        self.assertIsNone(owner("lib/src/create/__init__.mojo"))
         self.assertIsNone(owner("examples/hello/main.mojo"))
 
 

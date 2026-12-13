@@ -110,7 +110,7 @@ jobs:
       # test file cold, four to six times as long as a file whose entry is
       # there. Entries are keyed by the code a file reaches and the target
       # CPU, so the latest cache for this toolchain serves any commit, on any
-      # runner, and a change to src/ costs only the files it reaches; pull
+      # runner, and a change to lib/src/ costs only the files it reaches; pull
       # requests read main's.
       - name: Restore the Mojo compile cache
         if: ${{ !matrix.no-compile-cache }}
@@ -129,7 +129,7 @@ jobs:
           touch "$RUNNER_TEMP/cache-marker"
       # The package and compiled library scripts/build.sh builds, kept by a
       # key of the source they were built from (see CONTRIBUTING.md), so a
-      # run with src/ as an earlier run had it copies them rather than
+      # run with lib/src/ as an earlier run had it copies them rather than
       # building them. Only that exact source's entry is restored: another
       # source's would never be read. The jobs with a compile cache are
       # those that build them.
@@ -146,7 +146,7 @@ jobs:
           key: build-${{ matrix.name }}-${{ steps.build-key.outputs.key }}
       - run: ${{ matrix.run }}
       # A run that copied the build skipped the compiler's entries for it,
-      # which the next change to src/ needs, so it keeps every entry. The
+      # which the next change to lib/src/ needs, so it keeps every entry. The
       # next run that builds trims them.
       - name: Drop the entries this run didn't read
         if: ${{ !matrix.no-compile-cache && steps.build-cache.outputs.cache-hit != 'true' }}

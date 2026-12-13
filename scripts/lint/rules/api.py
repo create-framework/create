@@ -1,4 +1,4 @@
-"""Rules for the shape of the public API (src/CONTRIBUTING.md), read from
+"""Rules for the shape of the public API (lib/src/CONTRIBUTING.md), read from
 `mojo doc`'s JSON by `pixi run lint --api build/docs/api.json`."""
 
 import re
@@ -6,7 +6,7 @@ import re
 from scripts.lint.core import Failure
 from scripts.lint.rules import api_rule
 
-GUIDE = "src/CONTRIBUTING.md"
+GUIDE = "lib/src/CONTRIBUTING.md"
 LOCATIONS = GUIDE + "#locations-displacements-and-extents"
 NUMBERS = GUIDE + "#numbers"
 SCALARS = {"Int", "Float64", "Float32", "Number", "OptionalNumber"}
@@ -225,7 +225,7 @@ def setter_names(api):
             )
 
 
-# How a query that answers yes or no may start (src/CONTRIBUTING.md).
+# How a query that answers yes or no may start (lib/src/CONTRIBUTING.md).
 QUERY_PREFIXES = ("is_", "has_", "wants_", "just_")
 
 
@@ -250,7 +250,7 @@ def bool_queries(api):
         )
 
 
-# The types that don't print, by kind (src/CONTRIBUTING.md#printing).
+# The types that don't print, by kind (lib/src/CONTRIBUTING.md#printing).
 NOT_PRINTABLE = {
     # Resource handles and shared assets, and a picture, which holds an image.
     "Image", "PixelBuffer", "Sound", "Audio", "Playback", "Animation", "Picture",

@@ -1,4 +1,4 @@
-"""Rules tying the library to its tests (tests/README.md)."""
+"""Rules tying the library to its tests (lib/tests/README.md)."""
 
 import re
 
@@ -50,7 +50,7 @@ def stop_subjects(files) -> dict:
     as `_check_fps(subject, fps, at)`, is followed to its callers."""
     library = [
         file for file in files
-        if file.under("src/create") and file.suffix == ".mojo" and not _is_diagnostic(file.path)
+        if file.under("lib/src/create") and file.suffix == ".mojo" and not _is_diagnostic(file.path)
     ]
     subjects, helpers = {}, {}  # helpers: name -> (parameter index, parameter name)
 
@@ -91,7 +91,7 @@ def tested_subjects(files) -> set:
     of each `assert_stops` case's expected message."""
     found = set()
     for file in files:
-        if not file.under("tests") or file.suffix != ".mojo":
+        if not file.under("lib/tests") or file.suffix != ".mojo":
             continue
         if "assert_stops(" not in file.text:
             continue
@@ -106,7 +106,7 @@ def tested_subjects(files) -> set:
     "stop-coverage",
     "Every subject the library stops the program with has an assert_stops "
     "case in the tests",
-    "tests/README.md",
+    "lib/tests/README.md",
 )
 def stop_coverage(files):
     subjects = stop_subjects(files)

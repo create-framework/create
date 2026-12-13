@@ -69,10 +69,10 @@ class MojoTest(unittest.TestCase):
         self.assertEqual(function.parameters, ["a", "b", "c"])
 
     def test_public_files_and_functions(self):
-        self.assertTrue(is_public_file("src/create/image/image.mojo"))
-        self.assertTrue(is_public_file("src/create/image/__init__.mojo"))
-        self.assertFalse(is_public_file("src/create/render/_png.mojo"))
-        self.assertFalse(is_public_file("src/create/app/_window/window.mojo"))
+        self.assertTrue(is_public_file("lib/src/create/image/image.mojo"))
+        self.assertTrue(is_public_file("lib/src/create/image/__init__.mojo"))
+        self.assertFalse(is_public_file("lib/src/create/render/_png.mojo"))
+        self.assertFalse(is_public_file("lib/src/create/app/_window/window.mojo"))
         load, twin = functions(LOADER)
         self.assertTrue(is_public(load))
         self.assertFalse(is_public(twin))
@@ -81,31 +81,31 @@ class MojoTest(unittest.TestCase):
 class LoadLibraryTest(unittest.TestCase):
     def test_a_direct_open_fails_outside_the_library_leaf(self):
         line = 'var lib = _DLHandle("libpng.so")\n'
-        self.assertEqual(len(messages(load_library, ("src/create/image/image.mojo", line))), 1)
-        self.assertEqual(messages(load_library, ("src/create/_library.mojo", line)), [])
+        self.assertEqual(len(messages(load_library, ("lib/src/create/image/image.mojo", line))), 1)
+        self.assertEqual(messages(load_library, ("lib/src/create/_library.mojo", line)), [])
 
     def test_the_type_alone_passes(self):
         self.assertEqual(
-            messages(load_library, ("src/create/image/image.mojo", "var lib: _DLHandle\n")), []
+            messages(load_library, ("lib/src/create/image/image.mojo", "var lib: _DLHandle\n")), []
         )
 
 
 class CanvasPointerTest(unittest.TestCase):
     def test_a_pointer_to_the_canvas_fails_outside_the_guards(self):
         line = "var canvas: Pointer[mut=True, Canvas, origin]\n"
-        self.assertEqual(len(messages(canvas_pointer, ("src/create/ui/ui.mojo", line))), 1)
-        self.assertEqual(messages(canvas_pointer, ("src/create/render/canvas.mojo", line)), [])
+        self.assertEqual(len(messages(canvas_pointer, ("lib/src/create/ui/ui.mojo", line))), 1)
+        self.assertEqual(messages(canvas_pointer, ("lib/src/create/render/canvas.mojo", line)), [])
 
 
 class PathFunctionsTest(unittest.TestCase):
     def test_a_loader_that_resolves_its_path_passes(self):
-        self.assertEqual(messages(path_functions, ("src/create/image/image.mojo", LOADER)), [])
+        self.assertEqual(messages(path_functions, ("lib/src/create/image/image.mojo", LOADER)), [])
 
     def test_a_loader_neither_inline_nor_resolving_fails_twice(self):
         text = LOADER.replace("    @always_inline\n", "").replace(
             "Image._load(_caller_relative(path))", "Image._load(path)"
         )
-        found = messages(path_functions, ("src/create/image/image.mojo", text))
+        found = messages(path_functions, ("lib/src/create/image/image.mojo", text))
         self.assertEqual(len(found), 2)
         self.assertIn("@always_inline", found[0])
         self.assertIn("_caller_relative", found[1])
@@ -114,8 +114,8 @@ class PathFunctionsTest(unittest.TestCase):
         self.assertEqual(
             messages(
                 path_functions,
-                ("src/create/render/_png.mojo", "def write_png(path: String):\n    pass\n"),
-                ("src/create/text/font.mojo", "struct Font:\n    def __init__(out self, *, _path: String):\n        pass\n"),
+                ("lib/src/create/render/_png.mojo", "def write_png(path: String):\n    pass\n"),
+                ("lib/src/create/text/font.mojo", "struct Font:\n    def __init__(out self, *, _path: String):\n        pass\n"),
             ),
             [],
         )
@@ -125,8 +125,8 @@ class LibraryCallsTwinTest(unittest.TestCase):
     def test_a_call_to_the_public_loader_fails(self):
         found = messages(
             library_calls_twin,
-            ("src/create/image/image.mojo", LOADER),
-            ("src/create/render/canvas.mojo", 'var image = Image.load("a.png")\n'),
+            ("lib/src/create/image/image.mojo", LOADER),
+            ("lib/src/create/render/canvas.mojo", 'var image = Image.load("a.png")\n'),
         )
         self.assertEqual(len(found), 1)
         self.assertIn("Image.load", found[0])
@@ -135,9 +135,9 @@ class LibraryCallsTwinTest(unittest.TestCase):
         self.assertEqual(
             messages(
                 library_calls_twin,
-                ("src/create/image/image.mojo", LOADER),
+                ("lib/src/create/image/image.mojo", LOADER),
                 (
-                    "src/create/render/canvas.mojo",
+                    "lib/src/create/render/canvas.mojo",
                     'var image = Image._load(path)\nwriter.write(\'Image.load("\')  # Image.load(\n',
                 ),
             ),
@@ -150,8 +150,8 @@ class LibraryCallsTwinTest(unittest.TestCase):
         self.assertEqual(
             messages(
                 library_calls_twin,
-                ("src/create/render/canvas.mojo", saver + "\ndef f():\n    captures.start_recording(1)\n"),
-                ("src/create/render/_captures.mojo", captures),
+                ("lib/src/create/render/canvas.mojo", saver + "\ndef f():\n    captures.start_recording(1)\n"),
+                ("lib/src/create/render/_captures.mojo", captures),
             ),
             [],
         )

@@ -18,7 +18,7 @@ run-examples = "bash scripts/run_examples.sh"
 check-standalone = "bash scripts/check_standalone.sh"
 check-program-size = "bash scripts/check_program_size.sh"
 # The precompiled package example and benchmark build against, and the
-# compiled library a program calls into (see src/create/_native.mojo), which
+# compiled library a program calls into (see lib/src/create/_native.mojo), which
 # the activation script points CREATE_LIBRARY at. Each is copied from the
 # build cache when it was built from the same source before (see
 # scripts/build.sh). `build` builds both at once.
@@ -26,7 +26,7 @@ precompile = "sh scripts/build.sh package > /dev/null"
 native = "sh scripts/build.sh library > /dev/null"
 build = "sh scripts/build.sh both > /dev/null"
 embed-fonts = "sh scripts/embed_fonts.sh"
-format = "mojo format src examples benchmarks tests template && python scripts/wrap_markdown.py"
+format = "mojo format lib/src examples benchmarks lib/tests template && python scripts/wrap_markdown.py"
 # Checks the conventions the contributing guides describe (scripts/lint/):
 # `lint --list` lists the rules. lint-tests runs the lint's own tests.
 lint = "python -m scripts.lint"

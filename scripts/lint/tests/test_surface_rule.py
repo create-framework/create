@@ -7,20 +7,20 @@ from scripts.lint.rules.surface import own_exports, root_init
 
 ROOT = '"""The API."""\n\nfrom create.geometry import *\nfrom create.math import *\n'
 PACKAGES = [
-    file_from_text("src/create/geometry/__init__.mojo", ""),
-    file_from_text("src/create/math/__init__.mojo", ""),
+    file_from_text("lib/src/create/geometry/__init__.mojo", ""),
+    file_from_text("lib/src/create/math/__init__.mojo", ""),
 ]
 
 
 def root_failures(text: str) -> list:
-    files = [file_from_text("src/create/__init__.mojo", text), *PACKAGES]
+    files = [file_from_text("lib/src/create/__init__.mojo", text), *PACKAGES]
     return [f.message for f in root_init(files)]
 
 
 def export_failures(init: str, **modules: str) -> list:
-    files = [file_from_text("src/create/geometry/__init__.mojo", init)]
+    files = [file_from_text("lib/src/create/geometry/__init__.mojo", init)]
     files += [
-        file_from_text(f"src/create/geometry/{name}.mojo", text)
+        file_from_text(f"lib/src/create/geometry/{name}.mojo", text)
         for name, text in modules.items()
     ]
     return [f.message for f in own_exports(files)]
@@ -70,7 +70,7 @@ class OwnExportsTest(unittest.TestCase):
         )
 
     def test_math_may_reexport_std_math(self):
-        files = [file_from_text("src/create/math/__init__.mojo", "from std.math import (\n    sqrt,\n)\n")]
+        files = [file_from_text("lib/src/create/math/__init__.mojo", "from std.math import (\n    sqrt,\n)\n")]
         self.assertEqual(list(own_exports(files)), [])
 
     def test_another_package_may_not(self):

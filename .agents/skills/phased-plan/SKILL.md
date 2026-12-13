@@ -93,8 +93,8 @@ Pick the gates from what the phase touches; leave out what doesn't apply:
 reach. Then run that file on `main`; if it fails there too, record it in the plan's working rules
 as a known local failure and carry on. Don't run the whole suite up front to find such failures, as they should be rare.
 
-**Each `pixi run test` call after a change to `src/` precompiles the library and builds the compiled
-library**, so those calls are slow; a call with `src/` as it was at an earlier call copies both from
+**Each `pixi run test` call after a change to `lib/src/` precompiles the library and builds the compiled
+library**, so those calls are slow; a call with `lib/src/` as it was at an earlier call copies both from
 the build cache. While fixing, run only the phase's own test file (such as `pixi run test turned`).
 Then run the gate once, with every target in one call, which includes that file.
 

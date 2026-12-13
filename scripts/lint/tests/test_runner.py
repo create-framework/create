@@ -35,23 +35,23 @@ class RunnerTest(unittest.TestCase):
         self.addCleanup(registry.RULES.remove, RULE)
 
     def test_a_failure_is_reported(self):
-        file = file_from_text("src/a.mojo", "fine\nBAD\n")
+        file = file_from_text("lib/src/a.mojo", "fine\nBAD\n")
         self.assertEqual(
             run([file], rules()),
-            [Failure("src/a.mojo", 2, "no-bad", "BAD found")],
+            [Failure("lib/src/a.mojo", 2, "no-bad", "BAD found")],
         )
 
     def test_an_escape_on_the_line_allows_it(self):
-        file = file_from_text("src/a.mojo", "BAD  # lint: allow no-bad: on purpose\n")
+        file = file_from_text("lib/src/a.mojo", "BAD  # lint: allow no-bad: on purpose\n")
         self.assertEqual(run([file], rules()), [])
 
     def test_an_escape_on_the_line_above_allows_it(self):
-        file = file_from_text("src/a.mojo", "# lint: allow no-bad: on purpose\nBAD\n")
+        file = file_from_text("lib/src/a.mojo", "# lint: allow no-bad: on purpose\nBAD\n")
         self.assertEqual(run([file], rules()), [])
 
     def test_an_escape_two_lines_above_does_not(self):
         file = file_from_text(
-            "src/a.mojo", "# lint: allow no-bad: on purpose\n\nBAD\n"
+            "lib/src/a.mojo", "# lint: allow no-bad: on purpose\n\nBAD\n"
         )
         self.assertEqual(
             [failure.rule for failure in run([file], rules())],
@@ -59,7 +59,7 @@ class RunnerTest(unittest.TestCase):
         )
 
     def test_an_escape_without_a_reason_fails_and_allows_nothing(self):
-        file = file_from_text("src/a.mojo", "BAD  # lint: allow no-bad\n")
+        file = file_from_text("lib/src/a.mojo", "BAD  # lint: allow no-bad\n")
         failures = run([file], rules())
         self.assertEqual(
             [failure.rule for failure in failures], ["lint-allow", "no-bad"]
@@ -67,13 +67,13 @@ class RunnerTest(unittest.TestCase):
         self.assertIn("say why", failures[0].message)
 
     def test_an_escape_for_an_unknown_rule_fails(self):
-        file = file_from_text("src/a.mojo", "# lint: allow no-such-rule: why\n")
+        file = file_from_text("lib/src/a.mojo", "# lint: allow no-such-rule: why\n")
         failures = run([file], rules())
         self.assertEqual(len(failures), 1)
         self.assertIn("no rule is named no-such-rule", failures[0].message)
 
     def test_an_escape_that_allows_nothing_fails(self):
-        file = file_from_text("src/a.mojo", "fine  # lint: allow no-bad: why\n")
+        file = file_from_text("lib/src/a.mojo", "fine  # lint: allow no-bad: why\n")
         failures = run([file], rules())
         self.assertEqual(len(failures), 1)
         self.assertIn("remove the escape", failures[0].message)

@@ -2,7 +2,7 @@
 .pixi/*
 !.pixi/config.toml
 
-# IDE — settings.json is shared (points the LSP at src/); the rest is personal
+# IDE — settings.json is shared (points the LSP at lib/src/); the rest is personal
 .vscode/*
 !.vscode/settings.json
 
