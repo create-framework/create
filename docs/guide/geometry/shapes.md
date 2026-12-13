@@ -324,16 +324,16 @@ such as the ring above. Every shape, the `Polygon` included, can be made a path 
 
 See [examples/paths](../../../examples/paths/main.mojo).
 
-## The `Geometry` and `Shape` traits
+## The `Geometry` and `Region` traits
 
 The shapes share traits, so every shape answers the same methods, and a function can take any of
-them (`def f[S: Shape](shape: S)`):
+them (`def f[R: Region](shape: R)`):
 
 - **`Geometry`**, which every shape and curve conforms to: `bounds` (the smallest upright rectangle
   round it), `closest_point` (its point nearest a given point), `center` (the point it turns and
   scales about), and `move_by`, `move_to`, `rotate` and `scale` (see [Moving, turning and
   scaling](#moving-turning-and-scaling)).
-- **`Shape`**, which the eight shapes conform to, and which `canvas.clip` takes: `area`,
+- **`Region`**, which the eight shapes conform to, and which `canvas.clip` takes: `area`,
   `contains(point)` and `overlaps`.
 
 The other tests between two pieces of geometry (`contains(shape)` and `intersects`) are not trait

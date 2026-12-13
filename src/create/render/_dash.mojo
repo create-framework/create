@@ -38,7 +38,7 @@ from create.geometry._fillet import (
     triangle_corner_radius,
 )
 from create.geometry import Line
-from create.geometry._region import _inside, _pieces, _Region, _winding
+from create.geometry._rings import _inside, _pieces, _Rings, _winding
 from create.math import TAU
 from create.math.transform import Transform
 from create.math.point import Point
@@ -363,7 +363,7 @@ def _region_middles(
     return middles^
 
 
-def _uncut(region: _Region, rim: List[Line], seams: List[Line]) -> Bool:
+def _uncut(region: _Rings, rim: List[Line], seams: List[Line]) -> Bool:
     """Whether `_pieces` cut no edge of `region`: every piece of the rim is
     a whole edge, in the edges' order, and there are no seams."""
     if len(seams) > 0:
@@ -455,7 +455,7 @@ def _turn_score(t: Vector, u: Vector, rim: Bool) -> Float64:
     return clockwise if clockwise > 0.0 else TAU
 
 
-def _inside_on_left(region: _Region, loop: List[Point]) -> Bool:
+def _inside_on_left(region: _Rings, loop: List[Point]) -> Bool:
     """Whether `region`'s inside lies to the left of `loop`, one of its
     loops, judged just beside its longest edge."""
     var n = len(loop)

@@ -30,7 +30,7 @@ ellipse stands in as its outline polygon, within 1e-4 of its larger
 side; a curve is followed as closely, and a rounded shape is tested as
 its own outline, as everywhere.
 
-Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `ImplicitlyCopyable`, `Movable`, `Shape`, `Writable`.
+Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `ImplicitlyCopyable`, `Movable`, `Region`, `Writable`.
 
 ## Fields
 
@@ -153,7 +153,7 @@ Whether the whole of the other shape, or the line, lies inside, its boundary inc
 ### `overlaps`
 
 ```mojo
-def overlaps[S: Shape](self, other: S) -> Bool
+def overlaps[S: Region](self, other: S) -> Bool
 ```
 
 Whether this and `other`, any shape, share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.

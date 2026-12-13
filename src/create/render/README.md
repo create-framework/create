@@ -346,7 +346,7 @@ circle of its radius is drawn), via `rounded_sector_command`, which keeps the se
 
 A `PolygonPayload` (`vertices`, a `grow`, and `loop_ends` and `even_odd` for a region of several
 loops and its fill rule) is tiled at replay by `polygon_quads` into the same kind of shared convex
-device quads as a sector, in local space and mapped per corner. Its loops are one `_Region`, so the
+device quads as a sector, in local space and mapped per corner. Its loops are one `_Rings`, so the
 rim, the seams and the inside are the geometry package's, and the polygon's own count is read by its
 rule while a band's is always nonzero. A dashed stroke dashes each loop on its own, a hole's middle
 moved away from the hole. The cut is into **horizontal slabs**: every y where an edge ends or two
@@ -427,7 +427,7 @@ filled only, the same as circles.
 
 ## Clips
 
-`canvas.clip(shape, invert)` records no command. It draws the `Shape` into a `RegionCapture`, a
+`canvas.clip(shape, invert)` records no command. It draws the `Region` into a `RegionCapture`, a
 geometry target that keeps the region's `shape_command` in `clip_style()` instead of recording it,
 so a clip and a fill of a shape are built by the same code. `_ClipGuard` calls
 `CommandBuffer.push_clip`, which appends a `_Clip` to `CommandBuffer.clips` and makes it current

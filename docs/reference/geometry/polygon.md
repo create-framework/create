@@ -13,7 +13,7 @@ through its middle. Vertex winding does not matter, and the boundary
 counts as inside. With fewer than three vertices, or all of them in
 line, the polygon collapses to its edges.
 
-It is a `Shape`: in every `overlaps` pair, `contains` both ways, and
+It is a `Region`: in every `overlaps` pair, `contains` both ways, and
 met by `Line.intersects` and `Arc.intersects`.
 
 Like a `Triangle`'s, the fields are the vertices and `center()` (the
@@ -28,7 +28,7 @@ rounds too, filling its notch. The tests use the rounded outline with
 each fillet flattened, so a point within about 0.1% of the radius of a
 fillet may fall either way.
 
-Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `Movable`, `Shape`, `Writable`.
+Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `Movable`, `Region`, `Writable`.
 
 ## Fields
 
@@ -162,7 +162,7 @@ Whether the whole of the other shape, or the line, lies inside, its boundary inc
 ### `overlaps`
 
 ```mojo
-def overlaps[S: Shape](self, other: S) -> Bool
+def overlaps[S: Region](self, other: S) -> Bool
 ```
 
 Whether this and `other`, any shape, share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.

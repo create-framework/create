@@ -15,7 +15,7 @@ from .circle import Circle
 from .ellipse import Ellipse, _UNIT_CIRCLE
 from .polygon import Polygon
 from .path import Path
-from ._region import _boundary_meets
+from ._rings import _boundary_meets
 from .rectangle import Rectangle
 from .sector import Sector
 from .triangle import Triangle
@@ -31,7 +31,7 @@ struct Line(
 
     A `Curve`, like `Arc`, `Bezier` and `Spline`: a straight one, as in
     mathematics, with `t` proportional to distance. It has no interior, so
-    unlike the `Shape`s it has no `center()`, `area()` or `overlaps`, and
+    unlike the `Region`s it has no `center()`, `area()` or `overlaps`, and
     is the *subject* of `l.intersects(x)`: see the comment above
     `intersects` for why that method exists only on curves.
 

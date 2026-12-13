@@ -3,7 +3,7 @@ from create.math import PI, TAU, Number, OptionalNumber, Point, Vector
 from .bezier import _curve_segments
 from ._overlap import _shapes_overlap
 from .curve import Curve
-from .shape import Shape
+from .region import Region
 from ._shared import _swapped
 from .capsule import Capsule
 from .circle import Circle
@@ -98,7 +98,7 @@ def _closest_on_ellipse(a: Float64, b: Float64, p: Point) -> Point:
 
 
 struct Ellipse(
-    Copyable, Equatable, ImplicitlyCopyable, Movable, Shape, Writable
+    Copyable, Equatable, ImplicitlyCopyable, Movable, Region, Writable
 ):
     """An ellipse, upright unless turned by `rotation`: `center`, `area`,
     `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`,
@@ -319,7 +319,7 @@ struct Ellipse(
                 return False
         return True
 
-    def overlaps[S: Shape](self, other: S) -> Bool:
+    def overlaps[S: Region](self, other: S) -> Bool:
         """Whether this and `other`, any shape, share any point, their
         boundaries included: shapes that only touch, along an edge or at a
         corner, overlap. Symmetric: `other.overlaps(self)` gives the same

@@ -1,7 +1,7 @@
-# Shape
+# Region
 
 ```mojo
-trait Shape
+trait Region
 ```
 
 Geometry with an inside: `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon` and `Path`: what `overlaps` and `contains` take, and what `canvas.clip` takes. A curve has no inside, so it is not one.
@@ -29,7 +29,7 @@ Whether `p` is inside, its boundary included.
 ### `overlaps`
 
 ```mojo
-def overlaps[S: Shape](self, other: S) -> Bool
+def overlaps[S: Region](self, other: S) -> Bool
 ```
 
 Whether this and `other`, any shape, share any point, their boundaries included.

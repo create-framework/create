@@ -22,7 +22,7 @@ from create.geometry import (
     Polygon,
     Rectangle,
     Sector,
-    Shape,
+    Region,
     Spline,
     Triangle,
 )
