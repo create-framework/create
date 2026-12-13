@@ -17,7 +17,7 @@ These apply to every task and are imported below:
 
 ## When the task touches it
 
-- [RELEASING.md](RELEASING.md), only when asked to cut a release.
+- [RELEASING.md](../RELEASING.md), only when asked to cut a release.
 - [Create's CONTRIBUTING.md](https://github.com/create-framework/create/blob/main/CONTRIBUTING.md),
   when changing the project template: it lives in Create's repository, not here.
 
