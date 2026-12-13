@@ -75,4 +75,4 @@ it is asked. It follows changes made with `context.set_time_scale` and `context.
 clock=Clock.REAL)` for a pause menu's own animations, which need to keep playing while the game is
 paused.
 
-See [examples/animations](../../../examples/animations/main.mojo).
+See [lib/examples/animations](../../../lib/examples/animations/main.mojo).

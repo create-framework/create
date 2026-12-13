@@ -43,7 +43,7 @@ def main() raises:
 
 Reading works the same on both backends and never slows the GPU down: the frame so far is drawn
 again on the CPU, as [`save_image`](../media/capture.md#saving-images) does. See
-[examples/pixels](../../../examples/pixels/main.mojo).
+[lib/examples/pixels](../../../lib/examples/pixels/main.mojo).
 
 - **Positions are in screen space**, not world space: the transform and camera don't apply (see
   [Coordinates](../basics/coordinates.md#screen-world-and-local-space)). So
@@ -54,8 +54,8 @@ again on the CPU, as [`save_image`](../media/capture.md#saving-images) does. See
   without the letterbox bars. So `snapshot()` drawn back with `canvas.image(shot, (0, 0),
   canvas.width(), canvas.height())` lines up exactly, which is how a feedback effect works: each
   frame draws the last one back in, slightly changed (see
-  [examples/feedback](../../../examples/feedback/main.mojo)). `pixel_scale=canvas.pixel_scale()`
-  gives the window's own pixels instead.
+  [lib/examples/feedback](../../../lib/examples/feedback/main.mojo)).
+  `pixel_scale=canvas.pixel_scale()` gives the window's own pixels instead.
 - **Many reads cost one:** the frame is drawn again only when something new has been drawn since the
   last read, so many `color_at` calls in a row cost the same as one. Drawing the frame again takes
   about as long as drawing a frame on the CPU, which is fine for picking a colour, a snapshot or a

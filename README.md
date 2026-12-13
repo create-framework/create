@@ -29,12 +29,12 @@ grow into place on top of it, forming the **Create** logo.
 <p align="center">
     <img src="assets/gifs/logo-animation.gif" alt="The Create logo assembling: a Sierpiński triangle drawn in points, then the logo's triangles growing in over it">
     <br>
-    <sub>The logo drawn, animated and recorded to a GIF using the <b>Create</b> library itself. See <a href="examples/logo/main.mojo">examples/logo</a> for the source code.</sub>
+    <sub>The logo drawn, animated and recorded to a GIF using the <b>Create</b> library itself. See <a href="lib/examples/logo/main.mojo">lib/examples/logo</a> for the source code.</sub>
 </p>
 
 You can run the program yourself from the root of this repo using `pixi run example logo` (`logo`
-being the name of this specific example). The other programs under [examples/](examples/) can be run
-the same way. Run `pixi run example` with no name to list them.
+being the name of this specific example). The other programs under [lib/examples/](lib/examples/)
+can be run the same way. Run `pixi run example` with no name to list them.
 
 ## How a program works
 

@@ -87,7 +87,7 @@ if context.keyboard.just_pressed(Key.R):
     canvas.start_recording("capture.gif", seconds=5)
 ```
 
-See [examples/capture](../../../examples/capture/main.mojo).
+See [lib/examples/capture](../../../lib/examples/capture/main.mojo).
 
 - **Each frame is a `save_image`:** the design size times `pixel_scale`, without the letterbox bars,
   drawn on the CPU. So both backends and every machine record exactly the same file, and a headless

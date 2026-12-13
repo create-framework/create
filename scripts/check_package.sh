@@ -30,7 +30,7 @@ if [ -z "${CREATE_RELEASE:-}" ]; then
 fi
 
 rattler-build build \
-    --recipe recipe/recipe.yaml \
+    --recipe lib/recipe/recipe.yaml \
     --channel conda-forge \
     --channel https://conda.modular.com/max \
     --output-dir "$out"

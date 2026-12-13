@@ -20,7 +20,7 @@
 # on to the library's `mojo build`: the tests set it to -D ASSERT=all, so the
 # library's debug_asserts run under test too. CREATE_TARGET_CPU, when set, is
 # the CPU the library is built for, such as x86-64-v3, rather than the one it is
-# built on; CI and recipe/recipe.yaml set it.
+# built on; CI and lib/recipe/recipe.yaml set it.
 #
 # Every result is kept in a cache, under a key that hashes everything the
 # result is built from: the checkout's path (the package records its source

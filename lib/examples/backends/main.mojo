@@ -51,7 +51,7 @@ struct App(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> App:
-        var logo = Image.load("../../assets/logo/png/logo-cutout.png")
+        var logo = Image.load("../../../assets/logo/png/logo-cutout.png")
         return App(RunSettings.from_arguments().backend, logo^, 0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:

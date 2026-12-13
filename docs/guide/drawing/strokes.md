@@ -14,8 +14,8 @@ keywords are `stroke=` and `stroke_thickness=`.
 
 The stroke has four more settings: where it sits (`stroke_alignment`), how its ends look
 (`stroke_cap`), how it turns a corner (`stroke_join`) and whether it is broken into dashes
-(`stroke_dash`). [examples/strokes](../../../examples/strokes/main.mojo) shows each of them on a tab
-of its own.
+(`stroke_dash`). [lib/examples/strokes](../../../lib/examples/strokes/main.mojo) shows each of them
+on a tab of its own.
 
 ## Where the stroke sits
 

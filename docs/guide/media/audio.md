@@ -44,7 +44,8 @@ def main() raises:
     run[Beep]("Beep")
 ```
 
-A bigger one, loading sounds from files, is [examples/audio](../../../examples/audio/main.mojo).
+A bigger one, loading sounds from files, is
+[lib/examples/audio](../../../lib/examples/audio/main.mojo).
 
 ## Sounds
 

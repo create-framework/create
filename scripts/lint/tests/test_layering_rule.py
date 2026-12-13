@@ -76,7 +76,7 @@ class LayeringTest(unittest.TestCase):
     def test_files_outside_the_package_are_not_checked(self):
         self.assertIsNone(owner("lib/src/native/libcreate.mojo"))
         self.assertIsNone(owner("lib/src/create/__init__.mojo"))
-        self.assertIsNone(owner("examples/hello/main.mojo"))
+        self.assertIsNone(owner("lib/examples/hello/main.mojo"))
 
 
 class LayeringDocTest(unittest.TestCase):

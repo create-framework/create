@@ -1,5 +1,5 @@
 """Rules for the examples and the project template
-(examples/CONTRIBUTING.md#style): they are copied by readers, so they use
+(lib/examples/CONTRIBUTING.md#style): they are copied by readers, so they use
 only what a program can reach, and are written as a program would be."""
 
 import re
@@ -7,7 +7,7 @@ import re
 from scripts.lint.core import Failure
 from scripts.lint.rules import rule
 
-DOC = "examples/CONTRIBUTING.md#style"
+DOC = "lib/examples/CONTRIBUTING.md#style"
 _CREATE_IMPORT = re.compile(r"^\s*(?:from\s+create\b|import\s+create\b)")
 _STAR = re.compile(r"^\s*from\s+create\s+import\s+\*\s*$")
 # A declared name with one leading `_`: `_ = …` discards and `__init__` is a
@@ -23,7 +23,7 @@ _ABSOLUTE_PATH = re.compile(r"[\"'](?:~/|/[^\"'\s/]+(?:/|\.\w+[\"']))")
 
 def _program_files(files):
     for file in files:
-        if file.suffix == ".mojo" and (file.under("examples") or file.under("template")):
+        if file.suffix == ".mojo" and (file.under("lib/examples") or file.under("lib/template")):
             yield file
 
 
@@ -75,7 +75,7 @@ def example_names(files):
 )
 def example_docstring(files):
     for file in _program_files(files):
-        if file.name != "main.mojo" or not file.under("examples"):
+        if file.name != "main.mojo" or not file.under("lib/examples"):
             continue
         first = next((line for line in file.lines if line.strip()), "")
         if not first.lstrip().startswith('"""'):

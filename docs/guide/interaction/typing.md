@@ -92,8 +92,8 @@ the text before the caret, `before_selection()` the text before the selection, a
 the selection itself, to measure with `canvas.text_width`. A field whose `container` has neither
 fill nor outline, and whose `text_style` makes the text transparent, draws nothing but the caret and
 the selection, so the program can draw the letters its own way. See
-[examples/typing](../../../examples/typing/main.mojo), which colours each typed letter by whether it
-is right.
+[lib/examples/typing](../../../lib/examples/typing/main.mojo), which colours each typed letter by
+whether it is right.
 
 **Editing from the program.** The field's editing methods are the ones typing uses: `insert`,
 `delete_backward`, `delete_forward`, the moves, `select_all`, `copy`, `cut` and `paste`. So the

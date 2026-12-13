@@ -209,4 +209,4 @@ canvas.text(String(now.hour) + " o'clock", (0, 0))
 ```
 
 It has nothing to do with the run's clock: pausing or scaling time doesn't change it. See
-[examples/clock](../../../examples/clock/main.mojo).
+[lib/examples/clock](../../../lib/examples/clock/main.mojo).
