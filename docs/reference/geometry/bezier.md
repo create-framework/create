@@ -87,7 +87,7 @@ def intersects(self, r: Rectangle) -> Bool
 def intersects(self, t: Triangle) -> Bool
 def intersects(self, s: Sector) -> Bool
 def intersects(self, p: Polygon) -> Bool
-def intersects(self, p: Path) -> Bool
+def intersects(self, p: Shape) -> Bool
 ```
 
 Whether it crosses or touches the other curve or shape: shares a point with it, a shape's inside included.

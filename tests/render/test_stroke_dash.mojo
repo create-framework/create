@@ -281,7 +281,7 @@ def test_a_dashed_region_s_middle_takes_the_join() raises -> None:
     assert_equal(canvas.color_at((22.5, 0.5)), Color.WHITE)
 
 
-def test_a_square_dot_turns_with_the_path() raises -> None:
+def test_a_square_dot_turns_with_the_shape() raises -> None:
     var pieces = dash_path(
         [Point(0, 0), Point(0, 40)],
         False,
@@ -312,7 +312,7 @@ def test_a_pattern_too_fine_to_see_is_solid() raises -> None:
     assert_equal(len(pieces.quads), 4)
 
 
-def test_a_closed_path_runs_back_to_its_start() raises -> None:
+def test_a_closed_shape_runs_back_to_its_start() raises -> None:
     var pieces = dash_path(
         [Point(0, 0), Point(0, -10), Point(10, -10), Point(10, 0)],
         True,
@@ -362,7 +362,7 @@ def test_fitted_dots_land_on_both_ends() raises -> None:
     assert_equal(len(pieces.polygons), 9)
 
 
-def test_fitted_dots_go_evenly_round_a_closed_path() raises -> None:
+def test_fitted_dots_go_evenly_round_a_closed_shape() raises -> None:
     var pieces = dash_path(
         [Point(0, 0), Point(0, -10), Point(10, -10), Point(10, 0)],
         True,
@@ -379,7 +379,7 @@ def test_fitted_dots_go_evenly_round_a_closed_path() raises -> None:
     assert_equal(len(pieces.polygons), 4)
 
 
-def test_a_fitted_closed_path_centres_a_dash_on_its_start() raises -> None:
+def test_a_fitted_closed_shape_centres_a_dash_on_its_start() raises -> None:
     var pieces = dash_path(
         [Point(0, 0), Point(0, -10), Point(10, -10), Point(10, 0)],
         True,
@@ -413,7 +413,7 @@ def test_a_dash_across_the_seam_is_one_dash() raises -> None:
     assert_equal(len(pieces.polygons), 4)
 
 
-def test_a_path_too_short_for_two_fitted_dashes_is_solid() raises -> None:
+def test_a_shape_too_short_for_two_fitted_dashes_is_solid() raises -> None:
     var pieces = dash_path(
         [Point(0, 0), Point(15, 0)],
         False,
@@ -539,14 +539,14 @@ def test_a_polygon_starts_at_its_first_vertex() raises -> None:
     assert_equal(canvas.color_at((-20, 38)), Color.TRANSPARENT)
 
 
-def _overlapping_squares(fill_rule: FillRule) -> Path:
+def _overlapping_squares(fill_rule: FillRule) -> Shape:
     """Two 50-unit squares overlapping between x = -10 and x = 10."""
-    return Path(Rectangle((-15, 0), 50, 50), fill_rule=fill_rule).add(
+    return Shape(Rectangle((-15, 0), 50, 50), fill_rule=fill_rule).add(
         Rectangle((15, 0), 50, 50)
     )
 
 
-def test_a_path_s_dashes_follow_the_inside_where_its_loops_cross() raises -> (
+def test_a_shape_s_dashes_follow_the_inside_where_its_loops_cross() raises -> (
     None
 ):
     # Under even-odd the overlap is outside: each square's edge across it
@@ -562,7 +562,7 @@ def test_a_path_s_dashes_follow_the_inside_where_its_loops_cross() raises -> (
     assert_equal(canvas.color_at((-38.5, 0.5)), Color.WHITE)
 
 
-def test_a_path_s_dashes_run_along_the_middle_of_a_seam() raises -> None:
+def test_a_shape_s_dashes_run_along_the_middle_of_a_seam() raises -> None:
     # Under nonzero the overlap is inside, so each square's edge across it
     # is a seam, stroked centred on it; the bottom edge both squares share
     # is stroked once, inside.

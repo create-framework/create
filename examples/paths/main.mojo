@@ -25,11 +25,11 @@ comptime STAR_RADIUS = 150.0
 comptime STAR_POINTS = 7
 
 
-def tab(position: Point) -> Path:
+def tab(position: Point) -> Shape:
     """A rectangle whose top bulges up into a curve: one outline of three
     straight edges and a Bézier, closed back to its start."""
     return (
-        Path(position + Vector(-120, -110))
+        Shape(position + Vector(-120, -110))
         .line_to(position + Vector(120, -110))
         .line_to(position + Vector(120, 20))
         .bezier_to(
@@ -40,20 +40,20 @@ def tab(position: Point) -> Path:
     )
 
 
-def ring(position: Point) -> Path:
+def ring(position: Point) -> Shape:
     """A circle with a square added inside it. Under either rule the square
     is a hole, since it runs the other way round."""
-    var hole = Path(position + Vector(-55, 55)).lines_to(
+    var hole = Shape(position + Vector(-55, 55)).lines_to(
         [
             position + Vector(55, 55),
             position + Vector(55, -55),
             position + Vector(-55, -55),
         ]
     )
-    return Path(Circle(position, 150)).add(hole)
+    return Shape(Circle(position, 150)).add(hole)
 
 
-def star(position: Point) -> Path:
+def star(position: Point) -> Shape:
     """A star drawn as one outline, joining every third of seven points, so
     its edges cross. The outline winds once round its tips, twice round the
     band inside them and three times round its middle. The even-odd rule
@@ -64,7 +64,7 @@ def star(position: Point) -> Path:
     for i in range(1, STAR_POINTS):
         var angle = TAU / 4 + TAU * Float64(3 * i) / Float64(STAR_POINTS)
         points.append(position + Vector.from_angle(angle, STAR_RADIUS))
-    return Path(start).lines_to(points)
+    return Shape(start).lines_to(points)
 
 
 @fieldwise_init
@@ -84,7 +84,7 @@ struct App(Program):
                 self.fill_rule = FillRule.EVEN_ODD
 
         # Each path takes the rule chosen with F, whatever it was built with.
-        var paths: List[Path] = [
+        var paths: List[Shape] = [
             tab(Point(-400, -20)).with(fill_rule=self.fill_rule),
             ring(Point(0, -20)).with(fill_rule=self.fill_rule),
             star(Point(400, -20)).with(fill_rule=self.fill_rule),

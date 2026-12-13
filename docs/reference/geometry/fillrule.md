@@ -4,7 +4,7 @@
 struct FillRule
 ```
 
-How a `Path` decides what its outlines enclose, where they overlap or cross: which places are inside and which are holes.
+How a `Shape` decides what its outlines enclose, where they overlap or cross: which places are inside and which are holes.
 
 Both rules count how many times the outlines wind round a point, each
 one running counter-clockwise adding one and each running clockwise
@@ -20,8 +20,8 @@ five-pointed star drawn as one crossing outline has a hole in its
 middle. Under `NONZERO` the star is solid, as a `Polygon` always is,
 and a ring needs its inner circle to run the other way.
 
-It is part of the `Path`, not of the style, so `path.contains` agrees
-with what `canvas.draw(path)` fills. A type of its own, so a bare
+It is part of the `Shape`, not of the style, so `shape.contains` agrees
+with what `canvas.draw(shape)` fills. A type of its own, so a bare
 number never passes for one.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.

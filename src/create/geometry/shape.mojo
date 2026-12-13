@@ -97,40 +97,40 @@ struct _Outline(Copyable, Equatable, Movable):
 
 
 comptime _NEEDS_OUTLINE = (
-    "needs an outline to add to: begin one with Path(start) or begin_at,"
-    " got an empty path"
+    "needs an outline to add to: begin one with Shape(start) or begin_at,"
+    " got an empty shape"
 )
 
 
-struct Path(Copyable, Equatable, Movable, Region, Writable):
-    """A shape whose outlines mix straight lines and curves, and may have
-    holes: a letter, a keyhole, a ring with a cut-out. `begin_at`,
+struct Shape(Copyable, Equatable, Movable, Region, Writable):
+    """The free-form shape, whose outlines mix straight lines and curves,
+    and may have holes: a letter, a keyhole, a ring with a cut-out. `begin_at`,
     `line_to`, `quadratic_to`, `bezier_to`, `arc_to`, `lines_to`,
     `beziers_to`, `add`, `with`, `area`, `bounds`, `center`,
     `closest_point`, `contains`, `overlaps`, `move_to`, `move_by`,
     `rotate`, `scale`.
 
-    A path is built a piece at a time, each call returning a new path with
+    A shape is built a piece at a time, each call returning a new shape with
     the piece added, so the calls chain:
 
     ```mojo
     var tab = (
-        Path((-50, 0))  # an outline begun at a point
+        Shape((-50, 0))  # an outline begun at a point
         .line_to((50, 0))
         .line_to((50, 40))
         .bezier_to((50, 90), (-50, 90), (-50, 40))
     )
     ```
 
-    It holds any number of outlines, each begun with `Path(start)` or
+    It holds any number of outlines, each begun with `Shape(start)` or
     `begin_at`. **Every outline is closed**: a straight edge runs from its
     last point back to its first, as a `Polygon`'s does, so there is no
     open outline. Where outlines overlap or cross, its `fill_rule` decides
     what is inside: under `FillRule.EVEN_ODD`, the default, an outline
     inside another is a hole.
 
-    `Path(shape)` makes a path of any shape or curve, and `add` adds one to
-    a path, so shapes combine into one: a circle with a square added inside
+    `Shape(geometry)` makes one of any shape or curve, and `add` adds one
+    to it, so shapes combine into one: a circle with a square added inside
     it is a ring with a square hole.
 
     It is a `Region`. Its tests (`contains`, `closest_point`, `area`,
@@ -138,7 +138,7 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
     own size, as `Polygon.contains` follows a curve, so a point grazing a
     curved edge is decided only that closely. `bounds` is exact.
 
-    Each call copies the path, so building one of many pieces a piece at a
+    Each call copies the shape, so building one of many pieces a piece at a
     time costs more the longer it gets: add a list of them at once with
     `lines_to` or `beziers_to` instead.
     """
@@ -152,7 +152,7 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
     them, for the tests to read."""
 
     def __init__(out self, *, fill_rule: FillRule = FillRule.EVEN_ODD):
-        """An empty path, with no outlines: it holds no points."""
+        """An empty shape, with no outlines: it holds no points."""
         self.fill_rule = fill_rule
         self._outlines = List[_Outline]()
         self._flat = _Rings(even_odd=fill_rule == FillRule.EVEN_ODD)
@@ -160,7 +160,7 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
     def __init__(
         out self, start: Point, *, fill_rule: FillRule = FillRule.EVEN_ODD
     ):
-        """A path with one outline begun at `start`, for the calls after it
+        """A shape with one outline begun at `start`, for the calls after it
         to add to."""
         self = Self(fill_rule=fill_rule)
         self._begin_at(start)
@@ -168,12 +168,12 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
     def __init__[
         G: Geometry
     ](out self, shape: G, *, fill_rule: FillRule = FillRule.EVEN_ODD):
-        """`shape`, any shape or curve, as a path: a shape's outline
+        """`shape`, any shape or curve, as a shape: a shape's outline
         exactly, rounded corners as arcs and an ellipse as four Béziers, and
         a curve as one outline closed back to its start by a straight edge.
-        Another `Path` keeps its outlines, but takes `fill_rule`.
+        Another `Shape` keeps its outlines, but takes `fill_rule`.
 
-        `fill_rule` is `FillRule.EVEN_ODD` by default, as for every path, so
+        `fill_rule` is `FillRule.EVEN_ODD` by default, as for every shape, so
         a shape added to it later makes a hole. A `Polygon` that crosses
         itself, such as a five-pointed star drawn as one outline, then has a
         hole where it crosses: pass `fill_rule=FillRule.NONZERO` to keep it
@@ -181,23 +181,23 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
         self = Self(fill_rule=fill_rule)
         self._add_geometry(shape)
 
-    def __eq__(self, other: Path) -> Bool:
+    def __eq__(self, other: Shape) -> Bool:
         return (
             self.fill_rule == other.fill_rule
             and self._outlines == other._outlines
         )
 
-    def __ne__(self, other: Path) -> Bool:
+    def __ne__(self, other: Shape) -> Bool:
         return not (self == other)
 
     def write_to[W: Writer](self, mut writer: W):
         """The calls that build it, such as
-        `Path(Point(0.0, 0.0)).line_to(Point(10.0, 0.0))`. A quadratic and
+        `Shape(Point(0.0, 0.0)).line_to(Point(10.0, 0.0))`. A quadratic and
         an arc are kept as the cubic Béziers they make, so they print as
-        `bezier_to`: the printed calls build the same path, though not
+        `bezier_to`: the printed calls build the same shape, though not
         always from the same calls."""
         var rule = self.fill_rule != FillRule.EVEN_ODD
-        writer.write("Path(")
+        writer.write("Shape(")
         if len(self._outlines) > 0:
             writer.write(self._outlines[0].start)
             if rule:
@@ -229,32 +229,32 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
     def begin_at(self, start: Point) -> Self:
         """It with a new outline begun at `start`, for the calls after it
         to add to; this one is unchanged."""
-        var path = self.copy()
-        path._begin_at(start)
-        return path^
+        var shape = self.copy()
+        shape._begin_at(start)
+        return shape^
 
     @always_inline
     def line_to(self, end: Point) -> Self:
         """It with a straight line from the current point to `end`; this
-        one is unchanged. Stops the program on a path with no outline."""
-        self._needs_outline("Path.line_to", call_location())
+        one is unchanged. Stops the program on a shape with no outline."""
+        self._needs_outline("Shape.line_to", call_location())
         return self._with_line_to(end)
 
     @always_inline
     def quadratic_to(self, control: Point, end: Point) -> Self:
         """It with a quadratic Bézier from the current point to `end`,
         pulled towards `control`; this one is unchanged. Kept as the cubic
-        Bézier that traces the same curve. Stops the program on a path with
+        Bézier that traces the same curve. Stops the program on a shape with
         no outline."""
-        self._needs_outline("Path.quadratic_to", call_location())
+        self._needs_outline("Shape.quadratic_to", call_location())
         return self._with_quadratic_to(control, end)
 
     @always_inline
     def bezier_to(self, control1: Point, control2: Point, end: Point) -> Self:
         """It with a cubic Bézier from the current point to `end`, shaped
         by `control1` and `control2` as a `Bezier` is; this one is
-        unchanged. Stops the program on a path with no outline."""
-        self._needs_outline("Path.bezier_to", call_location())
+        unchanged. Stops the program on a shape with no outline."""
+        self._needs_outline("Shape.bezier_to", call_location())
         return self._with_bezier_to(control1, control2, end)
 
     @always_inline
@@ -265,8 +265,8 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
         either way is a whole turn, as for an `Arc`. This one is unchanged.
         Kept as the Béziers `Arc.beziers` makes; a current point at
         `center`, or a sweep of 0, adds nothing. Stops the program on a
-        path with no outline."""
-        self._needs_outline("Path.arc_to", call_location())
+        shape with no outline."""
+        self._needs_outline("Shape.arc_to", call_location())
         return self._with_arc_to(center, Float64(sweep_angle))
 
     @always_inline
@@ -274,8 +274,8 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
         """It with a straight line to each of `points` in turn, from the
         current point; this one is unchanged. One call for many lines, so
         a long outline isn't copied once for each. Stops the program on a
-        path with no outline."""
-        self._needs_outline("Path.lines_to", call_location())
+        shape with no outline."""
+        self._needs_outline("Shape.lines_to", call_location())
         return self._with_lines_to(points)
 
     @always_inline
@@ -284,20 +284,20 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
         one is unchanged. Where one doesn't start at the current point, a
         straight line joins them, as one closes an outline. One call for
         many curves, such as `spline.beziers()`, so a long outline isn't
-        copied once for each. Stops the program on a path with no
+        copied once for each. Stops the program on a shape with no
         outline."""
-        self._needs_outline("Path.beziers_to", call_location())
+        self._needs_outline("Shape.beziers_to", call_location())
         return self._with_beziers_to(beziers)
 
     def _with_line_to(self, end: Point) -> Self:
-        var path = self.copy()
-        path._line_to(end)
-        return path^
+        var shape = self.copy()
+        shape._line_to(end)
+        return shape^
 
     def _with_quadratic_to(self, control: Point, end: Point) -> Self:
-        var path = self.copy()
-        var start = path._outlines[len(path._outlines) - 1].end()
-        path._add(
+        var shape = self.copy()
+        var start = shape._outlines[len(shape._outlines) - 1].end()
+        shape._add(
             _Segment(
                 Bezier(
                     start,
@@ -308,56 +308,56 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
                 False,
             )
         )
-        return path^
+        return shape^
 
     def _with_bezier_to(
         self, control1: Point, control2: Point, end: Point
     ) -> Self:
-        var path = self.copy()
-        var start = path._outlines[len(path._outlines) - 1].end()
-        path._add(_Segment(Bezier(start, control1, control2, end), False))
-        return path^
+        var shape = self.copy()
+        var start = shape._outlines[len(shape._outlines) - 1].end()
+        shape._add(_Segment(Bezier(start, control1, control2, end), False))
+        return shape^
 
     def _with_arc_to(self, center: Point, sweep_angle: Float64) -> Self:
-        var path = self.copy()
-        path._arc_to(center, sweep_angle)
-        return path^
+        var shape = self.copy()
+        shape._arc_to(center, sweep_angle)
+        return shape^
 
     def _with_lines_to(self, points: List[Point]) -> Self:
-        var path = self.copy()
+        var shape = self.copy()
         for p in points:
-            path._line_to(p)
-        return path^
+            shape._line_to(p)
+        return shape^
 
     def _with_beziers_to(self, beziers: List[Bezier]) -> Self:
-        var path = self.copy()
+        var shape = self.copy()
         for curve in beziers:
-            if path._outlines[len(path._outlines) - 1].end() != curve.start:
-                path._line_to(curve.start)
-            path._add(_Segment(curve, False))
-        return path^
+            if shape._outlines[len(shape._outlines) - 1].end() != curve.start:
+                shape._line_to(curve.start)
+            shape._add(_Segment(curve, False))
+        return shape^
 
     def add[G: Geometry](self, other: G) -> Self:
-        """It with `other`, any shape, curve or path, added after its own
-        outlines, converted as `Path(other)` converts it, under this path's
-        own `fill_rule`; this one is unchanged. An outline added inside one
-        of this path's is a hole under `FillRule.EVEN_ODD`."""
-        var path = self.copy()
-        path._add_geometry(other)
-        return path^
+        """It with `other`, any shape or curve, a `Path` included, added
+        after its own outlines, converted as `Shape(other)` converts it, under
+        this shape's own `fill_rule`; this one is unchanged. An outline added inside one
+        of this shape's is a hole under `FillRule.EVEN_ODD`."""
+        var shape = self.copy()
+        shape._add_geometry(other)
+        return shape^
 
     def `with`(self, *, fill_rule: Optional[FillRule] = None) -> Self:
         """A copy with `fill_rule` changed; left out, it keeps its own."""
-        var path = self.copy()
+        var shape = self.copy()
         if fill_rule:
-            path.fill_rule = fill_rule.value()
-            path._flat.even_odd = path.fill_rule == FillRule.EVEN_ODD
-        return path^
+            shape.fill_rule = fill_rule.value()
+            shape._flat.even_odd = shape.fill_rule == FillRule.EVEN_ODD
+        return shape^
 
     def _add_geometry[G: Geometry](mut self, g: G):
-        """Add `g`'s outline as new outlines; see `Path(shape)`."""
-        comptime if G == Path:
-            for outline in rebind[Path](g)._outlines:
+        """Add `g`'s outline as new outlines; see `Shape(shape)`."""
+        comptime if G == Shape:
+            for outline in rebind[Shape](g)._outlines:
                 self._begin_at(outline.start)
                 for segment in outline.segments:
                     self._add(segment)
@@ -458,7 +458,7 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
         else:
             comptime assert (
                 False
-            ), "a Path is made from the library's shapes and curves"
+            ), "a Shape is made from the library's shapes and curves"
 
     def _add_corners[N: Int](mut self, corners: Array[Point, N]):
         """A new outline through `corners`, each sharp."""
@@ -572,20 +572,20 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
 
     def closest_point(self, p: Point) -> Point:
         """`p` itself when inside, else the nearest point on an outline. A
-        path with no outlines has no points, and returns `p`."""
+        shape with no outlines has no points, and returns `p`."""
         return _closest_point(self._flat, p)
 
     def contains(self, p: Point) -> Bool:
-        """Whether `p` is inside, by the path's `fill_rule`, its outlines
+        """Whether `p` is inside, by the shape's `fill_rule`, its outlines
         included."""
         return _contains_point(self._flat, p)
 
-    # As for `Polygon`: a path holds a shape when it holds the shape's
+    # As for `Polygon`: a shape holds a shape when it holds the shape's
     # outline, and no rim piece strictly inside the shape has the outside
     # along it, so a shape round a hole or bridging a notch isn't held.
     def contains(self, l: Line) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside,
-        its boundary included, within the flattening of the path's curves.
+        its boundary included, within the flattening of the shape's curves.
         Rounded corners count."""
         return _contains_line(self._flat, l)
 
@@ -601,7 +601,7 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
 
     def contains(self, r: Rectangle) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside,
-        its boundary included, within the flattening of the path's curves.
+        its boundary included, within the flattening of the shape's curves.
         Rounded corners count."""
         if r._radius() > 0.0:
             return self.contains(r._outline())
@@ -615,7 +615,7 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
 
     def contains(self, t: Triangle) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside,
-        its boundary included, within the flattening of the path's curves.
+        its boundary included, within the flattening of the shape's curves.
         Rounded corners count."""
         if t._radius() > 0.0:
             return self.contains(t._outline())
@@ -629,13 +629,13 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
 
     def contains(self, c: Circle) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside,
-        its boundary included, within the flattening of the path's curves.
+        its boundary included, within the flattening of the shape's curves.
         Rounded corners count."""
         return _holds_circle(self._flat, c)
 
     def contains(self, s: Sector) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside,
-        its boundary included, within the flattening of the path's curves.
+        its boundary included, within the flattening of the shape's curves.
         Rounded corners count."""
         if s._is_rounded():
             return self.contains(s._outline())
@@ -650,7 +650,7 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
 
     def contains(self, other: Polygon) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside,
-        its boundary included, within the flattening of the path's curves.
+        its boundary included, within the flattening of the shape's curves.
         Rounded corners count."""
         if other._is_rounded():
             return self.contains(other._outline())
@@ -664,9 +664,9 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
 
     def contains(self, e: Ellipse) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside,
-        its boundary included, within the flattening of the path's curves.
+        its boundary included, within the flattening of the shape's curves.
         Rounded corners count."""
-        # With `e` mapped onto the unit circle, the path mapped alike is
+        # With `e` mapped onto the unit circle, the shape mapped alike is
         # still one, its flattening with it.
         if e._is_flat():
             return self.contains(e._segment())
@@ -677,7 +677,7 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
 
     def contains(self, c: Capsule) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside,
-        its boundary included, within the flattening of the path's curves.
+        its boundary included, within the flattening of the shape's curves.
         Rounded corners count."""
         if c.radius <= 0.0:
             return self.contains(c._spine())
@@ -690,9 +690,9 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
                 return False
         return True
 
-    def contains(self, other: Path) -> Bool:
+    def contains(self, other: Shape) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside,
-        its boundary included, within the flattening of the path's curves.
+        its boundary included, within the flattening of the shape's curves.
         Rounded corners count."""
         var outline = _edges(other._flat)
         if not self._holds_outline(outline, []):
@@ -746,8 +746,8 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
         """Every point mapped by `t`, the flattening with them: `t` keeps
         straight lines straight, so the flattened curves stay as close to
         the mapped ones, scaled with them."""
-        var path = self.copy()
-        for ref outline in path._outlines:
+        var shape = self.copy()
+        for ref outline in shape._outlines:
             outline.start = t.apply(outline.start)
             for ref segment in outline.segments:
                 ref c = segment.curve
@@ -757,6 +757,6 @@ struct Path(Copyable, Equatable, Movable, Region, Writable):
                     t.apply(c.control2),
                     t.apply(c.end),
                 )
-        for ref p in path._flat.points:
+        for ref p in shape._flat.points:
             p = t.apply(p)
-        return path^
+        return shape^
