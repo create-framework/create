@@ -20,7 +20,7 @@ while read -r _ local_sha _ _; do
     [ "$local_sha" = "$zero" ] && continue
     # The files changed by the commits the remote doesn't have yet.
     changed=$(git log --format= --name-only "$local_sha" --not --remotes)
-    echo "$changed" | grep -qE '^(src/create/|docs/reference/|scripts/docs\.py$|pixi\.lock$)' \
+    echo "$changed" | grep -qE '^(lib/src/create/|docs/reference/|scripts/docs\.py$|pixi\.lock$)' \
         || continue
 
     echo "Checking docs/reference at $(git rev-parse --short "$local_sha")..."

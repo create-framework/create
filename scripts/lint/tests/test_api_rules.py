@@ -88,8 +88,8 @@ def api(*structs, functions=()) -> Api:
     }
     exported = ", ".join([s["name"] for s in structs] + [f["name"] for f in functions])
     files = [
-        file_from_text("src/create/geometry/__init__.mojo", f"from .ring import {exported}\n"),
-        file_from_text("src/create/geometry/ring.mojo", SOURCE),
+        file_from_text("lib/src/create/geometry/__init__.mojo", f"from .ring import {exported}\n"),
+        file_from_text("lib/src/create/geometry/ring.mojo", SOURCE),
     ]
     return Api(document, files)
 
@@ -126,7 +126,7 @@ class ApiRulesTest(unittest.TestCase):
                     ]
                 }
             },
-            [file_from_text("src/create/geometry/__init__.mojo", "")],
+            [file_from_text("lib/src/create/geometry/__init__.mojo", "")],
         )
         self.assertEqual(messages(writable, private), [])
 

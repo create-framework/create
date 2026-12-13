@@ -28,9 +28,9 @@ build:
       - |
         set -euo pipefail
         mkdir -p "${PREFIX}/lib/mojo"
-        mojo precompile src/create -o "${PREFIX}/lib/mojo/create.mojoc"
+        mojo precompile lib/src/create -o "${PREFIX}/lib/mojo/create.mojoc"
         # The compiled library the package calls into, found in lib/ through
-        # CONDA_PREFIX or the run path (src/create/_native.mojo). Built
+        # CONDA_PREFIX or the run path (lib/src/create/_native.mojo). Built
         # without the build cache, which belongs to a checkout.
         #
         # Built for a fixed CPU rather than the build machine's, so the

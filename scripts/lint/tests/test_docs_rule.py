@@ -83,7 +83,7 @@ class BannedWordsTest(unittest.TestCase):
             'def f():\n    """Draw it simply.\n\n    ```\n    A ——— B\n    ```\n    """\n'
             "    # we simply — a comment\n    pass\n"
         )
-        found = self.check("src/create/render/canvas.mojo", text)
+        found = self.check("lib/src/create/render/canvas.mojo", text)
         self.assertEqual(len(found), 1)
         self.assertIn("simply", found[0])
 

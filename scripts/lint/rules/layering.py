@@ -7,7 +7,7 @@ from scripts.lint.layering import ALLOWED, LAYERS, WINDOW, WINDOW_ALLOWED
 from scripts.lint.rules import rule
 
 DOC = "ARCHITECTURE.md#layering"
-SOURCE = "src/create/"
+SOURCE = "lib/src/create/"
 
 # `from create.x.y import …`, `import create.x.y`, `from .x import …`: the
 # module named, with its leading dots for a relative import.

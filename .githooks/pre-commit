@@ -61,14 +61,14 @@ if [ -n "$staged" ]; then
     fi
 fi
 
-smoke=tests/app/test_smoke.mojo
+smoke=lib/tests/app/test_smoke.mojo
 if [ ! -f "$smoke" ]; then
     echo "$smoke is missing — commit aborted."
     exit 1
 fi
 
 echo "Compiling $smoke..."
-pixi run mojo build -I src "$smoke" -o "$out/smoke" \
+pixi run mojo build -I lib/src "$smoke" -o "$out/smoke" \
     || { echo "Compilation failed — commit aborted."; exit 1; }
 
 exit 0

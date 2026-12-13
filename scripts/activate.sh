@@ -2,7 +2,7 @@
 #
 # Points CREATE_LIBRARY at the compiled library `pixi run native` builds,
 # which every program built against the source calls into (see
-# src/create/_native.mojo). The test scripts set it to a copy of their own.
+# lib/src/create/_native.mojo). The test scripts set it to a copy of their own.
 case "$(uname)" in
     Darwin) CREATE_LIBRARY="$PIXI_PROJECT_ROOT/build/libcreate.dylib" ;;
     *) CREATE_LIBRARY="$PIXI_PROJECT_ROOT/build/libcreate.so" ;;

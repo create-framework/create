@@ -1,4 +1,4 @@
-"""Rules for how a call fails (src/CONTRIBUTING.md#failures-and-error-messages):
+"""Rules for how a call fails (lib/src/CONTRIBUTING.md#failures-and-error-messages):
 how a public function stops the program, and how a message is worded.
 
 Only messages written as string literals are checked; a message built from
@@ -15,14 +15,14 @@ from scripts.lint.core import Failure
 from scripts.lint.mojo import functions_in, is_public, is_public_file
 from scripts.lint.rules import rule
 
-DOC = "src/CONTRIBUTING.md#writing-the-message"
+DOC = "lib/src/CONTRIBUTING.md#writing-the-message"
 DIAGNOSTICS = (
-    "src/create/app/_window/",  # SDL
-    "src/create/render/_gl.mojo",  # OpenGL
-    "src/create/render/_gl_backend.mojo",
-    "src/create/render/_gif.mojo",  # raises while recording, after the call
-    "src/create/_native.mojo",  # the compiled library, naming Create
-    "src/create/app/_driver.mojo",
+    "lib/src/create/app/_window/",  # SDL
+    "lib/src/create/render/_gl.mojo",  # OpenGL
+    "lib/src/create/render/_gl_backend.mojo",
+    "lib/src/create/render/_gif.mojo",  # raises while recording, after the call
+    "lib/src/create/_native.mojo",  # the compiled library, naming Create
+    "lib/src/create/app/_driver.mojo",
 )
 # `Type.method: `, `Type: ` or `function: ` at the start of a message.
 _SUBJECT = re.compile(r"^(?:[A-Z]\w*(?:\.\w+)?|[a-z_]\w*): ")
@@ -114,7 +114,7 @@ def _wording(literals: list) -> str | None:
 
 def _library_files(files):
     for file in files:
-        if file.under("src/create") and file.suffix == ".mojo" and not _is_diagnostic(file.path):
+        if file.under("lib/src/create") and file.suffix == ".mojo" and not _is_diagnostic(file.path):
             yield file
 
 
@@ -122,7 +122,7 @@ def _library_files(files):
     "stop-call",
     "A public function that stops the program is @always_inline and passes "
     "call_location(), so the stop names the program's line",
-    "src/CONTRIBUTING.md#stopping-the-program",
+    "lib/src/CONTRIBUTING.md#stopping-the-program",
 )
 def stop_call(files):
     for file in _library_files(files):

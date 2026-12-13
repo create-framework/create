@@ -1,17 +1,17 @@
 #!/bin/sh
-# Runs tests/**/test_*.mojo files, several at a time.
+# Runs lib/tests/**/test_*.mojo files, several at a time.
 #
 #   pixi run test                  -> every test file
-#   pixi run test render           -> tests/render/
+#   pixi run test render           -> lib/tests/render/
 #   pixi run test render audio     -> both
-#   pixi run test canvas           -> tests/**/test_canvas.mojo
-#   pixi run test tests/math/test_tween.mojo
+#   pixi run test canvas           -> lib/tests/**/test_canvas.mojo
+#   pixi run test lib/tests/math/test_tween.mojo
 #   pixi run test --jobs 4 render  -> pin the worker count (default nproc, max 8)
 #   pixi run test -j 4 render      -> the same
 #   pixi run test --shard 2/4      -> the second quarter of the files
 #
 # A target is resolved as a path that exists as given, then as a subpackage
-# directory under tests/, then as a test file name without its test_ prefix.
+# directory under lib/tests/, then as a test file name without its test_ prefix.
 #
 # Each file is its own program, so the only shared state between them is the
 # filesystem — and every scratch path is already namespaced per file, so the
@@ -64,30 +64,30 @@ export CREATE_NATIVE_FLAGS="$ASSERTS"
 # CREATE_TARGET_CPU names one, rather than the CPU they are built on. Mojo's
 # compile cache keys a result by the CPU it was built for, and CI's runners
 # have several different CPUs, so CI sets it to x86-64-v3: a result one
-# runner caches then serves them all. tests/_stops.mojo and scripts/build.sh
+# runner caches then serves them all. lib/tests/_stops.mojo and scripts/build.sh
 # read it too.
 export TARGET="${CREATE_TARGET_CPU:+--target-cpu=$CREATE_TARGET_CPU}"
 # A test file is compiled with --Werror, as the library is (scripts/build.sh),
-# and so is a stop-cases file, which tests/_stops.mojo builds: a warning in a
+# and so is a stop-cases file, which lib/tests/_stops.mojo builds: a warning in a
 # test is as likely a mistake as one in the library.
 
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
 export LOGS="$logs"
 
-[ $# -eq 0 ] && set -- tests
+[ $# -eq 0 ] && set -- lib/tests
 files=
 for target in "$@"; do
     if [ -e "$target" ]; then
         found=$(find "$target" -name 'test_*.mojo')
-    elif [ -d "tests/$target" ]; then
-        found=$(find "tests/$target" -name 'test_*.mojo')
+    elif [ -d "lib/tests/$target" ]; then
+        found=$(find "lib/tests/$target" -name 'test_*.mojo')
     else
-        found=$(find tests -name "test_$target.mojo")
+        found=$(find lib/tests -name "test_$target.mojo")
     fi
     if [ -z "$found" ]; then
         echo "no tests for: $target" >&2
-        echo "subpackages: $(ls -d tests/*/ | sed 's|tests/||; s|/$||' \
+        echo "subpackages: $(ls -d lib/tests/*/ | sed 's|lib/tests/||; s|/$||' \
             | grep -vx 'fixtures\|assets' | tr '\n' ' ')" >&2
         exit 1
     fi
@@ -143,7 +143,7 @@ export CREATE_LIBRARY
 # caps a command assembled by -I at 255 bytes, and this one is longer.
 if ! echo "$files" | xargs -n 1 -P "$jobs" sh -c '
     log="$LOGS/$(echo "$1" | tr / _).log"
-    if mojo run $ASSERTS $TARGET --Werror -I "$LOGS" -I tests "$1" > "$log" 2>&1; then
+    if mojo run $ASSERTS $TARGET --Werror -I "$LOGS" -I lib/tests "$1" > "$log" 2>&1; then
         skips=$(grep "SKIP" "$log" | sed "s/^/    /")
         # One write, so a concurrent worker cannot land between the lines.
         printf "PASS %s%s\n" "$1" "${skips:+

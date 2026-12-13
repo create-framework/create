@@ -106,7 +106,7 @@ def write_reference() -> list:
     packages = {p["name"]: p for p in doc["decl"]["packages"]}
     order = re.findall(
         r"^from create\.(\w+) import \*",
-        (ROOT / "src/create/__init__.mojo").read_text(),
+        (ROOT / "lib/src/create/__init__.mojo").read_text(),
         re.M,
     )
     shutil.rmtree(REFERENCE, ignore_errors=True)
@@ -154,7 +154,7 @@ def run_mojo_doc() -> dict:
     output = OUT / "api.json"
     OUT.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        ["mojo", "doc", "src/create", "-o", str(output)], cwd=ROOT, check=True
+        ["mojo", "doc", "lib/src/create", "-o", str(output)], cwd=ROOT, check=True
     )
     return json.loads(output.read_text())
 
@@ -253,7 +253,7 @@ class Package:
         self.name = name
         self.decl = decl
         self.traits = traits
-        init = (ROOT / "src/create" / name / "__init__.mojo").read_text()
+        init = (ROOT / "lib/src/create" / name / "__init__.mojo").read_text()
         self.names, self.reexports = public_names(init)
         self.declarations = {}
         for module in decl["modules"]:

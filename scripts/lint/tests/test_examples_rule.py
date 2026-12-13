@@ -70,8 +70,8 @@ class ExampleRulesTest(unittest.TestCase):
 
     def test_files_outside_examples_are_not_checked(self):
         text = "from create.ui.theme import _Theme\nvar _x = 1\n"
-        self.assertEqual(found(example_imports, text, "tests/ui/test_theme.mojo"), [])
-        self.assertEqual(found(example_names, text, "src/create/ui/ui.mojo"), [])
+        self.assertEqual(found(example_imports, text, "lib/tests/ui/test_theme.mojo"), [])
+        self.assertEqual(found(example_names, text, "lib/src/create/ui/ui.mojo"), [])
 
 
 if __name__ == "__main__":

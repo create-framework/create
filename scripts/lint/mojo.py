@@ -69,11 +69,11 @@ class Function:
 
 
 def is_public_file(path: str) -> bool:
-    """A library source file a program can reach: under src/create, with no
+    """A library source file a program can reach: under lib/src/create, with no
     `_`-prefixed folder or file on its path but `__init__.mojo`."""
-    if not path.startswith("src/create/") or not path.endswith(".mojo"):
+    if not path.startswith("lib/src/create/") or not path.endswith(".mojo"):
         return False
-    parts = path[len("src/create/") :].split("/")
+    parts = path[len("lib/src/create/") :].split("/")
     return not any(
         part.startswith("_") and part != "__init__.mojo" for part in parts
     )

@@ -23,7 +23,7 @@ GOOD_STOP = '''struct Random:
 '''
 
 
-def found(check, text: str, path: str = "src/create/math/random.mojo") -> list:
+def found(check, text: str, path: str = "lib/src/create/math/random.mojo") -> list:
     return [f.message for f in check([file_from_text(path, text)])]
 
 
@@ -42,7 +42,7 @@ class StopCallTest(unittest.TestCase):
 
     def test_an_internal_check_taking_the_location_passes(self):
         text = 'def _check(scale: Float64, at: SourceLocation):\n    _stop("Context.time_scale", "scale must be 0 or more", at)\n'
-        self.assertEqual(found(stop_call, text, "src/create/app/context.mojo"), [])
+        self.assertEqual(found(stop_call, text, "lib/src/create/app/context.mojo"), [])
 
 
 class StopSubjectTest(unittest.TestCase):
@@ -91,29 +91,29 @@ class MessageWordingTest(unittest.TestCase):
 
     def test_runtime_diagnostics_are_left_out(self):
         text = 'def f() raises:\n    raise Error("SDL_CreateWindow failed: ", e)\n'
-        self.assertEqual(found(message_wording, text, "src/create/app/_window/_sdl.mojo"), [])
+        self.assertEqual(found(message_wording, text, "lib/src/create/app/_window/_sdl.mojo"), [])
 
 
 class RaiseSubjectTest(unittest.TestCase):
     def test_a_public_raise_with_a_subject_passes(self):
         text = 'struct Image:\n    def load(path: String) raises:\n        raise Error("Image.load: cannot open the file")\n'
-        self.assertEqual(found(raise_subject, text, "src/create/image/image.mojo"), [])
+        self.assertEqual(found(raise_subject, text, "lib/src/create/image/image.mojo"), [])
 
     def test_a_public_raise_without_one_fails(self):
         text = 'struct Image:\n    def load(path: String) raises:\n        raise Error("cannot open the file")\n'
-        self.assertIn("is public", found(raise_subject, text, "src/create/image/image.mojo")[0])
+        self.assertIn("is public", found(raise_subject, text, "lib/src/create/image/image.mojo")[0])
 
     def test_an_internal_raise_with_a_subject_fails(self):
         text = 'struct Image:\n    def _load(path: String) raises:\n        raise Error("Image.load: cannot open the file")\n'
-        self.assertIn("is internal", found(raise_subject, text, "src/create/image/image.mojo")[0])
+        self.assertIn("is internal", found(raise_subject, text, "lib/src/create/image/image.mojo")[0])
 
     def test_an_internal_file_is_internal_throughout(self):
         text = 'def decode() raises:\n    raise Error("cannot decode the PNG (corrupt data)")\n'
-        self.assertEqual(found(raise_subject, text, "src/create/image/_png.mojo"), [])
+        self.assertEqual(found(raise_subject, text, "lib/src/create/image/_png.mojo"), [])
 
     def test_a_reraise_adding_the_subject_passes(self):
         text = 'struct Image:\n    def load(path: String) raises:\n        try:\n            pass\n        except e:\n            raise Error("Image.load: ", e)\n'
-        self.assertEqual(found(raise_subject, text, "src/create/image/image.mojo"), [])
+        self.assertEqual(found(raise_subject, text, "lib/src/create/image/image.mojo"), [])
 
 
 if __name__ == "__main__":

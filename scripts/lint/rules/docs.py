@@ -101,7 +101,7 @@ def _prose_files(files):
     for file in files:
         if file.path.startswith((".", "docs/reference/")) or "/." in file.path:
             continue
-        if file.suffix == ".md" or (file.under("src/create") and file.suffix == ".mojo"):
+        if file.suffix == ".md" or (file.under("lib/src/create") and file.suffix == ".mojo"):
             yield file
 
 
