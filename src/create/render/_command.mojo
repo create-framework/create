@@ -137,9 +137,13 @@ struct CurvesPayload(Copyable, Movable):
     """A stroke along a chain of n cubic Béziers, as 3n + 1 control
     `points`: `start, control1, control2` of each, then the last one's
     `end`; each starts where the one before it ends. Stroke only: a curve
-    has no interior."""
+    has no interior.
+
+    A chain whose end meets its start is stroked as a ring, with no caps,
+    unless it is `open`: a `Path`, which stays open until it is closed."""
 
     var points: List[Point]
+    var open: Bool
 
 
 @fieldwise_init
@@ -633,11 +637,16 @@ def bezier_command(
 
 
 def bezier_chain_command(
-    transform: Transform, style: _ResolvedStyle, var points: List[Point]
+    transform: Transform,
+    style: _ResolvedStyle,
+    var points: List[Point],
+    *,
+    open: Bool = False,
 ) -> RenderCommand:
     """A stroke along the joined Béziers whose control points are `points`,
-    laid out as `RenderCommand.points` describes: 3n + 1 of them."""
-    return RenderCommand(CurvesPayload(points^), transform, style)
+    laid out as `RenderCommand.points` describes: 3n + 1 of them. `open`
+    keeps its caps even where its end meets its start (`CurvesPayload`)."""
+    return RenderCommand(CurvesPayload(points^, open), transform, style)
 
 
 def polygon_command(

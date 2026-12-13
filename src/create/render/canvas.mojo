@@ -2103,13 +2103,13 @@ struct Canvas(Movable, _GeometryTarget):
             shape_command(l, self._transform, self._style, self._scale)
         )
 
-    def _curves(mut self, curves: List[Bezier]):
+    def _curves(mut self, curves: List[Bezier], *, open: Bool):
         # Recorded only when it would render, as `line` is; no curves, no
         # stroke.
         if not self._style.stroke_enabled or len(curves) == 0:
             return
         self._state._backend[].buffer.record(
-            curves_command(curves, self._transform, self._style)
+            curves_command(curves, self._transform, self._style, open=open)
         )
 
     def image(mut self, image: Image, position: Point):

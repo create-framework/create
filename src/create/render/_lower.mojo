@@ -115,6 +115,7 @@ def shape_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
                     c.paint.stroke_cap,
                     c.paint.stroke_join,
                     device_x_axis(m),
+                    open=c.payload[CurvesPayload].open,
                 )
             )
     elif c.payload.isa[SectorPayload]():

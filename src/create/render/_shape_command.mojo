@@ -252,17 +252,21 @@ def shape_command(
 
 
 def curves_command(
-    curves: List[Bezier], transform: Transform, style: _ResolvedStyle
+    curves: List[Bezier],
+    transform: Transform,
+    style: _ResolvedStyle,
+    *,
+    open: Bool,
 ) -> RenderCommand:
-    """`curves`, each starting where the last ends, as one stroke. At least
-    one curve."""
+    """`curves`, each starting where the last ends, as one stroke, `open` as
+    `CurvesPayload` says. At least one curve."""
     var points = List[Point](capacity=3 * len(curves) + 1)
     points.append(curves[0].start)
     for c in curves:
         points.append(c.control1)
         points.append(c.control2)
         points.append(c.end)
-    return bezier_chain_command(transform, style, points^)
+    return bezier_chain_command(transform, style, points^, open=open)
 
 
 struct RegionCapture(_GeometryTarget):
@@ -323,5 +327,5 @@ struct RegionCapture(_GeometryTarget):
     def _line(mut self, l: Line):
         pass
 
-    def _curves(mut self, curves: List[Bezier]):
+    def _curves(mut self, curves: List[Bezier], *, open: Bool):
         pass

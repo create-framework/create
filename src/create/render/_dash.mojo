@@ -90,14 +90,17 @@ def dashed_stroke(
     device matrix `m`, as convex device pieces."""
     var width = Float64(stroke_thickness_px(c.paint, m, scale))
     var sf = pixel_scale(m, scale)
-    # The first `closed` paths are closed, the rest open.
+    # The first `closed` paths are closed, the rest open. `open` keeps an
+    # open `Path` whose end meets its start from being stroked as a ring.
     var closed = 0
+    var open = False
     var paths = List[List[Point]]()
     if c.payload.isa[LinePayload]():
         ref line = c.payload[LinePayload]
         paths.append([_mapped(m, line.start), _mapped(m, line.end)])
     elif c.payload.isa[CurvesPayload]():
         paths.append(bezier_device_points(c, m))
+        open = c.payload[CurvesPayload].open
     else:
         # A region of several loops dashes each, the pattern starting
         # afresh on each one.
@@ -123,6 +126,7 @@ def dashed_stroke(
             c.paint.stroke_join,
             device_x_axis(m),
             fit=dash._fit,
+            open=open,
         )
         for q in pieces.quads:
             out.quads.append(q)
@@ -142,6 +146,7 @@ def dash_path(
     axis: Vector,
     *,
     fit: Bool = False,
+    open: Bool = False,
 ) -> StrokePieces:
     """The polyline `points` (round to its start again if `closed`) cut by
     `pattern` (on, off, on, off, ... lengths, in the points' units) starting
@@ -157,7 +162,9 @@ def dash_path(
     A dash of no length is a dot, turned along the path under `SQUARE`. A
     pattern too fine to see (`_MIN_PERIOD_PX`) or to cut into pieces
     (`_MAX_DASHES`) strokes the whole path solid, a `closed` one as a ring;
-    `axis` turns a solid path of no length, as `stroke_pieces` does.
+    `axis` turns a solid path of no length, as `stroke_pieces` does, and
+    `open` keeps an open path that ends where it starts from being stroked
+    as a ring, solid or as one dash.
     """
     var path = points.copy()
     if closed and len(path) > 0:
@@ -173,13 +180,13 @@ def dash_path(
         or total < _MIN_PERIOD_PX
         or path_length / total > Float64(_MAX_DASHES)
     ):
-        return stroke_pieces(path, width, cap, join, axis)
+        return stroke_pieces(path, width, cap, join, axis, open=open)
     var lengths = pattern.copy()
     var start = offset
     if fit and len(lengths) == 2:
         var gap = _fitted(lengths[0], lengths[1], path_length, closed)
         if gap <= 0.0:
-            return stroke_pieces(path, width, cap, join, axis)
+            return stroke_pieces(path, width, cap, join, axis, open=open)
         lengths[1] = gap
         total = lengths[0] + gap
         if closed:
@@ -235,7 +242,7 @@ def dash_path(
                     first_direction = direction
                     holding = False
                 else:
-                    _add_dash(out, run, width, cap, join, direction)
+                    _add_dash(out, run, width, cap, join, direction, open)
                 run = List[Point]()
             else:
                 run = [p]
@@ -257,9 +264,9 @@ def dash_path(
             for p in first:
                 _extend(run, p)
         else:
-            _add_dash(out, first, width, cap, join, first_direction)
+            _add_dash(out, first, width, cap, join, first_direction, open)
     if on and len(run) > 0:
-        _add_dash(out, run, width, cap, join, direction)
+        _add_dash(out, run, width, cap, join, direction, open)
     return out^
 
 
@@ -294,10 +301,12 @@ def _add_dash(
     cap: StrokeCap,
     join: StrokeJoin,
     direction: Vector,
+    open: Bool,
 ):
     """Stroke one dash, the polyline `run`, into `out`; a dot is turned
-    along `direction`, the path's where it lies."""
-    var pieces = stroke_pieces(run, width, cap, join, direction)
+    along `direction`, the path's where it lies, and `open` keeps a dash
+    that ends where it starts from being a ring."""
+    var pieces = stroke_pieces(run, width, cap, join, direction, open=open)
     for p in pieces.quads:
         out.quads.append(p)
     for polygon in pieces.polygons:
