@@ -1,12 +1,12 @@
 from create.math import Point
 from ._collider import _Collider, _overlaps
-from .shape import Shape
+from .region import Region
 from .capsule import Capsule, _spine_distance
 from .circle import Circle
 from .ellipse import Ellipse, _UNIT_CIRCLE
 from .line import Line
 from .path import Path
-from ._region import _regions_meet
+from ._rings import _regions_meet
 from .polygon import Polygon
 from .rectangle import Rectangle
 from .sector import Sector
@@ -230,7 +230,7 @@ def _regions_overlap(a: Path, b: Path) -> Bool:
     )
 
 
-def _regions_overlap[B: Shape](a: Path, b: B) -> Bool:
+def _regions_overlap[B: Region](a: Path, b: B) -> Bool:
     if not _bounds_meet(a.bounds(), b.bounds()):
         return False
     ref region = a._flat
@@ -259,8 +259,8 @@ def _bounds_meet(a: Rectangle, b: Rectangle) -> Bool:
     )
 
 
-def _line_meets[B: Shape](l: Line, b: B) -> Bool:
-    """`l.intersects(b)`, for a `b` known only as a `Shape`: `Line` has an
+def _line_meets[B: Region](l: Line, b: B) -> Bool:
+    """`l.intersects(b)`, for a `b` known only as a `Region`: `Line` has an
     overload for each kind, picked here when the program is compiled."""
     comptime if B == Rectangle:
         return l.intersects(rebind[Rectangle](b))
@@ -278,7 +278,7 @@ def _line_meets[B: Shape](l: Line, b: B) -> Bool:
         return l.intersects(rebind[Polygon](b))
 
 
-def _overlap_rank[S: Shape]() -> Int:
+def _overlap_rank[S: Region]() -> Int:
     """Which of a pair `_regions_overlap` takes first: the higher rank."""
     comptime if S == Path:
         return 5
@@ -294,7 +294,7 @@ def _overlap_rank[S: Shape]() -> Int:
         return 0
 
 
-def _shapes_overlap[A: Shape, B: Shape](a: A, b: B) -> Bool:
+def _shapes_overlap[A: Region, B: Region](a: A, b: B) -> Bool:
     """Whether `a` and `b` share any point, boundaries included: the pair's
     test, picked when the program is compiled."""
     comptime if A == Rectangle and B == Rectangle:
@@ -329,14 +329,14 @@ def _rectangles_overlap(a: Rectangle, b: Rectangle) -> Bool:
     return _overlaps(a, b)
 
 
-def _path_overlaps[B: Shape](a: Path, b: B) -> Bool:
+def _path_overlaps[B: Region](a: Path, b: B) -> Bool:
     comptime if B == Path:
         return _regions_overlap(a, rebind[Path](b))
     else:
         return _regions_overlap(a, b)
 
 
-def _capsule_overlaps[B: Shape](a: Capsule, b: B) -> Bool:
+def _capsule_overlaps[B: Region](a: Capsule, b: B) -> Bool:
     comptime if B == Ellipse:
         return _regions_overlap(a, rebind[Ellipse](b))
     elif B == Polygon:
@@ -345,7 +345,7 @@ def _capsule_overlaps[B: Shape](a: Capsule, b: B) -> Bool:
         return _regions_overlap(a, rebind[Sector](b))
 
 
-def _ellipse_overlaps[B: Shape](a: Ellipse, b: B) -> Bool:
+def _ellipse_overlaps[B: Region](a: Ellipse, b: B) -> Bool:
     comptime if B == Ellipse:
         return _regions_overlap(a, rebind[Ellipse](b))
     elif B == Polygon:
@@ -360,7 +360,7 @@ def _ellipse_overlaps[B: Shape](a: Ellipse, b: B) -> Bool:
         return _regions_overlap(a, rebind[Triangle](b))
 
 
-def _polygon_overlaps[B: Shape](a: Polygon, b: B) -> Bool:
+def _polygon_overlaps[B: Region](a: Polygon, b: B) -> Bool:
     comptime if B == Polygon:
         return _regions_overlap(a, rebind[Polygon](b))
     elif B == Sector:
@@ -373,7 +373,7 @@ def _polygon_overlaps[B: Shape](a: Polygon, b: B) -> Bool:
         return _regions_overlap(a, rebind[Triangle](b))
 
 
-def _sector_overlaps[B: Shape](a: Sector, b: B) -> Bool:
+def _sector_overlaps[B: Region](a: Sector, b: B) -> Bool:
     comptime if B == Sector:
         return _regions_overlap(a, rebind[Sector](b))
     elif B == Circle:

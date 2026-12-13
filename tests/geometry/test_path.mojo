@@ -17,7 +17,7 @@ from create.geometry import (
     Polygon,
     Rectangle,
     Sector,
-    Shape,
+    Region,
     Spline,
     Triangle,
 )
@@ -276,7 +276,7 @@ def test_a_path_overlaps_no_empty_polygon() raises -> None:
     assert_false(empty.overlaps(square))
 
 
-def _assert_converts[S: Shape](shape: S, rtol: Float64 = 1e-3) raises:
+def _assert_converts[S: Region](shape: S, rtol: Float64 = 1e-3) raises:
     """`Path(shape)` covers what `shape` does: the same area and bounds,
     within the flattening, and the same points on a grid across it."""
     var path = Path(shape)

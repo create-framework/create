@@ -4,7 +4,7 @@ from .bezier import _curve_segments
 from ._overlap import _shapes_overlap
 from .curve import Curve
 from .geometry import Geometry
-from .shape import Shape
+from .region import Region
 from ._collider import _Collider, _Core, _contains
 from .arc import Arc
 from .circle import Circle
@@ -22,7 +22,7 @@ struct Capsule(
     Equatable,
     ImplicitlyCopyable,
     Movable,
-    Shape,
+    Region,
     Writable,
     _Collider,
 ):
@@ -176,7 +176,7 @@ struct Capsule(
             return self.contains(e._segment())
         return self.contains(e._outline())
 
-    def overlaps[S: Shape](self, other: S) -> Bool:
+    def overlaps[S: Region](self, other: S) -> Bool:
         """Whether this and `other`, any shape, share any point, their
         boundaries included: shapes that only touch, along an edge or at a
         corner, overlap. Symmetric: `other.overlaps(self)` gives the same

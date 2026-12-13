@@ -25,5 +25,5 @@ Shapes and curves, the traits they share, and the collision tests: each shape's 
 | Trait | Description |
 |---|---|
 | [`Curve`](curve.md) | Geometry with no inside, traced from one end to the other: `Line`, `Arc`, `Bezier` and `Spline`. A straight line is a curve too, as in mathematics. |
-| [`Geometry`](geometry.md) | A piece of geometry: a `Shape` or a `Curve`. What every one of them answers, whichever it is, and a plain value generic code can keep, copy and drop. `contains` and `intersects` between two of them are methods overloaded per type they take, not part of this; `overlaps` is `Shape`'s. |
-| [`Shape`](shape.md) | Geometry with an inside: `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon` and `Path`: what `overlaps` and `contains` take, and what `canvas.clip` takes. A curve has no inside, so it is not one. |
+| [`Geometry`](geometry.md) | A piece of geometry: a `Region` or a `Curve`. What every one of them answers, whichever it is, and a plain value generic code can keep, copy and drop. `contains` and `intersects` between two of them are methods overloaded per type they take, not part of this; `overlaps` is `Region`'s. |
+| [`Region`](region.md) | Geometry with an inside: `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon` and `Path`: what `overlaps` and `contains` take, and what `canvas.clip` takes. A curve has no inside, so it is not one. |

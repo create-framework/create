@@ -25,7 +25,7 @@ containment, overlap, or a divide-by-zero.
 shape. It is clamped so no corner's rounding overruns half of either
 edge beside it; one thin corner limits all three.
 
-Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `ImplicitlyCopyable`, `Movable`, `Shape`, `Writable`.
+Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `ImplicitlyCopyable`, `Movable`, `Region`, `Writable`.
 
 ## Fields
 
@@ -118,7 +118,7 @@ Whether the whole of the other shape, or the line, lies inside, its boundary inc
 ### `overlaps`
 
 ```mojo
-def overlaps[S: Shape](self, other: S) -> Bool
+def overlaps[S: Region](self, other: S) -> Bool
 ```
 
 Whether this and `other`, any shape, share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.

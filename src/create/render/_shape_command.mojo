@@ -269,8 +269,8 @@ def curves_command(
 struct RegionCapture(_GeometryTarget):
     """A geometry target that keeps the command a region draws as, in
     `clip_style()`, instead of recording it: how `canvas.clip` turns any
-    `Shape` into its clip's command. A shape draws as exactly one command;
-    a curve never reaches it, since a curve is not a `Shape`."""
+    `Region` into its clip's command. A shape draws as exactly one command;
+    a curve never reaches it, since a curve is not a `Region`."""
 
     var transform: Transform
     var scale: Float64

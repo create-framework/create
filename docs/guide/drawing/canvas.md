@@ -214,7 +214,7 @@ with canvas.clip(Circle(context.mouse.position, 120), invert=True):
     canvas.background(Color(0, 0, 0, 220))
 ```
 
-`shape` can be any `Shape`: a `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector` or
+`shape` can be any `Region`: a `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector` or
 `Polygon`, the same types `contains` and `overlaps` take. It is rounded by its own `corner_radius`,
 as when it is drawn. Lines and curves can't be clips (that doesn't compile). A clip only works as a
 `with` block, so it can't accidentally stay on. See

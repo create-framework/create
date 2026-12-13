@@ -129,6 +129,6 @@ spline.) `closed=True` carries it on from the last point back to the first, for 
 ## The `Curve` trait
 
 The four curves conform to **`Curve`**, as well as to `Geometry` (see
-[Shapes](shapes.md#the-geometry-and-shape-traits)), so a function can take any of them (`def f[C:
+[Shapes](shapes.md#the-geometry-and-region-traits)), so a function can take any of them (`def f[C:
 Curve](curve: C)`). `Curve` gives `at`, `tangent`, `length`, `at_distance`, `flatten` and `beziers`.
 `split` exists only on `Line`, `Arc` and `Bezier`.

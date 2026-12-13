@@ -57,11 +57,11 @@ from std.math import cos, max, min, nan, sin, sqrt
 from create.math import TAU
 
 from create.geometry import Line
-from create.geometry._region import (
+from create.geometry._rings import (
     _Bands,
     _contains_point_near,
     _pieces,
-    _Region,
+    _Rings,
 )
 from create.math.transform import Transform
 from create.math.point import Point
@@ -463,7 +463,7 @@ struct _RimCorner(Copyable, ImplicitlyCopyable, Movable):
 
 
 def _rim_corners(
-    rim: List[Line], shape: _Region, bands: _Bands
+    rim: List[Line], shape: _Rings, bands: _Bands
 ) -> List[_RimCorner]:
     """Every end of `rim`, with how the polygon lies about it, in the order
     the ends first appear along `rim`. The ends are sorted to find the
@@ -535,7 +535,7 @@ def _rim_corners(
 
 def _add_rim_band(
     mut edges: List[_Edge],
-    shape: _Region,
+    shape: _Rings,
     bands: _Bands,
     rim: List[Line],
     corners: List[_RimCorner],

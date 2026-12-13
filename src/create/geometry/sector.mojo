@@ -5,7 +5,7 @@ from ._fillet import rounded_sector_vertices, sector_corner_radii
 from .bezier import _curve_segments
 from ._overlap import _shapes_overlap
 from .curve import Curve
-from .shape import Shape
+from .region import Region
 from ._shared import (
     _FILLET_STEP,
     _RADIUS_EPSILON,
@@ -24,14 +24,14 @@ from .circle import Circle
 from .ellipse import Ellipse
 from .line import Line
 from .polygon import Polygon
-from ._region import _edges
+from ._rings import _edges
 from .path import Path
 from .rectangle import Rectangle
 from .triangle import Triangle
 
 
 struct Sector(
-    Copyable, Equatable, ImplicitlyCopyable, Movable, Shape, Writable
+    Copyable, Equatable, ImplicitlyCopyable, Movable, Region, Writable
 ):
     """A sector, a slice of pie: the region between two radii of the circle
     around `position` with radius `radius`, from `start_angle` round by
@@ -373,7 +373,7 @@ struct Sector(
                 return False
         return True
 
-    def overlaps[S: Shape](self, other: S) -> Bool:
+    def overlaps[S: Region](self, other: S) -> Bool:
         """Whether this and `other`, any shape, share any point, their
         boundaries included: shapes that only touch, along an edge or at a
         corner, overlap. Symmetric: `other.overlaps(self)` gives the same

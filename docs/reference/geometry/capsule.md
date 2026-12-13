@@ -23,7 +23,7 @@ Holding a `Sector`'s arc or an `Ellipse`, it follows them as a curve is
 followed, within 1e-4 of their size, and a rounded polygon or sector is
 tested as its outline, as everywhere. `radius` is assumed non-negative.
 
-Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `ImplicitlyCopyable`, `Movable`, `Shape`, `Writable`.
+Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `ImplicitlyCopyable`, `Movable`, `Region`, `Writable`.
 
 ## Fields
 
@@ -113,7 +113,7 @@ Whether `e` is inside, its curve followed by its outline polygon.
 ### `overlaps`
 
 ```mojo
-def overlaps[S: Shape](self, other: S) -> Bool
+def overlaps[S: Region](self, other: S) -> Bool
 ```
 
 Whether this and `other`, any shape, share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.

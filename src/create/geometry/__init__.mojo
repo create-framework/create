@@ -17,4 +17,4 @@ from .bezier import Bezier
 from .spline import Spline
 from .curve import Curve
 from .geometry import Geometry
-from .shape import Shape
+from .region import Region
