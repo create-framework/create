@@ -81,10 +81,10 @@ class LayeringTest(unittest.TestCase):
 
 class LayeringDocTest(unittest.TestCase):
     def architecture(self) -> str:
-        return (ROOT / "ARCHITECTURE.md").read_text()
+        return (ROOT / "lib" / "ARCHITECTURE.md").read_text()
 
     def doc_failures(self, text: str) -> list:
-        return [f.message for f in layering_doc([file_from_text("ARCHITECTURE.md", text)])]
+        return [f.message for f in layering_doc([file_from_text("lib/ARCHITECTURE.md", text)])]
 
     def test_the_table_matches_the_data(self):
         self.assertEqual(self.doc_failures(self.architecture()), [])

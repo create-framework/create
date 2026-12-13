@@ -1,11 +1,11 @@
-"""Rules for the public surface (ARCHITECTURE.md#imports-and-public-surface)."""
+"""Rules for the public surface (lib/ARCHITECTURE.md#imports-and-public-surface)."""
 
 import re
 
 from scripts.lint.core import Failure
 from scripts.lint.rules import rule
 
-DOC = "ARCHITECTURE.md#imports-and-public-surface"
+DOC = "lib/ARCHITECTURE.md#imports-and-public-surface"
 ROOT_INIT = "lib/src/create/__init__.mojo"
 _PACKAGE_INIT = re.compile(r"^lib/src/create/([a-z]\w*)/__init__\.mojo$")
 _STAR = re.compile(r"^from create\.(\w+) import \*$")

@@ -106,9 +106,18 @@ contributors:
 - [User guide](docs/guide/README.md): how to use **Create**, topic by topic.
 - [API reference](docs/reference/README.md): every public type and function, package by package,
   generated from the docstrings.
-- [Contributing](CONTRIBUTING.md): how to work on **Create** itself: its design ethos, building and
-  testing, and how changes land.
-- [Architecture](ARCHITECTURE.md): how the source is organised, and which package may import which.
+- [Contributing](CONTRIBUTING.md): how to work on **Create** itself: what it values, how changes
+  land, and the guide for each project, such as [the library's](lib/CONTRIBUTING.md).
+- [Architecture](ARCHITECTURE.md): how the repository is laid out.
+- [The library's architecture](lib/ARCHITECTURE.md): how its source is organised, and which package
+  may import which.
+
+## Repository layout
+
+The repository holds Create's projects side by side. The library, with its source, tests, examples
+and package recipe, is in [lib/](lib/), and the documentation site in [docs/](docs/). What they
+share, such as the brand assets, the lint, the hooks and CI, sits at the root.
+[Contributing](CONTRIBUTING.md) says how to work on each.
 
 ## Supported platforms
 

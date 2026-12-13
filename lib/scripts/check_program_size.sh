@@ -1,7 +1,7 @@
 #!/bin/sh
 # Checks that a program compiles none of Create's machinery: the loops, the
 # window, the replays and the rest of what the compiled library holds (see
-# "The compiled library" in ARCHITECTURE.md).
+# "The compiled library" in lib/ARCHITECTURE.md).
 #
 #   pixi run check-program-size
 #
@@ -48,7 +48,7 @@ for program in $(echo "$programs" | cut -d' ' -f1); do
         echo "FAIL $program defines $count functions, more than $limit."
         echo "A call from the program's side reaches the library's machinery"
         echo "directly: call it through an entry point (see \"The compiled"
-        echo "library\" in ARCHITECTURE.md)."
+        echo "library\" in lib/ARCHITECTURE.md)."
         status=1
     else
         echo "PASS $program defines $count functions (at most $limit)."

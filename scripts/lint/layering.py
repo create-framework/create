@@ -1,6 +1,6 @@
-"""Which package may import which: the layering ARCHITECTURE.md#layering
+"""Which package may import which: the layering lib/ARCHITECTURE.md#layering
 describes, as data. The `layering` rule checks the imports against it, and
-`layering-doc` checks that ARCHITECTURE.md's table and import graph say the
+`layering-doc` checks that lib/ARCHITECTURE.md's table and import graph say the
 same.
 
 To change the layering, change it here, in the table and in the graph
