@@ -11,6 +11,7 @@ body:
         - The library
         - The command line tool (`create`)
         - The documentation
+        - Contributor tooling (the hooks, CI, the lint, the agent setup)
     validations:
       required: true
 
