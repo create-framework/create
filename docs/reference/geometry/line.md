@@ -115,6 +115,7 @@ Whether `p` lies on it.
 ```mojo
 def intersects(self, a: Arc) -> Bool
 def intersects(self, b: Bezier) -> Bool
+def intersects(self, p: Path) -> Bool
 def intersects(self, s: Spline) -> Bool
 def intersects(self, s: Sector) -> Bool
 def intersects(self, p: Polygon) -> Bool

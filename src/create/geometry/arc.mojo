@@ -16,6 +16,7 @@ from .circle import Circle
 from .ellipse import Ellipse
 from .line import Line
 from .polygon import Polygon
+from .path import Path
 from .shape import Shape
 from ._rings import _boundary_meets
 from .rectangle import Rectangle
@@ -397,6 +398,11 @@ struct Arc(Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable):
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
         return b.intersects(self)
+
+    def intersects(self, p: Path) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        return p.intersects(self)
 
     def intersects(self, s: Spline) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a

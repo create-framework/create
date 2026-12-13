@@ -8,12 +8,16 @@ from std.testing import (
 from create.geometry import (
     Arc,
     Bezier,
+    Capsule,
     Circle,
+    Ellipse,
     Line,
+    Polygon,
     Path,
     Rectangle,
     Shape,
     Spline,
+    Triangle,
 )
 from create.math import PI, Point, Vector
 
@@ -178,6 +182,97 @@ def test_a_region_contains_a_path() raises -> None:
     assert_true(Circle((0, 0), 20).contains(path))
     assert_false(Circle((0, 0), 5).contains(path))
     assert_true(Rectangle((0, 0), 30, 30).contains(path))
+
+
+def test_a_region_contains_a_path_of_one_point_only_round_it() raises -> None:
+    var far = Path((500, 500))
+    assert_false(Circle((0, 0), 10).contains(far))
+    assert_false(Rectangle((0, 0), 10, 10).contains(far))
+    assert_false(Ellipse((0, 0), 20, 10).contains(far))
+    assert_false(Polygon([(-5.0, -5.0), (5.0, -5.0), (0.0, 5.0)]).contains(far))
+    assert_false(Shape(Circle((0, 0), 10)).contains(far))
+    var near = Path((1, 1))
+    assert_true(Circle((0, 0), 10).contains(near))
+    assert_true(Shape(Circle((0, 0), 10)).contains(near))
+
+
+def test_an_arc_of_negative_radius_is_its_centre_as_a_path() raises -> None:
+    var arc = Arc((3, 4), -50, 0, PI)
+    assert_true(Path(arc) == Path((3, 4)))
+
+
+def _zigzag() -> Path:
+    """Along the x axis from -50 to 0, then up to (0, 50)."""
+    return Path((-50, 0)).line_to((0, 0)).line_to((0, 50))
+
+
+def test_a_path_meets_a_region_it_crosses_or_touches() raises -> None:
+    var path = _zigzag()
+    assert_true(path.intersects(Circle((0, 25), 5)))  # crossing
+    assert_true(path.intersects(Circle((10, 25), 10)))  # touching
+    assert_false(path.intersects(Circle((20, 25), 10)))  # missing
+    assert_true(path.intersects(Rectangle((-25, 0), 10, 10)))
+    assert_false(path.intersects(Rectangle((-25, 20), 10, 10)))
+    # Wholly inside a region counts: the inside is part of it.
+    assert_true(path.intersects(Rectangle((0, 0), 200, 200)))
+    assert_true(path.intersects(Capsule((-30, -10), (-30, 10), 2)))
+    assert_true(path.intersects(Ellipse((0, 50), 10, 4)))
+    assert_true(path.intersects(Triangle((-10, 40), (10, 40), (0, 60))))
+    assert_true(path.intersects(Polygon([(-5, 45), (5, 45), (5, 55)])))
+    # The edge a closed outline would have, from (0, 50) back to the
+    # start, isn't there to meet.
+    assert_false(path.intersects(Circle((-25, 25), 5)))
+
+
+def test_a_path_inside_a_shape_s_hole_doesnt_meet_it() raises -> None:
+    var ring = Shape(Circle((0, 0), 100)).add(Circle((0, 0), 60))
+    var inside = Path((-10, 0)).line_to((10, 0))
+    assert_false(inside.intersects(ring))
+    assert_true(inside.move_by(Vector(80, 0)).intersects(ring))
+    assert_true(Path((0, 0)).line_to((80, 0)).intersects(ring))
+
+
+def test_a_path_and_a_curve_meet_both_ways_round() raises -> None:
+    var path = _zigzag()
+    var line = Line((-25, -10), (-25, 10))
+    assert_true(path.intersects(line))
+    assert_true(line.intersects(path))
+    var arc = Arc((0, 25), 5, 0, PI)
+    assert_true(path.intersects(arc))
+    assert_true(arc.intersects(path))
+    var curve = Bezier((-10, 30), (0, 40), (10, 30), (20, 40))
+    assert_true(path.intersects(curve))
+    assert_true(curve.intersects(path))
+    var spline = Spline([(-40.0, 10.0), (-30.0, -10.0), (-20.0, 10.0)])
+    assert_true(path.intersects(spline))
+    assert_true(spline.intersects(path))
+    var away = Line((50, 50), (60, 60))
+    assert_false(path.intersects(away))
+    assert_false(away.intersects(path))
+
+
+def test_two_paths_meet_where_their_pieces_cross() raises -> None:
+    var path = _zigzag()
+    assert_true(path.intersects(Path((-10, 10)).line_to((10, 10))))
+    assert_false(path.intersects(Path((10, 10)).line_to((20, 10))))
+
+
+def test_a_path_with_no_pieces_meets_what_its_point_lies_in() raises -> None:
+    var dot = Path((3, 4))
+    assert_true(dot.intersects(Point(3, 4)))
+    assert_false(dot.intersects(Point(4, 4)))
+    assert_true(dot.intersects(Circle((0, 0), 10)))
+    assert_false(dot.intersects(Circle((20, 0), 10)))
+    assert_true(dot.intersects(Path((0, 4)).line_to((10, 4))))
+
+
+def test_a_region_contains_a_path_only_whole() raises -> None:
+    var path = _zigzag()
+    assert_true(Circle((-10, 10), 60).contains(path))
+    assert_false(Circle((-10, 10), 30).contains(path))
+    var ring = Shape(Circle((0, 0), 200)).add(Circle((0, 0), 10))
+    assert_false(ring.contains(path))  # it runs through the hole
+    assert_true(ring.contains(path.move_by(Vector(-60, -60))))
 
 
 def main() raises:

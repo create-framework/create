@@ -6,6 +6,7 @@ from .circle import Circle
 from .ellipse import Ellipse
 from .line import Line
 from .polygon import Polygon
+from .path import Path
 from .shape import Shape
 from .rectangle import Rectangle
 from .sector import Sector
@@ -294,6 +295,11 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
             if curve.intersects(p):
                 return True
         return False
+
+    def intersects(self, p: Path) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        return p.intersects(self)
 
     def intersects(self, other: Spline) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
