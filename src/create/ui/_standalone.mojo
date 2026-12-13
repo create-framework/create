@@ -8,6 +8,7 @@ with its kind's number (`_Kind`), and the library updates or draws it as
 itself. See `create/_native.mojo`.
 """
 
+from std.memory import ArcPointer
 from std.os import abort
 from std.reflection import SourceLocation
 
@@ -18,6 +19,7 @@ from create._native import (
     check,
     entry,
     layout_of,
+    take,
 )
 from create.app import Context
 from create.render import Canvas
@@ -35,6 +37,12 @@ comptime _SettleLook = def(Int, Int, Int) thin abi("C") -> Bool
 """`create_widget_look`: the widget's kind (`_Kind`), its address and the
 program's `layout_of[W](_STANDALONE_LAYOUT)` for its type `W`; `False`,
 having changed nothing, if the layouts differ."""
+
+comptime _BlankLook = def(Int, Int) thin abi("C") -> Int
+"""`create_widget_blank_look`: the widget's kind (`_Kind`) and the
+program's `layout_of[W](_STANDALONE_LAYOUT)` for its type `W`; the address
+of the cell `hand_over` moved the kind's blank look into, or 0 if the
+layouts differ."""
 
 comptime _STANDALONE_LAYOUT = layout_of[Context, Canvas](_LOOKS_LAYOUT)
 """What a widget's own layout is carried on from when it crosses on its
@@ -110,6 +118,20 @@ trait _Looked(_Kind):
     of every one of them. The look is only ever replaced whole, never
     changed in place, so copies of a widget can share it."""
 
+    comptime _Look: Deinitable & Movable
+    """The type of its look, which its `_look` field keeps behind an
+    `ArcPointer`. Naming it here ties `_blank_look`, the field and what the
+    program takes from the library to one type, so a mismatch fails to
+    compile rather than reading one look as another."""
+
+    @staticmethod
+    def _blank_look() -> ArcPointer[Self._Look]:
+        """A look of its kind holding placeholders: what its constructor
+        starts from before `_settle_look` replaces it. The library builds
+        it, so a program doesn't compile a look's construction for every
+        kind of widget it builds."""
+        ...
+
     def _settle_look(mut self):
         """Work out its look from its fields, in the default theme: what
         it looks like until its first `update`."""
@@ -131,3 +153,20 @@ def _look_through_library[W: _Looked](mut widget: W):
         abort(String(e))
     if not settled:
         abort(DIFFERENT_VERSION)
+
+
+@always_inline
+def _blank_look_through_library[W: _Looked]() -> ArcPointer[W._Look]:
+    """The blank look of `W`'s kind, `W._blank_look`, built by the library:
+    the start of a widget's constructor, which `_look_through_library` then
+    settles. The program compiles only moving the pointer out of its cell."""
+    var cell: Int
+    try:
+        cell = entry[_BlankLook, "create_widget_blank_look"]()(
+            W._KIND, layout_of[W](_STANDALONE_LAYOUT)
+        )
+    except e:
+        abort(String(e))
+    if cell == 0:
+        abort(DIFFERENT_VERSION)
+    return take[ArcPointer[W._Look]](cell)

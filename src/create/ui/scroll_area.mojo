@@ -12,7 +12,11 @@ from ._frame import _frame_transform, _pointer_in, _upright
 from ._pointer import _Pointer
 from ._theme import _ScrollAreaLook, _Theme, _replace_look
 from ._kind import _Kind
-from ._standalone import _Looked, _look_through_library
+from ._standalone import (
+    _Looked,
+    _blank_look_through_library,
+    _look_through_library,
+)
 
 
 struct ScrollArea(Copyable, Movable, _Kind, _Looked):
@@ -89,7 +93,8 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
     """The width of its scroll bar as last placed: 0 while the stack fits."""
     var _scrolled: Bool
     """Whether its last update moved `offset`, by the wheel or the thumb."""
-    var _look: ArcPointer[_ScrollAreaLook]
+    comptime _Look = _ScrollAreaLook
+    var _look: ArcPointer[Self._Look]
 
     def __init__(
         out self,
@@ -113,10 +118,12 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
         self._content = 0
         self._bar = 0
         self._scrolled = False
-        self._look = ArcPointer(
-            _ScrollAreaLook(_ResolvedStyle(), _ResolvedStyle())
-        )
+        self._look = _blank_look_through_library[Self]()
         _look_through_library(self)
+
+    @staticmethod
+    def _blank_look() -> ArcPointer[Self._Look]:
+        return ArcPointer(_ScrollAreaLook(_ResolvedStyle(), _ResolvedStyle()))
 
     def _settle_look(mut self):
         self._look = ArcPointer(

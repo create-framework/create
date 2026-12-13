@@ -21,6 +21,7 @@ from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
 from ._standalone import (
+    _blank_look_through_library,
     _look_through_library,
     _Looked,
     _update_through_library,
@@ -103,7 +104,8 @@ struct ChoiceGroup(
     var _hovered_option: Int
     """The option under the pointer, or -1."""
     var _changed: Bool
-    var _look: ArcPointer[_ChoiceGroupLook]
+    comptime _Look = _ChoiceGroupLook
+    var _look: ArcPointer[Self._Look]
 
     def __init__(
         out self,
@@ -129,7 +131,12 @@ struct ChoiceGroup(
         self._pressed_option = -1
         self._hovered_option = -1
         self._changed = False
-        self._look = ArcPointer(
+        self._look = _blank_look_through_library[Self]()
+        _look_through_library(self)
+
+    @staticmethod
+    def _blank_look() -> ArcPointer[Self._Look]:
+        return ArcPointer(
             _ChoiceGroupLook(
                 _ResolvedStyle(),
                 _ResolvedStyle(),
@@ -138,7 +145,6 @@ struct ChoiceGroup(
                 _ResolvedStyle(),
             )
         )
-        _look_through_library(self)
 
     def _settle_look(mut self):
         self._look = ArcPointer(

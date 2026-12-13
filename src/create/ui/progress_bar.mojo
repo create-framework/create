@@ -17,6 +17,7 @@ from ._tree_widget import _TreeWidget
 from ._navigation import _Focus
 from ._kind import _Kind
 from ._standalone import (
+    _blank_look_through_library,
     _look_through_library,
     _Looked,
     _update_through_library,
@@ -69,7 +70,8 @@ struct ProgressBar(
     leaves unset from it."""
     var enabled: Bool
     """Whether it is shown as active. A disabled bar is faded."""
-    var _look: ArcPointer[_ProgressBarLook]
+    comptime _Look = _ProgressBarLook
+    var _look: ArcPointer[Self._Look]
 
     def __init__(
         out self,
@@ -89,10 +91,12 @@ struct ProgressBar(
         self.track = track
         self.indicator = indicator
         self.enabled = enabled
-        self._look = ArcPointer(
-            _ProgressBarLook(_ResolvedStyle(), _ResolvedStyle())
-        )
+        self._look = _blank_look_through_library[Self]()
         _look_through_library(self)
+
+    @staticmethod
+    def _blank_look() -> ArcPointer[Self._Look]:
+        return ArcPointer(_ProgressBarLook(_ResolvedStyle(), _ResolvedStyle()))
 
     def _settle_look(mut self):
         self._look = ArcPointer(

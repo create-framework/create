@@ -23,6 +23,7 @@ from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
 from ._standalone import (
+    _blank_look_through_library,
     _look_through_library,
     _Looked,
     _update_through_library,
@@ -113,7 +114,8 @@ struct Slider(
     """Whether it reacts to the mouse. A disabled slider is faded."""
     var _pointer: _Pointer
     var _changed: Bool
-    var _look: ArcPointer[_SliderLook]
+    comptime _Look = _SliderLook
+    var _look: ArcPointer[Self._Look]
     var _handle_size: Tuple[Float64, Float64]
     """The handle's width and height as last updated."""
 
@@ -146,11 +148,15 @@ struct Slider(
         self.enabled = enabled
         self._pointer = _Pointer()
         self._changed = False
-        self._look = ArcPointer(
-            _SliderLook(_ResolvedStyle(), _ResolvedStyle(), _ResolvedStyle())
-        )
+        self._look = _blank_look_through_library[Self]()
         self._handle_size = (0.0, 0.0)
         _look_through_library(self)
+
+    @staticmethod
+    def _blank_look() -> ArcPointer[Self._Look]:
+        return ArcPointer(
+            _SliderLook(_ResolvedStyle(), _ResolvedStyle(), _ResolvedStyle())
+        )
 
     def _settle_look(mut self):
         var theme = _Theme.default()

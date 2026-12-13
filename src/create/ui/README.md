@@ -72,8 +72,10 @@ drawing. The library refuses a program whose widget, `Context`, `Canvas` or widg
 other sizes (`_STANDALONE_LAYOUT`, `_LOOKS_LAYOUT`).
 
 **A widget's look sits behind an `ArcPointer`,** and is worked out in the library. A constructor
-sets a placeholder look and calls `create_widget_look` (`_Looked`, `_settle_look`), which resolves
-it from the widget's style. Kept inline, a look is a large value, and the optimiser's cost for every
+starts from a blank look the library builds (`create_widget_blank_look`, `_blank_look`), and then
+calls `create_widget_look` (`_Looked`, `_settle_look`), which resolves it from the widget's style.
+Building the blank look in the library spares a program compiling a look's construction for every
+kind of widget it builds. Kept inline, a look is a large value, and the optimiser's cost for every
 move of a program's struct holding widgets grows faster than the number of such fields: one pointer
 in its place keeps a program with many widgets quick to compile.
 

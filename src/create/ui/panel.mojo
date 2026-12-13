@@ -16,6 +16,7 @@ from ._layout import _UNSIZED
 from .widget import Widget
 from ._kind import _Kind
 from ._standalone import (
+    _blank_look_through_library,
     _look_through_library,
     _Looked,
     _update_through_library,
@@ -65,7 +66,8 @@ struct Panel(Copyable, Movable, Widget, _Framed, _Kind, _Looked):
     """Where a `UI` sets the widgets in it across it, each as wide as it
     prefers: at the left, centre or right. Each stretches across it when
     `None`."""
-    var _look: ArcPointer[_PanelLook]
+    comptime _Look = _PanelLook
+    var _look: ArcPointer[Self._Look]
 
     def __init__(
         out self,
@@ -81,10 +83,14 @@ struct Panel(Copyable, Movable, Widget, _Framed, _Kind, _Looked):
         self.padding = padding._value
         self.gap = gap._value
         self.align = align
-        self._look = ArcPointer(
+        self._look = _blank_look_through_library[Self]()
+        _look_through_library(self)
+
+    @staticmethod
+    def _blank_look() -> ArcPointer[Self._Look]:
+        return ArcPointer(
             _PanelLook(_ResolvedStyle(), Color(0, 0, 0), Color(0, 0, 0))
         )
-        _look_through_library(self)
 
     def _settle_look(mut self):
         self._look = ArcPointer(_Theme.default().panel(self.style))
