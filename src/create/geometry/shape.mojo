@@ -11,6 +11,7 @@ from .ellipse import Ellipse
 from .fill_rule import FillRule
 from .geometry import Geometry
 from .line import Line
+from .path import Path
 from .polygon import Polygon
 from .rectangle import Rectangle
 from .sector import Sector
@@ -291,7 +292,12 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
 
     def _add_geometry[G: Geometry](mut self, g: G):
         """Add `g`'s outline as new outlines; see `Shape(shape)`."""
-        comptime if G == Shape:
+        comptime if G == Path:
+            ref path = rebind[Path](g)
+            self._begin_at(path._outline.start)
+            for segment in path._outline.segments:
+                self._add(segment)
+        elif G == Shape:
             for outline in rebind[Shape](g)._outlines:
                 self._begin_at(outline.start)
                 for segment in outline.segments:

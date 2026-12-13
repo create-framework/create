@@ -216,6 +216,7 @@ comptime _PATH_NAMES: List[String] = [
     "stroked path tab",
     "blurred path ring",
     "dashed path ring",
+    "stroked open path",
 ]
 comptime _SHAPE_COUNT = _SHAPE_PATHS + len(_PATH_NAMES)
 
@@ -302,8 +303,8 @@ def _draw_dashed(mut canvas: Canvas, i: Int) raises:
 
 
 def _draw_path(mut canvas: Canvas, i: Int) raises:
-    """A path of two outlines, its hole showing the background, and one of
-    lines and a curve (`_PATH_NAMES`)."""
+    """A shape of two outlines, its hole showing the background, one of
+    lines and a curve, and an open path (`_PATH_NAMES`)."""
     var ring = Shape(Circle((0, 0), 80)).add(Ellipse((10, 0), 70, 50))
     if i == 0:
         with canvas.style(
@@ -330,7 +331,7 @@ def _draw_path(mut canvas: Canvas, i: Int) raises:
             _blurred(Style(fill=Color(0xFF, 0xC0, 0x20), stroke_thickness=4))
         ):
             canvas.draw(ring)
-    else:
+    elif i == 3:
         with canvas.style(
             fill=Color(0x40, 0xC0, 0xE0),
             stroke=Color(0x30, 0x30, 0xA0),
@@ -338,6 +339,20 @@ def _draw_path(mut canvas: Canvas, i: Int) raises:
             stroke_dash=StrokeDash(14, 8),
         ):
             canvas.draw(ring)
+    else:
+        var hook = (
+            Path((-70, -50))
+            .line_to((50, -50))
+            .arc_to((50, 0), PI)
+            .bezier_to((20, 80), (-40, 80), (-70, 20))
+        )
+        with canvas.style(
+            fill=Color(0x40, 0xC0, 0xE0),
+            stroke=Color(0x30, 0x30, 0xA0, 0xC0),
+            stroke_thickness=8,
+            stroke_cap=StrokeCap.ROUND,
+        ):
+            canvas.draw(hook)
 
 
 def _draw_region(mut canvas: Canvas, kind: Int) raises:

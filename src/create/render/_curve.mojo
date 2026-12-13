@@ -146,6 +146,8 @@ def stroke_pieces(
     cap: StrokeCap,
     join: StrokeJoin,
     axis: Vector = Vector(1.0, 0.0),
+    *,
+    open: Bool = False,
 ) -> StrokePieces:
     """The `width`-thick band along the polyline `points`, as quads (four
     corners each, in order around the quad's edge, quad after quad), the
@@ -164,8 +166,9 @@ def stroke_pieces(
     the end quads pushed out by half the width, `ROUND` with a half disc
     each, which starts and ends on exactly the end quad's two corners so
     the two share that edge. A polyline that ends where it starts, around
-    at least three distinct points, is a ring instead: it has no ends, and
-    its last quad meets its first at a joint like any other. Repeated
+    at least three distinct points, is a ring instead, unless it is `open`:
+    it has no ends, and its last quad meets its first at a joint like any
+    other. Repeated
     points are skipped. A polyline of no length is a dot under `ROUND` (one
     disc), a square turned to `axis` (the local x axis in device space)
     under `SQUARE`, and nothing under `BUTT`.
@@ -186,7 +189,7 @@ def stroke_pieces(
     if len(path) == 1:
         _add_dot(out, path[0], half, cap, axis)
         return out^
-    var closed = len(path) >= 4 and path[0] == path[len(path) - 1]
+    var closed = not open and len(path) >= 4 and path[0] == path[len(path) - 1]
     if closed:
         # The repeat of the first point; the ring wraps round to it instead.
         _ = path.pop()
