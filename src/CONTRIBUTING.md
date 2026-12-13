@@ -198,7 +198,11 @@ checks the scale and stops on a negative value. An asset never changes, so it ha
 and a value verb gives a copy with another value: `animation.fps()` and `animation.with(fps=24)`. A
 field with no rule stays public: a shape's radius can be anything, since a size below 0 draws as 0.
 Widgets are the exception: `ui[handle].value = …` is how a program changes one, so a widget's fields
-stay public and its `update` checks them.
+stay public and its `update` checks them. `Style` is an exception the other way: its parts have no
+rule, but it keeps them behind a shared pointer, read with getters (`style.corner_radius()`) and
+changed with `style.with(...)`. Copying a style then costs a reference count rather than a branch
+for each of its 26 parts, and the widgets' constructors, which copy several styles, compile about
+twice as fast.
 
 **Stop on NaN where Create keeps the value.** A setting, a `Tween`'s duration, `Noise`'s parameters
 and an asset's size are kept beyond the call, so a NaN there would spoil every later frame without

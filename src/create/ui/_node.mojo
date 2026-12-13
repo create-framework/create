@@ -522,18 +522,19 @@ def _draw_widget(
     mut canvas: Canvas,
     *,
     disabled: Bool,
-    disabled_content: Float64,
+    disabled_style: Style,
 ):
     """Draw `widget`: a scroll area its bar; a column, row or space nothing.
     `disabled` when it is in a disabled part of the tree, where a picture,
-    which has no `_update` to fade it, is drawn at `disabled_content`."""
+    which has no `_update` to fade it, is drawn with `disabled_style`, which
+    fades it to the state layers' `disabled_content`."""
     if widget.isa[Dropdown]():
         widget[Dropdown]._draw_field(canvas)  # its list comes later
     elif widget.isa[ScrollArea]():
         widget[ScrollArea]._draw_bar(canvas)
     elif widget.isa[Picture]():
         if disabled:
-            canvas.draw(widget[Picture], style=Style(opacity=disabled_content))
+            canvas.draw(widget[Picture], style=disabled_style)
         else:
             canvas.draw(widget[Picture])
     else:
