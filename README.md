@@ -106,8 +106,7 @@ contributors:
 - [User guide](docs/guide/README.md): how to use **Create**, topic by topic.
 - [API reference](docs/reference/README.md): every public type and function, package by package,
   generated from the docstrings.
-- [Contributing](CONTRIBUTING.md): how to work on **Create** itself: what it values, how changes
-  land, and the guide for each project, such as [the library's](lib/CONTRIBUTING.md).
+- [Contributing](CONTRIBUTING.md): how to work on **Create**, what it values, how changes land.
 - [Architecture](ARCHITECTURE.md): how the repository is laid out.
 - [The library's architecture](lib/ARCHITECTURE.md): how its source is organised, and which package
   may import which.
