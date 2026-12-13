@@ -314,7 +314,9 @@ seconds:
 
 - **A large value kept in a field** costs the optimiser time on every move of the program's struct,
   growing faster than its fields. So a widget keeps its look, several resolved styles, behind an
-  `ArcPointer` (`ui/_standalone.mojo`, `_Looked`).
+  `ArcPointer` (`ui/_standalone.mojo`, `_Looked`). A `Style` keeps its 26 optional parts behind one
+  too (`render/style.mojo`, `_StyleParts`), so copying or dropping a style, which every widget's
+  constructor does several times, costs a reference count rather than a branch for each part.
 - **A value built and dropped costs nothing** once optimised, since the optimiser deletes it: to
   measure what a call costs, keep its result.
 

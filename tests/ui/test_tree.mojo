@@ -199,11 +199,11 @@ def test_each_style_call_keeps_the_kinds_it_leaves_out() raises -> None:
     var ui = UI()
     ui.set_style(button=Style(fill=Color.RED))
     ui.set_style(label=Style(font_size=30))
-    assert_equal(ui._styles[][_Styles.BUTTON].fill, Color.RED)
-    assert_equal(ui._styles[][_Styles.LABEL].font_size.value(), 30.0)
+    assert_equal(ui._styles[][_Styles.BUTTON].fill(), Color.RED)
+    assert_equal(ui._styles[][_Styles.LABEL].font_size().value(), 30.0)
     ui.set_style(button=Style())
-    assert_false(Bool(ui._styles[][_Styles.BUTTON].fill))
-    assert_equal(ui._styles[][_Styles.LABEL].font_size.value(), 30.0)
+    assert_false(Bool(ui._styles[][_Styles.BUTTON].fill()))
+    assert_equal(ui._styles[][_Styles.LABEL].font_size().value(), 30.0)
 
 
 def test_a_handle_belongs_to_the_ui_that_made_it() raises -> None:

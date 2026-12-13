@@ -8,7 +8,8 @@ It reads the rest of `RunSettings.from_arguments`'s flags too, such as
 `--antialiasing off`.
 
 The sketch is deliberately more than a display is worth: a few thousand
-animated shapes, two images and a block of text, all of it re-recorded every
+animated shapes, a few thousand more each drawn with a `Style` of its own,
+two images and a block of text, all of it re-recorded every
 frame so the measurement covers recording, tessellation and rasterisation
 rather than a static buffer being re-shown. Frame times are printed as a
 rolling mean over `WINDOW` frames, so a single hitch does not read as a
@@ -32,6 +33,10 @@ from create.app._run_gl import run_gl
 comptime SHAPES = 2000
 """Shapes per frame. Chosen so the GPU path is still comfortable and the CPU
 path is visibly not — the point of the sketch is the gap between them."""
+comptime STYLED = 2000
+"""Circles per frame drawn with a `Style` written out in the call, so the
+measurement covers building a style for each draw, as a sketch that writes
+`canvas.draw(shape, style=Style(...))` in a loop does."""
 comptime WINDOW = 120
 """Frames per printed line."""
 
@@ -112,6 +117,16 @@ struct Bench(Program):
                         (x + size, y - size),
                     )
 
+        # The same kind of shapes again, each with a style of its own built
+        # in the call, rather than set on the canvas.
+        for _ in range(STYLED):
+            var centre = Point(rng.float(-w, w), rng.float(-h, h))
+            var hue = Color.hsv(rng.float(0.0, 360.0), 0.5, 0.9)
+            canvas.draw(
+                Circle(centre, rng.float(3.0, 9.0)),
+                style=Style(fill=hue, stroke_enabled=False),
+            )
+
         # Two images: one texture, so one extra batch for the pair rather
         # than one each.
         canvas.image(self.logo, (-w + 90, h - 90), 140, 140)
@@ -123,7 +138,8 @@ struct Bench(Program):
             canvas.font_weight(FontWeight.MEDIUM)
             canvas.text_alignment(Align.CENTER)
             canvas.text(
-                String(SHAPES) + " shapes, two images, this text", (0, 0)
+                String(SHAPES + STYLED) + " shapes, two images, this text",
+                (0, 0),
             )
 
 
