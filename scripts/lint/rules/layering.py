@@ -1,4 +1,4 @@
-"""Rules for the layering (ARCHITECTURE.md#layering)."""
+"""Rules for the layering (lib/ARCHITECTURE.md#layering)."""
 
 import re
 
@@ -6,7 +6,7 @@ from scripts.lint.core import Failure
 from scripts.lint.layering import ALLOWED, LAYERS, WINDOW, WINDOW_ALLOWED
 from scripts.lint.rules import rule
 
-DOC = "ARCHITECTURE.md#layering"
+DOC = "lib/ARCHITECTURE.md#layering"
 SOURCE = "lib/src/create/"
 
 # `from create.x.y import …`, `import create.x.y`, `from .x import …`: the
@@ -75,7 +75,7 @@ def layering(files):
             yield Failure(
                 file.path, 1, "layering",
                 f"{importer} has no place in the layering: add it to "
-                "scripts/lint/layering.py and ARCHITECTURE.md's table",
+                "scripts/lint/layering.py and lib/ARCHITECTURE.md's table",
             )
             continue
         for number, line in file.code_lines():
@@ -107,7 +107,7 @@ def layering(files):
 
 
 def table_imports(text: str) -> dict:
-    """What ARCHITECTURE.md's layering table says each package imports, and
+    """What lib/ARCHITECTURE.md's layering table says each package imports, and
     the line of each row, as {package: (imports, line)}."""
     found = {}
     rows = {name for name, _ in LAYERS}
@@ -132,13 +132,13 @@ def table_imports(text: str) -> dict:
 
 @rule(
     "layering-doc",
-    "ARCHITECTURE.md's layering table and import graph show what each "
+    "lib/ARCHITECTURE.md's layering table and import graph show what each "
     "package may import, as scripts/lint/layering.py does",
     DOC,
 )
 def layering_doc(files):
     for file in files:
-        if file.path != "ARCHITECTURE.md":
+        if file.path != "lib/ARCHITECTURE.md":
             continue
         table = table_imports(file.text)
         for package, allowed in ALLOWED.items():
@@ -166,7 +166,7 @@ def layering_doc(files):
                 )
 
     for file in files:
-        if file.path == "ARCHITECTURE.md":
+        if file.path == "lib/ARCHITECTURE.md":
             yield from _graph_failures(file)
 
 

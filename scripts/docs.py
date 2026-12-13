@@ -11,7 +11,7 @@ Nothing here is written by hand twice: the pages are this repo's own.
 - docs/reference is the API reference, rendered from `mojo doc`'s JSON and
   committed, so it reads on GitHub too; CI fails when it differs from a fresh
   one. Each subpackage is a folder whose README.md lists exactly what its
-  __init__.mojo imports, since that is the public surface (ARCHITECTURE.md):
+  __init__.mojo imports, since that is the public surface (lib/ARCHITECTURE.md):
   grouped into types, traits, functions and constants, each in the order it
   is imported. A type, trait or function has a page of its own, linked from
   the list; a constant is documented on the package's page. A type's members
@@ -516,7 +516,7 @@ def render_overloads(overloads: list) -> str:
 
 def is_internal(overload: dict) -> bool:
     """An internal constructor or method takes only `_`-prefixed keywords
-    (ARCHITECTURE.md, "Imports and public surface")."""
+    (lib/ARCHITECTURE.md, "Imports and public surface")."""
     arguments = [a["name"] for a in overload["args"] if a["name"] != "self"]
     return bool(arguments) and all(a.startswith("_") for a in arguments)
 

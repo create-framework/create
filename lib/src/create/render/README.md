@@ -4,7 +4,7 @@
 pixels. When the frame is presented, a `Backend` replays the frame's commands, on the CPU rasteriser
 or through OpenGL 3.3. Pixel reads and captures replay on the CPU either way. This page is for
 working on the package: the [user guide](../../../../docs/guide/README.md) covers using it, and
-[ARCHITECTURE.md](../../../../ARCHITECTURE.md) where it sits and the layering rules.
+[ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layering rules.
 
 ## Files
 
@@ -121,7 +121,7 @@ take the resolved style. The visibility checks the replays gate on (`_fill_visib
 `_stroke_visible`, `_shadow_visible`) are `Paint`'s.
 
 **A canvas records in the program and replays in the compiled library** (see [The compiled
-library](../../../../ARCHITECTURE.md#the-compiled-library)). The recording calls stay source: they
+library](../../../ARCHITECTURE.md#the-compiled-library)). The recording calls stay source: they
 build a command and append it through `self._state._backend[].buffer`, which compiles only the
 command buffer. Every method that reaches a replay, the text renderer or a capture (`color_at`,
 `snapshot`, `save_image`, `save_screenshot`, the recording calls, `text_width` and `text_height`,

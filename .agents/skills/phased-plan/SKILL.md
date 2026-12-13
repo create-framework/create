@@ -81,7 +81,7 @@ Pick the gates from what the phase touches; leave out what doesn't apply:
 
 | When the phase | Gate |
 |---|---|
-| Changes any code | `pixi run test <targets>`: the tests the change can reach, which are its package's and those of every package that imports it (see ARCHITECTURE.md's layering), with no new failures (below). Leave the rest to CI |
+| Changes any code | `pixi run test <targets>`: the tests the change can reach, which are its package's and those of every package that imports it (see lib/ARCHITECTURE.md's layering), with no new failures (below). Leave the rest to CI |
 | Fixes a bug, with a test | The new test fails against the unfixed code (below) |
 | Changes a public name, signature or behaviour | `pixi run run-examples` (builds every example, benchmark and the template, and runs each that calls `run` headless for 30 frames; a warning or a failed run fails it) |
 | Adds or changes a function nothing calls yet | `pixi run precompile` (a program build only checks what it reaches) |
@@ -135,7 +135,7 @@ it needs:
   that builds. A new page also needs an entry in `nav` in `zensical.toml`.
 - The package README, for how the internals work.
 - AGENTS.md's tables, when the change adds something a reader would look for there.
-- ARCHITECTURE.md's module table, when a package gains a responsibility or a notable file.
+- lib/ARCHITECTURE.md's module table, when a package gains a responsibility or a notable file.
 - An example in `lib/examples/`, if the change is natural to show there.
 
 Docstrings are not part of this phase: each phase writes its own.

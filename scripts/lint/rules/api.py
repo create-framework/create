@@ -286,7 +286,7 @@ def writable(api):
 @api_rule(
     "internal-field-names",
     "A public type's field whose type is internal has a `_` name",
-    "ARCHITECTURE.md#imports-and-public-surface",
+    "lib/ARCHITECTURE.md#imports-and-public-surface",
 )
 def internal_field_names(api):
     for struct in api.structs:
