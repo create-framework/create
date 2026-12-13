@@ -1,7 +1,7 @@
 # create-cli
 
-The command line tool for [Create](https://github.com/create-framework/create), the creative coding
-library for Mojo. It makes creating and running projects more ergonomic.
+The command line tool for [Create](../README.md), the creative coding library for Mojo. It makes
+creating and running projects more ergonomic.
 
 ## Installation
 
@@ -66,5 +66,5 @@ To update the CLI: `pixi global update create-cli`.
 
 - [Create's user guide](https://create-framework.org/guide/): how to write a program with Create.
 - [Contributing](CONTRIBUTING.md): how to work on the CLI itself: what it values, building and
-  testing, and how changes land.
+  testing, and its code's conventions.
 - [Releasing](../RELEASING.md): for maintainers, how a version is released.

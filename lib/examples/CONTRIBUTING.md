@@ -63,10 +63,10 @@ long as it starts with `run`, and doesn't turn its command line off.
 
 ## The project template
 
-[lib/template/](../template/) is where a new project starts:
-[create-cli](https://github.com/create-framework/create-cli)'s `create new` copies it, a `main.mojo`
-and the `assets/` it loads. The Create package installs the template to `share/create/template`, so
-a new project always starts from the template that matches the installed Create. `create new`
-replaces `{{name}}` in `main.mojo` with the project's name. The placeholder sits inside a string, so
-the file builds as it is. `run-examples` builds and runs the template along with the examples, so a
-change to the API that breaks the template fails CI here, and is fixed in the same pull request.
+[lib/template/](../template/) is where a new project starts: [create-cli](../../cli/README.md)'s
+`create new` copies it, a `main.mojo` and the `assets/` it loads. The Create package installs the
+template to `share/create/template`, so a new project always starts from the template that matches
+the installed Create. `create new` replaces `{{name}}` in `main.mojo` with the project's name. The
+placeholder sits inside a string, so the file builds as it is. `run-examples` builds and runs the
+template along with the examples, so a change to the API that breaks the template fails CI here, and
+is fixed in the same pull request.
