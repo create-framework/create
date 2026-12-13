@@ -18,18 +18,18 @@ set -u
 
 # Each line is a program and its limit:
 # - lib/examples/hello, the smallest program
-# - scripts/program_size/ui.mojo, a UI added to, updated, drawn and read
-# - scripts/program_size/loaders.mojo, every loader and save called
+# - lib/scripts/program_size/ui.mojo, a UI added to, updated, drawn and read
+# - lib/scripts/program_size/loaders.mojo, every loader and save called
 programs="
 lib/examples/hello/main.mojo 160
-scripts/program_size/ui.mojo 230
-scripts/program_size/loaders.mojo 280
+lib/scripts/program_size/ui.mojo 230
+lib/scripts/program_size/loaders.mojo 280
 "
 
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
-if ! sh scripts/build.sh package "$out" > /dev/null 2> "$out/package.log"; then
+if ! sh lib/scripts/build.sh package "$out" > /dev/null 2> "$out/package.log"; then
     cat "$out/package.log"
     echo "The library does not compile; the programs' sizes were not checked."
     exit 1

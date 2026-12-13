@@ -296,8 +296,8 @@ recording calls, is compiled into the program itself and inlined there.
   `@rpath/libcreate.dylib`; then by its bare name.
 - **A stale library is refused.** Where the source a program was compiled from is still on disk (a
   checkout), a library older than any `.mojo` file in it would run the code from before the edit, so
-  `_native` refuses it and names the file. `scripts/build.sh` copies a library from its cache when
-  one was built from the same source and compiler, and the copy is newer than the source, so a
+  `_native` refuses it and names the file. `lib/scripts/build.sh` copies a library from its cache
+  when one was built from the same source and compiler, and the copy is newer than the source, so a
   checkout that only changes the files' times is cleared by `pixi run native`.
 
 A new call from source into the machinery (a canvas method that replays, say) goes through an entry
@@ -307,10 +307,10 @@ line crosses with it in a `Slot[SourceLocation]`, and the stop still names it.
 
 `pixi run check-program-size`, run in CI, checks that a call doesn't reach the machinery directly:
 it counts the functions the IR of three programs defines (`mojo build --emit llvm`, then its
-`define`s): hello, a program with a `UI` (`scripts/program_size/ui.mojo`) and one calling every
-loader (`scripts/program_size/loaders.mojo`). A call reaching the machinery directly multiplies the
-count. The count doesn't follow build time in general, since a few functions can cost the compiler
-seconds:
+`define`s): hello, a program with a `UI` (`lib/scripts/program_size/ui.mojo`) and one calling every
+loader (`lib/scripts/program_size/loaders.mojo`). A call reaching the machinery directly multiplies
+the count. The count doesn't follow build time in general, since a few functions can cost the
+compiler seconds:
 
 - **A large value kept in a field** costs the optimiser time on every move of the program's struct,
   growing faster than its fields. So a widget keeps its look, several resolved styles, behind an

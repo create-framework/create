@@ -1,7 +1,7 @@
 """Compile benchmark: the `app` package, used as programs use it.
 
 A `Program` run headless for a few frames, whose `create` reads and changes
-the run's settings. See scripts/benchmark_compile.py. Calls only need to
+the run's settings. See lib/scripts/benchmark_compile.py. Calls only need to
 compile, so the values make no sense.
 """
 

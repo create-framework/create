@@ -47,7 +47,7 @@ build:
             osx-arm64) export CREATE_TARGET_CPU=apple-m1 ;;
             *) echo "recipe: no target CPU for ${target_platform}" >&2; exit 1 ;;
         esac
-        CREATE_BUILD_CACHE= sh scripts/build.sh library "${PREFIX}/lib"
+        CREATE_BUILD_CACHE= sh lib/scripts/build.sh library "${PREFIX}/lib"
         # Not part of the package: the debug bundle `mojo build` writes beside
         # the library on macOS, whose copy of the binary rattler-build can't
         # relink.

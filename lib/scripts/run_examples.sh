@@ -27,7 +27,7 @@
 #
 # The library is precompiled once, or copied from the build cache, and every
 # entrypoint imports the result, as the tests do, and calls into the compiled
-# library built beside it (see scripts/build.sh).
+# library built beside it (see lib/scripts/build.sh).
 set -u
 
 shard=
@@ -67,9 +67,9 @@ if [ -n "$shard" ]; then
 fi
 
 # The two halves build at once, since the compiler keeps mostly to one core.
-sh scripts/build.sh package "$out" > /dev/null 2> "$out/precompile.log" &
+sh lib/scripts/build.sh package "$out" > /dev/null 2> "$out/precompile.log" &
 package=$!
-sh scripts/build.sh library "$out" > "$out/library" 2> "$out/native.log" &
+sh lib/scripts/build.sh library "$out" > "$out/library" 2> "$out/native.log" &
 library=$!
 if ! wait "$package"; then
     wait "$library"

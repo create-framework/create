@@ -6,26 +6,26 @@ platforms = ["linux-64", "linux-aarch64", "osx-arm64"]
 version = "0.6.0"
 
 [activation]
-scripts = ["scripts/activate.sh"]
+scripts = ["lib/scripts/activate.sh"]
 
 [tasks]
-example = { cmd = "bash scripts/example.sh", depends-on = ["build"] }
-benchmark = { cmd = "bash scripts/benchmark.sh", depends-on = ["build"] }
+example = { cmd = "bash lib/scripts/example.sh", depends-on = ["build"] }
+benchmark = { cmd = "bash lib/scripts/benchmark.sh", depends-on = ["build"] }
 # How long each program in lib/benchmarks/compile takes to compile (see the script).
-benchmark-compile = "python scripts/benchmark_compile.py"
-test = "bash scripts/test.sh"
-run-examples = "bash scripts/run_examples.sh"
-check-standalone = "bash scripts/check_standalone.sh"
-check-program-size = "bash scripts/check_program_size.sh"
+benchmark-compile = "python lib/scripts/benchmark_compile.py"
+test = "bash lib/scripts/test.sh"
+run-examples = "bash lib/scripts/run_examples.sh"
+check-standalone = "bash lib/scripts/check_standalone.sh"
+check-program-size = "bash lib/scripts/check_program_size.sh"
 # The precompiled package example and benchmark build against, and the
 # compiled library a program calls into (see lib/src/create/_native.mojo), which
 # the activation script points CREATE_LIBRARY at. Each is copied from the
 # build cache when it was built from the same source before (see
-# scripts/build.sh). `build` builds both at once.
-precompile = "sh scripts/build.sh package > /dev/null"
-native = "sh scripts/build.sh library > /dev/null"
-build = "sh scripts/build.sh both > /dev/null"
-embed-fonts = "sh scripts/embed_fonts.sh"
+# lib/scripts/build.sh). `build` builds both at once.
+precompile = "sh lib/scripts/build.sh package > /dev/null"
+native = "sh lib/scripts/build.sh library > /dev/null"
+build = "sh lib/scripts/build.sh both > /dev/null"
+embed-fonts = "sh lib/scripts/embed_fonts.sh"
 format = "mojo format lib/src lib/examples lib/benchmarks lib/tests lib/template && python scripts/wrap_markdown.py"
 # Checks the conventions the contributing guides describe (scripts/lint/):
 # `lint --list` lists the rules. lint-tests runs the lint's own tests.
@@ -48,7 +48,7 @@ libsndfile = ">=1.2,<2"
 rattler-build = ">=0.30.0,<0.31"
 
 [feature.package.tasks]
-check-package = "bash scripts/check_package.sh"
+check-package = "bash lib/scripts/check_package.sh"
 
 # The documentation site (zensical.toml): Zensical renders it, and the default
 # feature's mojo writes the API reference's JSON (`mojo doc`).

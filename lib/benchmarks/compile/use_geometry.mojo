@@ -3,7 +3,7 @@
 Every shape and curve is built, moved, turned and scaled, and tested against
 the others: `overlaps`, `contains` and `intersects` are generic, so a few
 pairs of each are instantiated, as a game's collisions would. See
-scripts/benchmark_compile.py. Calls only need to compile, so the values make
+lib/scripts/benchmark_compile.py. Calls only need to compile, so the values make
 no sense.
 """
 

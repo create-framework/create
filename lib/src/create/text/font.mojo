@@ -30,7 +30,7 @@ own."""
 # three are under the OFL in `fonts/`.
 #
 # They are compiled into the library (`_noto.mojo`, generated from `fonts/` by
-# `scripts/embed_fonts.sh`) rather than read from disk, so text works from any
+# `lib/scripts/embed_fonts.sh`) rather than read from disk, so text works from any
 # directory and a built program needs no files beside it. Each is decoded
 # once per process, on the first text render, into a global FreeType reads
 # straight from: memory a face is opened on must outlive it, and a global

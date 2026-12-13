@@ -4,7 +4,7 @@
 #   pixi run benchmark raster        -> lib/benchmarks/raster.mojo
 #   pixi run benchmark frame --cpu   -> extra arguments are passed through
 #
-# It runs against build/create.mojoc, which the pixi task rebuilds first only
+# It runs against build/lib/create.mojoc, which the pixi task rebuilds first only
 # when the library changed, so the library is not recompiled on every run.
 set -e
 
@@ -22,4 +22,4 @@ if [ ! -f "lib/benchmarks/$name.mojo" ]; then
     exit 1
 fi
 
-exec mojo run -I build "lib/benchmarks/$name.mojo" "$@"
+exec mojo run -I build/lib "lib/benchmarks/$name.mojo" "$@"

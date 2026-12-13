@@ -84,8 +84,8 @@ software GL elsewhere. Mesa is enough to catch bugs in the library's own logic, 
 driver-specific ones. macOS has no EGL, so there the window is a hidden Cocoa one instead: still
 never shown, but it needs a logged-in desktop session (a Mac reached only over SSH may skip). If GL
 tests skip on a machine with a working driver, suspect the environment's libraries shadowing the
-host driver's: `scripts/activate.sh` preloads the system libdrm for that reason. Window tests that
-open a window pin `SDL_VIDEODRIVER=dummy` in their own `main`.
+host driver's: `lib/scripts/activate.sh` preloads the system libdrm for that reason. Window tests
+that open a window pin `SDL_VIDEODRIVER=dummy` in their own `main`.
 
 `app/test_smoke.mojo` is built on every commit and run by the suite. Its uncalled
 `_windowed_entry_point` still gets type-checked, which gates the windowed path. Keep it minimal.
