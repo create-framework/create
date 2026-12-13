@@ -17,6 +17,7 @@ loads when you work there; read it before changing anything in the project:
 | Folder | Holds | Read |
 |---|---|---|
 | [lib/](lib/) | The library: its source, tests, examples, benchmarks, project template, package recipe and build scripts | [lib/AGENTS.md](lib/AGENTS.md) |
+| [cli/](cli/) | The command line tool, `create-cli`: one POSIX `sh` script, its tests and its package recipe | [cli/AGENTS.md](cli/AGENTS.md) |
 | [docs/](docs/) | The documentation site: the user guide and the generated API reference | [docs/AGENTS.md](docs/AGENTS.md) |
 
 The release procedure is described in [RELEASING.md](RELEASING.md).

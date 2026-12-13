@@ -6,6 +6,3 @@ contact_links:
   - name: API reference
     url: https://create-framework.org/latest/reference/
     about: Every public type and function, generated from the docstrings.
-  - name: create-cli
-    url: https://github.com/create-framework/create-cli/issues
-    about: A problem with the `create` command (`create new`, `create run`) belongs in its own repository.

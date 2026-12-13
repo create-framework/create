@@ -1,32 +1,28 @@
-# AGENTS.md: create-cli
+# AGENTS.md: the command line tool
 
-create-cli's docs are written for every contributor, human or agent. Read them before working here;
-this file adds only what is specific to agents.
+The command line tool, `create-cli`. What applies to the whole repository is in the root
+[AGENTS.md](../AGENTS.md) and [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-## Always
+## Read always
 
-These apply to every task and are imported below:
+These apply to every task in the command line tool and are imported below:
 
 - [README.md](README.md): what each command does for its user, which every change must keep.
-- [CONTRIBUTING.md](CONTRIBUTING.md): the design ethos, how the code is organised, building and
-  testing, the workflow and commit messages, and the code conventions.
+- [CONTRIBUTING.md](CONTRIBUTING.md): what the tool values, a first change, how the code is
+  organised, building and testing, and the code conventions and output style.
 
 @README.md
 
 @CONTRIBUTING.md
 
-## When the task touches it
+## Read when relevant
 
 - [RELEASING.md](../RELEASING.md), only when asked to cut a release.
-- [Create's CONTRIBUTING.md](https://github.com/create-framework/create/blob/main/CONTRIBUTING.md),
-  when changing the project template: it lives in Create's repository, not here.
+- [The project template](../lib/examples/CONTRIBUTING.md#the-project-template), when changing what
+  `create new` makes: the template is the library's, in `lib/template/`.
 
 ## As an agent
 
-- **Judge an idea on its merits.** When discussing a design or an idea, don't count breaking
-  changes, doc churn, or rewriting tests as costs; CONTRIBUTING.md's "Early development" says why.
-  If an idea is worse for other reasons, say so.
-- Leave merging to the user unless they ask for it.
 - Run `pixi run cli-lint` and `pixi run cli-test` for every change; add `pixi run cli-e2e` (network,
   minutes) only when the change reaches the real pixi or Create, such as `create new`.
 - Write POSIX `sh`, and check it with `shellcheck` rather than trusting what bash accepts.

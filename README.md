@@ -74,7 +74,7 @@ If you don't already have it, install [pixi](https://pixi.sh):
 curl -fsSL https://pixi.sh/install.sh | sh
 ```
 
-Now, install the [create-cli](https://github.com/create-framework/create-cli):
+Now, install the [create-cli](cli/README.md):
 
 ```sh
 pixi global install create-cli --channel https://prefix.dev/create-framework/create
@@ -115,9 +115,9 @@ contributors:
 ## Repository layout
 
 The repository holds Create's projects side by side. The library, with its source, tests, examples
-and package recipe, is in [lib/](lib/), and the documentation site in [docs/](docs/). What they
-share, such as the brand assets, the lint, the hooks and CI, sits at the root.
-[Contributing](CONTRIBUTING.md) says how to work on each.
+and package recipe, is in [lib/](lib/), the command line tool in [cli/](cli/), and the documentation
+site in [docs/](docs/). What they share, such as the brand assets, the lint, the hooks and CI, sits
+at the root. [Contributing](CONTRIBUTING.md) says how to work on each.
 
 ## Supported platforms
 

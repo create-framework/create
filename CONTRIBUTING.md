@@ -217,5 +217,7 @@ The rest is specific to one part of the repository. Read the guide for the part 
 
 - [lib/CONTRIBUTING.md](lib/CONTRIBUTING.md): the library: a first change, building, testing and
   measuring compile time, and from there the guides to its code, examples and tests.
+- [cli/CONTRIBUTING.md](cli/CONTRIBUTING.md): the command line tool: what it values, a first change,
+  building and testing, and its code's conventions and output style.
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): the documentation site, the user guide, and how the
   API reference is generated from the docstrings.

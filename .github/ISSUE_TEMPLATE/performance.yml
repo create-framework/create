@@ -7,6 +7,18 @@ body:
       value: |
         Create aims to be fast by default, so a common operation that needs a workaround to run well is worth reporting. Numbers help most: `context.frame_rate()` is the current frames per second, and printing it now and then, or drawing it on the screen, shows how fast a program runs.
 
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of Create this is about.
+      options:
+        - The library
+        - The command line tool (`create`)
+        - The documentation
+    validations:
+      required: true
+
   - type: textarea
     id: what-is-slow
     attributes:
