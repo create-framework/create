@@ -1,10 +1,13 @@
-# Publishes a release to the prefix.dev channel create-framework/create, the
-# one create-cli is on, when a tag vX.Y.Z is pushed (see RELEASING.md).
+# Publishes a release of both packages, the library (`create`) and the
+# command line tool (`create-cli`), to the prefix.dev channel
+# create-framework/create, when a tag vX.Y.Z is pushed (see RELEASING.md).
+# Both are released at the tag's version, which must be pixi.toml's.
 #
 # A .mojoc and its native dependencies are per platform, so each platform
-# builds and tests its own package, and the upload waits for all of them:
-# a release is on every platform or none. The upload authenticates through
-# trusted publishing: the channel must trust this repository and workflow.
+# builds and tests its own library package; the tool's is `noarch`, built
+# once. The upload waits for all of them: a release is both packages on every
+# platform, or nothing. The upload authenticates through trusted publishing:
+# the channel must trust this repository and workflow for each package.
 name: Release
 
 on:
@@ -19,7 +22,21 @@ env:
   CHANNEL: create-framework/create
 
 jobs:
+  # The packages' version is pixi.toml's; the tag must name it.
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the tag against pixi.toml
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' pixi.toml)
+          [ "$GITHUB_REF_NAME" = "v$version" ] || {
+              echo "the tag $GITHUB_REF_NAME is not pixi.toml's v$version" >&2
+              exit 1
+          }
+
   build:
+    needs: version
     name: build-${{ matrix.platform }}
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -33,14 +50,6 @@ jobs:
             runner: macos-15
     steps:
       - uses: actions/checkout@v7
-      # The package's version is pixi.toml's; the tag must name it.
-      - name: Check the tag against pixi.toml
-        run: |
-          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' pixi.toml)
-          [ "$GITHUB_REF_NAME" = "v$version" ] || {
-              echo "the tag $GITHUB_REF_NAME is not pixi.toml's v$version" >&2
-              exit 1
-          }
       - uses: prefix-dev/setup-pixi@v0.11.0
         with:
           locked: true
@@ -56,8 +65,30 @@ jobs:
           path: build/lib/package/${{ matrix.platform }}/*.conda
           if-no-files-found: error
 
+  # The command line tool's package, at the same version: `noarch`, so one
+  # build serves every platform.
+  build-cli:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.0
+        with:
+          locked: true
+          environments: cli
+      # Named as published: without CREATE_RELEASE, the package's build
+      # string starts `local_` (see cli/scripts/package.sh).
+      - run: pixi run cli-package build/cli/package
+        env:
+          CREATE_RELEASE: "1"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-noarch
+          path: build/cli/package/noarch/*.conda
+          if-no-files-found: error
+
   publish:
-    needs: build
+    needs: [build, build-cli]
     runs-on: ubuntu-latest
     permissions:
       contents: read
