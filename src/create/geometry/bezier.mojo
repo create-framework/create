@@ -5,6 +5,7 @@ from .circle import Circle
 from .ellipse import Ellipse
 from .line import Line
 from .polygon import Polygon
+from .path import Path
 from .shape import Shape
 from .rectangle import Rectangle
 from .sector import Sector
@@ -52,10 +53,14 @@ one only grazing it may not."""
 def _curve_segments[C: Curve](curve: C) -> List[Line]:
     """`curve` as straight segments, end to end, within
     `_INTERSECT_PRECISION` of its larger side: how `intersects` and a
-    region's `contains` follow a curve with no closed form against it."""
+    region's `contains` follow a curve with no closed form against it. A
+    curve that flattens to one point, such as a `Path` with no pieces, is
+    the line of no length there, so it is still tested."""
     var b = curve.bounds()
     var points = curve.flatten(_INTERSECT_PRECISION * max(b.width, b.height))
-    var segments = List[Line](capacity=len(points) - 1)
+    if len(points) == 1:
+        return [Line(points[0], points[0])]
+    var segments = List[Line](capacity=max(len(points) - 1, 0))
     for i in range(1, len(points)):
         segments.append(Line(points[i - 1], points[i]))
     return segments^
@@ -316,6 +321,11 @@ struct Bezier(
                 if s.intersects(o):
                     return True
         return False
+
+    def intersects(self, p: Path) -> Bool:
+        """Whether it crosses or touches the other curve or shape: shares a
+        point with it, a shape's inside included."""
+        return p.intersects(self)
 
     def intersects(self, s: Spline) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a

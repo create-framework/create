@@ -79,6 +79,7 @@ Whether `p` lies on it.
 def intersects(self, l: Line) -> Bool
 def intersects(self, a: Arc) -> Bool
 def intersects(self, other: Self) -> Bool
+def intersects(self, p: Path) -> Bool
 def intersects(self, s: Spline) -> Bool
 def intersects(self, c: Circle) -> Bool
 def intersects(self, c: Capsule) -> Bool

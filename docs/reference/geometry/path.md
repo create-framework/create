@@ -4,7 +4,7 @@
 struct Path
 ```
 
-An open line of straight lines and curves, one after another: a wave, a signature, a road on a map. `line_to`, `quadratic_to`, `bezier_to`, `arc_to`, `lines_to`, `beziers_to`, `close`, `at`, `tangent`, `length`, `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
+An open line of straight lines and curves, one after another: a wave, a signature, a road on a map. `line_to`, `quadratic_to`, `bezier_to`, `arc_to`, `lines_to`, `beziers_to`, `close`, `at`, `tangent`, `length`, `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
 
 A path is built a piece at a time from its start, each call returning a
 new path with the piece added, so the calls chain:
@@ -178,6 +178,32 @@ def center(self) -> Point
 ```
 
 Its anchor, the point `move_to` places: the centroid of the path as a thin wire, each piece weighed by its length, as `Bezier.center` describes, so turning or scaling it turns or scales it exactly, to rounding. A path of no length gives its start.
+
+### `intersects`
+
+```mojo
+def intersects(self, p: Point) -> Bool
+```
+
+Whether `p` lies on it.
+
+```mojo
+def intersects(self, l: Line) -> Bool
+def intersects(self, a: Arc) -> Bool
+def intersects(self, b: Bezier) -> Bool
+def intersects(self, s: Spline) -> Bool
+def intersects(self, c: Circle) -> Bool
+def intersects(self, c: Capsule) -> Bool
+def intersects(self, e: Ellipse) -> Bool
+def intersects(self, r: Rectangle) -> Bool
+def intersects(self, t: Triangle) -> Bool
+def intersects(self, s: Sector) -> Bool
+def intersects(self, p: Polygon) -> Bool
+def intersects(self, s: Shape) -> Bool
+def intersects(self, other: Self) -> Bool
+```
+
+Whether it crosses or touches the other curve or shape: shares a point with it, a shape's inside included.
 
 ### `move_by`
 
