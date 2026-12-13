@@ -1,6 +1,7 @@
 """Checks commit messages against CONTRIBUTING.md#commit-messages:
-`<type>(<package>)!: <Summary>`, the scope one of the subpackages under
-lib/src/create/, and the summary capitalised, without a full stop.
+`<type>(<scope>)!: <Summary>`, the scope one of the library's subpackages under
+lib/src/create/ or a project such as `cli`, and the summary capitalised,
+without a full stop.
 
     python -m scripts.lint.commit_message FILE         -> the commit-msg hook
     python -m scripts.lint.commit_message --range A..B -> every commit in a range
@@ -29,13 +30,20 @@ _REVERT = re.compile(r'^Revert "(?P<reverted>.*)"$')
 _MERGE = "Merge "
 
 
-def packages() -> set:
-    """The scopes a commit may name: the subpackages under lib/src/create/."""
-    return {
+# The projects besides the library, named by their folder, which a change
+# confined to one of them takes as its scope.
+PROJECTS = ("cli",)
+
+
+def scopes() -> set:
+    """The scopes a commit may name: the library's subpackages under
+    lib/src/create/, and the other projects."""
+    packages = {
         path.name
         for path in (ROOT / "lib" / "src" / "create").iterdir()
         if path.is_dir() and not path.name.startswith(("_", "."))
     }
+    return packages | set(PROJECTS)
 
 
 def subject_of(message: str) -> str:
@@ -74,7 +82,7 @@ def problems(subject: str, scopes: set, in_hook: bool) -> list:
     scope = match["scope"]
     if scope is not None and scope not in scopes:
         found.append(
-            f"the scope must be a package ({', '.join(sorted(scopes))}), or "
+            f"the scope must be a package or a project ({', '.join(sorted(scopes))}), or "
             f"left out when the change spans several, got {scope}"
         )
     summary = match["summary"]
@@ -90,7 +98,7 @@ def main() -> int:
     parser.add_argument("file", nargs="?", help="the message file, from the commit-msg hook")
     parser.add_argument("--range", help="check every commit in BASE..HEAD")
     arguments = parser.parse_args()
-    scopes = packages()
+    allowed = scopes()
 
     if arguments.range:
         hashes = git("rev-list", "--reverse", arguments.range).split()
@@ -104,7 +112,7 @@ def main() -> int:
 
     failed = False
     for commit, subject in subjects:
-        for problem in problems(subject, scopes, in_hook):
+        for problem in problems(subject, allowed, in_hook):
             failed = True
             where = f"{commit} " if commit else ""
             print(f"{where}{subject!r}: {problem} (see {DOC})")
