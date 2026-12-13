@@ -402,8 +402,10 @@ thin, which a band never does; that needs a fold check and a band fallback.
 A free-form **shape** (`Shape`) is flattened by its `shape_command` when recorded too: each curved
 segment within `FLATTEN_TOLERANCE_PX` at the current transform, each outline one loop of the
 `PolygonPayload`, and the shape's `fill_rule` its rule. Its gradient spans the shape's exact bounds.
-Its stroke, dashes, shadows and clip are a polygon's of several loops. Stroked, tiling a blob of 100
-curves (806 edges) takes ~7.5 ms, nearly all of it the sweep, and filled only, ~0.3 ms.
+Its stroke, dashes, shadows and clip are a polygon's of several loops. An open `Path` never reaches
+`shape_command`: `draw_geometry` hands it to `_curves` as its Béziers, so the curve stroker draws
+it, caps and dashes included, as it draws a `Spline`. Stroked, tiling a blob of 100 curves (806
+edges) takes ~7.5 ms, nearly all of it the sweep, and filled only, ~0.3 ms.
 
 An **ellipse** has no command of its own: its `shape_command` records a `PolygonPayload` through
 `Ellipse._vertices`, as many as `circle_segments` gives its larger radius at the current transform,

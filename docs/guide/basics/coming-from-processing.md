@@ -65,7 +65,7 @@ These look like Processing but behave differently, and each one catches people o
 | `point(x, y)` | `canvas.point((x, y))`, a dot as wide as the stroke is thick, round unless the cap is `SQUARE` |
 | `beginShape()`, `vertex`, `bezierVertex`, `quadraticVertex`, `endShape(CLOSE)` | `Path(start).line_to(…).bezier_to(…).quadratic_to(…).close()`, a `Shape` drawn with `canvas.draw(shape)` (see [Shape](../geometry/shapes.md#shape)) |
 | `beginContour()` / `endContour()` | `shape.add(path)`, a closed path that cuts a hole (see [Holes and the fill rule](../geometry/shapes.md#holes-and-the-fill-rule)) |
-| `endShape()` without `CLOSE` | `Path(start).line_to(…).bezier_to(…)`, left open: a curve, stroked with caps at both ends and never filled, drawn with `canvas.draw(path)` (see [Curves](../geometry/curves.md)) |
+| `endShape()` without `CLOSE` | `Path(start).line_to(…).bezier_to(…)`, left open: a curve, stroked with caps at both ends and never filled, drawn with `canvas.draw(path)` (see [Path](../geometry/curves.md#path)) |
 | `background(c)` | `canvas.background(c)` |
 | `fill(c)`, `noFill()` | `canvas.fill(c)`, `canvas.disable_fill()` |
 | `stroke(c)`, `strokeWeight(w)`, `noStroke()` | `canvas.stroke(c, w)`, `canvas.disable_stroke()` |

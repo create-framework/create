@@ -248,9 +248,9 @@ a letter, a keyhole, a cloud, a ring with a cut-out. It is drawn with `canvas.dr
 
 ### Building a shape
 
-**An outline is built as a [`Path`](curves.md) and closed.** A path is an open line made a piece at
-a time: `Path(start)` begins it at a point, and each call after it adds a piece running on from
-where the last one ended. `close()` then gives the `Shape` the path outlines:
+**An outline is built as a [`Path`](curves.md#path) and closed.** A path is an open line made a
+piece at a time: `Path(start)` begins it at a point, and each call after it adds a piece running on
+from where the last one ended. `close()` then gives the `Shape` the path outlines:
 
 ```mojo
 # In `create`, building the `tab` field: a rectangle whose top bulges up into a curve.
@@ -266,7 +266,7 @@ var tab = (
 **Every outline is closed.** A straight edge runs from its last point back to its first, as a
 `Polygon`'s does, so the tab above has four edges, the last from `(-50, 40)` back down to `(-50,
 0)`. A path that isn't closed stays a curve, which is stroked but never filled (see
-[Curves](curves.md)).
+[Path](curves.md#path)).
 
 **`shape.add(...)`** adds another outline, such as a hole: a closed path, or any other shape or
 curve. `Shape(path)` is the same as `path.close()`.
@@ -321,7 +321,9 @@ See [examples/paths](../../../examples/paths/main.mojo).
 ## The `Geometry` and `Region` traits
 
 The shapes share traits, so every shape answers the same methods, and a function can take any of
-them (`def f[R: Region](shape: R)`):
+them (`def f[R: Region](shape: R)`). A rectangle, a circle and the rest are each a shape in the
+ordinary sense; `Region` is the trait they share, and `Shape` is the one free-form type among them,
+which any of the others can become:
 
 - **`Geometry`**, which every shape and curve conforms to: `bounds` (the smallest upright rectangle
   round it), `closest_point` (its point nearest a given point), `center` (the point it turns and
