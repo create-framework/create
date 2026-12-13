@@ -7,16 +7,16 @@
 #   sh scripts/build.sh both [DIR]      -> both of the above, built at once
 #   sh scripts/build.sh key             -> the source's key, which CI caches by
 #
-# A warning fails either build (--Werror), so none in src/ goes unnoticed:
-# the package's covers every function under src/create, and the library's
-# covers src/native/libcreate.mojo, which nothing else compiles. The
+# A warning fails either build (--Werror), so none in lib/src/ goes unnoticed:
+# the package's covers every function under lib/src/create, and the library's
+# covers lib/src/native/libcreate.mojo, which nothing else compiles. The
 # compiler's output goes to stderr, whether the result was built or fetched
 # from the cache.
 #
 # A program built against the precompiled package calls into the compiled
-# library (src/native/libcreate.mojo) for the run loops, the window, both
+# library (lib/src/native/libcreate.mojo) for the run loops, the window, both
 # replays, text layout and the captures, so the two must be built from the same
-# source; see src/create/_native.mojo. CREATE_NATIVE_FLAGS, when set, is passed
+# source; see lib/src/create/_native.mojo. CREATE_NATIVE_FLAGS, when set, is passed
 # on to the library's `mojo build`: the tests set it to -D ASSERT=all, so the
 # library's debug_asserts run under test too. CREATE_TARGET_CPU, when set, is
 # the CPU the library is built for, such as x86-64-v3, rather than the one it is
@@ -36,9 +36,9 @@
 # covers all of that source, a result can only be served for the source it
 # was built from.
 #
-# The package is compiled from every file under src/create. The library is
-# compiled from src/native and the packages it reaches through their imports,
-# found by following every `from create.<package>` from src/native on, so a
+# The package is compiled from every file under lib/src/create. The library is
+# compiled from lib/src/native and the packages it reaches through their imports,
+# found by following every `from create.<package>` from lib/src/native on, so a
 # change to a package it doesn't reach, such as files, leaves its key alone.
 #
 # The cache is CREATE_BUILD_CACHE, ~/.cache/create by default; set it empty to
@@ -92,10 +92,10 @@ imports() {
 }
 # A package's source: a folder, or a leaf's single file.
 package_path() {
-    if [ -d "$root/src/create/$1" ]; then
-        echo "$root/src/create/$1"
+    if [ -d "$root/lib/src/create/$1" ]; then
+        echo "$root/lib/src/create/$1"
     else
-        echo "$root/src/create/$1.mojo"
+        echo "$root/lib/src/create/$1.mojo"
     fi
 }
 
@@ -116,19 +116,19 @@ kind=${1:-}
 out=${2:-build}
 case "$kind" in
     key)
-        source_key "$root/src/create" "$root/src/native"
+        source_key "$root/lib/src/create" "$root/lib/src/native"
         exit 0
         ;;
     package)
         name=create.mojoc
         flags=
-        sources_key=$(source_key "$root/src/create")
+        sources_key=$(source_key "$root/lib/src/create")
         ;;
     library)
         name=$library_name
         flags=${CREATE_NATIVE_FLAGS:-}
         reached=
-        queue=$(imports "$root/src/native")
+        queue=$(imports "$root/lib/src/native")
         while [ -n "$queue" ]; do
             next=
             for package in $queue; do
@@ -138,7 +138,7 @@ case "$kind" in
             done
             queue=$next
         done
-        set -- "$root/src/native" "$root/src/create/__init__.mojo"
+        set -- "$root/lib/src/native" "$root/lib/src/create/__init__.mojo"
         for package in $reached; do
             set -- "$@" "$(package_path "$package")"
         done
@@ -153,14 +153,14 @@ key=$(printf '%s\n%s\n%s\n' "$kind" "$flags" "$sources_key" | hash)
 
 build() {
     case "$kind" in
-        package) mojo precompile --Werror "$root/src/create" -o "$1" ;;
+        package) mojo precompile --Werror "$root/lib/src/create" -o "$1" ;;
         # Debug line tables, so a crash inside the library shows the file
         # and line: its machine code is the same as without them (full debug
         # info changes it, so it isn't used), for about 6 MB more.
         # shellcheck disable=SC2086 # $flags is a list of words
         library) mojo build --Werror --emit shared-lib $flags \
-            $target --debug-level=line-tables -I "$root/src" \
-            "$root/src/native/libcreate.mojo" -o "$1" ;;
+            $target --debug-level=line-tables -I "$root/lib/src" \
+            "$root/lib/src/native/libcreate.mojo" -o "$1" ;;
     esac
 }
 

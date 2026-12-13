@@ -85,7 +85,7 @@ fi
 CREATE_LIBRARY=$(cat "$out/library")
 export CREATE_LIBRARY OUT="$out"
 # Two drawing threads each, since several examples run at once (see
-# tests/README.md), and no sound: a runner has no audio device.
+# lib/tests/README.md), and no sound: a runner has no audio device.
 export CREATE_THREADS=2 SDL_AUDIO_DRIVER=dummy
 export TARGET="${CREATE_TARGET_CPU:+--target-cpu=$CREATE_TARGET_CPU}"
 

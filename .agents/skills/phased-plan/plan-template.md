@@ -53,7 +53,7 @@ Inserted along the way, outside the plan:
 
 **Changes:**
 - <Concrete changes: files, functions, types, with what each one does, docstrings included.>
-- Tests: <what each new test checks, and in which `tests/<package>/test_*.mojo` file.>
+- Tests: <what each new test checks, and in which `lib/tests/<package>/test_*.mojo` file.>
 - Sketch: <what it gains, to try this phase's change by hand; leave out if nothing visible
   changes.>
 

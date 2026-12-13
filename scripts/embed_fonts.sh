@@ -1,6 +1,6 @@
 #!/bin/sh
-# Writes src/create/text/_noto.mojo: the packaged Noto faces in
-# src/create/text/fonts/ as base64 string literals, so they are compiled
+# Writes lib/src/create/text/_noto.mojo: the packaged Noto faces in
+# lib/src/create/text/fonts/ as base64 string literals, so they are compiled
 # into the library and a program finds them wherever it runs. Mojo has no
 # way to read a file at compile time, and a string literal holds code points,
 # not bytes, hence base64. Run it after changing a face there.
@@ -8,8 +8,8 @@
 #   pixi run embed-fonts
 set -eu
 
-fonts=src/create/text/fonts
-out=src/create/text/_noto.mojo
+fonts=lib/src/create/text/fonts
+out=lib/src/create/text/_noto.mojo
 
 literal() {
     printf 'comptime %s = (\n' "$1"

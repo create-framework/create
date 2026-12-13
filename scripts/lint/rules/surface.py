@@ -6,8 +6,8 @@ from scripts.lint.core import Failure
 from scripts.lint.rules import rule
 
 DOC = "ARCHITECTURE.md#imports-and-public-surface"
-ROOT_INIT = "src/create/__init__.mojo"
-_PACKAGE_INIT = re.compile(r"^src/create/([a-z]\w*)/__init__\.mojo$")
+ROOT_INIT = "lib/src/create/__init__.mojo"
+_PACKAGE_INIT = re.compile(r"^lib/src/create/([a-z]\w*)/__init__\.mojo$")
 _STAR = re.compile(r"^from create\.(\w+) import \*$")
 # The standard library modules a package may re-export from, by package.
 STD_REEXPORTS = {"math": {"std.math"}}
@@ -110,7 +110,7 @@ def defines(text: str, name: str) -> bool:
 def own_exports(files):
     by_path = {file.path: file for file in files}
     for package, init in packages(files).items():
-        folder = f"src/create/{package}"
+        folder = f"lib/src/create/{package}"
         for number, module, names in imports(init):
             if module in STD_REEXPORTS.get(package, set()):
                 continue

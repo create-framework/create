@@ -65,7 +65,7 @@ environment the first time it is used.
    [Building and testing](#building-and-testing)), `pixi run run-examples` builds every example and
    runs it headless for a few frames, which catches a change of the public API and a failure at
    startup, and `pixi run lint` checks the conventions (see [Lint](#lint)). New behaviour gets a
-   test; how tests are written is in [tests/README.md](tests/README.md).
+   test; how tests are written is in [lib/tests/README.md](lib/tests/README.md).
 
 5. **Commit** with a [Conventional Commits](#commit-messages) message. The pre-commit hook wraps
    staged Markdown, lints the staged files, checks the formatting of staged Mojo (`pixi run format`
@@ -77,7 +77,7 @@ environment the first time it is used.
 ## Building and testing
 
 ```bash
-mojo run -I src examples/hello/main.mojo       # -I src is required, see below
+mojo run -I lib/src examples/hello/main.mojo       # -I lib/src is required, see below
 pixi run example hello                    # by name; no argument lists them
 pixi run benchmark frame                  # benchmarks/, same form; frame --cpu for the CPU backend
 pixi run benchmark-compile                # how long each program in benchmarks/compile takes to compile; --against main compares
@@ -104,13 +104,14 @@ pixi run docs-site                        # the published site, main and the lat
 pixi run setup                            # once per clone: git hooks + blame ignore-revs
 ```
 
-**`-I src` is required for every `mojo run`**, or `from create import *` fails. Pixi tasks add it.
+**`-I lib/src` is required for every `mojo run`**, or `from create import *` fails. Pixi tasks add
+it.
 
 **So is a current `build/libcreate.so`**, which a program calls into for the loops, the window and
 both replays (see [The compiled library](ARCHITECTURE.md#the-compiled-library)). After changing
-anything under `src/`, run `pixi run native` before a plain `mojo run`. A program refuses a library
-older than the source it was compiled from, since that library would run the code from before the
-change. `example`, `benchmark` and `test` rebuild it themselves.
+anything under `lib/src/`, run `pixi run native` before a plain `mojo run`. A program refuses a
+library older than the source it was compiled from, since that library would run the code from
+before the change. `example`, `benchmark` and `test` rebuild it themselves.
 
 `example` and `benchmark` run against the precompiled library, `build/create.mojoc` (`-I build`),
 not against the source, and call into the compiled library, `build/libcreate.so`, for the loops, the
@@ -131,22 +132,23 @@ built from: its `.mojo` files, the compiler's version, the checkout's path, the 
 the CPU, since the compiler builds for the CPU it runs on. Set `CREATE_TARGET_CPU` to build the
 compiled library and the tests for another CPU, such as `x86-64-v3`, instead: CI does, so that what
 one runner builds and caches serves runners with other CPUs too. The package is built from every
-file under `src/create`. The compiled library is built from `src/native` and the packages its
-imports reach, which is every package but `files`, so a change anywhere else under `src/create`
-builds both. A build whose hash is already there copies the result instead, in under a second. So
-only a change to the source costs a build, about 20 s for the package and 16 s for the compiled
-library (about 50 s for the first build, while the compiler's own cache is empty), and a test run, a
-switch back to a branch or an edit undone costs a copy. A result is only ever served for the source
-it was built from, so it is never stale. The cache keeps the 20 entries used last, about 200 MB; set
-`CREATE_BUILD_CACHE` to another folder to move it, or to nothing to build without it. CI keeps the
-cache between runs, so a push that leaves `src/` alone, or a rerun, copies them too.
+file under `lib/src/create`. The compiled library is built from `lib/src/native` and the packages
+its imports reach, which is every package but `files`, so a change anywhere else under
+`lib/src/create` builds both. A build whose hash is already there copies the result instead, in
+under a second. So only a change to the source costs a build, about 20 s for the package and 16 s
+for the compiled library (about 50 s for the first build, while the compiler's own cache is empty),
+and a test run, a switch back to a branch or an edit undone costs a copy. A result is only ever
+served for the source it was built from, so it is never stale. The cache keeps the 20 entries used
+last, about 200 MB; set `CREATE_BUILD_CACHE` to another folder to move it, or to nothing to build
+without it. CI keeps the cache between runs, so a push that leaves `lib/src/` alone, or a rerun,
+copies them too.
 
 **A warning in the library fails its build.** Both builds pass the compiler `--Werror`, so a warning
-anywhere under `src/` stops every task that builds the library, `precompile`, `native` and `test`
-included, as it would stop CI. The package's build covers every function under `src/create`, and the
-compiled library's covers `src/native/libcreate.mojo`, which nothing else compiles. A warning in a
-test fails it too: `pixi run test` compiles each test file, and each stop-cases file, with
-`--Werror`.
+anywhere under `lib/src/` stops every task that builds the library, `precompile`, `native` and
+`test` included, as it would stop CI. The package's build covers every function under
+`lib/src/create`, and the compiled library's covers `lib/src/native/libcreate.mojo`, which nothing
+else compiles. A warning in a test fails it too: `pixi run test` compiles each test file, and each
+stop-cases file, with `--Werror`.
 
 `mojo format`'s grammar is narrower than the compiler's and will abort a commit: `where` is reserved
 (not usable as a name), and `;` statement separators don't parse.
@@ -201,9 +203,9 @@ hand:
 
 | Where | Runs |
 |---|---|
-| `pre-commit` hook (after `pixi run setup`) | Wraps staged Markdown at 100 columns and restages it, lints the staged files (`pixi run lint --staged`), then checks the formatting of staged `.mojo` files and builds `tests/app/test_smoke.mojo`. Constant cost |
+| `pre-commit` hook (after `pixi run setup`) | Wraps staged Markdown at 100 columns and restages it, lints the staged files (`pixi run lint --staged`), then checks the formatting of staged `.mojo` files and builds `lib/tests/app/test_smoke.mojo`. Constant cost |
 | `commit-msg` hook (after `pixi run setup`) | Checks the commit message (see [Commit messages](#commit-messages)) |
-| `pre-push` hook (after `pixi run setup`) | When the pushed commits change `src/create`, `docs/reference`, `scripts/docs.py` or `pixi.lock`, regenerates the API reference from each pushed commit and stops the push if the committed `docs/reference` differs, as CI's `linux-x86-64-docs` would. About 15 s, once per push |
+| `pre-push` hook (after `pixi run setup`) | When the pushed commits change `lib/src/create`, `docs/reference`, `scripts/docs.py` or `pixi.lock`, regenerates the API reference from each pushed commit and stops the push if the committed `docs/reference` differs, as CI's `linux-x86-64-docs` would. About 15 s, once per push |
 | CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark built, and each example run headless for 30 frames (`pixi run run-examples`), a `mojo build` program run outside the environment (`pixi run check-standalone`), the number of functions hello, a program with a `UI` and one calling every loader compile (`pixi run check-program-size`), the conda package (`pixi run check-package`) on x86-64 and ARM Linux and on macOS, the test suite (where a GL test that skips fails the job), the lint (`pixi run lint`), every commit message of a pull request and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date, Markdown isn't wrapped or the public API breaks a convention (`pixi run lint --api build/docs/api.json`, from the JSON the site is built from). x86-64 Linux, apart from the package |
 | macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples in two shards, the standalone build and the test suite in four shards on Apple silicon (`macos-examples-1`, `macos-examples-2`, `macos-tests-1`…`macos-tests-4`). Run it before relying on a change that could behave differently there (windowing, GL, library search), and before a release |
 | Linux aarch64 ([.github/workflows/linux-aarch64.yml](.github/workflows/linux-aarch64.yml)), by hand: Actions → Linux aarch64 → Run workflow, on any branch | The same on 64-bit ARM Linux (`linux-aarch64-examples-1`, `linux-aarch64-examples-2`, `linux-aarch64-tests-1`…`linux-aarch64-tests-4`). Run it before relying on a change that could behave differently there (atomics and threads, SIMD widths, GL, library search), and before a release |
@@ -233,7 +235,7 @@ guide's navigation and the words the prose style rules out. Each failure names t
 and the section of the guide that states it, so the message is enough to fix it:
 
 ```text
-src/create/render/camera.mojo:1: layering: render may not import app; it may import: _bytes, _library, _native, _path, _stop, animation, color, geometry, image, math, text (see ARCHITECTURE.md#layering)
+lib/src/create/render/camera.mojo:1: layering: render may not import app; it may import: _bytes, _library, _native, _path, _stop, animation, color, geometry, image, math, text (see ARCHITECTURE.md#layering)
 ```
 
 - **`pixi run lint --list`** lists every rule, what it checks and where the convention is written.
@@ -347,11 +349,12 @@ contributor docs, commit messages and pull requests.
 
 The rest is specific to one part of the repository. Read the guide for the part a change touches:
 
-- [src/CONTRIBUTING.md](src/CONTRIBUTING.md): the library's code conventions: values and their
-  verbs, points and vectors, printing, failures and error messages, and the Mojo version. With it,
-  [ARCHITECTURE.md](ARCHITECTURE.md) for where code belongs, and the package's own README where it
-  has one.
+- [lib/src/CONTRIBUTING.md](lib/src/CONTRIBUTING.md): the library's code conventions: values and
+  their verbs, points and vectors, printing, failures and error messages, and the Mojo version. With
+  it, [ARCHITECTURE.md](ARCHITECTURE.md) for where code belongs, and the package's own README where
+  it has one.
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): the documentation site, the user guide, and how the
   API reference is generated from the docstrings.
 - [examples/CONTRIBUTING.md](examples/CONTRIBUTING.md): the examples and the project template.
-- [tests/README.md](tests/README.md): how tests are written and run, and how the GPU is covered.
+- [lib/tests/README.md](lib/tests/README.md): how tests are written and run, and how the GPU is
+  covered.

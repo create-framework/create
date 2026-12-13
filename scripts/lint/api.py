@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from scripts.lint.mojo import functions_in
 
-SOURCE = "src/create"
+SOURCE = "lib/src/create"
 
 
 @dataclass

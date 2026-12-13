@@ -3,35 +3,35 @@
 This page describes how Create's source is organised. It covers which package owns what, how a frame
 passes through the packages, which package may import which, why much of Create's internal machinery
 is compiled into a shared library, `libcreate`, and what makes a name public. How to write the code
-itself is in [src/CONTRIBUTING.md](src/CONTRIBUTING.md). Where a package's internals need more
-explaining, a README beside its code goes into the details; see [Package
+itself is in [lib/src/CONTRIBUTING.md](lib/src/CONTRIBUTING.md). Where a package's internals need
+more explaining, a README beside its code goes into the details; see [Package
 internals](#package-internals).
 
 ## Module layout
 
 | Module | Path | Responsibility |
 |---|---|---|
-| root | `src/create/__init__.mojo` | The preamble: star-imports all fourteen subpackages below |
-| `app` | `src/create/app/` | `Program`, `RunSettings` (`run`'s settings as a value, which `run` also reads from the command line), the run state (`Context`), the run loops (windowed, GPU, headless), `step`, folding events into the devices, waiting for one in `FrameMode.ON_DEMAND`, `WindowMode`, `FrameMode`, `Cursor` |
-| `input` | `src/create/input/` | The devices `Context` holds: `Keyboard` (keys, typed text), `Mouse`, `Gamepad`; `Key`, `MouseButton`, `GamepadButton`; the events each device keeps in order (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`, their kinds, `GamepadAxis`); the actions read from them: `Action`, `Binding` and each player's `ActionMap`, with `Stick` and `GamepadAxis` for an axis or a vector |
-| `render` | `src/create/render/` | `Canvas` and its `with`-block guards, `Drawable` (a program's own type drawn by `canvas.draw`), how every shape and curve is drawn, `Style` (a set of style changes, layered with `over`) and `OptionalFill` (the type of its `fill=` keyword, a colour or a gradient), `Camera`, `Antialiasing`, `Autoscale`, `Align` (text anchoring), `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `FileNaming` (how a capture's file is named), `Gradient` (with the ramp and dither both backends share) and its `GradientStop`, `RenderBackend` (`run`'s CPU/GPU choice), text layout, the command buffer, both backends (CPU rasteriser, GL 3.3) |
-| `color` | `src/create/color/` | `Color`, `BlendMode`, `ColorScheme` (the colours of a scheme, light, dark or from a seed), `ColorRole` (a colour named by what it is for) and `OptionalColor` (the type of a style's colour keywords, a colour or a role) |
-| `math` | `src/create/math/` | `Point`, `Vector`, `Transform`, `Matrix` and its functions, `Number` (the type of number parameters, an `Int` or a `Float64`), `OptionalNumber` (the type of number keywords such as `blur=12`), `Random`, `Noise`, `Easing`/`ease`, `PI`/`TAU`, `lerp`, `map` and the other scalar helpers, re-exported `std.math` functions |
-| `time` | `src/create/time/` | `Time` (the frame clock `Context` ticks), `Clock` and the run clock that playheads read (`_run_clock`), `DateTime` (the wall clock) |
-| `files` | `src/create/files/` | A program's own files: `load_text`/`save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` (a per-user folder for saves and settings), and `source_path`, which resolves a path against the calling source file as every loader does |
-| `geometry` | `src/create/geometry/` | The shapes (`Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, `Shape`, `Line`, `Arc`), `FillRule`, `Bezier`, `Spline`, `Path` (an open line of pieces, which `close()` makes a `Shape`), the `Geometry`/`Region`/`Curve` traits, `overlaps`/`contains`/`intersects`, corner rounding's maths. Values and tests only: how a shape is drawn is `render`'s. One file per shape; `_collider.mojo` decides every test between a `Circle`, `Capsule`, `Rectangle`, `Triangle` or `Line` as a convex core grown by a radius, and `_rings.mojo` every test of a region of straight edges, a `Polygon` or a `Shape`'s outlines flattened. `_outline.mojo` holds the outline a `Path` and a `Shape` both keep, and `_chain.mojo` the maths a `Spline` and a `Path` share as chains of Béziers |
-| `image` | `src/create/image/` | `Image` (BMP/PNG/JPEG), `PixelBuffer` |
-| `animation` | `src/create/animation/` | The playheads: `Tween`, and `Animation` (a sprite's frames) with its `Animator`. Each keeps time off the run clock |
-| `text` | `src/create/text/` | `Font` (FreeType faces, glyph rasterisation), `FontWeight`, the packaged Noto faces (compiled in: `_noto.mojo`, generated from `fonts/`) |
-| `audio` | `src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device), `Playback` |
-| `data` | `src/create/data/` | `Table`/`TableRow` (CSV/TSV), `JSON`, `JSONKind` |
-| `ui` | `src/create/ui/` | The widgets, each a value a program updates and draws with `canvas.draw` (`Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Slider`, `ProgressBar`, `TextField`, `NumberField`, `Dropdown`, `Label`, `Panel`), and the traits they share (`Widget`, `Hoverable`, `Clickable`); `UI`, the tree that keeps widgets together, lays them out (`Column`, `Row`, `Space`, with `grow`, `width`, `height` and `align` given to `ui.add`; panels and scroll areas stacking as a column does; a widget placed by hand measured from what it is in, and moved with `ui.place` or by setting its `rect`) and scrolls them (`ScrollArea`), draws popups such as a dropdown's list and tooltips (`ui.set_tooltip`) over everything, moves focus between them and shares the devices with other `UI`s, reached through `WidgetHandle`s; `StateLayers` and `FocusRing`; the theme a widget's look is resolved from, and the text editing behind `TextField` (`_TextBuffer`) |
-| `_bytes` | `src/create/_bytes.mojo` | Internal leaf: little-endian integers, C strings, base64 |
-| `_path` | `src/create/_path.mojo` | Internal leaf: `_caller_relative`, how every public function taking a file path resolves it against the caller's source file |
-| `_library` | `src/create/_library.mojo` | Internal leaf: `load_library`, every FFI binding's way to open a shared library (by soname, `.so.N`/`.N.dylib`, the pixi environment first) |
-| `_native` | `src/create/_native.mojo` | Internal leaf: opens the compiled library, `libcreate`, and passes values to it by address (see [The compiled library](#the-compiled-library)) |
-| `_stop` | `src/create/_stop.mojo` | Internal leaf: `_stop`, how a public function stops the program over a mistake in it, naming the program's line (see [Failures and error messages](src/CONTRIBUTING.md#failures-and-error-messages)) |
-| `_window` | `src/create/app/_window/` | `app`'s internal platform layer: `Window`, `GLWindow`, typed `Event`s, SDL3 video bindings |
+| root | `lib/src/create/__init__.mojo` | The preamble: star-imports all fourteen subpackages below |
+| `app` | `lib/src/create/app/` | `Program`, `RunSettings` (`run`'s settings as a value, which `run` also reads from the command line), the run state (`Context`), the run loops (windowed, GPU, headless), `step`, folding events into the devices, waiting for one in `FrameMode.ON_DEMAND`, `WindowMode`, `FrameMode`, `Cursor` |
+| `input` | `lib/src/create/input/` | The devices `Context` holds: `Keyboard` (keys, typed text), `Mouse`, `Gamepad`; `Key`, `MouseButton`, `GamepadButton`; the events each device keeps in order (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`, their kinds, `GamepadAxis`); the actions read from them: `Action`, `Binding` and each player's `ActionMap`, with `Stick` and `GamepadAxis` for an axis or a vector |
+| `render` | `lib/src/create/render/` | `Canvas` and its `with`-block guards, `Drawable` (a program's own type drawn by `canvas.draw`), how every shape and curve is drawn, `Style` (a set of style changes, layered with `over`) and `OptionalFill` (the type of its `fill=` keyword, a colour or a gradient), `Camera`, `Antialiasing`, `Autoscale`, `Align` (text anchoring), `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `FileNaming` (how a capture's file is named), `Gradient` (with the ramp and dither both backends share) and its `GradientStop`, `RenderBackend` (`run`'s CPU/GPU choice), text layout, the command buffer, both backends (CPU rasteriser, GL 3.3) |
+| `color` | `lib/src/create/color/` | `Color`, `BlendMode`, `ColorScheme` (the colours of a scheme, light, dark or from a seed), `ColorRole` (a colour named by what it is for) and `OptionalColor` (the type of a style's colour keywords, a colour or a role) |
+| `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Matrix` and its functions, `Number` (the type of number parameters, an `Int` or a `Float64`), `OptionalNumber` (the type of number keywords such as `blur=12`), `Random`, `Noise`, `Easing`/`ease`, `PI`/`TAU`, `lerp`, `map` and the other scalar helpers, re-exported `std.math` functions |
+| `time` | `lib/src/create/time/` | `Time` (the frame clock `Context` ticks), `Clock` and the run clock that playheads read (`_run_clock`), `DateTime` (the wall clock) |
+| `files` | `lib/src/create/files/` | A program's own files: `load_text`/`save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` (a per-user folder for saves and settings), and `source_path`, which resolves a path against the calling source file as every loader does |
+| `geometry` | `lib/src/create/geometry/` | The shapes (`Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, `Shape`, `Line`, `Arc`), `FillRule`, `Bezier`, `Spline`, `Path` (an open line of pieces, which `close()` makes a `Shape`), the `Geometry`/`Region`/`Curve` traits, `overlaps`/`contains`/`intersects`, corner rounding's maths. Values and tests only: how a shape is drawn is `render`'s. One file per shape; `_collider.mojo` decides every test between a `Circle`, `Capsule`, `Rectangle`, `Triangle` or `Line` as a convex core grown by a radius, and `_rings.mojo` every test of a region of straight edges, a `Polygon` or a `Shape`'s outlines flattened. `_outline.mojo` holds the outline a `Path` and a `Shape` both keep, and `_chain.mojo` the maths a `Spline` and a `Path` share as chains of Béziers |
+| `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG), `PixelBuffer` |
+| `animation` | `lib/src/create/animation/` | The playheads: `Tween`, and `Animation` (a sprite's frames) with its `Animator`. Each keeps time off the run clock |
+| `text` | `lib/src/create/text/` | `Font` (FreeType faces, glyph rasterisation), `FontWeight`, the packaged Noto faces (compiled in: `_noto.mojo`, generated from `fonts/`) |
+| `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device), `Playback` |
+| `data` | `lib/src/create/data/` | `Table`/`TableRow` (CSV/TSV), `JSON`, `JSONKind` |
+| `ui` | `lib/src/create/ui/` | The widgets, each a value a program updates and draws with `canvas.draw` (`Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Slider`, `ProgressBar`, `TextField`, `NumberField`, `Dropdown`, `Label`, `Panel`), and the traits they share (`Widget`, `Hoverable`, `Clickable`); `UI`, the tree that keeps widgets together, lays them out (`Column`, `Row`, `Space`, with `grow`, `width`, `height` and `align` given to `ui.add`; panels and scroll areas stacking as a column does; a widget placed by hand measured from what it is in, and moved with `ui.place` or by setting its `rect`) and scrolls them (`ScrollArea`), draws popups such as a dropdown's list and tooltips (`ui.set_tooltip`) over everything, moves focus between them and shares the devices with other `UI`s, reached through `WidgetHandle`s; `StateLayers` and `FocusRing`; the theme a widget's look is resolved from, and the text editing behind `TextField` (`_TextBuffer`) |
+| `_bytes` | `lib/src/create/_bytes.mojo` | Internal leaf: little-endian integers, C strings, base64 |
+| `_path` | `lib/src/create/_path.mojo` | Internal leaf: `_caller_relative`, how every public function taking a file path resolves it against the caller's source file |
+| `_library` | `lib/src/create/_library.mojo` | Internal leaf: `load_library`, every FFI binding's way to open a shared library (by soname, `.so.N`/`.N.dylib`, the pixi environment first) |
+| `_native` | `lib/src/create/_native.mojo` | Internal leaf: opens the compiled library, `libcreate`, and passes values to it by address (see [The compiled library](#the-compiled-library)) |
+| `_stop` | `lib/src/create/_stop.mojo` | Internal leaf: `_stop`, how a public function stops the program over a mistake in it, naming the program's line (see [Failures and error messages](lib/src/CONTRIBUTING.md#failures-and-error-messages)) |
+| `_window` | `lib/src/create/app/_window/` | `app`'s internal platform layer: `Window`, `GLWindow`, typed `Event`s, SDL3 video bindings |
 
 ## How a frame runs
 
@@ -72,7 +72,7 @@ flowchart LR
 
 Every loop runs frame 1 through `first_step` and every later one through `step`, so the loops can
 differ only in how a frame starts and where its pixels go. The details are in the
-[`app`](src/create/app/README.md) and [`render`](src/create/render/README.md) READMEs.
+[`app`](lib/src/create/app/README.md) and [`render`](lib/src/create/render/README.md) READMEs.
 
 ## Layering
 
@@ -225,21 +225,21 @@ The rules behind it, and what each one buys:
 - **The leaves** are re-exported by nothing.
   - **`_path`** is imported by every package that has a public function taking a file path;
     `files`'s `source_path` is its public face. How such a function uses it is in
-    [src/CONTRIBUTING.md](src/CONTRIBUTING.md#file-paths).
+    [lib/src/CONTRIBUTING.md](lib/src/CONTRIBUTING.md#file-paths).
   - **`_library`** is imported by every package with FFI bindings, `_window` included. How a binding
-    uses it is in [src/CONTRIBUTING.md](src/CONTRIBUTING.md#shared-libraries).
+    uses it is in [lib/src/CONTRIBUTING.md](lib/src/CONTRIBUTING.md#shared-libraries).
   - **`_native`** is how a package reaches the compiled library, which holds its machinery:
     `render`, `app` and `ui`, and the loaders in `image`, `animation`, `text`, `audio`, `data` and
     `files`. See [The compiled library](#the-compiled-library).
   - **`_stop`** is imported by every package with a public function that stops the program over a
     mistake in it. How such a function uses it is in
-    [src/CONTRIBUTING.md](src/CONTRIBUTING.md#stopping-the-program).
+    [lib/src/CONTRIBUTING.md](lib/src/CONTRIBUTING.md#stopping-the-program).
 
 ## The compiled library
 
 Create's machinery, the parts of the library a program reaches through `run` but never names, is
-compiled once into a shared library, `libcreate` (`src/native/libcreate.mojo`, built by `pixi run
-native`), and a program calls into it. That machinery is:
+compiled once into a shared library, `libcreate` (`lib/src/native/libcreate.mojo`, built by `pixi
+run native`), and a program calls into it. That machinery is:
 
 - the loops, the window, both replays, text layout and the capture encoders, with the checks
   `snapshot`, `save_image` and `start_recording` make and the building of an offscreen `Canvas`;
@@ -290,7 +290,7 @@ recording calls, is compiled into the program itself and inlined there.
   run. Its workers run only the replay's drawing, never a program's code: `create` and `update` run
   on the thread that called `run`, and a frame's commands are recorded before any worker draws them.
   `CREATE_THREADS` sets how many threads the pool has (see the [`render`
-  README](src/create/render/README.md#tiles-and-threads)).
+  README](lib/src/create/render/README.md#tiles-and-threads)).
 - **Where it is found:** at `CREATE_LIBRARY`, which the pixi activation and the test scripts set;
   then in `$CONDA_PREFIX/lib`, where the conda package installs it; then, on macOS, as
   `@rpath/libcreate.dylib`; then by its bare name.
@@ -349,12 +349,13 @@ types its own functions take.
 
 Where a package's internals need explaining, its README does so:
 
-- [`src/create/render/README.md`](src/create/render/README.md): the command buffer, both backends,
-  and how each feature (gradients, curves, clips, shadows, text, …) reaches them.
-- [`src/create/app/README.md`](src/create/app/README.md): the run loops, their order at startup, and
-  how events, the window's settings and the clipboard flow.
-- [`src/create/ui/README.md`](src/create/ui/README.md): a widget's update and look, how a `UI` lays
-  out, hit-tests and draws its widgets, focus and the device claims, and how styles and state
-  colours are resolved.
+- [`lib/src/create/render/README.md`](lib/src/create/render/README.md): the command buffer, both
+  backends, and how each feature (gradients, curves, clips, shadows, text, …) reaches them.
+- [`lib/src/create/app/README.md`](lib/src/create/app/README.md): the run loops, their order at
+  startup, and how events, the window's settings and the clipboard flow.
+- [`lib/src/create/ui/README.md`](lib/src/create/ui/README.md): a widget's update and look, how a
+  `UI` lays out, hit-tests and draws its widgets, focus and the device claims, and how styles and
+  state colours are resolved.
 
-How tests are written and run, and how the GPU is covered, is in [tests/README.md](tests/README.md).
+How tests are written and run, and how the GPU is covered, is in
+[lib/tests/README.md](lib/tests/README.md).

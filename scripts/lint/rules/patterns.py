@@ -1,4 +1,4 @@
-"""Rules for patterns the library's code follows (src/CONTRIBUTING.md): how
+"""Rules for patterns the library's code follows (lib/src/CONTRIBUTING.md): how
 it opens shared libraries, holds the canvas and resolves file paths."""
 
 import re
@@ -7,9 +7,9 @@ from scripts.lint.core import Failure
 from scripts.lint.mojo import code_only, functions_in, is_public, is_public_file
 from scripts.lint.rules import rule
 
-SOURCE = "src/"
-LIBRARY_LEAF = "src/create/_library.mojo"
-GUARDS = "src/create/render/canvas.mojo"
+SOURCE = "lib/src/"
+LIBRARY_LEAF = "lib/src/create/_library.mojo"
+GUARDS = "lib/src/create/render/canvas.mojo"
 _CANVAS_POINTER = re.compile(r"\bPointer\[\s*(?:mut\s*=\s*\w+\s*,\s*)?Canvas\b")
 _PATH_PARAMETER = re.compile(r"^(?:path|[a-z]\w*_path)$")
 
@@ -18,11 +18,11 @@ _PATH_PARAMETER = re.compile(r"^(?:path|[a-z]\w*_path)$")
     "load-library",
     "A binding opens its library with load_library, never with _DLHandle "
     "directly: load_library decides the file name and where to look",
-    "src/CONTRIBUTING.md#shared-libraries",
+    "lib/src/CONTRIBUTING.md#shared-libraries",
 )
 def load_library(files):
     for file in files:
-        if not file.under("src") or file.suffix != ".mojo" or file.path == LIBRARY_LEAF:
+        if not file.under("lib/src") or file.suffix != ".mojo" or file.path == LIBRARY_LEAF:
             continue
         for number, line in file.code_lines():
             if "_DLHandle(" in line and "_DLHandle(" in code_only(line):
@@ -37,11 +37,11 @@ def load_library(files):
     "canvas-pointer",
     "Only the guards in canvas.mojo hold a Pointer to the Canvas; elsewhere, "
     "use an origin-tracked reference",
-    "src/CONTRIBUTING.md#mojo",
+    "lib/src/CONTRIBUTING.md#mojo",
 )
 def canvas_pointer(files):
     for file in files:
-        if not file.under("src") or file.suffix != ".mojo" or file.path == GUARDS:
+        if not file.under("lib/src") or file.suffix != ".mojo" or file.path == GUARDS:
             continue
         for number, line in file.code_lines():
             if "Canvas" in line and _CANVAS_POINTER.search(code_only(line)):
@@ -57,7 +57,7 @@ def _path_functions(files) -> tuple:
     the names of every internal function."""
     public, internal = [], set()
     for file in files:
-        if not file.under("src/create") or file.suffix != ".mojo":
+        if not file.under("lib/src/create") or file.suffix != ".mojo":
             continue
         for function in functions_in(file):
             if not (is_public_file(file.path) and is_public(function)):
@@ -72,7 +72,7 @@ def _path_functions(files) -> tuple:
     "A public function taking a file path is @always_inline and passes the "
     "path to _caller_relative in its own body, so it resolves against the "
     "caller's file",
-    "src/CONTRIBUTING.md#file-paths",
+    "lib/src/CONTRIBUTING.md#file-paths",
 )
 def path_functions(files):
     public, _ = _path_functions(files)
@@ -95,7 +95,7 @@ def path_functions(files):
     "library-calls-twin",
     "Library code calls a loader's or saver's _ twin, never the public "
     "function, which would resolve the path against the library's own file",
-    "src/CONTRIBUTING.md#file-paths",
+    "lib/src/CONTRIBUTING.md#file-paths",
 )
 def library_calls_twin(files):
     public, internal = _path_functions(files)
@@ -116,7 +116,7 @@ def library_calls_twin(files):
     # has one is matched without its strings and comment.
     calls = tuple({name.rsplit(".", 1)[-1] + "(" for _, name in patterns})
     for file in files:
-        if not file.under("src") or file.suffix != ".mojo":
+        if not file.under("lib/src") or file.suffix != ".mojo":
             continue
         if not any(call in file.text for call in calls):
             continue

@@ -87,7 +87,7 @@ def build_package(root: Path, out: Path) -> None:
         command = ["sh", "scripts/build.sh", "package", str(out)]
     else:
         out.mkdir(parents=True, exist_ok=True)
-        command = ["mojo", "package", "src/create", "-o", str(out / "create.mojoc")]
+        command = ["mojo", "package", "lib/src/create", "-o", str(out / "create.mojoc")]
     result = subprocess.run(command, cwd=root, capture_output=True, text=True)
     if result.returncode != 0:
         sys.exit(f"{result.stderr}\nThe library in {root} does not compile; nothing was measured.")

@@ -14,27 +14,27 @@ class TestNamesTest(unittest.TestCase):
     def test_tests_cases_and_helpers_pass(self):
         self.assertEqual(
             names_failing(
-                "tests/test_bytes.mojo",
-                "tests/ui/test_button.mojo",
-                "tests/ui/stops_ui.mojo",
-                "tests/_stops.mojo",
+                "lib/tests/test_bytes.mojo",
+                "lib/tests/ui/test_button.mojo",
+                "lib/tests/ui/stops_ui.mojo",
+                "lib/tests/_stops.mojo",
             ),
             [],
         )
 
     def test_any_other_name_fails(self):
         self.assertEqual(
-            names_failing("tests/ui/button_test.mojo"),
-            ["tests/ui/button_test.mojo"],
+            names_failing("lib/tests/ui/button_test.mojo"),
+            ["lib/tests/ui/button_test.mojo"],
         )
 
     def test_fixtures_and_files_outside_tests_are_not_checked(self):
         self.assertEqual(
             names_failing(
-                "tests/fixtures/program.mojo",
-                "tests/assets/program.mojo",
-                "tests/README.md",
-                "src/create/ui/button.mojo",
+                "lib/tests/fixtures/program.mojo",
+                "lib/tests/assets/program.mojo",
+                "lib/tests/README.md",
+                "lib/src/create/ui/button.mojo",
             ),
             [],
         )

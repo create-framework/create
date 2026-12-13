@@ -1,6 +1,6 @@
 """Checks commit messages against CONTRIBUTING.md#commit-messages:
 `<type>(<package>)!: <Summary>`, the scope one of the subpackages under
-src/create/, and the summary capitalised, without a full stop.
+lib/src/create/, and the summary capitalised, without a full stop.
 
     python -m scripts.lint.commit_message FILE         -> the commit-msg hook
     python -m scripts.lint.commit_message --range A..B -> every commit in a range
@@ -30,10 +30,10 @@ _MERGE = "Merge "
 
 
 def packages() -> set:
-    """The scopes a commit may name: the subpackages under src/create/."""
+    """The scopes a commit may name: the subpackages under lib/src/create/."""
     return {
         path.name
-        for path in (ROOT / "src" / "create").iterdir()
+        for path in (ROOT / "lib" / "src" / "create").iterdir()
         if path.is_dir() and not path.name.startswith(("_", "."))
     }
 

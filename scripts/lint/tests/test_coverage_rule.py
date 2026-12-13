@@ -39,8 +39,8 @@ TESTS = '''def test_stops() raises:
 
 def files(tests: str = TESTS) -> list:
     return [
-        file_from_text("src/create/math/random.mojo", LIBRARY),
-        file_from_text("tests/math/test_stops.mojo", tests),
+        file_from_text("lib/src/create/math/random.mojo", LIBRARY),
+        file_from_text("lib/tests/math/test_stops.mojo", tests),
     ]
 
 
