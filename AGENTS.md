@@ -63,8 +63,8 @@ page:
 | [time](docs/guide/motion/time.md) | `context.time` and moving by `delta`, frames and the frame rate, running frames only when something happens (`FrameMode`, `context.set_frame_mode`, `request_frame`, `is_redraw_needed`, drawing only on a change and a frame that draws nothing keeping the last image in `ON_DEMAND` only), the time scale and pause, `Clock`, `DateTime` |
 | [tweens](docs/guide/motion/tweens.md) | `Tween` |
 | [animations](docs/guide/motion/animations.md) | `Animation` and `Animator` |
-| [shapes](docs/guide/geometry/shapes.md) | the shapes (`Rectangle` … `Polygon`), `Shape` (lines and curves with holes, `FillRule`, `Shape(shape)`), moving, turning and scaling a shape (`move_by`, `move_to`, `rotate`, `scale`, `about=`, `center`), a turned `Rectangle` or `Ellipse` (`rotation=`), `corner_radius`, cutting a `Rectangle` with `inset`, `rows` and `columns`, the `Geometry` and `Region` traits |
-| [curves](docs/guide/geometry/curves.md) | `Line`, `Arc`, `Bezier`, `Spline`, the `Curve` trait, sampling along a curve, a curve's `center` and turning and scaling it |
+| [shapes](docs/guide/geometry/shapes.md) | the shapes (`Rectangle` … `Polygon`), `Shape` (closed outlines with holes, built as `Path(...).close()` and `add`, `FillRule`, `Shape(shape)`), moving, turning and scaling a shape (`move_by`, `move_to`, `rotate`, `scale`, `about=`, `center`), a turned `Rectangle` or `Ellipse` (`rotation=`), `corner_radius`, cutting a `Rectangle` with `inset`, `rows` and `columns`, the `Geometry` and `Region` traits |
+| [curves](docs/guide/geometry/curves.md) | `Line`, `Arc`, `Bezier`, `Spline`, `Path` (an open line of pieces, `close()`), the `Curve` trait, sampling along a curve, a curve's `center` and turning and scaling it |
 | [collisions](docs/guide/geometry/collisions.md) | `overlaps`/`contains`/`intersects`, their accuracy, `closest_point` |
 | [images](docs/guide/media/images.md) | `Image`, `canvas.image`, offscreen canvases |
 | [audio](docs/guide/media/audio.md) | `Sound`, `Audio` and `Playback`: loading, synthesizing and playing sounds |

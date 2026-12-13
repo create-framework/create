@@ -55,8 +55,8 @@ def main() raises:
   `Triangle`, `Sector`, `Polygon`, `Shape`) share any point. A shape wholly inside a `Shape`'s hole
   doesn't overlap the `Shape`. It works both ways round: `a.overlaps(b)` and `b.overlaps(a)` always
   agree.
-- **`curve.intersects(x)`** asks whether a curve (`Line`, `Arc`, `Bezier`, `Spline`) crosses or
-  touches `x`, which can be any shape, curve or `Point`. It is a method of curves only, since
+- **`curve.intersects(x)`** asks whether a curve (`Line`, `Arc`, `Bezier`, `Spline`, `Path`) crosses
+  or touches `x`, which can be any shape, curve or `Point`. It is a method of curves only, since
   crossing is all a curve can do: write `line.intersects(circle)`, not the other way round.
 - **`shape.contains(x)`** asks whether `x`, which can be a point, shape or curve, lies wholly inside
   the shape. It works one way only: a big circle can contain a small one, but not the other way
@@ -65,12 +65,12 @@ def main() raises:
 A curve has no inside, so `overlaps` never takes a `Line`; use `intersects` instead. All three tests
 take a shape's rounded corners into account.
 
-**How exact are they?** Tests involving a `Line` or an `Arc` are exact. A `Bezier` or `Spline` is
-tested as a chain of very short straight lines that follow it to within a ten-thousandth of its
-size. So a crossing is always found. Whether a curve just grazes a shape or just misses it is
+**How exact are they?** Tests involving a `Line` or an `Arc` are exact. A `Bezier`, `Spline` or
+`Path` is tested as a chain of very short straight lines that follow it to within a ten-thousandth
+of its size. So a crossing is always found. Whether a curve just grazes a shape or just misses it is
 decided only to within that distance, which is far finer than anything visible. A shape's `contains`
-treats an `Arc`, `Bezier` or `Spline` inside it the same way, and a [`Shape`](shapes.md#shape)'s
-curves are followed alike in every test it takes part in.
+treats an `Arc`, `Bezier`, `Spline` or `Path` inside it the same way, and a
+[`Shape`](shapes.md#shape)'s curves are followed alike in every test it takes part in.
 
 ## Moving shapes
 
