@@ -13,7 +13,7 @@
 # the X11 window class), so a window manager rule can float or size them all
 # at once. SDL reads it from SDL_APP_ID; one already set is kept.
 #
-# It runs against build/create.mojoc, which the pixi task rebuilds first only
+# It runs against build/lib/create.mojoc, which the pixi task rebuilds first only
 # when the library changed, so the library is not recompiled on every run.
 set -e
 
@@ -36,4 +36,4 @@ else
 fi
 
 export SDL_APP_ID="${SDL_APP_ID:-create-example}"
-exec mojo run -I build "$file" "$@"
+exec mojo run -I build/lib "$file" "$@"

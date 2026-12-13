@@ -1,6 +1,6 @@
 """Compile benchmark: the `data` package, used as programs use it.
 
-See scripts/benchmark_compile.py.
+See lib/scripts/benchmark_compile.py.
 """
 
 from std.sys import argv

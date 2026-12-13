@@ -3,7 +3,7 @@
 It draws on an offscreen `Canvas`, so `app` stays out of the numbers: every
 shape and curve through `canvas.draw` and the shape calls, with styles,
 gradients, shadows, dashes, text, clips and guards. See
-scripts/benchmark_compile.py. Calls only need to compile, so the drawing
+lib/scripts/benchmark_compile.py. Calls only need to compile, so the drawing
 makes no sense.
 """
 

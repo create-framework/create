@@ -64,10 +64,10 @@ export CREATE_NATIVE_FLAGS="$ASSERTS"
 # CREATE_TARGET_CPU names one, rather than the CPU they are built on. Mojo's
 # compile cache keys a result by the CPU it was built for, and CI's runners
 # have several different CPUs, so CI sets it to x86-64-v3: a result one
-# runner caches then serves them all. lib/tests/_stops.mojo and scripts/build.sh
+# runner caches then serves them all. lib/tests/_stops.mojo and lib/scripts/build.sh
 # read it too.
 export TARGET="${CREATE_TARGET_CPU:+--target-cpu=$CREATE_TARGET_CPU}"
-# A test file is compiled with --Werror, as the library is (scripts/build.sh),
+# A test file is compiled with --Werror, as the library is (lib/scripts/build.sh),
 # and so is a stop-cases file, which lib/tests/_stops.mojo builds: a warning in a
 # test is as likely a mistake as one in the library.
 
@@ -117,13 +117,13 @@ fi
 # Against src each file would parse and elaborate the whole package again,
 # most of a render test's build time. Both come from the build cache when the
 # source is one they were built from before, and are built otherwise, so
-# neither is ever stale (see scripts/build.sh). The two build at once, since
+# neither is ever stale (see lib/scripts/build.sh). The two build at once, since
 # the compiler keeps mostly to one core.
-sh scripts/build.sh package "$logs" > /dev/null 2> "$logs/precompile" &
+sh lib/scripts/build.sh package "$logs" > /dev/null 2> "$logs/precompile" &
 package=$!
 # The compiled library the tests call into, built from the same source as the
 # package, so neither can be stale against the other.
-sh scripts/build.sh library "$logs" > "$logs/library" 2> "$logs/native" &
+sh lib/scripts/build.sh library "$logs" > "$logs/library" 2> "$logs/native" &
 library=$!
 if ! wait "$package"; then
     wait "$library"

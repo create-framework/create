@@ -6,7 +6,7 @@
 # gone in a package.
 #
 #   pixi run check-package                # build and test, then discard
-#   pixi run check-package build/package  # keep it in build/package/<platform>/
+#   pixi run check-package build/lib/package  # keep it in build/lib/package/<platform>/
 set -eu
 
 if [ $# -gt 0 ]; then

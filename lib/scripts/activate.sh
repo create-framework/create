@@ -4,8 +4,8 @@
 # which every program built against the source calls into (see
 # lib/src/create/_native.mojo). The test scripts set it to a copy of their own.
 case "$(uname)" in
-    Darwin) CREATE_LIBRARY="$PIXI_PROJECT_ROOT/build/libcreate.dylib" ;;
-    *) CREATE_LIBRARY="$PIXI_PROJECT_ROOT/build/libcreate.so" ;;
+    Darwin) CREATE_LIBRARY="$PIXI_PROJECT_ROOT/build/lib/libcreate.dylib" ;;
+    *) CREATE_LIBRARY="$PIXI_PROJECT_ROOT/build/lib/libcreate.so" ;;
 esac
 export CREATE_LIBRARY
 #
