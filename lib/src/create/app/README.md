@@ -3,7 +3,7 @@
 `create.app` runs a program: the windowed, GPU and headless loops, the `Context` they own and the
 program reads, and how window events become input readings. This page is for working on the package:
 the [user guide](../../../../docs/guide/README.md) covers using it,
-[ARCHITECTURE.md](../../../../ARCHITECTURE.md) where it sits and the layering rules, and
+[ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layering rules, and
 [../render/README.md](../render/README.md) the render side.
 
 ## Files
@@ -23,7 +23,7 @@ the [user guide](../../../../docs/guide/README.md) covers using it,
 ## Rules
 
 **The loops run in the compiled library,** not in the program (see [The compiled
-library](../../../../ARCHITECTURE.md#the-compiled-library)). `run[P]` and `run_headless[P]` are the
+library](../../../ARCHITECTURE.md#the-compiled-library)). `run[P]` and `run_headless[P]` are the
 only generic parts: each builds a `_Host[P]` and a `_Driver` over it and calls the library's
 `create_run` or `create_run_headless`. Everything below that is non-generic and reached only from
 those entry points, so a program compiles none of it. The loops call `driver.create` and

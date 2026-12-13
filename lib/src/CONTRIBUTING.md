@@ -1,7 +1,7 @@
 # Contributing to the library
 
 The conventions Create's code follows, for anyone changing the library itself. Where a change
-belongs, and what each package may import, is in [ARCHITECTURE.md](../../ARCHITECTURE.md); a package
+belongs, and what each package may import, is in [ARCHITECTURE.md](../ARCHITECTURE.md); a package
 whose internals need explaining has a README beside its code. `pixi run lint` checks the conventions
 here that can be decided from the source, such as how a call stops and words its error, one public
 type per file, what a package exports, numbers, verbs and printing; `pixi run lint --list` names
@@ -372,7 +372,7 @@ does three things to make that work:
 - It hands the absolute path to a `_`-named twin that does the work, such as `Image._load`. A loader
   or a save calls the twin through an entry point, so the compiled library reads, decodes or parses
   the file, and the program compiles only resolving the path and the call (see [The compiled
-  library](../../ARCHITECTURE.md#the-compiled-library)).
+  library](../ARCHITECTURE.md#the-compiled-library)).
 - Library code calls the twin, never the public function: called from the library, the public
   function would resolve the path against the library's own file.
 

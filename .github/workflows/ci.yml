@@ -128,7 +128,7 @@ jobs:
           find "$MOJO_CACHE" -type f -exec touch -a -t 200001010000 {} +
           touch "$RUNNER_TEMP/cache-marker"
       # The package and compiled library lib/scripts/build.sh builds, kept by a
-      # key of the source they were built from (see CONTRIBUTING.md), so a
+      # key of the source they were built from (see lib/CONTRIBUTING.md), so a
       # run with lib/src/ as an earlier run had it copies them rather than
       # building them. Only that exact source's entry is restored: another
       # source's would never be read. The jobs with a compile cache are
