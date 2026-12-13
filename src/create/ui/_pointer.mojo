@@ -2,7 +2,7 @@
 `update`s, and `_Clickable`, which answers `Clickable`'s queries from it."""
 
 from create.app import Context
-from create.geometry import Rectangle, Shape
+from create.geometry import Rectangle, Region
 from create.input import Mouse
 from create.render import Canvas
 from ._frame import _pointer_in
@@ -73,7 +73,7 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
             self.held = False  # let go where its release wasn't seen
 
     def update_over[
-        S: Shape
+        S: Region
     ](
         mut self,
         frame: Rectangle,

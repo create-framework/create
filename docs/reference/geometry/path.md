@@ -29,7 +29,7 @@ inside another is a hole.
 a path, so shapes combine into one: a circle with a square added inside
 it is a ring with a square hole.
 
-It is a `Shape`. Its tests (`contains`, `closest_point`, `area`,
+It is a `Region`. Its tests (`contains`, `closest_point`, `area`,
 `center`, `overlaps`) follow each curve flattened to within 1e-4 of its
 own size, as `Polygon.contains` follows a curve, so a point grazing a
 curved edge is decided only that closely. `bounds` is exact.
@@ -38,7 +38,7 @@ Each call copies the path, so building one of many pieces a piece at a
 time costs more the longer it gets: add a list of them at once with
 `lines_to` or `beziers_to` instead.
 
-Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `Movable`, `Shape`, `Writable`.
+Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `Movable`, `Region`, `Writable`.
 
 ## Fields
 
@@ -220,7 +220,7 @@ Whether the whole of the other shape, or the line, lies inside, its boundary inc
 ### `overlaps`
 
 ```mojo
-def overlaps[S: Shape](self, other: S) -> Bool
+def overlaps[S: Region](self, other: S) -> Bool
 ```
 
 Whether this and `other` share any point, their boundaries included: shapes that only touch overlap, and a shape wholly inside a hole doesn't. Symmetric: `other.overlaps(self)` gives the same answer.

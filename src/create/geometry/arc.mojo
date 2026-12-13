@@ -17,7 +17,7 @@ from .ellipse import Ellipse
 from .line import Line
 from .polygon import Polygon
 from .path import Path
-from ._region import _boundary_meets
+from ._rings import _boundary_meets
 from .rectangle import Rectangle
 from .sector import Sector
 from .triangle import Triangle

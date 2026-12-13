@@ -7,7 +7,7 @@ from create.geometry import (
     Polygon,
     Rectangle,
     Sector,
-    Shape,
+    Region,
     Triangle,
 )
 from create.math import PI, Vector
@@ -16,7 +16,7 @@ from create.math import PI, Vector
 # Every pair of shapes, in both orders, through the one generic `overlaps`:
 # each shape below covers the origin, so any two overlap there, and none
 # overlaps a copy of another moved far away.
-def _pair[A: Shape, B: Shape](a: A, b: B) raises:
+def _pair[A: Region, B: Region](a: A, b: B) raises:
     assert_true(a.overlaps(b))
     assert_true(b.overlaps(a))
     var far = b.move_by(Vector(1000.0, 0.0))
@@ -24,7 +24,7 @@ def _pair[A: Shape, B: Shape](a: A, b: B) raises:
     assert_false(far.overlaps(a))
 
 
-def _against_every_shape[A: Shape](a: A, rounded: Bool) raises:
+def _against_every_shape[A: Region](a: A, rounded: Bool) raises:
     var r = 2.0 if rounded else 0.0
     _pair(a, Circle((0, 0), 10))
     _pair(a, Rectangle((0, 0), 20, 10, corner_radius=r))
@@ -67,12 +67,12 @@ def test_every_pair_of_rounded_shapes_overlaps_both_ways() raises:
     _every_pair(rounded=True)
 
 
-def _apart[A: Shape, B: Shape](a: A, b: B) raises:
+def _apart[A: Region, B: Region](a: A, b: B) raises:
     assert_false(a.overlaps(b))
     assert_false(b.overlaps(a))
 
 
-def _in_the_hole[S: Shape](shape: S) raises:
+def _in_the_hole[S: Region](shape: S) raises:
     """`shape`, about the origin and within 20 of it, sits in a ring's hole
     without touching it, and in the ring's band it overlaps."""
     var ring = Path(Circle((0, 0), 100)).add(Circle((0, 0), 50))

@@ -4,7 +4,7 @@ A region here is a set of closed loops of straight edges and a fill rule:
 a point is inside where the edges wind round it, by the nonzero rule (any
 count but 0) or the even-odd rule (an odd count). `_Edges` is what the
 tests need of one: its edges by index, which edge follows each in its loop,
-and the rule. A `Polygon` is one loop under the nonzero rule; `_Region` is
+and the rule. A `Polygon` is one loop under the nonzero rule; `_Rings` is
 any number of loops under either rule.
 
 Under the even-odd rule, crossing any edge changes whether a point is
@@ -53,7 +53,7 @@ trait _Edges:
         ...
 
 
-struct _Region(Copyable, Movable, _Edges):
+struct _Rings(Copyable, Movable, _Edges):
     """Closed loops of points, each edge running to the next point of its
     loop and the last back to the first, and the rule they are filled by.
 
@@ -594,7 +594,7 @@ def _centroid[E: _Edges](region: E) -> Point:
     return Point(sx / Float64(n), sy / Float64(n))
 
 
-def _regions_meet(a: _Region, b: _Region) -> Bool:
+def _regions_meet(a: _Rings, b: _Rings) -> Bool:
     """Whether two regions share any point, boundaries included: an edge of
     one meets an edge of the other, or one holds a loop of the other.
     While no edges meet, each loop lies wholly inside the other region or

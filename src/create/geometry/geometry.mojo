@@ -10,18 +10,18 @@ from create.math import Vector
 
 
 trait Geometry(Copyable, Deinitable):
-    """A piece of geometry: a `Shape` or a `Curve`. What every one of them
+    """A piece of geometry: a `Region` or a `Curve`. What every one of them
     answers, whichever it is, and a plain value generic code can keep, copy
     and drop. `contains` and `intersects` between two of them are methods
     overloaded per type they take, not part of this; `overlaps` is
-    `Shape`'s."""
+    `Region`'s."""
 
     def bounds(self) -> Rectangle:
         """The tightest axis-aligned rectangle around it."""
         ...
 
     def closest_point(self, p: Point) -> Point:
-        """Its point nearest `p`: `p` itself inside a `Shape`."""
+        """Its point nearest `p`: `p` itself inside a `Region`."""
         ...
 
     def center(self) -> Point:

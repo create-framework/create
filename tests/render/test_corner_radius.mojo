@@ -48,7 +48,7 @@ def test_a_rounded_rectangle_paints_what_it_contains() raises -> None:
 
 
 def _assert_paints_what_it_contains[
-    S: Shape & Writable
+    S: Region & Writable
 ](shape: S, least_checked: Int) raises:
     """Every other pixel each way is painted exactly where `shape` holds its
     centre, but for centres within half a pixel of its boundary: fillets and

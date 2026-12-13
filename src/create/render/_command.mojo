@@ -7,7 +7,7 @@ from ._text import NO_WRAP
 from .stroke_join import StrokeJoin, _MITER_LIMIT
 from .style import _ResolvedStyle
 from create.geometry.bezier import Bezier
-from create.geometry._region import _Region
+from create.geometry._rings import _Rings
 from create.math.transform import Transform
 from create.math.point import Point
 from create.math.vector import Vector
@@ -200,9 +200,9 @@ struct PolygonPayload(Copyable, Movable):
             start = end
         return loops^
 
-    def region(self) -> _Region:
+    def region(self) -> _Rings:
         """The loops as a region filled by the payload's rule."""
-        return _Region(self.loops(), even_odd=self.even_odd)
+        return _Rings(self.loops(), even_odd=self.even_odd)
 
 
 comptime RenderPayload = Variant[

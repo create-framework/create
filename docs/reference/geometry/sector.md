@@ -27,7 +27,7 @@ has no corners. The tests use the rounded outline with each curve
 flattened, so a point within about 0.1% of the radii of the boundary
 may fall either way.
 
-Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `ImplicitlyCopyable`, `Movable`, `Shape`, `Writable`.
+Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `ImplicitlyCopyable`, `Movable`, `Region`, `Writable`.
 
 ## Fields
 
@@ -148,7 +148,7 @@ Whether the whole of the other shape, or the line, lies inside, its boundary inc
 ### `overlaps`
 
 ```mojo
-def overlaps[S: Shape](self, other: S) -> Bool
+def overlaps[S: Region](self, other: S) -> Bool
 ```
 
 Whether this and `other`, any shape, share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.

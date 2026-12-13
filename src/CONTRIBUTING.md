@@ -10,7 +10,7 @@ each rule and the section it checks (see [Lint](../CONTRIBUTING.md#lint)).
 ## One public type per file
 
 Every public type, struct or trait, has a file of its own, named after it in snake case:
-`FontWeight` is in `text/font_weight.mojo`, `Shape` in `geometry/shape.mojo`. So searching for a
+`FontWeight` is in `text/font_weight.mojo`, `Region` in `geometry/region.mojo`. So searching for a
 type's name finds its file, and the source matches the API reference, which has a page for each
 type. Free functions and constants that belong to a type live in its file.
 

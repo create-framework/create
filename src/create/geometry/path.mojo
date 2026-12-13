@@ -14,7 +14,7 @@ from .line import Line
 from .polygon import Polygon
 from .rectangle import Rectangle
 from .sector import Sector
-from .shape import Shape
+from .region import Region
 from .spline import Spline
 from .triangle import Triangle
 from ._fillet import (
@@ -25,8 +25,8 @@ from ._fillet import (
     rounded_sector_corners,
 )
 from ._overlap import _shapes_overlap
-from ._region import (
-    _Region,
+from ._rings import (
+    _Rings,
     _area,
     _centroid,
     _closest_point,
@@ -40,7 +40,7 @@ from ._region import (
 from ._shared import _closed_outline
 
 
-def _holds_circle(region: _Region, c: Circle) -> Bool:
+def _holds_circle(region: _Rings, c: Circle) -> Bool:
     """Whether `region` holds the whole of `c`: its circle inside, and no
     rim piece strictly inside it."""
     var outline = Arc(c.position, c.radius, 0.0, TAU)
@@ -102,7 +102,7 @@ comptime _NEEDS_OUTLINE = (
 )
 
 
-struct Path(Copyable, Equatable, Movable, Shape, Writable):
+struct Path(Copyable, Equatable, Movable, Region, Writable):
     """A shape whose outlines mix straight lines and curves, and may have
     holes: a letter, a keyhole, a ring with a cut-out. `begin_at`,
     `line_to`, `quadratic_to`, `bezier_to`, `arc_to`, `lines_to`,
@@ -133,7 +133,7 @@ struct Path(Copyable, Equatable, Movable, Shape, Writable):
     a path, so shapes combine into one: a circle with a square added inside
     it is a ring with a square hole.
 
-    It is a `Shape`. Its tests (`contains`, `closest_point`, `area`,
+    It is a `Region`. Its tests (`contains`, `closest_point`, `area`,
     `center`, `overlaps`) follow each curve flattened to within 1e-4 of its
     own size, as `Polygon.contains` follows a curve, so a point grazing a
     curved edge is decided only that closely. `bounds` is exact.
@@ -147,7 +147,7 @@ struct Path(Copyable, Equatable, Movable, Shape, Writable):
     """What the outlines enclose where they overlap: `FillRule.EVEN_ODD`
     or `FillRule.NONZERO`."""
     var _outlines: List[_Outline]
-    var _flat: _Region
+    var _flat: _Rings
     """The outlines flattened, kept up to date by every call that changes
     them, for the tests to read."""
 
@@ -155,7 +155,7 @@ struct Path(Copyable, Equatable, Movable, Shape, Writable):
         """An empty path, with no outlines: it holds no points."""
         self.fill_rule = fill_rule
         self._outlines = List[_Outline]()
-        self._flat = _Region(even_odd=fill_rule == FillRule.EVEN_ODD)
+        self._flat = _Rings(even_odd=fill_rule == FillRule.EVEN_ODD)
 
     def __init__(
         out self, start: Point, *, fill_rule: FillRule = FillRule.EVEN_ODD
@@ -712,7 +712,7 @@ struct Path(Copyable, Equatable, Movable, Shape, Writable):
                 return False
         return True
 
-    def overlaps[S: Shape](self, other: S) -> Bool:
+    def overlaps[S: Region](self, other: S) -> Bool:
         """Whether this and `other` share any point, their boundaries
         included: shapes that only touch overlap, and a shape wholly inside
         a hole doesn't. Symmetric: `other.overlaps(self)` gives the same

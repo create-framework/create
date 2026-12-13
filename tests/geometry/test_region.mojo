@@ -1,7 +1,7 @@
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 from create.geometry import Polygon
-from create.geometry._region import (
-    _Region,
+from create.geometry._rings import (
+    _Rings,
     _contains_point,
     _holds_strictly,
     _pieces,
@@ -23,13 +23,13 @@ def _square(half: Float64, clockwise: Bool) -> List[Point]:
     return corners^
 
 
-def _ring(even_odd: Bool, hole_clockwise: Bool) -> _Region:
+def _ring(even_odd: Bool, hole_clockwise: Bool) -> _Rings:
     """A 20-unit square with a 10-unit square in its middle."""
     var loops: List[List[Point]] = [
         _square(10.0, False),
         _square(5.0, hole_clockwise),
     ]
-    return _Region(loops, even_odd=even_odd)
+    return _Rings(loops, even_odd=even_odd)
 
 
 def _pentagram() -> List[Point]:
@@ -72,20 +72,20 @@ def test_an_even_odd_ring_is_all_rim() raises -> None:
 
 def test_a_pentagram_has_seams_only_under_nonzero() raises -> None:
     var loops: List[List[Point]] = [_pentagram()]
-    var nonzero = _pieces(_Region(loops, even_odd=False))
+    var nonzero = _pieces(_Rings(loops, even_odd=False))
     assert_equal(len(nonzero[0]), 10)
     assert_equal(len(nonzero[1]), 5)
-    var even_odd = _pieces(_Region(loops, even_odd=True))
+    var even_odd = _pieces(_Rings(loops, even_odd=True))
     assert_equal(len(even_odd[0]), 15)
     assert_equal(len(even_odd[1]), 0)
     # Under even-odd, the doubly wound centre is a hole.
-    assert_false(_contains_point(_Region(loops, even_odd=True), Point(0, 0)))
-    assert_true(_contains_point(_Region(loops, even_odd=False), Point(0, 0)))
+    assert_false(_contains_point(_Rings(loops, even_odd=True), Point(0, 0)))
+    assert_true(_contains_point(_Rings(loops, even_odd=False), Point(0, 0)))
 
 
 def test_one_loop_matches_the_polygon() raises -> None:
     var loops: List[List[Point]] = [_pentagram()]
-    var region = _Region(loops, even_odd=False)
+    var region = _Rings(loops, even_odd=False)
     var polygon = Polygon(_pentagram())
     for x in range(-12, 13, 3):
         for y in range(-12, 13, 3):
@@ -95,7 +95,7 @@ def test_one_loop_matches_the_polygon() raises -> None:
 
 
 def test_a_loop_is_built_a_point_at_a_time() raises -> None:
-    var region = _Region(even_odd=True)
+    var region = _Rings(even_odd=True)
     region.begin_loop(Point(0, 0))
     region.append_point(Point(10, 0))
     region.append_point(Point(10, 10))

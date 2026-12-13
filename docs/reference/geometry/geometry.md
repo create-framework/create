@@ -4,7 +4,7 @@
 trait Geometry
 ```
 
-A piece of geometry: a `Shape` or a `Curve`. What every one of them answers, whichever it is, and a plain value generic code can keep, copy and drop. `contains` and `intersects` between two of them are methods overloaded per type they take, not part of this; `overlaps` is `Shape`'s.
+A piece of geometry: a `Region` or a `Curve`. What every one of them answers, whichever it is, and a plain value generic code can keep, copy and drop. `contains` and `intersects` between two of them are methods overloaded per type they take, not part of this; `overlaps` is `Region`'s.
 
 Implements `Copyable`, `Deinitable`, `Movable`.
 
@@ -24,7 +24,7 @@ The tightest axis-aligned rectangle around it.
 def closest_point(self, p: Point) -> Point
 ```
 
-Its point nearest `p`: `p` itself inside a `Shape`.
+Its point nearest `p`: `p` itself inside a `Region`.
 
 ### `center`
 

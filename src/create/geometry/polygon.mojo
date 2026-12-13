@@ -5,9 +5,9 @@ from ._fillet import rounded_vertices
 from .bezier import _curve_segments
 from ._overlap import _shapes_overlap
 from .curve import Curve
-from .shape import Shape
+from .region import Region
 from ._shared import _FILLET_STEP, _closed_outline
-from ._region import (
+from ._rings import (
     _Edges,
     _boundary_meets,
     _closest_point,
@@ -32,7 +32,7 @@ from .sector import Sector
 from .triangle import Triangle
 
 
-struct Polygon(Copyable, Equatable, Movable, Shape, Writable, _Edges):
+struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
     """A polygon through `vertices`, in order, closed back to the first:
     `regular`, `star`, `center`, `area`, `bounds`, `closest_point`, `contains`,
     `move_to`, `move_by`, `rotate`, `scale`.
@@ -44,7 +44,7 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable, _Edges):
     counts as inside. With fewer than three vertices, or all of them in
     line, the polygon collapses to its edges.
 
-    It is a `Shape`: in every `overlaps` pair, `contains` both ways, and
+    It is a `Region`: in every `overlaps` pair, `contains` both ways, and
     met by `Line.intersects` and `Arc.intersects`.
 
     Like a `Triangle`'s, the fields are the vertices and `center()` (the
@@ -365,7 +365,7 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable, _Edges):
                 return False
         return True
 
-    def overlaps[S: Shape](self, other: S) -> Bool:
+    def overlaps[S: Region](self, other: S) -> Bool:
         """Whether this and `other`, any shape, share any point, their
         boundaries included: shapes that only touch, along an edge or at a
         corner, overlap. Symmetric: `other.overlaps(self)` gives the same
@@ -440,7 +440,7 @@ struct Polygon(Copyable, Equatable, Movable, Shape, Writable, _Edges):
 
     def _pieces(self) -> Tuple[List[Line], List[Line]]:
         """The edges cut wherever another edge crosses them: the rim, then
-        the seams (see `_region._pieces`)."""
+        the seams (see `_rings._pieces`)."""
         return _pieces(self)
 
     def _holds_strictly(self, p: Point) -> Bool:

@@ -18,7 +18,7 @@ from create.geometry import (
     Polygon,
     Rectangle,
     Sector,
-    Shape,
+    Region,
     Triangle,
 )
 from create.math.point import Point
@@ -88,7 +88,7 @@ def test_closest_point_lies_on_the_turned_curve() raises -> None:
 
 
 def _assert_overlap_agrees[
-    S: Shape
+    S: Region
 ](turned: Ellipse, upright: Ellipse, other: S, what: String) raises:
     assert_equal(turned.overlaps(other), upright.overlaps(other), what)
     assert_equal(other.overlaps(turned), upright.overlaps(other), what)

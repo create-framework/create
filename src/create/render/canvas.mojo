@@ -22,7 +22,7 @@ from ._viewport import Viewport
 from .camera import Camera
 from create.geometry.bezier import Bezier
 from create.geometry.spline import Spline
-from create.geometry import Geometry, Shape
+from create.geometry import Geometry, Region
 from ._geometry_target import _GeometryTarget, draw_geometry
 from .drawable import Drawable
 from .text import Text
@@ -888,10 +888,10 @@ struct Canvas(Movable, _GeometryTarget):
         return (self._camera.transform() @ self._user).apply(local)
 
     def clip[
-        S: Shape
+        S: Region
     ](mut self, shape: S, invert: Bool = False) -> _ClipGuard[origin_of(self)]:
         """Render only inside `shape` for a `with` block, or, with
-        `invert`, only outside it. `shape` is any `Shape`: a `Rectangle`,
+        `invert`, only outside it. `shape` is any `Region`: a `Rectangle`,
         `Circle`, `Triangle`, `Sector`, `Polygon` or `Path`, rounded by its
         own `corner_radius`; a polygon's inside is by the nonzero rule, and
         a path's by its `fill_rule`.

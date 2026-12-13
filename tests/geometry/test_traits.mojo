@@ -16,7 +16,7 @@ from create.geometry import (
     Polygon,
     Rectangle,
     Sector,
-    Shape,
+    Region,
     Spline,
     Triangle,
 )
@@ -39,7 +39,7 @@ def _moves_with_its_bounds[S: Geometry](shape: S) raises:
     assert_true(after.contains(moved.closest_point(far)))
 
 
-def _holds_its_center[S: Shape](shape: S) raises:
+def _holds_its_center[S: Region](shape: S) raises:
     assert_true(shape.contains(shape.center()))
     assert_true(shape.area() > 0.0)
     var moved = shape.move_to((10.0, 10.0))
