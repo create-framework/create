@@ -50,6 +50,20 @@ rattler-build = ">=0.30.0,<0.31"
 [feature.package.tasks]
 check-package = "bash lib/scripts/check_package.sh"
 
+# The command line tool in cli/: shellcheck for `cli-lint`, and rattler-build
+# for `cli-package`, at the version the library's package is built with. Its
+# scripts are POSIX sh and need no Mojo. An environment of its own, apart from
+# `package`, so each package task is in one environment and `pixi run` finds it.
+[feature.cli.dependencies]
+shellcheck = ">=0.10,<0.12"
+rattler-build = ">=0.30.0,<0.31"
+
+[feature.cli.tasks]
+cli-lint = "shellcheck cli/bin/create cli/tests/unit.sh cli/tests/e2e.sh cli/scripts/package.sh"
+cli-test = "sh cli/tests/unit.sh"
+cli-e2e = "sh cli/tests/e2e.sh"
+cli-package = "sh cli/scripts/package.sh"
+
 # The documentation site (zensical.toml): Zensical renders it, and the default
 # feature's mojo writes the API reference's JSON (`mojo doc`).
 [feature.docs.dependencies]
@@ -66,3 +80,4 @@ reference = "python scripts/docs.py --reference"
 [environments]
 package = { features = ["package"], no-default-feature = true }
 docs = { features = ["docs"], solve-group = "default" }
+cli = { features = ["cli"], no-default-feature = true }

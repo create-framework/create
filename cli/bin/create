@@ -2,8 +2,9 @@
 # create: start and run Create projects. Everything is done by pixi.
 set -eu
 
-# Replaced with the release's version when the package is built (see
-# recipe/recipe.yaml), so the git tag is the one place it is set.
+# Replaced with the repository's version, `version` in the root pixi.toml,
+# when the package is built (see recipe/recipe.yaml), so pixi.toml is the one
+# place it is set.
 VERSION="dev"
 
 # The channels a project needs: Mojo from Modular's, Create from its own

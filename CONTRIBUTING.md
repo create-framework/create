@@ -65,10 +65,11 @@ hand:
 
 | Where | Runs |
 |---|---|
-| `pre-commit` hook (after `pixi run setup`) | Wraps staged Markdown at 100 columns and restages it, lints the staged files (`pixi run lint --staged`), then checks the formatting of staged `.mojo` files and builds `lib/tests/app/test_smoke.mojo`. Constant cost |
+| `pre-commit` hook (after `pixi run setup`) | Wraps staged Markdown at 100 columns and restages it, lints the staged files (`pixi run lint --staged`), then, when a staged path reaches the library, checks the formatting of staged `.mojo` files and builds `lib/tests/app/test_smoke.mojo`, and when one reaches the command line tool, runs `pixi run cli-lint` and `pixi run cli-test`. Constant cost |
 | `commit-msg` hook (after `pixi run setup`) | Checks the commit message (see [Commit messages](#commit-messages)) |
 | `pre-push` hook (after `pixi run setup`) | When the pushed commits change `lib/src/create`, `docs/reference`, `scripts/docs.py` or `pixi.lock`, regenerates the API reference from each pushed commit and stops the push if the committed `docs/reference` differs, as CI's `linux-x86-64-docs` would. About 15 s, once per push |
 | CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every PR and push to `main` | Formatting, `mojo precompile` (where a warning fails it), every example and benchmark built, and each example run headless for 30 frames (`pixi run run-examples`), a `mojo build` program run outside the environment (`pixi run check-standalone`), the number of functions hello, a program with a `UI` and one calling every loader compile (`pixi run check-program-size`), the conda package (`pixi run check-package`) on x86-64 and ARM Linux and on macOS, the test suite (where a GL test that skips fails the job), the lint (`pixi run lint`), every commit message of a pull request and the documentation site (`pixi run docs`), which fails when the committed `docs/reference` is out of date, Markdown isn't wrapped or the public API breaks a convention (`pixi run lint --api build/docs/api.json`, from the JSON the site is built from). x86-64 Linux, apart from the package |
+| CI, for a change that reaches the command line tool, and weekly | `linux-x86-64-cli`: shellcheck (`pixi run cli-lint`), the offline tests (`cli-test`), the end-to-end test against the real pixi and the newest Create (`cli-e2e`) and the package (`cli-package`). `macos-cli` runs the same on Apple silicon without the lint, and `ci` doesn't require it, as it doesn't require `macos-package`. The weekly run tests the tool against new pixi and Create releases while it is unchanged |
 | macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples in two shards, the standalone build and the test suite in four shards on Apple silicon (`macos-examples-1`, `macos-examples-2`, `macos-tests-1`…`macos-tests-4`). Run it before relying on a change that could behave differently there (windowing, GL, library search), and before a release |
 | Linux aarch64 ([.github/workflows/linux-aarch64.yml](.github/workflows/linux-aarch64.yml)), by hand: Actions → Linux aarch64 → Run workflow, on any branch | The same on 64-bit ARM Linux (`linux-aarch64-examples-1`, `linux-aarch64-examples-2`, `linux-aarch64-tests-1`…`linux-aarch64-tests-4`). Run it before relying on a change that could behave differently there (atomics and threads, SIMD widths, GL, library search), and before a release |
 
@@ -81,12 +82,14 @@ that breaks a caller, but not a broken function that nothing calls. `mojo precom
 every function in the library, but not how a program uses them, such as `run[T]` with the program's
 own type.
 
-The hook and CI skip their checks when every changed path is inert: `*.md`, `LICENSE`, the issue
-forms and the agent and editor config. The list of inert paths is in `.githooks/_inert.sh`, which
-the hook and the workflow both read. Two checks run for every change anyway, because Markdown alone
-can break them: CI builds the documentation site, and the hook wraps staged Markdown, which CI
-checks along with the site. The hook and CI lint every change too, since the lint takes only a
-second.
+The hook and CI run a project's checks only when a changed path can reach them, and skip them all
+when every changed path is inert: `*.md`, `LICENSE`, the issue forms and the agent and editor
+config. A change confined to `cli/` skips the library's checks, and one that touches neither `cli/`
+nor the workspace, the hooks or `ci.yml` skips the command line tool's. Both lists are in
+`.githooks/_inert.sh`, which the hook and the workflow both read. Two checks run for every change
+anyway, because Markdown alone can break them: CI builds the documentation site, and the hook wraps
+staged Markdown, which CI checks along with the site. The hook and CI lint every change too, since
+the lint takes only a second.
 
 ## Lint
 
@@ -123,14 +126,14 @@ rule fixes what the rule finds in the same change, so the tree always passes.
 `main` is protected by a ruleset: no direct pushes, no force pushes, no deletion, and a linear
 history. Every change lands as a pull request, merged once the required check `ci` passes. No
 approval is required. `ci` passes when `linux-x86-64-docs` and `linux-x86-64-lint` have passed and
-each of the other checks has either passed or been skipped because the change is inert. The other
-checks are `linux-x86-64-format`, `linux-x86-64-precompile`, the two example shards
+each of the other checks has either passed or been skipped because the change can't reach it. The
+other checks are `linux-x86-64-format`, `linux-x86-64-precompile`, the two example shards
 `linux-x86-64-examples-1` and `linux-x86-64-examples-2`, `linux-x86-64-package`,
-`linux-aarch64-package` and the four test shards `linux-x86-64-tests-1`…`linux-x86-64-tests-4`.
-`macos-package` runs on every pull request too, but `ci` doesn't require it: GitHub's macOS runners
-are sometimes not available at all, which would block every merge. When it fails, rerun it or find
-out why before merging. **Rebase and merge** is the only merge method enabled: squash and merge
-commits are off.
+`linux-aarch64-package`, the four test shards `linux-x86-64-tests-1`…`linux-x86-64-tests-4` and
+`linux-x86-64-cli`. `macos-package` and `macos-cli` run on pull requests too, but `ci` doesn't
+require them: GitHub's macOS runners are sometimes not available at all, which would block every
+merge. When one fails, rerun it or find out why before merging. **Rebase and merge** is the only
+merge method enabled: squash and merge commits are off.
 
 ```bash
 git switch -c some-change                 # from an up-to-date main

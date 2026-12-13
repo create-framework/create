@@ -4,8 +4,9 @@
 # tested on every platform a release publishes. The rest of the checks on
 # the other platforms are in macos.yml and linux-aarch64.yml, run by hand.
 #
-# A change touching only inert paths (.githooks/_inert.sh, the list the hook
-# skips on too) skips the checks. Not through `paths-ignore`: a required
+# A change runs the checks of the projects its paths can reach
+# (.githooks/_inert.sh, which the hook reads too): the library's, the command
+# line tool's, or none for a change touching only inert paths. Not through `paths-ignore`: a required
 # check that never starts stays pending and blocks the merge. The workflow
 # always runs, and `ci`, the one required check, passes when the checks
 # passed or were skipped.
@@ -15,6 +16,11 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Weekly, so the command line tool is tested against new pixi and Create
+  # releases even while it is unchanged.
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
 
 # An explicit `shell: bash` runs steps with `-o pipefail`, which the default
 # shell lacks: without it `pixi run test | tee test.log` exits as tee does, and
@@ -32,6 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      cli: ${{ steps.diff.outputs.cli }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,14 +49,23 @@ jobs:
         run: |
           . .githooks/_inert.sh
           code=true
-          # A diff that can't be taken (a first push) counts as code.
-          if changed=$(git diff --name-only "$BASE...$GITHUB_SHA"); then
+          cli=true
+          # The weekly run is for the command line tool alone, and a run by
+          # hand is for both, as is a diff that can't be taken (a first push).
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
               code=false
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+              :
+          elif changed=$(git diff --name-only "$BASE...$GITHUB_SHA"); then
+              code=false
+              cli=false
               for path in $changed; do
-                  is_inert "$path" || { code=true; break; }
+                  reaches_library "$path" && code=true
+                  reaches_cli "$path" && cli=true
               done
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "cli=$cli" >> "$GITHUB_OUTPUT"
 
   check:
     needs: changes
@@ -218,6 +234,45 @@ jobs:
           environments: package
       - run: pixi run check-package
 
+  # The command line tool (cli/): shellcheck, the offline tests against a stub
+  # pixi, the end-to-end test against the real pixi and the newest Create, and
+  # its package. Linting doesn't depend on the platform, so it runs here only.
+  cli:
+    needs: changes
+    if: needs.changes.outputs.cli == 'true'
+    name: linux-x86-64-cli
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.0
+        with:
+          cache: true
+          locked: true
+          environments: cli
+      - run: pixi run cli-lint
+      - run: pixi run cli-test
+      - run: pixi run cli-e2e
+      - run: pixi run cli-package
+
+  # The same on Apple silicon, the other platform Create supports, without the
+  # lint: shellcheck 0.11.0 on osx-arm64 reports SC2218 ("only defined later")
+  # for functions defined at the top of bin/create, which Linux's does not. Not
+  # required by `ci`, as macos-package isn't.
+  macos-cli:
+    needs: changes
+    if: needs.changes.outputs.cli == 'true'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.0
+        with:
+          cache: true
+          locked: true
+          environments: cli
+      - run: pixi run cli-test
+      - run: pixi run cli-e2e
+      - run: pixi run cli-package
+
   # The documentation site (zensical.toml), built strict: a broken link or
   # anchor, or a public name `mojo doc` can't find, fails it. Not gated on
   # `changes`, since a change to Markdown alone can break the site. This
@@ -280,9 +335,10 @@ jobs:
 
   # The required check. A skipped matrix job reports under its unexpanded
   # name, not as linux-x86-64-format/linux-x86-64-precompile/..., so those can't be
-  # required directly. macos-package isn't among them (see above).
+  # required directly. macos-package and macos-cli aren't among them (see
+  # above).
   ci:
-    needs: [changes, check, package, docs, lint]
+    needs: [changes, check, package, cli, docs, lint]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -291,6 +347,10 @@ jobs:
           [ "${{ needs.docs.result }}" = success ] || exit 1
           [ "${{ needs.lint.result }}" = success ] || exit 1
           case "${{ needs.changes.result }}/${{ needs.check.result }}/${{ needs.package.result }}" in
-              success/success/success | success/skipped/skipped) exit 0 ;;
+              success/success/success | success/skipped/skipped) ;;
+              *) exit 1 ;;
           esac
-          exit 1
+          case "${{ needs.cli.result }}" in
+              success | skipped) ;;
+              *) exit 1 ;;
+          esac

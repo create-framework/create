@@ -1,7 +1,7 @@
 # create-cli
 
-The command line tool for [Create](https://github.com/create-framework/create), the creative
-coding library for Mojo. It makes creating and running projects more ergonomic.
+The command line tool for [Create](https://github.com/create-framework/create), the creative coding
+library for Mojo. It makes creating and running projects more ergonomic.
 
 ## Installation
 
@@ -29,44 +29,42 @@ create doctor             # checks pixi, this machine and the project for proble
 ```
 
 - `create new <path>` creates a new project with the Modular, Create and conda-forge channels, for
-  Linux (x86-64) and macOS (Apple silicon), adds the newest `mojo` and `create` packages, and
-  copies in the project template that Create release ships: a `main.mojo` to start from, which
-  draws the Create logo from `assets/logo.png`. `<path>` may be an empty directory, so
-  `create new .` sets up the current one. If a step fails, nothing is left behind. `--verbose`
-  shows pixi's output.
-- `create run [args...]` runs the project's `main.mojo` from anywhere inside the project,
-  passing any arguments to the program: `create run gpu` runs it on the GPU backend. The
-  program runs in the project's directory, so the paths it opens are relative to the project.
-  To pass `--help` to the program, write `create run -- --help`.
-- `create watch [args...]` is `create run` that restarts the program whenever a `.mojo` file in
-  the project changes. It uses [watchexec](https://github.com/watchexec/watchexec), which pixi
-  downloads the first time.
-- `create build [options]` builds `main.mojo` into `build/<project name>`; options go to
-  `mojo build`, so `create build -o app` writes `./app` instead.
-- `create update` runs `pixi update` from anywhere in the project, then shows how Mojo and
-  Create changed. It stays within the versions `pixi.toml` allows, so it never brings a Create
-  release that could break the project's code. When a newer Mojo or Create is out than those
-  versions allow, it says so, with a link to the release notes; `create upgrade` upgrades to it.
-- `create upgrade` runs `pixi upgrade mojo create` from anywhere in the project: it upgrades
-  Mojo and Create to their newest releases and changes the versions `pixi.toml` allows to match,
-  then shows how they changed, each with a link to its release notes. Such a release can
-  change Create's API, so any of the project's code that uses it may need changes;
-  `create build` checks that the project still builds. Other packages in `pixi.toml` are left as they are.
-- `create doctor` reports the versions of the CLI, pixi, Mojo and Create, whether this machine
-  is supported, and the display and GPU it would use.
+  Linux (x86-64) and macOS (Apple silicon), adds the newest `mojo` and `create` packages, and copies
+  in the project template that Create release ships: a `main.mojo` to start from, which draws the
+  Create logo from `assets/logo.png`. `<path>` may be an empty directory, so `create new .` sets up
+  the current one. If a step fails, nothing is left behind. `--verbose` shows pixi's output.
+- `create run [args...]` runs the project's `main.mojo` from anywhere inside the project, passing
+  any arguments to the program: `create run gpu` runs it on the GPU backend. The program runs in the
+  project's directory, so the paths it opens are relative to the project. To pass `--help` to the
+  program, write `create run -- --help`.
+- `create watch [args...]` is `create run` that restarts the program whenever a `.mojo` file in the
+  project changes. It uses [watchexec](https://github.com/watchexec/watchexec), which pixi downloads
+  the first time.
+- `create build [options]` builds `main.mojo` into `build/<project name>`; options go to `mojo
+  build`, so `create build -o app` writes `./app` instead.
+- `create update` runs `pixi update` from anywhere in the project, then shows how Mojo and Create
+  changed. It stays within the versions `pixi.toml` allows, so it never brings a Create release that
+  could break the project's code. When a newer Mojo or Create is out than those versions allow, it
+  says so, with a link to the release notes; `create upgrade` upgrades to it.
+- `create upgrade` runs `pixi upgrade mojo create` from anywhere in the project: it upgrades Mojo
+  and Create to their newest releases and changes the versions `pixi.toml` allows to match, then
+  shows how they changed, each with a link to its release notes. Such a release can change Create's
+  API, so any of the project's code that uses it may need changes; `create build` checks that the
+  project still builds. Other packages in `pixi.toml` are left as they are.
+- `create doctor` reports the versions of the CLI, pixi, Mojo and Create, whether this machine is
+  supported, and the display and GPU it would use.
 
-`create <command> --help` explains each command. A project is a plain pixi project, so
-`pixi run mojo run main.mojo` does the same as `create run`.
+`create <command> --help` explains each command. A project is a plain pixi project, so `pixi run
+mojo run main.mojo` does the same as `create run`.
 
-Output is coloured on a terminal. `NO_COLOR=1` turns colour off, and `FORCE_COLOR=1` turns it
-on elsewhere, such as through a pipe to `less -R`.
+Output is coloured on a terminal. `NO_COLOR=1` turns colour off, and `FORCE_COLOR=1` turns it on
+elsewhere, such as through a pipe to `less -R`.
 
 To update the CLI: `pixi global update create-cli`.
 
 ## Documentation
 
-- [Create's user guide](https://create-framework.org/guide/):
-  how to write a program with Create.
+- [Create's user guide](https://create-framework.org/guide/): how to write a program with Create.
 - [Contributing](CONTRIBUTING.md): how to work on the CLI itself: what it values, building and
   testing, and how changes land.
 - [Releasing](RELEASING.md): for maintainers, how a version is released.
