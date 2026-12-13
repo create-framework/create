@@ -24,6 +24,7 @@ from ._fillet import (
     rounded_corners,
     rounded_sector_corners,
 )
+from ._outline import _Outline, _Segment, _arc, _line, _quadratic
 from ._overlap import _shapes_overlap
 from ._rings import (
     _Rings,
@@ -50,50 +51,6 @@ def _holds_circle(region: _Rings, c: Circle) -> Bool:
         if p.distance_squared(c.position) < c.radius * c.radius:
             return False
     return True
-
-
-struct _Segment(Copyable, Equatable, ImplicitlyCopyable, Movable):
-    """One piece of an outline, as the cubic Bézier it is: a straight one
-    has its controls at its ends, and `straight` says so, so it flattens
-    to its end alone and prints as `line_to`."""
-
-    var curve: Bezier
-    var straight: Bool
-
-    def __init__(out self, curve: Bezier, straight: Bool):
-        self.curve = curve
-        self.straight = straight
-
-    def __eq__(self, other: _Segment) -> Bool:
-        return self.curve == other.curve and self.straight == other.straight
-
-    def __ne__(self, other: _Segment) -> Bool:
-        return not (self == other)
-
-
-struct _Outline(Copyable, Equatable, Movable):
-    """One closed outline: its first point and the segments after it, each
-    starting where the last ends. A straight edge closes it from the last
-    segment's end back to `start`."""
-
-    var start: Point
-    var segments: List[_Segment]
-
-    def __init__(out self, start: Point):
-        self.start = start
-        self.segments = List[_Segment]()
-
-    def __eq__(self, other: _Outline) -> Bool:
-        return self.start == other.start and self.segments == other.segments
-
-    def __ne__(self, other: _Outline) -> Bool:
-        return not (self == other)
-
-    def end(self) -> Point:
-        """Where the next segment starts."""
-        if len(self.segments) == 0:
-            return self.start
-        return self.segments[len(self.segments) - 1].curve.end
 
 
 comptime _NEEDS_OUTLINE = (
@@ -209,19 +166,7 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
             ref outline = self._outlines[i]
             if i > 0:
                 writer.write(".begin_at(", outline.start, ")")
-            for segment in outline.segments:
-                if segment.straight:
-                    writer.write(".line_to(", segment.curve.end, ")")
-                else:
-                    writer.write(
-                        ".bezier_to(",
-                        segment.curve.control1,
-                        ", ",
-                        segment.curve.control2,
-                        ", ",
-                        segment.curve.end,
-                        ")",
-                    )
+            outline.write_pieces(writer)
 
     # Building: each public call checks there is an outline to add to,
     # then adds to a copy through its `_` twin.
@@ -297,17 +242,7 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
     def _with_quadratic_to(self, control: Point, end: Point) -> Self:
         var shape = self.copy()
         var start = shape._outlines[len(shape._outlines) - 1].end()
-        shape._add(
-            _Segment(
-                Bezier(
-                    start,
-                    start + (control - start) * (2.0 / 3.0),
-                    end + (control - end) * (2.0 / 3.0),
-                    end,
-                ),
-                False,
-            )
-        )
+        shape._add(_quadratic(start, control, end))
         return shape^
 
     def _with_bezier_to(
@@ -502,26 +437,12 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
 
     def _arc_to(mut self, center: Point, sweep_angle: Float64):
         var start = self._outlines[len(self._outlines) - 1].end()
-        var arc = Arc(
-            center,
-            start.distance(center),
-            (start - center).angle(),
-            sweep_angle,
-        )
-        for curve in arc.beziers():
-            # Each starts exactly where the last ended, which `cos` and `sin`
-            # would miss by a rounding error.
-            var first = self._outlines[len(self._outlines) - 1].end()
-            self._add(
-                _Segment(
-                    Bezier(first, curve.control1, curve.control2, curve.end),
-                    False,
-                )
-            )
+        for segment in _arc(start, center, sweep_angle):
+            self._add(segment)
 
     def _line_to(mut self, end: Point):
         var start = self._outlines[len(self._outlines) - 1].end()
-        self._add(_Segment(Bezier(start, start, end, end), True))
+        self._add(_line(start, end))
 
     def _add(mut self, segment: _Segment):
         """Add `segment` to the last outline, and its flattening to
@@ -748,15 +669,7 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
         the mapped ones, scaled with them."""
         var shape = self.copy()
         for ref outline in shape._outlines:
-            outline.start = t.apply(outline.start)
-            for ref segment in outline.segments:
-                ref c = segment.curve
-                c = Bezier(
-                    t.apply(c.start),
-                    t.apply(c.control1),
-                    t.apply(c.control2),
-                    t.apply(c.end),
-                )
+            outline = outline.mapped(t)
         for ref p in shape._flat.points:
             p = t.apply(p)
         return shape^
