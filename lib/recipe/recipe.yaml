@@ -16,7 +16,7 @@ package:
   version: ${{ version }}
 
 source:
-  path: ..
+  path: ../..
 
 build:
   number: ${{ build_number }}
@@ -54,7 +54,7 @@ build:
         rm -rf "${PREFIX}"/lib/libcreate.*.dSYM
         # The project template create-cli's `create new` copies.
         mkdir -p "${PREFIX}/share/create"
-        cp -R template "${PREFIX}/share/create/template"
+        cp -R lib/template "${PREFIX}/share/create/template"
 
 requirements:
   build:

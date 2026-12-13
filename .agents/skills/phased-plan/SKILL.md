@@ -136,7 +136,7 @@ it needs:
 - The package README, for how the internals work.
 - AGENTS.md's tables, when the change adds something a reader would look for there.
 - ARCHITECTURE.md's module table, when a package gains a responsibility or a notable file.
-- An example in `examples/`, if the change is natural to show there.
+- An example in `lib/examples/`, if the change is natural to show there.
 
 Docstrings are not part of this phase: each phase writes its own.
 

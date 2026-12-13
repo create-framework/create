@@ -29,7 +29,7 @@ struct Circles(Program):
 '''
 
 
-def found(check, text: str, path: str = "examples/circles/main.mojo") -> list:
+def found(check, text: str, path: str = "lib/examples/circles/main.mojo") -> list:
     return [f.message for f in check([file_from_text(path, text)])]
 
 
@@ -54,8 +54,8 @@ class ExampleRulesTest(unittest.TestCase):
 
     def test_the_template_and_other_modules_need_no_docstring(self):
         text = GOOD.split("\n", 1)[1]
-        self.assertEqual(found(example_docstring, text, "template/main.mojo"), [])
-        self.assertEqual(found(example_docstring, text, "examples/scenes/menu.mojo"), [])
+        self.assertEqual(found(example_docstring, text, "lib/template/main.mojo"), [])
+        self.assertEqual(found(example_docstring, text, "lib/examples/scenes/menu.mojo"), [])
 
     def test_an_absolute_path_fails(self):
         for path in ('"/home/me/ball.png"', '"~/ball.png"'):

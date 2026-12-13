@@ -64,7 +64,7 @@ for star in self.stars:
 A program's own type is drawn the same way, by conforming to `Drawable` and drawing its parts:
 
 ```mojo
-# From examples/drawables:
+# From lib/examples/drawables:
 struct Rocket(Copyable, Drawable, Movable):
     var body: Capsule
     var nose: Triangle
@@ -87,7 +87,7 @@ struct Rocket(Copyable, Drawable, Movable):
 `canvas.draw(rocket)` then draws every part. This `draw_to` sets no style, so the whole rocket takes
 the style and transform current at the `canvas.draw` call, as a single shape would. Each part is
 still a shape of its own: an outline goes round every part, even where two overlap, and so does a
-shadow. See [examples/drawables](../../../examples/drawables/main.mojo).
+shadow. See [lib/examples/drawables](../../../lib/examples/drawables/main.mojo).
 
 **`canvas.draw(shape, style=...)` draws in a style for that call alone.** The parts the style sets
 are applied over the current style, the rest are kept, and the style is as it was afterwards. So one
@@ -218,7 +218,7 @@ with canvas.clip(Circle(context.mouse.position, 120), invert=True):
 `Polygon`, the same types `contains` and `overlaps` take. It is rounded by its own `corner_radius`,
 as when it is drawn. Lines and curves can't be clips (that doesn't compile). A clip only works as a
 `with` block, so it can't accidentally stay on. See
-[examples/clipping](../../../examples/clipping/main.mojo).
+[lib/examples/clipping](../../../lib/examples/clipping/main.mojo).
 
 - **The clip is placed when the block starts**, like a render call, by the transform and camera
   current then. A `transform` or `overlay` inside the block moves what is drawn, not the clip.

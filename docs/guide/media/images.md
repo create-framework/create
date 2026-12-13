@@ -53,7 +53,7 @@ def main() raises:
   image not drawn for 120 frames is dropped from the renderer's cache, so drawing a fresh image
   every frame, such as a snapshot, doesn't make memory use keep growing.
 
-See [examples/images](../../../examples/images/main.mojo).
+See [lib/examples/images](../../../lib/examples/images/main.mojo).
 
 **A `Picture` is an image placed in the world**, as a value: `Picture(image, position)` at the
 image's own size, or `Picture(image, position, width, height)` stretched. `canvas.draw(picture)`
@@ -90,7 +90,7 @@ var icon = badge.snapshot()  # an Image, drawn later with canvas.image(icon, pos
 ```
 
 Build one anywhere, `create` included, and keep it as a field to draw into across frames. See
-[examples/offscreen](../../../examples/offscreen/main.mojo).
+[lib/examples/offscreen](../../../lib/examples/offscreen/main.mojo).
 
 - **It starts transparent**, and is never cleared automatically. Its coordinates are the usual ones:
   the origin at its centre, and y increasing upwards.

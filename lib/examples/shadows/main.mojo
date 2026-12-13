@@ -100,7 +100,7 @@ struct Shadows(Program):
             inset=inset,
             follows_transform=follows,
             reset=reset,
-            logo=Image.load("../../assets/logo/png/logo-light-cutout.png"),
+            logo=Image.load("../../../assets/logo/png/logo-light-cutout.png"),
             angle=0,
         )
 

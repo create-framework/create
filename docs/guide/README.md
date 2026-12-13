@@ -1,8 +1,8 @@
 # User guide
 
 How to use Create, topic by topic. New to it? Start with the [README](../../README.md)'s "Hello,
-world!" and the programs under [examples/](../../examples/), and if Mojo is new to you too, read
-[Mojo](basics/mojo.md). Already know Processing? Read [Coming from
+world!" and the programs under [lib/examples/](../../lib/examples/), and if Mojo is new to you too,
+read [Mojo](basics/mojo.md). Already know Processing? Read [Coming from
 Processing](basics/coming-from-processing.md) first: it lists what works differently.
 
 ## [Basics](basics/README.md)

@@ -175,8 +175,8 @@ an open line or a filled shape.
 - A path prints as the calls that build it. A quadratic curve and an arc are kept as the cubic
   Bézier curves they make, so they print as `bezier_to`.
 
-See [examples/paths](../../../examples/paths/main.mojo), which shows its caps, joins and dashes, a
-dot travelling along it and the closest point to the mouse.
+See [lib/examples/paths](../../../lib/examples/paths/main.mojo), which shows its caps, joins and
+dashes, a dot travelling along it and the closest point to the mouse.
 
 ## The `Curve` trait
 

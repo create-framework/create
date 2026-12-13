@@ -49,7 +49,7 @@ Every frame starts cleared to light grey, so a program needs no background call 
 frame. `canvas.background(...)` paints the frame another colour, and paints over everything drawn
 before it, so call it before anything else you draw (see [The
 canvas](../drawing/canvas.md#the-background)). See
-[examples/platformer](../../../examples/platformer/main.mojo) for a complete bigger program.
+[lib/examples/platformer](../../../lib/examples/platformer/main.mojo) for a complete bigger program.
 
 ## Running a program
 
@@ -402,7 +402,7 @@ plain struct, not a `Program`, in a field of the root `Program`. A field says wh
 showing, and each scene's `update` returns the scene to show next, its own to stay:
 
 ```mojo
-# From examples/scenes: `Title`, `Play`, `Pause` and `Over` are plain structs.
+# From lib/examples/scenes: `Title`, `Play`, `Pause` and `Over` are plain structs.
 def update(mut self, mut context: Context, mut canvas: Canvas) raises:
     var next: Scene
     if self.scene == Scene.TITLE:
@@ -440,7 +440,7 @@ same `update` and `enter` signatures on every scene, and they need to differ. So
 field of its own type. To keep values of different types in one field or list instead, use `Variant`
 from `std.utils`, and check which type it holds with `isa[T]()`. A field typed by a trait can't do
 this, since Mojo 1.2 has no dynamic trait dispatch: a field holds one type, fixed when the program
-is compiled. See [examples/scenes](../../../examples/scenes/main.mojo).
+is compiled. See [lib/examples/scenes](../../../lib/examples/scenes/main.mojo).
 
 ## The window's size on the first frame
 
