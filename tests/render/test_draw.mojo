@@ -416,10 +416,11 @@ def test_a_shape_strokes_every_outline() raises -> None:
 def test_a_shape_fills_its_curves() raises -> None:
     # A tab: a square whose top bulges up to y = 30.
     var tab = (
-        Shape((-20, -20))
+        Path((-20, -20))
         .line_to((20, -20))
         .line_to((20, 0))
         .bezier_to((20, 40), (-20, 40), (-20, 0))
+        .close()
     )
     var canvas = _plain(Color.RED)
     canvas.draw(tab)

@@ -315,10 +315,11 @@ def _draw_path(mut canvas: Canvas, i: Int) raises:
             canvas.draw(ring)
     elif i == 1:
         var tab = (
-            Shape((-70, -50))
+            Path((-70, -50))
             .line_to((70, -50))
             .line_to((70, 10))
             .bezier_to((70, 90), (-70, 90), (-70, 10))
+            .close()
         )
         with canvas.style(
             fill=Color(0x40, 0xC0, 0xE0),

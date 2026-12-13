@@ -65,6 +65,36 @@ def test_a_path_prints_as_the_calls_that_build_it() raises -> None:
     assert_true(rebuilt == path)
 
 
+def test_lines_to_matches_line_to_one_at_a_time() raises -> None:
+    var one_at_a_time = Path((0, 0)).line_to((10, 0)).line_to((10, 10))
+    var at_once = Path((0, 0)).lines_to([Point(10, 0), Point(10, 10)])
+    assert_true(one_at_a_time == at_once)
+
+
+def test_beziers_to_joins_a_gap_with_a_line() raises -> None:
+    var curve = Bezier((10, 0), (10, 5), (5, 10), (0, 10))
+    var curves = Path((0, 0)).beziers_to([curve]).beziers()
+    assert_equal(len(curves), 2)
+    assert_equal(curves[0].end, Point(10, 0))
+    assert_true(curves[1] == curve)
+    # No gap, no line.
+    assert_equal(len(Path((10, 0)).beziers_to([curve]).beziers()), 1)
+
+
+def test_a_quadratic_is_kept_as_its_cubic() raises -> None:
+    var path = Path((0, 0)).quadratic_to((3, 3), (6, 0))
+    var curve = path.beziers()[0]
+    _assert_point_near(curve.control1, Point(2, 2))
+    _assert_point_near(curve.control2, Point(4, 2))
+    assert_equal(
+        String(path),
+        (
+            "Path(Point(0.0, 0.0)).bezier_to(Point(2.0, 2.0), Point(4.0,"
+            " 2.0), Point(6.0, 0.0))"
+        ),
+    )
+
+
 def test_a_path_with_no_pieces_is_its_one_point() raises -> None:
     var path = Path((3, 4))
     _assert_point_near(path.at(0.5), Point(3, 4))

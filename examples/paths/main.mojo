@@ -29,7 +29,7 @@ def tab(position: Point) -> Shape:
     """A rectangle whose top bulges up into a curve: one outline of three
     straight edges and a Bézier, closed back to its start."""
     return (
-        Shape(position + Vector(-120, -110))
+        Path(position + Vector(-120, -110))
         .line_to(position + Vector(120, -110))
         .line_to(position + Vector(120, 20))
         .bezier_to(
@@ -37,13 +37,14 @@ def tab(position: Point) -> Shape:
             position + Vector(-120, 170),
             position + Vector(-120, 20),
         )
+        .close()
     )
 
 
 def ring(position: Point) -> Shape:
     """A circle with a square added inside it. Under either rule the square
     is a hole, since it runs the other way round."""
-    var hole = Shape(position + Vector(-55, 55)).lines_to(
+    var hole = Path(position + Vector(-55, 55)).lines_to(
         [
             position + Vector(55, 55),
             position + Vector(55, -55),
@@ -64,7 +65,7 @@ def star(position: Point) -> Shape:
     for i in range(1, STAR_POINTS):
         var angle = TAU / 4 + TAU * Float64(3 * i) / Float64(STAR_POINTS)
         points.append(position + Vector.from_angle(angle, STAR_RADIUS))
-    return Shape(start).lines_to(points)
+    return Path(start).lines_to(points).close()
 
 
 @fieldwise_init
