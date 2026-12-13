@@ -17,7 +17,7 @@ from .circle import Circle
 from .ellipse import Ellipse
 from .line import Line
 from .polygon import Polygon
-from .path import Path
+from .shape import Shape
 from .sector import Sector
 from .triangle import Triangle
 
@@ -216,8 +216,8 @@ struct Rectangle(
             return self.contains(rebind[Sector](other))
         elif G == Polygon:
             return self.contains(rebind[Polygon](other))
-        elif G == Path:
-            return self.contains(rebind[Path](other))
+        elif G == Shape:
+            return self.contains(rebind[Shape](other))
         else:
             return self.contains(rebind[Ellipse](other))
 
@@ -240,14 +240,14 @@ struct Rectangle(
                 return False
         return True
 
-    def contains(self, p: Path) -> Bool:
+    def contains(self, p: Shape) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside, its
-        boundary included. Rounded corners count, on both. A path is decided
+        boundary included. Rounded corners count, on both. A `Shape` is decided
         within the flattening of its curves."""
         if self._radius() > 0.0:
             return self._outline().contains(p)
-        # It is convex, so it holds the path when it holds every point of
-        # the path's outlines, flattened.
+        # It is convex, so it holds the shape when it holds every point of
+        # the shape's outlines, flattened.
         for v in p._flat.points:
             if not self.contains(v):
                 return False

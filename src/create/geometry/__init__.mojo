@@ -11,7 +11,7 @@ from .triangle import Triangle
 from .arc import Arc
 from .sector import Sector
 from .polygon import Polygon
-from .path import Path
+from .shape import Shape
 from .fill_rule import FillRule
 from .bezier import Bezier
 from .spline import Spline

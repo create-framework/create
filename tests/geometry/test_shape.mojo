@@ -13,7 +13,7 @@ from create.geometry import (
     Ellipse,
     FillRule,
     Line,
-    Path,
+    Shape,
     Polygon,
     Rectangle,
     Sector,
@@ -29,11 +29,11 @@ def _assert_point_near(p: Point, q: Point, tol: Float64 = 1e-9) raises:
     assert_almost_equal(p.y, q.y, atol=tol)
 
 
-def _tab() -> Path:
+def _tab() -> Shape:
     """A 100 by 40 rectangle whose top bulges up into a curve, to y = 77.5
     in the middle."""
     return (
-        Path((-50, 0))
+        Shape((-50, 0))
         .line_to((50, 0))
         .line_to((50, 40))
         .bezier_to((50, 90), (-50, 90), (-50, 40))
@@ -42,11 +42,11 @@ def _tab() -> Path:
 
 def _ring(
     sweep: Float64 = TAU, fill_rule: FillRule = FillRule.EVEN_ODD
-) -> Path:
+) -> Shape:
     """A 200-unit square, counter-clockwise, with a circle of radius 30 in
     its middle, running counter-clockwise for a positive `sweep`."""
     return (
-        Path((-100, -100), fill_rule=fill_rule)
+        Shape((-100, -100), fill_rule=fill_rule)
         .line_to((100, -100))
         .line_to((100, 100))
         .line_to((-100, 100))
@@ -55,8 +55,8 @@ def _ring(
     )
 
 
-def _square(position: Point, half: Float64) -> Path:
-    return Path(position + Vector(-half, -half)).lines_to(
+def _square(position: Point, half: Float64) -> Shape:
+    return Shape(position + Vector(-half, -half)).lines_to(
         [
             position + Vector(half, -half),
             position + Vector(half, half),
@@ -73,26 +73,26 @@ def test_outlines_are_begun_and_added_to() raises -> None:
     assert_false(tab._outlines[0].segments[2].straight)
     var ring = _ring()
     assert_equal(len(ring._outlines), 2)
-    assert_equal(len(Path()._outlines), 0)
-    assert_equal(len(Path((1, 2))._outlines), 1)
+    assert_equal(len(Shape()._outlines), 0)
+    assert_equal(len(Shape((1, 2))._outlines), 1)
 
 
-def test_building_leaves_the_path_it_was_called_on() raises -> None:
-    var start = Path((0, 0))
+def test_building_leaves_the_shape_it_was_called_on() raises -> None:
+    var start = Shape((0, 0))
     var longer = start.line_to((10, 0))
     assert_equal(len(start._outlines[0].segments), 0)
     assert_equal(len(longer._outlines[0].segments), 1)
 
 
 def test_lines_to_matches_line_to_one_at_a_time() raises -> None:
-    var one_at_a_time = Path((0, 0)).line_to((10, 0)).line_to((10, 10))
-    var at_once = Path((0, 0)).lines_to([Point(10, 0), Point(10, 10)])
+    var one_at_a_time = Shape((0, 0)).line_to((10, 0)).line_to((10, 10))
+    var at_once = Shape((0, 0)).lines_to([Point(10, 0), Point(10, 10)])
     assert_true(one_at_a_time == at_once)
 
 
 def test_beziers_to_joins_a_gap_with_a_line() raises -> None:
     var curve = Bezier((10, 0), (10, 5), (5, 10), (0, 10))
-    var path = Path((0, 0)).beziers_to([curve])
+    var path = Shape((0, 0)).beziers_to([curve])
     ref segments = path._outlines[0].segments
     assert_equal(len(segments), 2)
     assert_true(segments[0].straight)
@@ -100,32 +100,32 @@ def test_beziers_to_joins_a_gap_with_a_line() raises -> None:
     assert_true(segments[1].curve == curve)
     # No gap, no line.
     assert_equal(
-        len(Path((10, 0)).beziers_to([curve])._outlines[0].segments), 1
+        len(Shape((10, 0)).beziers_to([curve])._outlines[0].segments), 1
     )
 
 
 def test_a_quadratic_is_kept_as_its_cubic() raises -> None:
-    var path = Path((0, 0)).quadratic_to((3, 3), (6, 0))
+    var path = Shape((0, 0)).quadratic_to((3, 3), (6, 0))
     var curve = path._outlines[0].segments[0].curve
     _assert_point_near(curve.control1, Point(2, 2))
     _assert_point_near(curve.control2, Point(4, 2))
     assert_equal(
         String(path),
         (
-            "Path(Point(0.0, 0.0)).bezier_to(Point(2.0, 2.0), Point(4.0,"
+            "Shape(Point(0.0, 0.0)).bezier_to(Point(2.0, 2.0), Point(4.0,"
             " 2.0), Point(6.0, 0.0))"
         ),
     )
 
 
 def test_prints_as_the_calls_that_build_it() raises -> None:
-    assert_equal(String(Path()), "Path()")
+    assert_equal(String(Shape()), "Shape()")
     assert_equal(
-        String(Path(fill_rule=FillRule.NONZERO)),
-        "Path(fill_rule=FillRule.NONZERO)",
+        String(Shape(fill_rule=FillRule.NONZERO)),
+        "Shape(fill_rule=FillRule.NONZERO)",
     )
     var path = (
-        Path((0, 0), fill_rule=FillRule.NONZERO)
+        Shape((0, 0), fill_rule=FillRule.NONZERO)
         .line_to((1, 0))
         .begin_at((5, 5))
         .line_to((6, 5))
@@ -133,7 +133,7 @@ def test_prints_as_the_calls_that_build_it() raises -> None:
     assert_equal(
         String(path),
         (
-            "Path(Point(0.0, 0.0),"
+            "Shape(Point(0.0, 0.0),"
             " fill_rule=FillRule.NONZERO).line_to(Point(1.0,"
             " 0.0)).begin_at(Point(5.0, 5.0)).line_to(Point(6.0, 5.0))"
         ),
@@ -182,8 +182,8 @@ def test_area_takes_out_the_hole() raises -> None:
     assert_almost_equal(
         _ring(TAU, FillRule.NONZERO).area(), 200.0 * 200.0, rtol=1e-9
     )
-    assert_equal(Path().area(), 0.0)
-    assert_equal(Path((1, 1)).line_to((2, 2)).area(), 0.0)
+    assert_equal(Shape().area(), 0.0)
+    assert_equal(Shape((1, 1)).line_to((2, 2)).area(), 0.0)
 
 
 def test_center_is_the_centroid_of_what_it_encloses() raises -> None:
@@ -195,7 +195,7 @@ def test_center_is_the_centroid_of_what_it_encloses() raises -> None:
     var holed = _square(Point(0, 0), 10).add(_square(Point(5, 0), 2))
     var area = 400.0 - 16.0
     _assert_point_near(holed.center(), Point(-16.0 * 5.0 / area, 0), 1e-9)
-    assert_equal(Path().center(), Point(0, 0))
+    assert_equal(Shape().center(), Point(0, 0))
 
 
 def test_bounds_are_exact_round_the_curves() raises -> None:
@@ -204,7 +204,7 @@ def test_bounds_are_exact_round_the_curves() raises -> None:
     assert_almost_equal(b.right(), 50.0)
     assert_almost_equal(b.bottom(), 0.0)
     assert_almost_equal(b.top(), 77.5)
-    assert_equal(Path().bounds().width, 0.0)
+    assert_equal(Shape().bounds().width, 0.0)
 
 
 def test_closest_point_is_on_the_nearest_outline() raises -> None:
@@ -214,7 +214,7 @@ def test_closest_point_is_on_the_nearest_outline() raises -> None:
     var in_hole = ring.closest_point((5, 0))
     assert_almost_equal(in_hole.distance(Point(0, 0)), 30.0, rtol=1e-3)
     assert_true(in_hole.x > 29.0)
-    assert_equal(Path().closest_point((3, 4)), Point(3, 4))
+    assert_equal(Shape().closest_point((3, 4)), Point(3, 4))
 
 
 def test_moving_turning_and_scaling() raises -> None:
@@ -237,7 +237,7 @@ def test_moving_keeps_the_flattening_with_the_curves() raises -> None:
     var delta = Vector(12.5, -3.0)
     var moved = _tab().move_by(delta)
     var built = (
-        Path(Point(-50, 0) + delta)
+        Shape(Point(-50, 0) + delta)
         .line_to(Point(50, 0) + delta)
         .line_to(Point(50, 40) + delta)
         .bezier_to(
@@ -251,7 +251,7 @@ def test_moving_keeps_the_flattening_with_the_curves() raises -> None:
         _assert_point_near(moved._flat.points[i], built._flat.points[i], 1e-9)
 
 
-def test_paths_overlap_unless_one_sits_in_a_hole() raises -> None:
+def test_shapes_overlap_unless_one_sits_in_a_hole() raises -> None:
     var ring = _ring()
     var in_band = _square(Point(60, 0), 5)
     var in_hole = _square(Point(0, 0), 5)
@@ -269,7 +269,7 @@ def test_paths_overlap_unless_one_sits_in_a_hole() raises -> None:
     assert_true(ring.overlaps(two) and two.overlaps(ring))
 
 
-def test_a_path_overlaps_no_empty_polygon() raises -> None:
+def test_a_shape_overlaps_no_empty_polygon() raises -> None:
     var square = _square(Point(0, 0), 100)
     var empty = Polygon(List[Point]())
     assert_false(square.overlaps(empty))
@@ -277,9 +277,9 @@ def test_a_path_overlaps_no_empty_polygon() raises -> None:
 
 
 def _assert_converts[S: Region](shape: S, rtol: Float64 = 1e-3) raises:
-    """`Path(shape)` covers what `shape` does: the same area and bounds,
+    """`Shape(shape)` covers what `shape` does: the same area and bounds,
     within the flattening, and the same points on a grid across it."""
-    var path = Path(shape)
+    var path = Shape(shape)
     assert_almost_equal(path.area(), shape.area(), rtol=rtol)
     var a = path.bounds()
     var b = shape.bounds()
@@ -327,7 +327,7 @@ def test_every_shape_converts_to_the_same_region() raises -> None:
 
 
 def test_a_rounded_corner_is_an_arc() raises -> None:
-    var path = Path(Rectangle((0, 0), 80, 40, corner_radius=10))
+    var path = Shape(Rectangle((0, 0), 80, 40, corner_radius=10))
     var straight = 0
     for segment in path._outlines[0].segments:
         if segment.straight:
@@ -339,18 +339,18 @@ def test_a_rounded_corner_is_an_arc() raises -> None:
 
 
 def test_a_curve_closes_back_to_its_start() raises -> None:
-    var arc = Path(Arc((0, 0), 10, 0, PI))
+    var arc = Shape(Arc((0, 0), 10, 0, PI))
     # A half disc: the arc, closed by its diameter.
     assert_almost_equal(arc.area(), PI * 50.0, rtol=1e-4)
-    assert_equal(Path(Line((0, 0), (10, 0))).area(), 0.0)
+    assert_equal(Shape(Line((0, 0), (10, 0))).area(), 0.0)
     var bezier = Bezier((0, 0), (0, 10), (10, 10), (10, 0))
-    assert_true(Path(bezier).contains((5, 5)))
+    assert_true(Shape(bezier).contains((5, 5)))
     var spline = Spline([Point(0, 0), Point(10, 10), Point(20, 0)])
-    assert_true(Path(spline).contains((10, 5)))
+    assert_true(Shape(spline).contains((10, 5)))
 
 
 def test_a_shape_added_inside_makes_a_hole() raises -> None:
-    var ring = Path(Circle((0, 0), 100)).add(Rectangle((0, 0), 60, 60))
+    var ring = Shape(Circle((0, 0), 100)).add(Rectangle((0, 0), 60, 60))
     assert_false(ring.contains((0, 0)))
     assert_true(ring.contains((70, 0)))
     assert_almost_equal(ring.area(), PI * 100.0 * 100.0 - 3600.0, rtol=1e-4)
@@ -368,17 +368,17 @@ def test_a_crossing_polygon_has_a_hole_unless_nonzero() raises -> None:
         Point(-29.39, -40.45),
     )
     assert_true(star.contains((0, 0)))
-    assert_false(Path(star).contains((0, 0)))
-    assert_true(Path(star, fill_rule=FillRule.NONZERO).contains((0, 0)))
+    assert_false(Shape(star).contains((0, 0)))
+    assert_true(Shape(star, fill_rule=FillRule.NONZERO).contains((0, 0)))
 
 
 def test_a_pair_still_begins_an_outline() raises -> None:
-    var path = Path((3, 4))
+    var path = Shape((3, 4))
     assert_equal(len(path._outlines), 1)
     assert_equal(path._outlines[0].start, Point(3, 4))
 
 
-def test_a_line_meets_a_path_unless_in_its_hole() raises -> None:
+def test_a_line_meets_a_shape_unless_in_its_hole() raises -> None:
     var ring = _ring()
     assert_true(Line((50, 50), (70, 60)).intersects(ring))  # in the band
     assert_false(Line((-10, 0), (10, 5)).intersects(ring))  # in the hole
@@ -387,7 +387,7 @@ def test_a_line_meets_a_path_unless_in_its_hole() raises -> None:
     assert_false(Line((200, 200), (220, 200)).intersects(ring))
 
 
-def test_an_arc_meets_a_path_unless_in_its_hole() raises -> None:
+def test_an_arc_meets_a_shape_unless_in_its_hole() raises -> None:
     var ring = _ring()
     assert_true(Arc((0, 0), 60, 0, PI).intersects(ring))
     assert_false(Arc((0, 0), 15, 0, PI).intersects(ring))
@@ -395,7 +395,7 @@ def test_an_arc_meets_a_path_unless_in_its_hole() raises -> None:
     assert_false(Arc((300, 0), 10, 0, TAU).intersects(ring))
 
 
-def test_a_bezier_meets_a_path_unless_in_its_hole() raises -> None:
+def test_a_bezier_meets_a_shape_unless_in_its_hole() raises -> None:
     var ring = _ring()
     assert_true(Bezier((50, 0), (60, 20), (70, -20), (80, 0)).intersects(ring))
     assert_false(Bezier((-10, 0), (-5, 10), (5, -10), (10, 0)).intersects(ring))
@@ -405,7 +405,7 @@ def test_a_bezier_meets_a_path_unless_in_its_hole() raises -> None:
     )
 
 
-def test_a_spline_meets_a_path_unless_in_its_hole() raises -> None:
+def test_a_spline_meets_a_shape_unless_in_its_hole() raises -> None:
     var ring = _ring()
     var inside: List[Point] = [(50, 0), (60, 10), (70, 0)]
     var in_hole: List[Point] = [(-10, 0), (0, 10), (10, 0)]
@@ -417,7 +417,7 @@ def test_a_spline_meets_a_path_unless_in_its_hole() raises -> None:
     assert_false(Spline(far^).intersects(ring))
 
 
-def test_a_path_holds_a_circle_in_its_band_only() raises -> None:
+def test_a_shape_holds_a_circle_in_its_band_only() raises -> None:
     var ring = _ring()
     assert_true(ring.contains(Circle((60, 60), 10)))
     assert_false(ring.contains(Circle((0, 0), 10)))  # in the hole
@@ -429,7 +429,7 @@ def test_a_path_holds_a_circle_in_its_band_only() raises -> None:
 def test_a_union_holds_a_shape_across_an_outline_s_start() raises -> None:
     # Two overlapping discs, the first circle starting at (100, 0) inside
     # the second: that point is a seam, not the rim.
-    var union = Path(Circle((0, 0), 100), fill_rule=FillRule.NONZERO).add(
+    var union = Shape(Circle((0, 0), 100), fill_rule=FillRule.NONZERO).add(
         Circle((50, 0), 100)
     )
     assert_true(union.contains(Circle((90, 0), 20)))
@@ -437,7 +437,7 @@ def test_a_union_holds_a_shape_across_an_outline_s_start() raises -> None:
     assert_false(union.contains(Circle((150, 0), 20)))
 
 
-def test_a_path_holds_every_shape_in_its_band() raises -> None:
+def test_a_shape_holds_every_shape_in_its_band() raises -> None:
     # Each shape, about the origin, is held moved into the band, and not
     # where it bridges the hole.
     var ring = _ring()
@@ -496,7 +496,7 @@ def test_a_path_holds_every_shape_in_its_band() raises -> None:
     assert_false(ring.contains(_square(Point(0, 0), 12)))
 
 
-def test_a_path_holds_a_curve_in_its_band_only() raises -> None:
+def test_a_shape_holds_a_curve_in_its_band_only() raises -> None:
     var ring = _ring()
     assert_true(ring.contains(Line((50, 50), (70, 60))))
     assert_false(ring.contains(Line((50, 0), (-50, 0))))  # across the hole
@@ -507,7 +507,7 @@ def test_a_path_holds_a_curve_in_its_band_only() raises -> None:
     assert_false(ring.contains(Bezier((-50, 0), (-20, 40), (20, 40), (50, 0))))
 
 
-def test_a_path_holds_a_ring_nested_in_it() raises -> None:
+def test_a_shape_holds_a_ring_nested_in_it() raises -> None:
     var ring = _ring()
     assert_true(
         ring.contains(_ring().scale(0.2, about=(0, 0)).move_by(Vector(65, 65)))
@@ -516,7 +516,7 @@ def test_a_path_holds_a_ring_nested_in_it() raises -> None:
     # A ring round the hole, its own hole round that one: held, since the
     # path's hole lies in the other's.
     var around = (
-        Path((-50, -50))
+        Shape((-50, -50))
         .lines_to([(50, -50), (50, 50), (-50, 50)])
         .add(Circle((0, 0), 40))
     )
@@ -524,7 +524,7 @@ def test_a_path_holds_a_ring_nested_in_it() raises -> None:
     assert_false(around.contains(ring))
 
 
-def test_round_shapes_hold_a_path_reaching_its_corners() raises -> None:
+def test_round_shapes_hold_a_shape_reaching_its_corners() raises -> None:
     # The ring's square reaches 141.4 from the centre, at its corners.
     var ring = _ring()
     assert_true(Circle((0, 0), 150).contains(ring))
@@ -536,7 +536,7 @@ def test_round_shapes_hold_a_path_reaching_its_corners() raises -> None:
     assert_false(Capsule((-10, 0), (10, 0), 130).contains(ring))
 
 
-def test_a_rectangle_holds_a_path_unless_it_pokes_out() raises -> None:
+def test_a_rectangle_holds_a_shape_unless_it_pokes_out() raises -> None:
     var ring = _ring()
     assert_true(Rectangle((0, 0), 210, 210).contains(ring))
     assert_false(Rectangle((0, 0), 190, 250).contains(ring))
@@ -545,13 +545,13 @@ def test_a_rectangle_holds_a_path_unless_it_pokes_out() raises -> None:
     assert_true(Rectangle((0, 0), 210, 210, rotation=PI / 2).contains(ring))
 
 
-def test_a_triangle_holds_a_path_inside_it() raises -> None:
+def test_a_triangle_holds_a_shape_inside_it() raises -> None:
     var tab = _tab()
     assert_true(Triangle((-200, -10), (200, -10), (0, 300)).contains(tab))
     assert_false(Triangle((-200, 10), (200, 10), (0, 300)).contains(tab))
 
 
-def test_a_polygon_holds_a_path_unless_across_its_notch() raises -> None:
+def test_a_polygon_holds_a_shape_unless_across_its_notch() raises -> None:
     var tab = _tab()
     assert_true(Polygon.regular((0, 40), 120, 6).contains(tab))
     # A U whose notch, x from -20 to 20 above y = 20, the tab bridges.
@@ -574,7 +574,7 @@ def test_a_polygon_holds_a_path_unless_across_its_notch() raises -> None:
     )
 
 
-def test_a_sector_holds_a_path_in_its_wedge_only() raises -> None:
+def test_a_sector_holds_a_shape_in_its_wedge_only() raises -> None:
     var wedge = Sector((0, 0), 100, 0, PI / 2)
     assert_true(wedge.contains(_square(Point(40, 40), 10)))
     assert_false(wedge.contains(_square(Point(0, 0), 10)))  # across its tip

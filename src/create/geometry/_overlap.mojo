@@ -5,7 +5,7 @@ from .capsule import Capsule, _spine_distance
 from .circle import Circle
 from .ellipse import Ellipse, _UNIT_CIRCLE
 from .line import Line
-from .path import Path
+from .shape import Shape
 from ._rings import _regions_meet
 from .polygon import Polygon
 from .rectangle import Rectangle
@@ -217,20 +217,20 @@ def _regions_overlap(a: Capsule, b: Polygon) -> Bool:
     return _spine_distance(a._spine(), b) <= a.radius
 
 
-# A `Path` is any number of loops under either fill rule, which may be
+# A `Shape` is any number of loops under either fill rule, which may be
 # disjoint and may have holes, so it takes the test any two regions share:
-# their boundaries meet, or one holds the other. While no edge of the path
+# their boundaries meet, or one holds the other. While no edge of the shape
 # meets the other shape, each of its loops lies wholly inside that shape
 # or wholly outside it; and the other shape is in one piece, so if none of
-# the path's loops lies in it, one of its points stands for all of it.
-# Against another path, `_regions_meet` does the same for each region.
-def _regions_overlap(a: Path, b: Path) -> Bool:
+# the shape's loops lies in it, one of its points stands for all of it.
+# Against another `Shape`, `_regions_meet` does the same for each region.
+def _regions_overlap(a: Shape, b: Shape) -> Bool:
     return _bounds_meet(a.bounds(), b.bounds()) and _regions_meet(
         a._flat, b._flat
     )
 
 
-def _regions_overlap[B: Region](a: Path, b: B) -> Bool:
+def _regions_overlap[B: Region](a: Shape, b: B) -> Bool:
     if not _bounds_meet(a.bounds(), b.bounds()):
         return False
     ref region = a._flat
@@ -280,7 +280,7 @@ def _line_meets[B: Region](l: Line, b: B) -> Bool:
 
 def _overlap_rank[S: Region]() -> Int:
     """Which of a pair `_regions_overlap` takes first: the higher rank."""
-    comptime if S == Path:
+    comptime if S == Shape:
         return 5
     elif S == Capsule:
         return 4
@@ -303,8 +303,8 @@ def _shapes_overlap[A: Region, B: Region](a: A, b: B) -> Bool:
         return _overlaps(a, b)
     elif _overlap_rank[A]() < _overlap_rank[B]():
         return _shapes_overlap(b, a)
-    elif A == Path:
-        return _path_overlaps(rebind[Path](a), b)
+    elif A == Shape:
+        return _path_overlaps(rebind[Shape](a), b)
     elif A == Capsule:
         return _capsule_overlaps(rebind[Capsule](a), b)
     elif A == Ellipse:
@@ -329,9 +329,9 @@ def _rectangles_overlap(a: Rectangle, b: Rectangle) -> Bool:
     return _overlaps(a, b)
 
 
-def _path_overlaps[B: Region](a: Path, b: B) -> Bool:
-    comptime if B == Path:
-        return _regions_overlap(a, rebind[Path](b))
+def _path_overlaps[B: Region](a: Shape, b: B) -> Bool:
+    comptime if B == Shape:
+        return _regions_overlap(a, rebind[Shape](b))
     else:
         return _regions_overlap(a, b)
 

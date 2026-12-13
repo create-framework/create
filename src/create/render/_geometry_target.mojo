@@ -14,7 +14,7 @@ from create.geometry import (
     Ellipse,
     Geometry,
     Line,
-    Path,
+    Shape,
     Polygon,
     Rectangle,
     Sector,
@@ -47,7 +47,7 @@ trait _GeometryTarget:
     def _polygon(mut self, p: Polygon):
         ...
 
-    def _path(mut self, p: Path):
+    def _shape(mut self, p: Shape):
         ...
 
     def _line(mut self, l: Line):
@@ -80,8 +80,8 @@ def draw_geometry[G: Geometry, T: _GeometryTarget](shape: G, mut target: T):
         target._sector(rebind[Sector](shape))
     elif G == Polygon:
         target._polygon(rebind[Polygon](shape))
-    elif G == Path:
-        target._path(rebind[Path](shape))
+    elif G == Shape:
+        target._shape(rebind[Shape](shape))
     elif G == Line:
         target._line(rebind[Line](shape))
     elif G == Bezier:

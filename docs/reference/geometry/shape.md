@@ -1,32 +1,32 @@
-# Path
+# Shape
 
 ```mojo
-struct Path
+struct Shape
 ```
 
-A shape whose outlines mix straight lines and curves, and may have holes: a letter, a keyhole, a ring with a cut-out. `begin_at`, `line_to`, `quadratic_to`, `bezier_to`, `arc_to`, `lines_to`, `beziers_to`, `add`, `with`, `area`, `bounds`, `center`, `closest_point`, `contains`, `overlaps`, `move_to`, `move_by`, `rotate`, `scale`.
+The free-form shape, whose outlines mix straight lines and curves, and may have holes: a letter, a keyhole, a ring with a cut-out. `begin_at`, `line_to`, `quadratic_to`, `bezier_to`, `arc_to`, `lines_to`, `beziers_to`, `add`, `with`, `area`, `bounds`, `center`, `closest_point`, `contains`, `overlaps`, `move_to`, `move_by`, `rotate`, `scale`.
 
-A path is built a piece at a time, each call returning a new path with
+A shape is built a piece at a time, each call returning a new shape with
 the piece added, so the calls chain:
 
 ```mojo
 var tab = (
-    Path((-50, 0))  # an outline begun at a point
+    Shape((-50, 0))  # an outline begun at a point
     .line_to((50, 0))
     .line_to((50, 40))
     .bezier_to((50, 90), (-50, 90), (-50, 40))
 )
 ```
 
-It holds any number of outlines, each begun with `Path(start)` or
+It holds any number of outlines, each begun with `Shape(start)` or
 `begin_at`. **Every outline is closed**: a straight edge runs from its
 last point back to its first, as a `Polygon`'s does, so there is no
 open outline. Where outlines overlap or cross, its `fill_rule` decides
 what is inside: under `FillRule.EVEN_ODD`, the default, an outline
 inside another is a hole.
 
-`Path(shape)` makes a path of any shape or curve, and `add` adds one to
-a path, so shapes combine into one: a circle with a square added inside
+`Shape(geometry)` makes one of any shape or curve, and `add` adds one
+to it, so shapes combine into one: a circle with a square added inside
 it is a ring with a square hole.
 
 It is a `Region`. Its tests (`contains`, `closest_point`, `area`,
@@ -34,7 +34,7 @@ It is a `Region`. Its tests (`contains`, `closest_point`, `area`,
 own size, as `Polygon.contains` follows a curve, so a point grazing a
 curved edge is decided only that closely. `bounds` is exact.
 
-Each call copies the path, so building one of many pieces a piece at a
+Each call copies the shape, so building one of many pieces a piece at a
 time costs more the longer it gets: add a list of them at once with
 `lines_to` or `beziers_to` instead.
 
@@ -51,14 +51,14 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `Movable`, `Region
 def __init__(out self, *, fill_rule: FillRule = FillRule.EVEN_ODD)
 ```
 
-An empty path, with no outlines: it holds no points.
+An empty shape, with no outlines: it holds no points.
 
 ```mojo
 @staticmethod
 def __init__(out self, start: Point, *, fill_rule: FillRule = FillRule.EVEN_ODD)
 ```
 
-A path with one outline begun at `start`, for the calls after it to add to.
+A shape with one outline begun at `start`, for the calls after it to add to.
 
 ```mojo
 @staticmethod
@@ -70,9 +70,9 @@ def __init__[G: Geometry](
 )
 ```
 
-`shape`, any shape or curve, as a path: a shape's outline exactly, rounded corners as arcs and an ellipse as four Béziers, and a curve as one outline closed back to its start by a straight edge. Another `Path` keeps its outlines, but takes `fill_rule`.
+`shape`, any shape or curve, as a shape: a shape's outline exactly, rounded corners as arcs and an ellipse as four Béziers, and a curve as one outline closed back to its start by a straight edge. Another `Shape` keeps its outlines, but takes `fill_rule`.
 
-`fill_rule` is `FillRule.EVEN_ODD` by default, as for every path, so
+`fill_rule` is `FillRule.EVEN_ODD` by default, as for every shape, so
 a shape added to it later makes a hole. A `Polygon` that crosses
 itself, such as a five-pointed star drawn as one outline, then has a
 hole where it crosses: pass `fill_rule=FillRule.NONZERO` to keep it
@@ -94,7 +94,7 @@ It with a new outline begun at `start`, for the calls after it to add to; this o
 def line_to(self, end: Point) -> Self
 ```
 
-It with a straight line from the current point to `end`; this one is unchanged. Stops the program on a path with no outline.
+It with a straight line from the current point to `end`; this one is unchanged. Stops the program on a shape with no outline.
 
 ### `quadratic_to`
 
@@ -102,7 +102,7 @@ It with a straight line from the current point to `end`; this one is unchanged. 
 def quadratic_to(self, control: Point, end: Point) -> Self
 ```
 
-It with a quadratic Bézier from the current point to `end`, pulled towards `control`; this one is unchanged. Kept as the cubic Bézier that traces the same curve. Stops the program on a path with no outline.
+It with a quadratic Bézier from the current point to `end`, pulled towards `control`; this one is unchanged. Kept as the cubic Bézier that traces the same curve. Stops the program on a shape with no outline.
 
 ### `bezier_to`
 
@@ -110,7 +110,7 @@ It with a quadratic Bézier from the current point to `end`, pulled towards `con
 def bezier_to(self, control1: Point, control2: Point, end: Point) -> Self
 ```
 
-It with a cubic Bézier from the current point to `end`, shaped by `control1` and `control2` as a `Bezier` is; this one is unchanged. Stops the program on a path with no outline.
+It with a cubic Bézier from the current point to `end`, shaped by `control1` and `control2` as a `Bezier` is; this one is unchanged. Stops the program on a shape with no outline.
 
 ### `arc_to`
 
@@ -118,7 +118,7 @@ It with a cubic Bézier from the current point to `end`, shaped by `control1` an
 def arc_to(self, center: Point, sweep_angle: Number) -> Self
 ```
 
-It with an arc from the current point round the circle about `center` through it, by `sweep_angle` radians: counter-clockwise if positive, clockwise if negative. A sweep of more than a whole turn either way is a whole turn, as for an `Arc`. This one is unchanged. Kept as the Béziers `Arc.beziers` makes; a current point at `center`, or a sweep of 0, adds nothing. Stops the program on a path with no outline.
+It with an arc from the current point round the circle about `center` through it, by `sweep_angle` radians: counter-clockwise if positive, clockwise if negative. A sweep of more than a whole turn either way is a whole turn, as for an `Arc`. This one is unchanged. Kept as the Béziers `Arc.beziers` makes; a current point at `center`, or a sweep of 0, adds nothing. Stops the program on a shape with no outline.
 
 ### `lines_to`
 
@@ -126,7 +126,7 @@ It with an arc from the current point round the circle about `center` through it
 def lines_to(self, points: List[Point]) -> Self
 ```
 
-It with a straight line to each of `points` in turn, from the current point; this one is unchanged. One call for many lines, so a long outline isn't copied once for each. Stops the program on a path with no outline.
+It with a straight line to each of `points` in turn, from the current point; this one is unchanged. One call for many lines, so a long outline isn't copied once for each. Stops the program on a shape with no outline.
 
 ### `beziers_to`
 
@@ -134,7 +134,7 @@ It with a straight line to each of `points` in turn, from the current point; thi
 def beziers_to(self, beziers: List[Bezier]) -> Self
 ```
 
-It with each of `beziers` in turn, from the current point; this one is unchanged. Where one doesn't start at the current point, a straight line joins them, as one closes an outline. One call for many curves, such as `spline.beziers()`, so a long outline isn't copied once for each. Stops the program on a path with no outline.
+It with each of `beziers` in turn, from the current point; this one is unchanged. Where one doesn't start at the current point, a straight line joins them, as one closes an outline. One call for many curves, such as `spline.beziers()`, so a long outline isn't copied once for each. Stops the program on a shape with no outline.
 
 ### `add`
 
@@ -142,7 +142,7 @@ It with each of `beziers` in turn, from the current point; this one is unchanged
 def add[G: Geometry](self, other: G) -> Self
 ```
 
-It with `other`, any shape, curve or path, added after its own outlines, converted as `Path(other)` converts it, under this path's own `fill_rule`; this one is unchanged. An outline added inside one of this path's is a hole under `FillRule.EVEN_ODD`.
+It with `other`, any shape or curve, a `Path` included, added after its own outlines, converted as `Shape(other)` converts it, under this shape's own `fill_rule`; this one is unchanged. An outline added inside one of this shape's is a hole under `FillRule.EVEN_ODD`.
 
 ### `with`
 
@@ -182,7 +182,7 @@ The centroid of the area it encloses, holes taken out; with no area, the mean of
 def closest_point(self, p: Point) -> Point
 ```
 
-`p` itself when inside, else the nearest point on an outline. A path with no outlines has no points, and returns `p`.
+`p` itself when inside, else the nearest point on an outline. A shape with no outlines has no points, and returns `p`.
 
 ### `contains`
 
@@ -190,13 +190,13 @@ def closest_point(self, p: Point) -> Point
 def contains(self, p: Point) -> Bool
 ```
 
-Whether `p` is inside, by the path's `fill_rule`, its outlines included.
+Whether `p` is inside, by the shape's `fill_rule`, its outlines included.
 
 ```mojo
 def contains(self, l: Line) -> Bool
 ```
 
-Whether the whole of the other shape, or the line, lies inside, its boundary included, within the flattening of the path's curves. Rounded corners count.
+Whether the whole of the other shape, or the line, lies inside, its boundary included, within the flattening of the shape's curves. Rounded corners count.
 
 ```mojo
 def contains[C: Curve](self, curve: C) -> Bool
@@ -215,7 +215,7 @@ def contains(self, c: Capsule) -> Bool
 def contains(self, other: Self) -> Bool
 ```
 
-Whether the whole of the other shape, or the line, lies inside, its boundary included, within the flattening of the path's curves. Rounded corners count.
+Whether the whole of the other shape, or the line, lies inside, its boundary included, within the flattening of the shape's curves. Rounded corners count.
 
 ### `overlaps`
 

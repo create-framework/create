@@ -3,7 +3,7 @@ from create.geometry import (
     Capsule,
     Circle,
     Ellipse,
-    Path,
+    Shape,
     Polygon,
     Rectangle,
     Sector,
@@ -36,9 +36,9 @@ def _against_every_shape[A: Region](a: A, rounded: Bool) raises:
     _pair(a, _holed())
 
 
-def _holed() -> Path:
+def _holed() -> Shape:
     """A path covering the origin, with a hole away from it."""
-    return Path(Circle((0, 0), 10)).add(Circle((5, 0), 2))
+    return Shape(Circle((0, 0), 10)).add(Circle((5, 0), 2))
 
 
 def _every_pair(rounded: Bool) raises:
@@ -75,7 +75,7 @@ def _apart[A: Region, B: Region](a: A, b: B) raises:
 def _in_the_hole[S: Region](shape: S) raises:
     """`shape`, about the origin and within 20 of it, sits in a ring's hole
     without touching it, and in the ring's band it overlaps."""
-    var ring = Path(Circle((0, 0), 100)).add(Circle((0, 0), 50))
+    var ring = Shape(Circle((0, 0), 100)).add(Circle((0, 0), 50))
     _apart(ring, shape)
     _pair(ring, shape.move_by(Vector(75.0, 0.0)))
 
@@ -88,12 +88,12 @@ def test_a_shape_in_a_path_hole_overlaps_nothing() raises:
     _in_the_hole(Ellipse((0, 0), 30, 12))
     _in_the_hole(Sector((0, 0), 10, 0, PI / 2))
     _in_the_hole(Polygon((-6, -6), (6, -6), (6, 6), (-6, 6)))
-    _in_the_hole(Path(Circle((0, 0), 10)))
+    _in_the_hole(Shape(Circle((0, 0), 10)))
 
 
 def test_a_shape_round_a_whole_path_overlaps_it() raises:
     # No edges meet, but the path lies inside the shape.
-    var small = Path(Circle((0, 0), 5)).add(Circle((0, 0), 2))
+    var small = Shape(Circle((0, 0), 5)).add(Circle((0, 0), 2))
     _pair(small, Circle((0, 0), 50))
     _pair(small, Rectangle((0, 0), 100, 100))
     _pair(small, Polygon((-50, -50), (50, -50), (0, 60)))

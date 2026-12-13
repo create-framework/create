@@ -8,7 +8,7 @@ from create import *
 
 def main() raises:
     var which = String(argv()[1])
-    var empty = Path()
+    var empty = Shape()
     if which == "line-to-empty":
         _ = empty.line_to((1, 0))
     elif which == "quadratic-to-empty":

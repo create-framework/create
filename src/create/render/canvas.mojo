@@ -32,7 +32,7 @@ from create.geometry import (
     Circle,
     Ellipse,
     Line,
-    Path,
+    Shape,
     Rectangle,
     Polygon,
     Sector,
@@ -892,7 +892,7 @@ struct Canvas(Movable, _GeometryTarget):
     ](mut self, shape: S, invert: Bool = False) -> _ClipGuard[origin_of(self)]:
         """Render only inside `shape` for a `with` block, or, with
         `invert`, only outside it. `shape` is any `Region`: a `Rectangle`,
-        `Circle`, `Triangle`, `Sector`, `Polygon` or `Path`, rounded by its
+        `Circle`, `Triangle`, `Sector`, `Polygon` or `Shape`, rounded by its
         own `corner_radius`; a polygon's inside is by the nonzero rule, and
         a path's by its `fill_rule`.
 
@@ -2088,7 +2088,7 @@ struct Canvas(Movable, _GeometryTarget):
             shape_command(p, self._transform, self._style, self._scale)
         )
 
-    def _path(mut self, p: Path):
+    def _shape(mut self, p: Shape):
         self._state._backend[].buffer.record(
             shape_command(p, self._transform, self._style, self._scale)
         )
