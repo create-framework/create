@@ -18,6 +18,7 @@ from ._navigation import _Focus
 from ._kind import _Kind
 from ._standalone import (
     _Looked,
+    _blank_look_through_library,
     _look_through_library,
     _update_through_library,
 )
@@ -55,7 +56,8 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
     too."""
     var style: Style
     """Its own style, over the default text style."""
-    var _look: ArcPointer[_ResolvedStyle]
+    comptime _Look = _ResolvedStyle
+    var _look: ArcPointer[Self._Look]
 
     def __init__(
         out self,
@@ -69,8 +71,12 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
         self.rect = rect
         self.alignment = alignment
         self.style = style^
-        self._look = ArcPointer(_ResolvedStyle())
+        self._look = _blank_look_through_library[Self]()
         _look_through_library(self)
+
+    @staticmethod
+    def _blank_look() -> ArcPointer[Self._Look]:
+        return ArcPointer(_ResolvedStyle())
 
     def _settle_look(mut self):
         self._look = ArcPointer(

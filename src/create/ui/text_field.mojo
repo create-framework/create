@@ -23,6 +23,7 @@ from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._kind import _Kind
 from ._standalone import (
+    _blank_look_through_library,
     _look_through_library,
     _Looked,
     _update_through_library,
@@ -116,7 +117,8 @@ struct TextField(
     var _last_text: String
     var _changed: Bool
     var _submitted: Bool
-    var _look: ArcPointer[_TextFieldLook]
+    comptime _Look = _TextFieldLook
+    var _look: ArcPointer[Self._Look]
     var _caret_x: Float64
     """Where the caret is, measured from the start of the text."""
     var _selection_start: Float64
@@ -156,7 +158,16 @@ struct TextField(
         self._last_text = text
         self._changed = False
         self._submitted = False
-        self._look = ArcPointer(
+        self._look = _blank_look_through_library[Self]()
+        self._caret_x = 0
+        self._selection_start = 0
+        self._selection_width = 0
+        self._caret_shown = False
+        _look_through_library(self)
+
+    @staticmethod
+    def _blank_look() -> ArcPointer[Self._Look]:
+        return ArcPointer(
             _TextFieldLook(
                 _ResolvedStyle(),
                 _ResolvedStyle(),
@@ -165,11 +176,6 @@ struct TextField(
                 _ResolvedStyle(),
             )
         )
-        self._caret_x = 0
-        self._selection_start = 0
-        self._selection_width = 0
-        self._caret_shown = False
-        _look_through_library(self)
 
     # ------------------------------------------------------------- update
 

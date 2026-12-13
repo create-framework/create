@@ -48,6 +48,7 @@ from create.ui._layout import _Placement
 from create.ui._node import (
     _draw_alone,
     _settle_look_of,
+    _blank_look_of,
     _update_alone,
     _widget_layout,
 )
@@ -527,6 +528,13 @@ def create_widget_draw(
         return False
     _draw_alone(kind, widget, at[Canvas](canvas))
     return True
+
+
+@export
+def create_widget_blank_look(kind: Int, layout: Int) abi("C") -> Int:
+    if layout != _widget_layout(kind, _STANDALONE_LAYOUT):
+        return 0
+    return _blank_look_of(kind)
 
 
 @export
