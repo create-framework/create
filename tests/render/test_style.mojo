@@ -41,32 +41,29 @@ def test_a_fresh_frames_style() raises -> None:
 
 def test_an_empty_style_sets_nothing() raises -> None:
     var s = Style()
-    assert_false(Bool(s.fill))
-    assert_false(Bool(s.stroke_thickness))
-    assert_false(Bool(s.stroke_enabled))
-    assert_false(Bool(s.text_alignment))
-    assert_false(Bool(s.shadow_enabled))
+    assert_false(Bool(s.fill()))
+    assert_false(Bool(s.stroke_thickness()))
+    assert_false(Bool(s.stroke_enabled()))
+    assert_false(Bool(s.text_alignment()))
+    assert_false(Bool(s.shadow_enabled()))
     assert_equal(String(s), "Style()")
 
 
 def test_a_style_holds_only_what_it_was_given() raises -> None:
     var s = Style(fill=Color.RED, corner_radius=4)
-    assert_equal(s.fill, Color.RED)
-    assert_equal(s.corner_radius.value(), 4.0)
-    assert_false(Bool(s.fill_enabled))  # switched on when applied, not here
-    assert_false(Bool(s.stroke))
-    assert_false(Bool(s.font_size))
+    assert_equal(s.fill(), Color.RED)
+    assert_equal(s.corner_radius().value(), 4.0)
+    assert_false(Bool(s.fill_enabled()))  # switched on when applied, not here
+    assert_false(Bool(s.stroke()))
+    assert_false(Bool(s.font_size()))
 
 
-def test_number_fields_take_integers() raises -> None:
+def test_number_parts_take_integers() raises -> None:
     var thickness = 3
-    var s = Style()
-    s.stroke_thickness = thickness
-    s.corner_radius = 4
-    s.opacity = 1
-    assert_equal(s.stroke_thickness.value(), 3.0)
-    assert_equal(s.corner_radius.value(), 4.0)
-    assert_equal(s.opacity.value(), 1.0)
+    var s = Style().with(stroke_thickness=thickness, corner_radius=4, opacity=1)
+    assert_equal(s.stroke_thickness().value(), 3.0)
+    assert_equal(s.corner_radius().value(), 4.0)
+    assert_equal(s.opacity().value(), 1.0)
 
 
 def test_each_keyword_lands_in_its_field() raises -> None:
@@ -149,11 +146,11 @@ def test_an_explicit_enabled_beside_a_part_wins() raises -> None:
 def test_over_takes_each_part_from_the_top_style_first() raises -> None:
     var base = Style(fill=Color.WHITE, stroke=Color.BLUE, corner_radius=12)
     var s = Style(fill=Color.RED, font_size=20).over(base)
-    assert_equal(s.fill, Color.RED)
-    assert_equal(s.stroke, Color.BLUE)
-    assert_equal(s.corner_radius.value(), 12.0)
-    assert_equal(s.font_size.value(), 20.0)
-    assert_false(Bool(s.text_color))
+    assert_equal(s.fill(), Color.RED)
+    assert_equal(s.stroke(), Color.BLUE)
+    assert_equal(s.corner_radius().value(), 12.0)
+    assert_equal(s.font_size().value(), 20.0)
+    assert_false(Bool(s.text_color()))
 
 
 def test_over_an_empty_style_changes_nothing() raises -> None:
@@ -194,11 +191,33 @@ def test_over_is_applying_the_base_then_the_top() raises -> None:
 def test_with_changes_only_the_parts_named() raises -> None:
     var card = Style(fill=Color.WHITE, stroke=Color.BLUE, corner_radius=12)
     var square = card.with(corner_radius=0, font_size=20)
-    assert_equal(square.fill, Color.WHITE)
-    assert_equal(square.stroke, Color.BLUE)
-    assert_equal(square.corner_radius.value(), 0.0)
-    assert_equal(square.font_size.value(), 20.0)
+    assert_equal(square.fill(), Color.WHITE)
+    assert_equal(square.stroke(), Color.BLUE)
+    assert_equal(square.corner_radius().value(), 0.0)
+    assert_equal(square.font_size().value(), 20.0)
     assert_equal(String(card.with()), String(card))
+
+
+def test_a_copy_is_unchanged_by_styles_built_from_it() raises -> None:
+    var card = Style(fill=Color.WHITE, corner_radius=12)
+    var copy = card
+    _ = copy.with(fill=Color.RED, corner_radius=0)
+    _ = Style(fill=Color.BLUE, stroke=Color.BLACK).over(copy)
+    assert_equal(
+        String(copy),
+        "Style(fill=Color(255, 255, 255, 255), corner_radius=12.0)",
+    )
+    assert_equal(String(card), String(copy))
+
+
+def test_over_leaves_its_base_as_it_was() raises -> None:
+    var base = Style(fill=Color.WHITE, stroke_enabled=False)
+    var before = String(base)
+    var layered = Style(fill=Color.RED, stroke=Color.BLUE).over(base)
+    assert_equal(String(base), before)
+    assert_equal(base.fill(), Color.WHITE)
+    assert_false(base.stroke_enabled().value())
+    assert_equal(layered.fill(), Color.RED)
 
 
 def test_with_is_the_same_style_laid_over() raises -> None:
@@ -289,7 +308,7 @@ def test_style_writes_only_what_it_sets() raises -> None:
 
 def test_a_role_is_a_colour_of_the_scheme_it_is_applied_in() raises -> None:
     var s = Style(fill=ColorRole.PRIMARY, text_color=ColorRole.ON_PRIMARY)
-    assert_equal(s.fill._color.role().value(), ColorRole.PRIMARY)
+    assert_equal(s.fill()._color.role().value(), ColorRole.PRIMARY)
     var dark = s._resolved(ColorScheme.dark())
     assert_equal(dark.fill_color, ColorScheme.dark().primary)
     assert_equal(dark.text_color, ColorScheme.dark().on_primary)

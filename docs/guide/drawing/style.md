@@ -84,7 +84,10 @@ such as `fill=` for what `canvas.fill(...)` sets. It holds only the parts it is 
 `Style(text_color=Color.BLUE, font_size=32)` says nothing about the fill or the stroke, so a shape
 drawn inside its block keeps the ones set before it. So the two `with` forms do the same thing, and
 `with canvas.style(self.label):` is `with canvas.style(text_color=..., font_size=...):` written once
-and kept. A style you reuse is a field built in `create`, like `label` above.
+and kept. A style you reuse is a field built in `create`, like `label` above. Building a style takes
+a small allocation, while copying one costs almost nothing, since copies share its parts. So in a
+loop that draws thousands of shapes, build the style once, before the loop, rather than writing
+`Style(...)` out in each call.
 
 **Give `canvas.draw` a style you have named**, `canvas.draw(button, style=ghost)`: it is applied
 over the current style as a block's is, for that one call (see [Your own
@@ -110,6 +113,11 @@ switch: `card.with(stroke_enabled=False)`.
 **`a.over(b)` layers one style over another:** each part `a` sets, and `b`'s for the rest. It is for
 two styles you already have, such as a highlight kept as a style of its own and laid over several
 looks: `highlight.over(card)`. `s.with(...)` is `Style(...).over(s)`.
+
+**A style's parts are read with methods of the same names,** such as `card.corner_radius()` or
+`card.fill()`. Each returns the part as it was given, or `None` when the style leaves it unset, so a
+switch such as `card.stroke_enabled()` is an `Optional[Bool]`. A style never changes once built: to
+change a part, build a new style with `with`, `card = card.with(corner_radius=8)`.
 
 Printing a style shows only the parts it sets: `print(Style(fill=Color.RED))` prints
 `Style(fill=Color(255, 0, 0, 255))`.

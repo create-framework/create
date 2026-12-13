@@ -1627,8 +1627,10 @@ struct UI(Drawable, Movable):
         abort(message)
 
     def _draw_here(self, mut canvas: Canvas):
+        # built once for the whole tree, not for each disabled picture
+        var disabled_style = Style(opacity=self._state_layers.disabled_content)
         for root in self._roots:
-            self._draw_from(root, canvas)
+            self._draw_from(root, canvas, disabled_style)
         # what widgets draw over everything, such as an open dropdown's
         # list, outside any scroll area's window
         for index in self._drawing_order():
@@ -1655,12 +1657,18 @@ struct UI(Drawable, Movable):
                     canvas.draw(Text(tip.text, tip.rect.position))
 
     def _draw_from(
-        self, index: Int, mut canvas: Canvas, *, in_disabled: Bool = False
+        self,
+        index: Int,
+        mut canvas: Canvas,
+        disabled_style: Style,
+        *,
+        in_disabled: Bool = False,
     ):
         """Draw the node at `index`, then what is inside it, in drawing
         order; what is inside a scroll area only in its window. A hidden
         node is left out, with what is inside it. `in_disabled` when what
-        it is inside is disabled."""
+        it is inside is disabled; a disabled picture is drawn with
+        `disabled_style`."""
         if not self._nodes[index].visible:
             return
         var disabled = in_disabled or not self._nodes[index].enabled
@@ -1668,16 +1676,20 @@ struct UI(Drawable, Movable):
             self._widgets[index],
             canvas,
             disabled=disabled,
-            disabled_content=self._state_layers.disabled_content,
+            disabled_style=disabled_style,
         )
         var node = self._describe(index)
         if node.kind == _SCROLL_AREA:
             with canvas.clip(node.rect):
                 for child in self._nodes[index].children:
-                    self._draw_from(child, canvas, in_disabled=disabled)
+                    self._draw_from(
+                        child, canvas, disabled_style, in_disabled=disabled
+                    )
         else:
             for child in self._nodes[index].children:
-                self._draw_from(child, canvas, in_disabled=disabled)
+                self._draw_from(
+                    child, canvas, disabled_style, in_disabled=disabled
+                )
 
     def _draw_ring_in(
         self, clips: List[Rectangle], at: Int, mut canvas: Canvas

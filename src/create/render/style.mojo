@@ -1,4 +1,5 @@
 from std.collections import Optional
+from std.memory import ArcPointer
 
 from .align import Align
 from .stroke_align import StrokeAlign
@@ -50,6 +51,11 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
     layers one style over another, part by part, for two styles a program
     already has: `own.over(card)`.
 
+    Each part is read with the method of the same name, such as
+    `card.corner_radius()`, which is `None` when the style leaves the part
+    unset. A style never changes once built, so copies share its parts; to
+    change a part, build a new style with `with`.
+
     `corner_radius` rounds the shapes the canvas builds from numbers
     (`canvas.rectangle(p, w, h)`, `triangle`, `polygon` and `sector`) unless
     the call names its own `corner_radius`. A shape value carries its own
@@ -67,32 +73,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
     does.
     """
 
-    var fill: OptionalFill
-    var fill_enabled: Optional[Bool]
-    var stroke: OptionalColor
-    var stroke_thickness: OptionalNumber
-    var stroke_enabled: Optional[Bool]
-    var stroke_alignment: Optional[StrokeAlign]
-    var stroke_cap: Optional[StrokeCap]
-    var stroke_join: Optional[StrokeJoin]
-    var stroke_dash: Optional[StrokeDash]
-    var corner_radius: OptionalNumber
-    var text_color: OptionalColor
-    var font: Optional[Font]
-    var font_size: OptionalNumber
-    var font_weight: Optional[FontWeight]
-    var italic: Optional[Bool]
-    var text_alignment: Optional[Align]
-    var tint: OptionalColor
-    var opacity: OptionalNumber
-    var blend_mode: Optional[BlendMode]
-    var shadow: OptionalColor
-    var shadow_offset: Optional[Vector]
-    var shadow_blur: OptionalNumber
-    var shadow_spread: OptionalNumber
-    var shadow_inset: Optional[Bool]
-    var shadow_follows_transform: Optional[Bool]
-    var shadow_enabled: Optional[Bool]
+    var _parts: ArcPointer[_StyleParts]
 
     def __init__(
         out self,
@@ -124,32 +105,146 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         shadow_follows_transform: Optional[Bool] = None,
         shadow_enabled: Optional[Bool] = None,
     ):
-        self.fill = fill
-        self.fill_enabled = fill_enabled
-        self.stroke = stroke
-        self.stroke_thickness = stroke_thickness._value
-        self.stroke_enabled = stroke_enabled
-        self.stroke_alignment = stroke_alignment
-        self.stroke_cap = stroke_cap
-        self.stroke_join = stroke_join
-        self.stroke_dash = stroke_dash
-        self.corner_radius = corner_radius._value
-        self.text_color = text_color
-        self.font = font
-        self.font_size = font_size._value
-        self.font_weight = font_weight
-        self.italic = italic
-        self.text_alignment = text_alignment
-        self.tint = tint
-        self.opacity = opacity._value
-        self.blend_mode = blend_mode
-        self.shadow = shadow
-        self.shadow_offset = shadow_offset
-        self.shadow_blur = shadow_blur._value
-        self.shadow_spread = shadow_spread._value
-        self.shadow_inset = shadow_inset
-        self.shadow_follows_transform = shadow_follows_transform
-        self.shadow_enabled = shadow_enabled
+        self._parts = ArcPointer(
+            _StyleParts(
+                fill=fill,
+                fill_enabled=fill_enabled,
+                stroke=stroke,
+                stroke_thickness=stroke_thickness._value,
+                stroke_enabled=stroke_enabled,
+                stroke_alignment=stroke_alignment,
+                stroke_cap=stroke_cap,
+                stroke_join=stroke_join,
+                stroke_dash=stroke_dash,
+                corner_radius=corner_radius._value,
+                text_color=text_color,
+                font=font,
+                font_size=font_size._value,
+                font_weight=font_weight,
+                italic=italic,
+                text_alignment=text_alignment,
+                tint=tint,
+                opacity=opacity._value,
+                blend_mode=blend_mode,
+                shadow=shadow,
+                shadow_offset=shadow_offset,
+                shadow_blur=shadow_blur._value,
+                shadow_spread=shadow_spread._value,
+                shadow_inset=shadow_inset,
+                shadow_follows_transform=shadow_follows_transform,
+                shadow_enabled=shadow_enabled,
+            )
+        )
+
+    def __init__(out self, *, var _parts: _StyleParts):
+        """Wraps parts the library has built, for `over`."""
+        self._parts = ArcPointer(_parts^)
+
+    def fill(self) -> OptionalFill:
+        """The fill: a colour, a role or a `Gradient`, if set."""
+        return self._parts[].fill
+
+    def fill_enabled(self) -> Optional[Bool]:
+        """Whether the fill is switched on or off, if set."""
+        return self._parts[].fill_enabled
+
+    def stroke(self) -> OptionalColor:
+        """The stroke's colour or role, if set."""
+        return self._parts[].stroke
+
+    def stroke_thickness(self) -> OptionalNumber:
+        """The stroke's thickness, if set."""
+        return self._parts[].stroke_thickness
+
+    def stroke_enabled(self) -> Optional[Bool]:
+        """Whether the stroke is switched on or off, if set."""
+        return self._parts[].stroke_enabled
+
+    def stroke_alignment(self) -> Optional[StrokeAlign]:
+        """Where a region's stroke sits against its edge, if set."""
+        return self._parts[].stroke_alignment
+
+    def stroke_cap(self) -> Optional[StrokeCap]:
+        """How the open ends of lines and curves are finished, if set."""
+        return self._parts[].stroke_cap
+
+    def stroke_join(self) -> Optional[StrokeJoin]:
+        """How a stroke turns a corner, if set."""
+        return self._parts[].stroke_join
+
+    def stroke_dash(self) -> Optional[StrokeDash]:
+        """How the stroke is broken into dashes, if set."""
+        return self._parts[].stroke_dash
+
+    def corner_radius(self) -> OptionalNumber:
+        """How far the shapes the canvas builds from numbers are rounded, if set.
+        """
+        return self._parts[].corner_radius
+
+    def text_color(self) -> OptionalColor:
+        """The colour or role text is drawn in, if set."""
+        return self._parts[].text_color
+
+    def font(self) -> Optional[Font]:
+        """The face text is drawn in, if set."""
+        return self._parts[].font
+
+    def font_size(self) -> OptionalNumber:
+        """The size text is drawn at, if set."""
+        return self._parts[].font_size
+
+    def font_weight(self) -> Optional[FontWeight]:
+        """The weight text is drawn in, if set."""
+        return self._parts[].font_weight
+
+    def italic(self) -> Optional[Bool]:
+        """Whether text is drawn italic, if set."""
+        return self._parts[].italic
+
+    def text_alignment(self) -> Optional[Align]:
+        """Which point of the text its position anchors, if set."""
+        return self._parts[].text_alignment
+
+    def tint(self) -> OptionalColor:
+        """The colour images are multiplied by, if set."""
+        return self._parts[].tint
+
+    def opacity(self) -> OptionalNumber:
+        """How opaque what is drawn is, from 0 to 1, if set."""
+        return self._parts[].opacity
+
+    def blend_mode(self) -> Optional[BlendMode]:
+        """How what is drawn combines with what is under it, if set."""
+        return self._parts[].blend_mode
+
+    def shadow(self) -> OptionalColor:
+        """The shadow's colour or role, if set."""
+        return self._parts[].shadow
+
+    def shadow_offset(self) -> Optional[Vector]:
+        """How far the shadow is moved from the shape, if set."""
+        return self._parts[].shadow_offset
+
+    def shadow_blur(self) -> OptionalNumber:
+        """How far the shadow's edge is blurred, if set."""
+        return self._parts[].shadow_blur
+
+    def shadow_spread(self) -> OptionalNumber:
+        """How far the shadow grows past the shape, if set."""
+        return self._parts[].shadow_spread
+
+    def shadow_inset(self) -> Optional[Bool]:
+        """Whether the shadow falls inside the shape, if set."""
+        return self._parts[].shadow_inset
+
+    def shadow_follows_transform(self) -> Optional[Bool]:
+        """Whether the shadow's offset turns and scales with the transform, if set.
+        """
+        return self._parts[].shadow_follows_transform
+
+    def shadow_enabled(self) -> Optional[Bool]:
+        """Whether the shadow is switched on or off, if set."""
+        return self._parts[].shadow_enabled
 
     def `with`(
         self,
@@ -191,34 +286,39 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         switched it off. A part left out keeps its value; to switch a part
         off, name its switch, such as `stroke_enabled=False`.
         """
-        return Style(
-            fill=fill,
-            fill_enabled=fill_enabled,
-            stroke=stroke,
-            stroke_thickness=stroke_thickness,
-            stroke_enabled=stroke_enabled,
-            stroke_alignment=stroke_alignment,
-            stroke_cap=stroke_cap,
-            stroke_join=stroke_join,
-            stroke_dash=stroke_dash,
-            corner_radius=corner_radius,
-            text_color=text_color,
-            font=font,
-            font_size=font_size,
-            font_weight=font_weight,
-            italic=italic,
-            text_alignment=text_alignment,
-            tint=tint,
-            opacity=opacity,
-            blend_mode=blend_mode,
-            shadow=shadow,
-            shadow_offset=shadow_offset,
-            shadow_blur=shadow_blur,
-            shadow_spread=shadow_spread,
-            shadow_inset=shadow_inset,
-            shadow_follows_transform=shadow_follows_transform,
-            shadow_enabled=shadow_enabled,
-        ).over(self)
+        # The parts named, layered straight over this style's, so the
+        # result is the only style built.
+        return _layered(
+            _StyleParts(
+                fill=fill,
+                fill_enabled=fill_enabled,
+                stroke=stroke,
+                stroke_thickness=stroke_thickness._value,
+                stroke_enabled=stroke_enabled,
+                stroke_alignment=stroke_alignment,
+                stroke_cap=stroke_cap,
+                stroke_join=stroke_join,
+                stroke_dash=stroke_dash,
+                corner_radius=corner_radius._value,
+                text_color=text_color,
+                font=font,
+                font_size=font_size._value,
+                font_weight=font_weight,
+                italic=italic,
+                text_alignment=text_alignment,
+                tint=tint,
+                opacity=opacity._value,
+                blend_mode=blend_mode,
+                shadow=shadow,
+                shadow_offset=shadow_offset,
+                shadow_blur=shadow_blur._value,
+                shadow_spread=shadow_spread._value,
+                shadow_inset=shadow_inset,
+                shadow_follows_transform=shadow_follows_transform,
+                shadow_enabled=shadow_enabled,
+            ),
+            self,
+        )
 
     def over(self, base: Style) -> Style:
         """This style layered over `base`: each part this style sets, and
@@ -233,221 +333,152 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         var selected_card = selected.over(card)  # white, rounded, outlined
         ```
         """
-        var layered = base.copy()
-        if self.fill:
-            layered.fill = self.fill
-        if self.fill_enabled:
-            layered.fill_enabled = self.fill_enabled
-        if self.stroke:
-            layered.stroke = self.stroke
-        if self.stroke_thickness:
-            layered.stroke_thickness = self.stroke_thickness
-        if self.stroke_enabled:
-            layered.stroke_enabled = self.stroke_enabled
-        if self.stroke_alignment:
-            layered.stroke_alignment = self.stroke_alignment
-        if self.stroke_cap:
-            layered.stroke_cap = self.stroke_cap
-        if self.stroke_join:
-            layered.stroke_join = self.stroke_join
-        if self.stroke_dash:
-            layered.stroke_dash = self.stroke_dash
-        if self.corner_radius:
-            layered.corner_radius = self.corner_radius
-        if self.text_color:
-            layered.text_color = self.text_color
-        if self.font:
-            layered.font = self.font
-        if self.font_size:
-            layered.font_size = self.font_size
-        if self.font_weight:
-            layered.font_weight = self.font_weight
-        if self.italic:
-            layered.italic = self.italic
-        if self.text_alignment:
-            layered.text_alignment = self.text_alignment
-        if self.tint:
-            layered.tint = self.tint
-        if self.opacity:
-            layered.opacity = self.opacity
-        if self.blend_mode:
-            layered.blend_mode = self.blend_mode
-        if self.shadow:
-            layered.shadow = self.shadow
-        if self.shadow_offset:
-            layered.shadow_offset = self.shadow_offset
-        if self.shadow_blur:
-            layered.shadow_blur = self.shadow_blur
-        if self.shadow_spread:
-            layered.shadow_spread = self.shadow_spread
-        if self.shadow_inset:
-            layered.shadow_inset = self.shadow_inset
-        if self.shadow_follows_transform:
-            layered.shadow_follows_transform = self.shadow_follows_transform
-        if self.shadow_enabled:
-            layered.shadow_enabled = self.shadow_enabled
-        # What applying this style after `base` would undo: naming a part
-        # switches it back on.
-        if self.fill and not self.fill_enabled:
-            layered.fill_enabled = None
-        if (self.stroke or self.stroke_thickness) and not self.stroke_enabled:
-            layered.stroke_enabled = None
-        # `Bool(...)` around each: `or` over an `Optional[Bool]` gives an
-        # `Optional[Bool]`, and `not` an `Optional(False)`, which is true.
-        var shadow_named = (
-            Bool(self.shadow)
-            or Bool(self.shadow_offset)
-            or Bool(self.shadow_blur)
-            or Bool(self.shadow_spread)
-            or Bool(self.shadow_inset)
-        )
-        if shadow_named and not Bool(self.shadow_enabled):
-            layered.shadow_enabled = None
-        return layered^
+        return _layered(self._parts[], base)
 
     def write_to[W: Writer](self, mut writer: W):
         # Only the parts that are set, by the constructor's keywords, so the
         # output reads back as the same `Style(...)` call.
+        ref parts = self._parts[]
         writer.write("Style(")
         var first = True
-        if self.fill:
-            writer.write("" if first else ", ", "fill=", self.fill)
+        if parts.fill:
+            writer.write("" if first else ", ", "fill=", parts.fill)
             first = False
-        if self.fill_enabled:
+        if parts.fill_enabled:
             writer.write(
                 "" if first else ", ",
                 "fill_enabled=",
-                self.fill_enabled.value(),
+                parts.fill_enabled.value(),
             )
             first = False
-        if self.stroke:
-            writer.write("" if first else ", ", "stroke=", self.stroke)
+        if parts.stroke:
+            writer.write("" if first else ", ", "stroke=", parts.stroke)
             first = False
-        if self.stroke_thickness:
+        if parts.stroke_thickness:
             writer.write(
                 "" if first else ", ",
                 "stroke_thickness=",
-                self.stroke_thickness.value(),
+                parts.stroke_thickness.value(),
             )
             first = False
-        if self.stroke_enabled:
+        if parts.stroke_enabled:
             writer.write(
                 "" if first else ", ",
                 "stroke_enabled=",
-                self.stroke_enabled.value(),
+                parts.stroke_enabled.value(),
             )
             first = False
-        if self.stroke_alignment:
+        if parts.stroke_alignment:
             writer.write(
                 "" if first else ", ",
                 "stroke_alignment=",
-                self.stroke_alignment.value(),
+                parts.stroke_alignment.value(),
             )
             first = False
-        if self.stroke_cap:
+        if parts.stroke_cap:
             writer.write(
-                "" if first else ", ", "stroke_cap=", self.stroke_cap.value()
+                "" if first else ", ", "stroke_cap=", parts.stroke_cap.value()
             )
             first = False
-        if self.stroke_join:
+        if parts.stroke_join:
             writer.write(
                 "" if first else ", ",
                 "stroke_join=",
-                self.stroke_join.value(),
+                parts.stroke_join.value(),
             )
             first = False
-        if self.stroke_dash:
+        if parts.stroke_dash:
             writer.write(
-                "" if first else ", ", "stroke_dash=", self.stroke_dash.value()
+                "" if first else ", ", "stroke_dash=", parts.stroke_dash.value()
             )
             first = False
-        if self.corner_radius:
+        if parts.corner_radius:
             writer.write(
                 "" if first else ", ",
                 "corner_radius=",
-                self.corner_radius.value(),
+                parts.corner_radius.value(),
             )
             first = False
-        if self.text_color:
-            writer.write("" if first else ", ", "text_color=", self.text_color)
+        if parts.text_color:
+            writer.write("" if first else ", ", "text_color=", parts.text_color)
             first = False
-        if self.font:
-            writer.write("" if first else ", ", "font=", self.font.value())
+        if parts.font:
+            writer.write("" if first else ", ", "font=", parts.font.value())
             first = False
-        if self.font_size:
+        if parts.font_size:
             writer.write(
-                "" if first else ", ", "font_size=", self.font_size.value()
+                "" if first else ", ", "font_size=", parts.font_size.value()
             )
             first = False
-        if self.font_weight:
+        if parts.font_weight:
             writer.write(
-                "" if first else ", ", "font_weight=", self.font_weight.value()
+                "" if first else ", ", "font_weight=", parts.font_weight.value()
             )
             first = False
-        if self.italic:
-            writer.write("" if first else ", ", "italic=", self.italic.value())
+        if parts.italic:
+            writer.write("" if first else ", ", "italic=", parts.italic.value())
             first = False
-        if self.text_alignment:
+        if parts.text_alignment:
             writer.write(
                 "" if first else ", ",
                 "text_alignment=",
-                self.text_alignment.value(),
+                parts.text_alignment.value(),
             )
             first = False
-        if self.tint:
-            writer.write("" if first else ", ", "tint=", self.tint)
+        if parts.tint:
+            writer.write("" if first else ", ", "tint=", parts.tint)
             first = False
-        if self.opacity:
+        if parts.opacity:
             writer.write(
-                "" if first else ", ", "opacity=", self.opacity.value()
+                "" if first else ", ", "opacity=", parts.opacity.value()
             )
             first = False
-        if self.blend_mode:
+        if parts.blend_mode:
             writer.write(
-                "" if first else ", ", "blend_mode=", self.blend_mode.value()
+                "" if first else ", ", "blend_mode=", parts.blend_mode.value()
             )
             first = False
-        if self.shadow:
-            writer.write("" if first else ", ", "shadow=", self.shadow)
+        if parts.shadow:
+            writer.write("" if first else ", ", "shadow=", parts.shadow)
             first = False
-        if self.shadow_offset:
+        if parts.shadow_offset:
             writer.write(
                 "" if first else ", ",
                 "shadow_offset=",
-                self.shadow_offset.value(),
+                parts.shadow_offset.value(),
             )
             first = False
-        if self.shadow_blur:
+        if parts.shadow_blur:
             writer.write(
-                "" if first else ", ", "shadow_blur=", self.shadow_blur.value()
+                "" if first else ", ", "shadow_blur=", parts.shadow_blur.value()
             )
             first = False
-        if self.shadow_spread:
+        if parts.shadow_spread:
             writer.write(
                 "" if first else ", ",
                 "shadow_spread=",
-                self.shadow_spread.value(),
+                parts.shadow_spread.value(),
             )
             first = False
-        if self.shadow_inset:
+        if parts.shadow_inset:
             writer.write(
                 "" if first else ", ",
                 "shadow_inset=",
-                self.shadow_inset.value(),
+                parts.shadow_inset.value(),
             )
             first = False
-        if self.shadow_follows_transform:
+        if parts.shadow_follows_transform:
             writer.write(
                 "" if first else ", ",
                 "shadow_follows_transform=",
-                self.shadow_follows_transform.value(),
+                parts.shadow_follows_transform.value(),
             )
             first = False
-        if self.shadow_enabled:
+        if parts.shadow_enabled:
             writer.write(
                 "" if first else ", ",
                 "shadow_enabled=",
-                self.shadow_enabled.value(),
+                parts.shadow_enabled.value(),
             )
         writer.write(")")
 
@@ -457,6 +488,117 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         var resolved = _ResolvedStyle()
         resolved.apply(self, colors)
         return resolved^
+
+
+def _layered(own: _StyleParts, base: Style) -> Style:
+    """The style with parts `own` layered over `base`: `over`'s work, which
+    `with` does on parts it hasn't wrapped, so it builds one style."""
+    var layered = base._parts[].copy()
+    if own.fill:
+        layered.fill = own.fill
+    if own.fill_enabled:
+        layered.fill_enabled = own.fill_enabled
+    if own.stroke:
+        layered.stroke = own.stroke
+    if own.stroke_thickness:
+        layered.stroke_thickness = own.stroke_thickness
+    if own.stroke_enabled:
+        layered.stroke_enabled = own.stroke_enabled
+    if own.stroke_alignment:
+        layered.stroke_alignment = own.stroke_alignment
+    if own.stroke_cap:
+        layered.stroke_cap = own.stroke_cap
+    if own.stroke_join:
+        layered.stroke_join = own.stroke_join
+    if own.stroke_dash:
+        layered.stroke_dash = own.stroke_dash
+    if own.corner_radius:
+        layered.corner_radius = own.corner_radius
+    if own.text_color:
+        layered.text_color = own.text_color
+    if own.font:
+        layered.font = own.font
+    if own.font_size:
+        layered.font_size = own.font_size
+    if own.font_weight:
+        layered.font_weight = own.font_weight
+    if own.italic:
+        layered.italic = own.italic
+    if own.text_alignment:
+        layered.text_alignment = own.text_alignment
+    if own.tint:
+        layered.tint = own.tint
+    if own.opacity:
+        layered.opacity = own.opacity
+    if own.blend_mode:
+        layered.blend_mode = own.blend_mode
+    if own.shadow:
+        layered.shadow = own.shadow
+    if own.shadow_offset:
+        layered.shadow_offset = own.shadow_offset
+    if own.shadow_blur:
+        layered.shadow_blur = own.shadow_blur
+    if own.shadow_spread:
+        layered.shadow_spread = own.shadow_spread
+    if own.shadow_inset:
+        layered.shadow_inset = own.shadow_inset
+    if own.shadow_follows_transform:
+        layered.shadow_follows_transform = own.shadow_follows_transform
+    if own.shadow_enabled:
+        layered.shadow_enabled = own.shadow_enabled
+    # What applying this style after `base` would undo: naming a part
+    # switches it back on.
+    if own.fill and not own.fill_enabled:
+        layered.fill_enabled = None
+    if (own.stroke or own.stroke_thickness) and not own.stroke_enabled:
+        layered.stroke_enabled = None
+    # `Bool(...)` around each: `or` over an `Optional[Bool]` gives an
+    # `Optional[Bool]`, and `not` an `Optional(False)`, which is true.
+    var shadow_named = (
+        Bool(own.shadow)
+        or Bool(own.shadow_offset)
+        or Bool(own.shadow_blur)
+        or Bool(own.shadow_spread)
+        or Bool(own.shadow_inset)
+    )
+    if shadow_named and not Bool(own.shadow_enabled):
+        layered.shadow_enabled = None
+    return Style(_parts=layered^)
+
+
+@fieldwise_init
+struct _StyleParts(Copyable, Movable):
+    """A `Style`'s parts, which it keeps behind an `ArcPointer`: copying or
+    dropping a style then costs a reference count rather than a branch for
+    each part, which keeps the code a program compiles small. Never changed
+    once wrapped, so styles share one without copying it."""
+
+    var fill: OptionalFill
+    var fill_enabled: Optional[Bool]
+    var stroke: OptionalColor
+    var stroke_thickness: OptionalNumber
+    var stroke_enabled: Optional[Bool]
+    var stroke_alignment: Optional[StrokeAlign]
+    var stroke_cap: Optional[StrokeCap]
+    var stroke_join: Optional[StrokeJoin]
+    var stroke_dash: Optional[StrokeDash]
+    var corner_radius: OptionalNumber
+    var text_color: OptionalColor
+    var font: Optional[Font]
+    var font_size: OptionalNumber
+    var font_weight: Optional[FontWeight]
+    var italic: Optional[Bool]
+    var text_alignment: Optional[Align]
+    var tint: OptionalColor
+    var opacity: OptionalNumber
+    var blend_mode: Optional[BlendMode]
+    var shadow: OptionalColor
+    var shadow_offset: Optional[Vector]
+    var shadow_blur: OptionalNumber
+    var shadow_spread: OptionalNumber
+    var shadow_inset: Optional[Bool]
+    var shadow_follows_transform: Optional[Bool]
+    var shadow_enabled: Optional[Bool]
 
 
 struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
@@ -579,73 +721,74 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         them, each `*_enabled` after the parts it switches, so an explicit
         `False` wins. A fill colour clears the gradient, and a gradient keeps
         the colour, as `canvas.fill`'s overloads do."""
-        if style.fill._gradient:
-            self.fill_gradient = style.fill._gradient
+        ref parts = style._parts[]
+        if parts.fill._gradient:
+            self.fill_gradient = parts.fill._gradient
             self.fill_enabled = True
-        elif style.fill:
-            self.fill_color = style.fill._color.resolve(colors)
+        elif parts.fill:
+            self.fill_color = parts.fill._color.resolve(colors)
             self.fill_gradient = None
             self.fill_enabled = True
-        if style.stroke:
-            self.stroke_color = style.stroke.resolve(colors)
+        if parts.stroke:
+            self.stroke_color = parts.stroke.resolve(colors)
             self.stroke_enabled = True
-        if style.stroke_thickness:
-            self.stroke_thickness = style.stroke_thickness.value()
+        if parts.stroke_thickness:
+            self.stroke_thickness = parts.stroke_thickness.value()
             self.stroke_enabled = True
-        if style.fill_enabled:
-            self.fill_enabled = style.fill_enabled.value()
-        if style.stroke_enabled:
-            self.stroke_enabled = style.stroke_enabled.value()
-        if style.stroke_alignment:
-            self.stroke_alignment = style.stroke_alignment.value()
-        if style.stroke_cap:
-            self.stroke_cap = style.stroke_cap.value()
-        if style.stroke_join:
-            self.stroke_join = style.stroke_join.value()
-        if style.stroke_dash:
-            self.stroke_dash = style.stroke_dash.value()
-        if style.corner_radius:
-            self.corner_radius = style.corner_radius.value()
-        if style.text_color:
-            self.text_color = style.text_color.resolve(colors)
-        if style.font:
-            self.font = style.font
-        if style.font_size:
-            self.font_size = style.font_size.value()
-        if style.font_weight:
-            self.font_weight = style.font_weight.value()
-        if style.italic:
-            self.italic = style.italic.value()
-        if style.text_alignment:
-            self.text_alignment = style.text_alignment.value()
-        if style.tint:
-            self.tint = style.tint.resolve(colors)
-        if style.opacity:
-            self.opacity = style.opacity.value()
-        if style.blend_mode:
-            self.blend_mode = style.blend_mode.value()
-        if style.shadow:
-            self.shadow_color = style.shadow.resolve(colors)
+        if parts.fill_enabled:
+            self.fill_enabled = parts.fill_enabled.value()
+        if parts.stroke_enabled:
+            self.stroke_enabled = parts.stroke_enabled.value()
+        if parts.stroke_alignment:
+            self.stroke_alignment = parts.stroke_alignment.value()
+        if parts.stroke_cap:
+            self.stroke_cap = parts.stroke_cap.value()
+        if parts.stroke_join:
+            self.stroke_join = parts.stroke_join.value()
+        if parts.stroke_dash:
+            self.stroke_dash = parts.stroke_dash.value()
+        if parts.corner_radius:
+            self.corner_radius = parts.corner_radius.value()
+        if parts.text_color:
+            self.text_color = parts.text_color.resolve(colors)
+        if parts.font:
+            self.font = parts.font
+        if parts.font_size:
+            self.font_size = parts.font_size.value()
+        if parts.font_weight:
+            self.font_weight = parts.font_weight.value()
+        if parts.italic:
+            self.italic = parts.italic.value()
+        if parts.text_alignment:
+            self.text_alignment = parts.text_alignment.value()
+        if parts.tint:
+            self.tint = parts.tint.resolve(colors)
+        if parts.opacity:
+            self.opacity = parts.opacity.value()
+        if parts.blend_mode:
+            self.blend_mode = parts.blend_mode.value()
+        if parts.shadow:
+            self.shadow_color = parts.shadow.resolve(colors)
             self.shadow_enabled = True
-        if style.shadow_offset:
-            self.shadow_offset = style.shadow_offset.value()
+        if parts.shadow_offset:
+            self.shadow_offset = parts.shadow_offset.value()
             self.shadow_enabled = True
-        if style.shadow_blur:
-            self.shadow_blur = style.shadow_blur.value()
+        if parts.shadow_blur:
+            self.shadow_blur = parts.shadow_blur.value()
             self.shadow_enabled = True
-        if style.shadow_spread:
-            self.shadow_spread = style.shadow_spread.value()
+        if parts.shadow_spread:
+            self.shadow_spread = parts.shadow_spread.value()
             self.shadow_enabled = True
-        if style.shadow_inset:
-            self.shadow_inset = style.shadow_inset.value()
+        if parts.shadow_inset:
+            self.shadow_inset = parts.shadow_inset.value()
             self.shadow_enabled = True
-        if style.shadow_follows_transform:
+        if parts.shadow_follows_transform:
             self.shadow_follows_transform = (
-                style.shadow_follows_transform.value()
+                parts.shadow_follows_transform.value()
             )
             self.shadow_enabled = True
-        if style.shadow_enabled:
-            self.shadow_enabled = style.shadow_enabled.value()
+        if parts.shadow_enabled:
+            self.shadow_enabled = parts.shadow_enabled.value()
 
     def _paint(self) -> Paint:
         """What a command recorded in this style paints with: a dash preset

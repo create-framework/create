@@ -34,6 +34,11 @@ var card = Style(
 layers one style over another, part by part, for two styles a program
 already has: `own.over(card)`.
 
+Each part is read with the method of the same name, such as
+`card.corner_radius()`, which is `None` when the style leaves the part
+unset. A style never changes once built, so copies share its parts; to
+change a part, build a new style with `with`.
+
 `corner_radius` rounds the shapes the canvas builds from numbers
 (`canvas.rectangle(p, w, h)`, `triangle`, `polygon` and `sector`) unless
 the call names its own `corner_radius`. A shape value carries its own
@@ -51,35 +56,6 @@ off. `fill` takes a colour, a role or a `Gradient`, as `canvas.fill`
 does.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
-
-## Fields
-
-- `fill: OptionalFill`
-- `fill_enabled: Optional[Bool]`
-- `stroke: OptionalColor`
-- `stroke_thickness: OptionalNumber`
-- `stroke_enabled: Optional[Bool]`
-- `stroke_alignment: Optional[StrokeAlign]`
-- `stroke_cap: Optional[StrokeCap]`
-- `stroke_join: Optional[StrokeJoin]`
-- `stroke_dash: Optional[StrokeDash]`
-- `corner_radius: OptionalNumber`
-- `text_color: OptionalColor`
-- `font: Optional[Font]`
-- `font_size: OptionalNumber`
-- `font_weight: Optional[FontWeight]`
-- `italic: Optional[Bool]`
-- `text_alignment: Optional[Align]`
-- `tint: OptionalColor`
-- `opacity: OptionalNumber`
-- `blend_mode: Optional[BlendMode]`
-- `shadow: OptionalColor`
-- `shadow_offset: Optional[Vector]`
-- `shadow_blur: OptionalNumber`
-- `shadow_spread: OptionalNumber`
-- `shadow_inset: Optional[Bool]`
-- `shadow_follows_transform: Optional[Bool]`
-- `shadow_enabled: Optional[Bool]`
 
 ## Constructors
 
@@ -118,6 +94,214 @@ def __init__(
 ```
 
 ## Methods
+
+### `fill`
+
+```mojo
+def fill(self) -> OptionalFill
+```
+
+The fill: a colour, a role or a `Gradient`, if set.
+
+### `fill_enabled`
+
+```mojo
+def fill_enabled(self) -> Optional[Bool]
+```
+
+Whether the fill is switched on or off, if set.
+
+### `stroke`
+
+```mojo
+def stroke(self) -> OptionalColor
+```
+
+The stroke's colour or role, if set.
+
+### `stroke_thickness`
+
+```mojo
+def stroke_thickness(self) -> OptionalNumber
+```
+
+The stroke's thickness, if set.
+
+### `stroke_enabled`
+
+```mojo
+def stroke_enabled(self) -> Optional[Bool]
+```
+
+Whether the stroke is switched on or off, if set.
+
+### `stroke_alignment`
+
+```mojo
+def stroke_alignment(self) -> Optional[StrokeAlign]
+```
+
+Where a region's stroke sits against its edge, if set.
+
+### `stroke_cap`
+
+```mojo
+def stroke_cap(self) -> Optional[StrokeCap]
+```
+
+How the open ends of lines and curves are finished, if set.
+
+### `stroke_join`
+
+```mojo
+def stroke_join(self) -> Optional[StrokeJoin]
+```
+
+How a stroke turns a corner, if set.
+
+### `stroke_dash`
+
+```mojo
+def stroke_dash(self) -> Optional[StrokeDash]
+```
+
+How the stroke is broken into dashes, if set.
+
+### `corner_radius`
+
+```mojo
+def corner_radius(self) -> OptionalNumber
+```
+
+How far the shapes the canvas builds from numbers are rounded, if set.
+
+### `text_color`
+
+```mojo
+def text_color(self) -> OptionalColor
+```
+
+The colour or role text is drawn in, if set.
+
+### `font`
+
+```mojo
+def font(self) -> Optional[Font]
+```
+
+The face text is drawn in, if set.
+
+### `font_size`
+
+```mojo
+def font_size(self) -> OptionalNumber
+```
+
+The size text is drawn at, if set.
+
+### `font_weight`
+
+```mojo
+def font_weight(self) -> Optional[FontWeight]
+```
+
+The weight text is drawn in, if set.
+
+### `italic`
+
+```mojo
+def italic(self) -> Optional[Bool]
+```
+
+Whether text is drawn italic, if set.
+
+### `text_alignment`
+
+```mojo
+def text_alignment(self) -> Optional[Align]
+```
+
+Which point of the text its position anchors, if set.
+
+### `tint`
+
+```mojo
+def tint(self) -> OptionalColor
+```
+
+The colour images are multiplied by, if set.
+
+### `opacity`
+
+```mojo
+def opacity(self) -> OptionalNumber
+```
+
+How opaque what is drawn is, from 0 to 1, if set.
+
+### `blend_mode`
+
+```mojo
+def blend_mode(self) -> Optional[BlendMode]
+```
+
+How what is drawn combines with what is under it, if set.
+
+### `shadow`
+
+```mojo
+def shadow(self) -> OptionalColor
+```
+
+The shadow's colour or role, if set.
+
+### `shadow_offset`
+
+```mojo
+def shadow_offset(self) -> Optional[Vector]
+```
+
+How far the shadow is moved from the shape, if set.
+
+### `shadow_blur`
+
+```mojo
+def shadow_blur(self) -> OptionalNumber
+```
+
+How far the shadow's edge is blurred, if set.
+
+### `shadow_spread`
+
+```mojo
+def shadow_spread(self) -> OptionalNumber
+```
+
+How far the shadow grows past the shape, if set.
+
+### `shadow_inset`
+
+```mojo
+def shadow_inset(self) -> Optional[Bool]
+```
+
+Whether the shadow falls inside the shape, if set.
+
+### `shadow_follows_transform`
+
+```mojo
+def shadow_follows_transform(self) -> Optional[Bool]
+```
+
+Whether the shadow's offset turns and scales with the transform, if set.
+
+### `shadow_enabled`
+
+```mojo
+def shadow_enabled(self) -> Optional[Bool]
+```
+
+Whether the shadow is switched on or off, if set.
 
 ### `with`
 

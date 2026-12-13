@@ -389,7 +389,7 @@ struct _Theme(Copyable, Movable):
                 resolved.stroke_color = _faded(
                     colors.on_surface, states.disabled_container
                 )
-        var radius = look.corner_radius.or_else(self.corner_radius)
+        var radius = look.corner_radius().or_else(self.corner_radius)
         # a hovered or pressed button steps its fill's lightness towards its
         # text
         var step = self._step(hovered, pressed)
@@ -440,7 +440,7 @@ struct _Theme(Copyable, Movable):
         var surface = (
             resolved.fill_color if resolved.fill_enabled else self.surface
         )
-        var content = look.text_color.or_else(
+        var content = look.text_color().or_else(
             _content_on(self.colors, surface), self.colors
         )
         return _PanelLook(resolved, surface, content)
@@ -456,7 +456,7 @@ struct _Theme(Copyable, Movable):
         var resolved = _ResolvedStyle()
         resolved.apply(look, self.colors)
         resolved.text_alignment = alignment.or_else(
-            look.text_alignment.or_else(Align.LEFT)
+            look.text_alignment().or_else(Align.LEFT)
         )
         if disabled:
             resolved.text_color = _faded(

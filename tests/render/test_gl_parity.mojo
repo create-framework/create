@@ -224,32 +224,28 @@ comptime _SHADOW_INK = Color(0x10, 0x10, 0x10)
 colour is compared like any fill's."""
 
 
-def _shadowed(var s: Style) -> Style:
+def _shadowed(s: Style) -> Style:
     """`s` casting a hard, opaque shadow down-right."""
-    s.shadow_enabled = True
-    s.shadow = _SHADOW_INK
-    s.shadow_offset = Vector(8, -8)
-    s.shadow_blur = 0.0
-    return s^
+    return s.with(
+        shadow_enabled=True,
+        shadow=_SHADOW_INK,
+        shadow_offset=Vector(8, -8),
+        shadow_blur=0.0,
+    )
 
 
-def _blurred(var s: Style) -> Style:
+def _blurred(s: Style) -> Style:
     """`s` casting a soft shadow: sigma 4, so it fades out 16 pixels past
     the silhouette. Both backends evaluate the same coverage functions at
     pixel centres, so the soft band compares like any interior colour."""
-    s = _shadowed(s^)
-    s.shadow_blur = 8.0
-    return s^
+    return _shadowed(s).with(shadow_blur=8.0)
 
 
-def _inset(var s: Style, blur: Float64 = 0.0) -> Style:
+def _inset(s: Style, blur: Float64 = 0.0) -> Style:
     """`s` with an opaque inset shadow, its band along the top-left inner
     edges. Over a light fill the band is compared like any interior colour;
     over no fill it is the only ink inside the stroke."""
-    s = _shadowed(s^)
-    s.shadow_inset = True
-    s.shadow_blur = blur
-    return s^
+    return _shadowed(s).with(shadow_inset=True, shadow_blur=blur)
 
 
 def _aligned_parts(i: Int) -> Tuple[Int, StrokeAlign, Bool]:
@@ -271,7 +267,7 @@ def _draw_aligned(mut canvas: Canvas, i: Int) raises:
         stroke_alignment=parts[1],
     )
     if parts[2]:
-        look = _blurred(look^)
+        look = _blurred(look)
     with canvas.style(look):
         _draw_region(canvas, kind)
 
@@ -295,7 +291,7 @@ def _draw_dashed(mut canvas: Canvas, i: Int) raises:
         stroke_cap=StrokeCap.ROUND if kind % 2 == 1 else StrokeCap.BUTT,
     )
     if parts[1]:
-        look = _blurred(look^)
+        look = _blurred(look)
     with canvas.style(look):
         if kind < 8:
             _draw_region(canvas, kind)
@@ -380,7 +376,7 @@ def _draw_inset(mut canvas: Canvas, i: Int, block: Image) raises:
         var s = _inset(
             Style(stroke=Color(0x30, 0x60, 0xC0), stroke_thickness=4)
         )
-        s.shadow_spread = 3.0
+        s = s.with(shadow_spread=3.0)
         with canvas.style(s):
             canvas.sector((-10, -5), 60, 0.3, 4.5)
     elif i == 2:
@@ -399,7 +395,7 @@ def _draw_inset(mut canvas: Canvas, i: Int, block: Image) raises:
                 stroke_thickness=4,
             )
         )
-        s.shadow_spread = 2.0
+        s = s.with(shadow_spread=2.0)
         with canvas.style(s):
             canvas.draw(Polygon.star((-10, 0), 70, 35, 5))
     elif i == 4:
@@ -927,7 +923,7 @@ struct _Parity(Program):
                     stroke_thickness=4,
                 )
             )
-            s.shadow_spread = 3.0
+            s = s.with(shadow_spread=3.0)
             with canvas.style(s):
                 canvas.rectangle((-10, 5), 100, 70, corner_radius=16)
         elif self.shape == _SHAPE_BLURRED_INSET_ROUNDED_RECT:
@@ -1060,7 +1056,7 @@ struct _Parity(Program):
             var s = _shadowed(
                 Style(fill=Color(0xFF, 0xC0, 0x20), stroke_thickness=4)
             )
-            s.shadow_spread = 6.0
+            s = s.with(shadow_spread=6.0)
             with canvas.style(s):
                 canvas.sector((-10, 10), 60, 0.6, TAU - 1.2)
         elif self.shape == _SHAPE_BLURRED_SECTOR_RING:
@@ -1068,7 +1064,7 @@ struct _Parity(Program):
             var s = _blurred(
                 Style(stroke=Color(0x80, 0xFF, 0x80), stroke_thickness=8)
             )
-            s.shadow_spread = 3.0
+            s = s.with(shadow_spread=3.0)
             with canvas.style(s):
                 canvas.sector((-50, -40), 110, 0.2, 1.2)
         elif self.shape == _SHAPE_POLYGON:
@@ -1127,7 +1123,7 @@ struct _Parity(Program):
             var s = _shadowed(
                 Style(fill=Color(0xFF, 0xC0, 0x20), stroke_thickness=4)
             )
-            s.shadow_spread = 6.0
+            s = s.with(shadow_spread=6.0)
             with canvas.style(s):
                 canvas.draw(Polygon.star((-10, 10), 70, 30, 5))
         elif self.shape == _SHAPE_BLURRED_POLYGON_RING:
@@ -1135,7 +1131,7 @@ struct _Parity(Program):
             var s = _blurred(
                 Style(stroke=Color(0x80, 0xFF, 0x80), stroke_thickness=8)
             )
-            s.shadow_spread = 3.0
+            s = s.with(shadow_spread=3.0)
             with canvas.style(s):
                 canvas.polygon(
                     (-80, -70),
