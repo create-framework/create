@@ -19,7 +19,7 @@ There are eight:
 | `Triangle` | A triangle through three points | `Triangle(a, b, c, corner_radius=)` |
 | `Sector` | A slice of a circle, like a slice of pie | `Sector(position, radius, start_angle, sweep_angle, corner_radius=)` |
 | `Polygon` | Any outline of straight edges | `Polygon(vertex, vertex, …, corner_radius=)`, `Polygon.regular(…)`, `Polygon.star(…)` |
-| `Shape` | Outlines of straight lines and curves, which can have holes | `Shape(start).line_to(…).bezier_to(…)`, `Shape(shape)` |
+| `Shape` | Outlines of straight lines and curves, which can have holes | `Path(start).line_to(…).bezier_to(…).close()`, `Shape(shape)` |
 
 Every shape is positioned by its centre (see [Coordinates](../basics/coordinates.md)), and angles
 are in radians, counter-clockwise from the positive x axis (see [Angles](../math/angles.md)). Like
@@ -242,45 +242,38 @@ described by the same angles: it is the curved edge of a sector, without the ins
 
 ## `Shape`
 
-A shape is a shape whose outline mixes straight lines and curves, and which can have holes: a
-letter, a keyhole, a cloud, a ring with a cut-out. It is drawn with `canvas.draw`, clipped to with
+A `Shape` is the free-form shape: its outlines mix straight lines and curves, and it can have holes:
+a letter, a keyhole, a cloud, a ring with a cut-out. It is drawn with `canvas.draw`, clipped to with
 `canvas.clip` and tested like any other shape.
 
 ### Building a shape
 
-A shape is built a piece at a time. `Shape(start)` begins an outline at a point, and each call after
-it adds a piece running on from where the last one ended. Each call returns a new shape with the
-piece added, so the calls chain:
+**An outline is built as a [`Path`](curves.md) and closed.** A path is an open line made a piece at
+a time: `Path(start)` begins it at a point, and each call after it adds a piece running on from
+where the last one ended. `close()` then gives the `Shape` the path outlines:
 
 ```mojo
 # In `create`, building the `tab` field: a rectangle whose top bulges up into a curve.
 var tab = (
-    Shape((-50, 0))
+    Path((-50, 0))
     .line_to((50, 0))
     .line_to((50, 40))
     .bezier_to((50, 90), (-50, 90), (-50, 40))
+    .close()
 )
 ```
 
-- **`line_to(end)`** adds a straight line to `end`.
-- **`bezier_to(control1, control2, end)`** adds a curve to `end`, pulled towards the two control
-  points as a [`Bezier`](curves.md#bezier) is, and **`quadratic_to(control, end)`** a curve with one
-  control point.
-- **`arc_to(center, sweep_angle)`** adds an arc round `center`, from where the outline is, by
-  `sweep_angle` radians: counter-clockwise if positive, clockwise if negative.
-- **`lines_to(points)`** and **`beziers_to(beziers)`** add a whole list at once. Each call copies
-  the shape, so a shape of many pieces built one call at a time costs more the longer it gets; add a
-  long list, such as the points of a generated shape, in one call instead.
-- **`begin_at(start)`** begins another outline, such as a hole.
-
 **Every outline is closed.** A straight edge runs from its last point back to its first, as a
 `Polygon`'s does, so the tab above has four edges, the last from `(-50, 40)` back down to `(-50,
-0)`. A shape has no open outlines: to draw an open line made of curves, use a `Spline` or `Bezier`
-(see [Curves](curves.md)).
+0)`. A path that isn't closed stays a curve, which is stroked but never filled (see
+[Curves](curves.md)).
+
+**`shape.add(...)`** adds another outline, such as a hole: a closed path, or any other shape or
+curve. `Shape(path)` is the same as `path.close()`.
 
 ### Holes and the fill rule
 
-Where a shape's outlines overlap or cross, its **fill rule**, `shape.fill_rule`, decides what is
+Where a shape's outlines overlap or cross, its **fill rule**, `shape.fill_rule()`, decides what is
 inside:
 
 - **`FillRule.EVEN_ODD`**, the default, counts how many outlines a point is inside. An odd count is
@@ -296,10 +289,10 @@ var ring = Shape(Circle((0, 0), 80)).add(Circle((0, 0), 40))
 var disc = ring.with(fill_rule=FillRule.NONZERO)  # both run the same way, so no hole
 ```
 
-Pass `fill_rule=` when building a shape, as in `Shape((0, 0), fill_rule=FillRule.NONZERO)`, or
-change it with `with`. A `Polygon` is always filled by the nonzero rule, so a pentagram drawn as a
-polygon is solid through its middle. As a shape, `Shape(pentagram)`, it is filled by the even-odd
-rule and has a hollow pentagon in its middle.
+Pass `fill_rule=` when making a shape, as in `Shape(path, fill_rule=FillRule.NONZERO)`, or change it
+with `with`. A `Polygon` is always filled by the nonzero rule, so a pentagram drawn as a polygon is
+solid through its middle. As a shape, `Shape(pentagram)`, it is filled by the even-odd rule and has
+a hollow pentagon in its middle.
 
 ### Any shape as a `Shape`
 
@@ -319,8 +312,9 @@ such as the ring above. Every shape, the `Polygon` included, can be made a shape
 - **Cost.** A shape is drawn as a polygon of many corners, its curves cut into short lines as finely
   as a circle is. So, as for a polygon, its stroke is the costly part: on the CPU, a stroked shape
   of 100 curves takes about 8 ms a frame, and filled only, under 1 ms.
-- **Printing.** A shape prints as the calls that build it. A quadratic curve and an arc are kept as
-  the cubic Bézier curves they make, so they print as `bezier_to`.
+- **Printing.** A shape prints as the calls that build it: `Shape(Path(...)...)` for its first
+  outline and `.add(Path(...)...)` for each other one. A quadratic curve and an arc are kept as the
+  cubic Bézier curves they make, so they print as `bezier_to`.
 
 See [examples/paths](../../../examples/paths/main.mojo).
 
