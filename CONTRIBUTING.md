@@ -85,8 +85,8 @@ pixi run test                             # whole suite, concurrent; a warning i
 pixi run test render                      # subpackage, file name sans test_, or path; several allowed
 pixi run test -j 4 canvas tween           # pin worker count (default nproc, max 8)
 pixi run test --shard 2/4                 # every 4th file from the 2nd; CI runs 4 shards
-pixi run precompile                       # type-check the library into build/create.mojoc; a warning fails it
-pixi run native                           # build the compiled library, build/libcreate.so; a warning fails it
+pixi run precompile                       # type-check the library into build/lib/create.mojoc; a warning fails it
+pixi run native                           # build the compiled library, build/lib/libcreate.so; a warning fails it
 pixi run build                            # both of the above, at once
 pixi run run-examples                     # build every example, benchmark and the template, and run each headless; a warning fails it
 pixi run run-examples --shard 2/3         # every 3rd from the 2nd, as for test
@@ -107,18 +107,19 @@ pixi run setup                            # once per clone: git hooks + blame ig
 **`-I lib/src` is required for every `mojo run`**, or `from create import *` fails. Pixi tasks add
 it.
 
-**So is a current `build/libcreate.so`**, which a program calls into for the loops, the window and
-both replays (see [The compiled library](ARCHITECTURE.md#the-compiled-library)). After changing
+**So is a current `build/lib/libcreate.so`**, which a program calls into for the loops, the window
+and both replays (see [The compiled library](ARCHITECTURE.md#the-compiled-library)). After changing
 anything under `lib/src/`, run `pixi run native` before a plain `mojo run`. A program refuses a
 library older than the source it was compiled from, since that library would run the code from
 before the change. `example`, `benchmark` and `test` rebuild it themselves.
 
-`example` and `benchmark` run against the precompiled library, `build/create.mojoc` (`-I build`),
-not against the source, and call into the compiled library, `build/libcreate.so`, for the loops, the
-window and both replays (see [The compiled library](ARCHITECTURE.md#the-compiled-library)). They
-depend on the `build` task, which builds both into `build/` at once, as `precompile` and `native` do
-one at a time. `test` builds its two at once too: the compiler works mostly on one core, so the pair
-takes about as long as the slower of them.
+`example` and `benchmark` run against the precompiled library, `build/lib/create.mojoc` (`-I
+build/lib`), not against the source, and call into the compiled library, `build/lib/libcreate.so`,
+for the loops, the window and both replays (see [The compiled
+library](ARCHITECTURE.md#the-compiled-library)). They depend on the `build` task, which builds both
+into `build/lib/` at once, as `precompile` and `native` do one at a time. `test` builds its two at
+once too: the compiler works mostly on one core, so the pair takes about as long as the slower of
+them.
 
 `test`, `run-examples` and `check-standalone` each build a package of their own into a temporary
 folder, and the compiled library beside it, then build every file against that package. So the
@@ -126,10 +127,10 @@ library is parsed once rather than once for every file. `test` also builds the c
 every `debug_assert` on (`-D ASSERT=all`), and the test files too, so the tests check Create's
 internal invariants, which a normal build doesn't.
 
-**Both are cached by their source.** `scripts/build.sh` builds the package and the compiled library
-for all of these, and keeps each result in a cache, `~/.cache/create`, under a hash of what it was
-built from: its `.mojo` files, the compiler's version, the checkout's path, the build's flags and
-the CPU, since the compiler builds for the CPU it runs on. Set `CREATE_TARGET_CPU` to build the
+**Both are cached by their source.** `lib/scripts/build.sh` builds the package and the compiled
+library for all of these, and keeps each result in a cache, `~/.cache/create`, under a hash of what
+it was built from: its `.mojo` files, the compiler's version, the checkout's path, the build's flags
+and the CPU, since the compiler builds for the CPU it runs on. Set `CREATE_TARGET_CPU` to build the
 compiled library and the tests for another CPU, such as `x86-64-v3`, instead: CI does, so that what
 one runner builds and caches serves runners with other CPUs too. The package is built from every
 file under `lib/src/create`. The compiled library is built from `lib/src/native` and the packages

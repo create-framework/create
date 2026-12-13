@@ -127,7 +127,7 @@ jobs:
           mkdir -p "$MOJO_CACHE"
           find "$MOJO_CACHE" -type f -exec touch -a -t 200001010000 {} +
           touch "$RUNNER_TEMP/cache-marker"
-      # The package and compiled library scripts/build.sh builds, kept by a
+      # The package and compiled library lib/scripts/build.sh builds, kept by a
       # key of the source they were built from (see CONTRIBUTING.md), so a
       # run with lib/src/ as an earlier run had it copies them rather than
       # building them. Only that exact source's entry is restored: another
@@ -136,7 +136,7 @@ jobs:
       - name: Key the build cache
         id: build-key
         if: ${{ !matrix.no-compile-cache }}
-        run: echo "key=$(pixi run sh scripts/build.sh key)" >> "$GITHUB_OUTPUT"
+        run: echo "key=$(pixi run sh lib/scripts/build.sh key)" >> "$GITHUB_OUTPUT"
       - name: Restore the build cache
         id: build-cache
         if: ${{ !matrix.no-compile-cache }}

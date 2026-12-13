@@ -12,8 +12,8 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
 # Against a precompiled package, as the tests and examples are built.
-sh scripts/build.sh package "$out" > /dev/null
-library=$(sh scripts/build.sh library "$out")
+sh lib/scripts/build.sh package "$out" > /dev/null
+library=$(sh lib/scripts/build.sh library "$out")
 mojo build -I "$out" lib/tests/app/test_smoke.mojo -o "$out/smoke"
 # A source checkout has nowhere the program would find the compiled library
 # on its own, so it is named; an installed package keeps it in the

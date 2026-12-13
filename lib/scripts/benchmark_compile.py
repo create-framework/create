@@ -49,7 +49,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 PROGRAMS = ROOT / "lib" / "benchmarks" / "compile"
 HELLO = ROOT / "lib" / "examples" / "hello" / "main.mojo"
 BASELINE = PROGRAMS / "imports.mojo"
@@ -81,13 +81,18 @@ def resolve(argument: str) -> Path:
 
 
 def build_package(root: Path, out: Path) -> None:
-    """Builds the package of the checkout at `root` into `out`, or stops. A
-    checkout from before scripts/build.sh is packaged with `mojo package`."""
-    if (root / "scripts" / "build.sh").exists():
-        command = ["sh", "scripts/build.sh", "package", str(out)]
+    """Builds the package of the checkout at `root` into `out`, or stops. The
+    checkout may keep the library in `lib/` or, from before the repository
+    held more than the library, at its root; one from before
+    `scripts/build.sh` is packaged with `mojo package`."""
+    library = root / "lib" if (root / "lib" / "src" / "create").is_dir() else root
+    build = library / "scripts" / "build.sh"
+    if build.exists():
+        command = ["sh", str(build.relative_to(root)), "package", str(out)]
     else:
         out.mkdir(parents=True, exist_ok=True)
-        command = ["mojo", "package", "lib/src/create", "-o", str(out / "create.mojoc")]
+        source = library / "src" / "create"
+        command = ["mojo", "package", str(source.relative_to(root)), "-o", str(out / "create.mojoc")]
     result = subprocess.run(command, cwd=root, capture_output=True, text=True)
     if result.returncode != 0:
         sys.exit(f"{result.stderr}\nThe library in {root} does not compile; nothing was measured.")

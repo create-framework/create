@@ -2,10 +2,10 @@
 # Builds one of Create's two compiled halves into the directory given, build/
 # by default, and prints its path:
 #
-#   sh scripts/build.sh package [DIR]   -> DIR/create.mojoc, the precompiled package
-#   sh scripts/build.sh library [DIR]   -> DIR/libcreate.so (.dylib on macOS)
-#   sh scripts/build.sh both [DIR]      -> both of the above, built at once
-#   sh scripts/build.sh key             -> the source's key, which CI caches by
+#   sh lib/scripts/build.sh package [DIR]   -> DIR/create.mojoc, the precompiled package
+#   sh lib/scripts/build.sh library [DIR]   -> DIR/libcreate.so (.dylib on macOS)
+#   sh lib/scripts/build.sh both [DIR]      -> both of the above, built at once
+#   sh lib/scripts/build.sh key             -> the source's key, which CI caches by
 #
 # A warning fails either build (--Werror), so none in lib/src/ goes unnoticed:
 # the package's covers every function under lib/src/create, and the library's
@@ -53,15 +53,15 @@ set -eu
 # side by side in about the time of the slower one. Each keeps its output
 # until it is done, so their messages don't interleave.
 if [ "${1:-}" = both ]; then
-    sh "$0" package "${2:-build}" & package=$!
-    sh "$0" library "${2:-build}" & library=$!
+    sh "$0" package "${2:-build/lib}" & package=$!
+    sh "$0" library "${2:-build/lib}" & library=$!
     status=0
     wait "$package" || status=1
     wait "$library" || status=1
     exit "$status"
 fi
 
-root=$(cd "$(dirname "$0")/.." && pwd)
+root=$(cd "$(dirname "$0")/../.." && pwd)
 case "$(uname)" in
     Darwin) library_name=libcreate.dylib ;;
     *) library_name=libcreate.so ;;
@@ -113,7 +113,7 @@ else
     esac
 fi
 kind=${1:-}
-out=${2:-build}
+out=${2:-build/lib}
 case "$kind" in
     key)
         source_key "$root/lib/src/create" "$root/lib/src/native"
@@ -145,7 +145,7 @@ case "$kind" in
         sources_key=$(source_key "$@")
         ;;
     *)
-        echo "usage: sh scripts/build.sh package|library|both [DIR], or key" >&2
+        echo "usage: sh lib/scripts/build.sh package|library|both [DIR], or key" >&2
         exit 2
         ;;
 esac

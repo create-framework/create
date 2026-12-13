@@ -1,6 +1,6 @@
 """Compile benchmark: the `math` package, used as programs use it.
 
-See scripts/benchmark_compile.py. Calls only need to compile, so the values
+See lib/scripts/benchmark_compile.py. Calls only need to compile, so the values
 make no sense.
 """
 

@@ -3,7 +3,7 @@
 It calls each `use_*.mojo` program's `exercise`, so its build time is a
 representative bound on what a Create program compiles: not the most a
 program can compile, since a real one also instantiates Create's generics
-with types of its own. See scripts/benchmark_compile.py.
+with types of its own. See lib/scripts/benchmark_compile.py.
 """
 
 from use_animation import exercise as use_animation
