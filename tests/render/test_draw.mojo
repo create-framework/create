@@ -429,6 +429,72 @@ def test_a_shape_fills_its_curves() raises -> None:
     assert_equal(canvas.color_at((18, 25)), Color.TRANSPARENT)
 
 
+def _corner() -> Path:
+    """An L: up the left side, then along the top."""
+    return Path((-30, -30)).line_to((-30, 30)).line_to((30, 30))
+
+
+def test_an_open_path_is_stroked_without_a_closing_edge() raises -> None:
+    var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
+    canvas.fill(Color.RED)
+    canvas.stroke(Color.BLACK, thickness=4)
+    canvas.draw(_corner())
+    assert_equal(canvas.color_at((-30, 0)), Color.BLACK)
+    assert_equal(canvas.color_at((0, 30)), Color.BLACK)
+    # On the edge a closed outline would have, and inside it: neither
+    # stroked nor filled.
+    assert_equal(canvas.color_at((0, 0)), Color.TRANSPARENT)
+    assert_equal(canvas.color_at((-20, 10)), Color.TRANSPARENT)
+
+
+def test_an_open_path_has_the_stroke_s_cap_at_both_ends() raises -> None:
+    var butt = Canvas(120, 100, antialiasing=Antialiasing.OFF)
+    butt.stroke(Color.BLACK, thickness=6)
+    butt.stroke_cap(StrokeCap.BUTT)
+    butt.draw(_corner())
+    assert_equal(butt.color_at((31.5, 30)), Color.TRANSPARENT)
+    assert_equal(butt.color_at((-30, -31.5)), Color.TRANSPARENT)
+    var square = Canvas(120, 100, antialiasing=Antialiasing.OFF)
+    square.stroke(Color.BLACK, thickness=6)
+    square.stroke_cap(StrokeCap.SQUARE)
+    square.draw(_corner())
+    assert_equal(square.color_at((31.5, 30)), Color.BLACK)
+    assert_equal(square.color_at((-30, -31.5)), Color.BLACK)
+
+
+def test_an_open_path_ending_at_its_start_keeps_its_caps() raises -> None:
+    # A triangle's outline, left open at (-30, -30).
+    var triangle = (
+        Path((-30, -30)).line_to((30, -30)).line_to((0, 30)).line_to((-30, -30))
+    )
+    var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
+    canvas.stroke(Color.BLACK, thickness=6)
+    canvas.stroke_cap(StrokeCap.BUTT)
+    canvas.draw(triangle)
+    # Closed, the corner at the start would be mitred out past it; open,
+    # its butt ends stop there.
+    assert_equal(canvas.color_at((-33.5, -31)), Color.TRANSPARENT)
+    assert_equal(canvas.color_at((-20, -30)), Color.BLACK)
+
+
+def test_a_path_of_one_point_is_drawn_as_a_dot() raises -> None:
+    var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
+    canvas.stroke(Color.BLACK, thickness=20)
+    canvas.stroke_cap(StrokeCap.ROUND)
+    canvas.draw(Path((10, 10)))
+    assert_equal(canvas.color_at((10, 10)), Color.BLACK)
+    assert_equal(canvas.color_at((16, 10)), Color.BLACK)
+    assert_equal(canvas.color_at((22, 10)), Color.TRANSPARENT)
+
+
+def test_a_path_from_an_arc_of_negative_radius_draws_nothing() raises -> None:
+    var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
+    canvas.stroke(Color.BLACK, thickness=4)
+    canvas.draw(Path(Arc((0, 0), -40, 0, PI)))
+    assert_equal(canvas.color_at((0, -40)), Color.TRANSPARENT)
+    assert_equal(canvas.color_at((40, 0)), Color.TRANSPARENT)
+
+
 def test_a_clip_to_a_shape_keeps_nothing_in_its_hole() raises -> None:
     var canvas = _plain(Color.RED)
     with canvas.clip(_ring()):

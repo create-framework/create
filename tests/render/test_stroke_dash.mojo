@@ -441,6 +441,23 @@ def test_a_dashed_line_leaves_gaps() raises -> None:
     assert_equal(canvas.color_at((-50, 0)), Color.WHITE)
 
 
+def test_a_dashed_open_path_runs_its_pattern_on_round_its_corner() raises -> (
+    None
+):
+    var canvas = _canvas()
+    canvas.disable_fill()
+    canvas.stroke_dash(StrokeDash(20, 20))
+    # 50 along the bottom, then up: the dash from 40 to 60 turns the corner.
+    canvas.draw(Path((-50, -40)).line_to((0, -40)).line_to((0, 40)))
+    assert_equal(canvas.color_at((-40, -40)), Color.WHITE)
+    assert_equal(canvas.color_at((-20, -40)), Color.TRANSPARENT)
+    assert_equal(canvas.color_at((-5, -40)), Color.WHITE)
+    assert_equal(canvas.color_at((0, -35)), Color.WHITE)
+    assert_equal(canvas.color_at((0, -20)), Color.TRANSPARENT)
+    # No closing edge to dash: the diagonal back to the start is empty.
+    assert_equal(canvas.color_at((-25, 0)), Color.TRANSPARENT)
+
+
 def test_the_presets_scale_with_the_thickness() raises -> None:
     var canvas = _canvas()
     canvas.stroke_dash(StrokeDash.DASHED)
