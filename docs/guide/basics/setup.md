@@ -14,8 +14,8 @@ curl -fsSL https://pixi.sh/install.sh | sh
 
 ## Option 1: create-cli
 
-[`create-cli`](https://github.com/create-framework/create-cli) creates and runs Create projects.
-This command installs it to `~/.pixi/bin`:
+[`create-cli`](../../../cli/README.md) creates and runs Create projects. This command installs it to
+`~/.pixi/bin`:
 
 ```sh
 pixi global install create-cli --channel https://prefix.dev/create-framework/create

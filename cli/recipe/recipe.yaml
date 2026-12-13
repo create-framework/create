@@ -41,8 +41,8 @@ tests:
       - create new --help
 
 about:
-  homepage: https://github.com/create-framework/create-cli
-  repository: https://github.com/create-framework/create-cli
+  homepage: https://github.com/create-framework/create/tree/main/cli
+  repository: https://github.com/create-framework/create
   license: MIT
   license_file: LICENSE
   summary: Start and run projects for Create, the creative coding library for Mojo

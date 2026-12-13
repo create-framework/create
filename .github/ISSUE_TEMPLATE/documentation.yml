@@ -2,6 +2,18 @@ name: Documentation
 description: A page of the user guide, the API reference or an example that is wrong, missing or hard to follow.
 labels: [documentation]
 body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of Create this is about.
+      options:
+        - The library
+        - The command line tool (`create`)
+        - The documentation
+    validations:
+      required: true
+
   - type: input
     id: page
     attributes:

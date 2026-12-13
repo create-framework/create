@@ -1,27 +1,19 @@
-# Contributing to create-cli
+# Contributing to the command line tool
 
-**create-cli** is the command line tool for [Create](https://github.com/create-framework/create),
-the creative coding library for Mojo. It starts, runs, builds and updates Create projects, and
-leaves the work itself to [pixi](https://pixi.sh).
+**create-cli** is the command line tool for Create, the creative coding library for Mojo, and lives
+in this folder. It starts, runs, builds and updates Create projects, and leaves the work itself to
+[pixi](https://pixi.sh).
 
-This guide is for anyone working on the CLI itself: what the project values, how to make a first
-change, and then the reference for building, testing, landing changes and the code's conventions.
-Using the CLI is covered in the [README](README.md).
+This guide is for anyone working on the command line tool: what it values, how to make a first
+change, how it is organised, building and testing it, and its code's conventions. What applies to
+the whole repository is in the [main contributing guide](../CONTRIBUTING.md): what the project
+values, how a change lands, commit messages and the prose style. Releases are cut by a maintainer,
+as [RELEASING.md](../RELEASING.md) describes. Using the tool is covered in the [README](README.md).
 
 ## What the CLI values
 
-### Early development
-
-The CLI is in early development and makes no promise of stability yet. At this stage breaking
-changes are fine. Doc churn and rewriting tests are not reasons to reject an idea; judge a change on
-whether it makes the CLI better.
-
-### Design ethos
-
-The CLI follows [Create's design
-ethos](https://github.com/create-framework/create/blob/main/CONTRIBUTING.md#design-ethos):
-intuitive, ergonomic, modular, consistent, composable and performant. For a command line tool that
-means:
+The CLI follows [Create's design ethos](../CONTRIBUTING.md#design-ethos): intuitive, ergonomic,
+modular, consistent, composable and performant. For a command line tool that means:
 
 - **Intuitive:** Commands and options say what they do, in full words. Every command has a `--help`,
   and an error says what went wrong and what to do about it.
@@ -58,11 +50,12 @@ every task from the repository's root, not from this folder.
 4. **Test it**: `pixi run cli-lint` and `pixi run cli-test` take a second. New behaviour gets a test
    in `tests/unit.sh`; a change that reaches pixi or Create for real also runs `pixi run cli-e2e`.
 
-5. **Commit** with a [Conventional Commits](#commit-messages) message. The pre-commit hook runs the
-   lint and the offline tests.
+5. **Commit** with a [Conventional Commits](../CONTRIBUTING.md#commit-messages) message, scoped
+   `cli`: `fix(cli): Pass over a pixi.toml without a main.mojo`. The pre-commit hook runs the lint
+   and the offline tests.
 
 6. **Push and open a pull request.** CI runs everything on Linux and macOS, and it merges once CI
-   passes (see [Workflow](#workflow)).
+   passes (see [Workflow](../CONTRIBUTING.md#workflow)).
 
 ## How it is organised
 
@@ -77,10 +70,10 @@ every task from the repository's root, not from this folder.
 **The project template is Create's.** `create new` adds the newest Mojo and Create, and pixi pins
 the project to the versions it resolved. It then copies the template that Create package installs at
 `share/create/template` in the project's environment, and replaces `{{name}}` in its `main.mojo`
-with the project's name. The template lives in Create's repository, in
-[template/](https://github.com/create-framework/create/tree/main/template), and Create's CI builds
-it, so each Create release ships one written for it and a Create release needs nothing from the CLI.
-A Create older than 0.3.1 ships no template, and `create new` says so.
+with the project's name. The template is the library's, in [lib/template/](../lib/template/) (see
+[The project template](../lib/examples/CONTRIBUTING.md#the-project-template)), and the library's CI
+builds it, so each Create release ships one written for it. A Create older than 0.3.1 ships no
+template, and `create new` says so.
 
 ## Building and testing
 
@@ -101,45 +94,6 @@ Two tiers of automated checks:
 |---|---|
 | `pre-commit` hook (after `pixi run setup`) | `pixi run cli-lint` and `pixi run cli-test`, when a staged path can reach them (see `.githooks/_inert.sh`). About a second |
 | CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)), every PR and push to `main` that can reach the CLI, and weekly | `linux-x86-64-cli`: the lint, the offline tests, the end-to-end test and the package; `macos-cli`: the same without the lint, not required to merge. The weekly run tests the CLI against new pixi and Create releases while it is unchanged |
-
-## Workflow
-
-`main` is protected: every change lands as a pull request, merged once the required checks `ci
-(ubuntu-latest)` and `ci (macos-latest)` pass; no approval is required. **Rebase and merge** is the
-merge method.
-
-```bash
-git switch -c some-change                 # from an up-to-date main
-git push -u origin some-change            # pushes run no hook; CI runs on the PR
-gh pr create --fill
-gh pr merge --auto --rebase               # merges itself once CI is green
-git switch main && git pull --ff-only
-```
-
-Each of the branch's commits lands on `main` as it is, rebased (new hashes), so every one should
-pass the checks and carry a finished message; tidy the branch before merging rather than relying on
-a squash.
-
-Releases are cut by a maintainer, as [RELEASING.md](../RELEASING.md) describes.
-
-### Commit messages
-
-Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
-`<type>(<command>): <Summary>`, the summary in the imperative and capitalised.
-
-- The scope is the command the change is confined to (`new`, `run`, `watch`, `build`, `update`,
-  `upgrade`, `doctor`); leave it out when a change spans several commands or touches none, such as
-  the docs or CI.
-- The types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build` (pixi, the recipe,
-  dependencies), `ci`, `chore`.
-- A breaking change of the command line adds `!` before the colon.
-
-```text
-feat: Add create doctor
-fix(run): Pass over a pixi.toml without a main.mojo
-feat(new)!: Make projects with a src/ directory
-ci: Test on macOS as well
-```
 
 ## Code conventions
 

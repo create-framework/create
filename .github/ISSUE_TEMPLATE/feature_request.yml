@@ -7,6 +7,18 @@ body:
       value: |
         Create aims to be intuitive, ergonomic, modular, consistent, composable and performant (see [What Create values](https://github.com/create-framework/create/blob/main/CONTRIBUTING.md#what-create-values)). Create is in early development, so a proposal may change or replace the API that exists: breaking changes are fine if they make the library better.
 
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of Create this is about.
+      options:
+        - The library
+        - The command line tool (`create`)
+        - The documentation
+    validations:
+      required: true
+
   - type: textarea
     id: goal
     attributes:
