@@ -316,7 +316,7 @@ such as the ring above. Every shape, the `Polygon` included, can be made a shape
   outline and `.add(Path(...)...)` for each other one. A quadratic curve and an arc are kept as the
   cubic Bézier curves they make, so they print as `bezier_to`.
 
-See [examples/paths](../../../examples/paths/main.mojo).
+See [examples/shapes](../../../examples/shapes/main.mojo).
 
 ## The `Geometry` and `Region` traits
 
