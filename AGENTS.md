@@ -32,7 +32,7 @@ touches; the `AGENTS.md` in its folder imports it, so it also loads when you wor
 |---|---|
 | [lib/src/CONTRIBUTING.md](lib/src/CONTRIBUTING.md) | the library's code: its conventions for values, points and vectors, printing, failures and error messages, and Mojo |
 | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | the documentation site, the user guide, docstrings and the generated API reference |
-| [examples/CONTRIBUTING.md](examples/CONTRIBUTING.md) | the examples or the project template |
+| [lib/examples/CONTRIBUTING.md](lib/examples/CONTRIBUTING.md) | the examples or the project template |
 | [lib/tests/README.md](lib/tests/README.md) | writing or running tests, and how the GPU is covered |
 
 The rest of the [user guide](docs/guide/README.md) describes how the library behaves, which every

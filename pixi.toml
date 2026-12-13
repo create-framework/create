@@ -11,7 +11,7 @@ scripts = ["scripts/activate.sh"]
 [tasks]
 example = { cmd = "bash scripts/example.sh", depends-on = ["build"] }
 benchmark = { cmd = "bash scripts/benchmark.sh", depends-on = ["build"] }
-# How long each program in benchmarks/compile takes to compile (see the script).
+# How long each program in lib/benchmarks/compile takes to compile (see the script).
 benchmark-compile = "python scripts/benchmark_compile.py"
 test = "bash scripts/test.sh"
 run-examples = "bash scripts/run_examples.sh"
@@ -26,7 +26,7 @@ precompile = "sh scripts/build.sh package > /dev/null"
 native = "sh scripts/build.sh library > /dev/null"
 build = "sh scripts/build.sh both > /dev/null"
 embed-fonts = "sh scripts/embed_fonts.sh"
-format = "mojo format lib/src examples benchmarks lib/tests template && python scripts/wrap_markdown.py"
+format = "mojo format lib/src lib/examples lib/benchmarks lib/tests lib/template && python scripts/wrap_markdown.py"
 # Checks the conventions the contributing guides describe (scripts/lint/):
 # `lint --list` lists the rules. lint-tests runs the lint's own tests.
 lint = "python -m scripts.lint"

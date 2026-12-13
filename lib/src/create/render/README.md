@@ -604,7 +604,7 @@ command buffer. A failed write raises from there.
     file to `path + ".partial"`, and at `finish` renames it into place through C's `rename`, since
     the standard library has none. `cancel_recording` deletes the partial file instead.
 
-See [examples/capture/main.mojo](../../../../examples/capture/main.mojo).
+See [lib/examples/capture/main.mojo](../../../examples/capture/main.mojo).
 
 ## Text
 

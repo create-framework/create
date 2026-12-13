@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds every example and benchmark entrypoint, and the project template
-# (template/main.mojo), and runs each one that calls `run` without a window
+# (lib/template/main.mojo), and runs each one that calls `run` without a window
 # for a few frames, several at a time.
 #
 #   pixi run run-examples                  -> every entrypoint
@@ -9,14 +9,14 @@
 # A run passes `--headless --frames 30 --cpu`, which `run` reads from the
 # command line (see RunSettings.from_arguments), so it draws `create`'s frame
 # and 30 updates on the CPU, with no window and no input, then quits. `--cpu`
-# keeps a program that picks the GPU, such as benchmarks/frame, off it: the
+# keeps a program that picks the GPU, such as lib/benchmarks/frame, off it: the
 # runner has no GL. A stop or a
 # raised error in that time fails it, such as a bad argument or a missing
 # asset, which a build alone can't see. An example that needs input to do
 # anything still has its startup checked.
 #
 # An entrypoint that doesn't call `run`, a benchmark that times its own loop
-# (benchmarks/raster.mojo, benchmarks/ui.mojo), is only built, with --emit
+# (lib/benchmarks/raster.mojo, lib/benchmarks/ui.mojo), is only built, with --emit
 # llvm, which stops after type-checking and IR generation.
 #
 # Building a program type-checks only the `def` bodies it reaches, so this
@@ -47,7 +47,7 @@ done
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
-entrypoints=$(grep -rlE '^def main' examples benchmarks template --include='*.mojo' \
+entrypoints=$(grep -rlE '^def main' lib/examples lib/benchmarks lib/template --include='*.mojo' \
     | sort)
 if [ -z "$entrypoints" ]; then
     echo "No example or benchmark entrypoints found." >&2

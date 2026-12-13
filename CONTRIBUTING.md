@@ -77,10 +77,10 @@ environment the first time it is used.
 ## Building and testing
 
 ```bash
-mojo run -I lib/src examples/hello/main.mojo       # -I lib/src is required, see below
+mojo run -I lib/src lib/examples/hello/main.mojo       # -I lib/src is required, see below
 pixi run example hello                    # by name; no argument lists them
-pixi run benchmark frame                  # benchmarks/, same form; frame --cpu for the CPU backend
-pixi run benchmark-compile                # how long each program in benchmarks/compile takes to compile; --against main compares
+pixi run benchmark frame                  # lib/benchmarks/, same form; frame --cpu for the CPU backend
+pixi run benchmark-compile                # how long each program in lib/benchmarks/compile takes to compile; --against main compares
 pixi run test                             # whole suite, concurrent; a warning in a test fails it
 pixi run test render                      # subpackage, file name sans test_, or path; several allowed
 pixi run test -j 4 canvas tween           # pin worker count (default nproc, max 8)
@@ -92,7 +92,7 @@ pixi run run-examples                     # build every example, benchmark and t
 pixi run run-examples --shard 2/3         # every 3rd from the 2nd, as for test
 pixi run check-standalone                 # a `mojo build` program, run outside the environment
 pixi run check-program-size               # three programs compile none of the machinery (ARCHITECTURE.md)
-pixi run check-package                    # the conda package from recipe/, built and tested as installed
+pixi run check-package                    # the conda package from lib/recipe/, built and tested as installed
 pixi run lint                             # check the conventions the guides describe; --list lists the rules
 pixi run lint --api build/docs/api.json   # the rules over the public API, after pixi run docs
 pixi run format                           # Mojo at 80 columns, Markdown prose wrapped at 100
@@ -161,11 +161,11 @@ time over three runs, the spread of the runs, and how many functions its LLVM IR
 
 - **Three baselines:** `empty` imports nothing, so its time is Mojo's own floor; `imports` only
   imports Create, so it adds the cost of the import alone; and `hello` is the smallest real program.
-- **One program for each package,** `benchmarks/compile/use_<package>.mojo`, which uses the package
-  as programs do: its common calls and types, and its generic calls with several types, since
-  instantiating generic code is where much of the cost is. A program that needs the frame's `Canvas`
-  or a `Context` runs a `Program` headless; one that would read a file or open a device keeps those
-  calls behind a branch that never runs.
+- **One program for each package,** `lib/benchmarks/compile/use_<package>.mojo`, which uses the
+  package as programs do: its common calls and types, and its generic calls with several types,
+  since instantiating generic code is where much of the cost is. A program that needs the frame's
+  `Canvas` or a `Context` runs a `Program` headless; one that would read a file or open a device
+  keeps those calls behind a branch that never runs.
 - **`everything.mojo`** calls every package's program, and uses types of its own with Create's
   generics, as a real program does. Its time is a representative bound on what a program compiles,
   not the most any program can.
@@ -175,7 +175,7 @@ function count doesn't follow build time closely: much of the time is spent befo
 a package with few functions can still be slow to compile.
 
 **To build only some of the programs, name them:** `pixi run benchmark-compile use_ui hello` builds
-those two. A program is named by its file's name in `benchmarks/compile` without `.mojo`, or as
+those two. A program is named by its file's name in `lib/benchmarks/compile` without `.mojo`, or as
 `hello`; any other program can be given by its path.
 
 **`--breakdown PROGRAM` shows where one program's time goes.** It lists the compiler's largest
@@ -355,6 +355,7 @@ The rest is specific to one part of the repository. Read the guide for the part 
   it has one.
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): the documentation site, the user guide, and how the
   API reference is generated from the docstrings.
-- [examples/CONTRIBUTING.md](examples/CONTRIBUTING.md): the examples and the project template.
+- [lib/examples/CONTRIBUTING.md](lib/examples/CONTRIBUTING.md): the examples and the project
+  template.
 - [lib/tests/README.md](lib/tests/README.md): how tests are written and run, and how the GPU is
   covered.

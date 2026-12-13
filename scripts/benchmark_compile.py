@@ -12,10 +12,10 @@ after another, each build missing the compiler's cache (a fresh, empty
 MODULAR_CACHE_DIR), and prints the median build time, the spread of the runs
 and how many functions the program's LLVM IR defines. The programs are three
 baselines (an empty `main`, a `main` that only imports Create, and
-examples/hello), one program for each package (benchmarks/compile/use_*.mojo)
-and benchmarks/compile/everything.mojo, which calls them all. Each row also
+lib/examples/hello), one program for each package (lib/benchmarks/compile/use_*.mojo)
+and lib/benchmarks/compile/everything.mojo, which calls them all. Each row also
 shows its difference from `imports`, which is what the program's own use of
-Create costs. A program is named by its file's stem in benchmarks/compile, or
+Create costs. A program is named by its file's stem in lib/benchmarks/compile, or
 `hello`, or given as a path to any `.mojo` file.
 
 `--breakdown FILE` shows where one program's time goes: the compiler's largest
@@ -50,8 +50,8 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PROGRAMS = ROOT / "benchmarks" / "compile"
-HELLO = ROOT / "examples" / "hello" / "main.mojo"
+PROGRAMS = ROOT / "lib" / "benchmarks" / "compile"
+HELLO = ROOT / "lib" / "examples" / "hello" / "main.mojo"
 BASELINE = PROGRAMS / "imports.mojo"
 
 
@@ -64,7 +64,7 @@ def default_programs() -> list[Path]:
 
 def resolve(argument: str) -> Path:
     """The program `argument` names: a path to a `.mojo` file, `hello`, or
-    the stem of a file in benchmarks/compile. Raises, listing the names, if
+    the stem of a file in lib/benchmarks/compile. Raises, listing the names, if
     it names none, which argparse reports with the usage."""
     if argument.endswith(".mojo"):
         path = Path(argument)

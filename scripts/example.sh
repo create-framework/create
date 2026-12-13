@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Resolve an example name to a path and run it.
 #
-#   pixi run example hello           -> examples/hello/main.mojo
+#   pixi run example hello           -> lib/examples/hello/main.mojo
 #   pixi run example shadows --gpu   -> extra arguments are passed through
 #
 # Every example is a folder of that name, run from its main.mojo, beside any
@@ -21,13 +21,13 @@ name="$1"
 if [ -z "$name" ]; then
     echo "usage: pixi run example <name> [args...]" >&2
     echo >&2
-    ls -d examples/*/ | sed 's|examples/||; s|/$||' >&2
+    ls -d lib/examples/*/ | sed 's|lib/examples/||; s|/$||' >&2
     exit 1
 fi
 shift
 
-if [ -f "examples/$name/main.mojo" ]; then
-    file="examples/$name/main.mojo"
+if [ -f "lib/examples/$name/main.mojo" ]; then
+    file="lib/examples/$name/main.mojo"
 elif [ -f "$name" ]; then
     file="$name"
 else

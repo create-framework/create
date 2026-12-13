@@ -3,16 +3,16 @@
 The examples are small, complete programs, each showing one part of Create. They are also learning
 material: the user guide links to them, so a reader meets them while learning the library. `pixi run
 lint` checks the parts of the style below that can be decided from the source: the import, the
-names, the opening docstring and the paths (see [Lint](../CONTRIBUTING.md#lint)).
+names, the opening docstring and the paths (see [Lint](../../CONTRIBUTING.md#lint)).
 
 ## Layout
 
-Every example is a folder, `examples/<name>/`, run from its `main.mojo`, beside any modules and
+Every example is a folder, `lib/examples/<name>/`, run from its `main.mojo`, beside any modules and
 assets of its own. `pixi run example <name>` runs it, and `pixi run example` with no name lists them
 all. `pixi run run-examples` builds every example and runs it without a window for 30 frames, as CI
 does: a warning, a stop or a raised error in that time fails it. It runs each with `--headless
 --frames 30 --cpu`, which every program takes (see [Settings from the command
-line](../docs/guide/basics/programs.md#settings-from-the-command-line)), so an example passes as
+line](../../docs/guide/basics/programs.md#settings-from-the-command-line)), so an example passes as
 long as it starts with `run`, and doesn't turn its command line off.
 
 ## Style
@@ -59,11 +59,11 @@ long as it starts with `run`, and doesn't turn its command line off.
   for, or why it is done this way. Leave the comment out when a good name already says it; `# Loop
   over the levels.` above `for level in levels:` only repeats the code. Readers new to coding read
   an example a step at a time, and the gaps show them where each step ends.
-- Comments and the docstring follow the [prose style](../CONTRIBUTING.md#prose-style).
+- Comments and the docstring follow the [prose style](../../CONTRIBUTING.md#prose-style).
 
 ## The project template
 
-[template/](../template/) is where a new project starts:
+[lib/template/](../template/) is where a new project starts:
 [create-cli](https://github.com/create-framework/create-cli)'s `create new` copies it, a `main.mojo`
 and the `assets/` it loads. The Create package installs the template to `share/create/template`, so
 a new project always starts from the template that matches the installed Create. `create new`

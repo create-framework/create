@@ -11,13 +11,13 @@ README's `pixi add mojo create` installs from.
 
 ## The package recipe
 
-[recipe/recipe.yaml](recipe/recipe.yaml) builds the package from the checkout. `pixi run
+[lib/recipe/recipe.yaml](lib/recipe/recipe.yaml) builds the package from the checkout. `pixi run
 check-package` (CI's `linux-x86-64-package`, `linux-aarch64-package` and `macos-package`) builds it
-with rattler-build, in its own `package` environment, and runs [recipe/test.mojo](recipe/test.mojo)
-against the installed package. It is the only check that sees Create as installed rather than as
-source. Besides the library, the package installs the [project
-template](examples/CONTRIBUTING.md#the-project-template) to `share/create/template`, where
-create-cli's `create new` reads it, and its test checks it is there.
+with rattler-build, in its own `package` environment, and runs
+[lib/recipe/test.mojo](lib/recipe/test.mojo) against the installed package. It is the only check
+that sees Create as installed rather than as source. Besides the library, the package installs the
+[project template](lib/examples/CONTRIBUTING.md#the-project-template) to `share/create/template`,
+where create-cli's `create new` reads it, and its test checks it is there.
 
 **A local build has a name of its own.** `pixi run check-package` names its package
 `create-X.Y.Z-local_h…`, and only the release workflow, which sets `CREATE_RELEASE`, builds the name
@@ -26,8 +26,8 @@ release would be installed in its place on the machine that built it.
 
 **One Mojo minor version.** A `.mojoc` loads only on the compiler that built it, so the recipe
 builds against `mojo-compiler` at the minor version `pixi.toml` pins, and the run requirement allows
-that minor only (`upper_bound='x.x'`). So a change of Mojo version changes `pixi.toml` and `recipe/`
-together.
+that minor only (`upper_bound='x.x'`). So a change of Mojo version changes `pixi.toml` and
+`lib/recipe/` together.
 
 ## The release workflow
 
