@@ -1,7 +1,7 @@
-# AGENTS.md — create-cli
+# AGENTS.md: create-cli
 
-create-cli's docs are written for every contributor, human or agent. Read them before working
-here; this file adds only what is specific to agents.
+create-cli's docs are written for every contributor, human or agent. Read them before working here;
+this file adds only what is specific to agents.
 
 ## Always
 
@@ -24,9 +24,9 @@ These apply to every task and are imported below:
 ## As an agent
 
 - **Judge an idea on its merits.** When discussing a design or an idea, don't count breaking
-  changes, doc churn, or rewriting tests as costs; CONTRIBUTING.md's "Early development" says
-  why. If an idea is worse for other reasons, say so.
+  changes, doc churn, or rewriting tests as costs; CONTRIBUTING.md's "Early development" says why.
+  If an idea is worse for other reasons, say so.
 - Leave merging to the user unless they ask for it.
-- Run `pixi run lint` and `pixi run test` for every change; add `pixi run e2e` (network, minutes)
-  only when the change reaches the real pixi or Create, such as `create new`.
+- Run `pixi run cli-lint` and `pixi run cli-test` for every change; add `pixi run cli-e2e` (network,
+  minutes) only when the change reaches the real pixi or Create, such as `create new`.
 - Write POSIX `sh`, and check it with `shellcheck` rather than trusting what bash accepts.
