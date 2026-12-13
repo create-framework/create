@@ -29,6 +29,7 @@ from ._tree_widget import _TreeWidget
 from ._kind import _Kind
 from ._standalone import (
     _draw_through_library,
+    _blank_look_through_library,
     _look_through_library,
     _Looked,
     _update_through_library,
@@ -137,7 +138,8 @@ struct Dropdown(
     var _list_rect: Rectangle
     """Where the open list is, as last worked out."""
     var _changed: Bool
-    var _look: ArcPointer[_DropdownLook]
+    comptime _Look = _DropdownLook
+    var _look: ArcPointer[Self._Look]
 
     def __init__(
         out self,
@@ -167,7 +169,12 @@ struct Dropdown(
         self._scroll = 0
         self._list_rect = _UNSIZED
         self._changed = False
-        self._look = ArcPointer(
+        self._look = _blank_look_through_library[Self]()
+        _look_through_library(self)
+
+    @staticmethod
+    def _blank_look() -> ArcPointer[Self._Look]:
+        return ArcPointer(
             _DropdownLook(
                 _ResolvedStyle(),
                 _ResolvedStyle(),
@@ -179,7 +186,6 @@ struct Dropdown(
                 _ResolvedStyle(),
             )
         )
-        _look_through_library(self)
 
     def _settle_look(mut self):
         self._look = ArcPointer(

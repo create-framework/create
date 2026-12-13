@@ -4,7 +4,7 @@ kinds of widget a node holds."""
 from std.reflection import SourceLocation
 from std.utils import Variant
 
-from create._native import at, layout_of, take
+from create._native import at, hand_over, layout_of, take
 from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
 from create.math import OptionalNumber, Point
@@ -176,6 +176,19 @@ def _settle_look_of(kind: Int, widget: Int):
             comptime if conforms_to(T, _Looked):
                 at[T](widget)._settle_look()
             return
+
+
+def _blank_look_of(kind: Int) -> Int:
+    """The blank look of the widget of kind `kind`, handed over by address:
+    the library's half of the start of a widget's constructor. 0 for a kind
+    without a look."""
+    comptime for i in range(len(_Widget.Ts)):
+        comptime T = _Widget.Ts[i]
+        if kind == i:
+            comptime if conforms_to(T, _Looked):
+                return hand_over(T._blank_look())
+            return 0
+    return 0
 
 
 @fieldwise_init

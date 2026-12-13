@@ -27,6 +27,7 @@ from ._tree_widget import _TreeWidget
 from ._kind import _Kind
 from ._standalone import (
     _Looked,
+    _blank_look_through_library,
     _look_through_library,
     _update_through_library,
 )
@@ -107,7 +108,8 @@ struct Button(
     var enabled: Bool
     """Whether it reacts to the mouse. A disabled button is faded."""
     var _pointer: _Pointer
-    var _look: ArcPointer[_ButtonLook]
+    comptime _Look = _ButtonLook
+    var _look: ArcPointer[Self._Look]
 
     def __init__(
         out self,
@@ -122,8 +124,12 @@ struct Button(
         self.style = style
         self.enabled = enabled
         self._pointer = _Pointer()
-        self._look = ArcPointer(_ButtonLook(None, None, _ResolvedStyle(), 0.0))
+        self._look = _blank_look_through_library[Self]()
         _look_through_library(self)
+
+    @staticmethod
+    def _blank_look() -> ArcPointer[Self._Look]:
+        return ArcPointer(_ButtonLook(None, None, _ResolvedStyle(), 0.0))
 
     def _settle_look(mut self):
         self._look = ArcPointer(
