@@ -153,9 +153,10 @@ Releases are cut by a maintainer, as [RELEASING.md](RELEASING.md) describes.
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
 `<type>(<package>): <Summary>`, the summary in the imperative and capitalised.
 
-- The scope is the subpackage the change is confined to (`render`, `geometry`, `app`, …, as in the
-  [module table](lib/ARCHITECTURE.md#module-layout)); leave it out when a change spans several
-  packages or touches none, such as the root docs or CI.
+- The scope is the library's subpackage the change is confined to (`render`, `geometry`, `app`, …,
+  as in the [module table](lib/ARCHITECTURE.md#module-layout)), or `cli` for a change confined to
+  the command line tool in `cli/`; leave it out when a change spans several packages or touches
+  none, such as the root docs or CI.
 - The types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build` (pixi, the recipe,
   dependencies), `ci`, `chore`.
 - A breaking change of the public API adds `!` before the colon.

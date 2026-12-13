@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.lint.commit_message import packages, problems, subject_of
+from scripts.lint.commit_message import problems, scopes, subject_of
 
 SCOPES = {"app", "geometry", "render", "ui"}
 
@@ -58,11 +58,12 @@ class CommitMessageTest(unittest.TestCase):
             "fix(ui): Fix it",
         )
 
-    def test_the_scopes_are_the_subpackages(self):
-        scopes = packages()
-        self.assertIn("ui", scopes)
-        self.assertIn("geometry", scopes)
-        self.assertNotIn("_window", scopes)
+    def test_the_scopes_are_the_subpackages_and_the_projects(self):
+        allowed = scopes()
+        self.assertIn("ui", allowed)
+        self.assertIn("geometry", allowed)
+        self.assertIn("cli", allowed)
+        self.assertNotIn("_window", allowed)
 
 
 if __name__ == "__main__":
