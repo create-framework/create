@@ -1,9 +1,10 @@
 """Measures how long a Create program takes to compile.
 
     pixi run benchmark-compile                       -> every program below
-    pixi run benchmark-compile benchmarks/compile/use_ui.mojo
+    pixi run benchmark-compile use_ui hello          -> those programs, by name
+    pixi run benchmark-compile path/to/program.mojo  -> any program, by path
     pixi run benchmark-compile --runs 5              -> 5 builds each (default 3)
-    pixi run benchmark-compile --breakdown benchmarks/compile/use_ui.mojo
+    pixi run benchmark-compile --breakdown use_ui
     pixi run benchmark-compile --against main        -> this checkout beside main
 
 It builds the package once, then builds each program with `mojo build`, one
@@ -14,7 +15,8 @@ baselines (an empty `main`, a `main` that only imports Create, and
 examples/hello), one program for each package (benchmarks/compile/use_*.mojo)
 and benchmarks/compile/everything.mojo, which calls them all. Each row also
 shows its difference from `imports`, which is what the program's own use of
-Create costs.
+Create costs. A program is named by its file's stem in benchmarks/compile, or
+`hello`, or given as a path to any `.mojo` file.
 
 `--breakdown FILE` shows where one program's time goes: the compiler's largest
 passes (from `--mlir-timing`), and its IR functions counted by package. A
@@ -27,7 +29,8 @@ REF out into a temporary worktree and builds its package too, then builds
 this checkout's programs against both packages, alternating between them, and
 prints both columns and their difference. The programs are the same on both
 sides, so the difference is the library's alone. A program that uses a name
-REF doesn't have shows as not building there.
+REF doesn't have shows as not building there, and the compiler's error is
+printed. A program that doesn't build against this checkout stops the run.
 
 It is not run in CI: build times on shared runners vary too much to check
 against. Compare two builds on the same machine instead.
@@ -57,6 +60,24 @@ def default_programs() -> list[Path]:
     packages = sorted(PROGRAMS.glob("use_*.mojo"))
     return [PROGRAMS / "empty.mojo", PROGRAMS / "imports.mojo", HELLO, *packages,
             PROGRAMS / "everything.mojo"]
+
+
+def resolve(argument: str) -> Path:
+    """The program `argument` names: a path to a `.mojo` file, `hello`, or
+    the stem of a file in benchmarks/compile. Raises, listing the names, if
+    it names none, which argparse reports with the usage."""
+    if argument.endswith(".mojo"):
+        path = Path(argument)
+        if not path.is_file():
+            raise argparse.ArgumentTypeError(f"no such file: {argument}")
+        return path
+    if argument == "hello":
+        return HELLO
+    path = PROGRAMS / f"{argument}.mojo"
+    if not path.is_file():
+        names = ["hello"] + sorted(p.stem for p in PROGRAMS.glob("*.mojo"))
+        raise argparse.ArgumentTypeError(f"no such program: {argument}; the programs are {', '.join(names)}")
+    return path
 
 
 def build_package(root: Path, out: Path) -> None:
@@ -110,22 +131,28 @@ def measure(package: Path, program: Path, runs: int, work: Path) -> dict:
     return {"times": times, "functions": len(ir_functions(package, program, work))}
 
 
-def compare(packages: list[Path], program: Path, runs: int, work: Path) -> list:
-    """The program measured against each package, its builds alternating
-    between them so a machine that slows down slows both alike; None for a
-    package it doesn't build against."""
-    results: list = [{"times": []} for _ in packages]
+def compare(ref: str, reference: Path, package: Path, program: Path, runs: int,
+            work: Path) -> list:
+    """The program measured against the package of `ref`, `reference`, and this
+    checkout's, its builds alternating between them so a machine that slows
+    down slows both alike. The reference's result is None, with the
+    compiler's error printed, if the program doesn't build against it; a
+    program that doesn't build against this checkout raises `BuildError`."""
+    results: list = [{"times": []}, {"times": []}]
     for _ in range(runs):
-        for index, package in enumerate(packages):
+        for index, against in enumerate((reference, package)):
             if results[index] is None:
                 continue
             try:
-                results[index]["times"].append(mojo_build(package, program, work / "program"))
-            except BuildError:
+                results[index]["times"].append(mojo_build(against, program, work / "program"))
+            except BuildError as error:
+                if against == package:
+                    raise
+                print(f"Against {ref}: {error}\n", file=sys.stderr)
                 results[index] = None
-    for index, package in enumerate(packages):
+    for index, against in enumerate((reference, package)):
         if results[index] is not None:
-            results[index]["functions"] = len(ir_functions(package, program, work))
+            results[index]["functions"] = len(ir_functions(against, program, work))
     return results
 
 
@@ -163,9 +190,9 @@ def print_comparison(reference: str, programs: list[Path], results: list[list]) 
     rows = [("Program", f"{reference} (s)", "this (s)", "change (s)", "change",
              f"{reference} functions", "this functions", "change")]
     for program, (before, after) in zip(programs, results):
-        if before is None or after is None:
-            built = "not on " + reference if before is None else "not here"
-            rows.append((label(program), built, "", "", "", "", "", ""))
+        if before is None:
+            rows.append((label(program), "not on " + reference, f"{statistics.median(after['times']):.2f}",
+                         "", "", "", str(after["functions"]), ""))
             continue
         old, new = statistics.median(before["times"]), statistics.median(after["times"])
         rows.append((label(program), f"{old:.2f}", f"{new:.2f}", f"{new - old:+.2f}",
@@ -224,11 +251,11 @@ def breakdown(package: Path, program: Path, work: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("programs", nargs="*", type=Path,
-                        help="the programs to build (default: all of them)")
+    parser.add_argument("programs", nargs="*", type=resolve,
+                        help="the programs to build, by name or path (default: all of them)")
     parser.add_argument("--runs", type=int, default=3, help="builds of each program")
-    parser.add_argument("--breakdown", type=Path, metavar="FILE",
-                        help="show where FILE's compile time goes")
+    parser.add_argument("--breakdown", type=resolve, metavar="PROGRAM",
+                        help="show where PROGRAM's compile time goes")
     parser.add_argument("--against", metavar="REF",
                         help="build the programs against REF's library too, and compare")
     arguments = parser.parse_args()
@@ -257,7 +284,7 @@ def main() -> None:
         for program in programs:
             print(f"building {relative(program)}…", file=sys.stderr)
             if arguments.against:
-                results.append(compare([work / "reference-package", package], program,
+                results.append(compare(arguments.against, work / "reference-package", package, program,
                                        arguments.runs, work))
             else:
                 results.append(measure(package, program, arguments.runs, work))

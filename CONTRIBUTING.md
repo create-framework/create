@@ -172,18 +172,23 @@ Each row shows its difference from `imports`, which is what the program's use of
 function count doesn't follow build time closely: much of the time is spent before any IR exists, so
 a package with few functions can still be slow to compile.
 
-**`--breakdown FILE` shows where one program's time goes.** It lists the compiler's largest passes
-(from `mojo build --mlir-timing`), which say which stage is slow, such as loading the declarations a
-program reaches (`Import Mojo`) or LLVM, and the program's IR functions counted by package. A
-function counts for the package its name is in and for every Create package its name mentions, so
-`List[Command]` counts for `render` as well as `std`. The pass list doesn't name the code, so to
-find what is slow, compare the packages' programs, then take calls out of the slow one.
+**To build only some of the programs, name them:** `pixi run benchmark-compile use_ui hello` builds
+those two. A program is named by its file's name in `benchmarks/compile` without `.mojo`, or as
+`hello`; any other program can be given by its path.
+
+**`--breakdown PROGRAM` shows where one program's time goes.** It lists the compiler's largest
+passes (from `mojo build --mlir-timing`), which say which stage is slow, such as loading the
+declarations a program reaches (`Import Mojo`) or LLVM, and the program's IR functions counted by
+package. A function counts for the package its name is in and for every Create package its name
+mentions, so `List[Command]` counts for `render` as well as `std`. The pass list doesn't name the
+code, so to find what is slow, compare the packages' programs, then take calls out of the slow one.
 
 **`--against main` checks that a change helps.** It builds `main`'s package in a temporary worktree
 too, builds this checkout's programs against both, alternating between them, and prints both columns
 and the change. The programs are the same on both sides, so the change is the library's alone. Two
 builds of the same library differ by up to about 2%, so a smaller change is noise; use `--runs 5` to
-narrow it.
+narrow it. A program that doesn't build against `main`, such as one using a name this change adds,
+shows as not building there, and the compiler's error is printed above the table.
 
 The benchmark isn't run in CI, since build times on shared runners vary too much to check against,
 but `pixi run run-examples` builds its programs, so they keep compiling as the API changes. When you
