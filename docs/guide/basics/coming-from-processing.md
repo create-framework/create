@@ -105,7 +105,9 @@ These look like Processing but behave differently, and each one catches people o
 | `IntList.shuffle()` | `random.shuffle(items)`, for a list of any type |
 | `randomGaussian()` | `random.gaussian()`, or `random.gaussian(mean, deviation)` (see [Numbers that cluster](../math/random-numbers.md#numbers-that-cluster)) |
 | `noise(x, y)` | `noise.at((x, y))`, on a `Noise` field (see [Noise](../math/noise.md)) |
-| `map`, `lerp`, `constrain` | `map`, `lerp`, `clamp` (see [Interpolation](../math/interpolation.md)) |
+| `map`, `lerp`, `constrain` | `map`, `lerp`, `clamp` (see [Interpolation](../math/interpolation.md)). `clamp` gives a `Float64` even for `int`s: `Int(clamp(i, 0, n - 1))` for an index |
+| `floor(x)`, `ceil(x)` | `floor(x)`, `ceiling(x)`, which give a `Float64` rather than an `int`: `Int(floor(x))` for a whole number to index with (see [Maths functions](../math/interpolation.md#maths-functions)) |
+| `atan2(y, x)` | `atan2(y, x)`, or `a.angle_to(b)` for the angle from one point to another (see [From a direction to an angle](../math/angles.md#from-a-direction-to-an-angle)) |
 | `loadImage(path)` | `Image.load(path)` (see [Images](../media/images.md)) |
 | `image(img, x, y)` | `canvas.image(img, (x, y))`, centred |
 | `loadTable`, `loadJSONObject` | `Table.load`, `JSON.load` (see [Tables](../data/tables.md) and [JSON](../data/json.md)) |

@@ -92,12 +92,13 @@ Processing](basics/coming-from-processing.md) first: it lists what works differe
 
 Each page explains its topic from the beginning, assuming only basic school maths.
 
-- [Angles](math/angles.md): radians, which way angles go, and `sin`, `cos` and `atan2`.
+- [Angles](math/angles.md): radians, which way angles go, and `sin`, `cos`, `angle_to` and `atan2`.
 - [Points and vectors](math/points-and-vectors.md): positions and movements, length and direction,
   and the dot product.
 - [Transforms](math/transforms.md): moving, turning and scaling what you draw, combining transforms,
   and matrices.
-- [Interpolation](math/interpolation.md): `lerp`, `map`, `clamp`, `smoothstep` and other helpers.
+- [Interpolation](math/interpolation.md): `lerp`, `map`, `clamp`, `smoothstep`, other helpers and
+  the maths functions.
 - [Easing](math/easing.md): easing curves, and how to read their names.
 - [Random numbers](math/random-numbers.md): getting them, picking and shuffling, random directions,
   numbers that cluster on a bell curve, and seeds that repeat them.

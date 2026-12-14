@@ -98,7 +98,8 @@ without reading the docs:
 - **An established term beats an English paraphrase.** Where maths, graphics or creative coding
   already has a name, use it, short as it may be: `lerp`, `atan2`, `smoothstep`. A reader who knows
   the term finds it at once, and the guide explains it to one who doesn't. Plain English is for the
-  names Create makes up.
+  names Create makes up, and for a term that only shortens an English word, which is spelt out:
+  `ceiling` rather than `ceil`, `is_infinite` rather than `isinf`.
 
 A public field needs none of this: it is read and assigned as a field (see [Raise, stop or
 assert](#raise-stop-or-assert) for when a value becomes a getter and a setter instead).
