@@ -23,7 +23,11 @@ from .functions import (
     exp,
     log,
     floor,
+    ceiling,
     clamp,
+    is_nan,
+    is_infinite,
+    is_finite,
 )
 from .easing import Easing, ease
 from .point import Point
@@ -35,11 +39,4 @@ from .matrix import Matrix, identity, inverse
 from .random import Random
 from .noise import Noise
 from .constants import PI, TAU
-from std.math import (
-    ceil,
-    atan2,
-    log2,
-    isnan,
-    isinf,
-    isfinite,
-)
+from std.math import atan2, log2

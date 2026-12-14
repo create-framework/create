@@ -38,7 +38,11 @@ Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`, `Numbe
 | [`exp`](exp.md) | *e* (about 2.718) to the power of `x`: the curve of growth or decay, such as a value that halves at a steady rate. |
 | [`log`](log.md) | The natural logarithm of `x`, in base *e*: the power *e* must be raised to to give `x`, the inverse of `exp`. NaN for a negative `x`, and minus infinity for 0. |
 | [`floor`](floor.md) | `x` rounded down to a whole number: `floor(2.7)` is 2, and `floor(-0.5)` is -1. Gives a `Float64`, so `floor(x / size) * size` snaps to a grid; `Int(floor(x))` gives an index. |
+| [`ceiling`](ceiling.md) | `x` rounded up to a whole number: `ceiling(1.2)` is 2, and `ceiling(-1.2)` is -1. Other languages call it `ceil`. Gives a `Float64`, as `floor` does. |
 | [`clamp`](clamp.md) | `value` kept within `low` to `high`: `low` when it is below, `high` when it is above, and `value` itself in between. Gives a `Float64`, even for `Int`s, so `Int(clamp(index, 0, len(items) - 1))` gives an index. |
+| [`is_nan`](is_nan.md) | Whether `x` is NaN, "not a number": what a calculation with no answer gives, such as zero divided by zero or `sqrt(-1)`. NaN is not equal even to itself, so comparing with `==` can't find it. |
+| [`is_infinite`](is_infinite.md) | Whether `x` is infinity or minus infinity, such as a number other than zero divided by zero gives. |
+| [`is_finite`](is_finite.md) | Whether `x` is an ordinary number: neither NaN nor infinite. The check to make before using a result that may have divided by zero. |
 | [`ease`](ease.md) | Reshape the fraction `t` by `curve`. |
 | [`identity`](identity.md) | The N by N matrix that changes nothing when multiplied by: ones along its diagonal, zeros everywhere else. |
 | [`inverse`](inverse.md) | The matrix that undoes `m`: `inverse(m) @ m` is the identity. |
@@ -63,4 +67,4 @@ A whole turn in radians: `2 * PI`.
 
 ## From the standard library
 
-Re-exported from `std.math`, so a program has them without a second import: `ceil`, `atan2`, `log2`, `isnan`, `isinf`, `isfinite`.
+Re-exported from `std.math`, so a program has them without a second import: `atan2`, `log2`.
