@@ -60,6 +60,30 @@ def log(x: Number) -> Float64:
     return std.math.log(Float64(x))
 
 
+def log(x: Number, *, base: Number) -> Float64:
+    """The logarithm of `x` in `base`: the power `base` must be raised to to
+    give `x`, so `log(1000, base=10)` is 3 and `log(8, base=2)` is 3. Exact
+    when `x` is a whole power of `base`, so `Int(log(243, base=3))` is 5,
+    not 4. A base below 1, such as 0.5, works; a base of 0 or less, or of
+    exactly 1, has no logarithm and gives NaN."""
+    var number = Float64(x)
+    var base_number = Float64(base)
+    if base_number <= 0 or base_number == 1:
+        return std.math.nan[DType.float64]()
+    if base_number == 2:
+        return std.math.log2(number)
+    if base_number == 10:
+        return std.math.log10(number)
+    var power = std.math.log(number) / std.math.log(base_number)
+    # Dividing two logarithms can land just beside a whole number, such as
+    # 4.999999999999999 for 243 in base 3; take the whole number when it
+    # gives `x` back exactly.
+    var whole = std.math.round(power)
+    if base_number**whole == number:
+        return whole
+    return power
+
+
 def floor(x: Number) -> Float64:
     """`x` rounded down to a whole number: `floor(2.7)` is 2, and
     `floor(-0.5)` is -1. Gives a `Float64`, so `floor(x / size) * size` snaps

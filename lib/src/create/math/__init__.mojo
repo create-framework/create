@@ -39,4 +39,4 @@ from .matrix import Matrix, identity, inverse
 from .random import Random
 from .noise import Noise
 from .constants import PI, TAU
-from std.math import atan2, log2
+from std.math import atan2
