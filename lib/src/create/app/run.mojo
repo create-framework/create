@@ -57,6 +57,7 @@ def _wait_for_dimensions(
 ) raises:
     # For fullscreen, SDL fires a bogus (1, 1) Resized before reporting real
     # dimensions, so pump events until the window reports a usable size.
+    win.settle()
     _ = _update_dimensions(win, state, context)
     while state._view.width <= 1 or state._view.height <= 1:
         _ = win.events()
@@ -96,14 +97,19 @@ def _run_loop(
     var pacer = _FramePacer()
     var shown = _ShownFrame(state._view)
     var updates = 0
+    # the nanoseconds the last frame's mode change waited for the window
+    var settling = 0
     while win.is_open() and not context._quit and _more(updates, frames):
         updates += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
         # unless a recording or a frame limit has to run every frame.
-        var waited = _wait_if_idle(
-            win,
-            context,
-            Bool(state._backend[].captures.recording) or Bool(frames),
+        var waited = (
+            _wait_if_idle(
+                win,
+                context,
+                Bool(state._backend[].captures.recording) or Bool(frames),
+            )
+            + settling
         )
         # Dimensions are refreshed before events so pointer positions are
         # mapped with this frame's scale, not the previous one's.
@@ -136,7 +142,7 @@ def _run_loop(
         else:
             _present(win, state)
             shown = _ShownFrame(state._view)
-        _apply_window_mode(win, applied, context)
+        settling = _apply_window_mode(win, applied, context)
         _finish_frame(win, context, pacer, kept)
     # A recording still running when the window closes gets its last frame
     # and its trailer, so the file is complete.
@@ -349,5 +355,6 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     first_step(driver, context, state)
     _apply_window_dials(win, applied, context)
     _present(win, state)
-    _apply_window_mode(win, applied, context)
+    # The clock starts in the loop, so a wait here never reaches a delta.
+    _ = _apply_window_mode(win, applied, context)
     _run_loop(driver, win, state^, context, applied^, run.frames)

@@ -447,8 +447,9 @@ struct Context(Copyable, Movable):
 
         Applies from the next frame, like `autoscale`: the frame being drawn
         was laid out for the window as it is, so the loop switches after
-        presenting it, and the next frame is drawn at the new size. Some
-        compositors take a frame or two longer to report it (gotcha 1 in
+        presenting it and waits a short time for the window to take its new
+        size, so the next frame is usually drawn at that size. A slow window
+        manager can take a frame or two longer ("The window's size" in
         docs/guide/basics/programs.md). A window manager may refuse to
         maximize; a headless run ignores it.
         """
