@@ -98,6 +98,13 @@ struct Point(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         vector between them."""
         return (self - other).magnitude()
 
+    def angle_to(self, other: Point) -> Float64:
+        """The angle, in radians, of the direction from this point to
+        `other`, from `-PI` to `PI`, counter-clockwise from +x: what to turn
+        something at this point by to face `other`. `0` when the two points
+        are the same."""
+        return (other - self).angle()
+
     def distance_squared(self, other: Point) -> Float64:
         """The square of `distance`, without its square root: a little
         faster, and enough to compare distances, since one distance is

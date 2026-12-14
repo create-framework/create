@@ -39,11 +39,12 @@ def exercise() raises:
     m[0, 1] = 2.5
     print(m @ identity[3](), inverse(m), n.transpose(), m[1, 1], Transform(m))
 
-    # Scalar helpers and std.math.
+    # Scalar helpers and the maths functions.
     print(lerp(1, 2, 0.5), map(5, 0, 10, 0, 1), inverse_lerp(3, 0, 10))
     print(smoothstep(0, 1, x), sign(-y), fractional_part(1.5), wrap(7, 3))
     print(degrees(PI), radians(90), clamp(5.0, 0.0, 1.0), sqrt(2.0), TAU)
     print(sin(1.0), cos(1.0), atan2(1.0, 2.0), floor(1.5), exp(1.0))
+    print(Point(0, 0).angle_to(Point(1, 2)))
     print(ease(Easing.IN_OUT_CUBIC, 0.3), ease(Easing.OUT_BOUNCE, 0.6))
     print(Easing.OUT_ELASTIC, Easing.LINEAR == Easing.IN_QUAD)
 

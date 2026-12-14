@@ -34,6 +34,7 @@ Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`, `Numbe
 | [`tan`](tan.md) | The tangent of `angle`, in radians: its sine divided by its cosine, the slope of a line at that angle. |
 | [`asin`](asin.md) | The angle, in radians, whose sine is `x`: the inverse of `sin`, from `-PI / 2` to `PI / 2`. NaN for `x` outside -1 to 1. |
 | [`acos`](acos.md) | The angle, in radians, whose cosine is `x`: the inverse of `cos`, from 0 to `PI`. NaN for `x` outside -1 to 1. |
+| [`atan2`](atan2.md) | The angle, in radians, of the direction `x` across and `y` up, from `-PI` to `PI`, counter-clockwise from +x. `y` comes first. For a direction you have as a `Vector`, `vector.angle()` gives the same; from one `Point` to another, `point.angle_to(other)`. |
 | [`sqrt`](sqrt.md) | The square root of `x`: the number that gives `x` when multiplied by itself, so `sqrt(9)` is 3. NaN for a negative `x`. |
 | [`exp`](exp.md) | *e* (about 2.718) to the power of `x`: the curve of growth or decay, such as a value that halves at a steady rate. |
 | [`log`](log.md) | The natural logarithm of `x`, in base *e*: the power *e* must be raised to to give `x`, the inverse of `exp`. NaN for a negative `x`, and minus infinity for 0. |
@@ -64,7 +65,3 @@ comptime TAU = tau
 ```
 
 A whole turn in radians: `2 * PI`.
-
-## From the standard library
-
-Re-exported from `std.math`, so a program has them without a second import: `atan2`.

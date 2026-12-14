@@ -9,6 +9,7 @@ from create.math import (
     PI,
     acos,
     asin,
+    atan2,
     ceiling,
     clamp,
     cos,
@@ -44,6 +45,13 @@ def test_inverse_trigonometry_outside_its_range_is_nan() raises -> None:
     var below = acos(-2)
     assert_true(is_nan(above))
     assert_true(is_nan(below))
+
+
+def test_atan2_takes_y_first() raises -> None:
+    assert_equal(atan2(0, 1), 0.0)
+    assert_almost_equal(atan2(1, 0), PI / 2)
+    assert_almost_equal(atan2(0, -1), PI)
+    assert_almost_equal(atan2(-1, 0), -PI / 2)
 
 
 def test_sqrt() raises -> None:
@@ -145,6 +153,7 @@ def test_take_int_variables() raises -> None:
     assert_equal(clamp(i, low, high), 3.0)
     var one: Int = 1
     assert_equal(asin(one), asin(1.0))
+    assert_equal(atan2(one, low), atan2(1.0, 0.0))
     assert_equal(acos(one), 0.0)
 
 
