@@ -166,9 +166,19 @@ processing, since a resize changes the drawable.
 viewport: `Window.resize` reallocates the buffer, and a stale extent defeats every raster loop's
 clipping. The result is memory corruption, not a crooked frame.
 
-**A window's first reported size can be wrong.** Fullscreen fires a bogus `(1, 1)` resize first,
-which `_wait_for_dimensions` pumps past; on Wayland frame 1 reports the requested size and frame 2
-the display's. The loop re-reads dimensions every frame.
+**The loops wait for the window's size before drawing.** A window manager applies a window's size
+and mode some time after SDL asks for them, so a new window first reports the size asked for rather
+than its fullscreen or maximized one. `settle` (in `_SDLWindow`) waits with `SDL_SyncWindow`, and on
+X11 in fullscreen also until the window covers its display, for at most 250 ms: there GNOME reports
+a window fullscreen while it still leaves room for its top bar. Only on X11, since elsewhere a
+fullscreen window can rightly stay smaller than the display (below a MacBook's notch).
+`_wait_for_dimensions` calls it before frame 1, after the CPU loop's renderer is created, since
+creating it recreates the window, and `_apply_window_mode` calls it after each change of mode and
+returns how long it waited, which the loop passes to the next frame's clock as waited time, so the
+wait stays out of `context.time.delta`. Fullscreen can also fire a bogus `(1, 1)` resize first,
+which `_wait_for_dimensions` pumps past. A size can still settle late (`SDL_SyncWindow` gives up,
+the 250 ms run out, or an X11 GPU window leaving fullscreen settles a frame late), so the loop
+re-reads dimensions every frame.
 
 `run_gl` and `_run_headless_gl` create their `GLWindow` before their `GLRenderer`, which needs a
 current context, and keep the window alive until the renderer is dropped. The renderer is the loop's

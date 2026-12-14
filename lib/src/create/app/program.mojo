@@ -30,13 +30,14 @@ trait Program(Deinitable, Movable):
         are set once.
 
         `canvas` is a real frame, presented like every later one: what is
-        drawn here shows, and geometry is as valid as on any first frame (see
-        "The window's size on the first frame" in
-        docs/guide/basics/programs.md). The design size and autoscale mode
-        are `run`'s arguments, already in place; `context.set_design_size` or
-        `context.set_autoscale` called here applies from the next frame, like any
-        dial. `context.time` is zero and no key or button is down;
-        `context.frame_count()` is 1.
+        drawn here shows. Create first waits a short time for the window to
+        take the size its mode gives it, but the size can still change
+        later, so read it every frame rather than keeping it from here (see
+        "The window's size" in docs/guide/basics/programs.md). The design
+        size and autoscale mode are `run`'s arguments, already in place;
+        `context.set_design_size` or `context.set_autoscale` called here
+        applies from the next frame, like any dial. `context.time` is zero
+        and no key or button is down; `context.frame_count()` is 1.
 
         Drawing that needs the program's own fields builds `Self` into a
         local first, draws, then returns it.

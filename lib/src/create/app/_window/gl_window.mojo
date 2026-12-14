@@ -94,6 +94,9 @@ struct GLWindow(NativeWindow):
         except:
             pass
 
+    def settle(mut self) raises:
+        self._native.settle()
+
     def is_open(self) -> Bool:
         return self._native.open
 

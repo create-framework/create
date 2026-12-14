@@ -335,6 +335,48 @@ struct SDL:
             raise Error("SDL_CreateWindow failed: " + self.get_error())
         return window
 
+    def sync_window(self, window: Int) -> Bool:
+        """Block until the window manager has applied the window's pending
+        size, position and mode; False if SDL gave up waiting."""
+        return self.lib.call["SDL_SyncWindow", Bool](window)
+
+    def pump_events(self):
+        """Read the windowing system's pending events into SDL's queue,
+        updating what SDL reports about the window, without taking any."""
+        self.lib.call["SDL_PumpEvents"]()
+
+    def video_driver(self) raises -> String:
+        """The name of the video driver SDL is running, such as "x11" or
+        "wayland"; empty before video starts."""
+        var ptr = self.lib.call[
+            "SDL_GetCurrentVideoDriver",
+            OptionalPointer[UInt8, ImmUntrackedOrigin],
+        ]()
+        if not ptr:
+            return ""
+        return String(unsafe_from_utf8_ptr=ptr.value())
+
+    def is_window_fullscreen(self, window: Int) -> Bool:
+        """Whether SDL has `window` in fullscreen, which on X11 it reports
+        before the window manager has resized it."""
+        var flags = self.lib.call["SDL_GetWindowFlags", UInt64](window)
+        return (flags & SDL_WINDOW_FULLSCREEN) != 0
+
+    def display_size(self, window: Int) -> Tuple[Int, Int]:
+        """The size of the display `window` is on, in the units
+        `get_window_size` uses; (0, 0) if SDL can't tell."""
+        var display = self.lib.call["SDL_GetDisplayForWindow", UInt32](window)
+        var rect = List[Int32](length=4, fill=0)
+        if display == 0 or not self.lib.call["SDL_GetDisplayBounds", Bool](
+            display, rect.unsafe_ptr()
+        ):
+            return 0, 0
+        return Int(rect[2]), Int(rect[3])
+
+    def delay_ms(self, ms: Int):
+        """Sleep the calling thread for `ms` milliseconds."""
+        self.lib.call["SDL_Delay"](UInt32(ms))
+
     def destroy_window(self, window: Int) raises:
         self.lib.call["SDL_DestroyWindow"](window)
 

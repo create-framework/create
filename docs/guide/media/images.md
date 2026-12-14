@@ -103,9 +103,8 @@ Build one anywhere, `create` included, and keep it as a field to draw into acros
 - **`pixel_scale` fixes its sharpness:** it is how many pixels the canvas has per unit.
   `snapshot(pixel_scale=canvas.pixel_scale())` reads its pixels as they are, and any other scale
   resizes them, taking each new pixel from the nearest old one. Choose a fixed `pixel_scale` rather
-  than taking it from the frame's canvas in `create`, where the window's size may not be final yet
-  (see [The window's size on the first
-  frame](../basics/programs.md#the-windows-size-on-the-first-frame)).
+  than taking it from the frame's canvas in `create`, since the window's size can change while the
+  program runs (see [The window's size](../basics/programs.md#the-windows-size)).
 - **[`save_image` and `save_screenshot`](capture.md#saving-images) write at once**, since an
   offscreen canvas has no frame to wait for. `save_screenshot` writes the canvas's pixels at its own
   `pixel_scale`, with their alpha, and `save_image` keeps the alpha only with `transparent=True`.

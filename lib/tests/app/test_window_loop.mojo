@@ -29,6 +29,8 @@ struct CountingWindow(NativeWindow):
     var resizable: Bool
     var modes: Int
     var fullscreen: Bool
+    var settles: Int
+    """How many times `settle` waited; each wait takes 200 ms."""
     var cursors: Int
     var cursor: Int
     var visibility_changes: Int
@@ -51,6 +53,7 @@ struct CountingWindow(NativeWindow):
         self.resizable = True
         self.modes = 0
         self.fullscreen = False
+        self.settles = 0
         self.cursors = 0
         self.cursor = SYSTEM_CURSOR_ARROW
         self.visibility_changes = 0
@@ -106,6 +109,10 @@ struct CountingWindow(NativeWindow):
     ) raises:
         self.modes += 1
         self.fullscreen = fullscreen
+
+    def settle(mut self) raises:
+        self.settles += 1
+        self.now += 200_000_000
 
     def set_system_cursor(mut self, id: Int) raises:
         self.cursors += 1
@@ -264,9 +271,15 @@ def test_a_mode_change_is_sent_once_and_only_by_the_mode_step() raises -> None:
     context.set_window_mode(WindowMode.FULLSCREEN)
     _apply_window_dials(win, applied, context)
     assert_equal(win.modes, 0, "not before presenting")
-    _apply_window_mode(win, applied, context)
-    _apply_window_mode(win, applied, context)
+    assert_equal(win.settles, 0, "nor settled")
+    assert_equal(
+        _apply_window_mode(win, applied, context),
+        200_000_000,
+        "the wait for the window, which the clock leaves out",
+    )
+    assert_equal(_apply_window_mode(win, applied, context), 0)
     assert_equal(win.modes, 1)
+    assert_equal(win.settles, 1, "settled once, after the change")
     assert_equal(win.fullscreen, True)
 
 
