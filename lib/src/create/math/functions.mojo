@@ -1,9 +1,9 @@
-"""The common maths functions: trigonometry, roots, logarithms, rounding down
-and clamping.
+"""The common maths functions: trigonometry, roots, logarithms, rounding,
+clamping, and checks that a calculation gave a usable number.
 
 Each takes any number, an `Int` as well as a `Float64`, and gives back a
-`Float64`, as the rest of Create does. Reached through `from create import *`,
-or by name from `create.math`.
+`Float64`, as the rest of Create does; the checks give back a `Bool`.
+Reached through `from create import *`, or by name from `create.math`.
 """
 
 import std.math
@@ -67,8 +67,34 @@ def floor(x: Number) -> Float64:
     return std.math.floor(Float64(x))
 
 
+def ceiling(x: Number) -> Float64:
+    """`x` rounded up to a whole number: `ceiling(1.2)` is 2, and
+    `ceiling(-1.2)` is -1. Other languages call it `ceil`. Gives a
+    `Float64`, as `floor` does."""
+    return std.math.ceil(Float64(x))
+
+
 def clamp(value: Number, low: Number, high: Number) -> Float64:
     """`value` kept within `low` to `high`: `low` when it is below, `high` when
     it is above, and `value` itself in between. Gives a `Float64`, even for
     `Int`s, so `Int(clamp(index, 0, len(items) - 1))` gives an index."""
     return std.math.clamp(Float64(value), Float64(low), Float64(high))
+
+
+def is_nan(x: Number) -> Bool:
+    """Whether `x` is NaN, "not a number": what a calculation with no answer
+    gives, such as zero divided by zero or `sqrt(-1)`. NaN is not equal even to
+    itself, so comparing with `==` can't find it."""
+    return std.math.isnan(Float64(x))
+
+
+def is_infinite(x: Number) -> Bool:
+    """Whether `x` is infinity or minus infinity, such as a number other than
+    zero divided by zero gives."""
+    return std.math.isinf(Float64(x))
+
+
+def is_finite(x: Number) -> Bool:
+    """Whether `x` is an ordinary number: neither NaN nor infinite. The check
+    to make before using a result that may have divided by zero."""
+    return std.math.isfinite(Float64(x))
