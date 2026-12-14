@@ -57,6 +57,33 @@ def test_exp_and_log_undo_each_other() raises -> None:
     assert_almost_equal(log(exp(2.5)), 2.5)
 
 
+def test_log_in_base_2_and_10_is_exact() raises -> None:
+    assert_equal(log(1000, base=10), 3.0)
+    assert_equal(log(8, base=2), 3.0)
+    assert_equal(Int(log(1000, base=10)), 3)
+    assert_equal(Int(log(8, base=2)), 3)
+    assert_equal(Int(log(1_000_000, base=10)), 6)
+
+
+def test_log_in_any_base() raises -> None:
+    assert_almost_equal(log(81, base=3), 4.0)
+    assert_almost_equal(log(0.5, base=4), -0.5)
+    assert_almost_equal(log(10, base=3), 2.0959032742893844)
+
+
+def test_log_of_a_whole_power_is_exact_in_any_base() raises -> None:
+    assert_equal(log(243, base=3), 5.0)
+    assert_equal(Int(log(243, base=3)), 5)
+    assert_equal(Int(log(125, base=5)), 3)
+    assert_equal(log(0.125, base=0.5), 3.0)
+
+
+def test_log_in_a_base_with_no_logarithm_is_nan() raises -> None:
+    assert_true(is_nan(log(8, base=1)))
+    assert_true(is_nan(log(8, base=0)))
+    assert_true(is_nan(log(8, base=-2)))
+
+
 def test_floor_rounds_down() raises -> None:
     assert_equal(floor(2.7), 2.0)
     assert_equal(floor(-0.5), -1.0)
@@ -108,6 +135,8 @@ def test_take_int_variables() raises -> None:
     assert_equal(sqrt(i), 2.0)
     assert_equal(exp(i), exp(4.0))
     assert_equal(log(i), log(4.0))
+    var two: Int = 2
+    assert_equal(log(i, base=two), 2.0)
     assert_equal(floor(i), 4.0)
     assert_equal(ceiling(i), 4.0)
     assert_false(is_nan(i))

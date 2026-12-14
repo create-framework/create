@@ -67,4 +67,4 @@ A whole turn in radians: `2 * PI`.
 
 ## From the standard library
 
-Re-exported from `std.math`, so a program has them without a second import: `atan2`, `log2`.
+Re-exported from `std.math`, so a program has them without a second import: `atan2`.
