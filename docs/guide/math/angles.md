@@ -105,4 +105,5 @@ An angle that keeps growing, such as a spinning wheel's, works fine as it is: an
 points the same way as 0, and `5 * TAU` the same way again. To bring an angle back into one turn,
 from 0 up to `TAU`, use `wrap(angle, TAU)` (see [Interpolation](interpolation.md#other-helpers)).
 
-Create also provides `tan`, and the inverse functions `asin` and `acos`.
+Create also provides `tan`, and the inverse functions `asin` and `acos`. Like `sin` and `cos`, each
+takes any number, an `Int` as well as a `Float64`.
