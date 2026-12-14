@@ -4,7 +4,8 @@ To interpolate is to find a value between two others: the colour halfway between
 position a third of the way along a path, the volume a quarter of the way from silent to loud. It is
 one of the most useful ideas in creative coding, because almost every smooth change, from a fade to
 a slide to a health bar, comes down to it. This page explains `lerp` and its relatives, which
-convert between ranges of numbers, and the small helpers that keep numbers within bounds.
+convert between ranges of numbers, the small helpers that keep numbers within bounds, and the common
+maths functions, such as `sqrt` and `floor`.
 
 ## `lerp`
 
@@ -101,6 +102,14 @@ self.health = clamp(self.health, 0, self.max_health)  # never below 0 or above t
 var volume = clamp(map(x, canvas.left(), canvas.right(), 0, 1), 0, 1)  # map, kept in range
 ```
 
+`clamp` gives back a `Float64`, even when every number given to it is an `Int`. To keep an index
+within a list, turn the result back into an `Int`:
+
+```mojo
+# In `update`, with a `selected` index into an `items` list:
+var item = self.items[Int(clamp(self.selected, 0, len(self.items) - 1))]
+```
+
 ## `smoothstep`
 
 `smoothstep(edge0, edge1, x)` is like `inverse_lerp`, giving 0 at `edge0` and 1 at `edge1`, with two
@@ -130,7 +139,21 @@ A few more small functions come up often enough to have names:
 | `sign(x)` | 1 for a positive number, -1 for a negative one, and 0 for zero |
 | `degrees(radians)`, `radians(degrees)` | Convert an angle between radians and degrees (see [Angles](angles.md)) |
 
-Create also includes the common functions from Mojo's standard library, so they need no import of
-their own: `sqrt`, `floor`, `ceil`, `exp`, `log`, `log2`, `sin`, `cos`, `tan`, `asin`, `acos`,
-`atan2`, and `isnan`, `isinf` and `isfinite` for checking that a calculation gave a sensible number.
-`abs`, `min`, `max`, `round` and `pow` are part of Mojo itself, and always available.
+## Maths functions
+
+Create also has the common maths functions, so they need no import of their own. Like the helpers
+above, each takes any number, an `Int` as well as a `Float64`, and gives back a `Float64`, apart
+from the checks `is_nan`, `is_infinite` and `is_finite`, which give back a `Bool`:
+
+| Function | What it does |
+|---|---|
+| `sqrt(x)` | The square root: the number that gives `x` when multiplied by itself, so `sqrt(9)` is 3 |
+| `floor(x)`, `ceiling(x)` | Round down or up to a whole number: `floor(2.7)` is 2, and `ceiling(2.2)` is 3. They give a `Float64`, so `floor(x / 20) * 20` snaps `x` to a grid 20 units wide. `Int(floor(x))` gives a whole number to count or index with |
+| `exp(x)`, `log(x)` | *e* (about 2.718) to the power of `x`, and its inverse, the natural logarithm. `exp` is the curve of steady growth or decay |
+| `log(x, base=b)` | The logarithm in base `b`: the power `b` must be raised to to give `x`. `log(1000, base=10)` is 3. When `x` is a whole power of `b`, the answer is exactly that whole number, so `Int(log(243, base=3))` is 5. A base of 0 or less, or of 1, has no logarithm and gives NaN |
+| `sin`, `cos`, `tan`, `asin`, `acos`, `atan2` | Trigonometry, for turning angles into directions and back (see [Angles](angles.md)) |
+| `is_nan(x)`, `is_infinite(x)`, `is_finite(x)` | Whether a calculation gave a usable number. NaN, "not a number", is what a calculation with no answer gives, such as zero divided by zero. Dividing any other number by zero gives infinity. `is_finite` is true for every ordinary number |
+
+`abs`, `min`, `max`, `round` and `pow` are part of Mojo itself, and always available. Create's maths
+functions take an `Int` or a `Float64`; for another kind of number, such as a `Float32`, use Mojo's
+own versions, which `import std.math` brings in as `std.math.sqrt`, `std.math.floor` and so on.
