@@ -6,6 +6,7 @@ from std.testing import (
 )
 from create.math.point import Point
 from create.math.vector import Vector
+from create.math import PI
 
 
 def test_init_float() raises -> None:
@@ -100,6 +101,24 @@ def test_distance_is_symmetric() raises -> None:
     var a = Point(-2.0, 5.0)
     var b = Point(4.0, -3.0)
     assert_almost_equal(a.distance(b), b.distance(a), atol=1e-9)
+
+
+def test_angle_to_each_side() raises -> None:
+    var center = Point(1, 1)
+    assert_equal(center.angle_to(Point(5, 1)), 0.0)
+    assert_almost_equal(center.angle_to(Point(1, 5)), PI / 2)
+    assert_almost_equal(center.angle_to(Point(-3, 1)), PI)
+    assert_almost_equal(center.angle_to(Point(1, -3)), -PI / 2)
+
+
+def test_angle_to_is_the_direction_between() raises -> None:
+    var a = Point(2, -1)
+    var b = Point(-3, 4)
+    assert_equal(a.angle_to(b), (b - a).angle())
+
+
+def test_angle_to_the_same_point_is_zero() raises -> None:
+    assert_equal(Point(3, 4).angle_to(Point(3, 4)), 0.0)
 
 
 def test_distance_squared() raises -> None:

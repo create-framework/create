@@ -16,7 +16,7 @@ internals](#package-internals).
 | `input` | `lib/src/create/input/` | The devices `Context` holds: `Keyboard` (keys, typed text), `Mouse`, `Gamepad`; `Key`, `MouseButton`, `GamepadButton`; the events each device keeps in order (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`, their kinds, `GamepadAxis`); the actions read from them: `Action`, `Binding` and each player's `ActionMap`, with `Stick` and `GamepadAxis` for an axis or a vector |
 | `render` | `lib/src/create/render/` | `Canvas` and its `with`-block guards, `Drawable` (a program's own type drawn by `canvas.draw`), how every shape and curve is drawn, `Style` (a set of style changes, layered with `over`) and `OptionalFill` (the type of its `fill=` keyword, a colour or a gradient), `Camera`, `Antialiasing`, `Autoscale`, `Align` (text anchoring), `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `FileNaming` (how a capture's file is named), `Gradient` (with the ramp and dither both backends share) and its `GradientStop`, `RenderBackend` (`run`'s CPU/GPU choice), text layout, the command buffer, both backends (CPU rasteriser, GL 3.3) |
 | `color` | `lib/src/create/color/` | `Color`, `BlendMode`, `ColorScheme` (the colours of a scheme, light, dark or from a seed), `ColorRole` (a colour named by what it is for) and `OptionalColor` (the type of a style's colour keywords, a colour or a role) |
-| `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Matrix` and its functions, `Number` (the type of number parameters, an `Int` or a `Float64`), `OptionalNumber` (the type of number keywords such as `blur=12`), `Random`, `Noise`, `Easing`/`ease`, `PI`/`TAU`, `lerp`, `map` and the other scalar helpers, re-exported `std.math` functions |
+| `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Matrix` and its functions, `Number` (the type of number parameters, an `Int` or a `Float64`), `OptionalNumber` (the type of number keywords such as `blur=12`), `Random`, `Noise`, `Easing`/`ease`, `PI`/`TAU`, `lerp`, `map` and the other scalar helpers, and the maths functions (`sin`, `sqrt`, `log`, `clamp`, …), which take a `Number` |
 | `time` | `lib/src/create/time/` | `Time` (the frame clock `Context` ticks), `Clock` and the run clock that playheads read (`_run_clock`), `DateTime` (the wall clock) |
 | `files` | `lib/src/create/files/` | A program's own files: `load_text`/`save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` (a per-user folder for saves and settings), and `source_path`, which resolves a path against the calling source file as every loader does |
 | `geometry` | `lib/src/create/geometry/` | The shapes (`Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, `Shape`, `Line`, `Arc`), `FillRule`, `Bezier`, `Spline`, `Path` (an open line of pieces, which `close()` makes a `Shape`), the `Geometry`/`Region`/`Curve` traits, `overlaps`/`contains`/`intersects`, corner rounding's maths. Values and tests only: how a shape is drawn is `render`'s. One file per shape; `_collider.mojo` decides every test between a `Circle`, `Capsule`, `Rectangle`, `Triangle` or `Line` as a convex core grown by a radius, and `_rings.mojo` every test of a region of straight edges, a `Polygon` or a `Shape`'s outlines flattened. `_outline.mojo` holds the outline a `Path` and a `Shape` both keep, and `_chain.mojo` the maths a `Spline` and a `Path` share as chains of Béziers |
@@ -333,10 +333,11 @@ types its own functions take.
 
 - The root has no names of its own: it star-imports the fourteen subpackages. Never add a name
   there; add it to the owning subpackage.
-- A subpackage exports only what it owns, never a lower layer's symbol. The one exception is `math`,
-  which also re-exports common `std.math` functions (`sqrt`, `sin`, `cos`, `atan2`, `clamp`,
-  `floor`, …) so a sketch has them without a second import, as in Processing. Mojo builtins (`abs`,
-  `min`, `max`, `round`, `pow`) are already in scope and are not re-exported.
+- A subpackage exports only what it owns, never a lower layer's symbol or the standard library's.
+  The common maths functions a sketch needs (`sqrt`, `sin`, `cos`, `atan2`, `clamp`, `floor`, …) are
+  `math`'s own, taking a `Number`, so a sketch has them without a second import, as in Processing.
+  Mojo builtins (`abs`, `min`, `max`, `round`, `pow`) are already in scope, and `math` doesn't
+  shadow them.
 - Public surface is exactly what an `__init__.mojo` lists. A new declaration is internal unless it
   is added to one in the same change: `_module.mojo` for a wholly internal file, `_name` for an
   internal declaration in a public module. Tests reach internals by explicit path.

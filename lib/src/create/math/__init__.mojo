@@ -19,6 +19,7 @@ from .functions import (
     tan,
     asin,
     acos,
+    atan2,
     sqrt,
     exp,
     log,
@@ -39,4 +40,3 @@ from .matrix import Matrix, identity, inverse
 from .random import Random
 from .noise import Noise
 from .constants import PI, TAU
-from std.math import atan2
