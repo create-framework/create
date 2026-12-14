@@ -9,8 +9,6 @@ DOC = "lib/ARCHITECTURE.md#imports-and-public-surface"
 ROOT_INIT = "lib/src/create/__init__.mojo"
 _PACKAGE_INIT = re.compile(r"^lib/src/create/([a-z]\w*)/__init__\.mojo$")
 _STAR = re.compile(r"^from create\.(\w+) import \*$")
-# The standard library modules a package may re-export from, by package.
-STD_REEXPORTS = {"math": {"std.math"}}
 
 
 def packages(files) -> dict:
@@ -112,8 +110,6 @@ def own_exports(files):
     for package, init in packages(files).items():
         folder = f"lib/src/create/{package}"
         for number, module, names in imports(init):
-            if module in STD_REEXPORTS.get(package, set()):
-                continue
             if not re.fullmatch(r"\.\w+", module):
                 yield Failure(
                     init.path, number, "own-exports",

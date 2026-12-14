@@ -41,6 +41,14 @@ def acos(x: Number) -> Float64:
     return std.math.acos(Float64(x))
 
 
+def atan2(y: Number, x: Number) -> Float64:
+    """The angle, in radians, of the direction `x` across and `y` up, from
+    `-PI` to `PI`, counter-clockwise from +x. `y` comes first. For a
+    direction you have as a `Vector`, `vector.angle()` gives the same; from
+    one `Point` to another, `point.angle_to(other)`."""
+    return std.math.atan2(Float64(y), Float64(x))
+
+
 def sqrt(x: Number) -> Float64:
     """The square root of `x`: the number that gives `x` when multiplied by
     itself, so `sqrt(9)` is 3. NaN for a negative `x`."""

@@ -77,6 +77,14 @@ def distance(self, other: Self) -> Float64
 
 How far apart this point and `other` are: the length of the vector between them.
 
+### `angle_to`
+
+```mojo
+def angle_to(self, other: Self) -> Float64
+```
+
+The angle, in radians, of the direction from this point to `other`, from `-PI` to `PI`, counter-clockwise from +x: what to turn something at this point by to face `other`. `0` when the two points are the same.
+
 ### `distance_squared`
 
 ```mojo

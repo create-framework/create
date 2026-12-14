@@ -2,8 +2,8 @@
 
 Turning a shape, aiming a cannon, sending a spark off in a random direction, sweeping a slice of a
 circle: all of these need angles. This page explains how Create measures angles, in radians, and how
-to turn an angle into a direction and back with `sin`, `cos` and `atan2`. It assumes no prior
-knowledge of trigonometry.
+to turn an angle into a direction and back with `sin`, `cos`, `angle_to` and `atan2`. It assumes no
+prior knowledge of trigonometry.
 
 ## Which way angles go
 
@@ -79,20 +79,25 @@ canvas.image(self.coin, self.position + Vector(0, bob))
 
 ## From a direction to an angle
 
-`atan2(y, x)` goes the other way: given a direction, it gives the angle it points at, from `-PI` to
-`PI`. Note the order: `y` comes first. It is how to aim something at a target:
+Going the other way, from a direction to the angle it points at, is how to aim something at a
+target. `angle_to` gives the angle from one point to another, from `-PI` to `PI`:
 
 ```mojo
 # In `update`: turn a turret to face the mouse.
-var to_mouse = context.mouse.position - self.turret
-var angle = atan2(to_mouse.y, to_mouse.x)
+var angle = self.turret.angle_to(context.mouse.position)
 with canvas.transform():
     canvas.translate(Vector(self.turret))
     canvas.rotate(angle)
     canvas.rectangle((30, 0), 60, 12)  # the barrel, pointing along +x before turning
 ```
 
-`to_mouse.angle()` gives the same angle as `atan2(to_mouse.y, to_mouse.x)`, and is easier to read.
+When the direction is already a `Vector`, such as a velocity, its `angle()` gives the angle it
+points at: `self.velocity.angle()` is the angle to turn a ship by so that it faces the way it is
+moving.
+
+When the direction is two separate numbers instead, an amount across and an amount up, `atan2(y, x)`
+gives its angle. Note the order: `y` comes first. `atan2(dy, dx)` gives the same angle as
+`Vector(dx, dy).angle()`; it is the name most maths books and other programming languages use.
 
 ## Keeping angles in range
 

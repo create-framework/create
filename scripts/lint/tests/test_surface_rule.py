@@ -69,12 +69,12 @@ class OwnExportsTest(unittest.TestCase):
             [],
         )
 
-    def test_math_may_reexport_std_math(self):
-        files = [file_from_text("lib/src/create/math/__init__.mojo", "from std.math import (\n    sqrt,\n)\n")]
-        self.assertEqual(list(own_exports(files)), [])
-
-    def test_another_package_may_not(self):
+    def test_a_reexport_from_the_standard_library_fails(self):
         self.assertIn("own modules", export_failures("from std.math import sqrt\n")[0])
+
+    def test_math_may_not_reexport_std_math_either(self):
+        files = [file_from_text("lib/src/create/math/__init__.mojo", "from std.math import (\n    sqrt,\n)\n")]
+        self.assertIn("own modules", list(own_exports(files))[0].message)
 
 
 if __name__ == "__main__":
