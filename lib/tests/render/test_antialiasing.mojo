@@ -5,7 +5,6 @@ the pixel grid comes out as it would without antialiasing.
 A 100 x 100 design maps 1:1, its origin at device pixel (50, 50).
 """
 
-from std.math import sqrt
 from std.testing import TestSuite, assert_equal, assert_true
 
 from create import *
