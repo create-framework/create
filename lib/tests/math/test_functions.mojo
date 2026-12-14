@@ -2,16 +2,21 @@ from std.testing import (
     TestSuite,
     assert_almost_equal,
     assert_equal,
+    assert_false,
     assert_true,
 )
 from create.math import (
     PI,
     acos,
     asin,
+    ceiling,
     clamp,
     cos,
     exp,
     floor,
+    is_finite,
+    is_infinite,
+    is_nan,
     log,
     sin,
     sqrt,
@@ -37,8 +42,8 @@ def test_inverse_trigonometry() raises -> None:
 def test_inverse_trigonometry_outside_its_range_is_nan() raises -> None:
     var above = asin(2)
     var below = acos(-2)
-    assert_true(above != above)
-    assert_true(below != below)
+    assert_true(is_nan(above))
+    assert_true(is_nan(below))
 
 
 def test_sqrt() raises -> None:
@@ -63,6 +68,30 @@ def test_floor_snaps_to_a_grid() raises -> None:
     assert_equal(floor(47.0 / size) * size, 40.0)
 
 
+def test_ceiling_rounds_up() raises -> None:
+    assert_equal(ceiling(1.2), 2.0)
+    assert_equal(ceiling(-1.2), -1.0)
+    assert_equal(ceiling(3), 3.0)
+
+
+def test_checks_for_nan_and_infinity() raises -> None:
+    # Dividing variables, since two literals divide at compile time, where
+    # 1.0 / 0.0 gives NaN rather than infinity.
+    var one: Float64 = 1
+    var zero: Float64 = 0
+    var nan = zero / zero
+    var infinity = one / zero
+    assert_true(is_nan(nan))
+    assert_false(is_nan(infinity))
+    assert_true(is_infinite(infinity))
+    assert_true(is_infinite(-infinity))
+    assert_false(is_infinite(nan))
+    assert_false(is_finite(nan))
+    assert_false(is_finite(infinity))
+    assert_true(is_finite(1))
+    assert_true(is_finite(-2.5))
+
+
 def test_clamp_below_inside_and_above() raises -> None:
     assert_equal(clamp(-5, 0, 10), 0.0)
     assert_equal(clamp(4.5, 0, 10), 4.5)
@@ -80,6 +109,10 @@ def test_take_int_variables() raises -> None:
     assert_equal(exp(i), exp(4.0))
     assert_equal(log(i), log(4.0))
     assert_equal(floor(i), 4.0)
+    assert_equal(ceiling(i), 4.0)
+    assert_false(is_nan(i))
+    assert_false(is_infinite(i))
+    assert_true(is_finite(i))
     assert_equal(clamp(i, low, high), 3.0)
     var one: Int = 1
     assert_equal(asin(one), asin(1.0))
