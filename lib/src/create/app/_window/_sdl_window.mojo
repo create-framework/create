@@ -35,6 +35,10 @@ from .event import (
 )
 
 
+comptime _SETTLE_TIMEOUT_NS: UInt64 = 250_000_000
+"""How long `settle` waits for a fullscreen window to cover the display,
+after which the loop goes on with the size the window has."""
+
 # The system cursors `set_system_cursor` takes, named here so that no SDL
 # name leaves the package. The resize ones are named by the line they run
 # along, read left to right with y up: rising is `/`, falling `\`.
@@ -126,12 +130,18 @@ trait NativeWindow:
         or let it go; a request, like `set_system_cursor`."""
         ...
 
+    def settle(mut self) raises:
+        """Wait until the window manager has given the window the size its
+        mode asks for, so the next frame is drawn at that size."""
+        ...
+
     def set_mode(
         mut self, fullscreen: Bool, borderless: Bool, maximized: Bool
     ) raises:
         """Switch how the window presents itself: at most one flag set,
         none for an ordinary decorated window. The size follows
-        asynchronously on some compositors, so read it each frame rather
+        asynchronously: `settle` waits for it, and as a window manager can
+        still settle it a frame late, read it each frame rather
         than caching what this leaves behind."""
         ...
 
@@ -219,6 +229,33 @@ struct _SDLWindow:
             self.sdl.quit_subsystems()
         except:
             pass
+
+    def settle(mut self) raises:
+        """Wait until the window has the size its mode gives it, so the
+        next frame is drawn at that size rather than the one it had before.
+
+        `SDL_SyncWindow` waits for the window manager to apply the mode,
+        which is enough on Wayland. On X11 a window manager can report a
+        window fullscreen before it has the display's size (GNOME first
+        leaves room for its top bar), so there fullscreen also waits, for at
+        most `_SETTLE_TIMEOUT_NS`, until the window covers the display. Only
+        there: elsewhere a fullscreen window can rightly stay smaller than
+        the display (below a MacBook's notch), and the wait would run out
+        its timeout on every switch."""
+        var start = self.sdl.get_ticks_ns()
+        _ = self.sdl.sync_window(self.handle)
+        if not self.sdl.is_window_fullscreen(self.handle):
+            return
+        if self.sdl.video_driver() != "x11":
+            return
+        var display = self.sdl.display_size(self.handle)
+        while (
+            display[0] > 0
+            and self.sdl.get_window_size(self.handle) != display
+            and self.sdl.get_ticks_ns() - start < _SETTLE_TIMEOUT_NS
+        ):
+            self.sdl.delay_ms(1)
+            self.sdl.pump_events()
 
     def set_title(mut self, title: String) raises:
         self.sdl.set_window_title(self.handle, title)

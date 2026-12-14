@@ -84,6 +84,7 @@ def _wait_for_dimensions(
     mut win: GLWindow, mut state: _PersistentCanvasState, mut context: Context
 ) raises:
     # Same bogus (1, 1) as the windowed loop: pump until the size is usable.
+    win.settle()
     _ = _update_dimensions(win, state, context)
     while state._view.width <= 1 or state._view.height <= 1:
         _ = win.events()
@@ -118,14 +119,19 @@ def _run_loop(
     var pacer = _FramePacer()
     var shown = _ShownFrame(state._view)
     var updates = 0
+    # the nanoseconds the last frame's mode change waited for the window
+    var settling = 0
     while win.is_open() and not context._quit and _more(updates, frames):
         updates += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
         # unless a recording or a frame limit has to run every frame.
-        var waited = _wait_if_idle(
-            win,
-            context,
-            Bool(state._backend[].captures.recording) or Bool(frames),
+        var waited = (
+            _wait_if_idle(
+                win,
+                context,
+                Bool(state._backend[].captures.recording) or Bool(frames),
+            )
+            + settling
         )
         var px_per_point = _update_dimensions(win, state, context)
         if apply_events(win.events(), state._view, context, px_per_point):
@@ -153,7 +159,7 @@ def _run_loop(
         else:
             _present(win, gl, state)
             shown = _ShownFrame(state._view)
-        _apply_window_mode(win, applied, context)
+        settling = _apply_window_mode(win, applied, context)
         _finish_frame(win, context, pacer, kept)
     state._backend[].captures.finish_recording()
     # Rule 3 from `_gl.mojo`: the context owner must outlive the last GL call,
@@ -218,5 +224,6 @@ def run_gl(
     first_step(driver, context, state)
     _apply_window_dials(win, applied, context)
     _present(win, gl, state)
-    _apply_window_mode(win, applied, context)
+    # The clock starts in the loop, so a wait here never reaches a delta.
+    _ = _apply_window_mode(win, applied, context)
     _run_loop(driver, win, gl^, state^, context, applied^, settings.frames)

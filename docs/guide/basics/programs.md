@@ -178,10 +178,9 @@ run[Game](
 ## The first frame
 
 **`create` draws frame 1**, like Processing's `setup`: its `canvas` is an ordinary frame, and what
-you draw there is the first thing on screen. (The window's size may not be final yet; see [The
-window's size on the first frame](#the-windows-size-on-the-first-frame).) In `create`,
-`context.frame_count()` is 1 (it is 2 in the first `update`), `context.time` is zero and no key or
-button is down.
+you draw there is the first thing on screen. (Read the window's size every frame rather than keeping
+it from `create`; see [The window's size](#the-windows-size).) In `create`, `context.frame_count()`
+is 1 (it is 2 in the first `update`), `context.time` is zero and no key or button is down.
 
 `create` has no `self` yet. To draw something that needs the program's fields, build the program in
 a local variable first and draw through it:
@@ -442,10 +441,12 @@ from `std.utils`, and check which type it holds with `isa[T]()`. A field typed b
 this, since Mojo 1.2 has no dynamic trait dispatch: a field holds one type, fixed when the program
 is compiled. See [lib/examples/scenes](../../../lib/examples/scenes/main.mojo).
 
-## The window's size on the first frame
+## The window's size
 
-**Don't keep the screen's size from `create` or the first frame.** The size a window reports at
-first can be wrong: going full screen briefly reports a tiny window, and on Wayland desktops the
-first frame reports the size asked for rather than the display's. The loop corrects the size from
-the next frame on, so read `canvas.width()`, `canvas.right()` and the like every frame instead of
+**Read the screen's size every frame rather than keeping it.** Before the first frame, and after
+every `context.set_window_mode`, Create waits a short time for the window to take the size its mode
+gives it, so `create`'s frame is usually drawn at the window's full screen or maximized size. A slow
+window manager can still take longer, and the size then changes a frame or more later. The size also
+changes while the program runs: the user can resize the window, and under `EXTEND` the canvas grows
+and shrinks with it. So read `canvas.width()`, `canvas.right()` and the like every frame instead of
 storing them.
