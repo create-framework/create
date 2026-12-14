@@ -4,7 +4,8 @@ in a `UI`."""
 from std.memory import ArcPointer
 from create.app import Context
 from create.geometry import Line, Rectangle
-from create.math import OptionalNumber, Point, clamp
+from std.math import clamp
+from create.math import OptionalNumber, Point
 from create.render.style import _ResolvedStyle
 from create.render import Align, Canvas, Style
 from ._layout import _UNSIZED

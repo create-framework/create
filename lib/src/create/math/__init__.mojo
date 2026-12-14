@@ -1,6 +1,6 @@
 """Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`,
 `Number` and `OptionalNumber`, the easing curves, scalar helpers, `PI` and `TAU`, and the
-common `std.math` functions.
+common maths functions, such as `sin` and `sqrt`.
 """
 from .util import (
     lerp,
@@ -13,6 +13,18 @@ from .util import (
     degrees,
     radians,
 )
+from .functions import (
+    sin,
+    cos,
+    tan,
+    asin,
+    acos,
+    sqrt,
+    exp,
+    log,
+    floor,
+    clamp,
+)
 from .easing import Easing, ease
 from .point import Point
 from .number import Number
@@ -24,18 +36,8 @@ from .random import Random
 from .noise import Noise
 from .constants import PI, TAU
 from std.math import (
-    clamp,
-    sqrt,
-    floor,
     ceil,
-    sin,
-    cos,
-    tan,
-    asin,
-    acos,
     atan2,
-    exp,
-    log,
     log2,
     isnan,
     isinf,

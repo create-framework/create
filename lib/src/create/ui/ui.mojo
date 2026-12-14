@@ -3,7 +3,7 @@ call each, in a shared look, with only the topmost under the pointer
 reacting to it.
 """
 
-from std.math import isnan
+from std.math import clamp, isnan
 from std.memory import ArcPointer, OwnedPointer
 from std.os import abort
 from std.reflection import SourceLocation, call_location
@@ -11,7 +11,7 @@ from std.reflection import SourceLocation, call_location
 from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
 from create.input import Action, Key
-from create.math import Number, OptionalNumber, Point, Vector, clamp
+from create.math import Number, OptionalNumber, Point, Vector
 from create.render import Align, Canvas, Drawable, Style, Text
 from create._native import (
     DIFFERENT_VERSION,

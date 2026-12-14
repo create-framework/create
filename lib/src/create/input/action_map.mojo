@@ -11,7 +11,8 @@ from .gamepad_axis import GamepadAxis
 from .key import Key
 from .gamepad_button import GamepadButton
 from .stick import Stick
-from create.math import Vector, clamp
+from std.math import clamp
+from create.math import Vector
 
 
 # What kind of action an action is: what it is bound to and read with.

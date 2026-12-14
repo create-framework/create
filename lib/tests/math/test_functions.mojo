@@ -1,0 +1,90 @@
+from std.testing import (
+    TestSuite,
+    assert_almost_equal,
+    assert_equal,
+    assert_true,
+)
+from create.math import (
+    PI,
+    acos,
+    asin,
+    clamp,
+    cos,
+    exp,
+    floor,
+    log,
+    sin,
+    sqrt,
+    tan,
+)
+
+
+def test_trigonometry_at_known_angles() raises -> None:
+    assert_equal(sin(0), 0.0)
+    assert_equal(cos(0), 1.0)
+    assert_equal(tan(0), 0.0)
+    assert_almost_equal(sin(PI / 2), 1.0)
+    assert_almost_equal(cos(PI), -1.0)
+    assert_almost_equal(tan(PI / 4), 1.0)
+
+
+def test_inverse_trigonometry() raises -> None:
+    assert_almost_equal(asin(1), PI / 2)
+    assert_almost_equal(acos(-1), PI)
+    assert_equal(acos(1), 0.0)
+
+
+def test_inverse_trigonometry_outside_its_range_is_nan() raises -> None:
+    var above = asin(2)
+    var below = acos(-2)
+    assert_true(above != above)
+    assert_true(below != below)
+
+
+def test_sqrt() raises -> None:
+    assert_equal(sqrt(9), 3.0)
+    assert_equal(sqrt(0.25), 0.5)
+
+
+def test_exp_and_log_undo_each_other() raises -> None:
+    assert_equal(exp(0), 1.0)
+    assert_equal(log(1), 0.0)
+    assert_almost_equal(log(exp(2.5)), 2.5)
+
+
+def test_floor_rounds_down() raises -> None:
+    assert_equal(floor(2.7), 2.0)
+    assert_equal(floor(-0.5), -1.0)
+    assert_equal(floor(3), 3.0)
+
+
+def test_floor_snaps_to_a_grid() raises -> None:
+    var size: Float64 = 20
+    assert_equal(floor(47.0 / size) * size, 40.0)
+
+
+def test_clamp_below_inside_and_above() raises -> None:
+    assert_equal(clamp(-5, 0, 10), 0.0)
+    assert_equal(clamp(4.5, 0, 10), 4.5)
+    assert_equal(clamp(15, 0, 10), 10.0)
+
+
+def test_take_int_variables() raises -> None:
+    var i: Int = 4
+    var low: Int = 0
+    var high: Int = 3
+    assert_equal(sin(i), sin(4.0))
+    assert_equal(cos(i), cos(4.0))
+    assert_equal(tan(i), tan(4.0))
+    assert_equal(sqrt(i), 2.0)
+    assert_equal(exp(i), exp(4.0))
+    assert_equal(log(i), log(4.0))
+    assert_equal(floor(i), 4.0)
+    assert_equal(clamp(i, low, high), 3.0)
+    var one: Int = 1
+    assert_equal(asin(one), asin(1.0))
+    assert_equal(acos(one), 0.0)
+
+
+def main() raises -> None:
+    TestSuite.discover_tests[__functions_in_module()]().run()
