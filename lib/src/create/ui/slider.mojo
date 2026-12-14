@@ -8,7 +8,8 @@ from create._stop import _stop
 from create.app import Context
 from create.geometry import Line, Rectangle
 from create.input import Key
-from create.math import Number, Point, Vector, ceil, clamp, floor
+from std.math import ceil, clamp, floor
+from create.math import Number, Point, Vector
 from create.render.style import _ResolvedStyle
 from create.render import Canvas, Style, StrokeCap
 from create.math import OptionalNumber

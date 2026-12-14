@@ -4,7 +4,8 @@ from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Line, Rectangle
-from create.math import Number, OptionalNumber, Point, clamp
+from std.math import clamp
+from create.math import Number, OptionalNumber, Point
 from create.render.style import _ResolvedStyle
 from create.render import Canvas, Style
 from create.color.color_scheme import ColorScheme

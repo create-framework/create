@@ -1,6 +1,6 @@
 # create.math
 
-Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`, `Number` and `OptionalNumber`, the easing curves, scalar helpers, `PI` and `TAU`, and the common `std.math` functions.
+Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`, `Number` and `OptionalNumber`, the easing curves, scalar helpers, `PI` and `TAU`, and the common maths functions, such as `sin` and `sqrt`.
 
 ## Types
 
@@ -29,6 +29,16 @@ Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`, `Numbe
 | [`wrap`](wrap.md) | `value` wrapped into `[0, period)`. Floored, so a negative `value` wraps forward instead of staying negative: what an angle or a scrolling offset wants. |
 | [`degrees`](degrees.md) | `radians` in degrees. Rotations take radians, so this is for display. |
 | [`radians`](radians.md) | `degrees` in radians, for feeding `rotate` an angle written in degrees. |
+| [`sin`](sin.md) | The sine of `angle`, in radians: the height of the point at that angle on a circle of radius 1, from -1 to 1. |
+| [`cos`](cos.md) | The cosine of `angle`, in radians: how far across the point at that angle on a circle of radius 1 is, from -1 to 1. |
+| [`tan`](tan.md) | The tangent of `angle`, in radians: its sine divided by its cosine, the slope of a line at that angle. |
+| [`asin`](asin.md) | The angle, in radians, whose sine is `x`: the inverse of `sin`, from `-PI / 2` to `PI / 2`. NaN for `x` outside -1 to 1. |
+| [`acos`](acos.md) | The angle, in radians, whose cosine is `x`: the inverse of `cos`, from 0 to `PI`. NaN for `x` outside -1 to 1. |
+| [`sqrt`](sqrt.md) | The square root of `x`: the number that gives `x` when multiplied by itself, so `sqrt(9)` is 3. NaN for a negative `x`. |
+| [`exp`](exp.md) | *e* (about 2.718) to the power of `x`: the curve of growth or decay, such as a value that halves at a steady rate. |
+| [`log`](log.md) | The natural logarithm of `x`, in base *e*: the power *e* must be raised to to give `x`, the inverse of `exp`. NaN for a negative `x`, and minus infinity for 0. |
+| [`floor`](floor.md) | `x` rounded down to a whole number: `floor(2.7)` is 2, and `floor(-0.5)` is -1. Gives a `Float64`, so `floor(x / size) * size` snaps to a grid; `Int(floor(x))` gives an index. |
+| [`clamp`](clamp.md) | `value` kept within `low` to `high`: `low` when it is below, `high` when it is above, and `value` itself in between. Gives a `Float64`, even for `Int`s, so `Int(clamp(index, 0, len(items) - 1))` gives an index. |
 | [`ease`](ease.md) | Reshape the fraction `t` by `curve`. |
 | [`identity`](identity.md) | The N by N matrix that changes nothing when multiplied by: ones along its diagonal, zeros everywhere else. |
 | [`inverse`](inverse.md) | The matrix that undoes `m`: `inverse(m) @ m` is the identity. |
@@ -53,4 +63,4 @@ A whole turn in radians: `2 * PI`.
 
 ## From the standard library
 
-Re-exported from `std.math`, so a program has them without a second import: `clamp`, `sqrt`, `floor`, `ceil`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan2`, `exp`, `log`, `log2`, `isnan`, `isinf`, `isfinite`.
+Re-exported from `std.math`, so a program has them without a second import: `ceil`, `atan2`, `log2`, `isnan`, `isinf`, `isfinite`.

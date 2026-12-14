@@ -14,7 +14,8 @@ from std.memory import ArcPointer
 
 from create._native import layout_of
 from create.color import Color
-from create.math import Vector, clamp
+from std.math import clamp
+from create.math import Vector
 from create.text import FontWeight
 from create.render import Align, StrokeAlign, StrokeCap, StrokeDash, Style
 from create.render.style import _ResolvedStyle
