@@ -62,7 +62,7 @@ def __init__(
 def is_press(self, button: MouseButton = MouseButton.LEFT) -> Bool
 ```
 
-Whether this is `button` going down, the left one unless told otherwise.
+Whether this is `button` going down, the left one unless told otherwise. Whether a button is held now is `Mouse.is_pressed`.
 
 ### `is_release`
 

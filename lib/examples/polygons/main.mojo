@@ -71,9 +71,9 @@ struct App(Program):
         # No camera, so the mouse is already in the space the shapes are in.
         var mouse = context.mouse.position
 
-        if context.keyboard.is_down(Key.UP):
+        if context.keyboard.is_pressed(Key.UP):
             self.inner_ratio = min(self.inner_ratio + context.time.delta, 1)
-        if context.keyboard.is_down(Key.DOWN):
+        if context.keyboard.is_pressed(Key.DOWN):
             self.inner_ratio = max(self.inner_ratio - context.time.delta, 0.1)
 
         # Held where it was grabbed, so the pentagram doesn't jump to put

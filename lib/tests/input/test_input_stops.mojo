@@ -11,8 +11,8 @@ def test_reading_an_action_never_bound_stops() raises:
         "stops_input.mojo",
         "is-down",
         (
-            'ActionMap.is_down: no action is named "jupm"; bind it first with'
-            " ActionMap.bind"
+            'ActionMap.is_pressed: no action is named "jupm"; bind it first'
+            " with ActionMap.bind"
         ),
     )
     assert_stops(
@@ -32,7 +32,7 @@ def test_reading_an_action_the_wrong_way_stops() raises:
         "stops_input.mojo",
         "is-down-vector",
         (
-            'ActionMap.is_down: "move" is bound as a vector; read it with'
+            'ActionMap.is_pressed: "move" is bound as a vector; read it with'
             " ActionMap.vector"
         ),
     )
@@ -41,7 +41,7 @@ def test_reading_an_action_the_wrong_way_stops() raises:
         "axis-of-buttons",
         (
             'ActionMap.axis: "jump" is bound as buttons; read it with'
-            " ActionMap.is_down, just_pressed or just_released"
+            " ActionMap.is_pressed, just_pressed or just_released"
         ),
     )
     assert_stops(

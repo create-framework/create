@@ -53,7 +53,7 @@ struct NumberField(
     to `decimals` places. Text that isn't a number puts the value back as
     it was. The − and + buttons step the value by `step`, and so do the up
     and down arrows while the field has focus, and a gamepad's push in a
-    `UI`. `is_hovered()`, `just_pressed()`, `is_down()` and `just_released()` answer for
+    `UI`. `is_hovered()`, `just_pressed()`, `is_pressed()` and `just_released()` answer for
     the field and both buttons together.
 
     Its parts: `container` and `text_style` are the field's, as a text
@@ -302,13 +302,13 @@ struct NumberField(
         """The cursor it asks for in a `UI`: the I-beam over its field and
         the hand over its buttons, while hovered or held; nothing
         otherwise."""
-        if self._field.is_hovered() or self._field.is_down():
+        if self._field.is_hovered() or self._field.is_pressed():
             return Cursor.TEXT
         if (
             self._minus.is_hovered()
-            or self._minus.is_down()
+            or self._minus.is_pressed()
             or self._plus.is_hovered()
-            or self._plus.is_down()
+            or self._plus.is_pressed()
         ):
             return Cursor.HAND
         return None
@@ -321,9 +321,13 @@ struct NumberField(
         var plus = self._plus._pointer
         var state = _Pointer()
         state.hovered = field.hovered or minus.hovered or plus.hovered
-        state.pressed = field.pressed or minus.pressed or plus.pressed
+        state.just_pressed = (
+            field.just_pressed or minus.just_pressed or plus.just_pressed
+        )
         state.held = field.held or minus.held or plus.held
-        state.released = field.clicked() or minus.clicked() or plus.clicked()
+        state.just_released = (
+            field.clicked() or minus.clicked() or plus.clicked()
+        )
         return state
 
     @always_inline

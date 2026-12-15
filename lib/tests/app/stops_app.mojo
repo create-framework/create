@@ -18,7 +18,7 @@ struct Blank(Program):
 
 def _read_missing_player(context: Context):
     """Read player 1's actions through an immutable `Context`."""
-    _ = context.actions(1).is_down("jump")
+    _ = context.actions(1).is_pressed("jump")
 
 
 def main() raises:

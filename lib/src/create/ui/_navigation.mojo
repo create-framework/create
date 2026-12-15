@@ -122,14 +122,17 @@ def _pad_push(
     var left = _pad(context, player, Action.UI_LEFT)
     var right = _pad(context, player, Action.UI_RIGHT)
     var pressed = _direction(
-        up=up.pressed, down=down.pressed, left=left.pressed, right=right.pressed
+        up=up.just_pressed,
+        down=down.just_pressed,
+        left=left.just_pressed,
+        right=right.just_pressed,
     )
     if pressed != Vector.ZERO:
         repeat.direction = pressed
         repeat.next = now + _REPEAT_DELAY
         return pressed
     var held = _direction(
-        up=up.down, down=down.down, left=left.down, right=right.down
+        up=up.held, down=down.held, left=left.held, right=right.held
     )
     for slot in _players(context, player):
         ref pad = context._gamepads._slots[slot]

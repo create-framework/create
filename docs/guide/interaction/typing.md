@@ -35,8 +35,8 @@ context.enable_text_input()
 For a text box that opens and closes, switch text input on when it opens and off with
 `context.disable_text_input()` when it closes. While text input is on, the system may open an input
 method's window or a handheld's on-screen keyboard. In a windowed run, `keyboard.text` stays empty
-while text input is off. You can still read keys with `is_down`, `just_pressed`, `just_released` and
-`just_typed`.
+while text input is off. You can still read keys with `is_pressed`, `just_pressed`, `just_released`
+and `just_typed`.
 
 ## Text fields
 

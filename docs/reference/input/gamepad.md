@@ -6,7 +6,7 @@ struct Gamepad
 
 One gamepad's state for one frame, read as `context.gamepad(player)`.
 
-`is_down` is true every frame a button is held. `just_pressed` and
+`is_pressed` is true every frame a button is held. `just_pressed` and
 `just_released` report the button going down or coming up in this
 frame. Name buttons through `GamepadButton`.
 
@@ -75,10 +75,10 @@ lose. A button tapped twice in one frame is two `PRESS`es, though
 `just_pressed` is true once, and an `AXIS` event holds the reading
 before the dead zone.
 
-### `is_down`
+### `is_pressed`
 
 ```mojo
-def is_down(self, button: GamepadButton) -> Bool
+def is_pressed(self, button: GamepadButton) -> Bool
 ```
 
 Whether `button` is held right now.

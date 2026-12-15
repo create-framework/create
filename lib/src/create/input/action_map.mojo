@@ -35,7 +35,7 @@ def _reader(kind: Int) -> StaticString:
         return "ActionMap.axis"
     if kind == _VECTOR:
         return "ActionMap.vector"
-    return "ActionMap.is_down, just_pressed or just_released"
+    return "ActionMap.is_pressed, just_pressed or just_released"
 
 
 struct _ActionState(Copyable, Movable):
@@ -51,9 +51,9 @@ struct _ActionState(Copyable, Movable):
     var bindings: List[Binding]
     var pulls: List[Vector]
     var analogs: List[Int]
-    var down: Bool
-    var pressed: Bool
-    var released: Bool
+    var held: Bool
+    var just_pressed: Bool
+    var just_released: Bool
     var value: Vector
     """An axis's or a vector's reading this frame; an axis's along x."""
 
@@ -63,9 +63,9 @@ struct _ActionState(Copyable, Movable):
         self.bindings = []
         self.pulls = []
         self.analogs = []
-        self.down = False
-        self.pressed = False
-        self.released = False
+        self.held = False
+        self.just_pressed = False
+        self.just_released = False
         self.value = Vector.ZERO
 
     def add(mut self, binding: Binding, pull: Vector):
@@ -91,7 +91,7 @@ struct ActionMap(Copyable, Movable, Writable):
     """One player's actions and the keys, buttons and sticks bound to them,
     read as `context.actions(player)`.
 
-    An action bound with `bind` is read as a device is: `is_down` is true
+    An action bound with `bind` is read as a device is: `is_pressed` is true
     every frame one of its bindings is held, and `just_pressed` and
     `just_released` report the action starting and ending in this frame.
     Its bindings merge, so pressing Space while W already holds "jump" is
@@ -110,7 +110,7 @@ struct ActionMap(Copyable, Movable, Writable):
     Reading an action that was never bound stops the program, naming it,
     so a mistyped name is caught at once rather than reading as never
     pressed. So does reading an action in a way it isn't bound for, such as
-    `is_down` on a vector, and binding an action in another way than it is
+    `is_pressed` on a vector, and binding an action in another way than it is
     bound already. An action unbound with `unbind` is still known, reads as
     never down, and can be bound again in any way; a built-in action only
     as buttons, since the run and a `UI` read it so.
@@ -290,13 +290,13 @@ struct ActionMap(Copyable, Movable, Writable):
         return self._actions[index].bindings.copy()
 
     @always_inline
-    def is_down(self, action: Action) -> Bool:
+    def is_pressed(self, action: Action) -> Bool:
         """Whether one of `action`'s bindings is held right now: true every
         frame it stays down. An action never bound, or bound as an axis or
         a vector, stops the program."""
         return self._state(
-            action, _BUTTONS, "ActionMap.is_down", call_location()
-        ).down
+            action, _BUTTONS, "ActionMap.is_pressed", call_location()
+        ).held
 
     @always_inline
     def just_pressed(self, action: Action) -> Bool:
@@ -305,7 +305,7 @@ struct ActionMap(Copyable, Movable, Writable):
         or a vector, stops the program."""
         return self._state(
             action, _BUTTONS, "ActionMap.just_pressed", call_location()
-        ).pressed
+        ).just_pressed
 
     @always_inline
     def just_released(self, action: Action) -> Bool:
@@ -314,14 +314,14 @@ struct ActionMap(Copyable, Movable, Writable):
         stops the program."""
         return self._state(
             action, _BUTTONS, "ActionMap.just_released", call_location()
-        ).released
+        ).just_released
 
     def _started(self, action: Action) -> Bool:
         """Whether `action` started this frame, as `just_pressed` reads it;
         false for an action not in the map, as `Action.QUIT` isn't in
         player 1's until the program binds it there."""
         var index = self._find(action)
-        return index != -1 and self._actions[index].pressed
+        return index != -1 and self._actions[index].just_pressed
 
     @always_inline
     def axis(self, action: Action) -> Float64:
@@ -427,9 +427,9 @@ struct ActionMap(Copyable, Movable, Writable):
                     at,
                 )
             state.kind = kind
-            state.down = False
-            state.pressed = False
-            state.released = False
+            state.held = False
+            state.just_pressed = False
+            state.just_released = False
             state.value = Vector.ZERO
         return state
 
@@ -482,7 +482,7 @@ struct ActionMap(Copyable, Movable, Writable):
         Of the key bindings that match on the same key, only those needing
         the most modifiers count, so Ctrl+S held doesn't also read as S."""
         for a in range(len(self._actions)):
-            var down = False
+            var any_held = False
             var any_pressed = False
             var held_along = False
             var handed_over = False
@@ -491,9 +491,9 @@ struct ActionMap(Copyable, Movable, Writable):
                 ref binding = self._actions[a].bindings[i]
                 if self._outranked(binding, keyboard):
                     continue
-                var held = binding._is_down(keyboard, mouse, pad)
+                var held = binding._is_pressed(keyboard, mouse, pad)
                 var just_pressed = binding._just_pressed(keyboard, mouse, pad)
-                down = down or held
+                any_held = any_held or held
                 any_pressed = any_pressed or just_pressed
                 held_along = held_along or (held and not just_pressed)
                 handed_over = handed_over or (
@@ -512,17 +512,17 @@ struct ActionMap(Copyable, Movable, Writable):
                 value = Vector(clamp(value.x, -1.0, 1.0), 0)
             else:
                 value = value.limit(1)
-            var was_down = state.down
-            var started = any_pressed or (down and not was_down)
+            var was_held = state.held
+            var started = any_pressed or (any_held and not was_held)
             # A binding held all along, or one let go as another went down,
             # carries the action on: no new press.
-            state.pressed = started and not (
-                was_down and (held_along or handed_over)
+            state.just_pressed = started and not (
+                was_held and (held_along or handed_over)
             )
-            state.released = (was_down and state.pressed) or (
-                (was_down or state.pressed) and not down
+            state.just_released = (was_held and state.just_pressed) or (
+                (was_held or state.just_pressed) and not any_held
             )
-            state.down = down
+            state.held = any_held
             state.value = value
 
     def _keyboard_reading(
@@ -562,21 +562,22 @@ struct ActionMap(Copyable, Movable, Writable):
                 binding, keyboard
             ):
                 continue
-            reading.down = reading.down or binding._is_down(
+            reading.held = reading.held or binding._is_pressed(
                 keyboard, mouse, pad
             )
-            reading.pressed = reading.pressed or binding._just_pressed(
-                keyboard, mouse, pad
+            reading.just_pressed = (
+                reading.just_pressed
+                or binding._just_pressed(keyboard, mouse, pad)
             )
             reading.typed = reading.typed or binding._just_typed(keyboard)
-        reading.typed = reading.typed or reading.pressed
+        reading.typed = reading.typed or reading.just_pressed
         return reading
 
     def _outranked(self, binding: Binding, keyboard: Keyboard) -> Bool:
         """Whether a key binding on `binding`'s key that needs more
         modifiers matches right now, so `binding` doesn't count: Ctrl+S
         held doesn't also read as S. The map is searched only while
-        `binding`'s own key is down or pressed, which is seldom."""
+        `binding`'s own key is held or just pressed, which is seldom."""
         if not binding._is_key() or not binding._key_matches(keyboard):
             return False
         var count = binding._modifier_count()

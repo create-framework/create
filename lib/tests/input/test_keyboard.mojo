@@ -40,29 +40,29 @@ def test_key_from_name() raises -> None:
     assert_false(Key.from_name(""))
 
 
-def test_no_keys_down_initially() raises -> None:
+def test_no_keys_held_initially() raises -> None:
     var keyboard = Keyboard()
-    assert_equal(keyboard.is_down(Key(65)), False)
-    assert_equal(keyboard.is_down(Key.A), False)
+    assert_equal(keyboard.is_pressed(Key(65)), False)
+    assert_equal(keyboard.is_pressed(Key.A), False)
 
 
-def test_key_down_by_scancode() raises -> None:
+def test_key_held_by_scancode() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(65))
-    assert_true(keyboard.is_down(Key(65)))
-    assert_equal(keyboard.is_down(Key(66)), False)
+    assert_true(keyboard.is_pressed(Key(65)))
+    assert_equal(keyboard.is_pressed(Key(66)), False)
 
 
 def test_key_pressed_scancode() raises -> None:
     var keyboard = Keyboard()
-    keyboard._pressed.set(Key(65))
+    keyboard._just_pressed.set(Key(65))
     assert_true(keyboard.just_pressed(Key(65)))
     assert_equal(keyboard.just_pressed(Key(66)), False)
 
 
 def test_key_released_scancode() raises -> None:
     var keyboard = Keyboard()
-    keyboard._released.set(Key(65))
+    keyboard._just_released.set(Key(65))
     assert_true(keyboard.just_released(Key(65)))
     assert_equal(keyboard.just_released(Key(66)), False)
 
@@ -71,42 +71,42 @@ def test_multiple_keys_held() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(4))  # a
     keyboard._held.set(Key(7))  # d
-    assert_true(keyboard.is_down(Key.A))
-    assert_true(keyboard.is_down(Key.D))
-    assert_equal(keyboard.is_down(Key.W), False)
+    assert_true(keyboard.is_pressed(Key.A))
+    assert_true(keyboard.is_pressed(Key.D))
+    assert_equal(keyboard.is_pressed(Key.W), False)
 
 
 def test_named_key_escape() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key.ESCAPE)
-    assert_true(keyboard.is_down(Key.ESCAPE))
+    assert_true(keyboard.is_pressed(Key.ESCAPE))
 
 
 def test_named_key_space() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key.SPACE)
-    assert_true(keyboard.is_down(Key.SPACE))
+    assert_true(keyboard.is_pressed(Key.SPACE))
 
 
 def test_named_key_enter() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key.ENTER)
-    assert_true(keyboard.is_down(Key.ENTER))
+    assert_true(keyboard.is_pressed(Key.ENTER))
 
 
 def test_named_key_arrow_up() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key.UP)
-    assert_true(keyboard.is_down(Key.UP))
+    assert_true(keyboard.is_pressed(Key.UP))
 
 
 def test_named_key_ctrl_both_sides() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key.LEFT_CTRL)
-    assert_true(keyboard.is_down(Key.CTRL))
+    assert_true(keyboard.is_pressed(Key.CTRL))
     keyboard._held.clear_all()
     keyboard._held.set(Key.RIGHT_CTRL)
-    assert_true(keyboard.is_down(Key.CTRL))
+    assert_true(keyboard.is_pressed(Key.CTRL))
 
 
 def test_key_initial() raises -> None:
@@ -174,15 +174,15 @@ def test_scancodes_past_the_named_keys() raises -> None:
         events.append(KeyDown(scancode))
     _ = apply_events(events, Viewport(), context)
     for scancode in [257, 511]:
-        assert_true(context.keyboard.is_down(Key(scancode)))
+        assert_true(context.keyboard.is_pressed(Key(scancode)))
         assert_true(context.keyboard.just_pressed(Key(scancode)))
 
     events.clear()
     events.append(KeyUp(257))
     _ = apply_events(events, Viewport(), context)
-    assert_false(context.keyboard.is_down(Key(257)))
+    assert_false(context.keyboard.is_pressed(Key(257)))
     assert_true(context.keyboard.just_released(Key(257)))
-    assert_true(context.keyboard.is_down(Key(511)))
+    assert_true(context.keyboard.is_pressed(Key(511)))
 
 
 def test_keys_are_positions_on_a_us_layout() raises -> None:
@@ -203,155 +203,155 @@ def test_keys_are_positions_on_a_us_layout() raises -> None:
 def test_named_key_shift_both_sides() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(225))  # left shift
-    assert_true(keyboard.is_down(Key.SHIFT))
+    assert_true(keyboard.is_pressed(Key.SHIFT))
     keyboard._held.clear_all()
     keyboard._held.set(Key(229))  # right shift
-    assert_true(keyboard.is_down(Key.SHIFT))
+    assert_true(keyboard.is_pressed(Key.SHIFT))
 
 
 def test_named_key_left_shift_specific() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(225))
-    assert_true(keyboard.is_down(Key.LEFT_SHIFT))
-    assert_equal(keyboard.is_down(Key.RIGHT_SHIFT), False)
+    assert_true(keyboard.is_pressed(Key.LEFT_SHIFT))
+    assert_equal(keyboard.is_pressed(Key.RIGHT_SHIFT), False)
 
 
 def test_named_key_alt_both_sides() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(226))  # left alt
-    assert_true(keyboard.is_down(Key.ALT))
+    assert_true(keyboard.is_pressed(Key.ALT))
     keyboard._held.clear_all()
     keyboard._held.set(Key(230))  # right alt
-    assert_true(keyboard.is_down(Key.ALT))
+    assert_true(keyboard.is_pressed(Key.ALT))
 
 
 def test_named_key_super_both_sides() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(227))  # left super
-    assert_true(keyboard.is_down(Key.SUPER))
+    assert_true(keyboard.is_pressed(Key.SUPER))
     keyboard._held.clear_all()
     keyboard._held.set(Key(231))  # right super
-    assert_true(keyboard.is_down(Key.SUPER))
+    assert_true(keyboard.is_pressed(Key.SUPER))
 
 
 def test_named_key_arrow_down() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(81))
-    assert_true(keyboard.is_down(Key.DOWN))
+    assert_true(keyboard.is_pressed(Key.DOWN))
 
 
 def test_named_key_arrow_left() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(80))
-    assert_true(keyboard.is_down(Key.LEFT))
+    assert_true(keyboard.is_pressed(Key.LEFT))
 
 
 def test_named_key_arrow_right() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(79))
-    assert_true(keyboard.is_down(Key.RIGHT))
+    assert_true(keyboard.is_pressed(Key.RIGHT))
 
 
 def test_named_key_home() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(74))
-    assert_true(keyboard.is_down(Key.HOME))
+    assert_true(keyboard.is_pressed(Key.HOME))
 
 
 def test_named_key_end() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(77))
-    assert_true(keyboard.is_down(Key.END))
+    assert_true(keyboard.is_pressed(Key.END))
 
 
 def test_named_key_page_up() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(75))
-    assert_true(keyboard.is_down(Key.PAGE_UP))
+    assert_true(keyboard.is_pressed(Key.PAGE_UP))
 
 
 def test_named_key_page_down() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(78))
-    assert_true(keyboard.is_down(Key.PAGE_DOWN))
+    assert_true(keyboard.is_pressed(Key.PAGE_DOWN))
 
 
 def test_named_key_insert() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(73))
-    assert_true(keyboard.is_down(Key.INSERT))
+    assert_true(keyboard.is_pressed(Key.INSERT))
 
 
 def test_named_key_backspace() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(42))
-    assert_true(keyboard.is_down(Key.BACKSPACE))
+    assert_true(keyboard.is_pressed(Key.BACKSPACE))
 
 
 def test_named_key_tab() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(43))
-    assert_true(keyboard.is_down(Key.TAB))
+    assert_true(keyboard.is_pressed(Key.TAB))
 
 
 def test_named_key_delete() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(76))
-    assert_true(keyboard.is_down(Key.DELETE))
+    assert_true(keyboard.is_pressed(Key.DELETE))
 
 
 def test_named_key_caps_lock() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key.CAPS_LOCK)
-    assert_true(keyboard.is_down(Key.CAPS_LOCK))
+    assert_true(keyboard.is_pressed(Key.CAPS_LOCK))
 
 
 def test_named_key_f1() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key.F1)
-    assert_true(keyboard.is_down(Key.F1))
+    assert_true(keyboard.is_pressed(Key.F1))
 
 
 def test_named_key_f12() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key.F12)
-    assert_true(keyboard.is_down(Key.F12))
+    assert_true(keyboard.is_pressed(Key.F12))
 
 
 def test_key_pressed_named_key() raises -> None:
     var keyboard = Keyboard()
-    keyboard._pressed.set(Key.ESCAPE)
+    keyboard._just_pressed.set(Key.ESCAPE)
     assert_true(keyboard.just_pressed(Key.ESCAPE))
     assert_equal(keyboard.just_pressed(Key.SPACE), False)
 
 
 def test_key_released_named_key() raises -> None:
     var keyboard = Keyboard()
-    keyboard._released.set(Key.SPACE)
+    keyboard._just_released.set(Key.SPACE)
     assert_true(keyboard.just_released(Key.SPACE))
     assert_equal(keyboard.just_released(Key.ESCAPE), False)
 
 
 def test_new_frame_clears_pressed_and_released() raises -> None:
     var keyboard = Keyboard()
-    keyboard._pressed.set(Key(65))
-    keyboard._released.set(Key(66))
+    keyboard._just_pressed.set(Key(65))
+    keyboard._just_released.set(Key(66))
     keyboard._new_frame()
     assert_equal(keyboard.just_pressed(Key(65)), False)
     assert_equal(keyboard.just_released(Key(66)), False)
 
 
-def test_none_is_never_down() raises -> None:
+def test_none_is_never_held() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key.A)
-    assert_false(keyboard.is_down(Key.NONE))
+    assert_false(keyboard.is_pressed(Key.NONE))
 
 
 def test_new_frame_leaves_held_keys_alone() raises -> None:
     var keyboard = Keyboard()
     keyboard._held.set(Key(65))
     keyboard._new_frame()
-    assert_true(keyboard.is_down(Key(65)))
+    assert_true(keyboard.is_pressed(Key(65)))
 
 
 def test_focus_lost_releases_held_keys() raises -> None:
@@ -360,11 +360,11 @@ def test_focus_lost_releases_held_keys() raises -> None:
     var context = Context()
     var events: List[Event] = [KeyDown(Key.D.value), KeyDown(Key.SHIFT.value)]
     _ = apply_events(events, Viewport(), context)
-    assert_true(context.keyboard.is_down(Key.D))
+    assert_true(context.keyboard.is_pressed(Key.D))
 
     events = [FocusLost()]
     _ = apply_events(events, Viewport(), context)
-    assert_false(context.keyboard.is_down(Key.D))
+    assert_false(context.keyboard.is_pressed(Key.D))
     assert_true(context.keyboard.just_released(Key.D))
 
     _ = apply_events([], Viewport(), context)

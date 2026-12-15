@@ -17,9 +17,9 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
     var hovered: Bool
     var held: Bool
     """Pressed on it, and the button not let go since."""
-    var pressed: Bool
+    var just_pressed: Bool
     """The button went down over it this frame."""
-    var released: Bool
+    var just_released: Bool
     """The button came up over it this frame, after being pressed on it:
     a click."""
     var dragged: Bool
@@ -33,8 +33,8 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
     def __init__(out self):
         self.hovered = False
         self.held = False
-        self.pressed = False
-        self.released = False
+        self.just_pressed = False
+        self.just_released = False
         self.dragged = False
         self.activated = False
 
@@ -53,8 +53,8 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
         widget stays held until the button comes up. `activated` is whether
         the keyboard or a gamepad pressed it as a click. A disabled widget
         lets go and reacts to nothing."""
-        self.pressed = False
-        self.released = False
+        self.just_pressed = False
+        self.just_released = False
         self.dragged = False
         self.activated = activated and enabled
         if not enabled:
@@ -63,13 +63,13 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
             return
         self.hovered = inside and free
         if self.hovered and mouse.just_pressed():
-            self.pressed = True
+            self.just_pressed = True
             self.held = True
         self.dragged = self.held
         if self.held and mouse.just_released():
-            self.released = self.hovered
+            self.just_released = self.hovered
             self.held = False
-        elif self.held and not mouse.is_down():
+        elif self.held and not mouse.is_pressed():
             self.held = False  # let go where its release wasn't seen
 
     def update_over[
@@ -100,7 +100,7 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
         """Whether it was clicked this frame: let go over it after being
         pressed on it, or pressed as a click from the keyboard or a
         gamepad."""
-        return self.released or self.activated
+        return self.just_released or self.activated
 
     def looks_pressed(self) -> Bool:
         """Whether it is drawn pressed in: held with the pointer still over
@@ -121,9 +121,9 @@ trait _Clickable(Clickable):
         return self._pointer_state().hovered
 
     def just_pressed(self) -> Bool:
-        return self._pointer_state().pressed
+        return self._pointer_state().just_pressed
 
-    def is_down(self) -> Bool:
+    def is_pressed(self) -> Bool:
         return self._pointer_state().held
 
     def just_released(self) -> Bool:

@@ -67,7 +67,7 @@ struct Button(
     ```
 
     `just_released()` is the click: the button let go over it, after being
-    pressed on it. `just_pressed()` is the press, `is_down()` whether it is held,
+    pressed on it. `just_pressed()` is the press, `is_pressed()` whether it is held,
     and `is_hovered()` whether the pointer is over it.
 
     It is filled in the colours' `primary` unless its `style` says

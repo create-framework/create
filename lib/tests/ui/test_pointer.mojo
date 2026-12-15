@@ -24,7 +24,7 @@ def test_a_release_over_it_or_an_activation_is_a_click() raises -> None:
         context.mouse, False, free=True, enabled=True, activated=True
     )
     assert_true(pointer.clicked())
-    assert_false(pointer.released)  # not the mouse's click
+    assert_false(pointer.just_released)  # not the mouse's click
     next_frame(context)
     pointer.update(context.mouse, False, free=True, enabled=True)
     assert_false(pointer.clicked())

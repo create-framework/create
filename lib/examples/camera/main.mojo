@@ -42,9 +42,9 @@ struct CameraDemo(Program):
 
         # The arrow keys pan, by less when zoomed in, so the world slides past
         # the screen at the same speed.
-        if context.keyboard.is_down(Key.RIGHT):
+        if context.keyboard.is_pressed(Key.RIGHT):
             self.camera.position += Vector(pan, 0)
-        if context.keyboard.is_down(Key.LEFT):
+        if context.keyboard.is_pressed(Key.LEFT):
             self.camera.position -= Vector(pan, 0)
 
         # Zoom about the cursor: note the world point under it, zoom, then

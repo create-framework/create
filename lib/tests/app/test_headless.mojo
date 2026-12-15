@@ -235,7 +235,7 @@ struct PressesOnce(Program):
         if context.frame_count() == 2:
             context.keyboard._key_down(Key.A)
             context.keyboard._type_text("a")
-        var held = context.keyboard.is_down(Key.A)
+        var held = context.keyboard.is_pressed(Key.A)
         var edge = (
             context.keyboard.just_pressed(Key.A) or context.keyboard.text != ""
         )

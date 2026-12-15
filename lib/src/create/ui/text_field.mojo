@@ -231,11 +231,11 @@ struct TextField(
         else:
             if not enabled:
                 self._focused = False
-            elif self._pointer.pressed:
+            elif self._pointer.just_pressed:
                 self._focused = True
             elif mouse.just_pressed() and not inside:
                 self._focused = False
-            elif self._focused and _keys(context, Action.UI_BACK).pressed:
+            elif self._focused and _keys(context, Action.UI_BACK).just_pressed:
                 self._focused = False
                 context._use_keys()  # not for a built-in action too
             if self._focused:
@@ -262,7 +262,7 @@ struct TextField(
         var now = context.time.real_elapsed
 
         # a press places the caret under the pointer
-        if self._pointer.pressed:
+        if self._pointer.just_pressed:
             var typed = self._buffer.text
             var x = pointer.x - left + self._buffer.scroll
             self._buffer._place(

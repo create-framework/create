@@ -22,23 +22,23 @@ def test_a_press_and_release_over_it_clicks_it_once() raises -> None:
     button.update(context, canvas)
     assert_true(button.is_hovered())
     assert_false(
-        button.just_pressed() or button.is_down() or button.just_released()
+        button.just_pressed() or button.is_pressed() or button.just_released()
     )
     next_frame(context)
     press(context, (0, 0))
     button.update(context, canvas)
     assert_true(button.just_pressed())
-    assert_true(button.is_down())
+    assert_true(button.is_pressed())
     assert_false(button.just_released())
     next_frame(context)
     button.update(context, canvas)
     assert_false(button.just_pressed())
-    assert_true(button.is_down())
+    assert_true(button.is_pressed())
     next_frame(context)
     release(context, (0, 0))
     button.update(context, canvas)
     assert_true(button.just_released())
-    assert_false(button.is_down())
+    assert_false(button.is_pressed())
     next_frame(context)
     button.update(context, canvas)
     assert_false(button.just_released())
@@ -69,13 +69,13 @@ def test_a_release_away_from_it_is_not_a_click() raises -> None:
     next_frame(context)
     point_at(context, (90, 40))
     button.update(context, canvas)
-    assert_true(button.is_down())  # held, wherever the pointer goes
+    assert_true(button.is_pressed())  # held, wherever the pointer goes
     assert_false(button.is_hovered())
     next_frame(context)
     release(context, (90, 40))
     button.update(context, canvas)
     assert_false(button.just_released())
-    assert_false(button.is_down())
+    assert_false(button.is_pressed())
 
 
 def test_a_disabled_button_reacts_to_nothing() raises -> None:
@@ -86,7 +86,7 @@ def test_a_disabled_button_reacts_to_nothing() raises -> None:
     press(context, (0, 0))
     button.update(context, canvas)
     assert_false(
-        button.is_hovered() or button.just_pressed() or button.is_down()
+        button.is_hovered() or button.just_pressed() or button.is_pressed()
     )
     next_frame(context)
     release(context, (0, 0))

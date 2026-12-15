@@ -73,7 +73,7 @@ struct MouseEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     def is_press(self, button: MouseButton = MouseButton.LEFT) -> Bool:
         """Whether this is `button` going down, the left one unless told
-        otherwise."""
+        otherwise. Whether a button is held now is `Mouse.is_pressed`."""
         return self.kind == MouseEventKind.PRESS and self.button == button
 
     def is_release(self, button: MouseButton = MouseButton.LEFT) -> Bool:

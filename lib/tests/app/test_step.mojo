@@ -127,7 +127,7 @@ def test_scripted_click_drives_rendering() raises -> None:
     var clicked_start = _PersistentCanvasState()
     clicked_context._set_viewport(clicked_start, 32, 32)
     var clicked_program = ClickPainter(False)
-    clicked_context.mouse._pressed |= 1 << 1
+    clicked_context.mouse._just_pressed |= 1 << 1
     var clicked_state = _step(clicked_program^, clicked_context, clicked_start^)
     clicked_state._backend[].present(mem.surface(), clicked_state._view.scale)
     assert_equal(mem.pixel(16, 16), Color.RED)

@@ -13,13 +13,13 @@ def main() raises:
     actions.bind_vector("move", left=Key.A)
     actions.bind_axis("turn", negative=Key.Q)
     if which == "is-down":
-        _ = actions.is_down("jupm")
+        _ = actions.is_pressed("jupm")
     elif which == "just-pressed":
         _ = actions.just_pressed("jupm")
     elif which == "just-released":
         _ = actions.just_released("jupm")
     elif which == "is-down-vector":
-        _ = actions.is_down("move")
+        _ = actions.is_pressed("move")
     elif which == "axis-of-buttons":
         _ = actions.axis("jump")
     elif which == "vector-of-axis":
