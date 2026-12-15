@@ -13,7 +13,7 @@ internals](#package-internals).
 |---|---|---|
 | root | `lib/src/create/__init__.mojo` | The preamble: star-imports all fourteen subpackages below |
 | `app` | `lib/src/create/app/` | `Program`, `RunSettings` (`run`'s settings as a value, which `run` also reads from the command line), the run state (`Context`), the run loops (windowed, GPU, headless), `step`, folding events into the devices, waiting for one in `FrameMode.ON_DEMAND`, `WindowMode`, `Cursor` |
-| `input` | `lib/src/create/input/` | The devices `Context` holds: `Keyboard` (keys, typed text), `Mouse`, `Gamepad`; `Key`, `MouseButton`, `GamepadButton`; the events each device keeps in order (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`, their kinds, `GamepadAxis`); the actions read from them: `Action`, `Binding` and each player's `ActionMap`, with `Stick` and `GamepadAxis` for an axis or a vector |
+| `input` | `lib/src/create/input/` | `Input`, the run's input, which `Context` holds: the devices, the input settings (mouse lock, text input, clipboard) and rumble. The devices it gathers: `Keyboard` (keys, typed text), `Mouse`, `Gamepad`; `Key`, `MouseButton`, `GamepadButton`; the events each device keeps in order (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`, their kinds, `GamepadAxis`); the actions read from them: `Action`, `Binding` and each player's `ActionMap`, with `Stick` and `GamepadAxis` for an axis or a vector |
 | `drawing` | `lib/src/create/drawing/` | `Canvas` and its `with`-block guards, `Drawable` (a program's own type drawn by `canvas.draw`), how every shape and curve is drawn, `Style` (a set of style changes, layered with `over`) and `OptionalFill` (the type of its `fill=` keyword, a colour or a gradient), `Camera`, `Antialiasing`, `Autoscale`, `Align` (text anchoring), `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `FileNaming` (how a capture's file is named), `Gradient` (with the ramp and dither both backends share) and its `GradientStop`, `RenderBackend` (`run`'s CPU/GPU choice), text layout, the command buffer, both backends (CPU rasteriser, GL 3.3) |
 | `color` | `lib/src/create/color/` | `Color`, `BlendMode`, `ColorScheme` (the colours of a scheme, light, dark or from a seed), `ColorRole` (a colour named by what it is for) and `OptionalColor` (the type of a style's colour keywords, a colour or a role) |
 | `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Matrix` and its functions, `Number` (the type of number parameters, an `Int` or a `Float64`), `OptionalNumber` (the type of number keywords such as `blur=12`), `Random`, `Noise`, `Easing`/`ease`, `PI`/`TAU`, `lerp`, `map` and the other scalar helpers, and the maths functions (`sin`, `sqrt`, `log`, `clamp`, …), which take a `Number` |
@@ -46,7 +46,7 @@ did, and `drawing` turns what the program draws into pixels.
    what they drew, and starts the clock.
 3. **Every later frame**, the loop pumps the window's events (from `_window`) and folds them into
    the `Context`'s devices with `apply_events`, ticks `context.time`, then calls `step`, which reads
-   every player's actions from the devices (`context._read_actions`), builds a fresh `Canvas`
+   every player's actions from the devices (`context.input._read_actions`), builds a fresh `Canvas`
    (`context._new_canvas`) and calls `update`. Once `update` returns, it acts on the built-in
    actions the run handles itself, full screen and quit (`context._apply_builtin_actions`).
 4. **A render call records, never paints** (`drawing`). Each `Canvas` call appends a command to the

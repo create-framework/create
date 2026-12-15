@@ -84,7 +84,7 @@ target. `angle_to` gives the angle from one point to another, from `-PI` to `PI`
 
 ```mojo
 # In `update`: turn a turret to face the mouse.
-var angle = self.turret.angle_to(context.mouse.position)
+var angle = self.turret.angle_to(context.input.mouse.position)
 with canvas.transform():
     canvas.translate(Vector(self.turret))
     canvas.rotate(angle)

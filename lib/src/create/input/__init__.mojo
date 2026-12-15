@@ -1,4 +1,5 @@
-"""The input devices `Context` holds: `Keyboard`, `Mouse` and `Gamepad`, the
+"""The run's input (`Input`), which `Context` holds, and the devices it
+gathers: `Keyboard`, `Mouse` and `Gamepad`, the
 `Key`, `MouseButton` and `GamepadButton` they are read with, and the events
 each keeps in the order they came (`KeyboardEvent`, `MouseEvent`,
 `GamepadEvent`); and the actions read from them: `Action`, `Binding` and each
@@ -21,3 +22,4 @@ from .action import Action
 from .binding import Binding
 from .action_map import ActionMap
 from .stick import Stick
+from .input import Input

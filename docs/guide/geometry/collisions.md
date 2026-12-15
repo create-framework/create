@@ -31,7 +31,7 @@ struct Collisions(Program):
         canvas.stroke(Color.BLUE, 4)
         canvas.draw(self.laser)
 
-        var player = Circle(context.mouse.position, 30)
+        var player = Circle(context.input.mouse.position, 30)
         canvas.stroke(Color.BLACK, 1)
         if player.overlaps(self.wall):  # two shapes touch
             canvas.fill(Color.RED)
@@ -41,7 +41,7 @@ struct Collisions(Program):
             canvas.fill(Color.GREEN)
         canvas.draw(player)
 
-        if self.wall.contains(context.mouse.position):  # a point is inside a shape
+        if self.wall.contains(context.input.mouse.position):  # a point is inside a shape
             context.set_cursor(Cursor.HAND)
         else:
             context.set_cursor(Cursor.ARROW)

@@ -13,7 +13,7 @@ struct Controls(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Self:
-        ref actions = context.actions()
+        ref actions = context.input.actions()
         actions.bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
         actions.bind("fire", MouseButton.LEFT)
         actions.bind("save", Binding(Key.S, ctrl=True))
@@ -34,12 +34,12 @@ struct Controls(Program):
         )
         actions.bind(Action.QUIT, Key.ESCAPE)
         actions.unbind(Action.FULLSCREEN)
-        context.actions(1).bind("jump", GamepadButton.SOUTH)
-        context.actions(1).unbind("jump")
+        context.input.actions(1).bind("jump", GamepadButton.SOUTH)
+        context.input.actions(1).unbind("jump")
         return Self((0, 0))
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        ref actions = context.actions()
+        ref actions = context.input.actions()
         if actions.just_pressed("jump") or actions.is_pressed("fire"):
             self.position = self.position + Vector.UP
         if actions.just_released("save"):
@@ -48,7 +48,7 @@ struct Controls(Program):
             self.position + actions.vector("move") * context.time.delta
         )
 
-        ref keyboard = context.keyboard
+        ref keyboard = context.input.keyboard
         if keyboard.is_pressed(Key.LEFT) or keyboard.just_pressed(Key.SPACE):
             print(
                 keyboard.just_released(Key.CTRL),
@@ -62,7 +62,7 @@ struct Controls(Program):
             ):
                 print(event.time, event.key)
 
-        ref mouse = context.mouse
+        ref mouse = context.input.mouse
         if mouse.is_pressed(MouseButton.RIGHT) or mouse.just_pressed():
             print(
                 mouse.position,
@@ -74,7 +74,7 @@ struct Controls(Program):
             if event.is_press() or event.kind == MouseEventKind.MOVE:
                 print(event.position, event.time)
 
-        var pad = context.gamepad()
+        var pad = context.input.gamepad()
         if pad.is_pressed(GamepadButton.START) or pad.just_pressed(
             GamepadButton.EAST
         ):

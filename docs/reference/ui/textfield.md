@@ -10,7 +10,7 @@ A click gives it focus and places the caret under the pointer; while it
 has focus, typing and the editing keys change its text, Enter submits
 it, and a click elsewhere or Escape (`Action.UI_BACK`) takes its focus
 away. While it has focus it takes typed text, whatever
-`context.set_text_input_enabled` last set; when it loses focus, text
+`context.input.set_text_input_enabled` last set; when it loses focus, text
 input goes back to that setting.
 
 ```mojo

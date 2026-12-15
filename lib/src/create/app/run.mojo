@@ -173,7 +173,7 @@ def run[
 
     `width`/`height` are the design size: the space the program is
     **authored** in, and the one `canvas.width()`/`height()`, the canvas edges and
-    `context.mouse.position` are reported in. They are not a window size that happens to double as one: a
+    `context.input.mouse.position` are reported in. They are not a window size that happens to double as one: a
     `WINDOWED` or `BORDERLESS` launch opens a window of that size because the
     two coincide there, while `FULLSCREEN` and `MAXIMIZED` take the display or
     its work area and the design is scaled onto it. `mode=FULLSCREEN` with a
@@ -376,7 +376,7 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     # does from `update`.
     _wait_for_dimensions(win, state, context)
     # Later changes arrive as events; this is what was copied before.
-    context._clipboard = win.clipboard()
+    context.input._clipboard = win.clipboard()
     var applied = _AppliedWindow(context)
     first_step(driver, context, state)
     _apply_window_dials(win, applied, context)

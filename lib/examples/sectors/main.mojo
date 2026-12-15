@@ -69,7 +69,7 @@ struct Sectors(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         # No camera, so the mouse is already in the space the shapes are in.
-        var mouse = context.mouse.position
+        var mouse = context.input.mouse.position
 
         # A pac-man wider than a half turn: its mouth is the missing wedge,
         # outside it, so the mouse there touches nothing. The mouth is a
@@ -89,9 +89,9 @@ struct Sectors(Program):
         var eaten = self.respawn_in > 0
 
         if not eaten:
-            if context.mouse.just_pressed() and self.ball.contains(mouse):
+            if context.input.mouse.just_pressed() and self.ball.contains(mouse):
                 self.dragging = True
-            if context.mouse.just_released():
+            if context.input.mouse.just_released():
                 self.dragging = False
             if self.dragging:
                 self.ball = self.ball.move_to(mouse)

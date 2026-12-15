@@ -54,7 +54,7 @@ value it was called on:
 
 ```mojo
 def distance_to_mouse(position: Point, context: Context) -> Float64:
-    return position.distance(context.mouse.position)
+    return position.distance(context.input.mouse.position)
 ```
 
 **A function can't change its arguments, unless they are marked `mut`.** By default, an argument is

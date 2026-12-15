@@ -226,7 +226,7 @@ struct Dropdown(
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
         var before = self.selected
-        ref mouse = context.mouse
+        ref mouse = context.input.mouse
         var pointer = canvas.to_local(mouse.position)
         if not enabled:
             self._open = False

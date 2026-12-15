@@ -79,13 +79,13 @@ struct Game(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Game:
-        context.actions().bind_axis(
+        context.input.actions().bind_axis(
             "run",
             negative=Key.A,
             positive=Key.D,
             gamepad_axis=GamepadAxis.LEFT_X,
         )
-        context.actions().bind("jump", Key.W, GamepadButton.SOUTH)
+        context.input.actions().bind("jump", Key.W, GamepadButton.SOUTH)
         return Game(
             player=Player(Point(0, GROUND_TOP + Player.HEIGHT / 2)),
             platforms=platforms(),

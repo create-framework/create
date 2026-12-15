@@ -14,11 +14,11 @@ the [user guide](../../../../docs/guide/README.md) covers using it,
 | `run_settings.mojo` | `RunSettings`, `run`'s settings as a value, and `from_arguments`, which reads them from the command line; `_more`, the frame limit every loop checks |
 | `headless.mojo`, `_headless_gl.mojo` | `run_headless`, the same way, and its loops over an owned buffer, CPU and GPU |
 | `_driver.mojo` | `_Driver`, the program's `create` and `update` as C callbacks for the library's loops; `_Host[P]`, which keeps the program; `_RunSettings`, the arguments passed across: a `RunSettings`, the title and `run_headless`'s `window_size` |
-| `_step.mojo` | `first_step` (frame 1: `create` through the driver, then the frame's body on the same canvas, with the style and transforms reset between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`context._read_actions`) before `update` and acts on the built-in ones (`context._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`context._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
+| `_step.mojo` | `first_step` (frame 1: `create` through the driver, then the frame's body on the same canvas, with the style and transforms reset between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`context.input._read_actions`) before `update` and acts on the built-in ones (`context._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`context.input._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
 | `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a kept frame to the display's rate) |
 | `window_mode.mojo`, `cursor.mojo` | The settings' enums: `WindowMode`, `Cursor` |
-| `_events.mojo` | `apply_events`: the one `Event` fold, into `context.keyboard`, `context.mouse` and the gamepads, through each device's per-event methods |
-| `context.mojo` | The run state the loop owns and the program reads: `Context`. Its `time` reading is `create.time`'s `Time`, and its devices (`keyboard`, `mouse`, `_gamepads`) are `create.input`'s |
+| `_events.mojo` | `apply_events`: the one `Event` fold, into `context.input.keyboard`, `context.input.mouse` and the gamepads, through each device's per-event methods |
+| `context.mojo` | The run state the loop owns and the program reads: `Context`. Its `time` is `create.time`'s `Time`, and its `input`, which holds the devices and the input settings, is `create.input`'s `Input` |
 
 ## Rules
 
@@ -66,10 +66,11 @@ this frame, unless the program's own is `HIDDEN` or the mouse is locked, and the
 otherwise. A request is kept with the frame it was made in, so it lapses by itself when the frame
 ends, and `context.cursor()` always reads back the program's own.
 
-**Text input** works the same way: the window takes typed text when `context._takes_text_input()`,
-that is, when the program switched it on or a widget with focus called `_request_text_input` this
-frame. A text field asks every frame it has focus, so text input goes back to the program's setting
-by itself once focus moves on, and `context.is_text_input_enabled()` reads the program's own.
+**Text input** works the same way: the window takes typed text when
+`context.input._takes_text_input()`, that is, when the program switched it on or a widget with focus
+called `_request_text_input` this frame. A text field asks every frame it has focus, so text input
+goes back to the program's setting by itself once focus moves on, and
+`context.input.is_text_input_enabled()` reads the program's own.
 
 The loop owns one `Context` for the whole run and writes the frame's readings into it: before each
 `step`, `context._advance_frame` ticks the clock (under the time scale and pause) and counts the
@@ -84,12 +85,13 @@ the design onto the window reach `drawing` in one place.
 write to a device goes through one of its `_`-prefixed methods (`keyboard._key_down`,
 `mouse._button_down`, `_gamepads._axis_moved`, …), which own the bookkeeping: auto-repeat, edges and
 slots. `context._new_input_frame()` clears every device's edges at the top of a frame, windowed and
-headless alike. `FocusLost` releases everything held (`context._release_held()`): SDL sends a window
-nothing for keys and buttons let go while it is unfocused. Pointer positions and the wheel stay
-`Float64` from SDL to the `Mouse`: a HiDPI display reports fractional logical positions, a trackpad
-fractional notches, and a frame's wheel events add up. `mouse.movement` is SDL's relative motion,
-mapped like a position (scaled, y flipped) by mapping both of its ends, and it adds up the same way.
-It keeps counting under `SDL_SetWindowRelativeMouseMode`, which `context.lock_mouse()` requests.
+headless alike. `FocusLost` releases everything held (`context.input._release_held()`): SDL sends a
+window nothing for keys and buttons let go while it is unfocused. Pointer positions and the wheel
+stay `Float64` from SDL to the `Mouse`: a HiDPI display reports fractional logical positions, a
+trackpad fractional notches, and a frame's wheel events add up. `mouse.movement` is SDL's relative
+motion, mapped like a position (scaled, y flipped) by mapping both of its ends, and it adds up the
+same way. It keeps counting under `SDL_SetWindowRelativeMouseMode`, which
+`context.input.lock_mouse()` requests.
 
 SDL's dummy driver (the window tests') hides, shows and refocuses every window a process opens on
 its own, so window tests read events through `events_without_focus` in
@@ -103,12 +105,12 @@ announced. `apply_events` only assigns slots by SDL's id. The gamepad subsystem 
 `SDL.init_subsystems` raises only if video fails, and a refused gamepad subsystem just means no
 gamepad events.
 
-**The clipboard is mirrored, not queried.** `Context` keeps the clipboard's text so a program reads
-it with no window in reach: the windowed loops seed it from `win.clipboard()` before `create`, and
+**The clipboard is mirrored, not queried.** `Input` keeps the clipboard's text so a program reads it
+with no window in reach: the windowed loops seed it from `win.clipboard()` before `create`, and
 `_SDLWindow.events()` reads the new text on `SDL_EVENT_CLIPBOARD_UPDATE` into a `ClipboardChanged`
-event. `context.set_clipboard(text)` counts its writes, and `_apply_window_dials` sends each one
-once, by comparing the count against `_AppliedWindow`'s, as it compares a dial's value. A headless
-run's clipboard is the mirror alone.
+event. `context.input.set_clipboard(text)` counts its writes, and `_apply_window_dials` sends each
+one once, by comparing the count against `_AppliedWindow`'s, as it compares a dial's value. A
+headless run's clipboard is the mirror alone.
 
 **Each device also keeps its events in order.** Beside its sets, `Keyboard` records each press,
 repeat, release and text as a `KeyboardEvent` (with the modifiers then held, the layout's keycode as
@@ -150,7 +152,7 @@ told whether the frame was kept, and `_frame_rate_cap` holds a kept frame to the
 rate (`win.refresh_rate()`, from `SDL_GetCurrentDisplayMode`), or to `max_frame_rate` when that is
 tighter, through the same `_FramePacer`.
 
-**Rumble flows the other way.** `context.rumble` queues a request addressed by SDL's id; both
+**Rumble flows the other way.** `context.input.rumble` queues a request addressed by SDL's id; both
 windowed loops send the queue after presenting (`_finish_frame`), and `_advance_frame` empties it,
 which is also how the headless loop drops it.
 

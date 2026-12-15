@@ -56,7 +56,7 @@ def test_the_arrows_and_a_gamepad_move_the_selection() raises -> None:
         next_frame(context)
         press_key(context, keys[i])
         ui.update(context, canvas)
-        context.keyboard._key_up(keys[i])
+        context.input.keyboard._key_up(keys[i])
         assert_equal(ui[tabs].selected, expected[i])
         assert_true(ui.is_focused(tabs))
     next_frame(context)

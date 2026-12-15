@@ -6,7 +6,7 @@ from .gamepad_event_kind import GamepadEventKind
 
 
 struct Gamepad(Copyable, Movable, Writable):
-    """One gamepad's state for one frame, read as `context.gamepad(player)`.
+    """One gamepad's state for one frame, read as `context.input.gamepad(player)`.
 
     `is_pressed` is true every frame a button is held. `just_pressed` and
     `just_released` report the button going down or coming up in this
@@ -260,7 +260,7 @@ def _dead_zone(raw: Vector) -> Vector:
 
 
 struct _Gamepads(Copyable, Movable):
-    """Every player's pad, by slot: what `context.gamepad(player)` reads.
+    """Every player's pad, by slot: what `context.input.gamepad(player)` reads.
 
     Each pad takes the lowest free slot as it connects and keeps it until it
     disconnects, so unplugging player one leaves player two where they were.

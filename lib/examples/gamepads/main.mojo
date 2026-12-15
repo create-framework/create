@@ -45,13 +45,15 @@ struct Gamepads(Program):
         ]
 
         for i in range(PLAYERS):
-            var pad = context.gamepad(i)
+            var pad = context.input.gamepad(i)
             var player = "Player " + String(i + 1)
 
             # Say when a gamepad joins or leaves, and buzz it as it joins.
             if pad.connected_this_frame:
                 self.say(context, player + " joined: " + pad.name)
-                context.rumble(0.3, low_frequency=1, high_frequency=0, player=i)
+                context.input.rumble(
+                    0.3, low_frequency=1, high_frequency=0, player=i
+                )
             if pad.disconnected_this_frame:
                 self.say(context, player + " left: " + pad.name)
 
@@ -67,7 +69,9 @@ struct Gamepads(Program):
 
             if pad.just_pressed(GamepadButton.SOUTH):
                 self.colors[i] = (self.colors[i] + 1) % len(palette)
-                context.rumble(0.1, low_frequency=0, high_frequency=1, player=i)
+                context.input.rumble(
+                    0.1, low_frequency=0, high_frequency=1, player=i
+                )
             if pad.just_pressed(GamepadButton.START):
                 self.positions[i] = Point(Float64(i) * 120 - 180, 0)
 
@@ -81,7 +85,7 @@ struct Gamepads(Program):
 
         var connected = 0
         for i in range(PLAYERS):
-            if context.gamepad(i).connected:
+            if context.input.gamepad(i).connected:
                 connected += 1
 
         canvas.text(

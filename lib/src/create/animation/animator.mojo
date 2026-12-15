@@ -33,7 +33,7 @@ struct Animator(Copyable, Movable, Writable):
       while it is playing, paused or finished.
 
     ```mojo
-    if context.keyboard.just_pressed(Key.SPACE):
+    if context.input.keyboard.just_pressed(Key.SPACE):
         self.animator.play(self.spin)
     elif not self.spinning:
         self.animator.set_animation(self.run if moving else self.idle)

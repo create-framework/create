@@ -4,7 +4,7 @@
 struct Gamepad
 ```
 
-One gamepad's state for one frame, read as `context.gamepad(player)`.
+One gamepad's state for one frame, read as `context.input.gamepad(player)`.
 
 `is_pressed` is true every frame a button is held. `just_pressed` and
 `just_released` report the button going down or coming up in this

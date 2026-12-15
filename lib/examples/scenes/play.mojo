@@ -55,7 +55,7 @@ struct Play(Movable):
         # The paddle follows the mouse along the bottom, kept on screen.
         var half = PADDLE_WIDTH / 2
         var x = clamp(
-            context.mouse.position.x,
+            context.input.mouse.position.x,
             canvas.left() + half,
             canvas.right() - half,
         )
@@ -89,7 +89,7 @@ struct Play(Movable):
 
         if self.time_left <= 0:
             return Scene.OVER
-        if context.keyboard.just_pressed(Key.ESCAPE):
+        if context.input.keyboard.just_pressed(Key.ESCAPE):
             return Scene.PAUSE
         return Scene.PLAY
 

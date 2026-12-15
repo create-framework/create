@@ -9,11 +9,11 @@ device to it.
 
 ## Asking the devices
 
-The devices live on the `Context`: `context.keyboard`, `context.mouse` and
-`context.gamepad(player)`. Before each `update`, the loop records in them everything that happened
-since the last frame, and `update` asks them what it needs to know. Unlike Processing, Create has no
-event callbacks such as `keyPressed()` or `mousePressed()`: a program reads the devices when it is
-ready to, every frame, in the same place it uses the answers.
+The devices live on `context.input`: `context.input.keyboard`, `context.input.mouse` and
+`context.input.gamepad(player)`. Before each `update`, the loop records in them everything that
+happened since the last frame, and `update` asks them what it needs to know. Unlike Processing,
+Create has no event callbacks such as `keyPressed()` or `mousePressed()`: a program reads the
+devices when it is ready to, every frame, in the same place it uses the answers.
 
 ## Held, pressed and released
 
@@ -43,14 +43,14 @@ struct Mover(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         var step = 200 * context.time.delta
-        if context.keyboard.is_pressed(Key.RIGHT):  # held: moves every frame
+        if context.input.keyboard.is_pressed(Key.RIGHT):  # held: moves every frame
             self.position = self.position + Vector(step, 0)
-        if context.keyboard.is_pressed(Key.LEFT):
+        if context.input.keyboard.is_pressed(Key.LEFT):
             self.position = self.position - Vector(step, 0)
-        if context.keyboard.just_pressed(Key.SPACE):  # once per press, however long held
+        if context.input.keyboard.just_pressed(Key.SPACE):  # once per press, however long held
             self.size = 80 if self.size == 40 else 40
-        if context.mouse.just_pressed():  # the left button by default
-            self.position = context.mouse.position
+        if context.input.mouse.just_pressed():  # the left button by default
+            self.position = context.input.mouse.position
         canvas.fill(Color.PURPLE)
         canvas.rectangle(self.position, self.size, self.size)
 
@@ -61,7 +61,7 @@ def main() raises:
 
 - The mouse's methods ask about `MouseButton.LEFT` unless you name another button.
 - Processing's `mousePressed` variable reports a held mouse button. In Create, use
-  `context.mouse.is_pressed()` for that.
+  `context.input.mouse.is_pressed()` for that.
 - When the player switches to another window, everything held is released, and `just_released` is
   true for each of them in that frame. The window can't see a key or button let go while another
   window is in front, so this keeps nothing stuck down. A gamepad that disconnects releases its
@@ -83,12 +83,12 @@ what happens within it can't be told from where it ends:
 A drawing program that follows the pointer's real path, a rhythm game that judges each tap to the
 millisecond, and a fast game where two quick taps should count twice all need this. So each device
 also keeps the frame's **events**: everything that happened to it, in the order it came.
-`context.keyboard.events()`, `context.mouse.events()` and `context.gamepad(player).events()` each
-give a list of them, which `update` reads in a loop:
+`context.input.keyboard.events()`, `context.input.mouse.events()` and
+`context.input.gamepad(player).events()` each give a list of them, which `update` reads in a loop:
 
 ```mojo
 # In `update`, with a `taps` field: count every tap of Space, however many came this frame.
-for event in context.keyboard.events():
+for event in context.input.keyboard.events():
     if event.is_press(Key.SPACE):
         self.taps += 1
 ```
@@ -108,7 +108,7 @@ program's time is slowed or paused. Compare it with a time of your own, such as 
 
 ```mojo
 # In `update`, with a `beat` field, the `real_elapsed` time the next beat is due:
-for event in context.keyboard.events():
+for event in context.input.keyboard.events():
     if event.is_press(Key.SPACE):
         var off_by = abs(event.time - self.beat)
         if off_by < 0.05:  # within 50 milliseconds

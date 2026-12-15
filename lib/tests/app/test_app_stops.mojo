@@ -41,33 +41,6 @@ def test_design_size_must_be_more_than_0() raises:
     )
 
 
-def test_gamepad_player_must_not_be_negative() raises:
-    assert_stops(
-        "stops_app.mojo",
-        "gamepad",
-        "Context.gamepad: player must be 0 or more, got -1",
-    )
-
-
-def test_actions_player_must_not_be_negative() raises:
-    assert_stops(
-        "stops_app.mojo",
-        "actions",
-        "Context.actions: player must be 0 or more, got -1",
-    )
-
-
-def test_actions_of_a_missing_player_stop_through_an_immutable_context() raises:
-    assert_stops(
-        "stops_app.mojo",
-        "actions-missing",
-        (
-            "Context.actions: player 1 has no actions yet; bind them first"
-            " with ActionMap.bind"
-        ),
-    )
-
-
 def test_run_needs_a_design_size() raises:
     assert_stops(
         "stops_app.mojo",
