@@ -7,7 +7,7 @@ from .keyboard_event_kind import KeyboardEventKind
 struct Keyboard(Copyable, Movable, Writable):
     """The keyboard's state for one frame, read as `context.keyboard`.
 
-    `is_down` is true every frame a key is held. `just_pressed` and
+    `is_pressed` is true every frame a key is held. `just_pressed` and
     `just_released` report the key going down or coming up in this frame.
     `just_typed` also reports repeats while a key is held, so an editing
     key like Backspace can keep acting at the system's repeat rate.
@@ -33,8 +33,8 @@ struct Keyboard(Copyable, Movable, Writable):
     """The text typed this frame, UTF-8: empty on most frames, several
     characters when typing outpaces the frame rate."""
     var _held: _KeySet
-    var _pressed: _KeySet
-    var _released: _KeySet
+    var _just_pressed: _KeySet
+    var _just_released: _KeySet
     var _typed: _KeySet
     var _events: List[KeyboardEvent]
     """The frame's events in order: also what a `TextField` replays, so
@@ -46,23 +46,23 @@ struct Keyboard(Copyable, Movable, Writable):
         self.key = Key.NONE
         self.text = ""
         self._held = _KeySet()
-        self._pressed = _KeySet()
-        self._released = _KeySet()
+        self._just_pressed = _KeySet()
+        self._just_released = _KeySet()
         self._typed = _KeySet()
         self._events = []
         self._claim = _Claim()
 
-    def is_down(self, key: Key) -> Bool:
+    def is_pressed(self, key: Key) -> Bool:
         """Whether `key` is held right now: true every frame it stays down."""
         return self._held.test(key)
 
     def just_pressed(self, key: Key) -> Bool:
         """Whether `key` went down this frame: true once per press."""
-        return self._pressed.test(key)
+        return self._just_pressed.test(key)
 
     def just_released(self, key: Key) -> Bool:
         """Whether `key` came up this frame: true once per release."""
-        return self._released.test(key)
+        return self._just_released.test(key)
 
     def just_typed(self, key: Key) -> Bool:
         """Whether `key` went down or auto-repeated this frame: true once
@@ -87,8 +87,8 @@ struct Keyboard(Copyable, Movable, Writable):
     def _new_frame(mut self):
         """Clear the edges and the typed text, keeping what is held. Called
         once a frame, before that frame's events."""
-        self._pressed.clear_all()
-        self._released.clear_all()
+        self._just_pressed.clear_all()
+        self._just_released.clear_all()
         self._typed.clear_all()
         self._events.clear()  # keeps its storage for the next frame
         self.text = ""
@@ -98,20 +98,20 @@ struct Keyboard(Copyable, Movable, Writable):
         # not a new press.
         self._typed.set(key)
         var kind = KeyboardEventKind.REPEAT
-        if not self.is_down(key):
+        if not self.is_pressed(key):
             kind = KeyboardEventKind.PRESS
             self.key = key
             self._held.set(key)
-            self._pressed.set(key)
+            self._just_pressed.set(key)
         self._events.append(self._event(kind, key, label, "", time))
 
     def _key_up(mut self, key: Key, time: Float64 = 0.0):
         # Already up when focus loss let go of it, or held as the window
         # gained focus: no press to pair a release with.
-        if not self.is_down(key):
+        if not self.is_pressed(key):
             return
         self._held.clear(key)
-        self._released.set(key)
+        self._just_released.set(key)
         self._events.append(
             self._event(KeyboardEventKind.RELEASE, key, 0, "", time)
         )
@@ -123,7 +123,7 @@ struct Keyboard(Copyable, Movable, Writable):
         var held = self._held._keys.copy()
         self._held.clear_all()
         for key in held:
-            self._released.set(key)
+            self._just_released.set(key)
             self._events.append(
                 self._event(KeyboardEventKind.RELEASE, key, 0, "", time)
             )
@@ -147,10 +147,10 @@ struct Keyboard(Copyable, Movable, Writable):
             kind,
             key,
             text,
-            ctrl=self.is_down(Key.CTRL),
-            shift=self.is_down(Key.SHIFT),
-            alt=self.is_down(Key.ALT),
-            super_key=self.is_down(Key.SUPER),
+            ctrl=self.is_pressed(Key.CTRL),
+            shift=self.is_pressed(Key.SHIFT),
+            alt=self.is_pressed(Key.ALT),
+            super_key=self.is_pressed(Key.SUPER),
             time=time,
             _label=label,
         )

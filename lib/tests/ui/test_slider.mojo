@@ -53,7 +53,7 @@ def test_a_drag_past_the_end_stops_at_the_end_and_keeps_going() raises -> None:
     assert_equal(slider.value, 1.0)
     point_at(context, (500, 300))
     assert_false(_frame(slider, context))  # already at the end
-    assert_true(slider.is_down())
+    assert_true(slider.is_pressed())
     point_at(context, (-50, 300))  # still held: follows the pointer
     assert_true(_frame(slider, context))
     assert_almost_equal(slider.value, 0.25)

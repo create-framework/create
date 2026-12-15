@@ -1813,10 +1813,10 @@ struct UI(Drawable, Movable):
         context._grow_actions(len(context._gamepads._slots))
         var arrow = _arrow_push(context)
         self._direction_typed = arrow != Vector.ZERO
-        self._accepted_by_keys = _keys(context, Action.UI_ACCEPT).pressed
+        self._accepted_by_keys = _keys(context, Action.UI_ACCEPT).just_pressed
         self._accepted_by_pad = _pad(
             context, self._player, Action.UI_ACCEPT
-        ).pressed
+        ).just_pressed
         ref keyboard = context.keyboard
         var frame = context.frame_count()
         var keyboard_taken = keyboard._claim.held_by_other(
@@ -1833,7 +1833,7 @@ struct UI(Drawable, Movable):
         self._back = False
         if (
             self._focused
-            and _keys(context, Action.UI_BACK).pressed
+            and _keys(context, Action.UI_BACK).just_pressed
             and not keyboard_taken
         ):
             # Focus a click gave a button takes no keys, so Escape clearing it
@@ -1869,7 +1869,7 @@ struct UI(Drawable, Movable):
             # A held button or stick sends no events, so an on-demand loop
             # is woken for the repeat.
             context._request_frame_at(self._pad_repeat.next)
-        if _pad(context, self._player, Action.UI_BACK).pressed:
+        if _pad(context, self._player, Action.UI_BACK).just_pressed:
             if self._captures():
                 self._back = True
             else:

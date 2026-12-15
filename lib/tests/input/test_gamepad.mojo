@@ -33,10 +33,10 @@ def test_no_gamepad_reads_disconnected_and_idle() raises -> None:
     var context = Context()
     var pad = context.gamepad()
     assert_false(pad.connected)
-    assert_false(pad.is_down(GamepadButton.SOUTH))
+    assert_false(pad.is_pressed(GamepadButton.SOUTH))
     assert_equal(pad.left_stick, Vector.ZERO)
     assert_equal(pad.button, GamepadButton.NONE)
-    assert_false(pad.is_down(GamepadButton.NONE))
+    assert_false(pad.is_pressed(GamepadButton.NONE))
     assert_false(context.gamepad(3).connected)
 
 
@@ -47,7 +47,7 @@ def test_added_gamepad_takes_slot_zero() raises -> None:
     assert_false(context.gamepad(1).connected)
 
 
-def test_button_down_pressed_released_lifecycle() raises -> None:
+def test_button_held_pressed_released_lifecycle() raises -> None:
     var context = Context()
     _frame(
         context,
@@ -57,18 +57,18 @@ def test_button_down_pressed_released_lifecycle() raises -> None:
         ],
     )
     var pad = context.gamepad()
-    assert_true(pad.is_down(GamepadButton.START))
+    assert_true(pad.is_pressed(GamepadButton.START))
     assert_true(pad.just_pressed(GamepadButton.START))
     assert_equal(pad.button, GamepadButton.START)
 
     _frame(context, [])
     pad = context.gamepad()
-    assert_true(pad.is_down(GamepadButton.START))
+    assert_true(pad.is_pressed(GamepadButton.START))
     assert_false(pad.just_pressed(GamepadButton.START))
 
     _frame(context, [Event(GamepadButtonUp(1, GamepadButton.START.value))])
     pad = context.gamepad()
-    assert_false(pad.is_down(GamepadButton.START))
+    assert_false(pad.is_pressed(GamepadButton.START))
     assert_true(pad.just_released(GamepadButton.START))
     assert_equal(pad.button, GamepadButton.START)
 
@@ -87,10 +87,10 @@ def test_events_reach_the_pad_they_name() raises -> None:
             Event(GamepadButtonDown(99, GamepadButton.EAST.value)),
         ],
     )
-    assert_false(context.gamepad(0).is_down(GamepadButton.SOUTH))
-    assert_true(context.gamepad(1).is_down(GamepadButton.SOUTH))
-    assert_false(context.gamepad(0).is_down(GamepadButton.EAST))
-    assert_false(context.gamepad(1).is_down(GamepadButton.EAST))
+    assert_false(context.gamepad(0).is_pressed(GamepadButton.SOUTH))
+    assert_true(context.gamepad(1).is_pressed(GamepadButton.SOUTH))
+    assert_false(context.gamepad(0).is_pressed(GamepadButton.EAST))
+    assert_false(context.gamepad(1).is_pressed(GamepadButton.EAST))
 
 
 def test_stick_is_y_up() raises -> None:
@@ -171,7 +171,7 @@ def test_removed_pad_frees_its_slot_and_others_stay() raises -> None:
         ],
     )
     assert_false(context.gamepad(0).connected)
-    assert_false(context.gamepad(0).is_down(GamepadButton.SOUTH))
+    assert_false(context.gamepad(0).is_pressed(GamepadButton.SOUTH))
     assert_true(context.gamepad(1).connected)
 
     _frame(
@@ -182,7 +182,7 @@ def test_removed_pad_frees_its_slot_and_others_stay() raises -> None:
         ],
     )
     assert_true(context.gamepad(0).connected)
-    assert_true(context.gamepad(0).is_down(GamepadButton.EAST))
+    assert_true(context.gamepad(0).is_pressed(GamepadButton.EAST))
     assert_false(context.gamepad(2).connected)
 
 
@@ -261,7 +261,7 @@ def test_pad_replacing_one_that_left_this_frame_keeps_its_events_and_edges() rai
     assert_true(pad.just_pressed(GamepadButton.EAST))
     assert_true(pad.just_released(GamepadButton.SOUTH))
     assert_true(pad.just_released(GamepadButton.EAST))
-    assert_false(pad.is_down(GamepadButton.EAST))
+    assert_false(pad.is_pressed(GamepadButton.EAST))
 
 
 def test_a_button_let_go_after_focus_lost_is_released_once() raises -> None:
@@ -332,7 +332,7 @@ def test_disconnecting_releases_what_the_pad_held() raises -> None:
     )
     _frame(context, [Event(GamepadRemoved(1))])
     var pad = context.gamepad()
-    assert_false(pad.is_down(GamepadButton.SOUTH))
+    assert_false(pad.is_pressed(GamepadButton.SOUTH))
     assert_true(pad.just_released(GamepadButton.SOUTH))
 
     _frame(context, [])
@@ -349,7 +349,7 @@ def test_focus_lost_releases_pad_buttons() raises -> None:
         ],
     )
     _frame(context, [Event(FocusLost())])
-    assert_false(context.gamepad().is_down(GamepadButton.SOUTH))
+    assert_false(context.gamepad().is_pressed(GamepadButton.SOUTH))
     assert_true(context.gamepad().just_released(GamepadButton.SOUTH))
 
 
@@ -362,21 +362,21 @@ def test_a_trigger_reads_as_a_button_with_edges() raises -> None:
     var context = Context()
     _frame(context, [Event(GamepadAdded(1, "Pad 1"))])
     _pull(context, 0.3)
-    assert_false(context.gamepad().is_down(GamepadButton.RIGHT_TRIGGER))
+    assert_false(context.gamepad().is_pressed(GamepadButton.RIGHT_TRIGGER))
 
     _pull(context, 0.6)
     var pad = context.gamepad()
-    assert_true(pad.is_down(GamepadButton.RIGHT_TRIGGER))
+    assert_true(pad.is_pressed(GamepadButton.RIGHT_TRIGGER))
     assert_true(pad.just_pressed(GamepadButton.RIGHT_TRIGGER))
     assert_equal(pad.button, GamepadButton.RIGHT_TRIGGER)
-    assert_false(pad.is_down(GamepadButton.LEFT_TRIGGER))
+    assert_false(pad.is_pressed(GamepadButton.LEFT_TRIGGER))
 
     _pull(context, 1.0)
     assert_false(context.gamepad().just_pressed(GamepadButton.RIGHT_TRIGGER))
 
     _pull(context, 0.0)
     pad = context.gamepad()
-    assert_false(pad.is_down(GamepadButton.RIGHT_TRIGGER))
+    assert_false(pad.is_pressed(GamepadButton.RIGHT_TRIGGER))
     assert_true(pad.just_released(GamepadButton.RIGHT_TRIGGER))
 
 
@@ -390,7 +390,7 @@ def test_a_trigger_near_halfway_does_not_flicker() raises -> None:
     for value in [0.45, 0.52, 0.41, 0.49]:
         _pull(context, value)
         var pad = context.gamepad()
-        assert_true(pad.is_down(GamepadButton.RIGHT_TRIGGER))
+        assert_true(pad.is_pressed(GamepadButton.RIGHT_TRIGGER))
         assert_false(pad.just_pressed(GamepadButton.RIGHT_TRIGGER))
         assert_false(pad.just_released(GamepadButton.RIGHT_TRIGGER))
     _pull(context, 0.39)

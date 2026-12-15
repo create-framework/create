@@ -167,7 +167,7 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
         var ends = self._thumb_ends()
         var over = self._bar > 0 and self._thumb_area(ends).contains(pointer)
         self._pointer.update(context.mouse, over, free=free, enabled=enabled)
-        if self._pointer.pressed:
+        if self._pointer.just_pressed:
             self._grab = pointer.y - (ends[0] + ends[1]) / 2
         if self._pointer.dragged and self._room() > 0:
             # the thumb's middle follows the pointer, as far as the track

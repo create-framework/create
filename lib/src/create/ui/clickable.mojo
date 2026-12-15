@@ -4,7 +4,7 @@ from .hoverable import Hoverable
 
 
 trait Clickable(Hoverable):
-    """A widget the mouse presses. `is_down` reports whether it is held.
+    """A widget the mouse presses. `is_pressed` reports whether it is held.
     `just_pressed` and `just_released` report events from its most recent
     `update`."""
 
@@ -12,9 +12,10 @@ trait Clickable(Hoverable):
         """Whether the left button went down over it this frame."""
         ...
 
-    def is_down(self) -> Bool:
+    def is_pressed(self) -> Bool:
         """Whether it is held: pressed on it, and the button not let go
-        since, wherever the pointer has moved."""
+        since, wherever the pointer has moved. It is not whether a checkbox
+        is ticked or a switch is on: those are `checked` and `on`."""
         ...
 
     def just_released(self) -> Bool:

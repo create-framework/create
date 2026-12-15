@@ -25,7 +25,7 @@ closes the list, and a click anywhere else closes it without choosing.
 The list opens below the field, or above it where that leaves more
 room, and shows at most `max_items` at once: the mouse wheel scrolls
 the rest into view. While the list is open, it counts as part of the
-dropdown: `is_hovered()`, `just_pressed()`, `is_down()` and `just_released()` answer
+dropdown: `is_hovered()`, `just_pressed()`, `is_pressed()` and `just_released()` answer
 for the field and the list together.
 
 In a `UI`, it works without a mouse too. While it has focus, Enter,
@@ -135,13 +135,13 @@ def just_pressed(self) -> Bool
 
 Whether the left button went down over it this frame.
 
-### `is_down`
+### `is_pressed`
 
 ```mojo
-def is_down(self) -> Bool
+def is_pressed(self) -> Bool
 ```
 
-Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved.
+Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved. It is not whether a checkbox is ticked or a switch is on: those are `checked` and `on`.
 
 ### `just_released`
 

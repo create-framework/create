@@ -22,7 +22,7 @@ if self.play.just_released():
 ```
 
 `just_released()` is the click: the button let go over it, after being
-pressed on it. `just_pressed()` is the press, `is_down()` whether it is held,
+pressed on it. `just_pressed()` is the press, `is_pressed()` whether it is held,
 and `is_hovered()` whether the pointer is over it.
 
 It is filled in the colours' `primary` unless its `style` says
@@ -95,13 +95,13 @@ def just_pressed(self) -> Bool
 
 Whether the left button went down over it this frame.
 
-### `is_down`
+### `is_pressed`
 
 ```mojo
-def is_down(self) -> Bool
+def is_pressed(self) -> Bool
 ```
 
-Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved.
+Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved. It is not whether a checkbox is ticked or a switch is on: those are `checked` and `on`.
 
 ### `just_released`
 

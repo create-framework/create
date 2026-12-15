@@ -25,7 +25,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     they are: `bind("jump", Key.SPACE, GamepadButton.SOUTH)`.
 
     A trigger is bound as its button, `GamepadButton.RIGHT_TRIGGER`, which
-    is down while the trigger is pulled past `Gamepad.TRIGGER_PRESS`.
+    is held while the trigger is pulled past `Gamepad.TRIGGER_PRESS`.
 
     A key binding can need modifiers held with it, a shortcut such as
     Ctrl+S: `Binding(Key.S, ctrl=True)`. Each modifier is either side of
@@ -118,10 +118,14 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     def _modifiers_held(self, keyboard: Keyboard) -> Bool:
         """Whether every modifier it needs is held."""
         return (
-            (not (self._modifiers & _CTRL) or keyboard.is_down(Key.CTRL))
-            and (not (self._modifiers & _SHIFT) or keyboard.is_down(Key.SHIFT))
-            and (not (self._modifiers & _ALT) or keyboard.is_down(Key.ALT))
-            and (not (self._modifiers & _SUPER) or keyboard.is_down(Key.SUPER))
+            (not (self._modifiers & _CTRL) or keyboard.is_pressed(Key.CTRL))
+            and (
+                not (self._modifiers & _SHIFT) or keyboard.is_pressed(Key.SHIFT)
+            )
+            and (not (self._modifiers & _ALT) or keyboard.is_pressed(Key.ALT))
+            and (
+                not (self._modifiers & _SUPER) or keyboard.is_pressed(Key.SUPER)
+            )
         )
 
     def _key_matches(self, keyboard: Keyboard) -> Bool:
@@ -129,17 +133,19 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         modifiers held; for a key binding."""
         var key = Key(self._code)
         return (
-            keyboard.is_down(key) or keyboard.just_pressed(key)
+            keyboard.is_pressed(key) or keyboard.just_pressed(key)
         ) and self._modifiers_held(keyboard)
 
-    def _is_down(self, keyboard: Keyboard, mouse: Mouse, pad: Gamepad) -> Bool:
+    def _is_pressed(
+        self, keyboard: Keyboard, mouse: Mouse, pad: Gamepad
+    ) -> Bool:
         if self._kind == _KEY:
-            return keyboard.is_down(Key(self._code)) and self._modifiers_held(
-                keyboard
-            )
+            return keyboard.is_pressed(
+                Key(self._code)
+            ) and self._modifiers_held(keyboard)
         if self._kind == _MOUSE_BUTTON:
-            return mouse.is_down(MouseButton(self._code))
-        return pad.is_down(GamepadButton(self._code))
+            return mouse.is_pressed(MouseButton(self._code))
+        return pad.is_pressed(GamepadButton(self._code))
 
     def _is_gamepad(self) -> Bool:
         return self._kind == _GAMEPAD_BUTTON

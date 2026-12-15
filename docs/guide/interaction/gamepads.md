@@ -2,8 +2,8 @@
 
 Create reads game controllers, such as Xbox and PlayStation pads, for one player or several. This
 page explains how pads are numbered, how to read their sticks, triggers and buttons, and how to make
-one rumble. What every device has in common (`is_down`, `just_pressed` and `just_released`) is in
-[Input](input.md#down-pressed-and-released).
+one rumble. What every device has in common (`is_pressed`, `just_pressed` and `just_released`) is in
+[Input](input.md#held-pressed-and-released).
 
 ## Reading a pad
 

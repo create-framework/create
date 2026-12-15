@@ -194,10 +194,10 @@ struct Tabs(
         if self._pointer.hovered:
             under = self._tab_at(pointer)
         self._hovered_tab = under
-        if self._pointer.pressed:
+        if self._pointer.just_pressed:
             self._pressed_tab = under
         var before = self.selected
-        if self._pointer.released and under == self._pressed_tab:
+        if self._pointer.just_released and under == self._pressed_tab:
             self.selected = under
         if enabled and self.options:
             # right selects the tab after, left the one before, turned

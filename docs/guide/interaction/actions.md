@@ -10,7 +10,7 @@ an action, how to read it, and how each player has actions of their own.
 
 `context.actions()` holds the actions. Bind keys and buttons to an action once, in `create`, with
 `bind`, and read the action in `update` with the same three questions every device answers (see
-[Input](input.md#down-pressed-and-released)): `is_down`, `just_pressed` and `just_released`.
+[Input](input.md#held-pressed-and-released)): `is_pressed`, `just_pressed` and `just_released`.
 
 ```mojo
 from create import *
@@ -34,9 +34,9 @@ struct Jumper(Program):
         if on_ground and context.actions().just_pressed("jump"):
             self.velocity.y = 500
         self.velocity.x = 0
-        if context.actions().is_down("left"):
+        if context.actions().is_pressed("left"):
             self.velocity.x -= 300
-        if context.actions().is_down("right"):
+        if context.actions().is_pressed("right"):
             self.velocity.x += 300
         self.velocity.y -= 1200 * context.time.delta  # gravity
         self.position = self.position + self.velocity * context.time.delta
@@ -53,18 +53,18 @@ def main() raises:
 
 - **A binding is a key, a mouse button or a gamepad button,** and a key can need modifiers held with
   it (see [Shortcuts with modifiers](#shortcuts-with-modifiers)). A trigger is bound as its button,
-  `GamepadButton.RIGHT_TRIGGER`, which is down while the trigger is pulled more than halfway (see
+  `GamepadButton.RIGHT_TRIGGER`, which is held while the trigger is pulled more than halfway (see
   [Gamepads](gamepads.md)).
-- **The bindings of an action merge.** The action is down while any of them is held, it is pressed
-  when the first goes down, and it is released when the last comes up. So pressing Space while W
-  already holds "jump" is not a second jump.
+- **The bindings of an action merge.** `is_pressed` is true while any of them is held,
+  `just_pressed` when the first goes down and `just_released` when the last comes up. So pressing
+  Space while W already holds "jump" is not a second jump.
 - **Actions are read once a frame, before `update`.** An action bound or unbound in `update` reads
   its new bindings from the next frame.
 - **Reading needs no `mut`.** A function that takes the context without `mut`, such as a `draw(self,
   context: Context, mut canvas: Canvas)` method, can read `context.actions()`; binding and unbinding
   need `mut`.
 - **A `UI` doesn't keep the keys from an action.** Typing a name with W in it into a text field
-  still holds an action bound to W, as `context.keyboard.is_down(Key.W)` would read. Check
+  still holds an action bound to W, as `context.keyboard.is_pressed(Key.W)` would read. Check
   `ui.wants_keyboard(context)` or `ui.wants_mouse(context)` before acting on one (see [Keeping the
   game's input apart](../ui/focus.md#keeping-the-games-input-apart)).
 - `bind` adds to the bindings an action already has, and adds none twice. `bindings(action)` lists
@@ -116,8 +116,8 @@ self.heading -= context.actions().axis("turn") * 3 * context.time.delta
 ```
 
 **An action is one kind,** buttons, an axis or a vector, set by the first call that binds it.
-Reading it the wrong way, such as `is_down("move")`, stops the program and names the read to use. So
-does binding it another way while it has bindings: unbind it first.
+Reading it the wrong way, such as `is_pressed("move")`, stops the program and names the read to use.
+So does binding it another way while it has bindings: unbind it first.
 
 ## Shortcuts with modifiers
 

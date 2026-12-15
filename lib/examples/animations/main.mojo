@@ -76,13 +76,13 @@ struct Game(Program):
                 self.spinning = False
         else:
             var dx = 0.0
-            if context.keyboard.is_down(Key.A) or context.keyboard.is_down(
-                Key.LEFT
-            ):
+            if context.keyboard.is_pressed(
+                Key.A
+            ) or context.keyboard.is_pressed(Key.LEFT):
                 dx -= speed
-            if context.keyboard.is_down(Key.D) or context.keyboard.is_down(
-                Key.RIGHT
-            ):
+            if context.keyboard.is_pressed(
+                Key.D
+            ) or context.keyboard.is_pressed(Key.RIGHT):
                 dx += speed
             self.x += dx
 

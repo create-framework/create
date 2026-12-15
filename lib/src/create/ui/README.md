@@ -47,7 +47,7 @@ pointer with `canvas.to_local`, so a widget under a camera or a transform is hit
 and feeds it to the widget's `_Pointer`, which keeps whether it is hovered and held and this frame's
 press and click. A widget that hit-tests one shape does both with `_pointer.update_over`; one that
 counts Enter, Space or a gamepad's south button as a click passes `activated`, so `just_released()`
-reports it. The queries `Clickable` declares, `is_hovered`, `just_pressed`, `is_down` and
+reports it. The queries `Clickable` declares, `is_hovered`, `just_pressed`, `is_pressed` and
 `just_released`, are written once, in `_Clickable`, from the `_Pointer` a widget's `_pointer_state`
 gives: a number field gives its field's and buttons' together. It then resolves the widget's look
 for that state from a `_Theme` and keeps it, so `draw_to` only places the parts and draws each in

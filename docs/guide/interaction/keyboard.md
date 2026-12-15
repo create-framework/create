@@ -2,20 +2,20 @@
 
 `context.keyboard` tells a program which keys are held, and which went down or came up this frame.
 This page explains how keys are named, and why. Reading what the player types, as text, is a
-separate job, explained in [Typing](typing.md). What every device has in common (`is_down`,
-`just_pressed` and `just_released`) is in [Input](input.md#down-pressed-and-released).
+separate job, explained in [Typing](typing.md). What every device has in common (`is_pressed`,
+`just_pressed` and `just_released`) is in [Input](input.md#held-pressed-and-released).
 
 ## Reading keys
 
-`context.keyboard.is_down(key)` is true while a key is held, and `just_pressed(key)` and
+`context.keyboard.is_pressed(key)` is true while a key is held, and `just_pressed(key)` and
 `just_released(key)` only in the frame it goes down or comes up:
 
 ```mojo
 # In `update`: walk while an arrow is held, jump once per press of Space.
 var step = 200 * context.time.delta
-if context.keyboard.is_down(Key.LEFT):
+if context.keyboard.is_pressed(Key.LEFT):
     self.position = self.position - Vector(step, 0)
-if context.keyboard.is_down(Key.RIGHT):
+if context.keyboard.is_pressed(Key.RIGHT):
     self.position = self.position + Vector(step, 0)
 if context.keyboard.just_pressed(Key.SPACE):
     self.jump()
@@ -62,7 +62,7 @@ type. With [text input enabled](typing.md#enabling-text-input), read characters 
 ## Modifier keys
 
 `Key.CTRL`, `Key.SHIFT`, `Key.ALT` and `Key.SUPER` match the key on either side of the keyboard, so
-`is_down(Key.SHIFT)` is true while either Shift is held. To tell the two sides apart, use
+`is_pressed(Key.SHIFT)` is true while either Shift is held. To tell the two sides apart, use
 `LEFT_SHIFT` and `RIGHT_SHIFT`, and likewise for the others. (`SUPER` is the Windows key on a PC and
 Command on a Mac.)
 

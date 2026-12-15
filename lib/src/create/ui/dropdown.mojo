@@ -82,7 +82,7 @@ struct Dropdown(
     The list opens below the field, or above it where that leaves more
     room, and shows at most `max_items` at once: the mouse wheel scrolls
     the rest into view. While the list is open, it counts as part of the
-    dropdown: `is_hovered()`, `just_pressed()`, `is_down()` and `just_released()` answer
+    dropdown: `is_hovered()`, `just_pressed()`, `is_pressed()` and `just_released()` answer
     for the field and the list together.
 
     In a `UI`, it works without a mouse too. While it has focus, Enter,
@@ -255,7 +255,7 @@ struct Dropdown(
         if enabled and self._open:
             if mouse.just_pressed():
                 self._pressed_item = self._hovered_item
-            if self._pointer.released:
+            if self._pointer.just_released:
                 if in_list and self._hovered_item == self._pressed_item:
                     if self._hovered_item >= 0:
                         self.selected = self._hovered_item
@@ -269,7 +269,7 @@ struct Dropdown(
             if self._open:
                 self._keys_while_open(context, focus)
         elif enabled and (
-            (self._pointer.released and in_field) or focus.activated
+            (self._pointer.just_released and in_field) or focus.activated
         ):
             self._open_list(canvas, theme)
         self._changed = self.selected != before

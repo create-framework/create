@@ -77,7 +77,8 @@ struct KeyboardEvent(Copyable, Movable, Writable):
         self._label = _label
 
     def is_press(self, key: Key) -> Bool:
-        """Whether this is `key` going down: a `PRESS`, not a `REPEAT`."""
+        """Whether this is `key` going down: a `PRESS`, not a `REPEAT`.
+        Whether a key is held now is `Keyboard.is_pressed`."""
         return self.kind == KeyboardEventKind.PRESS and self.key == key
 
     def is_release(self, key: Key) -> Bool:

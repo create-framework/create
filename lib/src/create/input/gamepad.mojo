@@ -8,7 +8,7 @@ from .gamepad_event_kind import GamepadEventKind
 struct Gamepad(Copyable, Movable, Writable):
     """One gamepad's state for one frame, read as `context.gamepad(player)`.
 
-    `is_down` is true every frame a button is held. `just_pressed` and
+    `is_pressed` is true every frame a button is held. `just_pressed` and
     `just_released` report the button going down or coming up in this
     frame. Name buttons through `GamepadButton`.
 
@@ -78,8 +78,8 @@ struct Gamepad(Copyable, Movable, Writable):
     var _right_raw: Vector
     # 26 buttons and the two triggers, one bit each.
     var _held_buttons: Int
-    var _pressed_buttons: Int
-    var _released_buttons: Int
+    var _just_pressed_buttons: Int
+    var _just_released_buttons: Int
     var _events: List[GamepadEvent]
 
     def __init__(out self):
@@ -96,8 +96,8 @@ struct Gamepad(Copyable, Movable, Writable):
         self._left_raw = Vector.ZERO
         self._right_raw = Vector.ZERO
         self._held_buttons = 0
-        self._pressed_buttons = 0
-        self._released_buttons = 0
+        self._just_pressed_buttons = 0
+        self._just_released_buttons = 0
         self._events = []
 
     def events(self) -> ref[self._events] List[GamepadEvent]:
@@ -135,21 +135,21 @@ struct Gamepad(Copyable, Movable, Writable):
             ")",
         )
 
-    def is_down(self, button: GamepadButton) -> Bool:
+    def is_pressed(self, button: GamepadButton) -> Bool:
         """Whether `button` is held right now."""
         return (self._held_buttons & button._bit()) != 0
 
     def just_pressed(self, button: GamepadButton) -> Bool:
         """Whether `button` went down this frame: true once per press."""
-        return (self._pressed_buttons & button._bit()) != 0
+        return (self._just_pressed_buttons & button._bit()) != 0
 
     def just_released(self, button: GamepadButton) -> Bool:
         """Whether `button` came up this frame: true once per release."""
-        return (self._released_buttons & button._bit()) != 0
+        return (self._just_released_buttons & button._bit()) != 0
 
     def _new_frame(mut self):
-        self._pressed_buttons = 0
-        self._released_buttons = 0
+        self._just_pressed_buttons = 0
+        self._just_released_buttons = 0
         self.connected_this_frame = False
         self.disconnected_this_frame = False
         self._events.clear()  # keeps its storage for the next frame
@@ -158,10 +158,10 @@ struct Gamepad(Copyable, Movable, Writable):
             self.name = ""
 
     def _press(mut self, button: GamepadButton, time: Float64 = 0.0):
-        if not self.is_down(button):
+        if not self.is_pressed(button):
             self.button = button
             self._held_buttons |= button._bit()
-            self._pressed_buttons |= button._bit()
+            self._just_pressed_buttons |= button._bit()
             self._events.append(
                 GamepadEvent(GamepadEventKind.PRESS, button=button, time=time)
             )
@@ -170,7 +170,7 @@ struct Gamepad(Copyable, Movable, Writable):
         """Let go of every held button, each with its released edge and a
         `RELEASE` event at `time`."""
         self._release_events(self._held_buttons, time)
-        self._released_buttons |= self._held_buttons
+        self._just_released_buttons |= self._held_buttons
         self._held_buttons = 0
 
     def _release_events(mut self, buttons: Int, time: Float64):
@@ -187,16 +187,16 @@ struct Gamepad(Copyable, Movable, Writable):
     def _take_frame(mut self, previous: Gamepad):
         """Keep what `previous`, the pad this one replaces in its slot, did
         this frame: its edges and its events, so the two still agree."""
-        self._pressed_buttons = previous._pressed_buttons
-        self._released_buttons = previous._released_buttons
+        self._just_pressed_buttons = previous._just_pressed_buttons
+        self._just_released_buttons = previous._just_released_buttons
         self._events = previous._events.copy()
 
     def _release(mut self, button: GamepadButton, time: Float64 = 0.0):
         # Already up when focus loss let go of it: released once, not twice.
-        if not self.is_down(button):
+        if not self.is_pressed(button):
             return
         self._held_buttons &= ~button._bit()
-        self._released_buttons |= button._bit()
+        self._just_released_buttons |= button._bit()
         self._events.append(
             GamepadEvent(GamepadEventKind.RELEASE, button=button, time=time)
         )

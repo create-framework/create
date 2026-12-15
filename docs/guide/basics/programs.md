@@ -33,7 +33,7 @@ struct Example(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
-        if context.mouse.is_down():  # held this frame; the left button by default
+        if context.mouse.is_pressed():  # held this frame; the left button by default
             canvas.fill(Color.ORANGE)
         else:
             canvas.fill(Color.BLUE)
