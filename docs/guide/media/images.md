@@ -108,7 +108,7 @@ Build one anywhere, `create` included, and keep it as a field to draw into acros
 - **[`save_image` and `save_screenshot`](capture.md#saving-images) write at once**, since an
   offscreen canvas has no frame to wait for. `save_screenshot` writes the canvas's pixels at its own
   `pixel_scale`, with their alpha, and `save_image` keeps the alpha only with `transparent=True`.
-  The `autoclear` and `letterbox_color` settings have no effect on an offscreen canvas.
+  The `autoclear` setting has no effect on an offscreen canvas.
 - **Each one keeps its own caches** of the letters and images drawn into it (the fonts themselves
   are shared). So a few canvases kept for the whole run are cheap, but a new one for every object
   every frame is not.

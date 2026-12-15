@@ -23,7 +23,10 @@ ALLOWED = {
         "app", "drawing", "input", "geometry", "color", "text", "math",
         "_native", "_stop",
     },
-    "app": {"input", "drawing", "image", "math", "time", "_native", "_stop"},
+    "app": {
+        "input", "drawing", "image", "color", "math", "time", "_native",
+        "_stop",
+    },
     "input": {"math", "_stop"},
     "drawing": {
         "geometry", "color", "image", "animation", "text", "math",

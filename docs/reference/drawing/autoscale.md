@@ -7,12 +7,12 @@ struct Autoscale
 How the program's design size maps onto the window.
 
 The design size is the coordinate space a program is authored in:
-the size passed to `run`, or pinned by `context.set_design_size`. It is a property of
+the size passed to `run`, or pinned by `context.window.set_design_size`. It is a property of
 the program, not of the display, and a resize or a fullscreen toggle never
 changes it. What changes is how it lands on the window:
 
 - `FIT` scales uniformly by `min(w, h)`, centres the design, and paints the
-  leftover with `canvas.set_letterbox_color` after the frame is rendered,
+  leftover with `context.window.set_letterbox_color` after the frame is rendered,
   which also clips anything rendered past the design bounds.
   `canvas.width()`/`height()` never move, so a layout written against them
   survives any window size.
@@ -28,7 +28,7 @@ changes it. What changes is how it lands on the window:
 `run` starts programs in `FIT`, because `OFF` punishes the obvious way to
 write a program: coordinates laid out against the size the author had,
 silently rearranged on any other display. `create` can pass either other
-mode to `context.set_autoscale`.
+mode to `context.window.set_autoscale`.
 
 `FIT` pins `canvas.width()`/`height()` to the design size, so a rectangle at a
 fixed x is always inside the world by the same margin. `EXTEND` and `OFF`

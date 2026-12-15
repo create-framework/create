@@ -290,7 +290,7 @@ Draw the focus ring as `ring` says. A negative or NaN thickness or gap stops the
 def is_cursors_enabled(self) -> Bool
 ```
 
-Whether the cursor changes over its widgets: the hand over one that can be clicked or dragged, and the I-beam over a text field, while it is hovered or held. Starts on. The cursor from `context.cursor()` shows everywhere else and takes precedence while it is `Cursor.HIDDEN` or the mouse is locked.
+Whether the cursor changes over its widgets: the hand over one that can be clicked or dragged, and the I-beam over a text field, while it is hovered or held. Starts on. The cursor from `context.window.cursor()` shows everywhere else and takes precedence while it is `Cursor.HIDDEN` or the mouse is locked.
 
 ### `set_cursors_enabled`
 
@@ -314,7 +314,7 @@ Change the cursor over widgets again, as by default: the hand over one that can 
 def disable_cursors(mut self)
 ```
 
-Leave the cursor alone over widgets, for a game that draws its own cursor. `context.cursor()` then shows everywhere.
+Leave the cursor alone over widgets, for a game that draws its own cursor. `context.window.cursor()` then shows everywhere.
 
 ### `state_layers`
 
@@ -429,7 +429,7 @@ if (
     context.input.just_pressed(Key.ESCAPE)
     and not self.ui.wants_keyboard(context)
 ):
-    context.quit()
+    context.window.close()
 ```
 
 ### `is_enabled`

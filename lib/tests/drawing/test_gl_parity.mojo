@@ -712,7 +712,7 @@ struct _Parity(Program):
 
     @staticmethod
     def create(mut context: Context, shape: Int) raises -> _Parity:
-        context.set_design_size(_DESIGN_W, _DESIGN_H)
+        context.window.set_design_size(_DESIGN_W, _DESIGN_H)
         return _Parity(
             Image.load("../fixtures/test_2x2.png"),
             Image.solid(30, 30, Color(0xE0, 0x90, 0x40)),
@@ -1618,7 +1618,7 @@ def _create(
     size is pinned.
     """
     var program = _Parity.create(context, shape)
-    context._set_viewport(state, _PIXEL_W, _PIXEL_H)
+    context.window._set_viewport(state, _PIXEL_W, _PIXEL_H)
     return program^
 
 

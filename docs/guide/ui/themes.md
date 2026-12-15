@@ -32,7 +32,7 @@ struct Menu(Program):
         self.ui.update(context, canvas)
         canvas.draw(self.ui)
         if self.ui[self.play].just_released():
-            context.quit()
+            context.window.close()
 
 
 def main() raises:

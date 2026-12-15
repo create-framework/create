@@ -52,7 +52,7 @@ def test_sequential_failed_construction_does_not_crash() raises -> None:
 
 
 def main() raises:
-    # Every `Window` here expects SDL's dummy driver: no real window opens on
+    # Every `CPUWindow` here expects SDL's dummy driver: no real window opens on
     # the desktop, and `GLWindow` is refused a context. `pixi run test` picks
     # the driver per display, so pin it before the first SDL call reads it.
     _ = setenv("SDL_VIDEODRIVER", "dummy", True)

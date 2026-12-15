@@ -118,7 +118,7 @@ The title can be left out here too, so `run[Game](development)` opens a window t
 
 - **`headless=True`** runs the program without a window, as `run_headless` does: time advances 16 ms
   a frame, there is no input and the window's settings are ignored. The run lasts until the program
-  calls `context.quit()`.
+  calls `context.window.close()`.
 - **`frames=N`** quits after N frames, the first included, with a window or without one. It is
   `None` by default, for a run with no limit.
 
@@ -204,11 +204,13 @@ instead.
 
 What the loop hands `create` and every `update` is a parameter:
 
-- **`Context`** is the run's state and outlives the frame. Its *readings*, the time and the input
-  devices, are filled in by the loop before each `update`: it advances `context.time` and records
-  what happened to the keyboard, the mouse and the gamepads in `context.input`. Read them, but don't
-  change them: the loop works out the next frame's readings from them. Input only arrives this way;
-  there are no event callbacks. See [Input](../interaction/input.md).
+- **`Context`** is the run's state and outlives the frame. It holds three groups: `context.window`,
+  the window's settings; `context.time`, the clock; and `context.input`, the input devices. Its
+  *readings*, the time and the input, are filled in by the loop before each `update`: it advances
+  `context.time` and records what happened to the keyboard, the mouse and the gamepads in
+  `context.input`. Read them, but don't change them: the loop works out the next frame's readings
+  from them. Input only arrives this way; there are no event callbacks. See
+  [Input](../interaction/input.md).
 - **`Canvas`** is where this frame is drawn. The loop builds a fresh one every frame, so don't keep
   it in a field; draw on the one each call receives.
 
@@ -240,8 +242,8 @@ Some things reset every frame, some last until a `with` block ends, and some las
 | The camera, set with `canvas.set_camera` | Until the end of the frame | [Coordinates](coordinates.md#the-camera) |
 | The transform set with `canvas.translate`, `rotate` and `scale` | Until the end of the frame, or of the `with canvas.transform():` block around it | [Transforms](../math/transforms.md#transforming-what-you-draw) |
 | Anything set by a `with` block: `canvas.style(...)`, `transform`, `overlay`, `clip` | Until the block ends | [The canvas](../drawing/canvas.md#transforms-and-guards) |
-| The canvas settings: `autoclear`, `letterbox_color`, `antialiasing`, `colors` | Until changed; `colors` from the call on, the others for the whole frame they are set in | [The canvas](../drawing/canvas.md#settings-that-outlive-the-frame) |
-| The run's settings on `Context`: `title`, `design_size`, `cursor`, … | Until changed; when each takes effect is [below](#when-a-change-applies) | [The run's settings](#the-runs-settings) |
+| The canvas settings: `autoclear`, `antialiasing`, `color_scheme` | Until changed; `color_scheme` from the call on, the others for the whole frame they are set in | [The canvas](../drawing/canvas.md#settings-that-outlive-the-frame) |
+| The run's settings on `context.window`, `context.time` and `context.input`: `title`, `design_size`, `letterbox_color`, `cursor`, … | Until changed; when each takes effect is [below](#when-a-change-applies) | [The run's settings](#the-runs-settings) |
 | A recording | Until it stops, or the run ends | [Recording](../media/capture.md#recording) |
 | The program's own fields | The whole run | [Parameters and fields](#parameters-and-fields) |
 
@@ -249,26 +251,28 @@ So set the frame's style in `update`, every frame, and the lasting settings once
 
 ## The run's settings
 
-`Context` holds the run's settings, including the design size, the window title and the time scale.
-Write a setting with a `set_` method. Read it with the setting's name, or an `is_` method for a
-setting that is on or off. A setting that is on or off also has a pair of verbs, such as
-`context.disable_resizing()` for `context.set_resizable(False)`, which read better when the choice
-is fixed; `set_` takes a condition.
+`Context` holds the run's settings in its three groups: the window's in `context.window`, such as
+the design size, the title and the letterbox colour; the time's in `context.time`, such as the time
+scale; and the input's in `context.input`, such as the mouse lock. Write a setting with a `set_`
+method. Read it with the setting's name, or an `is_` method for a setting that is on or off. A
+setting that is on or off also has a pair of verbs, such as `context.window.disable_resizing()` for
+`context.window.set_resizable(False)`, which read better when the choice is fixed; `set_` takes a
+condition.
 
 ```mojo
 # In `create`:
-context.set_autoscale(Autoscale.EXTEND)
-context.set_title("Level 1")
-context.disable_resizing()
-var mode = context.autoscale()  # Autoscale.EXTEND
-var resizable = context.is_resizable()  # False
+context.window.set_autoscale(Autoscale.EXTEND)
+context.window.set_title("Level 1")
+context.window.disable_resizing()
+var mode = context.window.autoscale()  # Autoscale.EXTEND
+var resizable = context.window.is_resizable()  # False
 ```
 
-`Context`'s only fields are `time` and `input`, which hold the readings and the time's and the
-input's own settings.
+`Context`'s only fields are these three groups, `window`, `time` and `input`.
 
 You can change the settings passed to `run` from the program. Antialiasing is set through
-`canvas.set_antialiasing`, and the other settings are on `Context`. The backend is chosen at launch.
+`canvas.set_antialiasing`, and the others are on `Context`'s groups. The backend is chosen at
+launch.
 
 Set the [pixel density](coordinates.md#pixel-density), [cursor](../interaction/mouse.md#the-cursor),
 [mouse lock](../interaction/mouse.md#locking-the-mouse), [text
@@ -282,12 +286,13 @@ should hold from the start.
 Each setting takes effect at one of three points:
 
 - The [canvas settings](../drawing/canvas.md#settings-that-outlive-the-frame), window title,
-  resizability, cursor, mouse lock and text input apply in the frame they are set in.
+  resizability, cursor, letterbox colour, mouse lock and text input apply in the frame they are set
+  in.
 - Design size, autoscale, pixel density and window mode change the next frame's size or shape. A
   change to the time scale or pause also applies from the next frame, since the current frame
   already has its `delta`. Some desktops take an extra frame to report the new size after a change
   of window mode.
-- The frame-rate cap, the frame mode, `request_frame()`, `quit()` and `rumble()` take effect when
+- The frame-rate cap, the frame mode, `request_frame()`, `close()` and `rumble()` take effect when
   `update` returns.
 
 Reading a setting back gives the new value at once, even before it takes effect. Headless runs
@@ -297,7 +302,7 @@ ignore the window settings and `rumble`.
 
 A program runs in a window, which `run` opens with the title and size it is given. How the window
 presents itself is its **mode**, set with `run(..., mode=)` or later with
-`context.set_window_mode(mode)`:
+`context.window.set_mode(mode)`:
 
 | Mode | The window |
 |---|---|
@@ -321,15 +326,15 @@ context.input.unbind(Action.FULLSCREEN)
 context.input.bind(Action.FULLSCREEN, Key.F12)
 ```
 
-`context.set_title(text)` changes the text in the window's title bar, such as to show the level
-being played, and `context.disable_resizing()` stops the player from dragging the window's edges to
-resize it. Both show from the frame they are set in, and cost nothing to set every frame, since the
-window is only told when they change.
+`context.window.set_title(text)` changes the text in the window's title bar, such as to show the
+level being played, and `context.window.disable_resizing()` stops the player from dragging the
+window's edges to resize it. Both show from the frame they are set in, and cost nothing to set every
+frame, since the window is only told when they change.
 
 **Ending the run.** The run ends in two ways: when the player closes the window, and when the
-program calls `context.quit()`, once the current `update` returns. Escape is an ordinary key, free
-for a pause menu, so a program that should quit on it says so. The built-in action `Action.QUIT`
-quits the run when pressed, and is bound to nothing until the program binds it:
+program calls `context.window.close()`, once the current `update` returns. Escape is an ordinary
+key, free for a pause menu, so a program that should quit on it says so. The built-in action
+`Action.QUIT` quits the run when pressed, and is bound to nothing until the program binds it:
 
 ```mojo
 # In `create`: Escape quits.
@@ -346,7 +351,7 @@ A game with a pause menu gives the player a way out from it, such as a Quit butt
 if context.input.just_pressed(Key.ESCAPE):
     self.paused = not self.paused
 if self.paused and self.quit_button.contains(context.input.mouse_position) and context.input.just_pressed(Mouse.LEFT):
-    context.quit()
+    context.window.close()
 ```
 
 When the run ends, `run` returns, a recording still running is finished and saved, and `main`
@@ -445,7 +450,7 @@ is compiled. See [lib/examples/scenes](../../../lib/examples/scenes/main.mojo).
 ## The window's size
 
 **Read the screen's size every frame rather than keeping it.** Before the first frame, and after
-every `context.set_window_mode`, Create waits a short time for the window to take the size its mode
+every `context.window.set_mode`, Create waits a short time for the window to take the size its mode
 gives it, so `create`'s frame is usually drawn at the window's full screen or maximized size. A slow
 window manager can still take longer, and the size then changes a frame or more later. The size also
 changes while the program runs: the user can resize the window, and under `EXTEND` the canvas grows

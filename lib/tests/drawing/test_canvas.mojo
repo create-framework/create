@@ -2431,7 +2431,7 @@ struct QuitOnFrameTwo(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         self.frame = context.time.frame_count()
         if self.frame == 2:
-            context.quit()
+            context.window.close()
 
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
@@ -2829,7 +2829,7 @@ def test_both_captures_can_be_pending_in_one_frame() raises -> None:
 def _fresh_canvas() raises -> Canvas:
     var context = Context()
     var state = _PersistentCanvasState()
-    context._set_viewport(state, 100, 100)
+    context.window._set_viewport(state, 100, 100)
     return context._new_canvas(state^)
 
 

@@ -1,10 +1,10 @@
-"""Headless tests for `Window`'s pixel-buffer rendering surface. Requires
+"""Headless tests for `CPUWindow`'s pixel-buffer rendering surface. Requires
 `SDL_VIDEODRIVER=dummy` (no real display) -- forced by this file's `main`.
 """
 
 from std.os import setenv
 from std.testing import TestSuite, assert_equal, assert_true
-from create.app._window import Window, Resized
+from create.app._window import CPUWindow, Resized
 from create.app._window._sdl import (
     SDL_EVENT_WINDOW_RESIZED,
     _OFF_WINDOW_DATA1,
@@ -15,7 +15,7 @@ from _raw_event import new_event_buffer, write_i32, events_without_focus
 
 
 def test_pixels_sized_to_dimensions() raises -> None:
-    var w = Window("t", 8, 4)
+    var w = CPUWindow("t", 8, 4)
     var buf = w.pixels()
     # No direct len() on the raw buffer -- indexing the last byte proves
     # at least width * height * 4 bytes are addressable.
@@ -25,11 +25,11 @@ def test_pixels_sized_to_dimensions() raises -> None:
 
 
 def test_present_after_writing_pixels_does_not_raise() raises -> None:
-    var w = Window("t", 4, 4)
-    # Under SDL_VIDEODRIVER=dummy, a second-or-later Window's vsync'd
+    var w = CPUWindow("t", 4, 4)
+    # Under SDL_VIDEODRIVER=dummy, a second-or-later CPUWindow's vsync'd
     # present() inside one TestSuite process stalls for several seconds
     # (a dummy-driver/testsuite-reflection interaction, not present()
-    # itself -- a real app only ever constructs one Window). Disable
+    # itself -- a real app only ever constructs one CPUWindow). Disable
     # vsync here so the headless suite stays fast; production default
     # (vsync on) is unaffected.
     w.set_vsync(False)
@@ -40,7 +40,7 @@ def test_present_after_writing_pixels_does_not_raise() raises -> None:
 
 
 def test_a_resize_event_leaves_the_buffer_alone() raises -> None:
-    var w = Window("t", 4, 4)
+    var w = CPUWindow("t", 4, 4)
     w.set_vsync(
         False
     )  # see note in test_present_after_writing_pixels_does_not_raise
@@ -58,7 +58,7 @@ def test_a_resize_event_leaves_the_buffer_alone() raises -> None:
 
 
 def test_resize_reallocates_the_pixel_buffer() raises -> None:
-    var w = Window("t", 4, 4)
+    var w = CPUWindow("t", 4, 4)
     w.set_vsync(
         False
     )  # see note in test_present_after_writing_pixels_does_not_raise
@@ -73,7 +73,7 @@ def test_resize_reallocates_the_pixel_buffer() raises -> None:
 
 
 def main() raises:
-    # Every `Window` here expects SDL's dummy driver: no real window opens on
+    # Every `CPUWindow` here expects SDL's dummy driver: no real window opens on
     # the desktop, and `GLWindow` is refused a context. `pixi run test` picks
     # the driver per display, so pin it before the first SDL call reads it.
     _ = setenv("SDL_VIDEODRIVER", "dummy", True)

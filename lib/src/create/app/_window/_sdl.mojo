@@ -16,7 +16,7 @@ Every handle kind (window, renderer, texture, GL context) is this same
 opaque `Int`: nothing here stops passing a texture handle where a
 renderer handle is expected; the compiler can't catch a mixup. Distinct
 nominal wrapper types per handle kind would close that gap, at the cost of
-touching every `SDL` method signature plus both `Window` and `GLWindow`.
+touching every `SDL` method signature plus both `CPUWindow` and `GLWindow`.
 Deliberately deferred: real gap, but a compile-time-safety nicety rather
 than a correctness bug, so not worth the refactor churn until something
 actually trips over it.
@@ -229,7 +229,7 @@ struct SDL:
 
         SDL_Init/SDL_InitSubSystem ref-count each subsystem internally; the
         subsystem only actually shuts down once every matching
-        SDL_QuitSubSystem call has landed. `Window` relies on this instead
+        SDL_QuitSubSystem call has landed. `CPUWindow` relies on this instead
         of tracking its own live-window count (which this Mojo release has
         no global mutable state to hold outside a function body). The last
         gamepad release also closes any pads still open.
@@ -311,7 +311,7 @@ struct SDL:
         """Every window asks for full pixel density: without it a Retina or
         scaled Wayland display hands it a drawable at the logical size and
         upscales it, blurred. Both loops size their frame from
-        `drawable_size()` and `context.pixel_density()`, so they draw at the
+        `drawable_size()` and `context.window.pixel_density()`, so they draw at the
         display's density unless the program lowers it."""
         var flags: UInt64 = SDL_WINDOW_HIGH_PIXEL_DENSITY
         if hidden:
@@ -413,7 +413,7 @@ struct SDL:
 
         Test-only entry point (used by `lib/tests/test_event_translation.mojo`
         to exercise the real poll -> translate path instead of just the
-        offset readers), not used by `Window` itself.
+        offset readers), not used by `CPUWindow` itself.
         """
         return self.lib.call["SDL_PushEvent", Bool](buf)
 

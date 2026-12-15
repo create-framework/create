@@ -6,7 +6,7 @@ program opens a window itself; `run` does. `app` is its only consumer, and
 `drawing` never imports it (see `_gl.mojo`), so the rendering stack stays
 usable with no window at all.
 
-`Window` presents a CPU-side RGBA8 buffer; `GLWindow` owns a current OpenGL
+`CPUWindow` presents a CPU-side RGBA8 buffer; `GLWindow` owns a current OpenGL
 3.3 Core context and binds no GL itself. Both are a `NativeWindow` over one
 shared `_SDLWindow`, so the event pump, clock and gamepads exist once. Every SDL event is translated into
 a typed `Event` before it leaves this package, and nothing SDL-specific
@@ -28,7 +28,7 @@ from ._sdl_window import (
     SYSTEM_CURSOR_TEXT,
     SYSTEM_CURSOR_WAIT,
 )
-from .window import Window
+from .cpu_window import CPUWindow
 from .gl_window import GLWindow
 from .event import (
     Event,

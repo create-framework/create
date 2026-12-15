@@ -1,9 +1,10 @@
-from create.app._window.window import Window
+from create.app._window.cpu_window import CPUWindow
 from create.drawing.antialiasing import Antialiasing
 from create.drawing.autoscale import Autoscale
 from create.drawing.render_backend import RenderBackend
 from create.drawing.canvas import _PersistentCanvasState
-from create.app.context import Context, _check_size
+from create.app.context import Context
+from create.app.window import _check_size
 from std.reflection import call_location
 from ._events import apply_events
 from ._step import first_step, step
@@ -27,7 +28,7 @@ from create._native import Slot, address, check, entry
 
 
 def _update_dimensions(
-    mut win: Window, mut state: _PersistentCanvasState, mut context: Context
+    mut win: CPUWindow, mut state: _PersistentCanvasState, mut context: Context
 ) raises -> Float64:
     """Size the pixel buffer for the window and the density, and point the
     viewport at it; return its pixels per logical pixel.
@@ -44,16 +45,16 @@ def _update_dimensions(
     var window = win.window_size()
     var drawable = win.drawable_size()
     if min(window[0], window[1], drawable[0], drawable[1]) < 1:
-        return context.pixel_density()
-    context._measure_display(window[0], drawable[0])
-    var frame = context._frame_size(drawable)
+        return context.window.pixel_density()
+    context.window._measure_display(window[0], drawable[0])
+    var frame = context.window._frame_size(drawable)
     win.resize(frame[0], frame[1])
-    context._set_viewport(state, frame[0], frame[1], window)
+    context.window._set_viewport(state, frame[0], frame[1], window)
     return Float64(frame[0]) / Float64(window[0])
 
 
 def _wait_for_dimensions(
-    mut win: Window, mut state: _PersistentCanvasState, mut context: Context
+    mut win: CPUWindow, mut state: _PersistentCanvasState, mut context: Context
 ) raises:
     # For fullscreen, SDL fires a bogus (1, 1) Resized before reporting real
     # dimensions, so pump events until the window reports a usable size.
@@ -65,7 +66,7 @@ def _wait_for_dimensions(
 
 
 def _process_events(
-    mut win: Window,
+    mut win: CPUWindow,
     state: _PersistentCanvasState,
     mut context: Context,
     px_per_point: Float64,
@@ -74,7 +75,7 @@ def _process_events(
         win.close()
 
 
-def _present(mut win: Window, mut state: _PersistentCanvasState) raises:
+def _present(mut win: CPUWindow, mut state: _PersistentCanvasState) raises:
     var pixel_w = win.width()
     var pixel_h = win.height()
     state._backend[].present(
@@ -85,7 +86,7 @@ def _present(mut win: Window, mut state: _PersistentCanvasState) raises:
 
 def _run_loop(
     mut driver: _Driver,
-    mut win: Window,
+    mut win: CPUWindow,
     var state: _PersistentCanvasState,
     mut context: Context,
     var applied: _AppliedWindow,
@@ -100,7 +101,11 @@ def _run_loop(
     var frames_run = 1
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
-    while win.is_open() and not context._quit and _more(frames_run, frames):
+    while (
+        win.is_open()
+        and not context.window._closing
+        and _more(frames_run, frames)
+    ):
         frames_run += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
         # unless a recording or a frame limit has to run every frame.
@@ -138,7 +143,7 @@ def _run_loop(
             # The pixel buffer still holds the last frame: drop this one's
             # commands, and show the buffer again only if the window lost it.
             state._backend[]._keep_last_frame()
-            if context._exposed:
+            if context.window._exposed:
                 _present(win, state)
         else:
             _present(win, state)
@@ -191,10 +196,10 @@ def run[
     `Autoscale.OFF` is the opt-out, and the only way the size here stops
     meaning anything: the design size goes unused and coordinates become
     the window's own pixels, which is how a program authors against the
-    display rather than against a fixed space. `context.set_autoscale(mode)`
+    display rather than against a fixed space. `context.window.set_autoscale(mode)`
     switches it later in the run.
 
-    `context.set_design_size(w, h)` pins the same space from inside `create`, which
+    `context.window.set_design_size(w, h)` pins the same space from inside `create`, which
     is where a program with an opinion of its own states it. The size here is
     the shorthand for the common case where the window and the design agree.
 
@@ -245,7 +250,7 @@ def run[
     The settings mean what `run`'s keywords mean. A `frames` limit quits
     after that many frames, frame 1 (`create` and the first `update`)
     included, with a window or without one. A headless run draws as `run_headless` does, 16 ms a frame with no
-    input, and lasts until `context.quit()` or the frame limit; its title and
+    input, and lasts until `context.window.close()` or the frame limit; its title and
     window settings are ignored.
 
     ```mojo
@@ -342,7 +347,7 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     if run.backend == RenderBackend.GPU:
         run_gl(driver, title, run)
         return
-    var win = Window(
+    var win = CPUWindow(
         title,
         width,
         height,
@@ -366,11 +371,11 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     # break on a display the author never had. `autoscale=Autoscale.OFF` opts
     # back out.
     var context = Context()
-    context.set_design_size(width, height)
-    context.set_autoscale(autoscale)
-    context.set_title(title)
-    context.set_resizable(resizable)
-    context.set_window_mode(mode)
+    context.window.set_design_size(width, height)
+    context.window.set_autoscale(autoscale)
+    context.window.set_title(title)
+    context.window.set_resizable(resizable)
+    context.window.set_mode(mode)
     # The mapping comes from `run`'s arguments and is in place before
     # create(), so a dial create() turns applies from the next frame, as it
     # does from `update`.

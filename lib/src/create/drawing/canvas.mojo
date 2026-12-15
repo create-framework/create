@@ -130,10 +130,10 @@ struct _PersistentCanvasState(Movable):
     `disable_stroke()` cannot leak into the next frame.
 
     It also holds the frame-wide settings a program sets once and keeps
-    (the autoclear, the letterbox colour and the antialiasing), so they can be
-    set in `create` and last until changed. What decides the frame's geometry (the design size
-    and the autoscale mode) stays on `Context`, which the loop reads to
-    derive `_view` before a `Canvas` exists.
+    (the autoclear, the colour scheme and the antialiasing), so they can be
+    set in `create` and last until changed. What decides the frame's
+    geometry (the design size and the autoscale mode) is on the `Window`,
+    which the loop reads to derive `_view` before a `Canvas` exists.
 
     It also owns what the run loop needs *before* a `Canvas` exists: event
     processing maps pointer positions through `_view`, and the dimension wait
@@ -143,11 +143,8 @@ struct _PersistentCanvasState(Movable):
     var _backend: BackendHandle
     var _view: Viewport
     """The authoritative design-to-pixel mapping, re-derived by the loop every
-    frame from `Context`. A `Canvas` copies it; `Canvas._release` deliberately
+    frame from the `Window`. A `Canvas` copies it; `Canvas._release` deliberately
     does not write it back, which would undo the loop's own resize handling."""
-    var letterbox_color: Color
-    """The colour of the bars outside the design area under `Autoscale.FIT`,
-    set through `canvas.set_letterbox_color`."""
     var autoclear: Bool
     """Whether each frame opens with a clear, set through
     `canvas.set_autoclear_enabled`."""
@@ -162,7 +159,6 @@ struct _PersistentCanvasState(Movable):
     def __init__(out self) raises:
         self._backend = BackendHandle()
         self._view = Viewport()
-        self.letterbox_color = Color.BLACK
         self.autoclear = True
         self.color_scheme = ColorScheme.light()
         self.drew = True
@@ -179,10 +175,10 @@ struct _PersistentCanvasState(Movable):
         """Remap onto a framebuffer of this size, stretched over a window
         `logical` pixels in size: the framebuffer's own when not given.
 
-        The design size and the autoscale mode are pushed in from `Context`
+        The design size and the autoscale mode are pushed in from the `Window`
         rather than stored here, so there is one authority for both and a
         dial the last frame turned is picked up at exactly one place: the
-        top of the next frame. Plain values rather than the `Context`, which
+        top of the next frame. Plain values rather than the `Window`, which
         lives in `app` above this package.
         """
         self._view.autoscale = autoscale
@@ -611,7 +607,7 @@ struct Canvas(Movable, _GeometryTarget):
     def _drew(self) -> Bool:
         """Whether anything was recorded since the frame opened, or a
         capture asked for. A draw, `background`, a frame-wide setting such as
-        the antialiasing or the letterbox colour, or a `save_image` or
+        the antialiasing, or a `save_image` or
         `save_screenshot` all count; the frame's own autoclear doesn't. Read
         before `_render_letterbox`, which is the loop's, not the
         program's."""
@@ -622,8 +618,8 @@ struct Canvas(Movable, _GeometryTarget):
             or len(backend.captures.pending_images) > 0
         )
 
-    def _render_letterbox(mut self):
-        """Record the window area outside the design bounds.
+    def _render_letterbox(mut self, color: Color):
+        """Record the window area outside the design bounds, in `color`.
 
         Runs after render, so it doubles as the clip for anything rendered past
         the edges of the design area. Nothing to do under `Autoscale.EXTEND`:
@@ -646,7 +642,7 @@ struct Canvas(Movable, _GeometryTarget):
             Int(self._view.offset_y + self._height * self._scale + 0.5)
         )
         self._state._backend[].buffer.record(
-            letterbox_command(self._state.letterbox_color, cx0, cy0, cx1, cy1)
+            letterbox_command(color, cx0, cy0, cx1, cy1)
         )
 
     # `_uniform`, `_pixel_scale`, `_device_bounds` and `_stroke_thickness_px`
@@ -2441,23 +2437,6 @@ struct Canvas(Movable, _GeometryTarget):
         ```
         """
         self._state.color_scheme = scheme
-
-    def letterbox_color(self) -> Color:
-        """The colour of the bars outside the design area. Black unless set."""
-        return self._state.letterbox_color
-
-    def set_letterbox_color(mut self, color: Color):
-        """Colour the bars outside the design area under `Autoscale.FIT`.
-
-        A frame-wide setting: the bars are painted after the frame is drawn,
-        so this frame's bars take it wherever in the frame it is called, and
-        it lasts until changed: set it once in `create`. Not part of a
-        style. No effect on an offscreen canvas, which has no window to bar.
-        """
-        if color != self._state.letterbox_color:
-            # a change the frame has to show, as a draw does
-            self._state._backend[].buffer.recorded += 1
-        self._state.letterbox_color = color
 
     def font(mut self, font: Font):
         """Draw the next text in `font`, a face from `Font.load`.
