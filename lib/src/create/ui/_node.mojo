@@ -141,7 +141,7 @@ def _update_alone(
     comptime for i in range(len(_Widget.Ts)):
         comptime T = _Widget.Ts[i]
         if kind == i:
-            var theme = _Theme.default(canvas.colors())
+            var theme = _Theme.default(canvas.color_scheme())
             comptime if conforms_to(T, _TreeWidget):
                 at[T](widget)._update(
                     context, canvas, theme, free=True, at=location

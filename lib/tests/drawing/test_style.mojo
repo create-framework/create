@@ -325,14 +325,14 @@ def test_a_style_prints_a_role_by_its_name() raises -> None:
 
 def test_a_canvas_draws_a_role_in_its_colours() raises -> None:
     var canvas = Canvas(40, 40, antialiasing=Antialiasing.OFF)
-    canvas.set_colors(ColorScheme.dark())
+    canvas.set_color_scheme(ColorScheme.dark())
     with canvas.style(Style(fill=ColorRole.PRIMARY, stroke_enabled=False)):
         canvas.rectangle((-10, 0), 20, 40)
     with canvas.style(fill=ColorRole.TERTIARY, stroke_enabled=False):
         canvas.rectangle((10, 0), 20, 40)
     assert_equal(canvas.color_at((-10, 0)), ColorScheme.dark().primary)
     assert_equal(canvas.color_at((10, 0)), ColorScheme.dark().tertiary)
-    assert_equal(canvas.colors().primary, ColorScheme.dark().primary)
+    assert_equal(canvas.color_scheme().primary, ColorScheme.dark().primary)
 
 
 def test_stroke_cap_does_not_switch_the_stroke_on() raises -> None:

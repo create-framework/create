@@ -74,7 +74,7 @@ def update(mut self, mut context: Context, mut canvas: Canvas) raises
 Read what the mouse did to it this frame, choosing the option clicked, and work out its look: call it before drawing it.
 
 It is drawn in the canvas's colours,
-`canvas.colors()`.
+`canvas.color_scheme()`.
 
 ### `selected_text`
 

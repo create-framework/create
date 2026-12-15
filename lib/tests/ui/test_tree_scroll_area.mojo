@@ -381,7 +381,7 @@ def test_a_focused_widget_s_ring_shows_whole_in_a_scroll_area() raises -> None:
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
     ui.update(context, canvas)
     canvas.draw(ui)
-    var ring = ui.colors().primary
+    var ring = ui.color_scheme().primary
     var d = ui[buttons[3]].rect
     # the middle of the ring, beneath D and at its left
     assert_equal(canvas.color_at((0, d.bottom() - 3.5)), ring)

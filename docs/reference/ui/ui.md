@@ -204,21 +204,21 @@ inside a container. To move a widget by where it is on the canvas,
 set its `rect` instead: `ui[handle].rect.position = point`. A `place`
 overrides a `rect` set in the same frame.
 
-### `colors`
+### `color_scheme`
 
 ```mojo
-def colors(self) -> ColorScheme
+def color_scheme(self) -> ColorScheme
 ```
 
-The colours its widgets are drawn in: those set with `set_colors(scheme)`, or else the canvas's, `canvas.colors()`, as of its last `update`.
+The colour scheme its widgets are drawn in: the one set with `set_color_scheme(scheme)`, or else the canvas's, `canvas.color_scheme()`, as of its last `update`.
 
-### `set_colors`
+### `set_color_scheme`
 
 ```mojo
-def set_colors(mut self, colors: Optional[ColorScheme])
+def set_color_scheme(mut self, scheme: Optional[ColorScheme])
 ```
 
-Draw its widgets in `colors`, whatever the canvas's are, such as one dark panel on a light screen; `None` follows the canvas's again.
+Draw its widgets in `scheme`, whatever the canvas's is, such as one dark panel on a light screen; `None` follows the canvas's again.
 
 ### `corner_radius`
 

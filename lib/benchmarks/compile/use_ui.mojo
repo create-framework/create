@@ -24,7 +24,7 @@ struct Menu(Program):
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Self:
         var ui = UI()
-        ui.set_colors(ColorScheme.dark())
+        ui.set_color_scheme(ColorScheme.dark())
         ui.set_corner_radius(6)
         ui.set_spacing(8)
         ui.set_control_height(36)
@@ -89,7 +89,7 @@ struct Menu(Program):
         print(
             self.ui.wants_keyboard(context),
             self.ui.wants_mouse(context),
-            self.ui.colors().primary,
+            self.ui.color_scheme().primary,
         )
         print(self.ui[self.name].text(), self.ui.is_visible(self.audio))
         self.button.update(context, canvas)
