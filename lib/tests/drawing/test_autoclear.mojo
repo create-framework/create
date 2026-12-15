@@ -232,7 +232,7 @@ struct Dots(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         with canvas.style(fill=Color.RED, stroke_enabled=False):
-            canvas.rectangle((context.frame_count() * 20 - 60, 0), 10, 10)
+            canvas.rectangle((context.time.frame_count() * 20 - 60, 0), 10, 10)
 
 
 def test_ink_from_every_frame_accumulates() raises -> None:
@@ -257,7 +257,7 @@ struct OffPartway(Program):
         return OffPartway(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.frame_count() != 2:
+        if context.time.frame_count() != 2:
             return
         assert_equal(canvas.color_at((0, 0)), Color(200), "cleared so far")
         canvas.disable_autoclear()

@@ -246,10 +246,10 @@ def test_built_ins_act_while_a_ui_holds_the_keyboard() raises -> None:
     # key, so both still act.
     var context = _context()
     context.actions().bind(Action.QUIT, Key.ESCAPE)
-    context.keyboard._claim.claim(1, context.frame_count() + 1)
+    context.keyboard._claim.claim(1, context.time.frame_count() + 1)
     _frame_with(context, Key.F11)
     assert_equal(context.window_mode(), WindowMode.FULLSCREEN)
-    context.keyboard._claim.claim(1, context.frame_count() + 1)
+    context.keyboard._claim.claim(1, context.time.frame_count() + 1)
     _frame_with(context, Key.ESCAPE)
     assert_true(context._quit)
 
@@ -257,7 +257,7 @@ def test_built_ins_act_while_a_ui_holds_the_keyboard() raises -> None:
 def test_built_ins_are_quiet_on_a_key_a_widget_used() raises -> None:
     var context = _context()
     context.actions().bind(Action.QUIT, Key.ESCAPE)
-    context._keys_used_frame = context.frame_count() + 1
+    context._keys_used_frame = context.time.frame_count() + 1
     _frame_with(context, Key.ESCAPE)
     assert_false(context._quit)
 

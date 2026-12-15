@@ -14,10 +14,9 @@ with methods such as `context.autoscale()` or, for Boolean settings,
 `context.is_resizable()`.
 
 The dials are the run's, not the drawing's: the autoscale mode and design
-size the next frame's mapping is derived from, the time scale and pause
-the next frame's clock tick reads, and the ones the run loop
-reads after a frame has been released, `max_frame_rate`, `quit` and
-`rumble`. Drawing settings that outlive a frame, such as the font, the
+size the next frame's mapping is derived from, and the ones the run loop
+reads after a frame has been released, `quit` and `rumble`. The time
+settings and frame pacing are on `time`. Drawing settings that outlive a frame, such as the font, the
 letterbox colour and the autoclear, are on the `Canvas`.
 
 Handed alongside the `Canvas` to `Program.create`, at the start of
@@ -28,15 +27,15 @@ frame 1, and to every `Program.update`, frame 1's included.
 part-way through `update` applies to the *next* frame: one frame cannot
 record under two mappings. Set them in `create` to have them hold from
 frame 2, or pass them to `run` to have them hold from frame 1.
-`max_frame_rate`, `quit` and `rumble` are the exception, and only because
-the loop reads them after the frame body returns. A dial read back after such a change
+`quit` and `rumble` are the exception, and only because the loop reads
+them after the frame body returns. A dial read back after such a change
 reports the new value, not the one the frame in hand was built with.
 
 Implements `Copyable`, `Deinitable`, `Movable`.
 
 ## Fields
 
-- `time: Time`: The frame clock. The run loop ticks it before each `update`; read `delta` and `elapsed` here, and don't write it: the loop derives the next delta from it.
+- `time: Time`: The run's time: the frame clock, which the run loop ticks before each `update`, its scale and pause, the frame count and rate, and the frame pacing. Read `delta` and `elapsed` here, and set the time's settings through it, such as `context.time.pause()`.
 - `keyboard: Keyboard`: The keyboard: keys and typed text. The run loop folds each frame's events into it before `update`, so it is settled for the whole frame. Read it, don't write it: the loop carries it into the next frame.
 - `mouse: Mouse`: The mouse: position, buttons and wheel, in screen space. Settled before `update` and carried between frames, like `keyboard`.
 
@@ -331,157 +330,6 @@ size, so the next frame is usually drawn at that size. A slow window
 manager can take a frame or two longer ("The window's size" in
 docs/guide/basics/programs.md). A window manager may refuse to
 maximize; a headless run ignores it.
-
-### `frame_count`
-
-```mojo
-def frame_count(self) -> Int
-```
-
-Frames rendered so far: 1 in `create` and in the first `update`, which share frame 1.
-
-### `frame_mode`
-
-```mojo
-def frame_mode(self) -> FrameMode
-```
-
-When the loop runs a frame. `FrameMode.CONTINUOUS` unless set.
-
-### `set_frame_mode`
-
-```mojo
-def set_frame_mode(mut self, mode: FrameMode)
-```
-
-Run a frame every frame (`FrameMode.CONTINUOUS`, the default), or only when something happens (`FrameMode.ON_DEMAND`).
-
-In `ON_DEMAND`, the loop waits once `update` returns, using no CPU or
-GPU, until there is an event (a key, the mouse, a gamepad, the
-window) or a frame was asked for with `request_frame()`. A frame
-whose `update` draws nothing keeps the last image on screen, unless
-`is_redraw_needed()`. The time spent waiting is left out of
-`context.time.delta` and `elapsed`, as a pause is, so no animation
-jumps ahead after a wait; `real_elapsed` counts it.
-
-A running recording runs every frame, whatever the mode, and so does
-a run limited to a number of frames (`RunSettings.frames`).
-`set_max_frame_rate` still caps the frames that run, and
-`run_headless` ignores the mode. Applies once the frame returns.
-
-### `request_frame`
-
-```mojo
-def request_frame(mut self)
-```
-
-Ask for another frame after this one, without waiting for an event: call it every frame while something moves, such as while a `Tween` plays. Works in `create` too. No effect in `FrameMode.CONTINUOUS`, which runs every frame anyway.
-
-### `is_redraw_needed`
-
-```mojo
-def is_redraw_needed(self) -> Bool
-```
-
-Whether this frame has to be drawn in full in `FrameMode.ON_DEMAND`: the window's size, the pixel density, the design size or the autoscale changed since the last frame shown, as a change of window mode usually does, so the last image no longer fits. A frame that draws nothing is then cleared rather than kept. Always `False` in `FrameMode.CONTINUOUS`, where every frame is drawn.
-
-### `frame_rate`
-
-```mojo
-def frame_rate(self) -> Float64
-```
-
-Average frames per second, refreshed about every half second of real time. The time scale and pause do not affect it.
-
-Starts at `0.0` and uses the first measurable rate until the first
-sample is complete. For one frame's duration, read `time.real_delta`.
-
-### `max_frame_rate`
-
-```mojo
-def max_frame_rate(self) -> Int
-```
-
-The frame-rate cap. `0` unless set, meaning uncapped.
-
-### `set_max_frame_rate`
-
-```mojo
-def set_max_frame_rate(mut self, fps: Int)
-```
-
-Limit the loop to at most `fps` frames per second, or lift the cap with `0`.
-
-A cap tighter than the display's own pacing (vsync, or the CPU
-backend's always-on vsync) slows the loop by sleeping at the end of
-each frame; a cap looser than it does nothing, since presentation is
-already waiting on the display. Not enforced by `run_headless`,
-which has no wall clock to cap against. A negative `fps` stops the
-program.
-
-### `time_scale`
-
-```mojo
-def time_scale(self) -> Float64
-```
-
-How fast the run's scaled time runs against real time. `1.0` unless set.
-
-### `set_time_scale`
-
-```mojo
-def set_time_scale(mut self, scale: Number)
-```
-
-Run the program's time at `scale` times real time: `0.5` is slow motion, `2.0` double speed.
-
-Scales `context.time.delta` and `elapsed`, and so every `Animator`
-and `Tween`, which keep time by them; `real_delta` and
-`real_elapsed` are untouched, as are audio and recordings. Applies
-from the next frame's tick: the frame being drawn keeps the delta it
-was given. A negative scale stops the program, since time does not
-run backwards. A scale of `0.0` stops time. Use `set_time_paused`
-to pause and keep the scale to resume at.
-
-### `is_time_paused`
-
-```mojo
-def is_time_paused(self) -> Bool
-```
-
-Whether the run's scaled time is paused. `False` unless set.
-
-### `set_time_paused`
-
-```mojo
-def set_time_paused(mut self, paused: Bool)
-```
-
-Pause the program's time, or let it run on.
-
-While paused, `context.time.delta` is zero and `elapsed` holds, so
-every `Animator` and `Tween` freezes, and so does anything the
-program moves by `delta`. Real time runs on, for a pause menu to
-animate by. Separate from `time_scale`, so unpausing returns to the
-scale that was set, slow motion included. Applies from the next
-frame's tick, like `time_scale`. For a fixed choice, `pause_time()`
-and `resume_time()` read better.
-
-### `pause_time`
-
-```mojo
-def pause_time(mut self)
-```
-
-Pause the program's time: from the next frame, `context.time.delta` is zero and `elapsed` holds, so every `Animator` and `Tween` freezes. Real time runs on. See `set_time_paused`.
-
-### `resume_time`
-
-```mojo
-def resume_time(mut self)
-```
-
-Let the program's time run on after `pause_time()`, at the time scale that was set. Applies from the next frame's tick.
 
 ### `quit`
 

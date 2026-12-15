@@ -484,7 +484,7 @@ for i in range(len(self.items)):
 ## Running on demand
 
 A tool built with widgets changes only when the user does something, so it can run its frames only
-then, with `context.set_frame_mode(FrameMode.ON_DEMAND)` (see [Waiting for something to
+then, with `context.time.set_frame_mode(FrameMode.ON_DEMAND)` (see [Waiting for something to
 happen](../motion/time.md#waiting-for-something-to-happen)). **Widgets keep working without asking
 for frames:** a focused text field wakes the loop each time its caret blinks, a tooltip when the
 pointer has rested long enough for it to show, and a held gamepad direction each time it repeats.
@@ -492,7 +492,7 @@ None of these is an event the program sees, so update and draw a `UI` on every `
 
 ```mojo
 # In `create`:
-context.set_frame_mode(FrameMode.ON_DEMAND)
+context.time.set_frame_mode(FrameMode.ON_DEMAND)
 
 # In `update`, with a `ui: UI` field:
 self.ui.update(context, canvas)
@@ -501,7 +501,7 @@ canvas.draw(self.ui)
 
 A change made after `canvas.draw(self.ui)`, such as showing the page of a tab just picked, shows
 from the next frame, which an on-demand loop runs only for the next event. Call
-`context.request_frame()` after making it, so it shows at once.
+`context.time.request_frame()` after making it, so it shows at once.
 
 ## One UI for widgets that belong together
 

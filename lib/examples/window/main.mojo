@@ -88,7 +88,7 @@ struct WindowDemo(Program):
 
         if context.keyboard.just_pressed(Key.F):
             self.cap = (self.cap + 1) % len(frame_caps())
-            context.set_max_frame_rate(frame_caps()[self.cap])
+            context.time.set_max_frame_rate(frame_caps()[self.cap])
 
         if context.keyboard.just_pressed(Key.C):
             self.cursor = (self.cursor + 1) % len(cursors())
@@ -115,7 +115,7 @@ struct WindowDemo(Program):
 
         # The origin is the middle of the design area and y grows upward, so
         # the lines below centre sit at negative y.
-        var cap = context.max_frame_rate()
+        var cap = context.time.max_frame_rate()
         var lines: List[String] = [
             String(
                 context.autoscale(), "   Scale ", round(canvas.pixel_scale(), 2)
@@ -130,7 +130,7 @@ struct WindowDemo(Program):
             ),
             String(
                 "Frame rate ",
-                Int(round(context.frame_rate())),
+                Int(round(context.time.frame_rate())),
                 "   Cap ",
                 String(cap) if cap > 0 else "none",
             ),

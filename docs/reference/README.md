@@ -4,9 +4,9 @@ This is the complete API reference for Create, one page per subpackage. How impo
 
 ## [`create.app`](app/README.md)
 
-The run: the `Program` trait, `run` and `run_headless`, the run's state (`Context`) and its settings (`RunSettings`, `WindowMode`, `FrameMode`, `Cursor`).
+The run: the `Program` trait, `run` and `run_headless`, the run's state (`Context`) and its settings (`RunSettings`, `WindowMode`, `Cursor`).
 
-- **Types:** [`Context`](app/context.md), [`WindowMode`](app/windowmode.md), [`FrameMode`](app/framemode.md), [`Cursor`](app/cursor.md), [`RunSettings`](app/runsettings.md)
+- **Types:** [`Context`](app/context.md), [`WindowMode`](app/windowmode.md), [`Cursor`](app/cursor.md), [`RunSettings`](app/runsettings.md)
 - **Traits:** [`Program`](app/program.md)
 - **Functions:** [`run`](app/run.md), [`run_headless`](app/run_headless.md)
 
@@ -26,9 +26,9 @@ Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`, `Numbe
 
 ## [`create.time`](time/README.md)
 
-Time: the run's frame clock (`Time`), the `Clock` a playhead keeps time by, and the wall clock (`DateTime`).
+Time: the run's frame clock and pacing (`Time`, `FrameMode`), the `Clock` a playhead keeps time by, and the wall clock (`DateTime`).
 
-- **Types:** [`Time`](time/time.md), [`Clock`](time/clock.md), [`DateTime`](time/datetime.md)
+- **Types:** [`Time`](time/time.md), [`FrameMode`](time/framemode.md), [`Clock`](time/clock.md), [`DateTime`](time/datetime.md)
 
 ## [`create.files`](files/README.md)
 

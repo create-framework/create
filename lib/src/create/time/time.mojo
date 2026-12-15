@@ -1,9 +1,21 @@
+from std.reflection import call_location
+
+from create.math import Number
+from create._stop import _stop
+from .frame_mode import FrameMode
+
+
+comptime _FRAME_RATE_SAMPLE_SECONDS = 0.5
+
+
 struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
-    """Per-frame timing, ticked once per frame by the run loop.
+    """The run's time: the frame clock, ticked once per frame by the run
+    loop, its scale and pause, the frame count and rate, and when the loop
+    runs a frame.
 
     Two clocks run side by side. **Scaled time**, `delta` and `elapsed`, is
-    the program's: the time scale slows or speeds it and pausing the run's
-    time stops it (`context.set_time_scale`, `context.set_time_paused`), and every
+    the program's: the time scale slows or speeds it and pausing stops it
+    (`context.time.set_scale`, `context.time.pause()`), and every
     `Animator` and `Tween` keeps time by it. Move things by `delta` and they
     slow and pause along with the animations. **Real time**, `real_delta`
     and `real_elapsed`, is the wall clock's and ignores both, for what must
@@ -36,6 +48,21 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
     var _real_nanoseconds: Int
     """`real_elapsed` in whole nanoseconds, summed as integers so it never
     drifts from the window clock."""
+    var _scale: Float64
+    var _paused: Bool
+    var _frame_count: Int
+    var _frame_rate: Float64
+    var _frame_rate_sample_frames: Int
+    var _frame_rate_sample_seconds: Float64
+    var _max_frame_rate: Int
+    var _frame_mode: FrameMode
+    # This frame's requests for the next: `request_frame` and the earliest
+    # `_request_frame_at`, cleared as each frame starts.
+    var _frame_requested: Bool
+    var _frame_wanted_at: Optional[Float64]
+    # Whether the window's size or the design's mapping changed since the
+    # last frame shown, which the loop sets before `update`.
+    var _redraw_needed: Bool
 
     def __init__(out self):
         self.delta = 0.0
@@ -45,6 +72,17 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._last = 0
         self._origin = 0
         self._real_nanoseconds = 0
+        self._scale = 1.0
+        self._paused = False
+        self._frame_count = 0
+        self._frame_rate = 0.0
+        self._frame_rate_sample_frames = 0
+        self._frame_rate_sample_seconds = 0.0
+        self._max_frame_rate = 0
+        self._frame_mode = FrameMode.CONTINUOUS
+        self._frame_requested = False
+        self._frame_wanted_at = None
+        self._redraw_needed = False
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
@@ -58,6 +96,204 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
             self.real_elapsed,
             ")",
         )
+
+    def scale(self) -> Float64:
+        """How fast scaled time runs against real time. `1.0` unless set."""
+        return self._scale
+
+    @always_inline
+    def set_scale(mut self, scale: Number):
+        """Run the program's time at `scale` times real time: `0.5` is slow
+        motion, `2.0` double speed.
+
+        Scales `delta` and `elapsed`, and so every `Animator` and `Tween`,
+        which keep time by them; `real_delta` and `real_elapsed` are
+        untouched, as are audio and recordings. Applies from the next
+        frame's tick: the frame being drawn keeps the delta it was given. A
+        negative scale stops the program, since time does not run
+        backwards. A scale of `0.0` stops time. Use `pause()` to stop it and
+        keep the scale to resume at.
+        """
+        if not Float64(scale) >= 0.0:  # NaN included
+            _stop(
+                "Time.set_scale",
+                String("scale must be 0 or more, got ", Float64(scale)),
+                call_location(),
+            )
+        self._scale = Float64(scale)
+
+    def is_paused(self) -> Bool:
+        """Whether scaled time is paused. `False` unless set."""
+        return self._paused
+
+    def set_paused(mut self, paused: Bool):
+        """Pause the program's time, or let it run on.
+
+        While paused, `delta` is zero and `elapsed` holds, so every
+        `Animator` and `Tween` freezes, and so does anything the program
+        moves by `delta`. Real time runs on, for a pause menu to animate
+        by. Separate from the scale, so resuming returns to the scale that
+        was set, slow motion included. Applies from the next frame's tick,
+        like `set_scale`. For a fixed choice, `pause()` and `resume()` read
+        better.
+        """
+        self._paused = paused
+
+    def pause(mut self):
+        """Pause the program's time: from the next frame, `delta` is zero
+        and `elapsed` holds, so every `Animator` and `Tween` freezes. Real
+        time runs on. See `set_paused`."""
+        self._paused = True
+
+    def resume(mut self):
+        """Let the program's time run on after `pause()`, at the scale that
+        was set. Applies from the next frame's tick."""
+        self._paused = False
+
+    def frame_count(self) -> Int:
+        """Frames rendered so far: 1 in `create` and in the first `update`,
+        which share frame 1."""
+        return self._frame_count
+
+    def frame_rate(self) -> Float64:
+        """Average frames per second, refreshed about every half second of
+        real time. The scale and pause do not affect it.
+
+        Starts at `0.0` and uses the first measurable rate until the first
+        sample is complete. For one frame's duration, read `real_delta`.
+        """
+        return self._frame_rate
+
+    def frame_mode(self) -> FrameMode:
+        """When the loop runs a frame. `FrameMode.CONTINUOUS` unless set."""
+        return self._frame_mode
+
+    def set_frame_mode(mut self, mode: FrameMode):
+        """Run a frame every frame (`FrameMode.CONTINUOUS`, the default), or
+        only when something happens (`FrameMode.ON_DEMAND`).
+
+        In `ON_DEMAND`, the loop waits once `update` returns, using no CPU or
+        GPU, until there is an event (a key, the mouse, a gamepad, the
+        window) or a frame was asked for with `request_frame()`. A frame
+        whose `update` draws nothing keeps the last image on screen, unless
+        `is_redraw_needed()`. The time spent waiting is left out of `delta`
+        and `elapsed`, as a pause is, so no animation jumps ahead after a
+        wait; `real_elapsed` counts it.
+
+        A running recording runs every frame, whatever the mode, and so does
+        a run limited to a number of frames (`RunSettings.frames`).
+        `set_max_frame_rate` still caps the frames that run, and
+        `run_headless` ignores the mode. Applies once the frame returns.
+        """
+        self._frame_mode = mode
+
+    def max_frame_rate(self) -> Int:
+        """The frame-rate cap. `0` unless set, meaning uncapped."""
+        return self._max_frame_rate
+
+    @always_inline
+    def set_max_frame_rate(mut self, fps: Int):
+        """Limit the loop to at most `fps` frames per second, or lift the
+        cap with `0`.
+
+        A cap tighter than the display's own pacing (vsync, or the CPU
+        backend's always-on vsync) slows the loop by sleeping at the end of
+        each frame; a cap looser than it does nothing, since presentation is
+        already waiting on the display. Not enforced by `run_headless`,
+        which has no wall clock to cap against. A negative `fps` stops the
+        program.
+        """
+        if fps < 0:
+            _stop(
+                "Time.set_max_frame_rate",
+                String("fps must be 0 or more, got ", fps),
+                call_location(),
+            )
+        self._max_frame_rate = fps
+
+    def request_frame(mut self):
+        """Ask for another frame after this one, without waiting for an
+        event: call it every frame while something moves, such as while a
+        `Tween` plays. Works in `create` too. No effect in
+        `FrameMode.CONTINUOUS`, which runs every frame anyway."""
+        self._frame_requested = True
+
+    def is_redraw_needed(self) -> Bool:
+        """Whether this frame has to be drawn in full in
+        `FrameMode.ON_DEMAND`: the window's size, the pixel density, the
+        design size or the autoscale changed since the last frame shown, as
+        a change of window mode usually does, so the last image no longer
+        fits. A frame that draws nothing is then cleared rather than kept.
+        Always `False` in `FrameMode.CONTINUOUS`, where every frame is
+        drawn."""
+        return self._frame_mode == FrameMode.ON_DEMAND and self._redraw_needed
+
+    def _request_frame_at(mut self, seconds: Float64):
+        """Ask for a frame at `seconds` on the `real_elapsed` clock, such as
+        when a caret next blinks; the loop waits until the earliest time
+        asked for this frame. A time already past asks for the next frame."""
+        if not self._frame_wanted_at or seconds < self._frame_wanted_at.value():
+            self._frame_wanted_at = seconds
+
+    def _wake_time(self, every_frame: Bool) -> Optional[Float64]:
+        """When the loop should run the next frame, on the `real_elapsed`
+        clock: `None` to run it at once, infinity to wait for an event. Read
+        once the frame is presented, from what the frame asked for.
+        `every_frame` is the loop's own reason to run every frame: a
+        recording runs, the run is limited to a number of frames, or the
+        program asked to stop. Any mode but `ON_DEMAND` runs every frame, as
+        `CONTINUOUS` does."""
+        if (
+            self._frame_mode != FrameMode.ON_DEMAND
+            or self._frame_requested
+            or every_frame
+        ):
+            return None
+        if self._frame_wanted_at:
+            return self._frame_wanted_at.value()
+        return Float64.MAX
+
+    def _keeps_last_image(self, drew: Bool, recording: Bool) -> Bool:
+        """Whether the loop keeps the last image rather than presenting this
+        frame: in `ON_DEMAND`, when `update` drew nothing, no redraw is
+        needed and no recording runs."""
+        return (
+            self._frame_mode == FrameMode.ON_DEMAND
+            and not drew
+            and not self._redraw_needed
+            and not recording
+        )
+
+    def _count_frame(mut self):
+        """Count a frame without ticking the clock: on its own, frame 1's,
+        which runs before the clock has started. Drops last frame's
+        requests for a frame, which the loop read before waiting."""
+        self._frame_requested = False
+        self._frame_wanted_at = None
+        self._frame_count += 1
+
+    def _advance(mut self, now: Int, waited: Int = 0):
+        """Count the frame, tick the clock at the scale set and sample the
+        frame rate, before each `update` but frame 1's. `waited` is the
+        nanoseconds since the last frame that the loop spent waiting for
+        something to happen, which scaled time leaves out."""
+        self._count_frame()
+        self._tick(now, 0.0 if self._paused else self._scale, waited)
+        self._frame_rate_sample_frames += 1
+        self._frame_rate_sample_seconds += self.real_delta
+        var sample_complete = (
+            self._frame_rate_sample_seconds >= _FRAME_RATE_SAMPLE_SECONDS
+        )
+        if sample_complete or (
+            self._frame_rate == 0.0 and self._frame_rate_sample_seconds > 0.0
+        ):
+            self._frame_rate = (
+                Float64(self._frame_rate_sample_frames)
+                / self._frame_rate_sample_seconds
+            )
+        if sample_complete:
+            self._frame_rate_sample_frames = 0
+            self._frame_rate_sample_seconds = 0.0
 
     def _start(mut self, now: Int):
         """Seed the tick stamp so the first frame's delta is a frame, not the

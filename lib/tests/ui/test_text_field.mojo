@@ -269,7 +269,7 @@ def test_a_focused_field_asks_for_a_frame_when_the_caret_turns() raises -> None:
         next_frame(context)
         context.time.real_elapsed = time
         field.update(context, canvas)
-        wanted.append(context._frame_wanted_at.value())
+        wanted.append(context.time._frame_wanted_at.value())
     # steady for a second, then turning every half second
     assert_equal(wanted, [1.0, 1.0, 1.5, 2.0])
 
@@ -280,7 +280,7 @@ def test_a_field_without_focus_asks_for_no_frame() raises -> None:
     var canvas = Canvas(400, 200)
     next_frame(context)
     field.update(context, canvas)
-    assert_false(Bool(context._frame_wanted_at))
+    assert_false(Bool(context.time._frame_wanted_at))
 
 
 def main() raises:

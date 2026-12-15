@@ -388,20 +388,20 @@ def test_a_held_dpad_moves_focus_again_after_a_while() raises -> None:
 def test_a_held_dpad_asks_for_a_frame_when_it_repeats() raises -> None:
     var panel = _Panel()
     _ = panel.frame()
-    assert_false(Bool(panel.context._frame_wanted_at))  # nothing held
+    assert_false(Bool(panel.context.time._frame_wanted_at))  # nothing held
     next_frame(panel.context)
     panel.context.time.real_elapsed = 1.0
     panel.context._gamepads._button_down(1, GamepadButton.DPAD_DOWN)
     _ = panel.frame()
-    assert_almost_equal(panel.context._frame_wanted_at.value(), 1.4)
+    assert_almost_equal(panel.context.time._frame_wanted_at.value(), 1.4)
     next_frame(panel.context)
     panel.context.time.real_elapsed = 1.41
     _ = panel.frame()
-    assert_almost_equal(panel.context._frame_wanted_at.value(), 1.51)
+    assert_almost_equal(panel.context.time._frame_wanted_at.value(), 1.51)
     next_frame(panel.context)
     panel.context._gamepads._button_up(1, GamepadButton.DPAD_DOWN)
     _ = panel.frame()
-    assert_false(Bool(panel.context._frame_wanted_at))  # let go
+    assert_false(Bool(panel.context.time._frame_wanted_at))  # let go
 
 
 def test_rebinding_ui_next_moves_focus_on_its_new_key() raises -> None:

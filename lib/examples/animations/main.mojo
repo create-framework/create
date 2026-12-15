@@ -99,16 +99,16 @@ struct Animations(Program):
         # scaled time (the animator, and the movement by `delta` above)
         # slows and pauses together. Both apply from the next frame.
         if context.keyboard.just_pressed(Key.P):
-            context.set_time_paused(not context.is_time_paused())
+            context.time.set_paused(not context.time.is_paused())
 
         if context.keyboard.just_pressed(Key.UP):
-            context.set_time_scale(
-                min(context.time_scale() + SCALE_STEP, MAX_SCALE)
+            context.time.set_scale(
+                min(context.time.scale() + SCALE_STEP, MAX_SCALE)
             )
 
         if context.keyboard.just_pressed(Key.DOWN):
-            context.set_time_scale(
-                max(context.time_scale() - SCALE_STEP, MIN_SCALE)
+            context.time.set_scale(
+                max(context.time.scale() - SCALE_STEP, MIN_SCALE)
             )
 
         var margin = Float64(SIZE) / 2
@@ -144,11 +144,11 @@ struct Animations(Program):
         )
 
         canvas.text(
-            "Time scale: " + String(context.time_scale()) + "x",
+            "Time scale: " + String(context.time.scale()) + "x",
             (0, 110),
         )
 
-        if context.is_time_paused():
+        if context.time.is_paused():
             canvas.text_color(HINT.lerp(COLORS.on_surface, self.pulse.value()))
             canvas.font_size(40)
             canvas.text("Paused", (0, 40))

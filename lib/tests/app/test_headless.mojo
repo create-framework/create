@@ -88,14 +88,14 @@ struct CountsFrames(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> CountsFrames:
-        return CountsFrames(context.frame_count(), False)
+        return CountsFrames(context.time.frame_count(), False)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.frame_count() == 1:
+        if context.time.frame_count() == 1:
             self.first_update_ok = (
                 self.created_on == 1 and context.time.delta == 0
             )
-        var ok = self.first_update_ok and context.frame_count() == 2
+        var ok = self.first_update_ok and context.time.frame_count() == 2
         canvas.background(Color.GREEN if ok else Color.RED)
 
 
@@ -113,7 +113,7 @@ struct DrawsOnce(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> DrawsOnce:
-        context.set_frame_mode(FrameMode.ON_DEMAND)
+        context.time.set_frame_mode(FrameMode.ON_DEMAND)
         return DrawsOnce(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
@@ -243,7 +243,7 @@ struct PressesOnce(Program):
         return PressesOnce(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.frame_count() == 2:
+        if context.time.frame_count() == 2:
             context.keyboard._key_down(Key.A)
             context.keyboard._type_text("a")
         var held = context.keyboard.is_pressed(Key.A)

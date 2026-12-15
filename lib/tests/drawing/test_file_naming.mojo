@@ -135,7 +135,7 @@ struct Saver(Program):
         return Self(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.frame_count() == 3:
+        if context.time.frame_count() == 3:
             canvas.save_image(
                 _ROOT + "frames/frame.png", naming=FileNaming.NUMBERED
             )

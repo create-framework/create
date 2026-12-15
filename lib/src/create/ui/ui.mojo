@@ -1145,7 +1145,7 @@ struct UI(Drawable, Movable):
         if self._claimant == 0:
             self._claimant = context._new_claimant()
         self._canvas_color_scheme = canvas.color_scheme()
-        var frame = context.frame_count()
+        var frame = context.time.frame_count()
         self._frame = frame
         self._lay_out(canvas)
         # another tree holding the mouse: this one leaves it alone
@@ -1226,7 +1226,7 @@ struct UI(Drawable, Movable):
         return self._holds_keys() or self._key_used
 
     def _updated_lately(self, context: Context) -> Bool:
-        return self._frame >= context.frame_count() - 1
+        return self._frame >= context.time.frame_count() - 1
 
     def _holds_keys(self) -> Bool:
         """Whether its focus takes keys: from the keyboard or code, or on a
@@ -1274,7 +1274,7 @@ struct UI(Drawable, Movable):
         another tree leaves them alone; let go of them otherwise. Say so
         when a key acted on the tree this frame, so the run's built-in
         actions leave it alone."""
-        var frame = context.frame_count()
+        var frame = context.time.frame_count()
         if self._key_used:
             context._use_keys()
         if self._holds_keys():
@@ -1467,7 +1467,7 @@ struct UI(Drawable, Movable):
         var due = self._tip_since + _TOOLTIP_DELAY
         if pointed and not self._tip_dismissed and now < due:
             # resting on it sends no events: wake an on-demand loop to show it
-            context._request_frame_at(due)
+            context.time._request_frame_at(due)
         if pointed and not self._tip_dismissed and now >= due:
             shown = pointed
         elif self._focused and self._focus_visible:
@@ -1818,7 +1818,7 @@ struct UI(Drawable, Movable):
             context, self._player, Action.UI_ACCEPT
         ).just_pressed
         ref keyboard = context.keyboard
-        var frame = context.frame_count()
+        var frame = context.time.frame_count()
         var keyboard_taken = keyboard._claim.held_by_other(
             self._claimant, frame
         )
@@ -1868,7 +1868,7 @@ struct UI(Drawable, Movable):
         if self._pad_repeat.direction != Vector.ZERO:
             # A held button or stick sends no events, so an on-demand loop
             # is woken for the repeat.
-            context._request_frame_at(self._pad_repeat.next)
+            context.time._request_frame_at(self._pad_repeat.next)
         if _pad(context, self._player, Action.UI_BACK).just_pressed:
             if self._captures():
                 self._back = True
@@ -1978,7 +1978,7 @@ struct UI(Drawable, Movable):
         var captures = focused and self._describe(index).captures_keys
         ref keyboard = context.keyboard
         var keyboard_free = not keyboard._claim.held_by_other(
-            self._claimant, context.frame_count()
+            self._claimant, context.time.frame_count()
         )
         var keys = (
             (shown and not self._focus_from_gamepad or captures)
