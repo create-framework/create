@@ -36,7 +36,7 @@ rect.move_by(delta)`, `v.normalize()`, `line.split(t)`, `color.with(alpha=a)`. A
 point, colour or matrix is never changed in place by a method; assign a field to change one. The
 types that change in place are those that hold state over time, and their methods act on that state
 (`tween.play()`, `table.sort(...)`): `Tween`, `Animator`, `Audio`, `UI` and its widgets, `Random`,
-`Table` and its `TableRow`, `ActionMap`, `PixelBuffer`, `Canvas` and `Context`.
+`Table` and its `TableRow`, `ActionMap`, `PixelBuffer`, `Canvas`, `Context` and its `Time`.
 
 **`x.with(...)` is a copy with some of its parts changed.** A value whose parts a program often
 changes one at a time has a `with` method, such as `color.with(alpha=128)`. Its keywords are the
@@ -69,12 +69,12 @@ without reading the docs:
   `Style`.
 - **A yes-or-no state starts with `is_`:** `tween.is_playing()`, `context.is_resizable()`,
   `canvas.is_recording()`. So does the read of a setting that is on or off, paired with its `set_`
-  method: `context.is_time_paused()` and `context.set_time_paused(paused)`. The two share the
+  method: `context.time.is_paused()` and `context.time.set_paused(paused)`. The two share the
   setting's name, so a setting named by a noun takes `_enabled` in both, which makes the read a
   question: `context.is_text_input_enabled()` and `context.set_text_input_enabled(enabled)`.
 - **A switch is turned with a pair of verbs:** `canvas.disable_fill()` and `canvas.enable_fill()`,
-  `context.pause_time()` and `context.resume_time()`, not a `Bool` argument. A pair is `enable_x`
-  and `disable_x`, but for four natural pairs: `pause_time`/`resume_time`, `show`/`hide`,
+  `context.time.pause()` and `context.time.resume()`, not a `Bool` argument. A pair is `enable_x`
+  and `disable_x`, but for four natural pairs: `pause`/`resume`, `show`/`hide`,
   `lock_mouse`/`unlock_mouse` and `focus`/`clear_focus`.
   - **Every switch also takes a condition,** in a call beside the verbs that takes a `Bool`. Call
     the verbs for a fixed choice and that call for a condition or a saved value: `ui.hide(panel)`,
@@ -194,7 +194,7 @@ functions trust what they are given.
 **A public field holds any value its type allows.** A program can assign a field at any time, so a
 constructor's check can't keep a rule on one, and a check where the value is later used would name
 the wrong line. So a value with a rule is a private field behind a getter and a setter. For example,
-`context.time_scale()` reads the time scale and `context.set_time_scale(0.5)` sets it. The setter
+`context.time.scale()` reads the time scale and `context.time.set_scale(0.5)` sets it. The setter
 checks the scale and stops on a negative value. An asset never changes, so it has only the getter,
 and a value verb gives a copy with another value: `animation.fps()` and `animation.with(fps=24)`. A
 field with no rule stays public: a shape's radius can be anything, since a size below 0 draws as 0.
@@ -261,11 +261,11 @@ Type.method: what is wrong, got value
 ```
 
 - **The subject** is the public call, named as the API reference names it: `Image.resize`,
-  `Canvas.start_recording`, `Context.set_time_scale`. A constructor is named by its type,
-  `StrokeDash`, and a free function by its own name, `lerp`. The subject appears exactly once: an
-  internal `_` function raises only what is wrong, and the public function that calls it adds the
-  subject, with `except e: raise Error("Image.load: ", e)`. Don't add a `create:` prefix: it is only
-  for messages no call caused (see [Runtime diagnostics](#runtime-diagnostics)).
+  `Canvas.start_recording`, `Time.set_scale`. A constructor is named by its type, `StrokeDash`, and
+  a free function by its own name, `lerp`. The subject appears exactly once: an internal `_`
+  function raises only what is wrong, and the public function that calls it adds the subject, with
+  `except e: raise Error("Image.load: ", e)`. Don't add a `create:` prefix: it is only for messages
+  no call caused (see [Runtime diagnostics](#runtime-diagnostics)).
 - **What is wrong** is the rule the call broke, not the symptom: `width must be 0 or more`, not `bad
   width`. Write it in lower case, in plain words and without a full stop, using the same phrases
   every time: `must be more than 0`, `must be 0 or more`, `must be at most 50`, `must not be empty`,
@@ -287,7 +287,7 @@ Some examples:
 | The failure | Its message |
 |---|---|
 | `Random.int(5, 2)` | `Random.int: high must be more than low, got low=5, high=2`, then the `at` line |
-| A negative time scale | `Context.set_time_scale: scale must be 0 or more, got -1.0`, then the `at` line |
+| A negative time scale | `Time.set_scale: scale must be 0 or more, got -1.0`, then the `at` line |
 | A recording at 60 frames a second | `Canvas.start_recording: fps must be more than 0 and at most 50, got 60.0`, then the `at` line |
 | A corrupt PNG | `Image.load: cannot decode the PNG (corrupt data): /home/me/game/hero.png` |
 | A missing sound | `Sound.load: cannot open the file (no such file or directory): /home/me/game/boom.wav` |

@@ -29,7 +29,7 @@ struct FailsInUpdate(Program):
         return Self(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        raise Error("update failed on frame ", context.frame_count())
+        raise Error("update failed on frame ", context.time.frame_count())
 
 
 @fieldwise_init

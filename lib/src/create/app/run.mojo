@@ -125,7 +125,7 @@ def _run_loop(
         _ = _update_dimensions(win, state, context)
         var frame_start = win.ticks()
         context._advance_frame(frame_start, waited)
-        context._redraw_needed = not shown.fits(state._view)
+        context.time._redraw_needed = not shown.fits(state._view)
         # The Surface is taken in `_present`, after the buffer was last
         # resized: one taken before could point at freed memory. Its extent
         # comes from the window's buffer rather than the viewport for the
@@ -133,7 +133,7 @@ def _run_loop(
         state = step(driver, context, state^)
         _apply_window_dials(win, applied, context)
         var recording = Bool(state._backend[].captures.recording)
-        var kept = context._keeps_last_image(state.drew, recording)
+        var kept = context.time._keeps_last_image(state.drew, recording)
         if kept:
             # The pixel buffer still holds the last frame: drop this one's
             # commands, and show the buffer again only if the window lost it.

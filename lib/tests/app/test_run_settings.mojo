@@ -186,12 +186,12 @@ struct Counts(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Counts:
-        canvas.background(Color(UInt8(context.frame_count()), 0, 0))
+        canvas.background(Color(UInt8(context.time.frame_count()), 0, 0))
         return Counts(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        canvas.background(Color(UInt8(context.frame_count()), 0, 0))
-        if context.frame_count() == 5:
+        canvas.background(Color(UInt8(context.time.frame_count()), 0, 0))
+        if context.time.frame_count() == 5:
             context.quit()
 
 
@@ -206,7 +206,7 @@ struct QuitsOnFive(Program):
         return QuitsOnFive(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.frame_count() == 5:
+        if context.time.frame_count() == 5:
             context.quit()
 
 

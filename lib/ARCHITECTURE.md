@@ -12,12 +12,12 @@ internals](#package-internals).
 | Module | Path | Responsibility |
 |---|---|---|
 | root | `lib/src/create/__init__.mojo` | The preamble: star-imports all fourteen subpackages below |
-| `app` | `lib/src/create/app/` | `Program`, `RunSettings` (`run`'s settings as a value, which `run` also reads from the command line), the run state (`Context`), the run loops (windowed, GPU, headless), `step`, folding events into the devices, waiting for one in `FrameMode.ON_DEMAND`, `WindowMode`, `FrameMode`, `Cursor` |
+| `app` | `lib/src/create/app/` | `Program`, `RunSettings` (`run`'s settings as a value, which `run` also reads from the command line), the run state (`Context`), the run loops (windowed, GPU, headless), `step`, folding events into the devices, waiting for one in `FrameMode.ON_DEMAND`, `WindowMode`, `Cursor` |
 | `input` | `lib/src/create/input/` | The devices `Context` holds: `Keyboard` (keys, typed text), `Mouse`, `Gamepad`; `Key`, `MouseButton`, `GamepadButton`; the events each device keeps in order (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`, their kinds, `GamepadAxis`); the actions read from them: `Action`, `Binding` and each player's `ActionMap`, with `Stick` and `GamepadAxis` for an axis or a vector |
 | `drawing` | `lib/src/create/drawing/` | `Canvas` and its `with`-block guards, `Drawable` (a program's own type drawn by `canvas.draw`), how every shape and curve is drawn, `Style` (a set of style changes, layered with `over`) and `OptionalFill` (the type of its `fill=` keyword, a colour or a gradient), `Camera`, `Antialiasing`, `Autoscale`, `Align` (text anchoring), `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `FileNaming` (how a capture's file is named), `Gradient` (with the ramp and dither both backends share) and its `GradientStop`, `RenderBackend` (`run`'s CPU/GPU choice), text layout, the command buffer, both backends (CPU rasteriser, GL 3.3) |
 | `color` | `lib/src/create/color/` | `Color`, `BlendMode`, `ColorScheme` (the colours of a scheme, light, dark or from a seed), `ColorRole` (a colour named by what it is for) and `OptionalColor` (the type of a style's colour keywords, a colour or a role) |
 | `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Matrix` and its functions, `Number` (the type of number parameters, an `Int` or a `Float64`), `OptionalNumber` (the type of number keywords such as `blur=12`), `Random`, `Noise`, `Easing`/`ease`, `PI`/`TAU`, `lerp`, `map` and the other scalar helpers, and the maths functions (`sin`, `sqrt`, `log`, `clamp`, …), which take a `Number` |
-| `time` | `lib/src/create/time/` | `Time` (the frame clock `Context` ticks), `Clock` and the run clock that playheads read (`_run_clock`), `DateTime` (the wall clock) |
+| `time` | `lib/src/create/time/` | `Time` (the frame clock `Context` ticks, with the time scale and pause, the frame count and rate, and the frame pacing with `FrameMode`), `Clock` and the run clock that playheads read (`_run_clock`), `DateTime` (the wall clock) |
 | `files` | `lib/src/create/files/` | A program's own files: `load_text`/`save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` (a per-user folder for saves and settings), and `source_path`, which resolves a path against the calling source file as every loader does |
 | `geometry` | `lib/src/create/geometry/` | The shapes (`Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, `Shape`, `Line`, `Arc`), `FillRule`, `Bezier`, `Spline`, `Path` (an open line of pieces, which `close()` makes a `Shape`), the `Geometry`/`Region`/`Curve` traits, `overlaps`/`contains`/`intersects`, corner rounding's maths. Values and tests only: how a shape is drawn is `drawing`'s. One file per shape; `_collider.mojo` decides every test between a `Circle`, `Capsule`, `Rectangle`, `Triangle` or `Line` as a convex core grown by a radius, and `_rings.mojo` every test of a region of straight edges, a `Polygon` or a `Shape`'s outlines flattened. `_outline.mojo` holds the outline a `Path` and a `Shape` both keep, and `_chain.mojo` the maths a `Spline` and a `Path` share as chains of Béziers |
 | `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG), `PixelBuffer` |
@@ -87,7 +87,7 @@ further in and from the leaves; within a layer, `app` imports `input` and `anima
 | Application | `app`, `input` | `app`: `input`, `drawing`, `image`, `math`, `time`, `_native`, `_stop`; `input`: `math`, `_stop` |
 | Drawing | `drawing` | `geometry`, `color`, `image`, `animation`, `text`, `math`, `_bytes`, `_library`, `_path`, `_native`, `_stop` |
 | Media and data | `image`, `text`, `audio`, `animation`, `data`, `files` | `animation`: `image`, `math`, `time`, `_native`, `_path`, `_stop`; `image`: `color`, `_bytes`, `_library`, `_native`, `_path`, `_stop`; `audio`: `math`, `_bytes`, `_library`, `_native`, `_path`, `_stop`; `text`: `_bytes`, `_library`, `_native`, `_path`; `data` and `files`: `_native`, `_path`, `_stop` |
-| Core | `math`, `color`, `time`, `geometry` | `math`: `_stop`; `time`: nothing; `color`: `math`; `geometry`: `math`, `_stop` |
+| Core | `math`, `color`, `time`, `geometry` | `math`: `_stop`; `time`: `math`, `_stop`; `color`: `math`; `geometry`: `math`, `_stop` |
 | Leaves | `_bytes`, `_library`, `_path`, `_native`, `_stop` | Nothing |
 
 `scripts/lint/layering.py` holds the same table as data, and `pixi run lint` checks every import
@@ -180,6 +180,7 @@ flowchart TD
     ui --> app
     color --> math
     audio --> math
+    time --> math
 ```
 
 The rules behind it, and what each one buys:

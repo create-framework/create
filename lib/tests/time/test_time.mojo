@@ -1,5 +1,12 @@
-from std.testing import TestSuite, assert_equal, assert_almost_equal
+from std.testing import (
+    TestSuite,
+    assert_equal,
+    assert_almost_equal,
+    assert_false,
+    assert_true,
+)
 from create.time.time import Time
+from create.time.frame_mode import FrameMode
 
 
 def _started(now: Int) raises -> Time:
@@ -163,6 +170,189 @@ def test_time_writes_its_public_fields() raises -> None:
         String(t),
         "Time(delta=0.25, elapsed=0.25, real_delta=0.25, real_elapsed=0.25)",
     )
+
+
+def test_frame_count_is_zero_before_the_first_frame() raises -> None:
+    assert_equal(Time().frame_count(), 0)
+
+
+def test_scale_and_pause_default_to_running_at_one() raises -> None:
+    var time = Time()
+    assert_equal(time.scale(), 1.0)
+    assert_false(time.is_paused())
+
+
+def test_pausing_stops_the_scaled_clock_and_keeps_the_scale() raises -> None:
+    var time = Time()
+    time._start(0)
+    time.set_scale(2.0)
+    time.set_paused(True)
+    assert_true(time.is_paused())
+    time._advance(100_000_000)
+    assert_equal(time.delta, 0.0)
+    time.set_paused(False)
+    time._advance(200_000_000)
+    assert_almost_equal(time.delta, 0.2)
+
+
+def test_advancing_after_a_wait_leaves_it_out_of_scaled_time() raises -> None:
+    var time = Time()
+    time._start(0)
+    time.set_scale(2.0)
+    time._advance(1_000_000_000, waited=900_000_000)
+    assert_almost_equal(time.delta, 0.2)
+    assert_almost_equal(time.real_delta, 1.0)
+
+
+def test_pause_and_resume_switch_the_scaled_clock() raises -> None:
+    var time = Time()
+    time._start(0)
+    time.pause()
+    assert_true(time.is_paused())
+    time._advance(100_000_000)
+    assert_equal(time.delta, 0.0)
+    time.resume()
+    assert_true(not time.is_paused())
+    time._advance(300_000_000)
+    assert_almost_equal(time.delta, 0.2)
+
+
+def test_frame_rate_ignores_the_scale() raises -> None:
+    var time = Time()
+    time._start(0)
+    time.set_scale(0.5)
+    for frame in range(1, 5):
+        time._advance(frame * 125_000_000)
+    assert_almost_equal(time.frame_rate(), 8.0)
+    time.set_paused(True)
+    for frame in range(1, 3):
+        time._advance(500_000_000 + frame * 250_000_000)
+    assert_almost_equal(time.frame_rate(), 4.0)
+
+
+def test_frame_rate_is_zero_before_the_first_tick() raises -> None:
+    assert_equal(Time().frame_rate(), 0.0)
+
+
+def test_frame_rate_averages_frames_and_holds_between_samples() raises -> None:
+    var time = Time()
+    time._start(0)
+    for pair in range(15):
+        time._advance(pair * 33_000_000 + 16_000_000)
+        time._advance((pair + 1) * 33_000_000)
+    assert_almost_equal(time.frame_rate(), 62.5)
+
+    time._advance(511_000_000)
+    assert_almost_equal(time.frame_rate(), 31.0 / 0.511)
+
+    time._advance(636_000_000)
+    assert_almost_equal(time.frame_rate(), 31.0 / 0.511)
+    for frame in range(2, 5):
+        time._advance(511_000_000 + frame * 125_000_000)
+    assert_almost_equal(time.frame_rate(), 8.0)
+
+
+def test_frame_rate_counts_frames_with_the_same_timestamp() raises -> None:
+    var time = Time()
+    time._start(0)
+    time._advance(0)
+    assert_equal(time.frame_rate(), 0.0)
+    time._advance(500_000_000)
+    assert_almost_equal(time.frame_rate(), 4.0)
+
+
+def test_max_frame_rate_reads_back_what_was_set() raises -> None:
+    var time = Time()
+    time.set_max_frame_rate(30)
+    assert_equal(time.max_frame_rate(), 30)
+
+
+def test_max_frame_rate_zero_lifts_the_cap() raises -> None:
+    var time = Time()
+    time.set_max_frame_rate(30)
+    time.set_max_frame_rate(0)
+    assert_equal(time.max_frame_rate(), 0)
+
+
+def test_frame_mode_prints_by_name() raises -> None:
+    assert_equal(String(FrameMode.CONTINUOUS), "FrameMode.CONTINUOUS")
+    assert_equal(String(FrameMode.ON_DEMAND), "FrameMode.ON_DEMAND")
+    assert_equal(String(FrameMode(7)), "FrameMode(7)")
+
+
+def test_frame_mode_is_continuous_until_set() raises -> None:
+    var time = Time()
+    assert_equal(time.frame_mode(), FrameMode.CONTINUOUS)
+    time.set_frame_mode(FrameMode.ON_DEMAND)
+    assert_equal(time.frame_mode(), FrameMode.ON_DEMAND)
+
+
+def test_a_continuous_run_wakes_at_once() raises -> None:
+    var time = Time()
+    assert_false(time._wake_time(every_frame=False))
+
+
+def test_a_mode_other_than_on_demand_wakes_at_once() raises -> None:
+    # An unnamed mode runs as `CONTINUOUS` does, in the wait as in keeping
+    # the last image.
+    var time = Time()
+    time.set_frame_mode(FrameMode(7))
+    assert_false(time._wake_time(every_frame=False))
+    assert_false(time._keeps_last_image(drew=False, recording=False))
+
+
+def test_an_idle_on_demand_run_waits_for_an_event() raises -> None:
+    var time = Time()
+    time.set_frame_mode(FrameMode.ON_DEMAND)
+    assert_equal(time._wake_time(every_frame=False).value(), Float64.MAX)
+
+
+def test_a_request_or_every_frame_wakes_at_once() raises -> None:
+    var time = Time()
+    time.set_frame_mode(FrameMode.ON_DEMAND)
+    assert_false(time._wake_time(every_frame=True))
+    time.request_frame()
+    assert_false(time._wake_time(every_frame=False))
+
+
+def test_an_on_demand_run_wakes_at_the_earliest_time_asked_for() raises -> None:
+    var time = Time()
+    time.set_frame_mode(FrameMode.ON_DEMAND)
+    time._request_frame_at(2.0)
+    time._request_frame_at(0.5)
+    time._request_frame_at(1.0)
+    assert_equal(time._wake_time(every_frame=False).value(), 0.5)
+
+
+def test_requests_last_until_the_next_frame_starts() raises -> None:
+    var time = Time()
+    time.set_frame_mode(FrameMode.ON_DEMAND)
+    time._start(0)
+    time.request_frame()
+    time._request_frame_at(0.5)
+    time._advance(16_000_000)
+    assert_equal(time._wake_time(every_frame=False).value(), Float64.MAX)
+
+
+def test_a_redraw_is_needed_only_on_demand() raises -> None:
+    var time = Time()
+    time._redraw_needed = True
+    assert_false(time.is_redraw_needed())
+    time.set_frame_mode(FrameMode.ON_DEMAND)
+    assert_true(time.is_redraw_needed())
+
+
+def test_the_last_image_is_kept_only_for_an_empty_on_demand_frame() raises -> (
+    None
+):
+    var time = Time()
+    assert_false(time._keeps_last_image(drew=False, recording=False))
+    time.set_frame_mode(FrameMode.ON_DEMAND)
+    assert_true(time._keeps_last_image(drew=False, recording=False))
+    assert_false(time._keeps_last_image(drew=True, recording=False))
+    assert_false(time._keeps_last_image(drew=False, recording=True))
+    time._redraw_needed = True
+    assert_false(time._keeps_last_image(drew=False, recording=False))
 
 
 def main() raises:

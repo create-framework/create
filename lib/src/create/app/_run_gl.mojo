@@ -145,11 +145,11 @@ def _run_loop(
         _ = _update_dimensions(win, state, context)
         var frame_start = win.ticks()
         context._advance_frame(frame_start, waited)
-        context._redraw_needed = not shown.fits(state._view)
+        context.time._redraw_needed = not shown.fits(state._view)
         state = step(driver, context, state^)
         _apply_window_dials(win, applied, context)
         var recording = Bool(state._backend[].captures.recording)
-        var kept = context._keeps_last_image(state.drew, recording)
+        var kept = context.time._keeps_last_image(state.drew, recording)
         if kept:
             # The renderer's frame target still holds the last frame: drop
             # this one's commands, and copy the target to the window again
@@ -204,7 +204,7 @@ def run_gl(
     var win = _open_window(title, mode, width, height, resizable)
     # A driver that can't change it (WSLg's) keeps its own interval, which
     # may be none: frames then run as fast as they draw unless
-    # `context.set_max_frame_rate` caps them. Nothing else depends on vsync.
+    # `context.time.set_max_frame_rate` caps them. Nothing else depends on vsync.
     _ = win.set_swap_interval(1 if vsync else 0)
     # Built after the window because its GL resources need a current context.
     # The state carries the viewport, so it has to exist before

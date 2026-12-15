@@ -315,7 +315,9 @@ struct TextField(
             # Wake an on-demand loop when the caret next turns on or off:
             # a second after the change, then every half second.
             var flips = max(2, Int(since * 2) + 1)
-            context._request_frame_at(buffer.last_change + Float64(flips) / 2)
+            context.time._request_frame_at(
+                buffer.last_change + Float64(flips) / 2
+            )
 
     def _place(mut self, rect: Rectangle):
         self.rect = rect

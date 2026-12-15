@@ -36,7 +36,7 @@ ALLOWED = {
     "data": {"_native", "_path", "_stop"},
     "files": {"_native", "_path", "_stop"},
     "math": {"_stop"},
-    "time": set(),
+    "time": {"math", "_stop"},
     "color": {"math"},
     "geometry": {"math", "_stop"},
     "_bytes": set(),

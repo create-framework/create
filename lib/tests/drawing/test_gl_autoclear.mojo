@@ -107,9 +107,9 @@ struct ReadsOnTop(Program):
         return ReadsOnTop(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.frame_count() == 1:
+        if context.time.frame_count() == 1:
             return
-        if context.frame_count() == 2:
+        if context.time.frame_count() == 2:
             assert_equal(canvas.color_at((0, 0)), Color.RED, "frame 2")
             with canvas.style(fill=Color.BLUE, stroke_enabled=False):
                 canvas.rectangle((0, 0), 10, 10)

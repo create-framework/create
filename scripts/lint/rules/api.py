@@ -147,7 +147,7 @@ def number_params(api):
 STATEFUL = {
     "Tween", "Animator", "Audio", "UI", "Random", "Table", "TableRow",
     "ActionMap",
-    "PixelBuffer", "Canvas", "Context",
+    "PixelBuffer", "Canvas", "Context", "Time",
 }
 
 

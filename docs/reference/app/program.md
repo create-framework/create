@@ -46,7 +46,7 @@ later, so read it every frame rather than keeping it from here (see
 size and autoscale mode are `run`'s arguments, already in place;
 `context.set_design_size` or `context.set_autoscale` called here
 applies from the next frame, like any dial. `context.time` is zero
-and no key or button is down; `context.frame_count()` is 1.
+and no key or button is down; `context.time.frame_count()` is 1.
 
 ## Methods
 
@@ -65,4 +65,4 @@ one: the autoscale mode, the clear, `quit()`. `canvas` is where this
 frame is drawn: it is built fresh, rendered on, and dropped before
 presentation, so it must not be stored anywhere. The first `update`
 draws frame 1, on the canvas `create` was given, with
-`context.frame_count()` 1 and a `context.time.delta` of 0.
+`context.time.frame_count()` 1 and a `context.time.delta` of 0.

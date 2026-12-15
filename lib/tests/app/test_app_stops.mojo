@@ -10,7 +10,7 @@ def test_time_scale_must_not_be_negative() raises:
     assert_stops(
         "stops_app.mojo",
         "time-scale",
-        "Context.set_time_scale: scale must be 0 or more, got -1.0",
+        "Time.set_scale: scale must be 0 or more, got -1.0",
     )
 
 
@@ -26,7 +26,7 @@ def test_max_frame_rate_must_not_be_negative() raises:
     assert_stops(
         "stops_app.mojo",
         "max-frame-rate",
-        "Context.set_max_frame_rate: fps must be 0 or more, got -5",
+        "Time.set_max_frame_rate: fps must be 0 or more, got -5",
     )
 
 
@@ -104,7 +104,7 @@ def test_a_nan_that_would_be_kept_stops() raises:
     assert_stops(
         "stops_app.mojo",
         "time-scale-nan",
-        "Context.set_time_scale: scale must be 0 or more, got nan",
+        "Time.set_scale: scale must be 0 or more, got nan",
     )
 
 

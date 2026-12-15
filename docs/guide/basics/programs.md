@@ -181,7 +181,7 @@ run[Game](
 
 **The first frame is `create` followed by the first `update`.** `create` runs once, at the start of
 frame 1, like Processing's `setup`, and the first `update` draws frame 1 straight after it, on the
-same canvas. The frame is shown once both have run. In both, `context.frame_count()` is 1,
+same canvas. The frame is shown once both have run. In both, `context.time.frame_count()` is 1,
 `context.time.delta` is 0 and no key or button is down. (Read the window's size every frame rather
 than keeping it from `create`; see [The window's size](#the-windows-size).)
 

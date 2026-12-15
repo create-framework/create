@@ -16,11 +16,11 @@ struct Frames(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Frames:
-        print("frame", context.frame_count())
+        print("frame", context.time.frame_count())
         return Frames(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        print("frame", context.frame_count())
+        print("frame", context.time.frame_count())
 
 
 def main() raises:
