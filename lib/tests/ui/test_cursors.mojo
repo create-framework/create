@@ -15,28 +15,28 @@ def _canvas() raises -> Canvas:
     return Canvas(400, 300)
 
 
-def _shown_at(mut ui: UI, mut context: Context, at: Point) raises -> Cursor:
+def _shown_at(mut ui: UI, mut app: App, at: Point) raises -> Cursor:
     """The cursor shown in a new frame with the pointer at `at`."""
-    next_frame(context)
-    point_at(context, at)
+    next_frame(app)
+    point_at(app, at)
     var canvas = _canvas()
-    ui.update(context, canvas)
-    return context._shown_cursor()
+    ui.update(app, canvas)
+    return app._shown_cursor()
 
 
 def test_the_hand_shows_over_a_button_and_the_arrow_away() raises -> None:
     var ui = UI()
     _ = ui.add(Button("Play", _LEFT))
-    var context = Context()
-    assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.HAND)
-    assert_equal(_shown_at(ui, context, _AWAY), Cursor.ARROW)
+    var app = App()
+    assert_equal(_shown_at(ui, app, _LEFT.position), Cursor.HAND)
+    assert_equal(_shown_at(ui, app, _AWAY), Cursor.ARROW)
 
 
 def test_the_i_beam_shows_over_a_text_field() raises -> None:
     var ui = UI()
     _ = ui.add(TextField("Ada", _LEFT))
-    var context = Context()
-    assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.TEXT)
+    var app = App()
+    assert_equal(_shown_at(ui, app, _LEFT.position), Cursor.TEXT)
 
 
 def test_a_number_field_shows_both_cursors() raises -> None:
@@ -45,14 +45,14 @@ def test_a_number_field_shows_both_cursors() raises -> None:
     # to 102 and the plus from 110.
     var ui = UI()
     _ = ui.add(NumberField(5, 0, 10, Rectangle((0, 0), 300, 40)))
-    var context = Context()
-    assert_equal(_shown_at(ui, context, Point(0, 0)), Cursor.TEXT)
-    assert_equal(_shown_at(ui, context, Point(130, 0)), Cursor.HAND)
-    assert_equal(_shown_at(ui, context, Point(58, 0)), Cursor.ARROW)  # a gap
+    var app = App()
+    assert_equal(_shown_at(ui, app, Point(0, 0)), Cursor.TEXT)
+    assert_equal(_shown_at(ui, app, Point(130, 0)), Cursor.HAND)
+    assert_equal(_shown_at(ui, app, Point(58, 0)), Cursor.ARROW)  # a gap
 
 
 def test_the_hand_shows_over_each_kind_to_click_or_drag() raises -> None:
-    var context = Context()
+    var app = App()
     var rect = Rectangle((0, 0), 200, 120)
     for kind in range(7):
         var ui = UI()
@@ -70,7 +70,7 @@ def test_the_hand_shows_over_each_kind_to_click_or_drag() raises -> None:
             _ = ui.add(Dropdown(["A", "B"], rect))
         else:
             _ = ui.add(Button("Go", rect))
-        assert_equal(_shown_at(ui, context, Point(0, 0)), Cursor.HAND)
+        assert_equal(_shown_at(ui, app, Point(0, 0)), Cursor.HAND)
 
 
 def test_a_label_a_panel_and_a_disabled_button_ask_for_nothing() raises -> None:
@@ -78,11 +78,11 @@ def test_a_label_a_panel_and_a_disabled_button_ask_for_nothing() raises -> None:
     _ = ui.add(Panel(Rectangle((0, 0), 400, 300)))
     _ = ui.add(Label("Name", _LEFT))
     _ = ui.add(Button("Play", _RIGHT, enabled=False))
-    var context = Context()
-    context.window.set_cursor(Cursor.CROSSHAIR)
-    assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.CROSSHAIR)
-    assert_equal(_shown_at(ui, context, _RIGHT.position), Cursor.CROSSHAIR)
-    assert_equal(_shown_at(ui, context, _AWAY), Cursor.CROSSHAIR)
+    var app = App()
+    app.window.set_cursor(Cursor.CROSSHAIR)
+    assert_equal(_shown_at(ui, app, _LEFT.position), Cursor.CROSSHAIR)
+    assert_equal(_shown_at(ui, app, _RIGHT.position), Cursor.CROSSHAIR)
+    assert_equal(_shown_at(ui, app, _AWAY), Cursor.CROSSHAIR)
 
 
 def test_the_programs_cursor_comes_back_and_reads_back_unchanged() raises -> (
@@ -90,24 +90,24 @@ def test_the_programs_cursor_comes_back_and_reads_back_unchanged() raises -> (
 ):
     var ui = UI()
     _ = ui.add(Button("Play", _LEFT))
-    var context = Context()
-    context.window.set_cursor(Cursor.CROSSHAIR)
-    assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.HAND)
-    assert_equal(context.window.cursor(), Cursor.CROSSHAIR)
+    var app = App()
+    app.window.set_cursor(Cursor.CROSSHAIR)
+    assert_equal(_shown_at(ui, app, _LEFT.position), Cursor.HAND)
+    assert_equal(app.window.cursor(), Cursor.CROSSHAIR)
     # A frame the tree isn't updated in, the request has lapsed.
-    next_frame(context)
-    assert_equal(context._shown_cursor(), Cursor.CROSSHAIR)
+    next_frame(app)
+    assert_equal(app._shown_cursor(), Cursor.CROSSHAIR)
 
 
 def test_a_hidden_cursor_or_a_locked_mouse_wins() raises -> None:
     var ui = UI()
     _ = ui.add(Button("Play", _LEFT))
-    var context = Context()
-    context.window.set_cursor(Cursor.HIDDEN)
-    assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.HIDDEN)
-    context.window.set_cursor(Cursor.ARROW)
-    context.input.lock_mouse()
-    assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.ARROW)
+    var app = App()
+    app.window.set_cursor(Cursor.HIDDEN)
+    assert_equal(_shown_at(ui, app, _LEFT.position), Cursor.HIDDEN)
+    app.window.set_cursor(Cursor.ARROW)
+    app.input.lock_mouse()
+    assert_equal(_shown_at(ui, app, _LEFT.position), Cursor.ARROW)
 
 
 def test_a_ui_with_cursors_off_asks_for_nothing() raises -> None:
@@ -116,21 +116,21 @@ def test_a_ui_with_cursors_off_asks_for_nothing() raises -> None:
     ui.disable_cursors()
     assert_equal(ui.is_cursors_enabled(), False)
     _ = ui.add(Button("Play", _LEFT))
-    var context = Context()
-    assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.ARROW)
+    var app = App()
+    assert_equal(_shown_at(ui, app, _LEFT.position), Cursor.ARROW)
 
 
 def test_a_dragged_slider_keeps_the_hand_past_its_end() raises -> None:
     var ui = UI()
     _ = ui.add(Slider(0.5, 0, 1, _LEFT))
-    var context = Context()
+    var app = App()
     var canvas = _canvas()
-    assert_equal(_shown_at(ui, context, _LEFT.position), Cursor.HAND)
-    next_frame(context)
-    press(context, _LEFT.position)
-    ui.update(context, canvas)
-    assert_equal(context._shown_cursor(), Cursor.HAND)
-    assert_equal(_shown_at(ui, context, _AWAY), Cursor.HAND)  # still held
+    assert_equal(_shown_at(ui, app, _LEFT.position), Cursor.HAND)
+    next_frame(app)
+    press(app, _LEFT.position)
+    ui.update(app, canvas)
+    assert_equal(app._shown_cursor(), Cursor.HAND)
+    assert_equal(_shown_at(ui, app, _AWAY), Cursor.HAND)  # still held
 
 
 def main() raises:

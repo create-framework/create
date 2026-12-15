@@ -9,10 +9,10 @@ from create import *
 @fieldwise_init
 struct Smoke(Program):
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Smoke:
+    def create(mut app: App, mut canvas: Canvas) raises -> Smoke:
         return Smoke()
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.text("Smoke Test", (0, 0))
 
 

@@ -8,10 +8,10 @@ from create import *
 @fieldwise_init
 struct Sizes[extent: Int](Program):
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         return Self()
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         var size = Self.extent
         canvas.background(Color.BLACK)
         canvas.fill(Color.WHITE)

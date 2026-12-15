@@ -52,15 +52,15 @@ struct Drawables(Program):
     var rocket: Rocket
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Drawables:
+    def create(mut app: App, mut canvas: Canvas) raises -> Drawables:
         return Drawables(Rocket())
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
 
         for i in range(3):
             # Each rocket rocks a little out of step with the last.
-            var phase = context.time.elapsed * 2 + Float64(i) * 1.3
+            var phase = app.time.elapsed * 2 + Float64(i) * 1.3
             var place = Transform(
                 translation=Vector(Float64(i - 1) * SPACING, BOB * sin(phase)),
                 rotation=TILT * sin(phase * 0.7),

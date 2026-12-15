@@ -41,21 +41,21 @@ struct Play(Movable):
         self.random = Random()
 
     def enter(mut self):
-        """Start a new round. `App` calls it when play starts from the title
+        """Start a new round. `Scenes` calls it when play starts from the title
         or the game-over scene, but not when it resumes from the pause."""
         self.score = 0
         self.time_left = ROUND_LENGTH
         self.until_spawn = 0
         self.dots.clear()
 
-    def update(mut self, context: Context, mut canvas: Canvas) raises -> Scene:
-        var delta = context.time.delta
+    def update(mut self, app: App, mut canvas: Canvas) raises -> Scene:
+        var delta = app.time.delta
         self.time_left -= delta
 
         # The paddle follows the mouse along the bottom, kept on screen.
         var half = PADDLE_WIDTH / 2
         var x = clamp(
-            context.input.mouse_position.x,
+            app.input.mouse_position.x,
             canvas.left() + half,
             canvas.right() - half,
         )
@@ -89,7 +89,7 @@ struct Play(Movable):
 
         if self.time_left <= 0:
             return Scene.OVER
-        if context.input.just_pressed(Key.ESCAPE):
+        if app.input.just_pressed(Key.ESCAPE):
             return Scene.PAUSE
         return Scene.PLAY
 

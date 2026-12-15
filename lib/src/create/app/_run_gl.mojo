@@ -18,7 +18,7 @@ from create.app._window import GLWindow
 
 from create.drawing._gl_backend import GLRenderer
 from create.drawing.canvas import _PersistentCanvasState
-from create.app.context import Context
+from create.app.app import App
 
 from ._events import apply_events
 from ._step import first_step, step
@@ -46,7 +46,7 @@ def _open_window(
     """A GL window, single-sampled: antialiasing is the renderer's, drawn
     into an offscreen multisampled framebuffer and resolved into this one,
     so it can change at runtime without recreating the window and its
-    context."""
+    app."""
     return GLWindow(
         title,
         width,
@@ -59,7 +59,7 @@ def _open_window(
 
 
 def _update_dimensions(
-    mut win: GLWindow, mut state: _PersistentCanvasState, mut context: Context
+    mut win: GLWindow, mut state: _PersistentCanvasState, mut app: App
 ) raises -> Float64:
     """Point the viewport at the frame, the drawable at the density the
     program draws at; return the frame's pixels per logical pixel.
@@ -73,22 +73,22 @@ def _update_dimensions(
     var window = win.window_size()
     var drawable = win.drawable_size()
     if min(window[0], window[1], drawable[0], drawable[1]) < 1:
-        return context.window.pixel_density()
-    context.window._measure_display(window[0], drawable[0])
-    var frame = context.window._frame_size(drawable)
-    context.window._set_viewport(state, frame[0], frame[1], window)
+        return app.window.pixel_density()
+    app.window._measure_display(window[0], drawable[0])
+    var frame = app.window._frame_size(drawable)
+    app.window._set_viewport(state, frame[0], frame[1], window)
     return Float64(frame[0]) / Float64(window[0])
 
 
 def _wait_for_dimensions(
-    mut win: GLWindow, mut state: _PersistentCanvasState, mut context: Context
+    mut win: GLWindow, mut state: _PersistentCanvasState, mut app: App
 ) raises:
     # Same bogus (1, 1) as the windowed loop: pump until the size is usable.
     win.settle()
-    _ = _update_dimensions(win, state, context)
+    _ = _update_dimensions(win, state, app)
     while state._view.width <= 1 or state._view.height <= 1:
         _ = win.events()
-        _ = _update_dimensions(win, state, context)
+        _ = _update_dimensions(win, state, app)
 
 
 def _present(
@@ -111,11 +111,11 @@ def _run_loop(
     mut win: GLWindow,
     var gl: GLRenderer,
     var state: _PersistentCanvasState,
-    mut context: Context,
+    mut app: App,
     var applied: _AppliedWindow,
     frames: Optional[Int],
 ) raises:
-    context.time._start(win.ticks())
+    app.time._start(win.ticks())
     var pacer = _FramePacer()
     var shown = _ShownFrame(state._view)
     # Frame 1, `create` and its `update`, ran in `first_step`.
@@ -123,9 +123,7 @@ def _run_loop(
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
     while (
-        win.is_open()
-        and not context.window._closing
-        and _more(frames_run, frames)
+        win.is_open() and not app.window._closing and _more(frames_run, frames)
     ):
         frames_run += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
@@ -133,39 +131,39 @@ def _run_loop(
         var waited = (
             _wait_if_idle(
                 win,
-                context,
+                app,
                 Bool(state._backend[].captures.recording) or Bool(frames),
             )
             + settling
         )
-        var px_per_point = _update_dimensions(win, state, context)
-        if apply_events(win.events(), state._view, context, px_per_point):
+        var px_per_point = _update_dimensions(win, state, app)
+        if apply_events(win.events(), state._view, app, px_per_point):
             win.close()
         # Re-read after events: a resize this frame changed the drawable, and
         # the bars have to reach the edge of the *new* one. The viewport is
         # re-derived from it too: the mapping taken before the events is one
         # frame stale, and rendering against it puts the whole frame in a corner
         # of the resized drawable.
-        _ = _update_dimensions(win, state, context)
+        _ = _update_dimensions(win, state, app)
         var frame_start = win.ticks()
-        context._advance_frame(frame_start, waited)
-        context.time._redraw_needed = not shown.fits(state._view)
-        state = step(driver, context, state^)
-        _apply_window_dials(win, applied, context)
+        app._advance_frame(frame_start, waited)
+        app.time._redraw_needed = not shown.fits(state._view)
+        state = step(driver, app, state^)
+        _apply_window_dials(win, applied, app)
         var recording = Bool(state._backend[].captures.recording)
-        var kept = context.time._keeps_last_image(state.drew, recording)
+        var kept = app.time._keeps_last_image(state.drew, recording)
         if kept:
             # The renderer's frame target still holds the last frame: drop
             # this one's commands, and copy the target to the window again
             # only if the window lost it.
             state._backend[]._keep_last_frame()
-            if context.window._exposed:
+            if app.window._exposed:
                 _present(win, gl, state)
         else:
             _present(win, gl, state)
             shown = _ShownFrame(state._view)
-        settling = _apply_window_mode(win, applied, context)
-        _finish_frame(win, context, pacer, kept)
+        settling = _apply_window_mode(win, applied, app)
+        _finish_frame(win, app, pacer, kept)
     state._backend[].captures.finish_recording()
     # Rule 3 from `_gl.mojo`: the context owner must outlive the last GL call,
     # and the renderer makes them when it is destroyed.
@@ -208,7 +206,7 @@ def run_gl(
     var win = _open_window(title, mode, width, height, resizable)
     # A driver that can't change it (WSLg's) keeps its own interval, which
     # may be none: frames then run as fast as they draw unless
-    # `context.time.set_max_frame_rate` caps them. Nothing else depends on vsync.
+    # `app.time.set_max_frame_rate` caps them. Nothing else depends on vsync.
     _ = win.set_swap_interval(1 if vsync else 0)
     # Built after the window because its GL resources need a current context.
     # The state carries the viewport, so it has to exist before
@@ -216,19 +214,19 @@ def run_gl(
     var gl = GLRenderer()
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = settings.antialiasing
-    var context = Context()
-    context.window.set_design_size(width, height)
-    context.window.set_autoscale(settings.autoscale)
-    context.window.set_title(title)
-    context.window.set_resizable(resizable)
-    context.window.set_mode(mode)
+    var app = App()
+    app.window.set_design_size(width, height)
+    app.window.set_autoscale(settings.autoscale)
+    app.window.set_title(title)
+    app.window.set_resizable(resizable)
+    app.window.set_mode(mode)
     # Before create(), from `run`'s arguments, as in the CPU loop.
-    _wait_for_dimensions(win, state, context)
-    context.input._clipboard = win.clipboard()
-    var applied = _AppliedWindow(context)
-    first_step(driver, context, state)
-    _apply_window_dials(win, applied, context)
+    _wait_for_dimensions(win, state, app)
+    app.input._clipboard = win.clipboard()
+    var applied = _AppliedWindow(app)
+    first_step(driver, app, state)
+    _apply_window_dials(win, applied, app)
     _present(win, gl, state)
     # The clock starts in the loop, so a wait here never reaches a delta.
-    _ = _apply_window_mode(win, applied, context)
-    _run_loop(driver, win, gl^, state^, context, applied^, settings.frames)
+    _ = _apply_window_mode(win, applied, app)
+    _run_loop(driver, win, gl^, state^, app, applied^, settings.frames)

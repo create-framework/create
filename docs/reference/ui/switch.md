@@ -11,7 +11,7 @@ A setting that is on or off and applies at once, such as music or full screen: a
 var music = Switch("Music", Rectangle((0, 0), 200, 32), on=True)
 
 # In `update`:
-self.music.update(context, canvas)
+self.music.update(app, canvas)
 canvas.draw(self.music)
 if self.music.just_changed():
     self.audio.set_volume(1.0 if self.music.on else 0.0)
@@ -66,7 +66,7 @@ def __init__(
 ### `update`
 
 ```mojo
-def update(mut self, mut context: Context, mut canvas: Canvas) raises
+def update(mut self, mut app: App, mut canvas: Canvas) raises
 ```
 
 Read what the mouse did to it this frame, turning it over on a click, and work out its look: call it before drawing it.

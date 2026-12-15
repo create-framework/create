@@ -14,14 +14,12 @@ struct ExtendAfterFirst(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> ExtendAfterFirst:
+    def create(mut app: App, mut canvas: Canvas) raises -> ExtendAfterFirst:
         canvas.background(Color.BLUE)
-        context.window.set_autoscale(Autoscale.EXTEND)
+        app.window.set_autoscale(Autoscale.EXTEND)
         return ExtendAfterFirst(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLUE)
 
 
@@ -48,15 +46,13 @@ struct DrawsInCreate(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> DrawsInCreate:
+    def create(mut app: App, mut canvas: Canvas) raises -> DrawsInCreate:
         canvas.disable_stroke()
         canvas.fill(Color.RED)
         canvas.rectangle((0, 0), 60, 60)
         return DrawsInCreate(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.disable_stroke()
         canvas.enable_fill()
         canvas.rectangle((0, 0), 20, 20)
@@ -87,15 +83,13 @@ struct CountsFrames(Program):
     var first_update_ok: Bool
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> CountsFrames:
-        return CountsFrames(context.time.frame_count(), False)
+    def create(mut app: App, mut canvas: Canvas) raises -> CountsFrames:
+        return CountsFrames(app.time.frame_count(), False)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.time.frame_count() == 1:
-            self.first_update_ok = (
-                self.created_on == 1 and context.time.delta == 0
-            )
-        var ok = self.first_update_ok and context.time.frame_count() == 2
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.time.frame_count() == 1:
+            self.first_update_ok = self.created_on == 1 and app.time.delta == 0
+        var ok = self.first_update_ok and app.time.frame_count() == 2
         canvas.background(Color.GREEN if ok else Color.RED)
 
 
@@ -112,11 +106,11 @@ struct DrawsOnce(Program):
     var updates: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> DrawsOnce:
-        context.time.set_frame_mode(FrameMode.ON_DEMAND)
+    def create(mut app: App, mut canvas: Canvas) raises -> DrawsOnce:
+        app.time.set_frame_mode(FrameMode.ON_DEMAND)
         return DrawsOnce(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.updates += 1
         if self.updates == 2:
             canvas.background(Color.GREEN)
@@ -135,13 +129,11 @@ struct LowersTheDensity(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> LowersTheDensity:
-        context.window.set_pixel_density(0.5)
+    def create(mut app: App, mut canvas: Canvas) raises -> LowersTheDensity:
+        app.window.set_pixel_density(0.5)
         return LowersTheDensity(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.fill(Color.RED)
         canvas.rectangle((0, 0), 100, 50)
@@ -168,15 +160,13 @@ struct SetsTheCursor(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> SetsTheCursor:
-        context.window.set_cursor(Cursor.CROSSHAIR)
+    def create(mut app: App, mut canvas: Canvas) raises -> SetsTheCursor:
+        app.window.set_cursor(Cursor.CROSSHAIR)
         return SetsTheCursor(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        context.window.set_cursor(
-            Cursor.HIDDEN if context.window.cursor()
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        app.window.set_cursor(
+            Cursor.HIDDEN if app.window.cursor()
             != Cursor.HIDDEN else Cursor.HAND
         )
         canvas.background(Color.GREEN)
@@ -195,7 +185,7 @@ struct Labelled[in_create: Bool, every_frame: Bool](Program):
     var font: Font
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         # The symbols face's Latin letters are hinted a little differently,
         # so the label renders differently under it.
         var symbols = _fallback_font()
@@ -203,7 +193,7 @@ struct Labelled[in_create: Bool, every_frame: Bool](Program):
             canvas.font(symbols)
         return Self(symbols)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         comptime if Self.every_frame:
             canvas.font(self.font)
@@ -240,17 +230,15 @@ struct PressesOnce(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> PressesOnce:
+    def create(mut app: App, mut canvas: Canvas) raises -> PressesOnce:
         return PressesOnce(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.time.frame_count() == 2:
-            context.input._key_down(Key.A)
-            context.input._type_text("a")
-        var held = context.input.is_pressed(Key.A)
-        var edge = (
-            context.input.just_pressed(Key.A) or context.input.typed_text != ""
-        )
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.time.frame_count() == 2:
+            app.input._key_down(Key.A)
+            app.input._type_text("a")
+        var held = app.input.is_pressed(Key.A)
+        var edge = app.input.just_pressed(Key.A) or app.input.typed_text != ""
         canvas.background(Color.GREEN if held and not edge else Color.RED)
 
 

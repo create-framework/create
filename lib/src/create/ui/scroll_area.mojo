@@ -2,7 +2,7 @@
 in a `UI`."""
 
 from std.memory import ArcPointer
-from create.app import Context
+from create.app import App
 from create.geometry import Line, Rectangle
 from std.math import clamp
 from create.math import OptionalNumber, Point
@@ -148,7 +148,7 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
 
     def _update(
         mut self,
-        mut context: Context,
+        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         *,
@@ -163,10 +163,10 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
         var enabled = not disabled
         var before = self.offset
         # the pointer in the window's own frame, where its bar is upright
-        var pointer = _pointer_in(self.rect, context, canvas)
+        var pointer = _pointer_in(self.rect, app, canvas)
         var ends = self._thumb_ends()
         var over = self._bar > 0 and self._thumb_area(ends).contains(pointer)
-        self._pointer.update(context.input, over, free=free, enabled=enabled)
+        self._pointer.update(app.input, over, free=free, enabled=enabled)
         if self._pointer.just_pressed:
             self._grab = pointer.y - (ends[0] + ends[1]) / 2
         if self._pointer.dragged and self._room() > 0:
@@ -183,7 +183,7 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
                 self.offset = t * self._room()
         if enabled and wheel and self._room() > 0:
             # a turn away from you scrolls up, by a control a notch
-            var by = context.input.mouse_wheel.y * theme.control_height
+            var by = app.input.mouse_wheel.y * theme.control_height
             self.offset = min(max(self.offset - by, 0.0), self._room())
         self._scrolled = self.offset != before
         _replace_look(

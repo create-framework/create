@@ -31,13 +31,13 @@ struct InkOnce(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> InkOnce:
+    def create(mut app: App, mut canvas: Canvas) raises -> InkOnce:
         canvas.disable_autoclear()
         with canvas.style(fill=Color.RED, stroke_enabled=False):
             canvas.rectangle((0, 0), 20, 20)
         return InkOnce(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         pass
 
 
@@ -51,19 +51,19 @@ def _swapped_frames[
     var gl = GLRenderer()
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
-    var context = Context()
-    context.window.set_design_size(64, 64)
-    context.window._set_viewport(state, 64, 64)
+    var app = App()
+    app.window.set_design_size(64, 64)
+    app.window._set_viewport(state, 64, 64)
     var host = Slot(_Host[P]())
     var program = _Driver.of[P](host.address())
-    first_step(program, context, state)
+    first_step(program, app, state)
     var now = 0
-    context.time._start(now)
+    app.time._start(now)
     for i in range(frames + 1):
         if i > 0:
             now += 16_000_000
-            context._advance_frame(now)
-            state = step(program, context, state^)
+            app._advance_frame(now)
+            state = step(program, app, state^)
         state._backend[].present_gpu(gl, 64, 64, state._view.scale)
         if i < frames:
             target.gl.clear_color(0.0, 0.0, 1.0, 1.0)
@@ -100,16 +100,16 @@ struct ReadsOnTop(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> ReadsOnTop:
+    def create(mut app: App, mut canvas: Canvas) raises -> ReadsOnTop:
         canvas.disable_autoclear()
         canvas.background(Color.RED)
         _ = canvas.color_at((0, 0))
         return ReadsOnTop(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.time.frame_count() == 1:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.time.frame_count() == 1:
             return
-        if context.time.frame_count() == 2:
+        if app.time.frame_count() == 2:
             assert_equal(canvas.color_at((0, 0)), Color.RED, "frame 2")
             with canvas.style(fill=Color.BLUE, stroke_enabled=False):
                 canvas.rectangle((0, 0), 10, 10)

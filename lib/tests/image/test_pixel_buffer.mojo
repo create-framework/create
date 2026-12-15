@@ -60,16 +60,14 @@ struct DrawsABuiltImage(Program):
     var image: Image
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> DrawsABuiltImage:
+    def create(mut app: App, mut canvas: Canvas) raises -> DrawsABuiltImage:
         var buffer = PixelBuffer(20, 20)
         for y in range(20):
             for x in range(10):
                 buffer.set(x, y, Color.BLUE)
         return DrawsABuiltImage(Image(buffer^))
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
         canvas.image(self.image, (0, 0))
 

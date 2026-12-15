@@ -36,7 +36,7 @@ struct Input(Copyable, Movable):
     """The run's input: every key, mouse button, gamepad button and action,
     the mouse's and the gamepads' readings, the typed text, and the input
     settings, such as the mouse lock, text input and the clipboard. Read as
-    `context.input`.
+    `app.input`.
 
     Before each `update`, the loop folds the frame's events in and reads
     every player's actions, so all of it is settled for the whole frame.
@@ -45,8 +45,8 @@ struct Input(Copyable, Movable):
     `just_pressed` and `just_released` report it going down or coming up
     in this frame. Each takes a `Key`, a `Mouse`, a `Gamepad`
     or an `Action`, so one call reads any of them:
-    `context.input.just_pressed(Key.SPACE)`,
-    `context.input.is_pressed(Mouse.LEFT)`. A gamepad button and an
+    `app.input.just_pressed(Key.SPACE)`,
+    `app.input.is_pressed(Mouse.LEFT)`. A gamepad button and an
     action are read for player one unless `player=` says otherwise.
 
     **Readings.** What belongs to one device starts with its name: the
@@ -401,9 +401,9 @@ struct Input(Copyable, Movable):
 
         Most pads have two motors: `low_frequency` is the heavy one, a thud
         or an engine, and `high_frequency` the light buzz; each is 0 (off) to
-        1 (full). Both at full by default, so `context.input.rumble(0.2)` is
+        1 (full). Both at full by default, so `app.input.rumble(0.2)` is
         a short jolt. A new rumble replaces the one running, so
-        `context.input.rumble(0, 0, 0)` stops it early. Sent after `update`
+        `app.input.rumble(0, 0, 0)` stops it early. Sent after `update`
         returns; a pad without motors, an empty slot and a headless run
         ignore it. A negative `player` stops the program.
         """
@@ -428,10 +428,10 @@ struct Input(Copyable, Movable):
 
         ```mojo
         # In `create`:
-        context.input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
+        app.input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
 
         # In `update`:
-        if context.input.just_pressed("jump"):
+        if app.input.just_pressed("jump"):
             self.jump()
         ```
 
@@ -486,7 +486,7 @@ struct Input(Copyable, Movable):
 
         ```mojo
         # In `create`: Q and E, or the right stick's sideways push, turn.
-        context.input.bind_axis(
+        app.input.bind_axis(
             "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
         )
         ```
@@ -519,10 +519,10 @@ struct Input(Copyable, Movable):
 
         ```mojo
         # In `create`: WASD, the arrows or the left stick move.
-        context.input.bind_vector(
+        app.input.bind_vector(
             "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
         )
-        context.input.bind_vector(
+        app.input.bind_vector(
             "move", left=Key.LEFT, right=Key.RIGHT, down=Key.DOWN, up=Key.UP
         )
         ```
@@ -542,8 +542,8 @@ struct Input(Copyable, Movable):
 
         ```mojo
         # In `create`: the jump key, read from a settings file.
-        context.input.unbind("jump")
-        context.input.bind("jump", Key.from_name(name).or_else(Key.SPACE))
+        app.input.unbind("jump")
+        app.input.bind("jump", Key.from_name(name).or_else(Key.SPACE))
         ```
         """
         self._map_to_bind(player, "Input.unbind", call_location())._unbind(
@@ -575,7 +575,7 @@ struct Input(Copyable, Movable):
         held and the sticks added up, and shortened to a magnitude of 1 if
         longer, so two keys held on a diagonal move no faster than one. Use
         it as a velocity's direction:
-        `position + context.input.vector("move") * speed * delta`. An action
+        `position + app.input.vector("move") * speed * delta`. An action
         never bound, or not bound as a vector, stops the program."""
         comptime subject = "Input.vector"
         var at = call_location()

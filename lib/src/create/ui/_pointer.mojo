@@ -1,7 +1,7 @@
 """Internal: `_Pointer`, what the mouse did to a widget, kept between its
 `update`s, and `_Clickable`, which answers `Clickable`'s queries from it."""
 
-from create.app import Context
+from create.app import App
 from create.geometry import Rectangle, Region
 from create.input import Input, Mouse
 from create.drawing import Canvas
@@ -78,7 +78,7 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
         mut self,
         frame: Rectangle,
         shape: S,
-        context: Context,
+        app: App,
         canvas: Canvas,
         *,
         free: Bool,
@@ -89,8 +89,8 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
         `shape`, given in the frame where the widget's rect, `frame`, is
         upright."""
         self.update(
-            context.input,
-            shape.contains(_pointer_in(frame, context, canvas)),
+            app.input,
+            shape.contains(_pointer_in(frame, app, canvas)),
             free=free,
             enabled=enabled,
             activated=activated,

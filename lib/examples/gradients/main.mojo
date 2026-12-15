@@ -22,7 +22,7 @@ struct Gradients(Program):
     var angle: Float64
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Gradients:
+    def create(mut app: App, mut canvas: Canvas) raises -> Gradients:
         # Built once: a gradient keeps its stops and ramp for as long as it
         # lives, so the GPU uploads it once.
         var sky = Gradient.linear(
@@ -44,10 +44,10 @@ struct Gradients(Program):
 
         return Gradients(sky, card, 0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(self.sky)
 
-        self.angle += 0.5 * context.time.delta
+        self.angle += 0.5 * app.time.delta
 
         canvas.stroke(OUTLINE, thickness=2)
 

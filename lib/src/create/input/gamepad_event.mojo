@@ -7,7 +7,7 @@ from .gamepad_event_kind import GamepadEventKind
 
 struct GamepadEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     """One thing a gamepad did this frame: a button going down or coming up,
-    or a stick or trigger moving. `context.input.gamepad_events(player=player)` lists
+    or a stick or trigger moving. `app.input.gamepad_events(player=player)` lists
     that pad's events in the order they came.
 
     The gamepad's readings say where the frame ended, and the events keep
@@ -17,7 +17,7 @@ struct GamepadEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     ```mojo
     # In `update`: count every tap of the south button.
-    for event in context.input.gamepad_events():
+    for event in app.input.gamepad_events():
         if event.is_press(Gamepad.SOUTH):
             self.taps += 1
     ```
@@ -40,7 +40,7 @@ struct GamepadEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     to 1 for a trigger. It is the reading as the pad sent it, before the
     stick's dead zone, so it shows every small move."""
     var time: Float64
-    """When it happened, in seconds on the `context.time.real_elapsed`
+    """When it happened, in seconds on the `app.time.real_elapsed`
     clock: the moment the system saw it, not the moment the frame read it,
     so it is never later than the frame's `real_elapsed`. It is unaffected
     by the time scale or pause. One that came while `create` was running

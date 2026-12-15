@@ -2,7 +2,7 @@
 
 `Animator` and `Tween` work out where they are from the time they were
 started and the time now, rather than being ticked, so they need a clock that
-no argument carries to them. The run loop publishes `Context.time` here once a
+no argument carries to them. The run loop publishes `App.time` here once a
 frame, as it ticks, so the clock holds still for the whole of a frame and
 every read in it agrees. Only the loop writes it; nothing but a test sets it
 by hand.
@@ -17,10 +17,10 @@ from std.os import abort
 
 struct _RunClock(Movable):
     var scaled: Float64
-    """Seconds of the run's scaled time: `Context.time.elapsed`, which the
+    """Seconds of the run's scaled time: `App.time.elapsed`, which the
     time scale slows and pausing stops."""
     var real: Float64
-    """Seconds of the run's real time: `Context.time.real_elapsed`."""
+    """Seconds of the run's real time: `App.time.real_elapsed`."""
 
     def __init__(out self):
         self.scaled = 0.0

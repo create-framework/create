@@ -15,34 +15,34 @@ comptime _TOP_EDGE = Point(0.0, 59.5)
 struct _Form:
     """Two standalone text fields."""
 
-    var context: Context
+    var app: App
     var fields: List[TextField]
 
     def __init__(out self):
-        self.context = Context()
+        self.app = App()
         self.fields = [TextField(rect=_FIRST), TextField(rect=_SECOND)]
 
     def frame(mut self) raises:
         var canvas = Canvas(400, 200)
         for ref field in self.fields:
-            field.update(self.context, canvas)
+            field.update(self.app, canvas)
             canvas.draw(field)
 
     def click(mut self, at: Point) raises:
-        next_frame(self.context)
-        point_at(self.context, at)
-        press(self.context, at)
-        release(self.context, at)
+        next_frame(self.app)
+        point_at(self.app, at)
+        press(self.app, at)
+        release(self.app, at)
         self.frame()
 
     def type(mut self, text: String) raises:
-        next_frame(self.context)
-        self.context.input._type_text(text)
+        next_frame(self.app)
+        self.app.input._type_text(text)
         self.frame()
 
     def key(mut self, key: Key) raises:
-        next_frame(self.context)
-        press_key(self.context, key)
+        next_frame(self.app)
+        press_key(self.app, key)
         self.frame()
 
 
@@ -71,7 +71,7 @@ def test_enter_submits_the_focused_field() raises -> None:
     assert_true(form.fields[0].just_submitted())
     assert_false(form.fields[1].just_submitted())
     assert_equal(form.fields[0].text(), "ok")
-    next_frame(form.context)
+    next_frame(form.app)
     form.frame()
     assert_false(form.fields[0].just_submitted())
 
@@ -100,15 +100,15 @@ def test_a_click_places_the_caret() raises -> None:
 def test_text_input_follows_focus() raises -> None:
     var form = _Form()
     form.frame()
-    assert_false(form.context.input._takes_text_input())  # no field has focus
+    assert_false(form.app.input._takes_text_input())  # no field has focus
     form.click(_FIRST.position)
-    assert_true(form.context.input._takes_text_input())
+    assert_true(form.app.input._takes_text_input())
     form.click(_SECOND.position)  # focus moves from one field to the other
-    next_frame(form.context)
+    next_frame(form.app)
     form.frame()
-    assert_true(form.context.input._takes_text_input())
+    assert_true(form.app.input._takes_text_input())
     form.click((0, 95))
-    assert_false(form.context.input._takes_text_input())
+    assert_false(form.app.input._takes_text_input())
 
 
 def test_a_disabled_field_ignores_typing() raises -> None:
@@ -128,7 +128,7 @@ def test_editing_methods_edit_it_and_count_as_a_change() raises -> None:
     form.fields[0].delete_backward()
     form.fields[0].insert("bye")
     assert_equal(form.fields[0].text(), "bye")
-    next_frame(form.context)
+    next_frame(form.app)
     form.frame()
     assert_true(form.fields[0].just_changed())
 
@@ -148,8 +148,8 @@ def _field(
     caret: Style = Style(),
 ) raises -> Canvas:
     """One frame of an empty field, focused or not, unsmoothed."""
-    var context = Context()
-    point_at(context, (0, -90))
+    var app = App()
+    point_at(app, (0, -90))
     var canvas = Canvas(400, 200, antialiasing=Antialiasing.OFF)
     var field = TextField(
         rect=_FIRST,
@@ -158,7 +158,7 @@ def _field(
         caret=caret,
     )
     field.set_focused(focused)
-    field.update(context, canvas)
+    field.update(app, canvas)
     canvas.draw(field)
     return canvas^
 
@@ -182,12 +182,12 @@ def test_focus_doubles_the_outline_in_primary() raises -> None:
 
 def test_it_is_an_outline_that_darkens_when_hovered() raises -> None:
     var colors = ColorScheme.light()
-    var context = Context()
-    point_at(context, (100, 40))  # over it, clear of the text
+    var app = App()
+    point_at(app, (100, 40))  # over it, clear of the text
     var canvas = Canvas(400, 200, antialiasing=Antialiasing.OFF)
     canvas.background(Color.RED)
     var field = TextField(rect=_FIRST)
-    field.update(context, canvas)
+    field.update(app, canvas)
     canvas.draw(field)
     assert_equal(canvas.color_at((100, 40)), Color.RED)  # unfilled
     assert_equal(canvas.color_at(_TOP_EDGE), colors.on_surface)
@@ -205,21 +205,19 @@ def test_the_focused_look_is_layered_over_the_container() raises -> None:
 
 def test_a_focused_field_takes_text_over_the_programs_setting() raises -> None:
     var field = TextField(rect=_FIRST)
-    var context = Context()
+    var app = App()
     var canvas = Canvas(400, 200)
     field.focus()
-    field.update(context, canvas)
-    assert_true(context.input._takes_text_input())
-    context.input.disable_text_input()  # a game switches typing off
-    next_frame(context)
-    field.update(context, canvas)
-    assert_true(
-        context.input._takes_text_input()
-    )  # the focused field still types
+    field.update(app, canvas)
+    assert_true(app.input._takes_text_input())
+    app.input.disable_text_input()  # a game switches typing off
+    next_frame(app)
+    field.update(app, canvas)
+    assert_true(app.input._takes_text_input())  # the focused field still types
     field.clear_focus()
-    next_frame(context)
-    field.update(context, canvas)
-    assert_false(context.input._takes_text_input())
+    next_frame(app)
+    field.update(app, canvas)
+    assert_false(app.input._takes_text_input())
 
 
 def test_set_focused_gives_and_takes_focus() raises -> None:
@@ -235,25 +233,25 @@ def test_set_focused_gives_and_takes_focus() raises -> None:
 
 def test_a_field_leaves_the_programs_text_input_on() raises -> None:
     var form = _Form()
-    form.context.input.enable_text_input()  # the program reads typed text
+    form.app.input.enable_text_input()  # the program reads typed text
     form.frame()
     form.click(_FIRST.position)
     form.click((0, 95))  # focus goes nowhere
-    assert_true(form.context.input.is_text_input_enabled())
-    assert_true(form.context.input._takes_text_input())
+    assert_true(form.app.input.is_text_input_enabled())
+    assert_true(form.app.input._takes_text_input())
 
 
 def test_the_caret_blinks_while_the_game_is_paused() raises -> None:
     var field = TextField(rect=_FIRST)
-    var context = Context()
+    var app = App()
     var canvas = Canvas(400, 200)
     field.focus()
     var shown = List[Bool]()
     # The game's clock stands still; only the real one moves on.
     for time in [0.0, 0.6, 1.1, 1.6]:
-        next_frame(context)
-        context.time.real_elapsed = time
-        field.update(context, canvas)
+        next_frame(app)
+        app.time.real_elapsed = time
+        field.update(app, canvas)
         shown.append(field._caret_shown)
     assert_true(shown[0])  # steady at first
     assert_true(shown[1])
@@ -263,26 +261,26 @@ def test_the_caret_blinks_while_the_game_is_paused() raises -> None:
 
 def test_a_focused_field_asks_for_a_frame_when_the_caret_turns() raises -> None:
     var field = TextField(rect=_FIRST)
-    var context = Context()
+    var app = App()
     var canvas = Canvas(400, 200)
     field.focus()
     var wanted = List[Float64]()
     for time in [0.0, 0.6, 1.1, 1.6]:
-        next_frame(context)
-        context.time.real_elapsed = time
-        field.update(context, canvas)
-        wanted.append(context.time._frame_wanted_at.value())
+        next_frame(app)
+        app.time.real_elapsed = time
+        field.update(app, canvas)
+        wanted.append(app.time._frame_wanted_at.value())
     # steady for a second, then turning every half second
     assert_equal(wanted, [1.0, 1.0, 1.5, 2.0])
 
 
 def test_a_field_without_focus_asks_for_no_frame() raises -> None:
     var field = TextField(rect=_FIRST)
-    var context = Context()
+    var app = App()
     var canvas = Canvas(400, 200)
-    next_frame(context)
-    field.update(context, canvas)
-    assert_false(Bool(context.time._frame_wanted_at))
+    next_frame(app)
+    field.update(app, canvas)
+    assert_false(Bool(app.time._frame_wanted_at))
 
 
 def main() raises:

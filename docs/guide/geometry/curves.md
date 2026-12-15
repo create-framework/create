@@ -34,7 +34,7 @@ Every curve can be followed from its start to its end. There are two ways to say
 ```mojo
 # In `update`, with a `path: Spline` field: a marker travelling along the path
 # at 100 units a second, starting over each time it reaches the end.
-var travelled = wrap(context.time.elapsed * 100, self.path.length())
+var travelled = wrap(app.time.elapsed * 100, self.path.length())
 canvas.circle(self.path.at_distance(travelled), 8)
 ```
 
@@ -70,7 +70,7 @@ A curve turns and scales about its `center()`, the point `move_to` places:
 
 ```mojo
 # In `update`, with a `path: Spline` field: the path turns slowly in place.
-self.path = self.path.rotate(0.5 * context.time.delta)
+self.path = self.path.rotate(0.5 * app.time.delta)
 canvas.draw(self.path)
 ```
 

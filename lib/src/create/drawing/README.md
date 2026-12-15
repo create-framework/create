@@ -135,9 +135,9 @@ boundary:
 - `_PersistentCanvasState`: the `Backend` and the `Viewport`, which `_release` moves in and back
   out, and the frame-wide settings a program sets on the canvas: `autoclear`, `color_scheme` and,
   through the backend, `antialiasing`.
-- `Context`, in `app`, owned by the loop and home to `window`, `time` and `input`. The window's
-  settings that map the design onto the window reach `Canvas` as plain values, through
-  `_set_viewport`, and its letterbox colour as an argument of `_render_letterbox`.
+- `App`, in `app`, owned by the loop and home to `window`, `time` and `input`. The window's settings
+  that map the design onto the window reach `Canvas` as plain values, through `_set_viewport`, and
+  its letterbox colour as an argument of `_render_letterbox`.
 
 The transform stack, the style and the camera deliberately don't survive it.
 
@@ -596,11 +596,11 @@ command buffer. A failed write raises from there.
     change keeps the colour an earlier palette gave it.
   - The recording keeps the capture's own base matrix and composes it with each frame's
     `screen_inv`, so a resize mid-recording is undone like any frame's.
-  - **Timing:** `first_step` and `step` set `Captures.clock` from `context.time.elapsed`, since
-    render never sees `Context`. The clock is cut into `1/fps` slots from the first present, and a
-    frame is captured in each slot it enters. A captured frame waits in `pending` until the next one
-    says how many slots it covered, since a GIF frame's delay precedes its pixels. Delays are
-    differences of rounded slot times (`_centiseconds`), so they never drift.
+  - **Timing:** `first_step` and `step` set `Captures.clock` from `app.time.elapsed`, since render
+    never sees `App`. The clock is cut into `1/fps` slots from the first present, and a frame is
+    captured in each slot it enters. A captured frame waits in `pending` until the next one says how
+    many slots it covered, since a GIF frame's delay precedes its pixels. Delays are differences of
+    rounded slot times (`_centiseconds`), so they never drift.
   - Every loop calls `finish_recording` after its last frame. `GifWriter` (`_gif.mojo`) streams the
     file to `path + ".partial"`, and at `finish` renames it into place through C's `rename`, since
     the standard library has none. `cancel_recording` deletes the partial file instead.

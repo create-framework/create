@@ -125,7 +125,7 @@ struct Saver(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         canvas.save_image(
             _ROOT + "frames/frame.png", naming=FileNaming.NUMBERED
         )
@@ -134,8 +134,8 @@ struct Saver(Program):
         )
         return Self(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.time.frame_count() == 3:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.time.frame_count() == 3:
             canvas.save_image(
                 _ROOT + "frames/frame.png", naming=FileNaming.NUMBERED
             )
@@ -158,10 +158,10 @@ struct TwiceAFrame[gpu: Bool](Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         return Self(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLUE)
         var folder = _ROOT + ("twice_gpu/" if Self.gpu else "twice_cpu/")
         canvas.save_image(folder + "small.png")

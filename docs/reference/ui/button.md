@@ -15,7 +15,7 @@ happened:
 var play = Button("Play", Rectangle((0, 0), 160, 48))
 
 # In `update`:
-self.play.update(context, canvas)
+self.play.update(app, canvas)
 canvas.draw(self.play)
 if self.play.just_released():
     self.start()
@@ -71,7 +71,7 @@ def __init__(
 ### `update`
 
 ```mojo
-def update(mut self, mut context: Context, mut canvas: Canvas) raises
+def update(mut self, mut app: App, mut canvas: Canvas) raises
 ```
 
 Read what the mouse did to it this frame, and work out its look: call it before drawing it.

@@ -7,7 +7,7 @@ struct Point
 A location in world space: `distance`, `lerp`, the affine operators, and an explicit constructor from a `Vector` for crossing between the two.
 
 Every position in the library is one of these
-(`canvas.circle(position, r)`, `Rectangle.center()`, `context.input.mouse_position`), and no
+(`canvas.circle(position, r)`, `Rectangle.center()`, `app.input.mouse_position`), and no
 signature takes a location as a loose x/y pair instead. The tuple constructors are `@implicit`, so
 `canvas.circle((0, 0), 20)` works without naming the type and a program
 only spells `Point` when it is storing one. It is the only type here

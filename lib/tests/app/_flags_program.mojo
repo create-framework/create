@@ -15,12 +15,12 @@ struct Frames(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Frames:
-        print("frame", context.time.frame_count())
+    def create(mut app: App, mut canvas: Canvas) raises -> Frames:
+        print("frame", app.time.frame_count())
         return Frames(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        print("frame", context.time.frame_count())
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        print("frame", app.time.frame_count())
 
 
 def main() raises:

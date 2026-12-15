@@ -3,7 +3,7 @@ text beside it."""
 
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
-from create.app import Context
+from create.app import App
 from create.geometry import Rectangle
 from create.math import Point
 from create.drawing.style import _ResolvedStyle
@@ -59,7 +59,7 @@ struct Switch(
     var music = Switch("Music", Rectangle((0, 0), 200, 32), on=True)
 
     # In `update`:
-    self.music.update(context, canvas)
+    self.music.update(app, canvas)
     canvas.draw(self.music)
     if self.music.just_changed():
         self.audio.set_volume(1.0 if self.music.on else 0.0)
@@ -153,17 +153,17 @@ struct Switch(
         )
 
     @always_inline
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         """Read what the mouse did to it this frame, turning it over on a
         click, and work out its look: call it before drawing it.
 
         It is drawn in the canvas's colours,
         `canvas.color_scheme()`."""
-        _update_through_library(self, context, canvas, call_location())
+        _update_through_library(self, app, canvas, call_location())
 
     def _update(
         mut self,
-        mut context: Context,
+        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         *,
@@ -180,7 +180,7 @@ struct Switch(
         self._pointer.update_over(
             self.rect,
             _upright(self.rect),
-            context,
+            app,
             canvas,
             free=free,
             enabled=enabled,

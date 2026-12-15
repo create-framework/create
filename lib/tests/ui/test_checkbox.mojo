@@ -14,57 +14,57 @@ comptime _TICK = _BOX + Vector(-1.5, -4.0)
 
 def _drawn(var checkbox: Checkbox) raises -> Canvas:
     """One frame of `checkbox`, the pointer away from it, unsmoothed."""
-    var context = Context()
-    point_at(context, (140, 45))
+    var app = App()
+    point_at(app, (140, 45))
     var canvas = Canvas(300, 100, antialiasing=Antialiasing.OFF)
-    checkbox.update(context, canvas)
+    checkbox.update(app, canvas)
     canvas.draw(checkbox)
     return canvas^
 
 
-def _click(mut checkbox: Checkbox, mut context: Context, at: Point) raises:
+def _click(mut checkbox: Checkbox, mut app: App, at: Point) raises:
     """Press and let go at `at`, over two frames, updating `checkbox` in
     each."""
     var canvas = Canvas(300, 100)
-    next_frame(context)
-    point_at(context, at)
-    press(context, at)
-    checkbox.update(context, canvas)
-    next_frame(context)
-    release(context, at)
-    checkbox.update(context, canvas)
+    next_frame(app)
+    point_at(app, at)
+    press(app, at)
+    checkbox.update(app, canvas)
+    next_frame(app)
+    release(app, at)
+    checkbox.update(app, canvas)
 
 
 def test_a_click_ticks_and_unticks_it() raises -> None:
     var checkbox = Checkbox("Music", _ROW)
-    var context = Context()
+    var app = App()
     var canvas = Canvas(300, 100)
-    _click(checkbox, context, (40, 0))  # on its text: the whole row counts
+    _click(checkbox, app, (40, 0))  # on its text: the whole row counts
     assert_true(checkbox.checked)
     assert_true(checkbox.just_changed())
-    next_frame(context)
-    checkbox.update(context, canvas)
+    next_frame(app)
+    checkbox.update(app, canvas)
     assert_false(checkbox.just_changed())  # only in the frame it changed
-    _click(checkbox, context, _BOX)
+    _click(checkbox, app, _BOX)
     assert_false(checkbox.checked)
     assert_true(checkbox.just_changed())
 
 
 def test_a_press_alone_changes_nothing() raises -> None:
     var checkbox = Checkbox("Music", _ROW)
-    var context = Context()
+    var app = App()
     var canvas = Canvas(300, 100)
-    point_at(context, _BOX)
-    press(context, _BOX)
-    checkbox.update(context, canvas)
+    point_at(app, _BOX)
+    press(app, _BOX)
+    checkbox.update(app, canvas)
     assert_true(checkbox.just_pressed())
     assert_false(checkbox.checked or checkbox.just_changed())
 
 
 def test_a_disabled_checkbox_stays_as_it_is() raises -> None:
     var checkbox = Checkbox("Music", _ROW, checked=True, enabled=False)
-    var context = Context()
-    _click(checkbox, context, _BOX)
+    var app = App()
+    _click(checkbox, app, _BOX)
     assert_true(checkbox.checked)
     assert_false(checkbox.just_changed())
 
@@ -89,10 +89,10 @@ def test_a_hovered_checkbox_has_a_halo_behind_its_box() raises -> None:
     var colors = ColorScheme.light()
     for checked in [False, True]:
         var checkbox = Checkbox("Music", _ROW, checked=checked)
-        var context = Context()
-        point_at(context, _BOX)
+        var app = App()
+        point_at(app, _BOX)
         var canvas = Canvas(300, 100, antialiasing=Antialiasing.OFF)
-        checkbox.update(context, canvas)
+        checkbox.update(app, canvas)
         canvas.draw(checkbox)
         # outside the box, inside the halo
         assert_true(canvas.color_at(_BOX + Vector(0, 14)) != Color.TRANSPARENT)

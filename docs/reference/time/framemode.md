@@ -4,7 +4,7 @@
 struct FrameMode
 ```
 
-When the loop runs a frame: every frame, or only when something happens. Set with `context.time.set_frame_mode(mode)` and read with `context.time.frame_mode()`.
+When the loop runs a frame: every frame, or only when something happens. Set with `app.time.set_frame_mode(mode)` and read with `app.time.frame_mode()`.
 
 `CONTINUOUS` is the default. Compare modes with `==`.
 
@@ -13,7 +13,7 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 ## Constants
 
 - `CONTINUOUS = FrameMode(Int(0))`: A frame every frame, at the display's pace or the frame-rate cap, whether anything changed or not: for a game, or anything that moves all the time.
-- `ON_DEMAND = FrameMode(Int(1))`: A frame only when something happens: a key, the mouse, a gamepad, the window, or `context.time.request_frame()`. While nothing happens, the program uses no CPU or GPU. A frame whose `update` draws nothing keeps the last image on screen. For a tool, a still picture or a visualisation that changes only when the user does something.
+- `ON_DEMAND = FrameMode(Int(1))`: A frame only when something happens: a key, the mouse, a gamepad, the window, or `app.time.request_frame()`. While nothing happens, the program uses no CPU or GPU. A frame whose `update` draws nothing keeps the last image on screen. For a tool, a still picture or a visualisation that changes only when the user does something.
 
 ## Fields
 

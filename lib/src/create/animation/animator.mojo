@@ -16,7 +16,7 @@ struct Animator(Copyable, Movable, Writable):
     Nothing ticks it: an animator remembers when it was started and works out
     its frame from the run's clock whenever it is asked, so it keeps time
     with no call each frame. The clock is the run's scaled time,
-    `context.time.elapsed`, so slowing or pausing the run's time slows or
+    `app.time.elapsed`, so slowing or pausing the run's time slows or
     stops every animator with it; an animator built with `clock=Clock.REAL`
     runs on real time instead, as a pause menu's own animation must.
 
@@ -33,7 +33,7 @@ struct Animator(Copyable, Movable, Writable):
       while it is playing, paused or finished.
 
     ```mojo
-    if context.input.just_pressed(Key.SPACE):
+    if app.input.just_pressed(Key.SPACE):
         self.animator.play(self.spin)
     elif not self.spinning:
         self.animator.set_animation(self.run if moving else self.idle)

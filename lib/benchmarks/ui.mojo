@@ -45,8 +45,8 @@ def build(rows: Int) -> UI:
 def time_frames(rows: Int) raises -> Tuple[Float64, Float64]:
     """The mean ms of an update, and of recording the drawing."""
     var ui = build(rows)
-    var context = Context()
-    context.input._mouse_move((200, 0))
+    var app = App()
+    app.input._mouse_move((200, 0))
     # one canvas throughout, as the run loop keeps one backend, with its
     # text resources, from frame to frame: a fresh canvas each frame would
     # measure text cold
@@ -55,7 +55,7 @@ def time_frames(rows: Int) raises -> Tuple[Float64, Float64]:
     var drawing = 0
     for _ in range(REPS):
         var start = perf_counter_ns()
-        ui.update(context, canvas)
+        ui.update(app, canvas)
         var middle = perf_counter_ns()
         canvas.draw(ui)
         var end = perf_counter_ns()

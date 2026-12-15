@@ -11,7 +11,7 @@ A surface filling a rectangle, for widgets to sit on: a rounded card in its colo
 var card = Panel(Rectangle((0, 0), 320, 200))
 
 # In `update`: the card, then what sits on it.
-self.card.update(context, canvas)
+self.card.update(app, canvas)
 canvas.draw(self.card)
 ```
 
@@ -55,7 +55,7 @@ def __init__(
 ### `update`
 
 ```mojo
-def update(mut self, mut context: Context, mut canvas: Canvas) raises
+def update(mut self, mut app: App, mut canvas: Canvas) raises
 ```
 
 Work out its look from its fields: call it before drawing it.

@@ -22,21 +22,21 @@ def _tabs() -> Tabs:
     return Tabs(["General", "Audio", "Video"], _RECT)
 
 
-def _click(mut tabs: Tabs, mut context: Context, at: Point) raises:
+def _click(mut tabs: Tabs, mut app: App, at: Point) raises:
     var canvas = Canvas(400, 300)
-    next_frame(context)
-    point_at(context, at)
-    press(context, at)
-    tabs.update(context, canvas)
-    next_frame(context)
-    release(context, at)
-    tabs.update(context, canvas)
+    next_frame(app)
+    point_at(app, at)
+    press(app, at)
+    tabs.update(app, canvas)
+    next_frame(app)
+    release(app, at)
+    tabs.update(app, canvas)
 
 
 def test_a_click_on_a_tab_selects_it() raises -> None:
     var tabs = _tabs()
-    var context = Context()
-    _click(tabs, context, (100, 0))
+    var app = App()
+    _click(tabs, app, (100, 0))
     assert_equal(tabs.selected, 2)
     assert_true(tabs.just_changed())
     assert_equal(tabs.selected_text(), "Video")
@@ -46,22 +46,22 @@ def test_the_arrows_and_a_gamepad_move_the_selection() raises -> None:
     var ui = UI()
     var tabs = ui.add(_tabs())
     ui.focus(tabs)
-    var context = Context()
-    point_at(context, (300, 300))
-    connect_pad(context)
+    var app = App()
+    point_at(app, (300, 300))
+    connect_pad(app)
     var canvas = Canvas(400, 300)
     var keys = [Key.RIGHT, Key.RIGHT, Key.RIGHT, Key.LEFT]
     var expected = [1, 2, 2, 1]  # stopping at the last tab
     for i in range(len(keys)):
-        next_frame(context)
-        press_key(context, keys[i])
-        ui.update(context, canvas)
-        context.input._key_up(keys[i])
+        next_frame(app)
+        press_key(app, keys[i])
+        ui.update(app, canvas)
+        app.input._key_up(keys[i])
         assert_equal(ui[tabs].selected, expected[i])
         assert_true(ui.is_focused(tabs))
-    next_frame(context)
-    press_pad(context, Gamepad.DPAD_LEFT)
-    ui.update(context, canvas)
+    next_frame(app)
+    press_pad(app, Gamepad.DPAD_LEFT)
+    ui.update(app, canvas)
     assert_equal(ui[tabs].selected, 0)
     assert_true(ui[tabs].just_changed())
 
@@ -69,11 +69,11 @@ def test_the_arrows_and_a_gamepad_move_the_selection() raises -> None:
 def test_the_selected_tab_has_the_indicator() raises -> None:
     var colors = ColorScheme.light()
     var tabs = _tabs()
-    var context = Context()
-    point_at(context, (300, 300))
+    var app = App()
+    point_at(app, (300, 300))
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
     canvas.background(Color.WHITE)
-    tabs.update(context, canvas)
+    tabs.update(app, canvas)
     canvas.draw(tabs)
     assert_equal(canvas.color_at((-100, -19)), colors.primary)
     assert_equal(canvas.color_at((0, -18)), Color.WHITE)
@@ -84,11 +84,11 @@ def test_the_selected_tab_has_the_indicator() raises -> None:
 
 def test_the_divider_takes_its_own_style() raises -> None:
     var tabs = Tabs(["A", "B", "C"], _RECT, divider=Style(stroke_enabled=False))
-    var context = Context()
-    point_at(context, (300, 300))
+    var app = App()
+    point_at(app, (300, 300))
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
     canvas.background(Color.WHITE)
-    tabs.update(context, canvas)
+    tabs.update(app, canvas)
     canvas.draw(tabs)
     assert_equal(canvas.color_at((0, -19.5)), Color.WHITE)
 
@@ -103,16 +103,16 @@ def test_tabs_switch_pages_shown_with_ui_visible() raises -> None:
     var audio = ui.add(Column(), column)
     var volume = ui.add(Slider(0.5, 0, 1), audio)
     ui.hide(audio)
-    var context = Context()
-    point_at(context, (300, 300))
+    var app = App()
+    point_at(app, (300, 300))
     var canvas = Canvas(400, 300)
-    ui.update(context, canvas)
+    ui.update(app, canvas)
     var page_top = ui[name].rect.top()
     ui[tabs].selected = 1  # as a click on Audio would
     ui.set_visible(general, ui[tabs].selected == 0)
     ui.set_visible(audio, ui[tabs].selected == 1)
-    next_frame(context)
-    ui.update(context, canvas)
+    next_frame(app)
+    ui.update(app, canvas)
     assert_equal(ui[volume].rect.top(), page_top)  # in the page's place
     assert_false(ui.is_visible(general))
 

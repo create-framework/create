@@ -9,7 +9,7 @@ from create.input.input import Input
 from create.input.action import Action
 
 
-struct Context(Copyable, Movable):
+struct App(Copyable, Movable):
     """The run's state: everything that outlives a frame, in three groups.
 
     `window` holds the window's settings, such as the design size, the
@@ -17,8 +17,8 @@ struct Context(Copyable, Movable):
     the frame clock, which the loop ticks before each `update`, and the
     time's settings. `input` holds every device and action, which the loop
     folds the frame's events into before each `update`, and the input
-    settings. So `context.window.set_title("Level 2")`,
-    `context.time.pause()` and `context.input.just_pressed(Key.SPACE)`.
+    settings. So `app.window.set_title("Level 2")`,
+    `app.time.pause()` and `app.input.just_pressed(Key.SPACE)`.
 
     Handed alongside the `Canvas` to `Program.create`, at the start of
     frame 1, and to every `Program.update`, frame 1's included. The
@@ -28,15 +28,15 @@ struct Context(Copyable, Movable):
 
     var window: Window
     """The run's window: its settings, such as
-    `context.window.set_autoscale(Autoscale.EXTEND)`, and `close()`."""
+    `app.window.set_autoscale(Autoscale.EXTEND)`, and `close()`."""
     var time: Time
     """The run's time: the frame clock, which the run loop ticks before each
     `update`, its scale and pause, the frame count and rate, and the frame
     pacing. Read `delta` and `elapsed` here, and set the time's settings
-    through it, such as `context.time.pause()`."""
+    through it, such as `app.time.pause()`."""
     var input: Input
     """The run's input: the keyboard, the mouse, every player's gamepad and
-    actions, and the input settings, such as `context.input.lock_mouse()`.
+    actions, and the input settings, such as `app.input.lock_mouse()`.
     The run loop folds each frame's events into it before `update`."""
 
     def __init__(out self):

@@ -52,7 +52,7 @@ self.camera.position = self.camera.position.lerp(self.player, 0.1)
 
 That version follows faster at a higher frame rate, since it takes more steps a second. To make it
 the same at every frame rate, base the fraction on the time that passed: `1 - exp(-5 *
-context.time.delta)` closes the gap at the same rate however often it runs.
+app.time.delta)` closes the gap at the same rate however often it runs.
 
 `lerp` for numbers doesn't stop at 0 and 1: a `t` of 2 goes as far past `b` again, and -1 as far
 before `a`. That is sometimes what you want, but if not, keep `t` in range with `clamp` (below). A
@@ -85,7 +85,7 @@ spread proportionally. It is `inverse_lerp` and `lerp` in one step:
 ```mojo
 # In `update`: the mouse's x position, from the left edge to the right one, sets
 # the volume from 0 to 1.
-var volume = map(context.input.mouse_position.x, canvas.left(), canvas.right(), 0, 1)
+var volume = map(app.input.mouse_position.x, canvas.left(), canvas.right(), 0, 1)
 ```
 
 Like `lerp`, `map` doesn't stop at the ends of the range: a value beyond `in_high` maps beyond

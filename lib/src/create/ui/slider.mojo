@@ -5,7 +5,7 @@ from std.os import abort
 from std.reflection import SourceLocation, call_location
 
 from create._stop import _stop
-from create.app import Context
+from create.app import App
 from create.geometry import Line, Rectangle
 from create.input import Key
 from std.math import ceil, clamp, floor
@@ -54,7 +54,7 @@ struct Slider(
     var volume = Slider(0.8, 0, 1, Rectangle((0, 0), 240, 32))
 
     # In `update`:
-    self.volume.update(context, canvas)
+    self.volume.update(app, canvas)
     canvas.draw(self.volume)
     if self.volume.just_changed():
         self.audio.set_volume(self.volume.value)
@@ -215,7 +215,7 @@ struct Slider(
         )
 
     @always_inline
-    def update(mut self, mut context: Context, mut canvas: Canvas):
+    def update(mut self, mut app: App, mut canvas: Canvas):
         """Read what the mouse did to it this frame, moving the handle while
         it is dragged, and work out its look: call it before drawing it.
         A step that is zero, negative or NaN stops the program.
@@ -223,7 +223,7 @@ struct Slider(
         It is drawn in the canvas's colours,
         `canvas.color_scheme()`."""
         try:
-            _update_through_library(self, context, canvas, call_location())
+            _update_through_library(self, app, canvas, call_location())
         except e:
             # `update` doesn't raise, so a library that can't update the
             # slider ends the program, as drawing a `UI` through one does.
@@ -231,7 +231,7 @@ struct Slider(
 
     def _update(
         mut self,
-        mut context: Context,
+        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         *,
@@ -246,9 +246,9 @@ struct Slider(
         disabled part of the `UI`, whatever its own `enabled`."""
         _check_step(self.step, at)
         var enabled = self.enabled and not disabled
-        var pointer = _pointer_in(self.rect, context, canvas)
+        var pointer = _pointer_in(self.rect, app, canvas)
         self._pointer.update(
-            context.input,
+            app.input,
             _upright(self.rect).contains(pointer),
             free=free,
             enabled=enabled,
@@ -282,15 +282,15 @@ struct Slider(
                 self.value = moved.value()
                 self._changed = True
         if enabled and (focus.keys or focus.push != Vector.ZERO):
-            var towards_max = _step_along(self._axis(), context, focus)
+            var towards_max = _step_along(self._axis(), app, focus)
             var keyed = _keyed_value(
                 self.value,
                 self.minimum,
                 self.maximum,
                 self.step,
                 towards_max,
-                home=focus.keys and context.input.just_pressed(Key.HOME),
-                end=focus.keys and context.input.just_pressed(Key.END),
+                home=focus.keys and app.input.just_pressed(Key.HOME),
+                end=focus.keys and app.input.just_pressed(Key.END),
             )
             if keyed[1] != self.value:
                 self.value = keyed[1]

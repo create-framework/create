@@ -15,10 +15,10 @@ struct GPURect(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> GPURect:
+    def create(mut app: App, mut canvas: Canvas) raises -> GPURect:
         return GPURect(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color(10, 20, 30))
         canvas.disable_stroke()
         canvas.fill(Color.RED)
@@ -42,10 +42,10 @@ struct GPUMover(Program):
     var x: Float64
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> GPUMover:
+    def create(mut app: App, mut canvas: Canvas) raises -> GPUMover:
         return GPUMover(-20.0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.x += 20.0
 
         canvas.background(Color(10, 20, 30))
@@ -96,12 +96,10 @@ struct GPURoundedRect(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> GPURoundedRect:
+    def create(mut app: App, mut canvas: Canvas) raises -> GPURoundedRect:
         return GPURoundedRect(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color(10, 20, 30))
         canvas.disable_stroke()
         canvas.fill(Color.RED)
@@ -134,12 +132,10 @@ struct GPURoundedTriangle(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> GPURoundedTriangle:
+    def create(mut app: App, mut canvas: Canvas) raises -> GPURoundedTriangle:
         return GPURoundedTriangle(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color(10, 20, 30))
         canvas.disable_stroke()
         canvas.fill(Color.RED)
@@ -174,12 +170,10 @@ struct GPUTextWithoutFill(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> GPUTextWithoutFill:
+    def create(mut app: App, mut canvas: Canvas) raises -> GPUTextWithoutFill:
         return GPUTextWithoutFill(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_fill()
         canvas.text_color(Color.WHITE)
@@ -210,10 +204,10 @@ struct GPUCircle(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> GPUCircle:
+    def create(mut app: App, mut canvas: Canvas) raises -> GPUCircle:
         return GPUCircle(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.WHITE)

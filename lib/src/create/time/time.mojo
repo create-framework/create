@@ -15,7 +15,7 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     Two clocks run side by side. **Scaled time**, `delta` and `elapsed`, is
     the program's: the time scale slows or speeds it and pausing stops it
-    (`context.time.set_scale`, `context.time.pause()`), and every
+    (`app.time.set_scale`, `app.time.pause()`), and every
     `Animator` and `Tween` keeps time by it. Move things by `delta` and they
     slow and pause along with the animations. **Real time**, `real_delta`
     and `real_elapsed`, is the wall clock's and ignores both, for what must

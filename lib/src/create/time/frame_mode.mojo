@@ -1,7 +1,7 @@
 struct FrameMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """When the loop runs a frame: every frame, or only when something
-    happens. Set with `context.time.set_frame_mode(mode)` and read
-    with `context.time.frame_mode()`.
+    happens. Set with `app.time.set_frame_mode(mode)` and read
+    with `app.time.frame_mode()`.
 
     `CONTINUOUS` is the default. Compare modes with `==`.
     """
@@ -14,7 +14,7 @@ struct FrameMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     the time."""
     comptime ON_DEMAND = FrameMode(1)
     """A frame only when something happens: a key, the mouse, a gamepad, the
-    window, or `context.time.request_frame()`. While nothing happens, the program
+    window, or `app.time.request_frame()`. While nothing happens, the program
     uses no CPU or GPU. A frame whose `update` draws nothing keeps the last
     image on screen. For a tool, a still picture or a visualisation that
     changes only when the user does something."""

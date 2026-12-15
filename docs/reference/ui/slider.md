@@ -11,7 +11,7 @@ A handle on a track, dragged to set `value` between `minimum` and `maximum`.
 var volume = Slider(0.8, 0, 1, Rectangle((0, 0), 240, 32))
 
 # In `update`:
-self.volume.update(context, canvas)
+self.volume.update(app, canvas)
 canvas.draw(self.volume)
 if self.volume.just_changed():
     self.audio.set_volume(self.volume.value)
@@ -102,7 +102,7 @@ A slider whose handle is `handle_width` wide and `handle_height` tall, such as a
 ### `update`
 
 ```mojo
-def update(mut self, mut context: Context, mut canvas: Canvas)
+def update(mut self, mut app: App, mut canvas: Canvas)
 ```
 
 Read what the mouse did to it this frame, moving the handle while it is dragged, and work out its look: call it before drawing it. A step that is zero, negative or NaN stops the program.

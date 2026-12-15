@@ -59,7 +59,7 @@ struct Sectors(Program):
     """How many times the mouth has shut."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Sectors:
+    def create(mut app: App, mut canvas: Canvas) raises -> Sectors:
         return Sectors(
             ball=Circle(BALL_HOME, 40),
             respawn_in=0,
@@ -67,21 +67,21 @@ struct Sectors(Program):
             bites=0,
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # No camera, so the mouse is already in the space the shapes are in.
-        var mouse = context.input.mouse_position
+        var mouse = app.input.mouse_position
 
         # A pac-man wider than a half turn: its mouth is the missing wedge,
         # outside it, so the mouse there touches nothing. The mouth is a
         # sector of its own, the rest of the turn.
-        var chew = context.time.elapsed * CHEW
+        var chew = app.time.elapsed * CHEW
         var gape = 0.4 + 0.35 * abs(sin(chew))
         var pacman = Sector(PACMAN, 150, gape, TAU - 2 * gape)
         var mouth = Sector(pacman.position, pacman.radius, -gape, 2 * gape)
 
         # A swallowed ball comes back home after RESPAWN seconds.
         if self.respawn_in > 0:
-            self.respawn_in -= context.time.delta
+            self.respawn_in -= app.time.delta
             if self.respawn_in <= 0:
                 self.respawn_in = 0
                 self.ball = self.ball.move_to(BALL_HOME)
@@ -89,11 +89,9 @@ struct Sectors(Program):
         var eaten = self.respawn_in > 0
 
         if not eaten:
-            if context.input.just_pressed(Mouse.LEFT) and self.ball.contains(
-                mouse
-            ):
+            if app.input.just_pressed(Mouse.LEFT) and self.ball.contains(mouse):
                 self.dragging = True
-            if context.input.just_released(Mouse.LEFT):
+            if app.input.just_released(Mouse.LEFT):
                 self.dragging = False
             if self.dragging:
                 self.ball = self.ball.move_to(mouse)

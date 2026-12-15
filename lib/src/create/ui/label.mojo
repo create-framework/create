@@ -2,7 +2,7 @@
 
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
-from create.app import Context
+from create.app import App
 from create.geometry import Rectangle
 from create.math import Point
 from create.drawing import Align, Canvas, Style, Text
@@ -34,7 +34,7 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
     var title = Label("Settings", Rectangle((0, 200), 300, 40), Align.CENTER)
 
     # In `update`:
-    self.title.update(context, canvas)
+    self.title.update(app, canvas)
     canvas.draw(self.title)
     ```
 
@@ -84,16 +84,16 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
         )
 
     @always_inline
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         """Work out its look from its fields: call it before drawing it.
 
         It is drawn in the canvas's colours,
         `canvas.color_scheme()`."""
-        _update_through_library(self, context, canvas, call_location())
+        _update_through_library(self, app, canvas, call_location())
 
     def _update(
         mut self,
-        mut context: Context,
+        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         *,

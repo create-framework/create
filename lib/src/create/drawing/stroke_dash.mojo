@@ -131,7 +131,7 @@ struct StrokeDash(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     def `with`(self, *, offset: OptionalNumber = None) -> StrokeDash:
         """This pattern starting `offset` world units into itself, for
-        marching dashes: `dash.with(offset=context.time.elapsed * 20)`. Left
+        marching dashes: `dash.with(offset=app.time.elapsed * 20)`. Left
         out, the offset is kept."""
         var out = self
         out._offset = offset.or_else(self._offset)

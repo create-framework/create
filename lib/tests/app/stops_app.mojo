@@ -9,26 +9,26 @@ from create import *
 @fieldwise_init
 struct Blank(Program):
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Blank:
+    def create(mut app: App, mut canvas: Canvas) raises -> Blank:
         return Blank()
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         pass
 
 
 def main() raises:
     var which = String(argv()[1])
-    var context = Context()
+    var app = App()
     if which == "time-scale":
-        context.time.set_scale(-1)
+        app.time.set_scale(-1)
     elif which == "time-scale-nan":
-        context.time.set_scale(Float64(0.0) / 0.0)
+        app.time.set_scale(Float64(0.0) / 0.0)
     elif which == "pixel-density":
-        context.window.set_pixel_density(0)
+        app.window.set_pixel_density(0)
     elif which == "max-frame-rate":
-        context.time.set_max_frame_rate(-5)
+        app.time.set_max_frame_rate(-5)
     elif which == "design-size":
-        context.window.set_design_size(0, -10)
+        app.window.set_design_size(0, -10)
     elif which == "run-size":
         run[Blank]("Blank", width=0)
     elif which == "run-settings-size":

@@ -36,7 +36,7 @@ rect.move_by(delta)`, `v.normalize()`, `line.split(t)`, `color.with(alpha=a)`. A
 point, colour or matrix is never changed in place by a method; assign a field to change one. The
 types that change in place are those that hold state over time, and their methods act on that state
 (`tween.play()`, `table.sort(...)`): `Tween`, `Animator`, `Audio`, `UI` and its widgets, `Random`,
-`Table` and its `TableRow`, `PixelBuffer`, `Canvas`, `Context` and its `Window`, `Time` and `Input`.
+`Table` and its `TableRow`, `PixelBuffer`, `Canvas`, `App` and its `Window`, `Time` and `Input`.
 
 **`x.with(...)` is a copy with some of its parts changed.** A value whose parts a program often
 changes one at a time has a `with` method, such as `color.with(alpha=128)`. Its keywords are the
@@ -52,7 +52,7 @@ A method's name says whether it reads, writes, switches or reports, so a program
 without reading the docs:
 
 - **A setting is read by its name and written with `set_`:** `camera.zoom()` and
-  `camera.set_zoom(2)`, `context.window.title()` and `context.window.set_title("Level 1")`,
+  `camera.set_zoom(2)`, `app.window.title()` and `app.window.set_title("Level 1")`,
   `tween.duration()` and `tween.set_duration(0.5)`. The write never shares the read's name as an
   overload, whatever the value's type, and however many arguments it takes: `ui.set_tooltip(handle,
   "Save")`. Every setting is written this way but the canvas's style.
@@ -67,15 +67,14 @@ without reading the docs:
   goes to the write, and there is no getter to share it. The camera isn't part of the style, so it
   keeps `canvas.set_camera`. The lint's `style-calls` rule checks the names and the types against
   `Style`.
-- **A yes-or-no state starts with `is_`:** `tween.is_playing()`, `context.window.is_resizable()`,
+- **A yes-or-no state starts with `is_`:** `tween.is_playing()`, `app.window.is_resizable()`,
   `canvas.is_recording()`. So does the read of a setting that is on or off, paired with its `set_`
-  method: `context.time.is_paused()` and `context.time.set_paused(paused)`. The two share the
-  setting's name, so a setting named by a noun takes `_enabled` in both, which makes the read a
-  question: `context.input.is_text_input_enabled()` and
-  `context.input.set_text_input_enabled(enabled)`.
+  method: `app.time.is_paused()` and `app.time.set_paused(paused)`. The two share the setting's
+  name, so a setting named by a noun takes `_enabled` in both, which makes the read a question:
+  `app.input.is_text_input_enabled()` and `app.input.set_text_input_enabled(enabled)`.
 - **A switch is turned with a pair of verbs:** `canvas.disable_fill()` and `canvas.enable_fill()`,
-  `context.time.pause()` and `context.time.resume()`, not a `Bool` argument. A pair is `enable_x`
-  and `disable_x`, but for four natural pairs: `pause`/`resume`, `show`/`hide`,
+  `app.time.pause()` and `app.time.resume()`, not a `Bool` argument. A pair is `enable_x` and
+  `disable_x`, but for four natural pairs: `pause`/`resume`, `show`/`hide`,
   `lock_mouse`/`unlock_mouse` and `focus`/`clear_focus`.
   - **Every switch also takes a condition,** in a call beside the verbs that takes a `Bool`. Call
     the verbs for a fixed choice and that call for a condition or a saved value: `ui.hide(panel)`,
@@ -91,10 +90,10 @@ without reading the docs:
   after the widget's `update` that saw it, and false after that. `is_pressed` is the held state
   beside it.
 - **`has_` and `wants_` say what something holds or asks for:** `table.has_column("name")`,
-  `ui.wants_keyboard(context)`. A relation between two values keeps its own verb: `contains`,
+  `ui.wants_keyboard(app)`. A relation between two values keeps its own verb: `contains`,
   `overlaps`.
 - **A command keeps its verb,** even beside a setting it changes: `tween.play()`,
-  `audio.stop_all()`, `context.window.close()`. So does a conversion, such as `json.bool()`, and a
+  `audio.stop_all()`, `app.window.close()`. So does a conversion, such as `json.bool()`, and a
   `with` guard, such as `canvas.transform(t)`.
 - **An established term beats an English paraphrase.** Where maths, graphics or creative coding
   already has a name, use it, short as it may be: `lerp`, `atan2`, `smoothstep`. A reader who knows
@@ -154,12 +153,12 @@ A public value type implements `Writable` and prints as it would be written in s
 
 Resource handles (`Image`, `PixelBuffer`, `Sound`, `Audio`, `Playback`), shared assets (`Animation`)
 and a `Picture`, which holds an `Image`, are not printable. Neither are the run's state and its
-drawing (`Context`, its `Window` and `Input`, `Canvas`, `Random`), nor a `UI` with its widgets and
-the layout pieces that hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints
-where its widget is, `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A
-`Font` prints as it is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one).
-`JSON` prints as compact JSON text, its own source form; `Table` and `TableRow` are containers and
-not printable.
+drawing (`App`, its `Window` and `Input`, `Canvas`, `Random`), nor a `UI` with its widgets and the
+layout pieces that hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where
+its widget is, `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font`
+prints as it is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON`
+prints as compact JSON text, its own source form; `Table` and `TableRow` are containers and not
+printable.
 
 ## Failures and error messages
 
@@ -196,16 +195,15 @@ functions trust what they are given.
 **A public field holds any value its type allows.** A program can assign a field at any time, so a
 constructor's check can't keep a rule on one, and a check where the value is later used would name
 the wrong line. So a value with a rule is a private field behind a getter and a setter. For example,
-`context.time.scale()` reads the time scale and `context.time.set_scale(0.5)` sets it. The setter
-checks the scale and stops on a negative value. An asset never changes, so it has only the getter,
-and a value verb gives a copy with another value: `animation.fps()` and `animation.with(fps=24)`. A
-field with no rule stays public: a shape's radius can be anything, since a size below 0 draws as 0.
-Widgets are the exception: `ui[handle].value = …` is how a program changes one, so a widget's fields
-stay public and its `update` checks them. `Style` is an exception the other way: its parts have no
-rule, but it keeps them behind a shared pointer, read with getters (`style.corner_radius()`) and
-changed with `style.with(...)`. Copying a style then costs a reference count rather than a branch
-for each of its 26 parts, and the widgets' constructors, which copy several styles, compile about
-twice as fast.
+`app.time.scale()` reads the time scale and `app.time.set_scale(0.5)` sets it. The setter checks the
+scale and stops on a negative value. An asset never changes, so it has only the getter, and a value
+verb gives a copy with another value: `animation.fps()` and `animation.with(fps=24)`. A field with
+no rule stays public: a shape's radius can be anything, since a size below 0 draws as 0. Widgets are
+the exception: `ui[handle].value = …` is how a program changes one, so a widget's fields stay public
+and its `update` checks them. `Style` is an exception the other way: its parts have no rule, but it
+keeps them behind a shared pointer, read with getters (`style.corner_radius()`) and changed with
+`style.with(...)`. Copying a style then costs a reference count rather than a branch for each of its
+26 parts, and the widgets' constructors, which copy several styles, compile about twice as fast.
 
 **Stop on NaN where Create keeps the value.** A setting, a `Tween`'s duration, `Noise`'s parameters
 and an asset's size are kept beyond the call, so a NaN there would spoil every later frame without

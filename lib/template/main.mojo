@@ -8,10 +8,10 @@ struct MyApp(Program):
     var logo: Image
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> MyApp:
+    def create(mut app: App, mut canvas: Canvas) raises -> MyApp:
         return MyApp(Image.load("assets/logo.png"))
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.image(self.logo, (0, 50))
         canvas.font_size(48)
         canvas.text("Create", (0, -100))

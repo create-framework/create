@@ -18,7 +18,7 @@ program passes `Int(Pointer(to=canvas))`, and the library reads the `Canvas`
 there. Both allocate through the Mojo runtime's shared allocator, and its
 named globals (`_Global`) are process-wide, so a value allocated on one side
 may be freed on the other and the run clock is one clock. The library
-refuses a program whose `Context`, `Canvas` or `Backend` has another size,
+refuses a program whose `App`, `Canvas` or `Backend` has another size,
 or whose `UI` tree's types do (`create.ui.ui._UI_LAYOUT`), or whose value it
 is handed or fills, such as a widget or an `Image`, has another layout
 (`layout_of`), the sign of a library built from other source.

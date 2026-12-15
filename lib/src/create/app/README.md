@@ -1,6 +1,6 @@
 # `create.app` internals
 
-`create.app` runs a program: the windowed, GPU and headless loops, the `Context` they own and the
+`create.app` runs a program: the windowed, GPU and headless loops, the `App` they own and the
 program reads, and how window events become input readings. This page is for working on the package:
 the [user guide](../../../../docs/guide/README.md) covers using it,
 [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layering rules, and
@@ -14,11 +14,11 @@ the [user guide](../../../../docs/guide/README.md) covers using it,
 | `run_settings.mojo` | `RunSettings`, `run`'s settings as a value, and `from_arguments`, which reads them from the command line; `_more`, the frame limit every loop checks |
 | `headless.mojo`, `_headless_gl.mojo` | `run_headless`, the same way, and its loops over an owned buffer, CPU and GPU |
 | `_driver.mojo` | `_Driver`, the program's `create` and `update` as C callbacks for the library's loops; `_Host[P]`, which keeps the program; `_RunSettings`, the arguments passed across: a `RunSettings`, the title and `run_headless`'s `window_size` |
-| `_step.mojo` | `first_step` (frame 1: `create` through the driver, then the frame's body on the same canvas, with the style and transforms reset between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`context.input._read_actions`) before `update` and acts on the built-in ones (`context._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`context.input._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
+| `_step.mojo` | `first_step` (frame 1: `create` through the driver, then the frame's body on the same canvas, with the style and transforms reset between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`app.input._read_actions`) before `update` and acts on the built-in ones (`app._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`app.input._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
 | `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a kept frame to the display's rate) |
 | `window_mode.mojo`, `cursor.mojo` | The settings' enums: `WindowMode`, `Cursor` |
-| `_events.mojo` | `apply_events`: the one `Event` fold, into `context.input`, through its per-event methods (`_key_down`, `_mouse_move`, …) and the gamepads' slots |
-| `context.mojo` | The run state the loop owns and the program reads: `Context`. Its `window` is `Window`, its `time` is `create.time`'s `Time`, and its `input`, which holds the devices and the input settings, is `create.input`'s `Input` |
+| `_events.mojo` | `apply_events`: the one `Event` fold, into `app.input`, through its per-event methods (`_key_down`, `_mouse_move`, …) and the gamepads' slots |
+| `app.mojo` | The run state the loop owns and the program reads: `App`. Its `window` is `Window`, its `time` is `create.time`'s `Time`, and its `input`, which holds the devices and the input settings, is `create.input`'s `Input` |
 | `window.mojo` | `Window`: the window's settings (design size, autoscale, pixel density, title, resizing, mode, cursor, letterbox colour), `close()`, the cursor request a `UI` makes, the display's measured density and the frame size it gives, and `_set_viewport`, which maps the design onto a frame |
 
 ## Rules
@@ -38,10 +38,10 @@ pixels go.
 
 **Order at startup:**
 
-1. Seed `Context` from `run`'s arguments.
+1. Seed `App` from `run`'s arguments.
 2. Derive the viewport (`_wait_for_dimensions`, or `_set_viewport` headless).
 3. Run `first_step`: `create`, then frame 1's `update` on the same canvas, under that mapping, with
-   `context._count_frame()` and no clock tick, so the first `update`'s `delta` is 0.
+   `app._count_frame()` and no clock tick, so the first `update`'s `delta` is 0.
 4. Present frame 1, start the clock, and enter the loop.
 
 Headless loops re-derive the viewport at the top of every frame, as the windowed ones do.
@@ -62,40 +62,39 @@ shows a cursor without holding it), freeing them before the window in `__deinit_
 cursors (dummy, offscreen) refuses them, which never raises. SDL's cursor belongs to the process,
 not to a window, but a run has one window, so the two are the same.
 
-**The cursor shown** is `context._shown_cursor()`: the one a `UI` asked for with
-`context.window._request_cursor` this frame, unless the program's own is `HIDDEN` or the mouse is
+**The cursor shown** is `app._shown_cursor()`: the one a `UI` asked for with
+`app.window._request_cursor` this frame, unless the program's own is `HIDDEN` or the mouse is
 locked, and the program's own otherwise. A request is cleared when the next frame starts
-(`Window._start_frame`), so it lapses by itself, and `context.window.cursor()` always reads back the
+(`Window._start_frame`), so it lapses by itself, and `app.window.cursor()` always reads back the
 program's own.
 
-**Text input** works the same way: the window takes typed text when
-`context.input._takes_text_input()`, that is, when the program switched it on or a widget with focus
-called `_request_text_input` this frame. A text field asks every frame it has focus, so text input
-goes back to the program's setting by itself once focus moves on, and
-`context.input.is_text_input_enabled()` reads the program's own.
+**Text input** works the same way: the window takes typed text when `app.input._takes_text_input()`,
+that is, when the program switched it on or a widget with focus called `_request_text_input` this
+frame. A text field asks every frame it has focus, so text input goes back to the program's setting
+by itself once focus moves on, and `app.input.is_text_input_enabled()` reads the program's own.
 
-The loop owns one `Context` for the whole run and writes the frame's readings into it: before each
-`step`, `context._advance_frame` ticks the clock (under the time scale and pause) and counts the
-frame, and `apply_events` writes into the devices. There is no separate input state or clock in a
-loop, and `step` takes only `(program, context, state)`. Each tick, and a new `Context`, publishes
-`time.elapsed` and `real_elapsed` to `time`'s process-wide run clock (`_run_clock`), which
-`Animator` and `Tween` read instead of being ticked. Every frame's `Canvas` comes from
-`context._new_canvas(state^)` and every remap from `context._set_viewport`, so the settings that map
-the design onto the window reach `drawing` in one place.
+The loop owns one `App` for the whole run and writes the frame's readings into it: before each
+`step`, `app._advance_frame` ticks the clock (under the time scale and pause) and counts the frame,
+and `apply_events` writes into the devices. There is no separate input state or clock in a loop, and
+`step` takes only `(program, app, state)`. Each tick, and a new `App`, publishes `time.elapsed` and
+`real_elapsed` to `time`'s process-wide run clock (`_run_clock`), which `Animator` and `Tween` read
+instead of being ticked. Every frame's `Canvas` comes from `app._new_canvas(state^)` and every remap
+from `app.window._set_viewport`, so the settings that map the design onto the window reach `drawing`
+in one place.
 
 `apply_events` keeps only what needs the loop: mapping pointer positions into screen space. Every
 write to a device goes through one of `Input`'s `_`-prefixed methods (`_key_down`,
 `_mouse_button_down`, `_gamepads._axis_moved`, …), which own the bookkeeping: auto-repeat, edges and
 slots. `Input` keeps the readings a program reads as fields (`mouse_position`, `typed_text`, …) and
 hands each event on to its private per-device state (`_KeyboardState`, `_MouseState`,
-`_GamepadState`), which holds what is held, the edges and the events. `context._new_input_frame()`
+`_GamepadState`), which holds what is held, the edges and the events. `app._new_input_frame()`
 clears every device's edges at the top of a frame, windowed and headless alike. `FocusLost` releases
-everything held (`context.input._release_held()`): SDL sends a window nothing for keys and buttons
-let go while it is unfocused. Pointer positions and the wheel stay `Float64` from SDL to `Input`: a
+everything held (`app.input._release_held()`): SDL sends a window nothing for keys and buttons let
+go while it is unfocused. Pointer positions and the wheel stay `Float64` from SDL to `Input`: a
 HiDPI display reports fractional logical positions, a trackpad fractional notches, and a frame's
 wheel events add up. `mouse_movement` is SDL's relative motion, mapped like a position (scaled, y
 flipped) by mapping both of its ends, and it adds up the same way. It keeps counting under
-`SDL_SetWindowRelativeMouseMode`, which `context.input.lock_mouse()` requests.
+`SDL_SetWindowRelativeMouseMode`, which `app.input.lock_mouse()` requests.
 
 SDL's dummy driver (the window tests') hides, shows and refocuses every window a process opens on
 its own, so window tests read events through `events_without_focus` in
@@ -112,9 +111,9 @@ gamepad events.
 **The clipboard is mirrored, not queried.** `Input` keeps the clipboard's text so a program reads it
 with no window in reach: the windowed loops seed it from `win.clipboard()` before `create`, and
 `_SDLWindow.events()` reads the new text on `SDL_EVENT_CLIPBOARD_UPDATE` into a `ClipboardChanged`
-event. `context.input.set_clipboard(text)` counts its writes, and `_apply_window_dials` sends each
-one once, by comparing the count against `_AppliedWindow`'s, as it compares a dial's value. A
-headless run's clipboard is the mirror alone.
+event. `app.input.set_clipboard(text)` counts its writes, and `_apply_window_dials` sends each one
+once, by comparing the count against `_AppliedWindow`'s, as it compares a dial's value. A headless
+run's clipboard is the mirror alone.
 
 **Each device also keeps its events in order.** Beside its sets, `_KeyboardState` records each
 press, repeat, release and text as a `KeyboardEvent` (with the modifiers then held, the layout's
@@ -123,15 +122,15 @@ keycode as its `_label`, and its `time`), cleared with the edges, which is what
 `_MouseState` records each move, press, release and scroll as a `MouseEvent`, with the pointer's
 position then, the same way, and each `_GamepadState` each press, release and axis move as a
 `GamepadEvent`, an unplugged pad's releases included. An event's `time` is its SDL timestamp on the
-`real_elapsed` clock, `context.time._seconds_at(timestamp)`, so `apply_events` passes it to each
+`real_elapsed` clock, `app.time._seconds_at(timestamp)`, so `apply_events` passes it to each
 device's `_` method, and `FocusLost`'s to the releases `_release_held` adds.
 
 **`FrameMode.ON_DEMAND` waits before a frame, not after it.** At the top of each windowed frame,
-`_wait_if_idle` asks `context.time._wake_time(every_frame)` what the last frame asked for. `None`
-means run at once: the mode isn't `ON_DEMAND`, the program called `request_frame()`, the loop runs
-every frame anyway (`every_frame`: a recording runs, or `frames` limits the run, which a wait for an
-event could hold up for ever) or the program quit. Otherwise it is the earliest time a
-`_request_frame_at` named, on the `real_elapsed` clock, or infinity for none, and the loop blocks in
+`_wait_if_idle` asks `app.time._wake_time(every_frame)` what the last frame asked for. `None` means
+run at once: the mode isn't `ON_DEMAND`, the program called `request_frame()`, the loop runs every
+frame anyway (`every_frame`: a recording runs, or `frames` limits the run, which a wait for an event
+could hold up for ever) or the program quit. Otherwise it is the earliest time a `_request_frame_at`
+named, on the `real_elapsed` clock, or infinity for none, and the loop blocks in
 `win.wait_events(timeout_ms)` until then or an event (`SDL_WaitEventTimeout`, which leaves the event
 for `events()`). The nanoseconds it waited go to `_advance_frame`, and `Time._tick` leaves them out
 of scaled time only, so event times, the caret's blink and the wake-up times all stay on the wall
@@ -140,14 +139,13 @@ frame it needs one.
 
 **A frame that drew nothing keeps the last image.** `step` sets `state.drew` from `Canvas._drew()`:
 whether `recorded` moved since the canvas opened (`CommandBuffer.opened_at`), or a capture is
-waiting. When `context.time._keeps_last_image(drew, recording)` holds (`ON_DEMAND`, nothing drawn,
-no redraw needed, no recording), the loop calls `Backend._keep_last_frame()`, which drops the
-commands without replaying them, and skips presenting. The CPU loop's pixel buffer and the GL
-renderer's frame target outlive the frame, so when the window was exposed this frame
-(`context.window._exposed`, from an `Exposed` event), presenting the emptied frame shows the kept
-image again. `_ShownFrame` holds the viewport of the last frame presented; a frame whose viewport
-differs sets `context.time._redraw_needed`, which `is_redraw_needed()` reads in `ON_DEMAND`, and is
-never kept.
+waiting. When `app.time._keeps_last_image(drew, recording)` holds (`ON_DEMAND`, nothing drawn, no
+redraw needed, no recording), the loop calls `Backend._keep_last_frame()`, which drops the commands
+without replaying them, and skips presenting. The CPU loop's pixel buffer and the GL renderer's
+frame target outlive the frame, so when the window was exposed this frame (`app.window._exposed`,
+from an `Exposed` event), presenting the emptied frame shows the kept image again. `_ShownFrame`
+holds the viewport of the last frame presented; a frame whose viewport differs sets
+`app.time._redraw_needed`, which `is_redraw_needed()` reads in `ON_DEMAND`, and is never kept.
 
 **A kept frame is held to the display's rate.** Presenting waits for the display (vsync), which is
 what paces a frame, so a kept frame, which presents nothing, would otherwise end at once. A stream
@@ -156,18 +154,18 @@ told whether the frame was kept, and `_frame_rate_cap` holds a kept frame to the
 rate (`win.refresh_rate()`, from `SDL_GetCurrentDisplayMode`), or to `max_frame_rate` when that is
 tighter, through the same `_FramePacer`.
 
-**Rumble flows the other way.** `context.input.rumble` queues a request addressed by SDL's id; both
+**Rumble flows the other way.** `app.input.rumble` queues a request addressed by SDL's id; both
 windowed loops send the queue after presenting (`_finish_frame`), and `_advance_frame` empties it,
 which is also how the headless loop drops it.
 
 **Size the frame from `drawable_size()`, never the logical size.** A window's `width()`/`height()`
 (`window_size()` on `CPUWindow`) are logical, and differ from its pixels under HiDPI. Both loops
-measure the display's density from the two (`context._measure_display`), then size the frame from
-the drawable with `context._frame_size`: the drawable at the default `pixel_density`, smaller below
-it. The CPU loop resizes its pixel buffer to the frame (`CPUWindow.resize`), which SDL stretches
-over the window; the GL loop hands the drawable to `present_gpu`, which stretches the frame over it.
-Pointer positions are mapped by the frame's width over the logical width. Re-read after event
-processing, since a resize changes the drawable.
+measure the display's density from the two (`app.window._measure_display`), then size the frame from
+the drawable with `app.window._frame_size`: the drawable at the default `pixel_density`, smaller
+below it. The CPU loop resizes its pixel buffer to the frame (`CPUWindow.resize`), which SDL
+stretches over the window; the GL loop hands the drawable to `present_gpu`, which stretches the
+frame over it. Pointer positions are mapped by the frame's width over the logical width. Re-read
+after event processing, since a resize changes the drawable.
 
 **Take the CPU `Surface` after the buffer is resized**, sized from the window's buffer, never the
 viewport: `CPUWindow.resize` reallocates the buffer, and a stale extent defeats every raster loop's
@@ -182,10 +180,10 @@ fullscreen window can rightly stay smaller than the display (below a MacBook's n
 `_wait_for_dimensions` calls it before frame 1, after the CPU loop's renderer is created, since
 creating it recreates the window, and `_apply_window_mode` calls it after each change of mode and
 returns how long it waited, which the loop passes to the next frame's clock as waited time, so the
-wait stays out of `context.time.delta`. Fullscreen can also fire a bogus `(1, 1)` resize first,
-which `_wait_for_dimensions` pumps past. A size can still settle late (`SDL_SyncWindow` gives up,
-the 250 ms run out, or an X11 GPU window leaving fullscreen settles a frame late), so the loop
-re-reads dimensions every frame.
+wait stays out of `app.time.delta`. Fullscreen can also fire a bogus `(1, 1)` resize first, which
+`_wait_for_dimensions` pumps past. A size can still settle late (`SDL_SyncWindow` gives up, the 250
+ms run out, or an X11 GPU window leaving fullscreen settles a frame late), so the loop re-reads
+dimensions every frame.
 
 `run_gl` and `_run_headless_gl` create their `GLWindow` before their `GLRenderer`, which needs a
 current context, and keep the window alive until the renderer is dropped. The renderer is the loop's

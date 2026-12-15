@@ -43,12 +43,10 @@ struct ClearMidFrame(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> ClearMidFrame:
+    def create(mut app: App, mut canvas: Canvas) raises -> ClearMidFrame:
         return ClearMidFrame(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.BLUE)
@@ -65,10 +63,10 @@ struct TwoImages(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> TwoImages:
+    def create(mut app: App, mut canvas: Canvas) raises -> TwoImages:
         return TwoImages(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         var a = Image.solid(2, 2, Color(255, 0, 255))
         var b = Image.solid(2, 2, Color(0, 255, 255))
@@ -81,10 +79,10 @@ struct TextAndImage(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> TextAndImage:
+    def create(mut app: App, mut canvas: Canvas) raises -> TextAndImage:
         return TextAndImage(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         var img = Image.solid(2, 2, Color(255, 0, 0))
         canvas.image(img, (-30, 0), 16, 16)
@@ -99,10 +97,10 @@ struct ManyShapes(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> ManyShapes:
+    def create(mut app: App, mut canvas: Canvas) raises -> ManyShapes:
         return ManyShapes(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         for gy in range(_GRID):
@@ -126,11 +124,11 @@ struct RectsAround[bezier: Bool](Program):
 
     @staticmethod
     def create(
-        mut context: Context, mut canvas: Canvas
+        mut app: App, mut canvas: Canvas
     ) raises -> RectsAround[Self.bezier]:
         return RectsAround[Self.bezier](0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.fill(Color.RED)
         canvas.rectangle((-30.0, 0.0), 20.0, 20.0)
@@ -148,11 +146,11 @@ struct GradientsAmongSolids[gradients: Bool](Program):
 
     @staticmethod
     def create(
-        mut context: Context, mut canvas: Canvas
+        mut app: App, mut canvas: Canvas
     ) raises -> GradientsAmongSolids[Self.gradients]:
         return GradientsAmongSolids[Self.gradients](0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         for i in range(8):
@@ -184,12 +182,10 @@ struct ManyGradients(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> ManyGradients:
+    def create(mut app: App, mut canvas: Canvas) raises -> ManyGradients:
         return ManyGradients(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         for gy in range(_RAMP_CELLS_Y):
@@ -211,10 +207,10 @@ struct BlendModes(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> BlendModes:
+    def create(mut app: App, mut canvas: Canvas) raises -> BlendModes:
         return BlendModes(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color(100, 150, 200))
         canvas.disable_stroke()
         canvas.fill(Color(200, 100, 50))
@@ -247,11 +243,11 @@ struct BlurredShapes[shadows: Bool](Program):
 
     @staticmethod
     def create(
-        mut context: Context, mut canvas: Canvas
+        mut app: App, mut canvas: Canvas
     ) raises -> BlurredShapes[Self.shadows]:
         return BlurredShapes[Self.shadows](0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         var st = Style(fill=Color.RED, stroke=Color.WHITE, stroke_thickness=3)
         st = st.with(shadow_enabled=Self.shadows, shadow_blur=8.0)
@@ -270,11 +266,11 @@ struct BlurredText[shadows: Bool](Program):
 
     @staticmethod
     def create(
-        mut context: Context, mut canvas: Canvas
+        mut app: App, mut canvas: Canvas
     ) raises -> BlurredText[Self.shadows]:
         return BlurredText[Self.shadows](0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         var st = Style(text_color=Color.WHITE, font_size=20)
         st = st.with(shadow_enabled=Self.shadows, shadow_blur=8.0)
@@ -290,11 +286,11 @@ struct BlurredImage[shadows: Bool](Program):
 
     @staticmethod
     def create(
-        mut context: Context, mut canvas: Canvas
+        mut app: App, mut canvas: Canvas
     ) raises -> BlurredImage[Self.shadows]:
         return BlurredImage[Self.shadows](Image.solid(20, 20, Color(255, 0, 0)))
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         var st = Style()
         st = st.with(shadow_enabled=Self.shadows, shadow_blur=8.0)
@@ -310,11 +306,11 @@ struct BlurredBezier[shadows: Bool](Program):
 
     @staticmethod
     def create(
-        mut context: Context, mut canvas: Canvas
+        mut app: App, mut canvas: Canvas
     ) raises -> BlurredBezier[Self.shadows]:
         return BlurredBezier[Self.shadows](0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.fill(Color.RED)
         canvas.rectangle((-30.0, 0.0), 20.0, 20.0)
@@ -341,20 +337,20 @@ def _texture_growth[P: Program](mut win: GLWindow, frames: Int) raises -> Int:
     var target = _GLTarget(GL(), 100, 100)
     var gl = GLRenderer()
     var state = _PersistentCanvasState()
-    var context = Context()
-    context.window.set_design_size(100, 100)
-    context.window._set_viewport(state, 100, 100)
+    var app = App()
+    app.window.set_design_size(100, 100)
+    app.window._set_viewport(state, 100, 100)
     var host = Slot(_Host[P]())
     var program = _Driver.of[P](host.address())
-    first_step(program, context, state)
+    first_step(program, app, state)
     state._backend[].present_gpu(gl, 100, 100, state._view.scale)
     var now = 0
-    context.time._start(now)
+    app.time._start(now)
     var first = 0
     for i in range(frames):
         now += 16_000_000
-        context._advance_frame(now)
-        state = step(program, context, state^)
+        app._advance_frame(now)
+        state = step(program, app, state^)
         state._backend[].present_gpu(gl, 100, 100, state._view.scale)
         if i == 0:
             first = _live_textures(gl)
@@ -383,19 +379,19 @@ def _gpu_frame[
 
     var gl = GLRenderer()
     var state = _PersistentCanvasState()
-    var context = Context()
-    context.window.set_design_size(width, height)
-    context.window._set_viewport(state, width, height)
+    var app = App()
+    app.window.set_design_size(width, height)
+    app.window._set_viewport(state, width, height)
     var host = Slot(_Host[P]())
     var program = _Driver.of[P](host.address())
-    first_step(program, context, state)
+    first_step(program, app, state)
     state._backend[].present_gpu(gl, width, height, state._view.scale)
     var now = 0
-    context.time._start(now)
+    app.time._start(now)
     for _ in range(frames):
         now += 16_000_000
-        context._advance_frame(now)
-        state = step(program, context, state^)
+        app._advance_frame(now)
+        state = step(program, app, state^)
         state._backend[].present_gpu(gl, width, height, state._view.scale)
 
     var pixels = gl.read_frame(width, height)
@@ -417,16 +413,16 @@ def _gpu_draw_calls[P: Program](mut win: GLWindow) raises -> Int:
     var target = _GLTarget(GL(), 100, 100)
     var gl = GLRenderer()
     var state = _PersistentCanvasState()
-    var context = Context()
-    context.window.set_design_size(100, 100)
-    context.window._set_viewport(state, 100, 100)
+    var app = App()
+    app.window.set_design_size(100, 100)
+    app.window._set_viewport(state, 100, 100)
     var host = Slot(_Host[P]())
     var program = _Driver.of[P](host.address())
-    first_step(program, context, state)
+    first_step(program, app, state)
     state._backend[].present_gpu(gl, 100, 100, state._view.scale)
-    context.time._start(0)
-    context.time._tick(16_000_000)
-    state = step(program, context, state^)
+    app.time._start(0)
+    app.time._tick(16_000_000)
+    state = step(program, app, state^)
     state._backend[].present_gpu(gl, 100, 100, state._view.scale)
     var calls = gl.draw_calls
     _ = state^
@@ -446,12 +442,10 @@ struct SweptTextBlur(Program):
     var blur: Float64
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> SweptTextBlur:
+    def create(mut app: App, mut canvas: Canvas) raises -> SweptTextBlur:
         return SweptTextBlur(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.blur += 1.0
         canvas.background(Color.WHITE)
         with canvas.style(

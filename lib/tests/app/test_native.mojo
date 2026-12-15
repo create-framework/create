@@ -25,11 +25,11 @@ struct FailsInUpdate(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         return Self(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        raise Error("update failed on frame ", context.time.frame_count())
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        raise Error("update failed on frame ", app.time.frame_count())
 
 
 @fieldwise_init
@@ -37,10 +37,10 @@ struct FailsInCreate(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         raise Error("create failed")
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         pass
 
 
@@ -54,10 +54,10 @@ struct Counter(Program):
         self.updates = 0
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         return Self()
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.updates += 1
         canvas.fill(Color.RED)
         canvas.disable_stroke()

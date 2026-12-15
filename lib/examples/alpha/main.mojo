@@ -21,10 +21,10 @@ struct Alpha(Program):
     var logo: Image
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Alpha:
+    def create(mut app: App, mut canvas: Canvas) raises -> Alpha:
         return Alpha(Image.load("../../../assets/logo/png/logo-cutout.png"))
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
         canvas.disable_stroke()
 
@@ -43,7 +43,7 @@ struct Alpha(Program):
 
         # One value fades fill, stroke, text and image alike. Each shape
         # still composites once, so the stroke never shows through the fill.
-        var opacity = 0.5 + 0.5 * sin(context.time.elapsed * 1.5)
+        var opacity = 0.5 + 0.5 * sin(app.time.elapsed * 1.5)
 
         with canvas.style(opacity=opacity):
             with canvas.style(

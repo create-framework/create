@@ -53,7 +53,7 @@ turned x axis, swings the square round the old origin, like a stone on a string:
 
 ```mojo
 # In `update`:
-var angle = context.time.elapsed
+var angle = app.time.elapsed
 with canvas.transform():
     canvas.translate(Vector(100, 0))
     canvas.rotate(angle)
@@ -148,7 +148,7 @@ var direction = cannon.apply(Vector.RIGHT)  # the way the barrel points
 `t.inverse()` is the transform that undoes `t`: it moves every point back to where it started. It
 answers the opposite question, such as where on the turning cannon the mouse is pointing. A
 transform that squashes everything flat, such as `scale=0`, can't be undone, and its inverse holds
-meaningless numbers. `canvas.to_local(context.input.mouse_position)` does this for you inside a
+meaningless numbers. `canvas.to_local(app.input.mouse_position)` does this for you inside a
 transform, using the inverse of the current transform and the camera (see
 [Coordinates](../basics/coordinates.md#screen-world-and-local-space)).
 

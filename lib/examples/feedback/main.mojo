@@ -28,10 +28,10 @@ struct Feedback(Program):
     """The last frame, read back at its end."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Feedback:
+    def create(mut app: App, mut canvas: Canvas) raises -> Feedback:
         return Feedback(None)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
         if self.last:
             # The last frame, a little larger, faded by a translucent
@@ -44,7 +44,7 @@ struct Feedback(Program):
             )
             canvas.background(BACKGROUND.with(alpha=FADE))
 
-        var t = context.time.elapsed
+        var t = app.time.elapsed
         var colors = dot_colors()
         with canvas.style(stroke_enabled=False):
             for i in range(len(colors)):

@@ -5,7 +5,7 @@ from std.reflection import SourceLocation
 from std.utils import Variant
 
 from create._native import at, hand_over, layout_of, take
-from create.app import Context, Cursor
+from create.app import App, Cursor
 from create.geometry import Circle, Rectangle
 from create.math import OptionalNumber, Point
 from create.drawing import Align, Canvas, Drawable, Picture, Style
@@ -131,7 +131,7 @@ def _take_widget(kind: Int, address: Int) -> _Widget:
 def _update_alone(
     kind: Int,
     widget: Int,
-    mut context: Context,
+    mut app: App,
     mut canvas: Canvas,
     location: SourceLocation,
 ) raises:
@@ -144,10 +144,10 @@ def _update_alone(
             var theme = _Theme.default(canvas.color_scheme())
             comptime if conforms_to(T, _TreeWidget):
                 at[T](widget)._update(
-                    context, canvas, theme, free=True, at=location
+                    app, canvas, theme, free=True, at=location
                 )
             elif i == Panel._KIND:
-                at[Panel](widget)._update(context, canvas, theme)
+                at[Panel](widget)._update(app, canvas, theme)
             return
 
 
@@ -563,7 +563,7 @@ def _draw_widget(
 
 def _update_widget(
     mut widget: _Widget,
-    mut context: Context,
+    mut app: App,
     mut canvas: Canvas,
     theme: _Theme,
     *,
@@ -580,13 +580,13 @@ def _update_widget(
     var reply = _Reply(theme.copy(), False)
     if widget.isa[Panel]():
         ref panel = widget[Panel]
-        panel._update(context, canvas, theme)
+        panel._update(app, canvas, theme)
         reply.theme.surface = panel.surface_color()
         reply.theme.content = panel.content_color()
     elif widget.isa[ScrollArea]():
         ref area = widget[ScrollArea]
         area._update(
-            context,
+            app,
             canvas,
             theme,
             free=free,
@@ -600,7 +600,7 @@ def _update_widget(
             comptime if conforms_to(T, _TreeWidget):
                 if widget.isa[T]():
                     widget[T]._update(
-                        context,
+                        app,
                         canvas,
                         theme,
                         free=free,

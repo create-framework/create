@@ -20,61 +20,61 @@ def _canvas() raises -> Canvas:
     return Canvas(300, 200, antialiasing=Antialiasing.OFF)
 
 
-def _frame(mut slider: Slider, mut context: Context) raises -> Bool:
+def _frame(mut slider: Slider, mut app: App) raises -> Bool:
     """Update `slider` in a new frame: whether it changed."""
-    next_frame(context)
+    next_frame(app)
     var canvas = _canvas()
-    slider.update(context, canvas)
+    slider.update(app, canvas)
     return slider.just_changed()
 
 
 def test_pressing_the_track_moves_the_handle_there() raises -> None:
     var slider = Slider(0, 0, 1, _TRACK)
-    var context = Context()
+    var app = App()
     var canvas = _canvas()
-    point_at(context, (50, 0))
-    assert_false(_frame(slider, context))
-    press(context, (50, 0))
-    slider.update(context, canvas)
+    point_at(app, (50, 0))
+    assert_false(_frame(slider, app))
+    press(app, (50, 0))
+    slider.update(app, canvas)
     assert_true(slider.just_changed())
     assert_almost_equal(slider.value, 0.75)
 
 
 def test_a_drag_past_the_end_stops_at_the_end_and_keeps_going() raises -> None:
     var slider = Slider(0.5, 0, 1, _TRACK)
-    var context = Context()
+    var app = App()
     var canvas = _canvas()
-    point_at(context, (0, 0))
-    press(context, (0, 0))
-    slider.update(context, canvas)
+    point_at(app, (0, 0))
+    press(app, (0, 0))
+    slider.update(app, canvas)
     assert_false(slider.just_changed())  # pressed where it already is
-    point_at(context, (400, 300))  # far past the end, off the track
-    assert_true(_frame(slider, context))
+    point_at(app, (400, 300))  # far past the end, off the track
+    assert_true(_frame(slider, app))
     assert_equal(slider.value, 1.0)
-    point_at(context, (500, 300))
-    assert_false(_frame(slider, context))  # already at the end
+    point_at(app, (500, 300))
+    assert_false(_frame(slider, app))  # already at the end
     assert_true(slider.is_pressed())
-    point_at(context, (-50, 300))  # still held: follows the pointer
-    assert_true(_frame(slider, context))
+    point_at(app, (-50, 300))  # still held: follows the pointer
+    assert_true(_frame(slider, app))
     assert_almost_equal(slider.value, 0.25)
-    next_frame(context)
-    release(context, (-50, 300))
-    slider.update(context, canvas)
-    point_at(context, (80, 0))
-    assert_false(_frame(slider, context))  # let go: hovering moves nothing
+    next_frame(app)
+    release(app, (-50, 300))
+    slider.update(app, canvas)
+    point_at(app, (80, 0))
+    assert_false(_frame(slider, app))  # let go: hovering moves nothing
     assert_almost_equal(slider.value, 0.25)
 
 
 def test_a_release_off_the_track_moves_the_handle_there() raises -> None:
     var slider = Slider(0.5, 0, 1, _TRACK)
-    var context = Context()
+    var app = App()
     var canvas = _canvas()
-    point_at(context, (0, 0))
-    press(context, (0, 0))
-    slider.update(context, canvas)
-    next_frame(context)
-    release(context, (-50, 300))  # moved and let go off the track
-    slider.update(context, canvas)
+    point_at(app, (0, 0))
+    press(app, (0, 0))
+    slider.update(app, canvas)
+    next_frame(app)
+    release(app, (-50, 300))  # moved and let go off the track
+    slider.update(app, canvas)
     assert_true(slider.just_changed())
     assert_almost_equal(slider.value, 0.25)
 
@@ -90,40 +90,40 @@ def test_number_fields_take_integers() raises -> None:
 
 def test_a_step_rounds_the_value() raises -> None:
     var slider = Slider(0, 0, 1, _TRACK, step=0.25)
-    var context = Context()
+    var app = App()
     var canvas = _canvas()
-    point_at(context, (13, 0))
-    press(context, (13, 0))  # 0.565, nearest step 0.5
-    slider.update(context, canvas)
+    point_at(app, (13, 0))
+    press(app, (13, 0))  # 0.565, nearest step 0.5
+    slider.update(app, canvas)
     assert_almost_equal(slider.value, 0.5)
 
 
 def test_a_step_past_the_maximum_comes_back_inside() raises -> None:
     var slider = Slider(10, 10, 0, _TRACK, step=6)
-    var context = Context()
+    var app = App()
     var canvas = _canvas()
-    point_at(context, (105, 0))
-    press(context, (105, 0))  # past the end: 0, which rounds to -2
-    slider.update(context, canvas)
+    point_at(app, (105, 0))
+    press(app, (105, 0))  # past the end: 0, which rounds to -2
+    slider.update(app, canvas)
     assert_equal(slider.value, 4.0)  # the last step inside the range
 
 
 def test_a_value_out_of_range_is_left_alone_until_dragged() raises -> None:
     var slider = Slider(3, 0, 1, _TRACK)
-    var context = Context()
-    point_at(context, (80, 0))
-    assert_false(_frame(slider, context))
-    assert_false(_frame(slider, context))
+    var app = App()
+    point_at(app, (80, 0))
+    assert_false(_frame(slider, app))
+    assert_false(_frame(slider, app))
     assert_equal(slider.value, 3.0)
 
 
 def test_a_disabled_slider_cannot_be_dragged() raises -> None:
     var slider = Slider(0.5, 0, 1, _TRACK, enabled=False)
-    var context = Context()
+    var app = App()
     var canvas = _canvas()
-    point_at(context, (50, 0))
-    press(context, (50, 0))
-    slider.update(context, canvas)
+    point_at(app, (50, 0))
+    press(app, (50, 0))
+    slider.update(app, canvas)
     assert_false(slider.just_changed())
     assert_equal(slider.value, 0.5)
 
@@ -148,10 +148,10 @@ def _drawn(
 
 
 def _frame(var slider: Slider) raises -> Canvas:
-    var context = Context()
-    point_at(context, (140, 90))
+    var app = App()
+    point_at(app, (140, 90))
     var canvas = _canvas()
-    slider.update(context, canvas)
+    slider.update(app, canvas)
     canvas.draw(slider)
     return canvas^
 
@@ -216,11 +216,11 @@ def test_the_track_spans_the_whole_rect() raises -> None:
 
 def test_a_dragged_handle_is_tinted() raises -> None:
     var slider = Slider(0.5, 0, 1, _TRACK, handle=Style(fill=Color.RED))
-    var context = Context()
-    point_at(context, (0, 0))
-    press(context, (0, 0))
+    var app = App()
+    point_at(app, (0, 0))
+    press(app, (0, 0))
     var canvas = _canvas()
-    slider.update(context, canvas)
+    slider.update(app, canvas)
     canvas.draw(slider)
     assert_true(canvas.color_at((0, 0)) != Color.RED)
 

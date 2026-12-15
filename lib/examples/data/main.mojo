@@ -18,7 +18,7 @@ struct Data(Program):
     var show_level: Bool
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Data:
+    def create(mut app: App, mut canvas: Canvas) raises -> Data:
         var scores = Table.load("assets/scores.csv")
         scores.sort("score", descending=True)
 
@@ -35,7 +35,7 @@ struct Data(Program):
             style.get("show_level", False).bool(),
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(self.background)
         canvas.text_color(self.text)
 

@@ -55,7 +55,7 @@ struct AudioDemo(Program):
     """When the chime last played, to flash the circle."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> AudioDemo:
+    def create(mut app: App, mut canvas: Canvas) raises -> AudioDemo:
         return AudioDemo(
             audio=Audio(),
             chime=Sound.load("assets/chime.wav"),
@@ -65,14 +65,14 @@ struct AudioDemo(Program):
             chimed_at=-10,
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        var step = VOLUME_STEP * context.time.delta
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        var step = VOLUME_STEP * app.time.delta
 
-        if context.input.just_pressed(Key.SPACE):
+        if app.input.just_pressed(Key.SPACE):
             _ = self.audio.play(self.chime)
-            self.chimed_at = context.time.elapsed
+            self.chimed_at = app.time.elapsed
 
-        if context.input.just_pressed(Key.L):
+        if app.input.just_pressed(Key.L):
             if self.ambience_playback == Playback.NONE:
                 self.ambience_playback = self.audio.loop(
                     self.ambience, volume=self.ambience_volume
@@ -82,7 +82,7 @@ struct AudioDemo(Program):
                 self.ambience_playback = Playback.NONE
 
         if (
-            context.input.just_pressed(Key.P)
+            app.input.just_pressed(Key.P)
             and self.ambience_playback != Playback.NONE
         ):
             if self.audio.is_paused(self.ambience_playback):
@@ -90,20 +90,20 @@ struct AudioDemo(Program):
             else:
                 self.audio.pause(self.ambience_playback)
 
-        if context.input.is_pressed(Key.UP) or context.input.is_pressed(Key.DOWN):
-            var change = step if context.input.is_pressed(Key.UP) else -step
+        if app.input.is_pressed(Key.UP) or app.input.is_pressed(Key.DOWN):
+            var change = step if app.input.is_pressed(Key.UP) else -step
             self.ambience_volume = clamp(self.ambience_volume + change, 0, 1)
             self.audio.set_volume(self.ambience_playback, self.ambience_volume)
 
-        if context.input.is_pressed(Key.RIGHT):
+        if app.input.is_pressed(Key.RIGHT):
             self.audio.set_volume(clamp(self.audio.volume() + step, 0, 1))
-        if context.input.is_pressed(Key.LEFT):
+        if app.input.is_pressed(Key.LEFT):
             self.audio.set_volume(clamp(self.audio.volume() - step, 0, 1))
 
         canvas.background(BACKGROUND)
 
         # The chime's flash, fading over half a second.
-        var since = context.time.elapsed - self.chimed_at
+        var since = app.time.elapsed - self.chimed_at
         var flash = clamp(1 - since / 0.5, 0, 1)
         with canvas.style(fill=TRACK.lerp(CHIME, flash), stroke_enabled=False):
             canvas.circle((-250, 40), 40 + 12 * flash)

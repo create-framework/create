@@ -1,5 +1,5 @@
 from create.drawing.canvas import _PersistentCanvasState
-from create.app.context import Context
+from create.app.app import App
 from create.app.window import _check_size
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
@@ -48,8 +48,8 @@ def run_headless[
 
     Time is synthetic and the input is empty, so the result depends only on
     the program. Every frame runs and is drawn, whatever
-    `context.time.set_frame_mode` asks for: there are no events to wait for. A
-    program that feeds `context.input` itself (a test
+    `app.time.set_frame_mode` asks for: there are no events to wait for. A
+    program that feeds `app.input` itself (a test
     pressing keys) gets the windowed loops' frame boundaries: a press,
     release or typed text lasts the frame it was fed in, while a key held
     down stays down.
@@ -97,7 +97,7 @@ def run_headless[
 
     The design size, the frame limit, the backend, the antialiasing and the
     autoscale are the settings'; `headless` and the window settings are
-    ignored. A run whose `frames` is `None` lasts until `context.window.close()`.
+    ignored. A run whose `frames` is `None` lasts until `app.window.close()`.
     `window_size` is the pixel size of the window the run stands in for, as
     in the other form.
 
@@ -187,30 +187,30 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
     var mem = MemorySurface(pw, ph)
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
-    var context = Context()
-    context.window.set_design_size(width, height)
-    context.window.set_autoscale(autoscale)
+    var app = App()
+    app.window.set_design_size(width, height)
+    app.window.set_autoscale(autoscale)
     # Before create(), from the arguments, as in the windowed loops.
-    context.window._set_viewport(state, pw, ph)
-    first_step(driver, context, state)
+    app.window._set_viewport(state, pw, ph)
+    first_step(driver, app, state)
     state._backend[].present(mem.surface(), state._view.scale)
     var now = 0
-    context.time._start(now)
+    app.time._start(now)
     # Frame 1, `create` and its `update`, ran in `first_step`.
     var frames_run = 1
-    while not context.window._closing and _more(frames_run, frames):
+    while not app.window._closing and _more(frames_run, frames):
         frames_run += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in create() or a previous update() reaches this one.
-        context.window._set_viewport(state, pw, ph)
+        app.window._set_viewport(state, pw, ph)
         # This frame's presses, releases and typed text start empty, as
         # apply_events starts them in the windowed loops: there are no events
-        # here, but a program may feed the context's devices itself.
-        context._new_input_frame()
+        # here, but a program may feed the app's devices itself.
+        app._new_input_frame()
         now += _FRAME_NANOSECONDS
-        context._advance_frame(now)
+        app._advance_frame(now)
         # every frame drawn, whatever the frame mode: nothing to wait for
-        state = step(driver, context, state^)
+        state = step(driver, app, state^)
         state._backend[].present(mem.surface(), state._view.scale)
     state._backend[].captures.finish_recording()
     return _image_of(mem^)

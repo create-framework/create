@@ -71,15 +71,15 @@ struct Poster(Program):
     var seed: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Poster:
+    def create(mut app: App, mut canvas: Canvas) raises -> Poster:
         var mono = Font.load(
             "assets/fonts/JetBrainsMono.ttf",
             italic_path="assets/fonts/JetBrainsMono-Italic.ttf",
         )
         return Poster(mono=mono, seed=1)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.input.just_pressed(Key.SPACE):
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.input.just_pressed(Key.SPACE):
             self.seed += 1
 
         # The same seed makes the same choices, so the poster holds still until
