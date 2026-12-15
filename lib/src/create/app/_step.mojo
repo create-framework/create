@@ -82,11 +82,13 @@ def _frame(
     `update`, act on the built-in actions and record the letterbox. Return
     whether `update` drew anything, which `FrameMode.ON_DEMAND` reads."""
     context.input._read_actions()
+    var bars = context.window.letterbox_color()
     program.update(context, canvas)
     context._apply_builtin_actions()
-    # Read before the letterbox, which the loop records, not the program.
-    var drew = canvas._drew()
+    # Read before the letterbox, which the loop records, not the program. A
+    # new letterbox colour is a change the frame has to show, as a draw is.
+    var drew = canvas._drew() or context.window.letterbox_color() != bars
     # Recorded last, so it doubles as the clip for anything rendered out of
     # bounds: the replay honours the buffer's order.
-    canvas._render_letterbox()
+    canvas._render_letterbox(context.window.letterbox_color())
     return drew

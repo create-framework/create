@@ -12,7 +12,7 @@ internals](#package-internals).
 | Module | Path | Responsibility |
 |---|---|---|
 | root | `lib/src/create/__init__.mojo` | The preamble: star-imports all fourteen subpackages below |
-| `app` | `lib/src/create/app/` | `Program`, `RunSettings` (`run`'s settings as a value, which `run` also reads from the command line), the run state (`Context`), the run loops (windowed, GPU, headless), `step`, folding events into the devices, waiting for one in `FrameMode.ON_DEMAND`, `WindowMode`, `Cursor` |
+| `app` | `lib/src/create/app/` | `Program`, `RunSettings` (`run`'s settings as a value, which `run` also reads from the command line), the run state (`Context` and its `Window`), the run loops (windowed, GPU, headless), `step`, folding events into the devices, waiting for one in `FrameMode.ON_DEMAND`, `WindowMode`, `Cursor` |
 | `input` | `lib/src/create/input/` | `Input`, the run's input, which `Context` holds: every press of a key, mouse button, gamepad button or action through one overloaded call, the devices' readings and event logs, each player's actions, the input settings (mouse lock, text input, clipboard) and rumble, over private per-device state (`_KeyboardState`, `_MouseState`, `_GamepadState`, `_ActionMapState`); `Key`, `Mouse`, `Gamepad`; the events each device keeps in order (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`, their kinds, `GamepadAxis`); what actions are bound with: `Action`, `Binding`, with `Stick` and `GamepadAxis` for an axis or a vector |
 | `drawing` | `lib/src/create/drawing/` | `Canvas` and its `with`-block guards, `Drawable` (a program's own type drawn by `canvas.draw`), how every shape and curve is drawn, `Style` (a set of style changes, layered with `over`) and `OptionalFill` (the type of its `fill=` keyword, a colour or a gradient), `Camera`, `Antialiasing`, `Autoscale`, `Align` (text anchoring), `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `FileNaming` (how a capture's file is named), `Gradient` (with the ramp and dither both backends share) and its `GradientStop`, `RenderBackend` (`run`'s CPU/GPU choice), text layout, the command buffer, both backends (CPU rasteriser, GL 3.3) |
 | `color` | `lib/src/create/color/` | `Color`, `BlendMode`, `ColorScheme` (the colours of a scheme, light, dark or from a seed), `ColorRole` (a colour named by what it is for) and `OptionalColor` (the type of a style's colour keywords, a colour or a role) |
@@ -31,7 +31,7 @@ internals](#package-internals).
 | `_library` | `lib/src/create/_library.mojo` | Internal leaf: `load_library`, every FFI binding's way to open a shared library (by soname, `.so.N`/`.N.dylib`, the pixi environment first) |
 | `_native` | `lib/src/create/_native.mojo` | Internal leaf: opens the compiled library, `libcreate`, and passes values to it by address (see [The compiled library](#the-compiled-library)) |
 | `_stop` | `lib/src/create/_stop.mojo` | Internal leaf: `_stop`, how a public function stops the program over a mistake in it, naming the program's line (see [Failures and error messages](src/CONTRIBUTING.md#failures-and-error-messages)) |
-| `_window` | `lib/src/create/app/_window/` | `app`'s internal platform layer: `Window`, `GLWindow`, typed `Event`s, SDL3 video bindings |
+| `_window` | `lib/src/create/app/_window/` | `app`'s internal platform layer: `CPUWindow`, `GLWindow`, typed `Event`s, SDL3 video bindings |
 
 ## How a frame runs
 
@@ -84,7 +84,7 @@ further in and from the leaves; within a layer, `app` imports `input` and `anima
 | Layer | Packages | Import from `create` |
 |---|---|---|
 | UI | `ui` | `app`, `drawing`, `input`, `geometry`, `color`, `text`, `math`, `_native`, `_stop` |
-| Application | `app`, `input` | `app`: `input`, `drawing`, `image`, `math`, `time`, `_native`, `_stop`; `input`: `math`, `_stop` |
+| Application | `app`, `input` | `app`: `input`, `drawing`, `image`, `color`, `math`, `time`, `_native`, `_stop`; `input`: `math`, `_stop` |
 | Drawing | `drawing` | `geometry`, `color`, `image`, `animation`, `text`, `math`, `_bytes`, `_library`, `_path`, `_native`, `_stop` |
 | Media and data | `image`, `text`, `audio`, `animation`, `data`, `files` | `animation`: `image`, `math`, `time`, `_native`, `_path`, `_stop`; `image`: `color`, `_bytes`, `_library`, `_native`, `_path`, `_stop`; `audio`: `math`, `_bytes`, `_library`, `_native`, `_path`, `_stop`; `text`: `_bytes`, `_library`, `_native`, `_path`; `data` and `files`: `_native`, `_path`, `_stop` |
 | Core | `math`, `color`, `time`, `geometry` | `math`: `_stop`; `time`: `math`, `_stop`; `color`: `math`; `geometry`: `math`, `_stop` |
@@ -175,6 +175,7 @@ flowchart TD
     app --> math
     ui --> text
     app --> image
+    app --> color
     animation --> math
     input --> math
     ui --> app
@@ -196,7 +197,7 @@ The rules behind it, and what each one buys:
   sees an `Event` and `_window` stays `app`'s alone.
 - **`drawing` never imports `app`** (it would be a cycle), so it works without a run loop. The
   settings that map the design onto the window therefore reach `drawing` as plain values: in `app`,
-  `context._set_viewport(state, …)` passes the design size and autoscale in, and
+  `context.window._set_viewport(state, …)` passes the design size and autoscale in, and
   `context._new_canvas(state^)` builds the frame's canvas. Frame-wide drawing settings live on
   `_PersistentCanvasState` itself.
 - **`drawing` uses `image`, `animation` and `text` only by name.** Only `canvas.image`'s overloads,

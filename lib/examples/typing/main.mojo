@@ -67,7 +67,7 @@ struct Typing(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         # Set every frame; the window is only told when it changes.
-        context.set_title(
+        context.window.set_title(
             "Typing — phrase "
             + String(self.phrase + 1)
             + " of "

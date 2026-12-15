@@ -192,7 +192,7 @@ struct Counts(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color(UInt8(context.time.frame_count()), 0, 0))
         if context.time.frame_count() == 5:
-            context.quit()
+            context.window.close()
 
 
 @fieldwise_init
@@ -207,7 +207,7 @@ struct QuitsOnFive(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         if context.time.frame_count() == 5:
-            context.quit()
+            context.window.close()
 
 
 def test_run_headless_takes_its_size_and_frames_from_the_settings() raises -> (

@@ -1,4 +1,4 @@
-"""Headless lifecycle tests for `Window`. Requires `SDL_VIDEODRIVER=dummy`
+"""Headless lifecycle tests for `CPUWindow`. Requires `SDL_VIDEODRIVER=dummy`
 (no real display) -- forced by this file's `main`.
 """
 
@@ -6,7 +6,7 @@ from std.os import setenv
 from std.time import sleep
 from std.testing import TestSuite, assert_true, assert_false, assert_equal
 from create.app._window import (
-    Window,
+    CPUWindow,
     SYSTEM_CURSOR_ARROW,
     SYSTEM_CURSOR_CROSSHAIR,
     SYSTEM_CURSOR_HAND,
@@ -26,7 +26,7 @@ from _raw_event import events_without_focus, new_event_buffer
 
 
 def test_open_then_close() raises -> None:
-    var w = Window("t", 100, 100)
+    var w = CPUWindow("t", 100, 100)
     assert_true(w.is_open())
     w.close()
     assert_false(w.is_open())
@@ -34,7 +34,7 @@ def test_open_then_close() raises -> None:
 
 def test_sequential_create_destroy() raises -> None:
     for _ in range(3):
-        var w = Window("t", 64, 64)
+        var w = CPUWindow("t", 64, 64)
         assert_true(w.is_open())
 
 
@@ -43,14 +43,14 @@ def test_maximized_opens_and_reports_a_size() raises -> None:
     reports back is not pinned to anything -- what matters is that the flag
     reaches `SDL_CreateWindow`, the window opens, and the queried size is
     used in place of the request without tripping the teardown path."""
-    var w = Window("t", 64, 64, maximized=True)
+    var w = CPUWindow("t", 64, 64, maximized=True)
     assert_true(w.is_open())
     assert_true(w.width() > 0)
     assert_true(w.height() > 0)
 
 
 def test_title_resizability_and_mode_change_after_opening() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     w.set_title("renamed")
     w.set_resizable(False)
     w.set_resizable(True)
@@ -65,7 +65,7 @@ def test_title_resizability_and_mode_change_after_opening() raises -> None:
 def test_a_built_title_reaches_the_window_whole() raises -> None:
     """A `String` built at run time has no NUL after its bytes, so SDL
     would read past its end without one added."""
-    var w = Window("first " + String(1), 64, 64)
+    var w = CPUWindow("first " + String(1), 64, 64)
     assert_equal(_title(w), "first 1")
     for count in range(1, 40):
         var title = "Typing — phrase " + String(count) + " of 40"
@@ -73,7 +73,7 @@ def test_a_built_title_reaches_the_window_whole() raises -> None:
         assert_equal(_title(w), title)
 
 
-def _title(window: Window) raises -> String:
+def _title(window: CPUWindow) raises -> String:
     ref native = window._native
     var address = native.sdl.lib.call["SDL_GetWindowTitle", Int](native.handle)
     return String(
@@ -84,7 +84,7 @@ def _title(window: Window) raises -> String:
 
 
 def test_text_input_starts_off_and_can_be_switched() raises -> None:
-    var window = Window("t", 64, 64)
+    var window = CPUWindow("t", 64, 64)
     assert_false(_text_input_active(window))
     window.set_text_input(True)
     assert_true(_text_input_active(window))
@@ -92,7 +92,7 @@ def test_text_input_starts_off_and_can_be_switched() raises -> None:
     assert_false(_text_input_active(window))
 
 
-def _text_input_active(window: Window) raises -> Bool:
+def _text_input_active(window: CPUWindow) raises -> Bool:
     ref native = window._native
     return native.sdl.lib.call["SDL_TextInputActive", Bool](native.handle)
 
@@ -116,7 +116,7 @@ def test_cursors_change_hide_and_free_with_the_window() raises -> None:
         SYSTEM_CURSOR_RESIZE_DIAGONAL_FALLING,
     ]
     for _ in range(3):
-        var w = Window("t", 64, 64)
+        var w = CPUWindow("t", 64, 64)
         for id in ids:
             w.set_system_cursor(id)
             w.set_system_cursor(id)
@@ -129,7 +129,7 @@ def test_cursors_change_hide_and_free_with_the_window() raises -> None:
 
 
 def test_ticks_monotonic() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     var a = w.ticks()
     var b = w.ticks()
     assert_true(b >= a)
@@ -138,7 +138,7 @@ def test_ticks_monotonic() raises -> None:
 def test_ticks_count_nanoseconds() raises -> None:
     # 50 ms apart reads as at least 5e7: a clock in milliseconds would read
     # 50, and every delta would come out a million times too small.
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     var a = w.ticks()
     sleep(0.05)
     var b = w.ticks()
@@ -147,13 +147,13 @@ def test_ticks_count_nanoseconds() raises -> None:
 
 
 def test_events_empty_when_none_pending() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     var events = events_without_focus(w)
     assert_equal(len(events), 0)
 
 
 def test_waiting_with_nothing_queued_lasts_the_timeout() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     _ = w.events()  # what opening the window queued
     var before = w.ticks()
     w.wait_events(50)
@@ -163,7 +163,7 @@ def test_waiting_with_nothing_queued_lasts_the_timeout() raises -> None:
 
 
 def test_waiting_returns_when_an_event_is_queued() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     _ = w.events()
     var buf = new_event_buffer(SDL_EVENT_KEY_DOWN)
     assert_true(SDL().push_event(buf.unsafe_ptr()))
@@ -177,7 +177,7 @@ def test_waiting_returns_when_an_event_is_queued() raises -> None:
 
 
 def main() raises:
-    # Every `Window` here expects SDL's dummy driver: no real window opens on
+    # Every `CPUWindow` here expects SDL's dummy driver: no real window opens on
     # the desktop, and `GLWindow` is refused a context. `pixi run test` picks
     # the driver per display, so pin it before the first SDL call reads it.
     _ = setenv("SDL_VIDEODRIVER", "dummy", True)

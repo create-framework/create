@@ -18,7 +18,7 @@ def test_set_pixel_density_must_be_more_than_zero() raises:
     assert_stops(
         "stops_app.mojo",
         "pixel-density",
-        "Context.set_pixel_density: density must be more than 0, got 0.0",
+        "Window.set_pixel_density: density must be more than 0, got 0.0",
     )
 
 
@@ -35,7 +35,7 @@ def test_design_size_must_be_more_than_0() raises:
         "stops_app.mojo",
         "design-size",
         (
-            "Context.set_design_size: width and height must be more than 0, got"
+            "Window.set_design_size: width and height must be more than 0, got"
             " width=0, height=-10"
         ),
     )

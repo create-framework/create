@@ -24,11 +24,11 @@ def main() raises:
     elif which == "time-scale-nan":
         context.time.set_scale(Float64(0.0) / 0.0)
     elif which == "pixel-density":
-        context.set_pixel_density(0)
+        context.window.set_pixel_density(0)
     elif which == "max-frame-rate":
         context.time.set_max_frame_rate(-5)
     elif which == "design-size":
-        context.set_design_size(0, -10)
+        context.window.set_design_size(0, -10)
     elif which == "run-size":
         run[Blank]("Blank", width=0)
     elif which == "run-settings-size":

@@ -1376,27 +1376,6 @@ with canvas.style(fill=ColorRole.PRIMARY):
     canvas.circle((0, 0), 40)  # the dark scheme's primary colour
 ```
 
-### `letterbox_color`
-
-```mojo
-def letterbox_color(self) -> Color
-```
-
-The colour of the bars outside the design area. Black unless set.
-
-### `set_letterbox_color`
-
-```mojo
-def set_letterbox_color(mut self, color: Color)
-```
-
-Colour the bars outside the design area under `Autoscale.FIT`.
-
-A frame-wide setting: the bars are painted after the frame is drawn,
-so this frame's bars take it wherever in the frame it is called, and
-it lasts until changed: set it once in `create`. Not part of a
-style. No effect on an offscreen canvas, which has no window to bar.
-
 ### `font`
 
 ```mojo

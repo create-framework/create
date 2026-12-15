@@ -209,7 +209,7 @@ in every player's:
 | Action | What it does | Bound to |
 |---|---|---|
 | `Action.FULLSCREEN` | Switches the window to `FULLSCREEN`, and back to the mode it was in (see [The window](../basics/programs.md#the-window)) | F11 and Alt+Enter |
-| `Action.QUIT` | Quits the run, as `context.quit()` does | Nothing, until the program binds it |
+| `Action.QUIT` | Quits the run, as `context.window.close()` does | Nothing, until the program binds it |
 | `Action.UI_UP`, `UI_DOWN`, `UI_LEFT`, `UI_RIGHT` | Move a `UI`'s focus, or step the focused widget (see [Focus and navigation](../ui/focus.md#the-keys-and-buttons)) | The arrows; the d-pad |
 | `Action.UI_ACCEPT` | Presses a `UI`'s focused widget | Enter and Space; south |
 | `Action.UI_BACK` | Takes a `UI`'s focus away, or closes an open dropdown | Escape; east |

@@ -195,11 +195,11 @@ def test_a_kept_frame_is_held_to_the_display() raises -> None:
 
 def test_an_unchanged_dial_is_not_sent() raises -> None:
     var context = Context()
-    context.set_title("Game")
+    context.window.set_title("Game")
     var applied = _AppliedWindow(context)
     var win = CountingWindow()
     for _ in range(3):
-        context.set_title("Game")
+        context.window.set_title("Game")
         _apply_window_dials(win, applied, context)
     assert_equal(win.titles, 0)
     assert_equal(win.resizes, 0)
@@ -212,7 +212,7 @@ def test_a_changed_cursor_is_sent_once() raises -> None:
     var applied = _AppliedWindow(context)
     var win = CountingWindow()
     for _ in range(3):
-        context.set_cursor(Cursor.CROSSHAIR)
+        context.window.set_cursor(Cursor.CROSSHAIR)
         _apply_window_dials(win, applied, context)
     assert_equal(win.cursors, 1)
     assert_equal(win.cursor, SYSTEM_CURSOR_CROSSHAIR)
@@ -225,13 +225,13 @@ def test_a_hidden_cursor_is_hidden_and_shown_again_with_its_shape() raises -> (
     var context = Context()
     var applied = _AppliedWindow(context)
     var win = CountingWindow()
-    context.set_cursor(Cursor.HIDDEN)
+    context.window.set_cursor(Cursor.HIDDEN)
     _apply_window_dials(win, applied, context)
     _apply_window_dials(win, applied, context)
     assert_equal(win.visibility_changes, 1)
     assert_equal(win.cursor_visible, False)
     assert_equal(win.cursors, 0, "hiding sets no shape")
-    context.set_cursor(Cursor.CROSSHAIR)
+    context.window.set_cursor(Cursor.CROSSHAIR)
     _apply_window_dials(win, applied, context)
     assert_equal(win.visibility_changes, 2)
     assert_equal(win.cursor_visible, True)
@@ -244,18 +244,18 @@ def test_an_unnamed_cursor_falls_back_to_the_arrow() raises -> None:
     var applied = _AppliedWindow(context)
     var win = CountingWindow()
     win.cursor = -1
-    context.set_cursor(Cursor(99))
+    context.window.set_cursor(Cursor(99))
     _apply_window_dials(win, applied, context)
     assert_equal(win.cursor, SYSTEM_CURSOR_ARROW)
 
 
 def test_a_changed_dial_is_sent_once() raises -> None:
     var context = Context()
-    context.set_title("Game")
+    context.window.set_title("Game")
     var applied = _AppliedWindow(context)
     var win = CountingWindow()
-    context.set_title("Game — level 2")
-    context.disable_resizing()
+    context.window.set_title("Game — level 2")
+    context.window.disable_resizing()
     _apply_window_dials(win, applied, context)
     _apply_window_dials(win, applied, context)
     assert_equal(win.titles, 1)
@@ -268,7 +268,7 @@ def test_a_mode_change_is_sent_once_and_only_by_the_mode_step() raises -> None:
     var context = Context()
     var applied = _AppliedWindow(context)
     var win = CountingWindow()
-    context.set_window_mode(WindowMode.FULLSCREEN)
+    context.window.set_mode(WindowMode.FULLSCREEN)
     _apply_window_dials(win, applied, context)
     assert_equal(win.modes, 0, "not before presenting")
     assert_equal(win.settles, 0, "nor settled")
@@ -405,7 +405,7 @@ def test_a_request_or_every_frame_does_not_wait() raises -> None:
 def test_a_quitting_loop_does_not_wait() raises -> None:
     var win = CountingWindow()
     var context = _on_demand()
-    context.quit()
+    context.window.close()
     assert_equal(_wait_if_idle(win, context, False), 0)
     assert_equal(len(win.waits), 0)
 

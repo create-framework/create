@@ -5,7 +5,7 @@ It differs from `run.mojo` in exactly three places, and each is forced:
 - the window is a `GLWindow`, so there is a context for `GLRenderer` to bind
   against and no host pixel buffer at all;
 - the frame is stretched over the window by the renderer, in `present_gpu`,
-  where the CPU loop resizes its pixel buffer with `Window.resize` and SDL
+  where the CPU loop resizes its pixel buffer with `CPUWindow.resize` and SDL
   stretches that: the GPU has no host buffer of its own to resize;
 - presenting is `present_gpu` plus `swap_buffers` rather than `present` onto a
   `Surface`.
@@ -73,10 +73,10 @@ def _update_dimensions(
     var window = win.window_size()
     var drawable = win.drawable_size()
     if min(window[0], window[1], drawable[0], drawable[1]) < 1:
-        return context.pixel_density()
-    context._measure_display(window[0], drawable[0])
-    var frame = context._frame_size(drawable)
-    context._set_viewport(state, frame[0], frame[1], window)
+        return context.window.pixel_density()
+    context.window._measure_display(window[0], drawable[0])
+    var frame = context.window._frame_size(drawable)
+    context.window._set_viewport(state, frame[0], frame[1], window)
     return Float64(frame[0]) / Float64(window[0])
 
 
@@ -122,7 +122,11 @@ def _run_loop(
     var frames_run = 1
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
-    while win.is_open() and not context._quit and _more(frames_run, frames):
+    while (
+        win.is_open()
+        and not context.window._closing
+        and _more(frames_run, frames)
+    ):
         frames_run += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
         # unless a recording or a frame limit has to run every frame.
@@ -155,7 +159,7 @@ def _run_loop(
             # this one's commands, and copy the target to the window again
             # only if the window lost it.
             state._backend[]._keep_last_frame()
-            if context._exposed:
+            if context.window._exposed:
                 _present(win, gl, state)
         else:
             _present(win, gl, state)
@@ -213,11 +217,11 @@ def run_gl(
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = settings.antialiasing
     var context = Context()
-    context.set_design_size(width, height)
-    context.set_autoscale(settings.autoscale)
-    context.set_title(title)
-    context.set_resizable(resizable)
-    context.set_window_mode(mode)
+    context.window.set_design_size(width, height)
+    context.window.set_autoscale(settings.autoscale)
+    context.window.set_title(title)
+    context.window.set_resizable(resizable)
+    context.window.set_mode(mode)
     # Before create(), from `run`'s arguments, as in the CPU loop.
     _wait_for_dimensions(win, state, context)
     context.input._clipboard = win.clipboard()

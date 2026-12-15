@@ -162,7 +162,7 @@ struct Menu(Program):
             context.time.request_frame()
 
         if self.buttons.quit(self.ui):
-            context.quit()
+            context.window.close()
 
 
 def main() raises:

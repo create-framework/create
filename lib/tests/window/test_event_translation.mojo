@@ -1,4 +1,4 @@
-"""End-to-end test of `Window.events()`: pushes real `SDL_Event` buffers via
+"""End-to-end test of `CPUWindow.events()`: pushes real `SDL_Event` buffers via
 `SDL_PushEvent` and checks the returned `Event`s have the right variant and
 fields. Complements `test_sdl_readers.mojo`, which only checks the
 byte-offset decoders in isolation -- this exercises the real SDL round trip.
@@ -7,7 +7,7 @@ byte-offset decoders in isolation -- this exercises the real SDL round trip.
 from std.os import setenv
 from std.testing import TestSuite, assert_equal, assert_true, assert_false
 from create.app._window import (
-    Window,
+    CPUWindow,
     Quit,
     Resized,
     KeyDown,
@@ -58,7 +58,7 @@ from _raw_event import (
 
 
 def test_quit_delivers_and_closes_window() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     var buf = new_event_buffer(SDL_EVENT_QUIT)
     var sdl = SDL()
     assert_true(sdl.push_event(buf.unsafe_ptr()))
@@ -70,7 +70,7 @@ def test_quit_delivers_and_closes_window() raises -> None:
 
 
 def test_resized_delivers() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     var buf = new_event_buffer(SDL_EVENT_WINDOW_RESIZED)
     write_i32(buf, _OFF_WINDOW_DATA1, 1024)
     write_i32(buf, _OFF_WINDOW_DATA2, 768)
@@ -85,7 +85,7 @@ def test_resized_delivers() raises -> None:
 
 
 def test_keydown_delivers() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     var buf = new_event_buffer(SDL_EVENT_KEY_DOWN)
     write_u32(buf, _OFF_KEY_SCANCODE, 97)
     var sdl = SDL()
@@ -98,7 +98,7 @@ def test_keydown_delivers() raises -> None:
 
 
 def test_keyup_delivers() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     var buf = new_event_buffer(SDL_EVENT_KEY_UP)
     write_u32(buf, _OFF_KEY_SCANCODE, 42)
     var sdl = SDL()
@@ -111,7 +111,7 @@ def test_keyup_delivers() raises -> None:
 
 
 def test_text_input_delivers() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     w.set_text_input(True)
     var text = String("Zoë")
     var buf = new_event_buffer(SDL_EVENT_TEXT_INPUT)
@@ -126,7 +126,7 @@ def test_text_input_delivers() raises -> None:
 
 
 def test_mouse_motion_delivers() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     var buf = new_event_buffer(SDL_EVENT_MOUSE_MOTION)
     write_f32(buf, _OFF_MOTION_X, 12.0)
     write_f32(buf, _OFF_MOTION_Y, 34.0)
@@ -141,7 +141,7 @@ def test_mouse_motion_delivers() raises -> None:
 
 
 def test_mouse_button_down_delivers() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     var buf = new_event_buffer(SDL_EVENT_MOUSE_BUTTON_DOWN)
     write_u8(buf, _OFF_BUTTON_INDEX, 1)
     write_f32(buf, _OFF_BUTTON_X, 5.0)
@@ -158,7 +158,7 @@ def test_mouse_button_down_delivers() raises -> None:
 
 
 def test_mouse_button_up_delivers() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     var buf = new_event_buffer(SDL_EVENT_MOUSE_BUTTON_UP)
     write_u8(buf, _OFF_BUTTON_INDEX, 2)
     write_f32(buf, _OFF_BUTTON_X, 9.0)
@@ -175,7 +175,7 @@ def test_mouse_button_up_delivers() raises -> None:
 
 
 def test_mouse_wheel_delivers() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     var buf = new_event_buffer(SDL_EVENT_MOUSE_WHEEL)
     write_f32(buf, _OFF_WHEEL_X, 0.0)
     write_f32(buf, _OFF_WHEEL_Y, -1.0)
@@ -190,7 +190,7 @@ def test_mouse_wheel_delivers() raises -> None:
 
 
 def test_gamepad_that_cannot_be_opened_is_not_announced() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     var buf = new_event_buffer(SDL_EVENT_GAMEPAD_ADDED)
     write_u32(buf, _OFF_GAMEPAD_ID, 123456)
     var sdl = SDL()
@@ -200,7 +200,7 @@ def test_gamepad_that_cannot_be_opened_is_not_announced() raises -> None:
 
 
 def test_gamepad_removed_delivers() raises -> None:
-    var w = Window("t", 64, 64)
+    var w = CPUWindow("t", 64, 64)
     var buf = new_event_buffer(SDL_EVENT_GAMEPAD_REMOVED)
     write_u32(buf, _OFF_GAMEPAD_ID, 123456)
     var sdl = SDL()
@@ -214,7 +214,7 @@ def test_gamepad_removed_delivers() raises -> None:
 
 
 def main() raises:
-    # Every `Window` here expects SDL's dummy driver: no real window opens on
+    # Every `CPUWindow` here expects SDL's dummy driver: no real window opens on
     # the desktop, and `GLWindow` is refused a context. `pixi run test` picks
     # the driver per display, so pin it before the first SDL call reads it.
     _ = setenv("SDL_VIDEODRIVER", "dummy", True)

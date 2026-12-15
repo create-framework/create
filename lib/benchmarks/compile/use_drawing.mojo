@@ -140,7 +140,6 @@ def exercise() raises:
 
     # Reading back: the canvas's settings, edges and pixels.
     canvas.set_antialiasing(Antialiasing.LOW)
-    canvas.set_letterbox_color(Color.BLACK)
     canvas.disable_autoclear()
     print(canvas.width(), canvas.height(), canvas.left(), canvas.right())
     print(canvas.top(), canvas.bottom(), canvas.bounds(), canvas.pixel_scale())
@@ -149,7 +148,6 @@ def exercise() raises:
     )
     print(
         canvas.is_autoclear_enabled(),
-        canvas.letterbox_color(),
         canvas.is_recording(),
     )
     print(canvas.color_at(origin), canvas.snapshot().width())

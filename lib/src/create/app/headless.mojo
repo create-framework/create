@@ -1,5 +1,6 @@
 from create.drawing.canvas import _PersistentCanvasState
-from create.app.context import Context, _check_size
+from create.app.context import Context
+from create.app.window import _check_size
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
 from create.drawing.antialiasing import Antialiasing
@@ -96,7 +97,7 @@ def run_headless[
 
     The design size, the frame limit, the backend, the antialiasing and the
     autoscale are the settings'; `headless` and the window settings are
-    ignored. A run whose `frames` is `None` lasts until `context.quit()`.
+    ignored. A run whose `frames` is `None` lasts until `context.window.close()`.
     `window_size` is the pixel size of the window the run stands in for, as
     in the other form.
 
@@ -187,21 +188,21 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     var context = Context()
-    context.set_design_size(width, height)
-    context.set_autoscale(autoscale)
+    context.window.set_design_size(width, height)
+    context.window.set_autoscale(autoscale)
     # Before create(), from the arguments, as in the windowed loops.
-    context._set_viewport(state, pw, ph)
+    context.window._set_viewport(state, pw, ph)
     first_step(driver, context, state)
     state._backend[].present(mem.surface(), state._view.scale)
     var now = 0
     context.time._start(now)
     # Frame 1, `create` and its `update`, ran in `first_step`.
     var frames_run = 1
-    while not context._quit and _more(frames_run, frames):
+    while not context.window._closing and _more(frames_run, frames):
         frames_run += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in create() or a previous update() reaches this one.
-        context._set_viewport(state, pw, ph)
+        context.window._set_viewport(state, pw, ph)
         # This frame's presses, releases and typed text start empty, as
         # apply_events starts them in the windowed loops: there are no events
         # here, but a program may feed the context's devices itself.

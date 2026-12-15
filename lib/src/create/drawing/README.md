@@ -133,15 +133,16 @@ field or parameter, and don't import `_window` from `canvas.mojo`. Two things su
 boundary:
 
 - `_PersistentCanvasState`: the `Backend` and the `Viewport`, which `_release` moves in and back
-  out, and the frame-wide settings a program sets on the canvas: `autoclear`, `letterbox_color`,
-  `colors` and, through the backend, `antialiasing`.
-- `Context`, in `app`, owned by the loop and home to `time` and `input`. Its settings that map the
-  design onto the window reach `Canvas` as plain values, through `_set_viewport`.
+  out, and the frame-wide settings a program sets on the canvas: `autoclear`, `color_scheme` and,
+  through the backend, `antialiasing`.
+- `Context`, in `app`, owned by the loop and home to `window`, `time` and `input`. The window's
+  settings that map the design onto the window reach `Canvas` as plain values, through
+  `_set_viewport`, and its letterbox colour as an argument of `_render_letterbox`.
 
 The transform stack, the style and the camera deliberately don't survive it.
 
 A frame-wide setting applies to the whole frame it is set in, because nothing is rasterised until
-present: `_render_letterbox` reads `letterbox_color` at the end of the frame, and both replays read
+present: the loop calls `_render_letterbox` at the end of the frame, and both replays read
 `antialiasing` when they run. `canvas.set_antialiasing` bumps `CommandBuffer.recorded` so a cached
 read replays at the new level.
 
@@ -170,12 +171,12 @@ opens with a clear while `autoclear_head` holds, before taking it out.
 **Whether a frame drew anything** is `Canvas._drew()`, which an on-demand loop reads to keep the
 last image (see the [`app` README](../app/README.md)). The frame canvas's constructor sets
 `CommandBuffer.opened_at` to `recorded` once the autoclear is in, so anything recorded after it is
-the program's: a draw, a `background()`, `set_autoclear`, `set_antialiasing` and a change of
-`set_letterbox_color` all bump `recorded`. A `save_image` or `save_screenshot` waiting in `Captures`
-counts too. `step` reads it before `_render_letterbox`, which is the loop's own. A frame that drew
-nothing is dropped with `Backend._keep_last_frame()`, which clears the commands and clips as a
-present does, without replaying them and without expiring images, so the window's pixels, or the GL
-renderer's frame target, keep the last frame.
+the program's: a draw, a `background()`, `set_autoclear` and `set_antialiasing` all bump `recorded`.
+The loop's `_frame` counts a change of the window's letterbox colour as drawing too. A `save_image`
+or `save_screenshot` waiting in `Captures` counts too. `step` reads it before `_render_letterbox`,
+which is the loop's own. A frame that drew nothing is dropped with `Backend._keep_last_frame()`,
+which clears the commands and clips as a present does, without replaying them and without expiring
+images, so the window's pixels, or the GL renderer's frame target, keep the last frame.
 
 ## Gradients
 

@@ -7,7 +7,7 @@ paths.
 
 The window itself is deliberately absent: the arms only ever need to say
 *whether* the window should close, never to close it, so this is shared by
-`Window` and `GLWindow` without being generic over either.
+`CPUWindow` and `GLWindow` without being generic over either.
 """
 
 from create.app._window.event import (
@@ -65,7 +65,7 @@ def apply_events(
         if event.isa[Quit]():
             quit = True
         elif event.isa[Exposed]():
-            context._exposed = True
+            context.window._exposed = True
         elif event.isa[KeyDown]():
             ref down = event[KeyDown]
             context.input._key_down(

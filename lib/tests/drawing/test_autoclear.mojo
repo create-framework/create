@@ -101,7 +101,7 @@ def test_a_program_background_wins_over_the_autoclear() raises -> None:
 def test_an_opaque_background_replaces_the_autoclear() raises -> None:
     var context = Context()
     var state = _PersistentCanvasState()
-    context._set_viewport(state, 200, 100)
+    context.window._set_viewport(state, 200, 100)
     var canvas = context._new_canvas(state^)
     canvas.background(Color.BLUE)
     var out = canvas^._release()
@@ -112,7 +112,7 @@ def test_a_translucent_background_keeps_both() raises -> None:
     # It blends with what the clear painted, so the clear has to survive.
     var context = Context()
     var state = _PersistentCanvasState()
-    context._set_viewport(state, 200, 100)
+    context.window._set_viewport(state, 200, 100)
     var canvas = context._new_canvas(state^)
     canvas.background(Color(0x11, 0x11, 0x11, 24))
     var out = canvas^._release()
@@ -123,7 +123,7 @@ def test_autoclear_records_nothing_when_off() raises -> None:
     var context = Context()
     var state = _PersistentCanvasState()
     state.autoclear = False
-    context._set_viewport(state, 200, 100)
+    context.window._set_viewport(state, 200, 100)
     var canvas = context._new_canvas(state^)
     var out = canvas^._release()
     assert_equal(len(out._backend[].buffer.commands), 0)
@@ -131,7 +131,7 @@ def test_autoclear_records_nothing_when_off() raises -> None:
 
 def _frame(mut context: Context) raises -> Canvas:
     var state = _PersistentCanvasState()
-    context._set_viewport(state, 200, 100)
+    context.window._set_viewport(state, 200, 100)
     return context._new_canvas(state^)
 
 
@@ -183,7 +183,7 @@ def test_switching_on_mid_frame_clears_under_what_is_drawn() raises -> None:
     var context = Context()
     var state = _PersistentCanvasState()
     state.autoclear = False
-    context._set_viewport(state, 200, 100)
+    context.window._set_viewport(state, 200, 100)
     var canvas = context._new_canvas(state^)
     with canvas.style(fill=Color.RED, stroke_enabled=False):
         canvas.rectangle((0, 0), 20, 20)
@@ -195,7 +195,7 @@ def test_switching_on_mid_frame_clears_under_what_is_drawn() raises -> None:
 def _commands_after_background(gradient: Gradient) raises -> Int:
     var context = Context()
     var state = _PersistentCanvasState()
-    context._set_viewport(state, 200, 100)
+    context.window._set_viewport(state, 200, 100)
     var canvas = context._new_canvas(state^)
     canvas.background(gradient)
     var out = canvas^._release()

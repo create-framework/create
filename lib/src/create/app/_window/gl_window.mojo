@@ -1,5 +1,5 @@
 """Public `GLWindow` type: a Mojo-facing window with a current OpenGL
-context, for consumers doing their own GL rendering. Companion to `Window`
+context, for consumers doing their own GL rendering. Companion to `CPUWindow`
 (which provides a CPU pixel-buffer surface instead): pick whichever
 rendering backend fits; a single process can't usefully mix the two on the
 same native window.
@@ -46,7 +46,7 @@ struct GLWindow(NativeWindow):
         refuses it fails context creation below rather than silently
         degrading; retrying at 0 after a failure is the caller's call, not
         this constructor's. `fullscreen` covers the display and, as with
-        `Window`, makes SDL ignore the requested size: `width()`/`height()`
+        `CPUWindow`, makes SDL ignore the requested size: `width()`/`height()`
         report what it actually got. `maximized` opens filling the desktop
         work area, and is subject to the same size substitution.
         `offscreen` never shows the window and needs no display, for a
@@ -201,7 +201,7 @@ struct GLWindow(NativeWindow):
         False when the driver refused, and the interval is whatever it was.
 
         Note this is a *global* SDL GL setting (`SDL_GL_SetSwapInterval`
-        takes no window/context argument), unlike `Window.set_vsync`.
+        takes no window/context argument), unlike `CPUWindow.set_vsync`.
         """
         return self._native.sdl.gl_set_swap_interval(interval)
 
