@@ -5,36 +5,11 @@ from .gamepad_event import GamepadEvent
 from .gamepad_event_kind import GamepadEventKind
 
 
-struct Gamepad(Copyable, Movable, Writable):
-    """One gamepad's state for one frame, read as `context.input.gamepad(player)`.
-
-    `is_pressed` is true every frame a button is held. `just_pressed` and
-    `just_released` report the button going down or coming up in this
-    frame. Name buttons through `GamepadButton`.
-
-    Sticks are `Vector`s in screen orientation (y up, like every other
-    direction in the library), inside the unit circle, so
-    `position += pad.left_stick * speed * context.time.delta` moves at
-    `speed` at full tilt and never faster on a diagonal. Each has a radial
-    dead zone of `STICK_DEAD_ZONE`, rescaled so the stick still eases up
-    from zero past it: a resting stick reads exactly `Vector.ZERO` rather
-    than drifting. Triggers are 0 (released) to 1 (pulled all the way), and
-    also buttons, `GamepadButton.LEFT_TRIGGER`/`RIGHT_TRIGGER`, so "fire on
-    pull" is `pad.just_pressed(GamepadButton.RIGHT_TRIGGER)`: down from
-    `TRIGGER_PRESS` and up again below `TRIGGER_RELEASE`, so a trigger held
-    near halfway doesn't flicker between the two.
-
-    A slot that holds no gamepad reads all zero and `connected` False, so a
-    program can read player two's pad before one is plugged in.
-    `connected_this_frame` and `disconnected_this_frame` are the edges of
-    `connected`, true only in the frame the pad arrived or left: the frame
-    to show "Player 2 joined" or to pause. In the frame a pad leaves, its
-    slot still has its `name`, so the message can say which.
-
-    `events()` lists the frame's presses, releases and axis moves in the
-    order they came, each with its time, for what the fields lose: a button
-    tapped twice in one frame, or which of two buttons went down first.
-    """
+struct _GamepadState(Copyable, Movable):
+    """One slot's gamepad for `Input`: whether a pad is there, its sticks,
+    triggers and buttons, and the frame's events in order. A slot that holds
+    no gamepad reads all zero and not connected. `Input` reads it through
+    its `gamepad_` methods, by player."""
 
     comptime STICK_DEAD_ZONE = 0.2
     """How far a stick moves before it reads anything, as a fraction of full
@@ -112,29 +87,6 @@ struct Gamepad(Copyable, Movable, Writable):
         """
         return self._events
 
-    def write_to[W: Writer](self, mut writer: W):
-        writer.write(
-            "Gamepad(connected=",
-            self.connected,
-            ", connected_this_frame=",
-            self.connected_this_frame,
-            ", disconnected_this_frame=",
-            self.disconnected_this_frame,
-            ", name=",
-            repr(self.name),
-            ", left_stick=",
-            self.left_stick,
-            ", right_stick=",
-            self.right_stick,
-            ", left_trigger=",
-            self.left_trigger,
-            ", right_trigger=",
-            self.right_trigger,
-            ", button=",
-            self.button,
-            ")",
-        )
-
     def is_pressed(self, button: GamepadButton) -> Bool:
         """Whether `button` is held right now."""
         return (self._held_buttons & button._bit()) != 0
@@ -184,7 +136,7 @@ struct Gamepad(Copyable, Movable, Writable):
                     )
                 )
 
-    def _take_frame(mut self, previous: Gamepad):
+    def _take_frame(mut self, previous: _GamepadState):
         """Keep what `previous`, the pad this one replaces in its slot, did
         this frame: its edges and its events, so the two still agree."""
         self._just_pressed_buttons = previous._just_pressed_buttons
@@ -250,33 +202,27 @@ def _dead_zone(raw: Vector) -> Vector:
     back over 0..1, capped at the unit circle: a square-gated stick reaches
     past it on the diagonals."""
     var length = raw.magnitude()
-    if length <= Gamepad.STICK_DEAD_ZONE:
+    if length <= _GamepadState.STICK_DEAD_ZONE:
         return Vector.ZERO
     var scaled = min(
-        (length - Gamepad.STICK_DEAD_ZONE) / (1.0 - Gamepad.STICK_DEAD_ZONE),
+        (length - _GamepadState.STICK_DEAD_ZONE) / (1.0 - _GamepadState.STICK_DEAD_ZONE),
         1.0,
     )
     return raw * (scaled / length)
 
 
-struct _Gamepads(Copyable, Movable):
-    """Every player's pad, by slot: what `context.input.gamepad(player)` reads.
+struct _GamepadSlots(Copyable, Movable):
+    """Every player's pad, by slot: what `Input`'s `gamepad_` methods read.
 
     Each pad takes the lowest free slot as it connects and keeps it until it
     disconnects, so unplugging player one leaves player two where they were.
-    A disconnected pad leaves a `Gamepad()` behind for the next one.
+    A disconnected pad leaves an empty `_GamepadState()` behind for the next one.
     """
 
-    var _slots: List[Gamepad]
+    var _slots: List[_GamepadState]
 
     def __init__(out self):
         self._slots = []
-
-    def get(self, player: Int) -> Gamepad:
-        """The pad in slot `player`, or a disconnected `Gamepad()`."""
-        if 0 <= player < len(self._slots):
-            return self._slots[player].copy()
-        return Gamepad()
 
     def _new_frame(mut self):
         for i in range(len(self._slots)):
@@ -292,7 +238,7 @@ struct _Gamepads(Copyable, Movable):
     def _connect(mut self, id: Int, name: String):
         if self._slot(id) != -1:
             return
-        var pad = Gamepad()
+        var pad = _GamepadState()
         pad.connected = True
         pad.connected_this_frame = True
         pad.name = name
@@ -312,7 +258,7 @@ struct _Gamepads(Copyable, Movable):
     def _disconnect(mut self, id: Int, time: Float64 = 0.0):
         var slot = self._slot(id)
         if slot != -1:
-            var pad = Gamepad()
+            var pad = _GamepadState()
             pad.disconnected_this_frame = True
             pad.name = self._slots[slot].name
             # What it held comes up with it, so a "fire on release" sees the

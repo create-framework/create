@@ -54,16 +54,16 @@ struct Beziers(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         # No camera, so the mouse is already in the space the handles are in.
-        var mouse = context.input.mouse.position
+        var mouse = context.input.mouse_position
 
         # A press on a handle grabs it, and the mouse drags it until the button
         # is let go.
-        if context.input.mouse.just_pressed():
+        if context.input.just_pressed(MouseButton.LEFT):
             for i in range(len(self.handles)):
                 if (mouse - self.handles[i]).magnitude() <= GRAB_RADIUS:
                     self.dragging = i
 
-        if context.input.mouse.just_released():
+        if context.input.just_released(MouseButton.LEFT):
             self.dragging = -1
         if self.dragging >= 0:
             self.handles[self.dragging] = mouse

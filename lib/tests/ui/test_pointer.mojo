@@ -13,20 +13,20 @@ def test_a_release_over_it_or_an_activation_is_a_click() raises -> None:
     var context = Context()
     point_at(context, (0, 0))
     press(context, (0, 0))
-    pointer.update(context.input.mouse, True, free=True, enabled=True)
+    pointer.update(context.input, True, free=True, enabled=True)
     assert_false(pointer.clicked())
     next_frame(context)
     release(context, (0, 0))
-    pointer.update(context.input.mouse, True, free=True, enabled=True)
+    pointer.update(context.input, True, free=True, enabled=True)
     assert_true(pointer.clicked())
     next_frame(context)
     pointer.update(
-        context.input.mouse, False, free=True, enabled=True, activated=True
+        context.input, False, free=True, enabled=True, activated=True
     )
     assert_true(pointer.clicked())
     assert_false(pointer.just_released)  # not the mouse's click
     next_frame(context)
-    pointer.update(context.input.mouse, False, free=True, enabled=True)
+    pointer.update(context.input, False, free=True, enabled=True)
     assert_false(pointer.clicked())
 
 
@@ -34,7 +34,7 @@ def test_a_disabled_widget_ignores_an_activation() raises -> None:
     var pointer = _Pointer()
     var context = Context()
     pointer.update(
-        context.input.mouse, False, free=True, enabled=False, activated=True
+        context.input, False, free=True, enabled=False, activated=True
     )
     assert_false(pointer.clicked())
 

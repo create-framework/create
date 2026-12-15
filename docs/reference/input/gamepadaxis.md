@@ -4,11 +4,11 @@
 struct GamepadAxis
 ```
 
-One of a gamepad's analogue axes: a stick's x or y, or a trigger. A `GamepadEvent` of kind `AXIS` names the axis that moved, and `ActionMap.bind_axis` takes one as what an axis action reads, from -1 to 1.
+One of a gamepad's analogue axes: a stick's x or y, or a trigger. A `GamepadEvent` of kind `AXIS` names the axis that moved, and `Input.bind_axis` takes one as what an axis action reads, from -1 to 1.
 
 `LEFT_X` and `RIGHT_X` are a stick's sideways position, positive to the
 right, and `LEFT_Y` and `RIGHT_Y` its upwards position, positive up, as
-`Gamepad.left_stick` reads them. `LEFT_TRIGGER` and `RIGHT_TRIGGER` read
+`Input.gamepad_left_stick` reads them. `LEFT_TRIGGER` and `RIGHT_TRIGGER` read
 from 0 (released) to 1 (pulled all the way). `NONE` is no axis, what a
 `GamepadEvent` of another kind holds.
 

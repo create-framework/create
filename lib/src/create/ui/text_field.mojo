@@ -5,7 +5,7 @@ from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Line, Rectangle
-from create.input import Action, Key
+from create.input import Action, Key, MouseButton
 from create.math import Point
 from create.drawing import Align, Canvas, Style, Text
 from create.drawing.style import _ResolvedStyle
@@ -220,10 +220,9 @@ struct TextField(
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
-        ref mouse = context.input.mouse
         var pointer = _pointer_in(self.rect, context, canvas)
         var inside = self._hit_shape().contains(pointer)
-        self._pointer.update(mouse, inside, free=free, enabled=enabled)
+        self._pointer.update(context.input, inside, free=free, enabled=enabled)
         self._focus_request = None  # the tree has acted on it, if in one
         if focus.in_tree:
             # the tree decides focus, and asks for typing for it
@@ -233,7 +232,7 @@ struct TextField(
                 self._focused = False
             elif self._pointer.just_pressed:
                 self._focused = True
-            elif mouse.just_pressed() and not inside:
+            elif context.input.just_pressed(MouseButton.LEFT) and not inside:
                 self._focused = False
             elif self._focused and _keys(context, Action.UI_BACK).just_pressed:
                 self._focused = False
@@ -279,7 +278,7 @@ struct TextField(
                 or self._buffer.before_caret() != caret
             ):
                 self._buffer.last_change = now
-            self._submitted = context.input.keyboard.just_pressed(Key.ENTER)
+            self._submitted = context.input.just_pressed(Key.ENTER)
         self._changed = self._buffer.text != self._last_text
         self._last_text = self._buffer.text
 

@@ -78,7 +78,7 @@ struct Shapes(Program):
         return Shapes(FillRule.EVEN_ODD)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.input.keyboard.just_pressed(Key.F):
+        if context.input.just_pressed(Key.F):
             if self.fill_rule == FillRule.EVEN_ODD:
                 self.fill_rule = FillRule.NONZERO
             else:
@@ -91,7 +91,7 @@ struct Shapes(Program):
             star(Point(400, -20)).with(fill_rule=self.fill_rule),
         ]
         var colors: List[Color] = [TAB, RING, STAR]
-        var mouse = context.input.mouse.position
+        var mouse = context.input.mouse_position
         var cursor = Circle(mouse, CURSOR_RADIUS)
 
         canvas.background(BACKGROUND)

@@ -4,16 +4,16 @@
 struct KeyboardEvent
 ```
 
-One thing the keyboard did this frame: a key going down, repeating or coming up, or text typed. `context.input.keyboard.events()` lists them in the order they came.
+One thing the keyboard did this frame: a key going down, repeating or coming up, or text typed. `context.input.keyboard_events()` lists them in the order they came.
 
-The `Keyboard`'s flags say where the frame ended, and the events keep
+The keyboard's presses say where the frame ended, and the events keep
 what the flags lose: a key tapped twice in one frame is two `PRESS`es,
 and of two keys pressed in one frame, the one that went down first
 comes first in the list.
 
 ```mojo
 # In `update`: count every tap of Space, however many came this frame.
-for event in context.input.keyboard.events():
+for event in context.input.keyboard_events():
     if event.is_press(Key.SPACE):
         self.taps += 1
 ```
@@ -61,7 +61,7 @@ def __init__(
 def is_press(self, key: Key) -> Bool
 ```
 
-Whether this is `key` going down: a `PRESS`, not a `REPEAT`. Whether a key is held now is `Keyboard.is_pressed`.
+Whether this is `key` going down: a `PRESS`, not a `REPEAT`. Whether a key is held now is `Input.is_pressed`.
 
 ### `is_release`
 

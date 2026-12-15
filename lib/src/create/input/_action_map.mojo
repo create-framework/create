@@ -1,12 +1,12 @@
-from std.reflection import SourceLocation, call_location
+from std.reflection import SourceLocation
 
 from create._stop import _stop
 from .action import Action
 from ._reading import _Reading
 from .binding import Binding
-from .keyboard import Keyboard
-from .mouse import Mouse
-from .gamepad import Gamepad
+from ._keyboard import _KeyboardState
+from ._mouse import _MouseState
+from ._gamepad import _GamepadState
 from .gamepad_axis import GamepadAxis
 from .key import Key
 from .gamepad_button import GamepadButton
@@ -32,10 +32,10 @@ def _kind_name(kind: Int) -> StaticString:
 def _reader(kind: Int) -> StaticString:
     """The read a kind of action is read with, for a message."""
     if kind == _AXIS:
-        return "ActionMap.axis"
+        return "Input.axis"
     if kind == _VECTOR:
-        return "ActionMap.vector"
-    return "ActionMap.is_pressed, just_pressed or just_released"
+        return "Input.vector"
+    return "Input.is_pressed, just_pressed or just_released"
 
 
 struct _ActionState(Copyable, Movable):
@@ -87,42 +87,13 @@ struct _ActionState(Copyable, Movable):
         return len(self.bindings) == 0 and len(self.analogs) == 0
 
 
-struct ActionMap(Copyable, Movable, Writable):
+struct _ActionMapState(Copyable, Movable):
     """One player's actions and the keys, buttons and sticks bound to them,
-    read as `context.input.actions(player)`.
+    for `Input`, which binds and reads them by player. See `Input.bind` for
+    how actions behave.
 
-    An action bound with `bind` is read as a device is: `is_pressed` is true
-    every frame one of its bindings is held, and `just_pressed` and
-    `just_released` report the action starting and ending in this frame.
-    Its bindings merge, so pressing Space while W already holds "jump" is
-    not a second press.
-
-    An action bound with `bind_axis` is read as a number from -1 to 1 with
-    `axis`, and one bound with `bind_vector` as a `Vector` inside the unit
-    circle with `vector`: keys and a gamepad's sticks or triggers merged,
-    which is how a game reads movement.
-
-    The loop reads the bindings once a frame, before `update`, so an action
-    bound or unbound during `update` reads its new bindings from the next
-    frame. A gamepad binding reads the pad of this map's player; a key or
-    mouse button reads the keyboard or the mouse, whichever map holds it.
-
-    Reading an action that was never bound stops the program, naming it,
-    so a mistyped name is caught at once rather than reading as never
-    pressed. So does reading an action in a way it isn't bound for, such as
-    `is_pressed` on a vector, and binding an action in another way than it is
-    bound already. An action unbound with `unbind` is still known, reads as
-    never down, and can be bound again in any way; a built-in action only
-    as buttons, since the run and a `UI` read it so.
-
-    Every map starts with the built-in actions (see `Action`): player 0's
-    with their keys, such as `Action.FULLSCREEN` on F11 and Alt+Enter and
-    `Action.UI_NEXT` on Tab, and every player's with their gamepad
-    buttons, such as `Action.UI_ACCEPT` on the south button.
-
-    It prints each action with its bindings:
-    `ActionMap(jump=[Key.SPACE, GamepadButton.SOUTH])`.
-    """
+    Each read and bind takes the subject to stop with, the public call that
+    made it, such as `Input.is_pressed`, and its location."""
 
     var _actions: List[_ActionState]
 
@@ -131,11 +102,11 @@ struct ActionMap(Copyable, Movable, Writable):
         self._actions = []
 
     @staticmethod
-    def _for_player(player: Int) -> ActionMap:
+    def _for_player(player: Int) -> _ActionMapState:
         """Player `player`'s map as a run starts: the built-in actions with
         their default bindings, keys in player 0's and gamepad buttons in
         every player's."""
-        var map = ActionMap()
+        var map = _ActionMapState()
         if player == 0:
             map._default(Action.FULLSCREEN, Key.F11)
             map._default(Action.FULLSCREEN, Binding(Key.ENTER, alt=True))
@@ -174,87 +145,48 @@ struct ActionMap(Copyable, Movable, Writable):
             index = len(self._actions) - 1
         return self._actions[index]
 
-    @always_inline
-    def bind(mut self, action: Action, *bindings: Binding):
-        """Bind each of `bindings` to `action`, beside any it already has.
-        A binding it already has is not added twice. An action bound as an
-        axis or a vector stops the program: unbind it first.
-
-        ```mojo
-        # In `create`:
-        context.input.actions().bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
-        ```
-        """
-        ref state = self._state_to_bind(
-            action, _BUTTONS, "ActionMap.bind", call_location()
-        )
+    def _bind(
+        mut self,
+        action: Action,
+        bindings: List[Binding],
+        subject: StaticString,
+        at: SourceLocation,
+    ):
+        """Bind each of `bindings` to `action` as buttons, beside any it
+        already has; see `Input.bind`."""
+        ref state = self._state_to_bind(action, _BUTTONS, subject, at)
         for binding in bindings:
             state.add(binding, Vector.ZERO)
 
-    @always_inline
-    def bind_axis(
+    def _bind_axis(
         mut self,
         action: Action,
-        *,
-        negative: Binding = Key.NONE,
-        positive: Binding = Key.NONE,
-        gamepad_axis: Optional[GamepadAxis] = None,
+        negative: Binding,
+        positive: Binding,
+        gamepad_axis: Optional[GamepadAxis],
+        subject: StaticString,
+        at: SourceLocation,
     ):
-        """Bind `action` as an axis, read with `axis` as a number from -1 to
-        1: `negative` held reads -1, `positive` held reads 1, and
-        `gamepad_axis` adds how far a stick is pushed or a trigger pulled.
-        Each is optional, and a call adds to what `action` already has, so
-        a second call binds more keys. An action bound as buttons or a
-        vector stops the program: unbind it first. So does a built-in
-        action, which is always bound as buttons.
-
-        ```mojo
-        # In `create`: Q and E, or the right stick's sideways push, turn.
-        context.input.actions().bind_axis(
-            "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
-        )
-        ```
-        """
-        ref state = self._state_to_bind(
-            action, _AXIS, "ActionMap.bind_axis", call_location()
-        )
+        """Bind `action` as an axis; see `Input.bind_axis`."""
+        ref state = self._state_to_bind(action, _AXIS, subject, at)
         state.add(negative, Vector.LEFT)
         state.add(positive, Vector.RIGHT)
         if gamepad_axis:
             state.add_analog(gamepad_axis.value().value)
 
-    @always_inline
-    def bind_vector(
+    def _bind_vector(
         mut self,
         action: Action,
-        *,
-        left: Binding = Key.NONE,
-        right: Binding = Key.NONE,
-        down: Binding = Key.NONE,
-        up: Binding = Key.NONE,
-        stick: Optional[Stick] = None,
+        left: Binding,
+        right: Binding,
+        down: Binding,
+        up: Binding,
+        stick: Optional[Stick],
+        subject: StaticString,
+        at: SourceLocation,
     ):
-        """Bind `action` as a vector, read with `vector` as a `Vector`
-        inside the unit circle: each of `left`, `right`, `down` and `up`
-        held pulls it that way, and `stick` adds where that stick points.
-        Each is optional, and a call adds to what `action` already has, so
-        a second call binds the arrows beside WASD. An action bound as
-        buttons or an axis stops the program: unbind it first. So does a
-        built-in action, which is always bound as buttons.
-
-        ```mojo
-        # In `create`: WASD, the arrows or the left stick move.
-        context.input.actions().bind_vector(
-            "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
-        )
-        context.input.actions().bind_vector(
-            "move", left=Key.LEFT, right=Key.RIGHT, down=Key.DOWN, up=Key.UP
-        )
-        ```
-        """
-        ref state = self._state_to_bind(
-            action, _VECTOR, "ActionMap.bind_vector", call_location()
-        )
+        """Bind `action` as a vector; see `Input.bind_vector`."""
+        ref state = self._state_to_bind(action, _VECTOR, subject, at)
         state.add(left, Vector.LEFT)
         state.add(right, Vector.RIGHT)
         state.add(down, Vector.DOWN)
@@ -262,59 +194,27 @@ struct ActionMap(Copyable, Movable, Writable):
         if stick:
             state.add_analog(stick.value().value)
 
-    def unbind(mut self, action: Action):
-        """Remove every binding from `action`, which then reads as never
-        down, or as zero. Binding it again starts from none, in any way
-        (a built-in action only as buttons), which is how a program changes
-        an action's keys.
-
-        ```mojo
-        # In `create`: the jump key, read from a settings file.
-        context.input.actions().unbind("jump")
-        context.input.actions().bind("jump", Key.from_name(name).or_else(Key.SPACE))
-        ```
-        """
+    def _unbind(mut self, action: Action):
+        """Remove every binding from `action`; see `Input.unbind`."""
         var index = self._find(action)
         if index != -1:
             self._actions[index].bindings.clear()
             self._actions[index].pulls.clear()
             self._actions[index].analogs.clear()
 
-    def bindings(self, action: Action) -> List[Binding]:
+    def _bindings(self, action: Action) -> List[Binding]:
         """The keys and buttons bound to `action`, in the order they were
-        bound; empty for an action that was never bound. A stick or a
-        gamepad axis is not a `Binding`, so it isn't listed."""
+        bound; empty for an action that was never bound."""
         var index = self._find(action)
         if index == -1:
             return []
         return self._actions[index].bindings.copy()
 
-    @always_inline
-    def is_pressed(self, action: Action) -> Bool:
-        """Whether one of `action`'s bindings is held right now: true every
-        frame it stays down. An action never bound, or bound as an axis or
-        a vector, stops the program."""
-        return self._state(
-            action, _BUTTONS, "ActionMap.is_pressed", call_location()
-        ).held
-
-    @always_inline
-    def just_pressed(self, action: Action) -> Bool:
-        """Whether `action` started this frame: true once, however many of
-        its bindings went down. An action never bound, or bound as an axis
-        or a vector, stops the program."""
-        return self._state(
-            action, _BUTTONS, "ActionMap.just_pressed", call_location()
-        ).just_pressed
-
-    @always_inline
-    def just_released(self, action: Action) -> Bool:
-        """Whether `action` ended this frame: the last of its held bindings
-        came up. An action never bound, or bound as an axis or a vector,
-        stops the program."""
-        return self._state(
-            action, _BUTTONS, "ActionMap.just_released", call_location()
-        ).just_released
+    def _buttons(
+        self, action: Action, subject: StaticString, at: SourceLocation
+    ) -> ref[self._actions[0]] _ActionState:
+        """`action`'s state, read as buttons: stops if it isn't one."""
+        return self._state(action, _BUTTONS, subject, at)
 
     def _started(self, action: Action) -> Bool:
         """Whether `action` started this frame, as `just_pressed` reads it;
@@ -323,60 +223,17 @@ struct ActionMap(Copyable, Movable, Writable):
         var index = self._find(action)
         return index != -1 and self._actions[index].just_pressed
 
-    @always_inline
-    def axis(self, action: Action) -> Float64:
-        """The axis `action` reads this frame, from -1 to 1: the keys held
-        and the gamepad axes added up, and capped at -1 and 1. Opposite keys
-        held together cancel out. An action never bound, or not bound as an
-        axis, stops the program."""
-        return self._state(
-            action, _AXIS, "ActionMap.axis", call_location()
-        ).value.x
+    def _axis(
+        self, action: Action, subject: StaticString, at: SourceLocation
+    ) -> Float64:
+        """The axis `action` reads this frame; see `Input.axis`."""
+        return self._state(action, _AXIS, subject, at).value.x
 
-    @always_inline
-    def vector(self, action: Action) -> Vector:
-        """The vector `action` reads this frame: the keys held and the
-        sticks added up, and shortened to a magnitude of 1 if longer, so
-        two keys held on a diagonal move no faster than one. Use it as a
-        velocity's direction:
-        `position + context.input.actions().vector("move") * speed * delta`. An
-        action never bound, or not bound as a vector, stops the program."""
-        return self._state(
-            action, _VECTOR, "ActionMap.vector", call_location()
-        ).value
-
-    def write_to[W: Writer](self, mut writer: W):
-        writer.write("ActionMap(")
-        for i in range(len(self._actions)):
-            if i > 0:
-                writer.write(", ")
-            ref state = self._actions[i]
-            writer.write(state.action.name, "=")
-            if state.kind == _BUTTONS:
-                _write_list(writer, state.bindings)
-            elif state.kind == _AXIS:
-                writer.write("axis(")
-                _write_pulled(writer, state, "negative", Vector.LEFT, True)
-                _write_pulled(writer, state, "positive", Vector.RIGHT, False)
-                writer.write(", gamepad_axis=[")
-                for j in range(len(state.analogs)):
-                    if j > 0:
-                        writer.write(", ")
-                    writer.write(GamepadAxis(state.analogs[j]))
-                writer.write("])")
-            else:
-                writer.write("vector(")
-                _write_pulled(writer, state, "left", Vector.LEFT, True)
-                _write_pulled(writer, state, "right", Vector.RIGHT, False)
-                _write_pulled(writer, state, "down", Vector.DOWN, False)
-                _write_pulled(writer, state, "up", Vector.UP, False)
-                writer.write(", stick=[")
-                for j in range(len(state.analogs)):
-                    if j > 0:
-                        writer.write(", ")
-                    writer.write(Stick(state.analogs[j]))
-                writer.write("])")
-        writer.write(")")
+    def _vector(
+        self, action: Action, subject: StaticString, at: SourceLocation
+    ) -> Vector:
+        """The vector `action` reads this frame; see `Input.vector`."""
+        return self._state(action, _VECTOR, subject, at).value
 
     def _find(self, action: Action) -> Int:
         """The index of `action`, or -1 when it was never bound."""
@@ -404,7 +261,7 @@ struct ActionMap(Copyable, Movable, Writable):
                     '"',
                     action.name,
                     '" is a built-in action, bound as buttons; bind it with',
-                    " ActionMap.bind",
+                    " Input.bind",
                 ),
                 at,
             )
@@ -422,7 +279,7 @@ struct ActionMap(Copyable, Movable, Writable):
                         action.name,
                         '" is bound as ',
                         _kind_name(state.kind),
-                        "; unbind it first with ActionMap.unbind",
+                        "; unbind it first with Input.unbind",
                     ),
                     at,
                 )
@@ -447,7 +304,7 @@ struct ActionMap(Copyable, Movable, Writable):
                 String(
                     'no action is named "',
                     action.name,
-                    '"; bind it first with ActionMap.bind',
+                    '"; bind it first with Input.bind',
                 ),
                 at,
             )
@@ -467,7 +324,7 @@ struct ActionMap(Copyable, Movable, Writable):
             )
         return state
 
-    def _read(mut self, keyboard: Keyboard, mouse: Mouse, pad: Gamepad):
+    def _read(mut self, keyboard: _KeyboardState, mouse: _MouseState, pad: _GamepadState):
         """Read every action from the devices as they are this frame.
 
         An action starts when one of its bindings went down this frame, or
@@ -526,7 +383,7 @@ struct ActionMap(Copyable, Movable, Writable):
             state.value = value
 
     def _keyboard_reading(
-        self, action: Action, keyboard: Keyboard, mouse: Mouse
+        self, action: Action, keyboard: _KeyboardState, mouse: _MouseState
     ) -> _Reading:
         """What `action`'s key and mouse bindings read from the devices
         right now, leaving its gamepad bindings out: for a reader that
@@ -534,22 +391,22 @@ struct ActionMap(Copyable, Movable, Writable):
         rather than kept from the loop's read, so it holds wherever in the
         frame it is called; an action not in the map reads nothing."""
         return self._live_reading(
-            action, keyboard, mouse, Gamepad(), gamepad=False
+            action, keyboard, mouse, _GamepadState(), gamepad=False
         )
 
     def _gamepad_reading(
-        self, action: Action, keyboard: Keyboard, pad: Gamepad
+        self, action: Action, keyboard: _KeyboardState, pad: _GamepadState
     ) -> _Reading:
         """What `action`'s gamepad bindings read from `pad` right now, as
         `_keyboard_reading` reads its keys."""
-        return self._live_reading(action, keyboard, Mouse(), pad, gamepad=True)
+        return self._live_reading(action, keyboard, _MouseState(), pad, gamepad=True)
 
     def _live_reading(
         self,
         action: Action,
-        keyboard: Keyboard,
-        mouse: Mouse,
-        pad: Gamepad,
+        keyboard: _KeyboardState,
+        mouse: _MouseState,
+        pad: _GamepadState,
         *,
         gamepad: Bool,
     ) -> _Reading:
@@ -573,7 +430,7 @@ struct ActionMap(Copyable, Movable, Writable):
         reading.typed = reading.typed or reading.just_pressed
         return reading
 
-    def _outranked(self, binding: Binding, keyboard: Keyboard) -> Bool:
+    def _outranked(self, binding: Binding, keyboard: _KeyboardState) -> Bool:
         """Whether a key binding on `binding`'s key that needs more
         modifiers matches right now, so `binding` doesn't count: Ctrl+S
         held doesn't also read as S. The map is searched only while
@@ -593,12 +450,12 @@ struct ActionMap(Copyable, Movable, Writable):
         return False
 
 
-def _stick(pad: Gamepad, stick: Int) -> Vector:
+def _stick(pad: _GamepadState, stick: Int) -> Vector:
     """Where the stick numbered as `Stick.value` points."""
     return pad.right_stick if stick == Stick.RIGHT.value else pad.left_stick
 
 
-def _gamepad_axis(pad: Gamepad, axis: Int) -> Float64:
+def _gamepad_axis(pad: _GamepadState, axis: Int) -> Float64:
     """The reading of the axis numbered as `GamepadAxis.value`."""
     if axis == GamepadAxis.LEFT_X.value:
         return pad.left_stick.x
@@ -613,35 +470,3 @@ def _gamepad_axis(pad: Gamepad, axis: Int) -> Float64:
     if axis == GamepadAxis.RIGHT_TRIGGER.value:
         return pad.right_trigger
     return 0.0
-
-
-def _write_list[W: Writer](mut writer: W, bindings: List[Binding]):
-    writer.write("[")
-    for i in range(len(bindings)):
-        if i > 0:
-            writer.write(", ")
-        writer.write(bindings[i])
-    writer.write("]")
-
-
-def _write_pulled[
-    W: Writer
-](
-    mut writer: W,
-    state: _ActionState,
-    keyword: StaticString,
-    pull: Vector,
-    first: Bool,
-):
-    """Write `keyword=[...]`, the bindings of `state` that pull `pull`."""
-    if not first:
-        writer.write(", ")
-    writer.write(keyword, "=[")
-    var written = 0
-    for i in range(len(state.bindings)):
-        if state.pulls[i] == pull:
-            if written > 0:
-                writer.write(", ")
-            writer.write(state.bindings[i])
-            written += 1
-    writer.write("]")

@@ -14,8 +14,7 @@ frame rate reading to render it. Deciding and rendering are the same frame's
 work, so they are the same method's.
 
 There are no event callbacks. Input arrives on the context, as
-`context.input.keyboard`, `context.input.mouse` and `context.input.gamepad(player)`, and
-nowhere else, so there is one place a frame's
+`context.input`, and nowhere else, so there is one place a frame's
 decisions are made and no ordering question between a callback and the
 frame body.
 

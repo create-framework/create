@@ -35,10 +35,10 @@ struct Transforms(Program):
 
         # The sun sits at the origin, so it needs no transform of its own.
         # Hit-test it in the space it is drawn in: `to_local` maps a screen
-        # position, which is what `context.input.mouse.position` is, into that space.
+        # position, which is what `context.input.mouse_position` is, into that space.
         var sun = Circle((0, 0), 40)
         var sun_hovered = sun.contains(
-            canvas.to_local(context.input.mouse.position)
+            canvas.to_local(context.input.mouse_position)
         )
 
         canvas.disable_stroke()

@@ -25,7 +25,7 @@ window maps 1:1 and leaves no bars. The returned image is that size.
 Time is synthetic and the input is empty, so the result depends only on
 the program. Every frame runs and is drawn, whatever
 `context.time.set_frame_mode` asks for: there are no events to wait for. A
-program that feeds `context.input.keyboard` or `context.input.mouse` itself (a test
+program that feeds `context.input` itself (a test
 pressing keys) gets the windowed loops' frame boundaries: a press,
 release or typed text lasts the frame it was fed in, while a key held
 down stays down.

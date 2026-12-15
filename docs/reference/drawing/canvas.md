@@ -351,7 +351,7 @@ Closes on exit, including on an early return or a raise.
 def to_local(self, screen: Point) -> Point
 ```
 
-A screen-space point (`context.input.mouse.position`, say) in the current transform's frame: back through the camera (none inside `overlay`), then the transform. So `canvas.to_local(context.input.mouse.position)` picks in the frame a shape is drawn in, with or without a camera.
+A screen-space point (`context.input.mouse_position`, say) in the current transform's frame: back through the camera (none inside `overlay`), then the transform. So `canvas.to_local(context.input.mouse_position)` picks in the frame a shape is drawn in, with or without a camera.
 
 A transform that can't be undone, such as `canvas.scale(0)`, squashes
 every local point onto a line or a point, so no local point answers
@@ -629,7 +629,7 @@ The colour at `position` in what this frame has drawn so far.
 
 `position` is in screen space, whatever the camera or transform
 (a read is of the screen, not the scene), so
-`canvas.color_at(context.input.mouse.position)` picks under the mouse as it is.
+`canvas.color_at(context.input.mouse_position)` picks under the mouse as it is.
 Outside the screen it is `Color.TRANSPARENT`.
 
 Reads what is drawn *so far*: a render call after this one does not

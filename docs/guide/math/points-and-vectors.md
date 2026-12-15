@@ -12,7 +12,7 @@ vectors.
 Positions, movements and sizes each have their own kind of value:
 
 - A **location** is a `Point`: where something is. `canvas.circle(position, radius)` takes one, and
-  `context.input.mouse.position` is one.
+  `context.input.mouse_position` is one.
 - A **displacement** is a `Vector`: a movement, with a direction and a size, but no particular
   starting place. "Three units right and four up" is a vector; so is a velocity, such as "100 units
   a second towards the top-right".
@@ -41,7 +41,7 @@ var velocity = Vector.from_angle(PI / 4, 100)  # 100 units a second, up and to t
 
 # In `update`:
 self.position = self.position + self.velocity * context.time.delta  # a point moved by a vector
-var to_mouse = context.input.mouse.position - self.position  # point minus point is a vector
+var to_mouse = context.input.mouse_position - self.position  # point minus point is a vector
 ```
 
 Adding two points, on the other hand, means nothing: "the oak tree plus the old well" isn't a place.
@@ -83,7 +83,7 @@ a movement's magnitude is how far it goes, and a velocity's is its speed.
 
 ```mojo
 # In `update`: move towards the mouse at 200 units a second.
-var to_mouse = context.input.mouse.position - self.position
+var to_mouse = context.input.mouse_position - self.position
 if to_mouse.magnitude() > 1:
     self.position = self.position + to_mouse.with_magnitude(200) * context.time.delta
 ```
@@ -108,11 +108,11 @@ x axis (see [Angles](angles.md)):
 
 ```mojo
 # In `update`: a spaceship that turns with the arrow keys and thrusts forward with Up.
-if context.input.keyboard.is_pressed(Key.LEFT):
+if context.input.is_pressed(Key.LEFT):
     self.heading += 3 * context.time.delta
-if context.input.keyboard.is_pressed(Key.RIGHT):
+if context.input.is_pressed(Key.RIGHT):
     self.heading -= 3 * context.time.delta
-if context.input.keyboard.is_pressed(Key.UP):
+if context.input.is_pressed(Key.UP):
     self.velocity += Vector.from_angle(self.heading, 400 * context.time.delta)
 self.position = self.position + self.velocity * context.time.delta
 ```

@@ -30,7 +30,7 @@ or `set_animation`. Two kinds of call drive it:
   while it is playing, paused or finished.
 
 ```mojo
-if context.input.keyboard.just_pressed(Key.SPACE):
+if context.input.just_pressed(Key.SPACE):
     self.animator.play(self.spin)
 elif not self.spinning:
     self.animator.set_animation(self.run if moving else self.idle)

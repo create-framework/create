@@ -10,7 +10,7 @@ from std.reflection import SourceLocation, call_location
 
 from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
-from create.input import Action, Key
+from create.input import Action, Key, MouseButton
 from create.math import Number, OptionalNumber, Point, Vector
 from create.drawing import Align, Canvas, Drawable, Style, Text
 from create._native import (
@@ -535,7 +535,7 @@ struct UI(Drawable, Movable):
 
         ```mojo
         # In `update`: the badge follows the mouse, wherever its panel is.
-        self.ui[self.badge].rect.position = context.input.mouse.position
+        self.ui[self.badge].rect.position = context.input.mouse_position
         ```"""
         var index = self._index_of(handle, "UI.__getitem__", call_location())
         return Pointer[W, origin_of(self)](
@@ -1153,8 +1153,8 @@ struct UI(Drawable, Movable):
         # the node whose tooltip the pointer is on: a label or progress bar
         # counts, though they don't take the pointer
         var pointed = Optional[Int](None)
-        if not context.input.mouse._claim.held_by_other(self._claimant, frame):
-            var pointer = canvas.to_local(context.input.mouse.position)
+        if not context.input._mouse._claim.held_by_other(self._claimant, frame):
+            var pointer = canvas.to_local(context.input.mouse_position)
             topmost = self._topmost(pointer)
             pointed = self._tooltip_under(pointer, topmost)
         self._pointed_at = Bool(topmost)
@@ -1168,7 +1168,7 @@ struct UI(Drawable, Movable):
                 if self._scroll_into_view(reveal, context, canvas):
                     self._lay_out(canvas)
         var wheel = Optional[Int](None)
-        if context.input.mouse.wheel.y != 0:
+        if context.input.mouse_wheel.y != 0:
             wheel = self._wheel_target(topmost)
         var theme = self._theme()
         var scrolled = False
@@ -1194,7 +1194,7 @@ struct UI(Drawable, Movable):
 
         ```mojo
         # In `update`, after the tree's `update`:
-        if context.input.mouse.just_pressed() and not self.ui.wants_mouse(context):
+        if context.input.just_pressed(MouseButton.LEFT) and not self.ui.wants_mouse(context):
             self.fire()
         ```
         """
@@ -1215,7 +1215,7 @@ struct UI(Drawable, Movable):
         ```mojo
         # In `update`, after the tree's `update`:
         if (
-            context.input.keyboard.just_pressed(Key.ESCAPE)
+            context.input.just_pressed(Key.ESCAPE)
             and not self.ui.wants_keyboard(context)
         ):
             context.quit()
@@ -1278,13 +1278,13 @@ struct UI(Drawable, Movable):
         if self._key_used:
             context.input._use_keys()
         if self._holds_keys():
-            context.input.keyboard._claim.claim(self._claimant, frame)
+            context.input._keyboard._claim.claim(self._claimant, frame)
         else:
-            context.input.keyboard._claim.release(self._claimant)
+            context.input._keyboard._claim.release(self._claimant)
         if self._holds_mouse():
-            context.input.mouse._claim.claim(self._claimant, frame)
+            context.input._mouse._claim.claim(self._claimant, frame)
         else:
-            context.input.mouse._claim.release(self._claimant)
+            context.input._mouse._claim.release(self._claimant)
 
     # ------------------------------------------------------------ enabled
 
@@ -1461,7 +1461,7 @@ struct UI(Drawable, Movable):
             self._tip_node = pointed
             self._tip_since = now
             self._tip_dismissed = False
-        if context.input.mouse.just_pressed():
+        if context.input.just_pressed(MouseButton.LEFT):
             self._tip_dismissed = True
         var shown = Optional[Int](None)
         var due = self._tip_since + _TOOLTIP_DELAY
@@ -1817,12 +1817,12 @@ struct UI(Drawable, Movable):
         self._accepted_by_pad = _pad(
             context, self._player, Action.UI_ACCEPT
         ).just_pressed
-        ref keyboard = context.input.keyboard
+        ref keyboard = context.input._keyboard
         var frame = context.time.frame_count()
         var keyboard_taken = keyboard._claim.held_by_other(
             self._claimant, frame
         )
-        var mouse_taken = context.input.mouse._claim.held_by_other(
+        var mouse_taken = context.input._mouse._claim.held_by_other(
             self._claimant, frame
         )
         self._key_used = False
@@ -1844,7 +1844,7 @@ struct UI(Drawable, Movable):
                 self._back = True  # for the widget to back out of
             else:
                 self.clear_focus()
-        if context.input.mouse.just_pressed() and not mouse_taken:
+        if context.input.just_pressed(MouseButton.LEFT) and not mouse_taken:
             if topmost and self._can_focus(topmost.value()):
                 self._focus_on(
                     topmost.value(), visible=False, from_gamepad=False
@@ -1976,7 +1976,7 @@ struct UI(Drawable, Movable):
         # a widget that captures the keys has them however it got focus,
         # such as a dropdown opened by a click
         var captures = focused and self._describe(index).captures_keys
-        ref keyboard = context.input.keyboard
+        ref keyboard = context.input._keyboard
         var keyboard_free = not keyboard._claim.held_by_other(
             self._claimant, context.time.frame_count()
         )

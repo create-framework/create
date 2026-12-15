@@ -45,38 +45,42 @@ struct Gamepads(Program):
         ]
 
         for i in range(PLAYERS):
-            var pad = context.input.gamepad(i)
             var player = "Player " + String(i + 1)
+            var name = context.input.gamepad_name(player=i)
 
             # Say when a gamepad joins or leaves, and buzz it as it joins.
-            if pad.connected_this_frame:
-                self.say(context, player + " joined: " + pad.name)
+            if context.input.gamepad_just_connected(player=i):
+                self.say(context, player + " joined: " + name)
                 context.input.rumble(
                     0.3, low_frequency=1, high_frequency=0, player=i
                 )
-            if pad.disconnected_this_frame:
-                self.say(context, player + " left: " + pad.name)
+            if context.input.gamepad_just_disconnected(player=i):
+                self.say(context, player + " left: " + name)
 
-            if not pad.connected:
+            if not context.input.is_gamepad_connected(player=i):
                 continue
 
             # The left stick moves the player's circle, faster the further the
             # right trigger is pulled in.
-            var speed = SPEED * (1 + pad.right_trigger)
+            var speed = SPEED * (
+                1 + context.input.gamepad_right_trigger(player=i)
+            )
+            var stick = context.input.gamepad_left_stick(player=i)
             self.positions[i] = (
-                self.positions[i] + pad.left_stick * speed * context.time.delta
+                self.positions[i] + stick * speed * context.time.delta
             )
 
-            if pad.just_pressed(GamepadButton.SOUTH):
+            if context.input.just_pressed(GamepadButton.SOUTH, player=i):
                 self.colors[i] = (self.colors[i] + 1) % len(palette)
                 context.input.rumble(
                     0.1, low_frequency=0, high_frequency=1, player=i
                 )
-            if pad.just_pressed(GamepadButton.START):
+            if context.input.just_pressed(GamepadButton.START, player=i):
                 self.positions[i] = Point(Float64(i) * 120 - 180, 0)
 
+            var pull = context.input.gamepad_left_trigger(player=i)
             canvas.fill(palette[self.colors[i]])
-            canvas.circle(self.positions[i], 30 + 20 * pad.left_trigger)
+            canvas.circle(self.positions[i], 30 + 20 * pull)
             canvas.text_color(TEXT)
             canvas.text(String(i + 1), self.positions[i] + Vector(0, 45))
 
@@ -85,7 +89,7 @@ struct Gamepads(Program):
 
         var connected = 0
         for i in range(PLAYERS):
-            if context.input.gamepad(i).connected:
+            if context.input.is_gamepad_connected(player=i):
                 connected += 1
 
         canvas.text(

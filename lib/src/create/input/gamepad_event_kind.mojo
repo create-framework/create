@@ -10,7 +10,7 @@ struct GamepadEventKind(
 
     comptime PRESS = GamepadEventKind(0)
     """A button went down, or a trigger was pulled past
-    `Gamepad.TRIGGER_PRESS`."""
+    `Input.GAMEPAD_TRIGGER_PRESS`."""
     comptime RELEASE = GamepadEventKind(1)
     """A button came up, or was let go because the window lost focus or the
     pad was unplugged."""

@@ -210,7 +210,7 @@ outside it instead, for fog or a spotlight:
 
 ```mojo
 # In `update`: darkness everywhere but a circle round the mouse.
-with canvas.clip(Circle(context.input.mouse.position, 120), invert=True):
+with canvas.clip(Circle(context.input.mouse_position, 120), invert=True):
     canvas.background(Color(0, 0, 0, 220))
 ```
 

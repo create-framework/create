@@ -185,7 +185,7 @@ struct Tabs(
         var enabled = self.enabled and not disabled
         var pointer = _pointer_in(self.rect, context, canvas)
         self._pointer.update(
-            context.input.mouse,
+            context.input,
             self._hits(pointer),
             free=free,
             enabled=enabled,

@@ -373,7 +373,7 @@ struct Canvas(Movable, _GeometryTarget):
     # `_user` is the composition of the matrices the program pushed, mapping
     # local coordinates to world. `_base` maps screen to pixels, `_camera`
     # world to screen. Rendering uses the full product; `to_local`/`to_screen`
-    # stop at screen space, the space of `context.input.mouse.position` and `color_at`, so a
+    # stop at screen space, the space of `context.input.mouse_position` and `color_at`, so a
     # program never sees the window's pixel mapping it did not ask for.
     var _user: Transform
     var _user_inv: Transform
@@ -930,9 +930,9 @@ struct Canvas(Movable, _GeometryTarget):
         )
 
     def to_local(self, screen: Point) -> Point:
-        """A screen-space point (`context.input.mouse.position`, say) in the current
+        """A screen-space point (`context.input.mouse_position`, say) in the current
         transform's frame: back through the camera (none inside `overlay`),
-        then the transform. So `canvas.to_local(context.input.mouse.position)` picks
+        then the transform. So `canvas.to_local(context.input.mouse_position)` picks
         in the frame a shape is drawn in, with or without a camera.
 
         A transform that can't be undone, such as `canvas.scale(0)`, squashes
@@ -1286,7 +1286,7 @@ struct Canvas(Movable, _GeometryTarget):
 
         `position` is in screen space, whatever the camera or transform
         (a read is of the screen, not the scene), so
-        `canvas.color_at(context.input.mouse.position)` picks under the mouse as it is.
+        `canvas.color_at(context.input.mouse_position)` picks under the mouse as it is.
         Outside the screen it is `Color.TRANSPARENT`.
 
         Reads what is drawn *so far*: a render call after this one does not
