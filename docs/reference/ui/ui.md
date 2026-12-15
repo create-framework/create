@@ -411,7 +411,7 @@ Whether the mouse is the tree's this frame: the pointer is over one of its widge
 
 ```mojo
 # In `update`, after the tree's `update`:
-if context.input.mouse.just_pressed() and not self.ui.wants_mouse(context):
+if context.input.just_pressed(MouseButton.LEFT) and not self.ui.wants_mouse(context):
     self.fire()
 ```
 
@@ -426,7 +426,7 @@ Whether the keyboard is the tree's this frame: a text field has focus, or a widg
 ```mojo
 # In `update`, after the tree's `update`:
 if (
-    context.input.keyboard.just_pressed(Key.ESCAPE)
+    context.input.just_pressed(Key.ESCAPE)
     and not self.ui.wants_keyboard(context)
 ):
     context.quit()
@@ -557,5 +557,5 @@ is in from there, and takes no room in it.
 
 ```mojo
 # In `update`: the badge follows the mouse, wherever its panel is.
-self.ui[self.badge].rect.position = context.input.mouse.position
+self.ui[self.badge].rect.position = context.input.mouse_position
 ```

@@ -42,33 +42,33 @@ struct CameraDemo(Program):
 
         # The arrow keys pan, by less when zoomed in, so the world slides past
         # the screen at the same speed.
-        if context.input.keyboard.is_pressed(Key.RIGHT):
+        if context.input.is_pressed(Key.RIGHT):
             self.camera.position += Vector(pan, 0)
-        if context.input.keyboard.is_pressed(Key.LEFT):
+        if context.input.is_pressed(Key.LEFT):
             self.camera.position -= Vector(pan, 0)
 
         # Zoom about the cursor: note the world point under it, zoom, then
         # move the camera so that point is back under the cursor.
-        if context.input.mouse.wheel.y != 0:
-            var before = self.camera.to_world(context.input.mouse.position)
+        if context.input.mouse_wheel.y != 0:
+            var before = self.camera.to_world(context.input.mouse_position)
             var zoom = clamp(
                 self.camera.zoom()
-                * pow(ZOOM_STEP, context.input.mouse.wheel.y),
+                * pow(ZOOM_STEP, context.input.mouse_wheel.y),
                 0.3,
                 4,
             )
             self.camera.set_zoom(zoom)
             self.camera.position += before - self.camera.to_world(
-                context.input.mouse.position
+                context.input.mouse_position
             )
 
         # A click drops a marker where it lands in the world.
-        if context.input.mouse.just_pressed():
+        if context.input.just_pressed(MouseButton.LEFT):
             self.markers.append(
-                self.camera.to_world(context.input.mouse.position)
+                self.camera.to_world(context.input.mouse_position)
             )
 
-        if context.input.keyboard.just_pressed(Key.C):
+        if context.input.just_pressed(Key.C):
             self.markers.clear()
 
         canvas.background(BACKGROUND)
@@ -102,7 +102,7 @@ struct CameraDemo(Program):
                     (0, canvas.top() - 16),
                 )
 
-                var world = self.camera.to_world(context.input.mouse.position)
+                var world = self.camera.to_world(context.input.mouse_position)
                 canvas.text(
                     String(
                         "Zoom ",

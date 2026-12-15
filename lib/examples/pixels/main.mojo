@@ -59,7 +59,7 @@ struct Pixels(Program):
 
         # Read before anything else is drawn: a read sees what the frame has
         # drawn so far, so the swatch and its text never show in it.
-        var picked = canvas.color_at(context.input.mouse.position)
+        var picked = canvas.color_at(context.input.mouse_position)
 
         # The swatch shows the picked colour, with its channels written below
         # it.

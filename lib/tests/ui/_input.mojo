@@ -11,23 +11,23 @@ def next_frame(mut context: Context):
 
 
 def point_at(mut context: Context, position: Point):
-    context.input.mouse._move(position)
+    context.input._mouse_move(position)
 
 
 def press(mut context: Context, position: Point):
-    context.input.mouse._button_down(MouseButton.LEFT, position)
+    context.input._mouse_button_down(MouseButton.LEFT, position)
 
 
 def release(mut context: Context, position: Point):
-    context.input.mouse._button_up(MouseButton.LEFT, position)
+    context.input._mouse_button_up(MouseButton.LEFT, position)
 
 
 def press_key(mut context: Context, key: Key):
-    context.input.keyboard._key_down(key)
+    context.input._key_down(key)
 
 
 def release_key(mut context: Context, key: Key):
-    context.input.keyboard._key_up(key)
+    context.input._key_up(key)
 
 
 def connect_pad(mut context: Context, id: Int = 1):

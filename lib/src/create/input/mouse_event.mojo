@@ -9,16 +9,16 @@ from .mouse_event_kind import MouseEventKind
 struct MouseEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     """One thing the mouse did this frame: the pointer moving, a button
     going down or coming up, or the wheel turning.
-    `context.input.mouse.events()` lists them in the order they came.
+    `context.input.mouse_events()` lists them in the order they came.
 
-    The `Mouse`'s fields say where the frame ended, and the events keep
+    The mouse's readings say where the frame ended, and the events keep
     what they lose: every point the pointer passed through, and where each
     of two clicks in one frame happened.
 
     ```mojo
     # In `update`, with `drawing` and `last` fields: draw the pointer's
     # whole path while the left button is held.
-    for event in context.input.mouse.events():
+    for event in context.input.mouse_events():
         if event.is_press():
             self.drawing = True
         elif event.is_release():
@@ -36,13 +36,13 @@ struct MouseEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     var kind: MouseEventKind
     """What happened: `PRESS`, `RELEASE`, `MOVE` or `WHEEL`."""
     var position: Point
-    """Where the pointer was, in screen space, as `context.input.mouse.position`
+    """Where the pointer was, in screen space, as `context.input.mouse_position`
     is."""
     var button: MouseButton
     """The button that went down or came up, for `PRESS` and `RELEASE`."""
     var movement: Vector
     """How far the pointer moved, in screen units, y up, for `MOVE`. It
-    keeps counting where `position` stops, as `context.input.mouse.movement`
+    keeps counting where `position` stops, as `context.input.mouse_movement`
     does."""
     var wheel: Vector
     """How far the wheel turned, for `WHEEL`: in notches, y up, fractional

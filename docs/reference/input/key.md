@@ -4,13 +4,13 @@
 struct Key
 ```
 
-A key by its position on the keyboard, what the `Keyboard` queries take: `context.input.keyboard.is_pressed(Key.UP)`.
+A key by its position on the keyboard, what `Input`'s presses take: `context.input.is_pressed(Key.UP)`.
 
 **Positional.** Each constant names a key by where it sits on a US
 layout, whatever the layout prints on it: `Key.W` is the key above `S`,
 which an AZERTY keyboard labels Z, so WASD movement lands under the same
 fingers on every keyboard. Characters are what the layout makes of those
-keys, and come from `context.input.keyboard.text`, never from a `Key`. So read
+keys, and come from `context.input.typed_text`, never from a `Key`. So read
 keys for controls, and text for what the user typed.
 
 `from_name` maps a key's name (`"up"`, `"page_up"`, `"a"`) to it, for a
@@ -21,12 +21,12 @@ A wrapped SDL scancode rather than a bare `Int`, so a stray number cannot
 be passed where a key is expected. `Key(scancode)` names any key SDL can
 send, the ones without a constant included.
 
-`NONE` is no key (SDL's unknown scancode), what `Keyboard.key` reads
+`NONE` is no key (SDL's unknown scancode), what `Input.keyboard_key` reads
 before any press; it is never down.
 
 `CTRL`, `SHIFT`, `ALT` and `SUPER` are either side of a modifier: down
 while the left or the right one is. They are queries only, never a key
-SDL sends, so `Keyboard.key` is always the side that was pressed.
+SDL sends, so `Input.keyboard_key` is always the side that was pressed.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 

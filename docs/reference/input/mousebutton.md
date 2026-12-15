@@ -4,7 +4,7 @@
 struct MouseButton
 ```
 
-A mouse button, for `Mouse.is_pressed`/`just_pressed`/`just_released`.
+A mouse button, for `Input.is_pressed`/`just_pressed`/`just_released`.
 
 Matches SDL's own button numbering, not named after it: `BACK`/`FORWARD`
 are the side thumb buttons (SDL's X1/X2), named for what a mouse driver
@@ -16,7 +16,7 @@ number cannot be passed where a button is expected: the numbering is not
 what anyone guesses (`RIGHT` is 3, not 2). `MouseButton(n)` names a
 button past `FORWARD` on a mouse that has one.
 
-`NONE` is no button, what `Mouse.button` reads before any press;
+`NONE` is no button, what `Input.mouse_button` reads before any press;
 it is never down.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.

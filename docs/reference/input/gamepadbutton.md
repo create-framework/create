@@ -4,7 +4,7 @@
 struct GamepadButton
 ```
 
-A gamepad button, for `Gamepad.is_pressed`/`just_pressed`/`just_released`.
+A gamepad button, for `Input.is_pressed`/`just_pressed`/`just_released`.
 
 Matches SDL's own button numbering. The face buttons are named by
 position, not label, because the labels disagree: `SOUTH` is Xbox A,
@@ -15,7 +15,7 @@ the one to confirm with. `BACK`/`START` are the two small centre buttons
 A wrapped button number rather than a bare `Int`, like `Key`, so a stray
 number cannot be passed where a button is expected.
 
-`NONE` is no button, what `Gamepad.button` reads before any press (SDL's
+`NONE` is no button, what `Input.gamepad_button` reads before any press (SDL's
 invalid button, since `SOUTH` is 0); it is never down.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
@@ -49,7 +49,7 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `MISC_4 = GamepadButton(Int(23))`
 - `MISC_5 = GamepadButton(Int(24))`
 - `MISC_6 = GamepadButton(Int(25))`
-- `LEFT_TRIGGER = GamepadButton(Int(26))`: The left trigger pulled past halfway, read as a button: not one SDL sends, but worked out from `Gamepad.left_trigger` so a pull has edges.
+- `LEFT_TRIGGER = GamepadButton(Int(26))`: The left trigger pulled past halfway, read as a button: not one SDL sends, but worked out from `Input.gamepad_left_trigger` so a pull has edges.
 - `RIGHT_TRIGGER = GamepadButton(Int(27))`: The right trigger pulled past halfway, like `LEFT_TRIGGER`.
 
 ## Fields

@@ -3,7 +3,7 @@
 
 from create.app import Context
 from create.geometry import Rectangle, Region
-from create.input import Mouse
+from create.input import Input, MouseButton
 from create.drawing import Canvas
 from ._frame import _pointer_in
 from .clickable import Clickable
@@ -40,14 +40,14 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
 
     def update(
         mut self,
-        mouse: Mouse,
+        input: Input,
         inside: Bool,
         *,
         free: Bool,
         enabled: Bool,
         activated: Bool = False,
     ):
-        """Work out this frame's state from `mouse`, given whether the
+        """Work out this frame's state from the mouse, given whether the
         pointer is `inside` the widget. `free` is false when another widget
         is over it at the pointer, which keeps it from being hovered; a held
         widget stays held until the button comes up. `activated` is whether
@@ -62,14 +62,14 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
             self.held = False
             return
         self.hovered = inside and free
-        if self.hovered and mouse.just_pressed():
+        if self.hovered and input.just_pressed(MouseButton.LEFT):
             self.just_pressed = True
             self.held = True
         self.dragged = self.held
-        if self.held and mouse.just_released():
+        if self.held and input.just_released(MouseButton.LEFT):
             self.just_released = self.hovered
             self.held = False
-        elif self.held and not mouse.is_pressed():
+        elif self.held and not input.is_pressed(MouseButton.LEFT):
             self.held = False  # let go where its release wasn't seen
 
     def update_over[
@@ -89,7 +89,7 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
         `shape`, given in the frame where the widget's rect, `frame`, is
         upright."""
         self.update(
-            context.input.mouse,
+            context.input,
             shape.contains(_pointer_in(frame, context, canvas)),
             free=free,
             enabled=enabled,

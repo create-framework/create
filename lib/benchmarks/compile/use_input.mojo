@@ -1,7 +1,8 @@
 """Compile benchmark: the `input` package, used as programs use it.
 
-A `Program` run headless for a few frames, which reads each device, its
-events and each player's actions. See lib/scripts/benchmark_compile.py.
+A `Program` run headless for a few frames, which reads every device's
+presses, readings and events through `Input`, and each player's actions.
+See lib/scripts/benchmark_compile.py.
 """
 
 from create import *
@@ -13,18 +14,18 @@ struct Controls(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Self:
-        ref actions = context.input.actions()
-        actions.bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
-        actions.bind("fire", MouseButton.LEFT)
-        actions.bind("save", Binding(Key.S, ctrl=True))
-        actions.bind("redo", Binding(Key.Z, ctrl=True, shift=True))
-        actions.bind_axis(
+        ref input = context.input
+        input.bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
+        input.bind("fire", MouseButton.LEFT)
+        input.bind("save", Binding(Key.S, ctrl=True))
+        input.bind("redo", Binding(Key.Z, ctrl=True, shift=True))
+        input.bind_axis(
             "turn",
             negative=Key.Q,
             positive=Key.E,
             gamepad_axis=GamepadAxis.RIGHT_X,
         )
-        actions.bind_vector(
+        input.bind_vector(
             "move",
             left=Key.A,
             right=Key.D,
@@ -32,58 +33,57 @@ struct Controls(Program):
             up=Key.W,
             stick=Stick.LEFT,
         )
-        actions.bind(Action.QUIT, Key.ESCAPE)
-        actions.unbind(Action.FULLSCREEN)
-        context.input.actions(1).bind("jump", GamepadButton.SOUTH)
-        context.input.actions(1).unbind("jump")
+        input.bind(Action.QUIT, Key.ESCAPE)
+        input.unbind(Action.FULLSCREEN)
+        context.input.bind("jump", GamepadButton.SOUTH, player=1)
+        context.input.unbind("jump", player=1)
         return Self((0, 0))
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        ref actions = context.input.actions()
-        if actions.just_pressed("jump") or actions.is_pressed("fire"):
+        ref input = context.input
+        if input.just_pressed("jump") or input.is_pressed("fire"):
             self.position = self.position + Vector.UP
-        if actions.just_released("save"):
-            print(actions.axis("turn"))
+        if input.just_released("save"):
+            print(input.axis("turn"))
         self.position = (
-            self.position + actions.vector("move") * context.time.delta
+            self.position + input.vector("move") * context.time.delta
         )
 
-        ref keyboard = context.input.keyboard
-        if keyboard.is_pressed(Key.LEFT) or keyboard.just_pressed(Key.SPACE):
+        if input.is_pressed(Key.LEFT) or input.just_pressed(Key.SPACE):
             print(
-                keyboard.just_released(Key.CTRL),
-                keyboard.text,
-                keyboard.just_typed(Key.A),
+                input.just_released(Key.CTRL),
+                input.typed_text,
+                input.just_typed(Key.A),
             )
-        for event in keyboard.events():
+        for event in input.keyboard_events():
             if (
                 event.is_press(Key.SPACE)
                 or event.kind == KeyboardEventKind.RELEASE
             ):
                 print(event.time, event.key)
 
-        ref mouse = context.input.mouse
-        if mouse.is_pressed(MouseButton.RIGHT) or mouse.just_pressed():
+        if input.is_pressed(MouseButton.RIGHT) or input.just_pressed(
+            MouseButton.LEFT
+        ):
             print(
-                mouse.position,
-                mouse.movement,
-                mouse.wheel,
-                mouse.just_released(),
+                input.mouse_position,
+                input.mouse_movement,
+                input.mouse_wheel,
+                input.just_released(MouseButton.LEFT),
             )
-        for event in mouse.events():
+        for event in input.mouse_events():
             if event.is_press() or event.kind == MouseEventKind.MOVE:
                 print(event.position, event.time)
 
-        var pad = context.input.gamepad()
-        if pad.is_pressed(GamepadButton.START) or pad.just_pressed(
+        if input.is_pressed(GamepadButton.START) or input.just_pressed(
             GamepadButton.EAST
         ):
             print(
-                pad.left_stick,
-                pad.right_stick,
-                pad.just_released(GamepadButton.NORTH),
+                input.gamepad_left_stick(),
+                input.gamepad_right_stick(),
+                input.just_released(GamepadButton.NORTH),
             )
-        for event in pad.events():
+        for event in input.gamepad_events():
             if (
                 event.is_press(GamepadButton.SOUTH)
                 or event.kind == GamepadEventKind.AXIS

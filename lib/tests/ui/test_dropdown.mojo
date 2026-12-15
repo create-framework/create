@@ -96,7 +96,7 @@ def test_the_wheel_scrolls_a_long_list() raises -> None:
     var canvas = Canvas(400, 300)
     next_frame(context)
     point_at(context, _item(1))
-    context.input.mouse._scroll(Vector(0, -1))
+    context.input._mouse_scroll(Vector(0, -1))
     ui.update(context, canvas)
     assert_equal(ui[level]._scroll, 40.0)  # an item's height
     _click(ui, context, _item(0))
@@ -122,14 +122,14 @@ def test_the_wheel_over_its_list_leaves_a_scroll_area_round_it() raises -> None:
     var list = ui[level]._popup().value()
     next_frame(context)
     point_at(context, list.position)
-    context.input.mouse._scroll(Vector(0, -1))
+    context.input._mouse_scroll(Vector(0, -1))
     ui.update(context, canvas)
     assert_equal(ui[level]._scroll, 40.0)  # the list scrolls
     assert_equal(ui[window].offset, 0.0)  # and the window round it doesn't
     # Away from the list, the wheel still reaches only the open dropdown.
     next_frame(context)
     point_at(context, (0, 90))
-    context.input.mouse._scroll(Vector(0, -1))
+    context.input._mouse_scroll(Vector(0, -1))
     ui.update(context, canvas)
     assert_equal(ui[window].offset, 0.0)
 
@@ -170,7 +170,7 @@ struct _Keys:
         next_frame(self.context)
         press_key(self.context, key)
         self.frame()
-        self.context.input.keyboard._key_up(key)
+        self.context.input._key_up(key)
 
     def pad(mut self, button: GamepadButton) raises:
         next_frame(self.context)

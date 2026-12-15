@@ -199,12 +199,12 @@ def test_the_wheel_over_a_scroll_area_scrolls_it() raises -> None:
     var context = Context()
     var canvas = Canvas(400, 300)
     point_at(context, (180, 140))  # away from it
-    context.input.mouse._scroll(Vector(0, -1))
+    context.input._mouse_scroll(Vector(0, -1))
     ui.update(context, canvas)
     assert_equal(ui[window].offset, 0.0)
     next_frame(context)
     point_at(context, (0, 0))
-    context.input.mouse._scroll(Vector(0, -1))  # towards you: down the column
+    context.input._mouse_scroll(Vector(0, -1))  # towards you: down the column
     ui.update(context, canvas)
     assert_equal(ui[window].offset, _CONTROL)
     assert_true(ui.wants_mouse(context))
@@ -222,7 +222,7 @@ def test_the_inner_of_two_scroll_areas_takes_the_wheel() raises -> None:
     ui.update(context, canvas)
     next_frame(context)
     point_at(context, ui[inner].rect.position)
-    context.input.mouse._scroll(Vector(0, -1))
+    context.input._mouse_scroll(Vector(0, -1))
     ui.update(context, canvas)
     assert_equal(ui[inner].offset, _CONTROL)
     assert_equal(ui[outer].offset, 0.0)
@@ -307,14 +307,14 @@ def _tab(mut ui: UI, mut context: Context, shift: Bool = False) raises:
     """Press Tab, or Shift+Tab, for a frame."""
     next_frame(context)
     if shift:
-        context.input.keyboard._key_down(Key.LEFT_SHIFT)
+        context.input._key_down(Key.LEFT_SHIFT)
     press_key(context, Key.TAB)
     var canvas = Canvas(400, 300)
     ui.update(context, canvas)
     next_frame(context)
-    context.input.keyboard._key_up(Key.TAB)
+    context.input._key_up(Key.TAB)
     if shift:
-        context.input.keyboard._key_up(Key.LEFT_SHIFT)
+        context.input._key_up(Key.LEFT_SHIFT)
 
 
 def test_tab_scrolls_the_focused_widget_into_view() raises -> None:

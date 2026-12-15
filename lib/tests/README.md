@@ -62,8 +62,8 @@ how a test in any package imports `_stops`.
 **Rendering is tested for real.** `run_headless` returns the last frame as an `Image`, and
 `image.pixel(x, y)` reads it back: assert on pixels rather than judging by eye. It antialiases at
 `MEDIUM` like `run`: a test pinning an edge pixel's exact colour passes
-`antialiasing=Antialiasing.OFF`. `app/test_step.mojo` scripts `context.input.mouse` and calls `step`
-directly for input-driven behaviour.
+`antialiasing=Antialiasing.OFF`. `app/test_step.mojo` scripts the mouse through `context.input` and
+calls `step` directly for input-driven behaviour.
 
 **GPU coverage, three tiers:**
 - `drawing/test_gl_parity.mojo` renders one shape kind per frame through both backends, with

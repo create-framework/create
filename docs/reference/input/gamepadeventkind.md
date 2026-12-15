@@ -10,7 +10,7 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 
 ## Constants
 
-- `PRESS = GamepadEventKind(Int(0))`: A button went down, or a trigger was pulled past `Gamepad.TRIGGER_PRESS`.
+- `PRESS = GamepadEventKind(Int(0))`: A button went down, or a trigger was pulled past `Input.GAMEPAD_TRIGGER_PRESS`.
 - `RELEASE = GamepadEventKind(Int(1))`: A button came up, or was let go because the window lost focus or the pad was unplugged.
 - `AXIS = GamepadEventKind(Int(2))`: A stick or a trigger moved.
 

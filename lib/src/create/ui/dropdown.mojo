@@ -1,6 +1,7 @@
 """`Dropdown`: a field showing the chosen option, which opens a list of
 the options over everything else."""
 
+from create.input import MouseButton
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
@@ -226,8 +227,7 @@ struct Dropdown(
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
         var before = self.selected
-        ref mouse = context.input.mouse
-        var pointer = canvas.to_local(mouse.position)
+        var pointer = canvas.to_local(context.input.mouse_position)
         if not enabled:
             self._open = False
         if self._open:
@@ -235,7 +235,7 @@ struct Dropdown(
         var in_field = self._ring().contains(_to_frame(self.rect, pointer))
         var in_list = self._open and self._list_rect.contains(pointer)
         self._pointer.update(
-            mouse,
+            context.input,
             in_field or in_list,
             free=free,
             enabled=enabled,
@@ -253,7 +253,7 @@ struct Dropdown(
         if self._open and focus.in_tree and not focus.focused:
             self._open = False
         if enabled and self._open:
-            if mouse.just_pressed():
+            if context.input.just_pressed(MouseButton.LEFT):
                 self._pressed_item = self._hovered_item
             if self._pointer.just_released:
                 if in_list and self._hovered_item == self._pressed_item:
@@ -262,10 +262,16 @@ struct Dropdown(
                         self._open = False
                 elif in_field:
                     self._open = False  # a click on the field closes it
-            elif mouse.just_pressed() and not in_field and not in_list:
+            elif (
+                context.input.just_pressed(MouseButton.LEFT)
+                and not in_field
+                and not in_list
+            ):
                 self._open = False  # a click anywhere else closes it
-            if self._open and in_list and mouse.wheel.y != 0:
-                self._scroll_by(-mouse.wheel.y * self._item_height())
+            if self._open and in_list and context.input.mouse_wheel.y != 0:
+                self._scroll_by(
+                    -context.input.mouse_wheel.y * self._item_height()
+                )
             if self._open:
                 self._keys_while_open(context, focus)
         elif enabled and (

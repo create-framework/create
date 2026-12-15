@@ -9,13 +9,13 @@ with an input method when they write Japanese. This page explains how to take ty
 
 The keyboard has two readings for typing, and both are fresh every frame:
 
-- **`context.input.keyboard.text`** is the characters typed this frame, as a UTF-8 string, with
-  Shift, the keyboard's layout and any input method already applied. Add it to your text as it is,
-  and don't try to work characters out from key presses: a `Key` names a place on the keyboard, not
-  the character it types (see [Keyboard](keyboard.md#keys-by-position)).
-- **`keyboard.just_typed(key)`** is true when a key is pressed, and again each time it repeats while
-  held, as keys do in a text editor. It is the one to use for editing keys such as Backspace and the
-  arrows, so that holding Backspace keeps deleting.
+- **`context.input.typed_text`** is the characters typed this frame, as a UTF-8 string, with Shift,
+  the keyboard's layout and any input method already applied. Add it to your text as it is, and
+  don't try to work characters out from key presses: a `Key` names a place on the keyboard, not the
+  character it types (see [Keyboard](keyboard.md#keys-by-position)).
+- **`context.input.just_typed(key)`** is true when a key is pressed, and again each time it repeats
+  while held, as keys do in a text editor. It is the one to use for editing keys such as Backspace
+  and the arrows, so that holding Backspace keeps deleting.
 
 These two are enough to build a simple text field yourself, but a good one takes more work than it
 seems: a caret, a selection, deleting whole characters rather than bytes, copy and paste. A
@@ -24,8 +24,8 @@ seems: a caret, a selection, deleting whole characters rather than bytes, copy a
 ## Enabling text input
 
 Text input starts off. A `TextField` with focus takes typed text whatever the setting says, and when
-it loses focus, text input goes back to what the program set. If you read
-`context.input.keyboard.text` directly without a text field, switch text input on yourself:
+it loses focus, text input goes back to what the program set. If you read `context.input.typed_text`
+directly without a text field, switch text input on yourself:
 
 ```mojo
 # In `create`, to read typed text throughout the run:
@@ -34,7 +34,7 @@ context.input.enable_text_input()
 
 For a text box that opens and closes, switch text input on when it opens and off with
 `context.input.disable_text_input()` when it closes. While text input is on, the system may open an
-input method's window or a handheld's on-screen keyboard. In a windowed run, `keyboard.text` stays
+input method's window or a handheld's on-screen keyboard. In a windowed run, `typed_text` stays
 empty while text input is off. You can still read keys with `is_pressed`, `just_pressed`,
 `just_released` and `just_typed`.
 
@@ -59,7 +59,7 @@ Clicking the field gives it focus and puts the caret where it was clicked; a cli
 Escape, takes focus away. In a `UI`, Tab reaches it from the keyboard too (see [Focus and
 navigation](../ui/focus.md)). While it has focus, it takes the frame's typing and editing keys in
 the order they came, so text and keys typed within one frame land where they were typed: the order
-`context.input.keyboard.events()` gives (see [Every key, in order](keyboard.md#every-key-in-order)).
+`context.input.keyboard_events()` gives (see [Every key, in order](keyboard.md#every-key-in-order)).
 It always moves and deletes whole characters, so an accented letter is never split in half, and it
 handles the keys people expect:
 

@@ -248,7 +248,7 @@ struct Slider(
         var enabled = self.enabled and not disabled
         var pointer = _pointer_in(self.rect, context, canvas)
         self._pointer.update(
-            context.input.mouse,
+            context.input,
             _upright(self.rect).contains(pointer),
             free=free,
             enabled=enabled,
@@ -289,9 +289,8 @@ struct Slider(
                 self.maximum,
                 self.step,
                 towards_max,
-                home=focus.keys
-                and context.input.keyboard.just_pressed(Key.HOME),
-                end=focus.keys and context.input.keyboard.just_pressed(Key.END),
+                home=focus.keys and context.input.just_pressed(Key.HOME),
+                end=focus.keys and context.input.just_pressed(Key.END),
             )
             if keyed[1] != self.value:
                 self.value = keyed[1]

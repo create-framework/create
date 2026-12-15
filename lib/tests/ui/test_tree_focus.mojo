@@ -55,13 +55,13 @@ struct _Panel:
     def key(mut self, key: Key, shift: Bool = False) raises:
         next_frame(self.context)
         if shift:
-            self.context.input.keyboard._key_down(Key.LEFT_SHIFT)
+            self.context.input._key_down(Key.LEFT_SHIFT)
         press_key(self.context, key)
         _ = self.frame()
         next_frame(self.context)
         if shift:
-            self.context.input.keyboard._key_up(Key.LEFT_SHIFT)
-        self.context.input.keyboard._key_up(key)
+            self.context.input._key_up(Key.LEFT_SHIFT)
+        self.context.input._key_up(key)
 
     def pad(mut self, button: GamepadButton) raises:
         next_frame(self.context)
@@ -124,7 +124,7 @@ def _enter(mut ui: UI, mut context: Context) raises:
     next_frame(context)
     press_key(context, Key.ENTER)
     ui.update(context, canvas)
-    context.input.keyboard._key_up(Key.ENTER)
+    context.input._key_up(Key.ENTER)
 
 
 def test_enter_reports_a_release_on_every_widget_it_presses() raises -> None:
@@ -194,7 +194,7 @@ def test_typing_reaches_a_field_tab_reached() raises -> None:
         panel.key(Key.TAB)
     assert_equal(panel.focused(), 4)
     next_frame(panel.context)
-    panel.context.input.keyboard._type_text("hi")
+    panel.context.input._type_text("hi")
     _ = panel.frame()
     assert_true(
         panel.context.input._takes_text_input()
@@ -355,7 +355,7 @@ def test_an_arrow_onto_a_slider_doesnt_step_it() raises -> None:
         var canvas = Canvas(400, 200)
         ui.update(context, canvas)
         next_frame(context)
-        context.input.keyboard._key_up(key)
+        context.input._key_up(key)
     assert_true(ui.is_focused(slider))
     assert_false(ui.is_focused(ok))
     assert_equal(ui[slider].value, 0.5)
@@ -408,8 +408,8 @@ def test_a_held_dpad_asks_for_a_frame_when_it_repeats() raises -> None:
 
 def test_rebinding_ui_next_moves_focus_on_its_new_key() raises -> None:
     var panel = _Panel()
-    panel.context.input.actions().unbind(Action.UI_NEXT)
-    panel.context.input.actions().bind(Action.UI_NEXT, Key.N)
+    panel.context.input.unbind(Action.UI_NEXT)
+    panel.context.input.bind(Action.UI_NEXT, Key.N)
     _ = panel.frame()
     panel.key(Key.TAB)
     assert_equal(panel.focused(), -1)
@@ -421,7 +421,7 @@ def test_rebinding_ui_next_moves_focus_on_its_new_key() raises -> None:
 
 def test_unbinding_ui_back_leaves_escape_to_the_program() raises -> None:
     var panel = _Panel()
-    panel.context.input.actions().unbind(Action.UI_BACK)
+    panel.context.input.unbind(Action.UI_BACK)
     _ = panel.frame()
     panel.key(Key.TAB)
     panel.key(Key.ESCAPE)
@@ -430,7 +430,7 @@ def test_unbinding_ui_back_leaves_escape_to_the_program() raises -> None:
 
 def test_rebinding_a_direction_steps_a_slider_on_its_new_key() raises -> None:
     var panel = _Panel()
-    panel.context.input.actions().bind(Action.UI_RIGHT, Key.D)
+    panel.context.input.bind(Action.UI_RIGHT, Key.D)
     _ = panel.frame()
     for _ in range(4):
         panel.key(Key.TAB)
@@ -446,8 +446,8 @@ def test_a_players_tree_follows_that_players_buttons() raises -> None:
     var context = Context()
     connect_pad(context, 1)
     connect_pad(context, 2)
-    context.input.actions(1).unbind(Action.UI_ACCEPT)
-    context.input.actions(1).bind(Action.UI_ACCEPT, GamepadButton.WEST)
+    context.input.unbind(Action.UI_ACCEPT, player=1)
+    context.input.bind(Action.UI_ACCEPT, GamepadButton.WEST, player=1)
     var canvas = Canvas(400, 200)
     ui.update(context, canvas)
     ui.focus(ok)

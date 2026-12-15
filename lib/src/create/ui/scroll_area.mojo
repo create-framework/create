@@ -166,9 +166,7 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
         var pointer = _pointer_in(self.rect, context, canvas)
         var ends = self._thumb_ends()
         var over = self._bar > 0 and self._thumb_area(ends).contains(pointer)
-        self._pointer.update(
-            context.input.mouse, over, free=free, enabled=enabled
-        )
+        self._pointer.update(context.input, over, free=free, enabled=enabled)
         if self._pointer.just_pressed:
             self._grab = pointer.y - (ends[0] + ends[1]) / 2
         if self._pointer.dragged and self._room() > 0:
@@ -185,7 +183,7 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
                 self.offset = t * self._room()
         if enabled and wheel and self._room() > 0:
             # a turn away from you scrolls up, by a control a notch
-            var by = context.input.mouse.wheel.y * theme.control_height
+            var by = context.input.mouse_wheel.y * theme.control_height
             self.offset = min(max(self.offset - by, 0.0), self._room())
         self._scrolled = self.offset != before
         _replace_look(

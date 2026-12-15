@@ -67,12 +67,12 @@ struct Player(Copyable, Drawable, Movable):
     def update(mut self, context: Context, platforms: List[Rectangle]):
         var dt = context.time.delta
 
-        var run = context.input.actions().axis("run") * Self.SPEED
+        var run = context.input.axis("run") * Self.SPEED
 
         # A press of jump waits up to JUMP_BUFFER for a jump to be left, so
         # pressing it just before landing jumps as the player lands.
         self.jump_buffer = max(self.jump_buffer - dt, 0)
-        if context.input.actions().just_pressed("jump"):
+        if context.input.just_pressed("jump"):
             self.jump_buffer = Self.JUMP_BUFFER
 
         # A waiting press jumps, if the player has a jump left.
@@ -85,7 +85,7 @@ struct Player(Copyable, Drawable, Movable):
         # Holding jump on the way up pulls against gravity, so a longer press jumps
         # higher.
         var gravity = Self.GRAVITY
-        if context.input.actions().is_pressed("jump") and rise > 0:
+        if context.input.is_pressed("jump") and rise > 0:
             gravity += Self.JUMP_HOLD
         self.velocity = Vector(run, rise + gravity * dt)
 

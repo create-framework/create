@@ -37,7 +37,7 @@ struct _Form:
 
     def type(mut self, text: String) raises:
         next_frame(self.context)
-        self.context.input.keyboard._type_text(text)
+        self.context.input._type_text(text)
         self.frame()
 
     def key(mut self, key: Key) raises:

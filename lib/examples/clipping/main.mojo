@@ -58,7 +58,7 @@ struct Clipping(Program):
 
         # Fog with a hole in it, wherever the mouse is.
         with canvas.clip(
-            Circle(context.input.mouse.position, 120), invert=True
+            Circle(context.input.mouse_position, 120), invert=True
         ):
             canvas.background(FOG)
 

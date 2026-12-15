@@ -1,4 +1,4 @@
-"""Internal: what some of an action's bindings read, shared by `ActionMap`
+"""Internal: what some of an action's bindings read, shared by `_ActionMapState`
 and a `UI`'s navigation."""
 
 

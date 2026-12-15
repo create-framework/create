@@ -77,23 +77,23 @@ struct Paths(Program):
         )
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.input.keyboard.just_pressed(Key.C):
+        if context.input.just_pressed(Key.C):
             if self.cap == StrokeCap.BUTT:
                 self.cap = StrokeCap.ROUND
             elif self.cap == StrokeCap.ROUND:
                 self.cap = StrokeCap.SQUARE
             else:
                 self.cap = StrokeCap.BUTT
-        if context.input.keyboard.just_pressed(Key.J):
+        if context.input.just_pressed(Key.J):
             if self.join == StrokeJoin.MITER:
                 self.join = StrokeJoin.ROUND
             elif self.join == StrokeJoin.ROUND:
                 self.join = StrokeJoin.BEVEL
             else:
                 self.join = StrokeJoin.MITER
-        if context.input.keyboard.just_pressed(Key.D):
+        if context.input.just_pressed(Key.D):
             self.dashed = not self.dashed
-        if context.input.keyboard.just_pressed(Key.X):
+        if context.input.just_pressed(Key.X):
             self.closed = not self.closed
 
         # `at_distance` moves the dot the same distance every second, however
@@ -103,7 +103,7 @@ struct Paths(Program):
         )
         var dot = self.path.at_distance(self.travelled)
 
-        var mouse = context.input.mouse.position
+        var mouse = context.input.mouse_position
         var cursor = Circle(mouse, CURSOR_RADIUS)
         var nearest = self.path.closest_point(mouse)
 

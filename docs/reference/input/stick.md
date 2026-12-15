@@ -4,7 +4,7 @@
 struct Stick
 ```
 
-One of a gamepad's two sticks, for `ActionMap.bind_vector`: the stick whose position the action reads, as `Gamepad.left_stick` and `right_stick` do.
+One of a gamepad's two sticks, for `Input.bind_vector`: the stick whose position the action reads, as `Input.gamepad_left_stick` and `gamepad_right_stick` do.
 
 `from_name` maps a stick's name (`"left"`, `"right"`) to it, for a
 binding read from a file.

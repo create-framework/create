@@ -17,7 +17,7 @@ the [user guide](../../../../docs/guide/README.md) covers using it,
 | `_step.mojo` | `first_step` (frame 1: `create` through the driver, then the frame's body on the same canvas, with the style and transforms reset between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`context.input._read_actions`) before `update` and acts on the built-in ones (`context._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`context.input._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
 | `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a kept frame to the display's rate) |
 | `window_mode.mojo`, `cursor.mojo` | The settings' enums: `WindowMode`, `Cursor` |
-| `_events.mojo` | `apply_events`: the one `Event` fold, into `context.input.keyboard`, `context.input.mouse` and the gamepads, through each device's per-event methods |
+| `_events.mojo` | `apply_events`: the one `Event` fold, into `context.input`, through its per-event methods (`_key_down`, `_mouse_move`, …) and the gamepads' slots |
 | `context.mojo` | The run state the loop owns and the program reads: `Context`. Its `time` is `create.time`'s `Time`, and its `input`, which holds the devices and the input settings, is `create.input`'s `Input` |
 
 ## Rules
@@ -82,16 +82,18 @@ loop, and `step` takes only `(program, context, state)`. Each tick, and a new `C
 the design onto the window reach `drawing` in one place.
 
 `apply_events` keeps only what needs the loop: mapping pointer positions into screen space. Every
-write to a device goes through one of its `_`-prefixed methods (`keyboard._key_down`,
-`mouse._button_down`, `_gamepads._axis_moved`, …), which own the bookkeeping: auto-repeat, edges and
-slots. `context._new_input_frame()` clears every device's edges at the top of a frame, windowed and
-headless alike. `FocusLost` releases everything held (`context.input._release_held()`): SDL sends a
-window nothing for keys and buttons let go while it is unfocused. Pointer positions and the wheel
-stay `Float64` from SDL to the `Mouse`: a HiDPI display reports fractional logical positions, a
-trackpad fractional notches, and a frame's wheel events add up. `mouse.movement` is SDL's relative
-motion, mapped like a position (scaled, y flipped) by mapping both of its ends, and it adds up the
-same way. It keeps counting under `SDL_SetWindowRelativeMouseMode`, which
-`context.input.lock_mouse()` requests.
+write to a device goes through one of `Input`'s `_`-prefixed methods (`_key_down`,
+`_mouse_button_down`, `_gamepads._axis_moved`, …), which own the bookkeeping: auto-repeat, edges and
+slots. `Input` keeps the readings a program reads as fields (`mouse_position`, `typed_text`, …) and
+hands each event on to its private per-device state (`_KeyboardState`, `_MouseState`,
+`_GamepadState`), which holds what is held, the edges and the events. `context._new_input_frame()`
+clears every device's edges at the top of a frame, windowed and headless alike. `FocusLost` releases
+everything held (`context.input._release_held()`): SDL sends a window nothing for keys and buttons
+let go while it is unfocused. Pointer positions and the wheel stay `Float64` from SDL to `Input`: a
+HiDPI display reports fractional logical positions, a trackpad fractional notches, and a frame's
+wheel events add up. `mouse_movement` is SDL's relative motion, mapped like a position (scaled, y
+flipped) by mapping both of its ends, and it adds up the same way. It keeps counting under
+`SDL_SetWindowRelativeMouseMode`, which `context.input.lock_mouse()` requests.
 
 SDL's dummy driver (the window tests') hides, shows and refocuses every window a process opens on
 its own, so window tests read events through `events_without_focus` in
@@ -112,15 +114,15 @@ event. `context.input.set_clipboard(text)` counts its writes, and `_apply_window
 one once, by comparing the count against `_AppliedWindow`'s, as it compares a dial's value. A
 headless run's clipboard is the mirror alone.
 
-**Each device also keeps its events in order.** Beside its sets, `Keyboard` records each press,
-repeat, release and text as a `KeyboardEvent` (with the modifiers then held, the layout's keycode as
-its `_label`, and its `time`), cleared with the edges, which is what `keyboard.events()` returns and
-what a `text_field`'s editing (`ui`'s `_TextBuffer`) replays; `Mouse` records each move, press,
-release and scroll as a `MouseEvent`, with the pointer's position then, the same way, and each
-`Gamepad` each press, release and axis move as a `GamepadEvent`, an unplugged pad's releases
-included. An event's `time` is its SDL timestamp on the `real_elapsed` clock,
-`context.time._seconds_at(timestamp)`, so `apply_events` passes it to each device's `_` method, and
-`FocusLost`'s to the releases `_release_held` adds.
+**Each device also keeps its events in order.** Beside its sets, `_KeyboardState` records each
+press, repeat, release and text as a `KeyboardEvent` (with the modifiers then held, the layout's
+keycode as its `_label`, and its `time`), cleared with the edges, which is what
+`input.keyboard_events()` returns and what a `text_field`'s editing (`ui`'s `_TextBuffer`) replays;
+`_MouseState` records each move, press, release and scroll as a `MouseEvent`, with the pointer's
+position then, the same way, and each `_GamepadState` each press, release and axis move as a
+`GamepadEvent`, an unplugged pad's releases included. An event's `time` is its SDL timestamp on the
+`real_elapsed` clock, `context.time._seconds_at(timestamp)`, so `apply_events` passes it to each
+device's `_` method, and `FocusLost`'s to the releases `_release_held` adds.
 
 **`FrameMode.ON_DEMAND` waits before a frame, not after it.** At the top of each windowed frame,
 `_wait_if_idle` asks `context.time._wake_time(every_frame)` what the last frame asked for. `None`
