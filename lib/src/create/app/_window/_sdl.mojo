@@ -311,7 +311,7 @@ struct SDL:
         """Every window asks for full pixel density: without it a Retina or
         scaled Wayland display hands it a drawable at the logical size and
         upscales it, blurred. Both loops size their frame from
-        `drawable_size()` and `context.window.pixel_density()`, so they draw at the
+        `drawable_size()` and `app.window.pixel_density()`, so they draw at the
         display's density unless the program lowers it."""
         var flags: UInt64 = SDL_WINDOW_HIGH_PIXEL_DENSITY
         if hidden:

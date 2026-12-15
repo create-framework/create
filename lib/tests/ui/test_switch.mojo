@@ -8,43 +8,43 @@ comptime _RECT = Rectangle((0, 0), 200, 32)
 """The track runs from 100 left of the middle to 56 left of it."""
 
 
-def _click(mut switch: Switch, mut context: Context, at: Point) raises:
+def _click(mut switch: Switch, mut app: App, at: Point) raises:
     """Press and let go of the mouse at `at`, a frame each."""
     var canvas = Canvas(400, 300)
-    next_frame(context)
-    point_at(context, at)
-    press(context, at)
-    switch.update(context, canvas)
-    next_frame(context)
-    release(context, at)
-    switch.update(context, canvas)
+    next_frame(app)
+    point_at(app, at)
+    press(app, at)
+    switch.update(app, canvas)
+    next_frame(app)
+    release(app, at)
+    switch.update(app, canvas)
 
 
 def test_a_click_turns_it_over_and_reports_the_change() raises -> None:
     var switch = Switch("Music", _RECT)
-    var context = Context()
-    _click(switch, context, (40, 0))  # on its text: anywhere in it
+    var app = App()
+    _click(switch, app, (40, 0))  # on its text: anywhere in it
     assert_true(switch.on)
     assert_true(switch.just_changed())
-    _click(switch, context, (-80, 0))
+    _click(switch, app, (-80, 0))
     assert_false(switch.on)
 
 
 def test_setting_it_from_the_program_is_no_change() raises -> None:
     var switch = Switch("Music", _RECT)
-    var context = Context()
-    point_at(context, (300, 300))
+    var app = App()
+    point_at(app, (300, 300))
     switch.on = True
     var canvas = Canvas(400, 300)
-    switch.update(context, canvas)
+    switch.update(app, canvas)
     assert_true(switch.on)
     assert_false(switch.just_changed())
 
 
 def test_a_disabled_switch_ignores_a_click() raises -> None:
     var switch = Switch("Music", _RECT, enabled=False)
-    var context = Context()
-    _click(switch, context, (-80, 0))
+    var app = App()
+    _click(switch, app, (-80, 0))
     assert_false(switch.on)
     assert_false(switch.just_changed())
 
@@ -53,30 +53,30 @@ def test_enter_turns_it_over_with_focus_in_a_ui() raises -> None:
     var ui = UI()
     var music = ui.add(Switch("Music", _RECT))
     ui.focus(music)
-    var context = Context()
-    point_at(context, (300, 300))
-    press_key(context, Key.ENTER)
+    var app = App()
+    point_at(app, (300, 300))
+    press_key(app, Key.ENTER)
     var canvas = Canvas(400, 300)
-    ui.update(context, canvas)
+    ui.update(app, canvas)
     assert_true(ui[music].on)
     assert_true(ui[music].just_changed())
 
 
 def test_it_is_drawn_on_and_off() raises -> None:
     var colors = ColorScheme.light()
-    var context = Context()
-    point_at(context, (300, 300))
+    var app = App()
+    point_at(app, (300, 300))
     var off = Switch("Music", _RECT)
     var on = Switch("Music", _RECT, on=True)
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
-    off.update(context, canvas)
+    off.update(app, canvas)
     canvas.draw(off)
     assert_equal(canvas.color_at((-88, 0)), colors.outline)  # the handle
     assert_equal(canvas.color_at((-70, 0)), colors.surface_container_highest)
     # the text starts after the track, never over it
     assert_equal(canvas.color_at((-60, 0)), colors.surface_container_highest)
     var lit = Canvas(400, 300, antialiasing=Antialiasing.OFF)
-    on.update(context, lit)
+    on.update(app, lit)
     lit.draw(on)
     assert_equal(lit.color_at((-68, 0)), colors.on_primary)  # at the right
     assert_equal(lit.color_at((-90, 0)), colors.primary)
@@ -84,18 +84,18 @@ def test_it_is_drawn_on_and_off() raises -> None:
 
 def test_its_handle_is_rounded_inside_its_track() raises -> None:
     var colors = ColorScheme.light()
-    var context = Context()
-    point_at(context, (300, 300))
+    var app = App()
+    point_at(app, (300, 300))
     var corner = Point(-68 + 7.5, 7.5)  # inside the handle's square
     var square = Switch("Music", _RECT, on=True)
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
-    square.update(context, canvas)
+    square.update(app, canvas)
     canvas.draw(square)
     assert_equal(canvas.color_at(corner), colors.on_primary)
     # A pill of a track holds a round handle.
     var pill = Switch("Music", _RECT, on=True, track=Style(corner_radius=12))
     var round = Canvas(400, 300, antialiasing=Antialiasing.OFF)
-    pill.update(context, round)
+    pill.update(app, round)
     round.draw(pill)
     assert_equal(round.color_at(corner), colors.primary)
     assert_equal(round.color_at((-68, 0)), colors.on_primary)
@@ -103,11 +103,11 @@ def test_its_handle_is_rounded_inside_its_track() raises -> None:
 
 def test_a_hovered_switch_steps_its_track_and_keeps_its_handle() raises -> None:
     var colors = ColorScheme.light()
-    var context = Context()
-    point_at(context, (-90, 0))  # over the track
+    var app = App()
+    point_at(app, (-90, 0))  # over the track
     var on = Switch("Music", _RECT, on=True)
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
-    on.update(context, canvas)
+    on.update(app, canvas)
     canvas.draw(on)
     assert_true(on.is_hovered())
     assert_true(canvas.color_at((-90, 0)) != colors.primary)
@@ -117,10 +117,10 @@ def test_a_hovered_switch_steps_its_track_and_keeps_its_handle() raises -> None:
 def test_a_ui_measures_it_and_rings_its_track() raises -> None:
     var ui = UI()
     var music = ui.add(Switch("Music"))
-    var context = Context()
-    point_at(context, (300, 300))
+    var app = App()
+    point_at(app, (300, 300))
     var canvas = Canvas(400, 300)
-    ui.update(context, canvas)
+    ui.update(app, canvas)
     assert_equal(ui[music].rect.height, 40.0)
     assert_true(ui[music].rect.width > 44 + 12)
     assert_equal(ui[music]._ring().width, 44.0)

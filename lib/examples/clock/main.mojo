@@ -77,10 +77,10 @@ def two_digits(value: Int) -> String:
 @fieldwise_init
 struct Clock(Program):
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Clock:
+    def create(mut app: App, mut canvas: Canvas) raises -> Clock:
         return Clock()
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         var now = DateTime.now()
         var seconds = Float64(now.second) + Float64(now.millisecond) / 1000
         var minutes = Float64(now.minute) + seconds / 60

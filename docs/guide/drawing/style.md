@@ -57,13 +57,13 @@ struct Styles(Program):
     var ring: Style
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Styles:
+    def create(mut app: App, mut canvas: Canvas) raises -> Styles:
         return Styles(
             Style(text_color=Color.BLUE, font_size=32),
             Style(fill=Color.BLUE, stroke_thickness=6),
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.fill(Color.ORANGE)  # for the rest of the frame
         canvas.circle((-225, 0), 50)

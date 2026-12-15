@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Create aims to be fast by default, so a common operation that needs a workaround to run well is worth reporting. Numbers help most: `context.frame_rate()` is the current frames per second, and printing it now and then, or drawing it on the screen, shows how fast a program runs.
+        Create aims to be fast by default, so a common operation that needs a workaround to run well is worth reporting. Numbers help most: `app.frame_rate()` is the current frames per second, and printing it now and then, or drawing it on the screen, shows how fast a program runs.
 
   - type: dropdown
     id: area
@@ -51,15 +51,15 @@ body:
         @fieldwise_init
         struct Slow(Program):
             @staticmethod
-            def create(mut context: Context, mut canvas: Canvas) raises -> Slow:
+            def create(mut app: App, mut canvas: Canvas) raises -> Slow:
                 return Slow()
 
-            def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+            def update(mut self, mut app: App, mut canvas: Canvas) raises:
                 canvas.fill(Color.BLUE)
                 for i in range(5000):
                     canvas.circle((Float64(i % 100) * 12 - 600, Float64(i // 100) * 12 - 300), 5)
-                if context.frame_count() % 60 == 0:
-                    print(context.frame_rate())
+                if app.frame_count() % 60 == 0:
+                    print(app.frame_rate())
 
 
         def main() raises:

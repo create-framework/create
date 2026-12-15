@@ -14,7 +14,7 @@ struct Player(Copyable, Drawable, Movable):
     game's style.
     """
 
-    # All rates are per second, integrated with context.time.delta so the feel
+    # All rates are per second, integrated with app.time.delta so the feel
     # is the same at any frame rate. y grows upward, so gravity is negative and
     # a jump is positive.
     comptime WIDTH = 40.0
@@ -64,15 +64,15 @@ struct Player(Copyable, Drawable, Movable):
             (self.position.x, top - Self.HEAD_RADIUS), Self.HEAD_RADIUS
         )
 
-    def update(mut self, context: Context, platforms: List[Rectangle]):
-        var dt = context.time.delta
+    def update(mut self, app: App, platforms: List[Rectangle]):
+        var dt = app.time.delta
 
-        var run = context.input.axis("run") * Self.SPEED
+        var run = app.input.axis("run") * Self.SPEED
 
         # A press of jump waits up to JUMP_BUFFER for a jump to be left, so
         # pressing it just before landing jumps as the player lands.
         self.jump_buffer = max(self.jump_buffer - dt, 0)
-        if context.input.just_pressed("jump"):
+        if app.input.just_pressed("jump"):
             self.jump_buffer = Self.JUMP_BUFFER
 
         # A waiting press jumps, if the player has a jump left.
@@ -85,7 +85,7 @@ struct Player(Copyable, Drawable, Movable):
         # Holding jump on the way up pulls against gravity, so a longer press jumps
         # higher.
         var gravity = Self.GRAVITY
-        if context.input.is_pressed("jump") and rise > 0:
+        if app.input.is_pressed("jump") and rise > 0:
             gravity += Self.JUMP_HOLD
         self.velocity = Vector(run, rise + gravity * dt)
 

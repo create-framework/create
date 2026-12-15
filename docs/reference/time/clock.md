@@ -6,10 +6,10 @@ struct Clock
 
 The run's scaled time or its real time, for a playhead to keep time by.
 
-- `SCALED`, the default: `context.time.elapsed`, which
-  `context.time.set_scale` slows and `context.time.pause()` pauses. What the
+- `SCALED`, the default: `app.time.elapsed`, which
+  `app.time.set_scale` slows and `app.time.pause()` pauses. What the
   program's own motion moves by, so animation and motion stay in step.
-- `REAL`: `context.time.real_elapsed`, which ignores both. For what must
+- `REAL`: `app.time.real_elapsed`, which ignores both. For what must
   keep moving while the program's time stands still, like a pause menu.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.

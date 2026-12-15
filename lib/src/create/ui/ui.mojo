@@ -8,7 +8,7 @@ from std.memory import ArcPointer, OwnedPointer
 from std.os import abort
 from std.reflection import SourceLocation, call_location
 
-from create.app import Context, Cursor
+from create.app import App, Cursor
 from create.geometry import Circle, Rectangle
 from create.input import Action, Key, Mouse
 from create.math import Number, OptionalNumber, Point, Vector
@@ -76,7 +76,7 @@ from ._theme import (
 
 
 comptime _UpdateUI = def(Int, Int, Int, Int, Int, Int) thin abi("C") -> Bool
-"""`create_ui_update`: the `UI`'s, the `Context`'s and the `Canvas`'s
+"""`create_ui_update`: the `UI`'s, the `App`'s and the `Canvas`'s
 addresses, a `Slot[SourceLocation]`'s with the program's line, the program's
 `_UI_LAYOUT` and an error `String`'s address; `False`, with the error
 written, if the update raised or the layouts differ."""
@@ -151,7 +151,7 @@ struct UI(Drawable, Movable):
     var play = ui.add(Button("Play"), card)
 
     # In `update`:
-    self.ui.update(context, canvas)
+    self.ui.update(app, canvas)
     with canvas.overlay():  # on the screen; leave it out to draw in the world
         canvas.draw(self.ui)
     if self.ui[self.play].just_released():
@@ -235,7 +235,7 @@ struct UI(Drawable, Movable):
     """This frame's push on a gamepad, which a focused slider may take."""
     var _claimant: Int
     """Its number for claiming the keyboard and mouse, from
-    `Context._new_claimant()`; 0 until its first `update`."""
+    `App._new_claimant()`; 0 until its first `update`."""
     var _frame: Int
     """The frame it was last updated in."""
     var _tip_node: Optional[Int]
@@ -535,7 +535,7 @@ struct UI(Drawable, Movable):
 
         ```mojo
         # In `update`: the badge follows the mouse, wherever its panel is.
-        self.ui[self.badge].rect.position = context.input.mouse_position
+        self.ui[self.badge].rect.position = app.input.mouse_position
         ```"""
         var index = self._index_of(handle, "UI.__getitem__", call_location())
         return Pointer[W, origin_of(self)](
@@ -895,7 +895,7 @@ struct UI(Drawable, Movable):
         """Whether the cursor changes over its widgets: the hand over one
         that can be clicked or dragged, and the I-beam over a text field,
         while it is hovered or held. Starts on. The cursor from
-        `context.window.cursor()` shows everywhere else and takes precedence while
+        `app.window.cursor()` shows everywhere else and takes precedence while
         it is `Cursor.HIDDEN` or the mouse is locked."""
         return self._cursors
 
@@ -913,7 +913,7 @@ struct UI(Drawable, Movable):
 
     def disable_cursors(mut self):
         """Leave the cursor alone over widgets, for a game that draws its
-        own cursor. `context.window.cursor()` then shows everywhere."""
+        own cursor. `app.window.cursor()` then shows everywhere."""
         self.set_cursors_enabled(False)
 
     def state_layers(self) -> StateLayers:
@@ -1120,7 +1120,7 @@ struct UI(Drawable, Movable):
     # ------------------------------------------------------ every frame
 
     @always_inline
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         """Update every widget, a parent before what is inside it, in the
         shared look: only the topmost widget under the pointer reacts to it.
         Call it before drawing the tree, in the same transform."""
@@ -1130,7 +1130,7 @@ struct UI(Drawable, Movable):
         var error = Slot(String())
         var ok = entry[_UpdateUI, "create_ui_update"]()(
             address(self),
-            address(context),
+            address(app),
             address(canvas),
             location.address(),
             _UI_LAYOUT,
@@ -1140,12 +1140,12 @@ struct UI(Drawable, Movable):
         check(ok, error^)
 
     def _update(
-        mut self, mut context: Context, mut canvas: Canvas, at: SourceLocation
+        mut self, mut app: App, mut canvas: Canvas, at: SourceLocation
     ) raises:
         if self._claimant == 0:
-            self._claimant = context.input._new_claimant()
+            self._claimant = app.input._new_claimant()
         self._canvas_color_scheme = canvas.color_scheme()
-        var frame = context.time.frame_count()
+        var frame = app.time.frame_count()
         self._frame = frame
         self._lay_out(canvas)
         # another tree holding the mouse: this one leaves it alone
@@ -1153,39 +1153,37 @@ struct UI(Drawable, Movable):
         # the node whose tooltip the pointer is on: a label or progress bar
         # counts, though they don't take the pointer
         var pointed = Optional[Int](None)
-        if not context.input._mouse._claim.held_by_other(self._claimant, frame):
-            var pointer = canvas.to_local(context.input.mouse_position)
+        if not app.input._mouse._claim.held_by_other(self._claimant, frame):
+            var pointer = canvas.to_local(app.input.mouse_position)
             topmost = self._topmost(pointer)
             pointed = self._tooltip_under(pointer, topmost)
         self._pointed_at = Bool(topmost)
-        self._navigate(context, topmost)
+        self._navigate(app, topmost)
         # what focus moved onto, or `scroll_to` named, brought into view
         # before any widget acts on where it is
         if self._reveal:
             var reveal = self._reveal.value()
             self._reveal = None
             if not self._nodes[reveal].removed and not self._hidden(reveal):
-                if self._scroll_into_view(reveal, context, canvas):
+                if self._scroll_into_view(reveal, app, canvas):
                     self._lay_out(canvas)
         var wheel = Optional[Int](None)
-        if context.input.mouse_wheel.y != 0:
+        if app.input.mouse_wheel.y != 0:
             wheel = self._wheel_target(topmost)
         var theme = self._theme()
         var scrolled = False
         for root in self._roots.copy():
-            if self._update_from(
-                root, context, canvas, theme, topmost, wheel, at
-            ):
+            if self._update_from(root, app, canvas, theme, topmost, wheel, at):
                 scrolled = True
         # a scroll area the wheel or its thumb moved: its stack goes where
         # it is drawn this frame
         if scrolled:
             self._lay_out(canvas)
-        self._place_tooltip(context, canvas, pointed)
-        self._ask_for_cursor(context)
-        self._claim(context)
+        self._place_tooltip(app, canvas, pointed)
+        self._ask_for_cursor(app)
+        self._claim(app)
 
-    def wants_mouse(self, context: Context) -> Bool:
+    def wants_mouse(self, app: App) -> Bool:
         """Whether the mouse is the tree's this frame: the pointer is over
         one of its widgets, or one is held. A game checks it before using
         the mouse itself, so a click on a button doesn't also fire a weapon.
@@ -1194,15 +1192,15 @@ struct UI(Drawable, Movable):
 
         ```mojo
         # In `update`, after the tree's `update`:
-        if context.input.just_pressed(Mouse.LEFT) and not self.ui.wants_mouse(context):
+        if app.input.just_pressed(Mouse.LEFT) and not self.ui.wants_mouse(app):
             self.fire()
         ```
         """
-        if not self._updated_lately(context):
+        if not self._updated_lately(app):
             return False
         return self._pointed_at or self._holds_mouse()
 
-    def wants_keyboard(self, context: Context) -> Bool:
+    def wants_keyboard(self, app: App) -> Bool:
         """Whether the keyboard is the tree's this frame: a text field has
         focus, or a widget has focus from the keyboard or code, so keys act
         on it; and in the frame a key moved focus, or took away focus that
@@ -1215,18 +1213,18 @@ struct UI(Drawable, Movable):
         ```mojo
         # In `update`, after the tree's `update`:
         if (
-            context.input.just_pressed(Key.ESCAPE)
-            and not self.ui.wants_keyboard(context)
+            app.input.just_pressed(Key.ESCAPE)
+            and not self.ui.wants_keyboard(app)
         ):
-            context.window.close()
+            app.window.close()
         ```
         """
-        if not self._updated_lately(context):
+        if not self._updated_lately(app):
             return False
         return self._holds_keys() or self._key_used
 
-    def _updated_lately(self, context: Context) -> Bool:
-        return self._frame >= context.time.frame_count() - 1
+    def _updated_lately(self, app: App) -> Bool:
+        return self._frame >= app.time.frame_count() - 1
 
     def _holds_keys(self) -> Bool:
         """Whether its focus takes keys: from the keyboard or code, or on a
@@ -1247,7 +1245,7 @@ struct UI(Drawable, Movable):
             and self._describe(self._focused.value()).captures_keys
         )
 
-    def _ask_for_cursor(self, mut context: Context):
+    def _ask_for_cursor(self, mut app: App):
         """Ask for the cursor of the widget the pointer is on or holds, if
         it wants one and the tree changes the cursor: the last in drawing
         order, which is the one hovered or held."""
@@ -1259,7 +1257,7 @@ struct UI(Drawable, Movable):
             if cursor:
                 wanted = cursor
         if wanted:
-            context.window._request_cursor(wanted.value())
+            app.window._request_cursor(wanted.value())
 
     def _holds_mouse(self) -> Bool:
         """Whether one of its widgets is held."""
@@ -1268,23 +1266,23 @@ struct UI(Drawable, Movable):
                 return True
         return False
 
-    def _claim(self, mut context: Context):
+    def _claim(self, mut app: App):
         """Claim the keyboard while its focus takes keys, and the mouse while
         one of its widgets is held, renewing the claims every frame, so
         another tree leaves them alone; let go of them otherwise. Say so
         when a key acted on the tree this frame, so the run's built-in
         actions leave it alone."""
-        var frame = context.time.frame_count()
+        var frame = app.time.frame_count()
         if self._key_used:
-            context.input._use_keys()
+            app.input._use_keys()
         if self._holds_keys():
-            context.input._keyboard._claim.claim(self._claimant, frame)
+            app.input._keyboard._claim.claim(self._claimant, frame)
         else:
-            context.input._keyboard._claim.release(self._claimant)
+            app.input._keyboard._claim.release(self._claimant)
         if self._holds_mouse():
-            context.input._mouse._claim.claim(self._claimant, frame)
+            app.input._mouse._claim.claim(self._claimant, frame)
         else:
-            context.input._mouse._claim.release(self._claimant)
+            app.input._mouse._claim.release(self._claimant)
 
     # ------------------------------------------------------------ enabled
 
@@ -1350,7 +1348,7 @@ struct UI(Drawable, Movable):
     def _update_from(
         mut self,
         index: Int,
-        mut context: Context,
+        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         topmost: Optional[Int],
@@ -1374,10 +1372,10 @@ struct UI(Drawable, Movable):
             back=False,
         )
         if not hidden:
-            focus = self._focus_for(index, context)
+            focus = self._focus_for(index, app)
         var reply = _update_widget(
             self._widgets[index],
-            context,
+            app,
             canvas,
             theme,
             free=free and not hidden,
@@ -1389,13 +1387,13 @@ struct UI(Drawable, Movable):
         var scrolled = reply.scrolled
         for child in self._nodes[index].children.copy():
             if self._update_from(
-                child, context, canvas, reply.theme, topmost, wheel, at
+                child, app, canvas, reply.theme, topmost, wheel, at
             ):
                 scrolled = True
         return scrolled
 
     def _scroll_into_view(
-        mut self, index: Int, mut context: Context, mut canvas: Canvas
+        mut self, index: Int, mut app: App, mut canvas: Canvas
     ) raises -> Bool:
         """Scroll each scroll area the node at `index` is in, innermost
         first, by the least that brings it, as last placed, and the focus
@@ -1442,7 +1440,7 @@ struct UI(Drawable, Movable):
 
     def _place_tooltip(
         mut self,
-        mut context: Context,
+        mut app: App,
         mut canvas: Canvas,
         under: Optional[Int],
     ) raises:
@@ -1452,7 +1450,7 @@ struct UI(Drawable, Movable):
         `under` is the node whose tooltip the pointer is on, from
         `_tooltip_under`."""
         self._tip = None
-        var now = context.time.real_elapsed
+        var now = app.time.real_elapsed
         var pointed = self._tooltip_of(under)
         var same = Bool(pointed) == Bool(self._tip_node) and (
             not pointed or pointed.value() == self._tip_node.value()
@@ -1461,13 +1459,13 @@ struct UI(Drawable, Movable):
             self._tip_node = pointed
             self._tip_since = now
             self._tip_dismissed = False
-        if context.input.just_pressed(Mouse.LEFT):
+        if app.input.just_pressed(Mouse.LEFT):
             self._tip_dismissed = True
         var shown = Optional[Int](None)
         var due = self._tip_since + _TOOLTIP_DELAY
         if pointed and not self._tip_dismissed and now < due:
             # resting on it sends no events: wake an on-demand loop to show it
-            context.time._request_frame_at(due)
+            app.time._request_frame_at(due)
         if pointed and not self._tip_dismissed and now >= due:
             shown = pointed
         elif self._focused and self._focus_visible:
@@ -1800,7 +1798,7 @@ struct UI(Drawable, Movable):
         if visible:
             self._reveal = index
 
-    def _navigate(mut self, mut context: Context, topmost: Optional[Int]):
+    def _navigate(mut self, mut app: App, topmost: Optional[Int]):
         """Move focus for this frame's input, before any widget acts, by
         the built-in `UI_` actions, which name the keys and buttons below
         unless the program rebound them: away for Escape, a gamepad's east
@@ -1810,19 +1808,19 @@ struct UI(Drawable, Movable):
         itself, such as `ui[field].focus()`, as `ui.focus` would. Then
         switch typing on while a text field has focus."""
         self._take_focus_requests()
-        context.input._grow_actions(len(context.input._gamepads._slots))
-        var arrow = _arrow_push(context)
+        app.input._grow_actions(len(app.input._gamepads._slots))
+        var arrow = _arrow_push(app)
         self._direction_typed = arrow != Vector.ZERO
-        self._accepted_by_keys = _keys(context, Action.UI_ACCEPT).just_pressed
+        self._accepted_by_keys = _keys(app, Action.UI_ACCEPT).just_pressed
         self._accepted_by_pad = _pad(
-            context, self._player, Action.UI_ACCEPT
+            app, self._player, Action.UI_ACCEPT
         ).just_pressed
-        ref keyboard = context.input._keyboard
-        var frame = context.time.frame_count()
+        ref keyboard = app.input._keyboard
+        var frame = app.time.frame_count()
         var keyboard_taken = keyboard._claim.held_by_other(
             self._claimant, frame
         )
-        var mouse_taken = context.input._mouse._claim.held_by_other(
+        var mouse_taken = app.input._mouse._claim.held_by_other(
             self._claimant, frame
         )
         self._key_used = False
@@ -1833,7 +1831,7 @@ struct UI(Drawable, Movable):
         self._back = False
         if (
             self._focused
-            and _keys(context, Action.UI_BACK).just_pressed
+            and _keys(app, Action.UI_BACK).just_pressed
             and not keyboard_taken
         ):
             # Focus a click gave a button takes no keys, so Escape clearing it
@@ -1844,16 +1842,16 @@ struct UI(Drawable, Movable):
                 self._back = True  # for the widget to back out of
             else:
                 self.clear_focus()
-        if context.input.just_pressed(Mouse.LEFT) and not mouse_taken:
+        if app.input.just_pressed(Mouse.LEFT) and not mouse_taken:
             if topmost and self._can_focus(topmost.value()):
                 self._focus_on(
                     topmost.value(), visible=False, from_gamepad=False
                 )
             else:
                 self.clear_focus()  # a click on nothing, or on a panel
-        var previous = _keys(context, Action.UI_PREVIOUS).typed
+        var previous = _keys(app, Action.UI_PREVIOUS).typed
         if (
-            previous or _keys(context, Action.UI_NEXT).typed
+            previous or _keys(app, Action.UI_NEXT).typed
         ) and not keyboard_taken:
             self._key_used = True
             self._tab(backwards=previous)
@@ -1863,13 +1861,13 @@ struct UI(Drawable, Movable):
                 self._move_focus(arrow, from_gamepad=False)
                 self._key_used = True
                 self._arrow_moved = True
-        var push = _pad_push(context, self._player, self._pad_repeat)
+        var push = _pad_push(app, self._player, self._pad_repeat)
         self._pad_move = push
         if self._pad_repeat.direction != Vector.ZERO:
             # A held button or stick sends no events, so an on-demand loop
             # is woken for the repeat.
-            context.time._request_frame_at(self._pad_repeat.next)
-        if _pad(context, self._player, Action.UI_BACK).just_pressed:
+            app.time._request_frame_at(self._pad_repeat.next)
+        if _pad(app, self._player, Action.UI_BACK).just_pressed:
             if self._captures():
                 self._back = True
             else:
@@ -1882,7 +1880,7 @@ struct UI(Drawable, Movable):
                 # what focus lands on doesn't also take the push
                 self._pad_move = Vector.ZERO
         if self._focused and self._describe(self._focused.value()).takes_typing:
-            context.input._request_text_input()
+            app.input._request_text_input()
 
     def _take_focus_requests(mut self):
         """Give focus to a widget the program asked for it, as `ui.focus`
@@ -1968,7 +1966,7 @@ struct UI(Drawable, Movable):
                 order[best.value()], visible=True, from_gamepad=from_gamepad
             )
 
-    def _focus_for(mut self, index: Int, context: Context) -> _Focus:
+    def _focus_for(mut self, index: Int, app: App) -> _Focus:
         """What the tree's focus means for the node at `index` this
         frame."""
         var focused = Bool(self._focused) and self._focused.value() == index
@@ -1976,9 +1974,9 @@ struct UI(Drawable, Movable):
         # a widget that captures the keys has them however it got focus,
         # such as a dropdown opened by a click
         var captures = focused and self._describe(index).captures_keys
-        ref keyboard = context.input._keyboard
+        ref keyboard = app.input._keyboard
         var keyboard_free = not keyboard._claim.held_by_other(
-            self._claimant, context.time.frame_count()
+            self._claimant, app.time.frame_count()
         )
         var keys = (
             (shown and not self._focus_from_gamepad or captures)

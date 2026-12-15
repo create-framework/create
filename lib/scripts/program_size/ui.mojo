@@ -11,13 +11,13 @@ struct Menu(Program):
     var play: WidgetHandle[Button]
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Menu:
+    def create(mut app: App, mut canvas: Canvas) raises -> Menu:
         var ui = UI()
         var play = ui.add(Button("Play"))
         return Menu(ui^, play)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        self.ui.update(context, canvas)
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        self.ui.update(app, canvas)
         canvas.draw(self.ui)
         if self.ui[self.play].just_released():
             print("play")

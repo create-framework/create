@@ -29,7 +29,7 @@ struct Recorder[scenario: Int](Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         canvas.background(Color.RED)
         if Self.scenario == 0:
             canvas.start_recording(_path(0), frames=5)
@@ -47,8 +47,8 @@ struct Recorder[scenario: Int](Program):
             canvas.start_recording("/dev/null/capture.gif")
         return Self(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        var frame = context.time.frame_count()
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        var frame = app.time.frame_count()
         if Self.scenario == 2 and frame == 10:
             canvas.stop_recording()
         if Self.scenario == 6 and frame == 3:
@@ -87,7 +87,7 @@ struct Painter[scenario: Int](Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         canvas.disable_autoclear()
         canvas.background(Color.WHITE)
         _square(canvas, 0)
@@ -100,17 +100,17 @@ struct Painter[scenario: Int](Program):
             )
         return Self(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if (
             Self.scenario == 1 or Self.scenario == 3
-        ) and context.time.frame_count() == 4:
+        ) and app.time.frame_count() == 4:
             canvas.start_recording(
                 _path(20 + Self.scenario),
                 frames=2,
                 fps=50,
                 transparent=Self.scenario == 3,
             )
-        _square(canvas, context.time.frame_count() - 1)
+        _square(canvas, app.time.frame_count() - 1)
 
 
 def _rgb(gif: DecodedGif, frame: Int, x: Int, y: Int) -> Tuple[Int, Int, Int]:
@@ -143,15 +143,15 @@ struct Mover(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         canvas.background(Color.GRAY)
         _square(canvas, 0)
         canvas.start_recording(_path(30), frames=3, transparent=True)
         return Self(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.GRAY)
-        _square(canvas, context.time.frame_count() - 1)
+        _square(canvas, app.time.frame_count() - 1)
 
 
 @fieldwise_init
@@ -161,13 +161,13 @@ struct Still(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         canvas.background(Color.WHITE)
         _square(canvas, 2)
         canvas.start_recording(_path(31), seconds=0.5)
         return Self(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         _square(canvas, 2)
 
@@ -187,7 +187,7 @@ struct GradientMover(Program):
         _square(canvas, index)
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         var program = Self(
             Gradient.linear(Color(20, 30, 80), Color(250, 150, 90)),
             Gradient.radial(Color(255, 255, 200), Color(255, 0, 120, 0)),
@@ -196,8 +196,8 @@ struct GradientMover(Program):
         canvas.start_recording(_path(32), fps=50)
         return program^
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        self.draw(canvas, context.time.frame_count() - 1)
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        self.draw(canvas, app.time.frame_count() - 1)
 
 
 def _delays(gif: DecodedGif) -> Int:

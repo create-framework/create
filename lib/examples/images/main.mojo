@@ -63,14 +63,14 @@ struct Images(Program):
     var wheel: Image
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Images:
+    def create(mut app: App, mut canvas: Canvas) raises -> Images:
         var pictures = List[Image]()
         for format in formats():
             pictures.append(Image.load("assets/sprite." + format))
 
         return Images(pictures=pictures^, wheel=color_wheel())
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # The colour under the mouse on the wheel tints the pictures; off
         # the wheel, white leaves them as they are.
         var tint = Color.WHITE
@@ -79,12 +79,8 @@ struct Images(Program):
         # corner, y down, and scaled from the drawn size to the image's own.
         var corner = WHEEL_POSITION + Vector(-WHEEL_SIZE / 2, WHEEL_SIZE / 2)
         var scale = Float64(WHEEL_CELLS) / WHEEL_SIZE
-        var column = Int(
-            floor((context.input.mouse_position.x - corner.x) * scale)
-        )
-        var row = Int(
-            floor((corner.y - context.input.mouse_position.y) * scale)
-        )
+        var column = Int(floor((app.input.mouse_position.x - corner.x) * scale))
+        var row = Int(floor((corner.y - app.input.mouse_position.y) * scale))
 
         if 0 <= column < WHEEL_CELLS and 0 <= row < WHEEL_CELLS:
             var color = self.wheel.pixel(column, row)

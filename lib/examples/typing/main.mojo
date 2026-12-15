@@ -41,7 +41,7 @@ struct Typing(Program):
     var result: String
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Typing:
+    def create(mut app: App, mut canvas: Canvas) raises -> Typing:
         return Typing(
             # It draws only its caret and selection: no container, and its
             # text transparent. Wide enough that it never scrolls.
@@ -65,9 +65,9 @@ struct Typing(Program):
             result="",
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # Set every frame; the window is only told when it changes.
-        context.window.set_title(
+        app.window.set_title(
             "Typing — phrase "
             + String(self.phrase + 1)
             + " of "
@@ -79,7 +79,7 @@ struct Typing(Program):
         # Once the phrase is typed, Enter moves on to the next one.
         var target = characters(self.phrases[self.phrase])
         var finished = self.field.text() == self.phrases[self.phrase]
-        if finished and context.input.just_pressed(Key.ENTER):
+        if finished and app.input.just_pressed(Key.ENTER):
             self.phrase = (self.phrase + 1) % len(self.phrases)
             self.field.set_text("")
             self.result = ""
@@ -88,7 +88,7 @@ struct Typing(Program):
             target = characters(self.phrases[self.phrase])
 
         if not finished:
-            self.count_keystrokes(context, target)
+            self.count_keystrokes(app, target)
 
         # Both lines start at the same left edge, so each typed letter sits
         # under the one it should match.
@@ -107,13 +107,13 @@ struct Typing(Program):
         self.field.rect = Rectangle(Point(left + width / 2, 0), width, 40)
         self.field.enabled = not finished
         self.field.set_focused(not finished)
-        self.field.update(context, canvas)
+        self.field.update(app, canvas)
         canvas.draw(self.field)
         self.selection_start = len(characters(self.field.before_selection()))
 
         # The test ends the moment the field matches the phrase.
         if not finished and self.field.text() == self.phrases[self.phrase]:
-            self.result = self.score(len(target), context.time.elapsed)
+            self.result = self.score(len(target), app.time.elapsed)
             finished = True
 
         # Drawn after the field, so the letters sit over the selection's
@@ -136,15 +136,15 @@ struct Typing(Program):
         else:
             canvas.text("Type the phrase above", (0, -80))
 
-    def count_keystrokes(mut self, context: Context, target: List[String]):
+    def count_keystrokes(mut self, app: App, target: List[String]):
         """Count this frame's typed characters, and those that went in wrong
         for where the caret put them. The clock starts on the first."""
-        var typed = characters(context.input.typed_text)
+        var typed = characters(app.input.typed_text)
         if not typed:
             return
 
         if not self.field.text():
-            self.started_at = context.time.elapsed
+            self.started_at = app.time.elapsed
             self.keystrokes = 0
             self.mistakes = 0
 

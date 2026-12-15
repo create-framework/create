@@ -4,7 +4,7 @@
 struct KeyboardEvent
 ```
 
-One thing the keyboard did this frame: a key going down, repeating or coming up, or text typed. `context.input.keyboard_events()` lists them in the order they came.
+One thing the keyboard did this frame: a key going down, repeating or coming up, or text typed. `app.input.keyboard_events()` lists them in the order they came.
 
 The keyboard's presses say where the frame ended, and the events keep
 what the flags lose: a key tapped twice in one frame is two `PRESS`es,
@@ -13,7 +13,7 @@ comes first in the list.
 
 ```mojo
 # In `update`: count every tap of Space, however many came this frame.
-for event in context.input.keyboard_events():
+for event in app.input.keyboard_events():
     if event.is_press(Key.SPACE):
         self.taps += 1
 ```
@@ -32,7 +32,7 @@ Implements `Copyable`, `Deinitable`, `Movable`, `Writable`.
 - `shift: Bool`: Whether either Shift key was held at the time.
 - `alt: Bool`: Whether either Alt key was held at the time.
 - `super_key: Bool`: Whether either Super key (Command on a Mac, the Windows key on a PC) was held at the time.
-- `time: Float64`: When it happened, in seconds on the `context.time.real_elapsed` clock: the moment the system saw it, not the moment the frame read it, so it is never later than the frame's `real_elapsed`. It is unaffected by the time scale or pause. One typed while `create` was running comes before the clock started, and is negative.
+- `time: Float64`: When it happened, in seconds on the `app.time.real_elapsed` clock: the moment the system saw it, not the moment the frame read it, so it is never later than the frame's `real_elapsed`. It is unaffected by the time scale or pause. One typed while `create` was running comes before the clock started, and is negative.
 
 ## Constructors
 

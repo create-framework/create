@@ -161,10 +161,10 @@ struct BlendModes(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> BlendModes:
+    def create(mut app: App, mut canvas: Canvas) raises -> BlendModes:
         return BlendModes(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(_DST)
         canvas.disable_stroke()
         canvas.fill(_SRC)
@@ -195,12 +195,10 @@ struct BackgroundUnderAdd(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> BackgroundUnderAdd:
+    def create(mut app: App, mut canvas: Canvas) raises -> BackgroundUnderAdd:
         return BackgroundUnderAdd(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(_DST)
         canvas.blend_mode(BlendMode.ADD)
         canvas.background(_SRC)

@@ -4,7 +4,7 @@
 struct Cursor
 ```
 
-The mouse cursor over the window: read with `context.window.cursor()`.
+The mouse cursor over the window: read with `app.window.cursor()`.
 
 Each is the platform's own system cursor, so it looks native on every
 desktop. `ARROW` is the default. `HIDDEN` hides the cursor over the

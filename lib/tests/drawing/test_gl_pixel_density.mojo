@@ -30,13 +30,13 @@ struct Halves(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Halves:
+    def create(mut app: App, mut canvas: Canvas) raises -> Halves:
         canvas.background(Color.RED)
         with canvas.style(fill=Color.BLUE, stroke_enabled=False):
             canvas.rectangle((8, 0), 16, 32)
         return Halves(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         pass
 
 
@@ -50,12 +50,12 @@ def _stretched(
     var gl = GLRenderer()
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
-    var context = Context()
-    context.window.set_design_size(32, 32)
-    context.window._set_viewport(state, 32, 32)
+    var app = App()
+    app.window.set_design_size(32, 32)
+    app.window._set_viewport(state, 32, 32)
     var host = Slot(_Host[Halves]())
     var program = _Driver.of[Halves](host.address())
-    first_step(program, context, state)
+    first_step(program, app, state)
     state._backend[].present_gpu(
         gl, 32, 32, state._view.scale, drawable=(64, 64)
     )

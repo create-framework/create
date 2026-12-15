@@ -269,11 +269,11 @@ struct HalfRed[kind: Int, tinted: Bool = False](Program):
 
     @staticmethod
     def create(
-        mut context: Context, mut canvas: Canvas
+        mut app: App, mut canvas: Canvas
     ) raises -> HalfRed[Self.kind, Self.tinted]:
         return HalfRed[Self.kind, Self.tinted](0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         comptime if Self.tinted:
             canvas.fill(Color.WHITE)
@@ -373,10 +373,10 @@ struct WideRect(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> WideRect:
+    def create(mut app: App, mut canvas: Canvas) raises -> WideRect:
         return WideRect(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.RED)
@@ -402,12 +402,10 @@ struct FadedImageShadow(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> FadedImageShadow:
+    def create(mut app: App, mut canvas: Canvas) raises -> FadedImageShadow:
         return FadedImageShadow(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.opacity(0.5)
         canvas.shadow(color=Color.GREEN, offset=Vector(40, 0), blur=0)
@@ -425,12 +423,10 @@ struct TintedImageShadow(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> TintedImageShadow:
+    def create(mut app: App, mut canvas: Canvas) raises -> TintedImageShadow:
         return TintedImageShadow(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.shadow(color=Color(200, 200, 200), offset=Vector(40, 0), blur=0)
         with canvas.style(tint=Color(255, 128, 0)):

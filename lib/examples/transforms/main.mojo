@@ -22,11 +22,11 @@ comptime WARM = Color.MAGENTA
 @fieldwise_init
 struct Transforms(Program):
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Transforms:
+    def create(mut app: App, mut canvas: Canvas) raises -> Transforms:
         return Transforms()
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        var elapsed = context.time.elapsed
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        var elapsed = app.time.elapsed
 
         canvas.background(BACKGROUND)
 
@@ -35,10 +35,10 @@ struct Transforms(Program):
 
         # The sun sits at the origin, so it needs no transform of its own.
         # Hit-test it in the space it is drawn in: `to_local` maps a screen
-        # position, which is what `context.input.mouse_position` is, into that space.
+        # position, which is what `app.input.mouse_position` is, into that space.
         var sun = Circle((0, 0), 40)
         var sun_hovered = sun.contains(
-            canvas.to_local(context.input.mouse_position)
+            canvas.to_local(app.input.mouse_position)
         )
 
         canvas.disable_stroke()

@@ -20,9 +20,9 @@ struct Menu(Movable):
         self.second = ui.add(Button(second, style=Button.TONAL), column)
         self.ui = ui^
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         """Update the buttons, then draw them."""
-        self.ui.update(context, canvas)
+        self.ui.update(app, canvas)
         canvas.draw(self.ui)
 
     def first_clicked(self) -> Bool:

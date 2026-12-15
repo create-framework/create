@@ -26,7 +26,7 @@ struct Pixels(Program):
     bottom."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Pixels:
+    def create(mut app: App, mut canvas: Canvas) raises -> Pixels:
         var hues = Gradient.linear(
             Color.RED,
             Color.YELLOW,
@@ -47,7 +47,7 @@ struct Pixels(Program):
 
         return Pixels(hues^, shade^)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
 
         # What there is to pick from.
@@ -59,7 +59,7 @@ struct Pixels(Program):
 
         # Read before anything else is drawn: a read sees what the frame has
         # drawn so far, so the swatch and its text never show in it.
-        var picked = canvas.color_at(context.input.mouse_position)
+        var picked = canvas.color_at(app.input.mouse_position)
 
         # The swatch shows the picked colour, with its channels written below
         # it.

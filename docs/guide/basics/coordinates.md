@@ -27,10 +27,10 @@ from create import *
 @fieldwise_init
 struct Corners(Program):
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Corners:
+    def create(mut app: App, mut canvas: Canvas) raises -> Corners:
         return Corners()
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.fill(Color.BLUE)
         canvas.circle((canvas.left() + 30, canvas.top() - 30), 20)  # top left
@@ -57,8 +57,8 @@ The same numbers can mean different places, depending on which **space** they ar
 are three:
 
 - **Screen space** is the screen as described above: the origin at its centre, y increasing upwards,
-  and nothing moved by a camera. `canvas.left()` to `canvas.top()`, `context.input.mouse_position`
-  and `canvas.color_at` are all in screen space.
+  and nothing moved by a camera. `canvas.left()` to `canvas.top()`, `app.input.mouse_position` and
+  `canvas.color_at` are all in screen space.
 - **World space** is the space of a game's world, which a [camera](#the-camera) looks at. Once a
   `Camera` is set, drawing calls take world positions, and the camera decides which part of the
   world is on the screen. Without a camera, world space is the same as screen space.
@@ -101,10 +101,10 @@ follows at the same pace at any frame rate (see [Interpolation](../math/interpol
 var camera = Camera()  # looking at the origin, at zoom 1
 
 # In `update`, with a `player` field that has a `position`:
-var follow = 1 - exp(-5 * context.time.delta)
+var follow = 1 - exp(-5 * app.time.delta)
 self.camera.position = self.camera.position.lerp(self.player.position, follow)
 var zoom = clamp(  # the mouse wheel zooms in and out
-    self.camera.zoom() * (1 + context.input.mouse_wheel.y * 0.1), 0.25, 4.0
+    self.camera.zoom() * (1 + app.input.mouse_wheel.y * 0.1), 0.25, 4.0
 )
 self.camera.set_zoom(zoom)
 canvas.set_camera(self.camera)
@@ -122,19 +122,19 @@ with canvas.overlay():
     canvas.text("Score: " + String(self.score), (0, canvas.top() - 20))  # screen space
 ```
 
-`context.input.mouse_position` is in screen space, so to find what is under the mouse, convert it
-into the space things were drawn in: `camera.to_world(context.input.mouse_position)` is the point in
-the world, and `canvas.to_local(context.input.mouse_position)` the point in the current transform
-block, camera included (see [Mouse](../interaction/mouse.md#what-is-under-the-pointer)).
+`app.input.mouse_position` is in screen space, so to find what is under the mouse, convert it into
+the space things were drawn in: `camera.to_world(app.input.mouse_position)` is the point in the
+world, and `canvas.to_local(app.input.mouse_position)` the point in the current transform block,
+camera included (see [Mouse](../interaction/mouse.md#what-is-under-the-pointer)).
 
 ## Design size and autoscale
 
 Windows come in every size, but a program is written for one: the **design size**, the `width` and
-`height` passed to `run` (or set later with `context.window.set_design_size(width, height)`). It is
+`height` passed to `run` (or set later with `app.window.set_design_size(width, height)`). It is
 measured in **units**, not pixels. Create scales the design to fit the actual window, so a program
 written for 1280 by 720 units looks the same in a small window, a large one or full screen. How it
 fits a window of a different shape is the **autoscale** mode, set with `run(..., autoscale=)`, or
-later with `context.window.set_autoscale(mode)`:
+later with `app.window.set_autoscale(mode)`:
 
 | Mode | Effect |
 |---|---|
@@ -142,8 +142,7 @@ later with `context.window.set_autoscale(mode)`:
 | `EXTEND` | Scales the design the same way, but shows more of the world in the space left over instead of bars, so `canvas.width()` or `height()` grows with the window. Place things against the edges |
 | `OFF` | No scaling: one unit is one of the window's logical pixels (see [Pixel density](#pixel-density)) |
 
-The bars `FIT` leaves are black unless you colour them with
-`context.window.set_letterbox_color(color)`.
+The bars `FIT` leaves are black unless you colour them with `app.window.set_letterbox_color(color)`.
 
 The design size and autoscale mode set from `create` take effect from the second frame, so to affect
 the very first frame, pass them to `run` instead. A width or height that isn't more than 0 stops the
@@ -161,10 +160,10 @@ system lays out and the pointer moves in, and its size in **pixels** is that tim
 **Create draws at the display's full density.** The **pixel density** is how many of the frame's
 pixels there are to each logical pixel. By default it is the display's, so on a display scaled to
 200% each logical pixel is drawn with four, and text and edges are sharp, on either backend.
-`context.window.display_density()` reads the display's: 2.0 at 200%, 1.25 at 125% and 1.0 on a
-display that isn't scaled.
+`app.window.display_density()` reads the display's: 2.0 at 200%, 1.25 at 125% and 1.0 on a display
+that isn't scaled.
 
-**Lower it to draw faster.** `context.window.set_pixel_density(density)` draws the frame at a lower
+**Lower it to draw faster.** `app.window.set_pixel_density(density)` draws the frame at a lower
 density and stretches it over the window, so it is blurrier but has fewer pixels to draw. The CPU
 backend's work grows with the number of pixels: at 200% it draws four times as many as at 1, and at
 150% about 2.25 times as many. A heavy program on the CPU backend can draw at 1 instead, as fast as
@@ -172,17 +171,17 @@ on a display that isn't scaled:
 
 ```mojo
 # In `create`: draw a quarter of the pixels on a display scaled to 200%.
-context.window.set_pixel_density(1)
+app.window.set_pixel_density(1)
 ```
 
 - **The layout stays the same.** The density changes only how sharp the frame is, not where things
-  are: `canvas.width()`, `context.input.mouse_position` and every other number in units are the same
-  at any density. `canvas.pixel_scale()`, the frame's pixels to a unit, is the density times the
+  are: `canvas.width()`, `app.input.mouse_position` and every other number in units are the same at
+  any density. `canvas.pixel_scale()`, the frame's pixels to a unit, is the density times the
   design's scale.
 - **A change applies from the next frame,** which starts cleared, as after the window is resized.
   Set it in `create` to draw at it from the second frame.
 - **It is never more than the display's.** A higher density is drawn at the display's, and
-  `context.window.pixel_density()` reads back the density asked for, capped at the display's. The
+  `app.window.pixel_density()` reads back the density asked for, capped at the display's. The
   frame's size is rounded to whole pixels, so at a density such as 1.1 the frame's own density can
   differ from it slightly.
 - **`set_pixel_density(None)` returns to the display's density,** as it is by default, and follows

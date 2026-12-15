@@ -32,20 +32,20 @@ def main() raises:
         ui.remove(button)
     elif which == "zero-slider-step":
         var slider = Slider(0.5, 0, 1, step=0)
-        var context = Context()
+        var app = App()
         var canvas = Canvas(200, 100)
-        slider.update(context, canvas)
+        slider.update(app, canvas)
     elif which == "negative-tree-slider-step":
         var slider = ui.add(Slider(0.5, 0, 1), column)
         ui[slider].step = -2
-        var context = Context()
+        var app = App()
         var canvas = Canvas(200, 100)
-        ui.update(context, canvas)
+        ui.update(app, canvas)
     elif which == "nan-slider-step":
         var slider = Slider(0.5, 0, 1, step=Float64(0.0) / 0.0)
-        var context = Context()
+        var app = App()
         var canvas = Canvas(200, 100)
-        slider.update(context, canvas)
+        slider.update(app, canvas)
     elif which == "empty-place":
         var button = ui.add(Button("OK"), column)
         ui.place(button, Rectangle((0, 0), 0, 30))

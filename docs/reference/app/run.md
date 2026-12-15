@@ -23,7 +23,7 @@ of the program's struct, so `run[Asteroids]()` opens a window titled
 
 `width`/`height` are the design size: the space the program is
 **authored** in, and the one `canvas.width()`/`height()`, the canvas edges and
-`context.input.mouse_position` are reported in. They are not a window size that happens to double as one: a
+`app.input.mouse_position` are reported in. They are not a window size that happens to double as one: a
 `WINDOWED` or `BORDERLESS` launch opens a window of that size because the
 two coincide there, while `FULLSCREEN` and `MAXIMIZED` take the display or
 its work area and the design is scaled onto it. `mode=FULLSCREEN` with a
@@ -41,10 +41,10 @@ its layout on any display:
 `Autoscale.OFF` is the opt-out, and the only way the size here stops
 meaning anything: the design size goes unused and coordinates become
 the window's own pixels, which is how a program authors against the
-display rather than against a fixed space. `context.window.set_autoscale(mode)`
+display rather than against a fixed space. `app.window.set_autoscale(mode)`
 switches it later in the run.
 
-`context.window.set_design_size(w, h)` pins the same space from inside `create`, which
+`app.window.set_design_size(w, h)` pins the same space from inside `create`, which
 is where a program with an opinion of its own states it. The size here is
 the shorthand for the common case where the window and the design agree.
 
@@ -83,7 +83,7 @@ Run `P` with `settings` until it quits: in a window, or without one when `settin
 The settings mean what `run`'s keywords mean. A `frames` limit quits
 after that many frames, frame 1 (`create` and the first `update`)
 included, with a window or without one. A headless run draws as `run_headless` does, 16 ms a frame with no
-input, and lasts until `context.window.close()` or the frame limit; its title and
+input, and lasts until `app.window.close()` or the frame limit; its title and
 window settings are ignored.
 
 ```mojo

@@ -707,19 +707,19 @@ struct _Parity(Program):
     var shape: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> _Parity:
-        return _Parity.create(context, _SHAPE_RECT)
+    def create(mut app: App, mut canvas: Canvas) raises -> _Parity:
+        return _Parity.create(app, _SHAPE_RECT)
 
     @staticmethod
-    def create(mut context: Context, shape: Int) raises -> _Parity:
-        context.window.set_design_size(_DESIGN_W, _DESIGN_H)
+    def create(mut app: App, shape: Int) raises -> _Parity:
+        app.window.set_design_size(_DESIGN_W, _DESIGN_H)
         return _Parity(
             Image.load("../fixtures/test_2x2.png"),
             Image.solid(30, 30, Color(0xE0, 0x90, 0x40)),
             shape,
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(_BACKGROUND)
 
         if self.shape >= _SHAPE_PATHS:
@@ -1608,7 +1608,7 @@ def _flat(pixels: List[UInt8], x: Int, y: Int) -> Bool:
 
 
 def _create(
-    mut context: Context, mut state: _PersistentCanvasState, shape: Int
+    mut app: App, mut state: _PersistentCanvasState, shape: Int
 ) raises -> _Parity:
     """`_Parity.create` with the extra `shape` argument, then the mapping.
 
@@ -1617,14 +1617,14 @@ def _create(
     it returns, exactly as the loops do it — `create` is where the design
     size is pinned.
     """
-    var program = _Parity.create(context, shape)
-    context.window._set_viewport(state, _PIXEL_W, _PIXEL_H)
+    var program = _Parity.create(app, shape)
+    app.window._set_viewport(state, _PIXEL_W, _PIXEL_H)
     return program^
 
 
 def _step(
     var program: _Parity,
-    mut context: Context,
+    mut app: App,
     var state: _PersistentCanvasState,
 ) raises -> _PersistentCanvasState:
     """`step` for `program`, through a `_Driver` as the library's loops call
@@ -1632,7 +1632,7 @@ def _step(
     var host = Slot(_Host[_Parity]())
     at[_Host[_Parity]](host.address()).program = program^
     var driver = _Driver.of[_Parity](host.address())
-    var stepped = step(driver, context, state^)
+    var stepped = step(driver, app, state^)
     _ = driver^
     _ = host^
     return stepped^
@@ -1647,11 +1647,11 @@ def _cpu_frame(shape: Int, antialiasing: Antialiasing) raises -> MemorySurface:
     var mem = MemorySurface(_PIXEL_W, _PIXEL_H)
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
-    var context = Context()
-    var program = _create(context, state, shape)
-    context.time._start(0)
-    context.time._tick(16_000_000)
-    state = _step(program^, context, state^)
+    var app = App()
+    var program = _create(app, state, shape)
+    app.time._start(0)
+    app.time._tick(16_000_000)
+    state = _step(program^, app, state^)
     state._backend[].present(mem.surface(), state._view.scale)
     return mem^
 
@@ -1674,11 +1674,11 @@ def _gpu_frame(
     var gl = GLRenderer()
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
-    var context = Context()
-    var program = _create(context, state, shape)
-    context.time._start(0)
-    context.time._tick(16_000_000)
-    state = _step(program^, context, state^)
+    var app = App()
+    var program = _create(app, state, shape)
+    app.time._start(0)
+    app.time._tick(16_000_000)
+    state = _step(program^, app, state^)
     state._backend[].present_gpu(gl, _PIXEL_W, _PIXEL_H, state._view.scale)
 
     # The same readback `save_screenshot` uses, so the parity test and the

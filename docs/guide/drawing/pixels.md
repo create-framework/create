@@ -21,18 +21,18 @@ struct Picker(Program):
     var spectrum: Gradient
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Picker:
+    def create(mut app: App, mut canvas: Canvas) raises -> Picker:
         var spectrum = Gradient.linear(
             Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE,
             direction=Vector.RIGHT,
         )
         return Picker(spectrum)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.fill(self.spectrum)
         canvas.rectangle((0, 50), 500, 150)
-        var picked = canvas.color_at(context.input.mouse_position)
+        var picked = canvas.color_at(app.input.mouse_position)
         canvas.fill(picked)
         canvas.rectangle((0, -120), 100, 100)  # the colour under the mouse
 
@@ -47,7 +47,7 @@ again on the CPU, as [`save_image`](../media/capture.md#saving-images) does. See
 
 - **Positions are in screen space**, not world space: the transform and camera don't apply (see
   [Coordinates](../basics/coordinates.md#screen-world-and-local-space)). So
-  `canvas.color_at(context.input.mouse_position)` reads the colour under the mouse as it is. A
+  `canvas.color_at(app.input.mouse_position)` reads the colour under the mouse as it is. A
   snapshot's region is always upright, and a turned `Rectangle` stops the program. Reading off the
   screen gives transparent.
 - **A snapshot is sized by the design:** it is the design size times `pixel_scale` (1 by default),

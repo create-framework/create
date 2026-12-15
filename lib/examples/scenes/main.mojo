@@ -31,7 +31,7 @@ struct Scenes(Program):
     var over: Over
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Scenes:
+    def create(mut app: App, mut canvas: Canvas) raises -> Scenes:
         return Scenes(
             scene=Scene.TITLE,
             best=0,
@@ -41,17 +41,17 @@ struct Scenes(Program):
             over=Over(),
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         var next: Scene
         if self.scene == Scene.TITLE:
-            next = self.title.update(context, canvas, self.best)
+            next = self.title.update(app, canvas, self.best)
         elif self.scene == Scene.PLAY:
-            next = self.play.update(context, canvas)
+            next = self.play.update(app, canvas)
         elif self.scene == Scene.PAUSE:
             self.play.draw(canvas)  # the game shows through, frozen
-            next = self.pause.update(context, canvas)
+            next = self.pause.update(app, canvas)
         else:
-            next = self.over.update(context, canvas)
+            next = self.over.update(app, canvas)
 
         if next != self.scene:
             self.switch(next)

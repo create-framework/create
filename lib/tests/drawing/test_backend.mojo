@@ -668,13 +668,13 @@ struct RotatedRect(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> RotatedRect:
+    def create(mut app: App, mut canvas: Canvas) raises -> RotatedRect:
         return RotatedRect(0)
 
     def __init__(out self, unused: Int):
         self._unused = unused
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.RED)

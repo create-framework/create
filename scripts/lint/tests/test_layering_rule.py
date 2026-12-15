@@ -22,7 +22,7 @@ class LayeringTest(unittest.TestCase):
 
     def test_an_import_from_an_outer_layer_fails(self):
         found = failures(
-            "lib/src/create/drawing/canvas.mojo", "x = 1\nfrom create.app import Context\n"
+            "lib/src/create/drawing/canvas.mojo", "x = 1\nfrom create.app import App\n"
         )
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0][0], 2)
@@ -51,7 +51,7 @@ class LayeringTest(unittest.TestCase):
         self.assertEqual(
             failures(
                 "lib/src/create/math/point.mojo",
-                '"""Example:\n\nfrom create.app import Context\n"""\n',
+                '"""Example:\n\nfrom create.app import App\n"""\n',
             ),
             [],
         )

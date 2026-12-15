@@ -14,7 +14,7 @@ var resolution = Dropdown(
 )
 
 # In `update`: drawn last, so its list is drawn over the rest.
-self.resolution.update(context, canvas)
+self.resolution.update(app, canvas)
 canvas.draw(self.resolution)
 if self.resolution.just_changed():
     self.apply(self.resolution.selected)
@@ -81,7 +81,7 @@ def __init__(
 ### `update`
 
 ```mojo
-def update(mut self, mut context: Context, mut canvas: Canvas) raises
+def update(mut self, mut app: App, mut canvas: Canvas) raises
 ```
 
 Read what the mouse did to it this frame, opening, choosing and closing, and work out its look: call it before drawing it.

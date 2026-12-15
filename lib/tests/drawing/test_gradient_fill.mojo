@@ -35,10 +35,10 @@ struct Scene[n: Int](Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         return Self(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(_RED_TO_BLUE)
@@ -107,12 +107,12 @@ struct LaidOut[extend: Bool](Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         comptime if Self.extend:
-            context.window.set_autoscale(Autoscale.EXTEND)
+            app.window.set_autoscale(Autoscale.EXTEND)
         return Self(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(
             Gradient.linear(Color.RED, Color.BLUE, direction=Vector.RIGHT)
         )
@@ -126,12 +126,10 @@ struct TransparentCapture(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> TransparentCapture:
+    def create(mut app: App, mut canvas: Canvas) raises -> TransparentCapture:
         return TransparentCapture(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(_RED_TO_BLUE)
         canvas.disable_stroke()
         canvas.fill(Color.GREEN)

@@ -15,12 +15,10 @@ struct OverflowingRect(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> OverflowingRect:
+    def create(mut app: App, mut canvas: Canvas) raises -> OverflowingRect:
         return OverflowingRect(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.GREEN)
@@ -48,14 +46,12 @@ struct RedBarsFromCreate(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> RedBarsFromCreate:
-        context.window.set_letterbox_color(Color.RED)
+    def create(mut app: App, mut canvas: Canvas) raises -> RedBarsFromCreate:
+        app.window.set_letterbox_color(Color.RED)
         canvas.background(Color.GREEN)
         return RedBarsFromCreate(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.GREEN)
 
 
@@ -80,15 +76,13 @@ struct BarsChangedLate(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> BarsChangedLate:
+    def create(mut app: App, mut canvas: Canvas) raises -> BarsChangedLate:
         return BarsChangedLate(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.GREEN)
-        assert_equal(context.window.letterbox_color(), Color.BLACK)
-        context.window.set_letterbox_color(Color.BLUE)
+        assert_equal(app.window.letterbox_color(), Color.BLACK)
+        app.window.set_letterbox_color(Color.BLUE)
 
 
 def test_a_letterbox_colour_set_mid_frame_paints_that_frame() raises -> None:
@@ -103,10 +97,10 @@ struct ScaledImage(Program):
         self.image = image^
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> ScaledImage:
+    def create(mut app: App, mut canvas: Canvas) raises -> ScaledImage:
         return ScaledImage(Image.load("../fixtures/test_2x2.bmp"))
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.image(self.image, (0.0, 0.0), 8, 8)
 

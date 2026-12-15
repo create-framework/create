@@ -19,19 +19,19 @@ struct Collisions(Program):
     var laser: Line
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Collisions:
+    def create(mut app: App, mut canvas: Canvas) raises -> Collisions:
         return Collisions(
             Rectangle((200, 0), 40, 300), Line((-400, 100), (400, 100))
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.fill(Color.GRAY)
         canvas.draw(self.wall)
         canvas.stroke(Color.BLUE, 4)
         canvas.draw(self.laser)
 
-        var player = Circle(context.input.mouse_position, 30)
+        var player = Circle(app.input.mouse_position, 30)
         canvas.stroke(Color.BLACK, 1)
         if player.overlaps(self.wall):  # two shapes touch
             canvas.fill(Color.RED)
@@ -41,10 +41,10 @@ struct Collisions(Program):
             canvas.fill(Color.GREEN)
         canvas.draw(player)
 
-        if self.wall.contains(context.input.mouse_position):  # a point is inside a shape
-            context.window.set_cursor(Cursor.HAND)
+        if self.wall.contains(app.input.mouse_position):  # a point is inside a shape
+            app.window.set_cursor(Cursor.HAND)
         else:
-            context.window.set_cursor(Cursor.ARROW)
+            app.window.set_cursor(Cursor.ARROW)
 
 
 def main() raises:
@@ -83,7 +83,7 @@ it as it is, so a spinning blade is tested against the player at its current ang
 
 ```mojo
 # In `update`, with a `blade: Capsule` field, a `player: Circle` and a `hurt` method:
-self.blade = self.blade.rotate(3 * context.time.delta)
+self.blade = self.blade.rotate(3 * app.time.delta)
 if self.blade.overlaps(player):
     self.hurt()
 ```
@@ -97,7 +97,7 @@ catches the hit:
 ```mojo
 # In `update`, with `position`, `velocity` and `radius` fields:
 var previous = self.position
-self.position = self.position + self.velocity * context.time.delta
+self.position = self.position + self.velocity * app.time.delta
 if Capsule(previous, self.position, self.radius).overlaps(self.wall):
     self.position = previous  # stop where it was, before the wall
     self.velocity = Vector.ZERO

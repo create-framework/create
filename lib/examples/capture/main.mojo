@@ -48,30 +48,30 @@ struct Capture(Program):
     var saved: String
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Capture:
+    def create(mut app: App, mut canvas: Canvas) raises -> Capture:
         # Saving into a folder that isn't there fails, so make it first.
         make_folder("out")
         return Capture(0, "")
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        self.angle += TURN_SPEED * context.time.delta
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        self.angle += TURN_SPEED * app.time.delta
 
-        var transparent = context.input.is_pressed(Key.SHIFT)
+        var transparent = app.input.is_pressed(Key.SHIFT)
 
         # Filed the moment the key is read, and written at `present`: the
         # file holds the whole frame however early in `update` it was asked
         # for, so nothing has to be rendered before asking.
-        if context.input.just_pressed(Key.S):
+        if app.input.just_pressed(Key.S):
             canvas.save_screenshot("out/screenshot.png")
             self.saved = "screenshot.png: the window, bars included"
-        elif context.input.just_pressed(Key.I):
+        elif app.input.just_pressed(Key.I):
             if transparent:
                 canvas.save_image("out/image@2x.png", 2, transparent=True)
                 self.saved = "image@2x.png: 1600x1000, transparent"
             else:
                 canvas.save_image("out/image.png")
                 self.saved = "image.png: 800x500, no bars"
-        elif context.input.just_pressed(Key.R):
+        elif app.input.just_pressed(Key.R):
             # Recording runs on by itself, frame after frame, until its
             # limit or a stop; the file is complete once it ends.
             if canvas.is_recording():
@@ -84,7 +84,7 @@ struct Capture(Program):
                     transparent=transparent,
                 )
                 self.saved = ""
-        elif context.input.just_pressed(Key.X) and canvas.is_recording():
+        elif app.input.just_pressed(Key.X) and canvas.is_recording():
             canvas.cancel_recording()
             self.saved = ""
 

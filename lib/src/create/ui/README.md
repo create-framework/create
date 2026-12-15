@@ -42,7 +42,7 @@ rules.
 
 ## A widget on its own
 
-**`update` reads the input; `draw_to` only draws.** A widget's `update(context, canvas)` finds the
+**`update` reads the input; `draw_to` only draws.** A widget's `update(app, canvas)` finds the
 pointer with `canvas.to_local`, so a widget under a camera or a transform is hit where it is drawn,
 and feeds it to the widget's `_Pointer`, which keeps whether it is hovered and held and this frame's
 press and click. A widget that hit-tests one shape does both with `_pointer.update_over`; one that
@@ -64,12 +64,12 @@ widget's own `enabled` field is left as the program set it: the tree's `disabled
 argument, so enabling a part of the tree again restores each widget as it was.
 
 **A widget used on its own reaches the compiled library too** (`_standalone.mojo`). Its public
-`update` is `@always_inline` and hands the widget, the `Context` and the `Canvas` to
+`update` is `@always_inline` and hands the widget, the `App` and the `Canvas` to
 `create_widget_update` by address, with the widget's kind (`_KIND`); the library calls `_update`.
 `_Framed`'s `draw_to`, and a dropdown's and a number field's, go through `create_widget_draw` the
 same way. So a program that names a `Button` compiles its fields and queries, not its update or
-drawing. The library refuses a program whose widget, `Context`, `Canvas` or widgets' looks have
-other sizes (`_STANDALONE_LAYOUT`, `_LOOKS_LAYOUT`).
+drawing. The library refuses a program whose widget, `App`, `Canvas` or widgets' looks have other
+sizes (`_STANDALONE_LAYOUT`, `_LOOKS_LAYOUT`).
 
 **A widget's look sits behind an `ArcPointer`,** and is worked out in the library. A constructor
 starts from a blank look the library builds (`create_widget_blank_look`, `_blank_look`), and then
@@ -86,7 +86,7 @@ turns anything itself:
   `_draw_upright` is given; `_Framed`'s `draw_to` draws them inside
   `canvas.transform(_frame_transform(rect))`, so its text, clips and shadows turn with it, and the
   transform is the identity when the rect is upright.
-- **The pointer.** `_update` measures the pointer as `_pointer_in(rect, context, canvas)` gives it,
+- **The pointer.** `_update` measures the pointer as `_pointer_in(rect, app, canvas)` gives it,
   turned into the frame, against upright shapes: `_pointer.update_over(rect, shape, …)` does both
   for a widget hit in one shape. A slider's drag, a text field's caret and an option or a tab under
   the pointer are all measured this way.
@@ -268,19 +268,18 @@ over the focus ring, its text turned with the box. It never takes part in hit-te
 
 **What is timed wakes an on-demand loop.** In `FrameMode.ON_DEMAND` the loop runs a frame only for
 an event or a request, and three things in `ui` change with time alone, by the real clock. Each asks
-with `context.time._request_frame_at(time)` every frame it waits, since the requests last one frame:
-a focused, enabled `TextField` for when its caret next turns on or off (a second after
-`last_change`, then every half second), `_place_tooltip` for when a pending tooltip is due, and
-`_navigate` for a held gamepad direction's next repeat (`_PadRepeat.next`), held on the d-pad or the
-stick alike. A program can't see these wake-ups, which is why the guide has a program draw its `UI`
-every `update`.
+with `app.time._request_frame_at(time)` every frame it waits, since the requests last one frame: a
+focused, enabled `TextField` for when its caret next turns on or off (a second after `last_change`,
+then every half second), `_place_tooltip` for when a pending tooltip is due, and `_navigate` for a
+held gamepad direction's next repeat (`_PadRepeat.next`), held on the d-pad or the stick alike. A
+program can't see these wake-ups, which is why the guide has a program draw its `UI` every `update`.
 
 **The cursor is asked for, not set.** `_describe` gives each widget's `cursor` for this frame: the
 hand while a clickable widget or a scroll area's thumb is hovered or held, the I-beam while a text
 field is, and for a number field whichever part is. After the widgets are updated, `_ask_for_cursor`
 takes the last in drawing order that wants one, which is the one hovered or held, and asks for it
-with `context._request_cursor`, unless `ui.disable_cursors()`. The request lasts the frame, so the
-program's own cursor returns as soon as no `UI` asks.
+with `app.window._request_cursor`, unless `ui.disable_cursors()`. The request lasts the frame, so
+the program's own cursor returns as soon as no `UI` asks.
 
 ## Focus and the devices
 
@@ -307,10 +306,10 @@ rebinds `Action.UI_ACCEPT` or `Action.UI_UP` moves every widget's focus with its
 `_keys` reads an action's keys and mouse buttons from every player's map, since the keyboard is
 everyone's, and `_pad` reads its gamepad buttons from each pad that drives the tree, each by its own
 player's map. `_navigate` first grows the maps of players whose pads are connected
-(`context.input._grow_actions`), so a pad the program never named still drives a `UI`. The left
-stick pushes as the d-pad does, whatever the bindings. A key the tree acted on, such as Escape
-leaving a text field, is marked with `context.input._use_keys()`, so the run's own built-ins, full
-screen and quit, don't act on it too.
+(`app.input._grow_actions`), so a pad the program never named still drives a `UI`. The left stick
+pushes as the d-pad does, whatever the bindings. A key the tree acted on, such as Escape leaving a
+text field, is marked with `app.input._use_keys()`, so the run's own built-ins, full screen and
+quit, don't act on it too.
 
 **The arrows follow a turned widget.** A widget that steps with the arrows has its own forward
 direction, right for a slider or tabs and down for a choice group or a dropdown's open list;
@@ -360,10 +359,10 @@ alpha, so a transparent colour stays transparent.
 
 ## Testing
 
-Tests in `lib/tests/ui/` build widgets or a `UI`, a `Context` and an offscreen `Canvas` directly,
-and feed input through the devices' `_` methods between frames, with the helpers in
+Tests in `lib/tests/ui/` build widgets or a `UI`, a `App` and an offscreen `Canvas` directly, and
+feed input through the devices' `_` methods between frames, with the helpers in
 `lib/tests/ui/_input.mojo` (`next_frame`, `point_at`, `press`, `release`, `press_key`,
 `connect_pad`, `press_pad`). A widget answers in the frame it is updated, so a test sets the input,
-updates, then asks. A fresh `Context` has the mouse at the origin, so a test that wants nothing
-hovered points away first. Tests reach internals such as `ui._focused` by path; the pixel tests read
-colours with `canvas.color_at`.
+updates, then asks. A fresh `App` has the mouse at the origin, so a test that wants nothing hovered
+points away first. Tests reach internals such as `ui._focused` by path; the pixel tests read colours
+with `canvas.color_at`.

@@ -1,31 +1,31 @@
 # Keyboard
 
-`context.input` tells a program which keys are held, and which went down or came up this frame. This
+`app.input` tells a program which keys are held, and which went down or came up this frame. This
 page explains how keys are named, and why. Reading what the player types, as text, is a separate
 job, explained in [Typing](typing.md). What every device has in common (`is_pressed`, `just_pressed`
 and `just_released`) is in [Input](input.md#held-pressed-and-released).
 
 ## Reading keys
 
-`context.input.is_pressed(key)` is true while a key is held, and `just_pressed(key)` and
+`app.input.is_pressed(key)` is true while a key is held, and `just_pressed(key)` and
 `just_released(key)` only in the frame it goes down or comes up:
 
 ```mojo
 # In `update`: walk while an arrow is held, jump once per press of Space.
-var step = 200 * context.time.delta
-if context.input.is_pressed(Key.LEFT):
+var step = 200 * app.time.delta
+if app.input.is_pressed(Key.LEFT):
     self.position = self.position - Vector(step, 0)
-if context.input.is_pressed(Key.RIGHT):
+if app.input.is_pressed(Key.RIGHT):
     self.position = self.position + Vector(step, 0)
-if context.input.just_pressed(Key.SPACE):
+if app.input.just_pressed(Key.SPACE):
     self.jump()
 ```
 
-`context.input.keyboard_key` is the most recently pressed key, or `Key.NONE` before any.
+`app.input.keyboard_key` is the most recently pressed key, or `Key.NONE` before any.
 
 ## Every key, in order
 
-`context.input.keyboard_events()` lists everything the keyboard did this frame, in the order it came
+`app.input.keyboard_events()` lists everything the keyboard did this frame, in the order it came
 (see [Every event, in order](input.md#every-event-in-order)). Each item is a `KeyboardEvent`, whose
 `kind` is one of:
 
@@ -43,7 +43,7 @@ though `just_pressed` is true only once:
 
 ```mojo
 # In `update`: fire once for every tap of Space, however fast they come.
-for event in context.input.keyboard_events():
+for event in app.input.keyboard_events():
     if event.is_press(Key.SPACE):
         self.fire()
 ```
@@ -57,8 +57,7 @@ the same fingers whatever keyboard the player has.
 
 Because a `Key` is a place on the keyboard, it never tells you which character the player meant to
 type. With [text input enabled](typing.md#enabling-text-input), read characters from
-`context.input.typed_text`. It includes the effects of Shift, the keyboard layout and the input
-method.
+`app.input.typed_text`. It includes the effects of Shift, the keyboard layout and the input method.
 
 ## Modifier keys
 

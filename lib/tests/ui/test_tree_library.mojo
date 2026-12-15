@@ -29,13 +29,13 @@ from create.ui.ui import (
 def _update(mut ui: UI, layout: Int) raises -> Tuple[Bool, String]:
     """Call `create_ui_update` as a program compiled with `layout` would:
     whether it updated, and the error it wrote."""
-    var context = Context()
+    var app = App()
     var canvas = Canvas(200, 100)
     var location = Slot(call_location())
     var error = Slot(String())
     var ok = entry[_UpdateUI, "create_ui_update"]()(
         address(ui),
-        address(context),
+        address(app),
         address(canvas),
         location.address(),
         layout,
@@ -43,7 +43,7 @@ def _update(mut ui: UI, layout: Int) raises -> Tuple[Bool, String]:
     )
     # Passed by address only, so kept alive past the call by hand.
     _ = location^
-    _ = context^
+    _ = app^
     _ = canvas^
     return (ok, error^.take())
 

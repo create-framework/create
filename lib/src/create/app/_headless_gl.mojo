@@ -19,7 +19,7 @@ from create.drawing.antialiasing import Antialiasing
 from create.drawing.autoscale import Autoscale
 from create.drawing._gl_backend import GLRenderer
 from create.drawing.canvas import _PersistentCanvasState
-from create.app.context import Context
+from create.app.app import App
 from create.drawing._surface import MemorySurface
 
 from ._step import first_step, step
@@ -71,30 +71,30 @@ def _run_headless_gl(
     var gl = GLRenderer()
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
-    var context = Context()
-    context.window.set_design_size(width, height)
-    context.window.set_autoscale(autoscale)
+    var app = App()
+    app.window.set_design_size(width, height)
+    app.window.set_autoscale(autoscale)
     # Before create(), from the arguments, as in the windowed loops.
-    context.window._set_viewport(state, pw, ph)
-    first_step(driver, context, state)
+    app.window._set_viewport(state, pw, ph)
+    first_step(driver, app, state)
     state._backend[].present_gpu(gl, pw, ph, state._view.scale)
     var now = 0
-    context.time._start(now)
+    app.time._start(now)
     # Frame 1, `create` and its `update`, ran in `first_step`.
     var frames_run = 1
-    while not context.window._closing and _more(frames_run, frames):
+    while not app.window._closing and _more(frames_run, frames):
         frames_run += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in create() or a previous update() reaches this one.
-        context.window._set_viewport(state, pw, ph)
+        app.window._set_viewport(state, pw, ph)
         # This frame's presses, releases and typed text start empty, as
         # apply_events starts them in the windowed loops: there are no events
-        # here, but a program may feed the context's devices itself.
-        context._new_input_frame()
+        # here, but a program may feed the app's devices itself.
+        app._new_input_frame()
         now += _FRAME_NANOSECONDS
-        context._advance_frame(now)
+        app._advance_frame(now)
         # every frame drawn, whatever the frame mode: nothing to wait for
-        state = step(driver, context, state^)
+        state = step(driver, app, state^)
         state._backend[].present_gpu(gl, pw, ph, state._view.scale)
     state._backend[].captures.finish_recording()
 

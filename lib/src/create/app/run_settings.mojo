@@ -49,7 +49,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
     var headless: Bool
     """Whether to run without a window, as `run_headless` does: time
     advances 16 ms a frame, the input is empty and the window settings are
-    ignored. The run lasts until `context.window.close()`, or until `frames` is
+    ignored. The run lasts until `app.window.close()`, or until `frames` is
     reached. `False` by default."""
     var frames: Optional[Int]
     """How many frames to run before quitting, with a window or without one,

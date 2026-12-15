@@ -107,7 +107,7 @@ takes exact lengths instead, in the same units as the thickness:
 
 ```mojo
 # In `update`: marching ants round a selection.
-var ants = StrokeDash(6, 6).with(offset=context.time.elapsed * 20)
+var ants = StrokeDash(6, 6).with(offset=app.time.elapsed * 20)
 with canvas.style(stroke=Color.BLACK, fill_enabled=False, stroke_dash=ants):
     canvas.draw(self.selection)
 ```

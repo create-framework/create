@@ -38,7 +38,7 @@ focus off the edge of a list. A click doesn't scroll, since what was clicked is 
 # focus the name field as the dialog opens.
 if self.just_opened:
     self.ui.focus(self.name)
-self.ui.update(context, canvas)
+self.ui.update(app, canvas)
 canvas.draw(self.ui)
 ```
 
@@ -93,10 +93,10 @@ on their keys. The keys are in player 0's actions and are read from the keyboard
 ```mojo
 # In `create`: Space is the game's jump, so only Enter presses a focused button,
 # and Escape opens the pause menu rather than taking focus away.
-context.input.unbind(Action.UI_ACCEPT)
-context.input.bind(Action.UI_ACCEPT, Key.ENTER, Gamepad.SOUTH)
-context.input.unbind(Action.UI_BACK)
-context.input.bind(Action.UI_BACK, Gamepad.EAST)
+app.input.unbind(Action.UI_ACCEPT)
+app.input.bind(Action.UI_ACCEPT, Key.ENTER, Gamepad.SOUTH)
+app.input.unbind(Action.UI_BACK)
+app.input.bind(Action.UI_BACK, Gamepad.EAST)
 ```
 
 **Keys act only on focus from the keyboard, a gamepad or `ui.focus`, not on focus from a click.** A
@@ -123,21 +123,21 @@ A game reads the same keyboard and mouse as its UI, so a click on a menu button 
 weapon, and typing a name with W in it could walk the player forward. Two readings on the `UI` say
 when the input is the UI's:
 
-- **`self.ui.wants_mouse(context)`** is true while the pointer is over one of its widgets, or one is
+- **`self.ui.wants_mouse(app)`** is true while the pointer is over one of its widgets, or one is
   held, such as a slider being dragged.
-- **`self.ui.wants_keyboard(context)`** is true while a text field has focus, while a widget has
-  focus from the keyboard (so the keys act on it), and in the frame a key acted on the UI, such as
-  the Escape that leaves a field. Escape after a click on a button still takes the button's focus
-  away, but leaves `wants_keyboard` false, since that focus took no keys: the game can pause on it.
+- **`self.ui.wants_keyboard(app)`** is true while a text field has focus, while a widget has focus
+  from the keyboard (so the keys act on it), and in the frame a key acted on the UI, such as the
+  Escape that leaves a field. Escape after a click on a button still takes the button's focus away,
+  but leaves `wants_keyboard` false, since that focus took no keys: the game can pause on it.
 
 Check them after `ui.update`, before reading input for the game itself. A `UI` not updated this
 frame or last, such as a menu that has closed, wants neither:
 
 ```mojo
-# In `update`, with a `ui: UI` field, after `self.ui.update(context, canvas)`:
-if context.input.just_pressed(Mouse.LEFT) and not self.ui.wants_mouse(context):
+# In `update`, with a `ui: UI` field, after `self.ui.update(app, canvas)`:
+if app.input.just_pressed(Mouse.LEFT) and not self.ui.wants_mouse(app):
     self.fire()
-if context.input.just_pressed(Key.ESCAPE) and not self.ui.wants_keyboard(context):
+if app.input.just_pressed(Key.ESCAPE) and not self.ui.wants_keyboard(app):
     self.paused = not self.paused
 ```
 

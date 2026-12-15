@@ -20,7 +20,7 @@ from create.app._window import (
     SYSTEM_CURSOR_TEXT,
     SYSTEM_CURSOR_WAIT,
 )
-from create.app.context import Context
+from create.app.app import App
 from create.app.cursor import Cursor
 from create.app.window_mode import WindowMode
 from create.drawing._viewport import Viewport
@@ -38,20 +38,20 @@ struct _AppliedWindow(Movable):
     var clipboard_writes: Int
     var mode: WindowMode
 
-    def __init__(out self, context: Context):
+    def __init__(out self, app: App):
         """Seeded from the dials as `run` set them, which the window was
         opened with."""
-        self.title = context.window._title
-        self.resizable = context.window._resizable
+        self.title = app.window._title
+        self.resizable = app.window._resizable
         # Seeded before `create` runs, from the default: the arrow a new
         # window shows.
-        self.cursor = context.window._cursor
+        self.cursor = app.window._cursor
         # A new window leaves the pointer free.
         self.mouse_locked = False
         # A new window leaves text input off.
         self.text_input = False
-        self.clipboard_writes = context.input._clipboard_writes
-        self.mode = context.window._window_mode
+        self.clipboard_writes = app.input._clipboard_writes
+        self.mode = app.window._window_mode
 
 
 struct _FramePacer(Movable):
@@ -87,7 +87,7 @@ struct _FramePacer(Movable):
 struct _ShownFrame(Movable):
     """The mapping of the last frame the window showed, which a kept image
     was drawn for: when the next frame's differs, the image no longer fits
-    and the frame has to be drawn (`context.time.is_redraw_needed()`)."""
+    and the frame has to be drawn (`app.time.is_redraw_needed()`)."""
 
     var view: Viewport
 
@@ -111,19 +111,19 @@ struct _ShownFrame(Movable):
 
 def _wait_if_idle[
     W: NativeWindow
-](mut win: W, context: Context, every_frame: Bool) raises -> Int:
+](mut win: W, app: App, every_frame: Bool) raises -> Int:
     """Wait for an event, or until the time a frame was asked for, if
-    `context.time._wake_time` says to wait; return the nanoseconds waited, which
+    `app.time._wake_time` says to wait; return the nanoseconds waited, which
     the clock leaves out of scaled time. `every_frame` never waits: a
     recording runs, or the run is limited to a number of frames, which a
     wait for an event could hold up for ever."""
-    var wake = context.time._wake_time(every_frame or context.window._closing)
+    var wake = app.time._wake_time(every_frame or app.window._closing)
     if not wake:
         return 0
     var start = win.ticks()
     var timeout_ms = -1
     if wake.value() < Float64.MAX:
-        var seconds = wake.value() - context.time._seconds_at(start)
+        var seconds = wake.value() - app.time._seconds_at(start)
         if seconds <= 0:
             return 0
         timeout_ms = Int(ceil(seconds * 1000))
@@ -133,18 +133,18 @@ def _wait_if_idle[
 
 def _apply_window_dials[
     W: NativeWindow
-](mut win: W, mut applied: _AppliedWindow, context: Context) raises:
+](mut win: W, mut applied: _AppliedWindow, app: App) raises:
     """Send the window the title, resizability, cursor, pointer lock, text
     input and clipboard the program set, if they changed. Called before
     presenting, so the change shows with the frame it was made in."""
-    if context.window._title != applied.title:
-        win.set_title(context.window._title)
-        applied.title = context.window._title
-    if context.window._resizable != applied.resizable:
-        win.set_resizable(context.window._resizable)
-        applied.resizable = context.window._resizable
+    if app.window._title != applied.title:
+        win.set_title(app.window._title)
+        applied.title = app.window._title
+    if app.window._resizable != applied.resizable:
+        win.set_resizable(app.window._resizable)
+        applied.resizable = app.window._resizable
     # the program's cursor, or the one a `UI` asked for this frame
-    var cursor = context._shown_cursor()
+    var cursor = app._shown_cursor()
     if cursor != applied.cursor:
         if cursor == Cursor.HIDDEN:
             win.show_cursor(False)
@@ -153,17 +153,17 @@ def _apply_window_dials[
                 win.show_cursor(True)
             win.set_system_cursor(_system_cursor(cursor))
         applied.cursor = cursor
-    if context.input._lock_mouse != applied.mouse_locked:
-        win.lock_mouse(context.input._lock_mouse)
-        applied.mouse_locked = context.input._lock_mouse
+    if app.input._lock_mouse != applied.mouse_locked:
+        win.lock_mouse(app.input._lock_mouse)
+        applied.mouse_locked = app.input._lock_mouse
     # the program's setting, or a widget with focus asking this frame
-    var text_input = context.input._takes_text_input()
+    var text_input = app.input._takes_text_input()
     if text_input != applied.text_input:
         win.set_text_input(text_input)
         applied.text_input = text_input
-    if context.input._clipboard_writes != applied.clipboard_writes:
-        win.set_clipboard(context.input._clipboard)
-        applied.clipboard_writes = context.input._clipboard_writes
+    if app.input._clipboard_writes != applied.clipboard_writes:
+        win.set_clipboard(app.input._clipboard)
+        applied.clipboard_writes = app.input._clipboard_writes
 
 
 def _system_cursor(cursor: Cursor) -> Int:
@@ -196,14 +196,14 @@ def _system_cursor(cursor: Cursor) -> Int:
 
 def _apply_window_mode[
     W: NativeWindow
-](mut win: W, mut applied: _AppliedWindow, context: Context) raises -> Int:
+](mut win: W, mut applied: _AppliedWindow, app: App) raises -> Int:
     """Switch the window's mode if the program changed it, and wait for the
     window to take its new size; return the nanoseconds the wait took, which
     the loop hands the next frame's clock as waited, so the wait doesn't
     land in its `delta`. Called after presenting: the frame just shown was
     drawn for the old size, and the loop reads the new one at the top of
     the next."""
-    var mode = context.window._window_mode
+    var mode = app.window._window_mode
     if mode == applied.mode:
         return 0
     win.set_mode(
@@ -230,11 +230,11 @@ def _frame_rate_cap(max_frame_rate: Int, kept: Bool, refresh_rate: Int) -> Int:
 
 def _finish_frame[
     W: NativeWindow
-](mut win: W, context: Context, mut pacer: _FramePacer, kept: Bool) raises:
-    """Hand this frame's `context.input.rumble` calls to the pads, then sleep
+](mut win: W, app: App, mut pacer: _FramePacer, kept: Bool) raises:
+    """Hand this frame's `app.input.rumble` calls to the pads, then sleep
     until the frame's deadline under `_frame_rate_cap`, if it has one.
     `kept` when the frame kept the last image rather than presenting."""
-    for rumble in context.input._rumbles:
+    for rumble in app.input._rumbles:
         win.rumble_gamepad(
             rumble.id,
             rumble.low_frequency,
@@ -244,7 +244,7 @@ def _finish_frame[
     var refresh_rate = win.refresh_rate() if kept else 0
     var nanoseconds = pacer.wait(
         win.ticks(),
-        _frame_rate_cap(context.time._max_frame_rate, kept, refresh_rate),
+        _frame_rate_cap(app.time._max_frame_rate, kept, refresh_rate),
     )
     if nanoseconds > 0:
         sleep(Float64(nanoseconds) / 1e9)

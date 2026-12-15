@@ -11,7 +11,7 @@ A number between `minimum` and `maximum`, typed into a field or stepped with the
 var players = NumberField(2, 1, 8, Rectangle((0, 0), 220, 40))
 
 # In `update`:
-self.players.update(context, canvas)
+self.players.update(app, canvas)
 canvas.draw(self.players)
 if self.players.just_changed():
     self.seats = Int(self.players.value)
@@ -69,7 +69,7 @@ def __init__(
 ### `update`
 
 ```mojo
-def update(mut self, mut context: Context, mut canvas: Canvas) raises
+def update(mut self, mut app: App, mut canvas: Canvas) raises
 ```
 
 Read what the mouse and keyboard did to it this frame, and work out its look: call it before drawing it.

@@ -1,11 +1,11 @@
 from create.drawing.canvas import Canvas, _PersistentCanvasState
-from create.app.context import Context
+from create.app.app import App
 from ._driver import _Driver
 
 
 def first_step(
     mut driver: _Driver,
-    mut context: Context,
+    mut app: App,
     mut state: _PersistentCanvasState,
 ) raises:
     """Build the program with `create`, then run frame 1's `update` on the
@@ -20,16 +20,16 @@ def first_step(
     is presented, so a slow `create` (loading fonts, decoding audio) does not
     land in the next frame's delta.
     """
-    context._count_frame()
-    # The clock a recording is timed by: render never sees `Context`. Real
+    app._count_frame()
+    # The clock a recording is timed by: render never sees `App`. Real
     # time, so a GIF plays at the speed the frames were shown.
-    state._backend[].captures.clock = context.time.real_elapsed
-    var canvas = context._new_canvas(state^)
+    state._backend[].captures.clock = app.time.real_elapsed
+    var canvas = app._new_canvas(state^)
     try:
-        driver.create(context, canvas)
+        driver.create(app, canvas)
         # `update` starts from the default style, as in every later frame.
         canvas._reset_style_and_transform()
-        var drew = _frame(driver, context, canvas)
+        var drew = _frame(driver, app, canvas)
         state = canvas^._release()
         state.drew = drew
     except e:
@@ -41,7 +41,7 @@ def first_step(
 
 def step(
     mut program: _Driver,
-    mut context: Context,
+    mut app: App,
     var state: _PersistentCanvasState,
 ) raises -> _PersistentCanvasState:
     """Advance `program` by one frame and hand its recorded state back.
@@ -54,7 +54,7 @@ def step(
     in the window.
 
     `state` travels in and out because a `Canvas` is a per-frame view: it is
-    built for this frame and dropped before the frame is presented. `context`
+    built for this frame and dropped before the frame is presented. `app`
     is borrowed rather than moved for the opposite reason: it is never a
     `Canvas`'s to own, which is what lets `update` be handed both at once.
 
@@ -67,28 +67,28 @@ def step(
     know how to build; in the windowed case that is only valid after events
     have been pumped.
     """
-    state._backend[].captures.clock = context.time.real_elapsed
-    var canvas = context._new_canvas(state^)
-    var drew = _frame(program, context, canvas)
+    state._backend[].captures.clock = app.time.real_elapsed
+    var canvas = app._new_canvas(state^)
+    var drew = _frame(program, app, canvas)
     var released = canvas^._release()
     released.drew = drew
     return released^
 
 
 def _frame(
-    mut program: _Driver, mut context: Context, mut canvas: Canvas
+    mut program: _Driver, mut app: App, mut canvas: Canvas
 ) raises -> Bool:
     """A frame's body, on a canvas already built: read the actions, call
     `update`, act on the built-in actions and record the letterbox. Return
     whether `update` drew anything, which `FrameMode.ON_DEMAND` reads."""
-    context.input._read_actions()
-    var bars = context.window.letterbox_color()
-    program.update(context, canvas)
-    context._apply_builtin_actions()
+    app.input._read_actions()
+    var bars = app.window.letterbox_color()
+    program.update(app, canvas)
+    app._apply_builtin_actions()
     # Read before the letterbox, which the loop records, not the program. A
     # new letterbox colour is a change the frame has to show, as a draw is.
-    var drew = canvas._drew() or context.window.letterbox_color() != bars
+    var drew = canvas._drew() or app.window.letterbox_color() != bars
     # Recorded last, so it doubles as the clip for anything rendered out of
     # bounds: the replay honours the buffer's order.
-    canvas._render_letterbox(context.window.letterbox_color())
+    canvas._render_letterbox(app.window.letterbox_color())
     return drew

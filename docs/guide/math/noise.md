@@ -19,20 +19,20 @@ struct Hills(Program):
     var noise: Noise
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Hills:
+    def create(mut app: App, mut canvas: Canvas) raises -> Hills:
         var random = Random(7)
         var stars = List[Point]()
         for _ in range(60):
             stars.append(Point(random.float(-640, 640), random.float(0, 360)))
         return Hills(stars^, Noise(7, feature_size=300))
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color(20, 24, 48))
         canvas.disable_stroke()
         canvas.fill(Color.WHITE)
         for star in self.stars:
             canvas.circle(star, 2)
-        var scroll = context.time.elapsed * 100
+        var scroll = app.time.elapsed * 100
         canvas.stroke(Color(60, 140, 80), 6)
         var x = canvas.left()
         while x < canvas.right():
@@ -82,7 +82,7 @@ the units you pass to `at`. `Noise(feature_size=120)` makes hills about 120 unit
 feature size gives broad, gentle shapes; a smaller one, busy, tightly packed ones.
 
 `feature_size` stretches only positions, not time. To make `at(position, time)` change faster or
-more slowly, scale the time you pass in: `noise.at(position, context.time.elapsed * 0.3)` changes at
+more slowly, scale the time you pass in: `noise.at(position, app.time.elapsed * 0.3)` changes at
 less than a third of the speed.
 
 **Detail.** Noise is built in layers, called **octaves**: a broad first layer for the overall shape,

@@ -6,7 +6,7 @@ from create.input.key import Key
 from create.input.keyboard_event import KeyboardEvent
 from create.input.keyboard_event_kind import KeyboardEventKind
 
-from create.app import Context
+from create.app import App
 
 
 struct _TextBuffer(Copyable, Movable):
@@ -67,24 +67,24 @@ struct _TextBuffer(Copyable, Movable):
 
     # ------------------------------------------------------------- update
 
-    def update(mut self, mut context: Context):
+    def update(mut self, mut app: App):
         """Apply one frame's typing, in the order it was typed. Takes the
-        whole `Context` for its clipboard, which copy, cut and paste use."""
-        # Copied, since copy and cut write to the context it lives on.
-        var events = context.input.keyboard_events().copy()
+        whole `App` for its clipboard, which copy, cut and paste use."""
+        # Copied, since copy and cut write to the app it lives on.
+        var events = app.input.keyboard_events().copy()
         for event in events:
             if event.kind == KeyboardEventKind.TEXT:
                 self.insert(event.text)
             elif event.kind != KeyboardEventKind.RELEASE:
-                self._apply(event, context)
+                self._apply(event, app)
 
-    def _apply(mut self, event: KeyboardEvent, mut context: Context):
+    def _apply(mut self, event: KeyboardEvent, mut app: App):
         comptime macos = CompilationTarget.is_macos()
         var command = event.super_key if macos else event.ctrl
         var word = event.alt if macos else event.ctrl
         var select = event.shift
         var key = event.key
-        if command and not macos and self._shortcut(event, context):
+        if command and not macos and self._shortcut(event, app):
             return
         if command and macos:
             if key == Key.LEFT:
@@ -92,7 +92,7 @@ struct _TextBuffer(Copyable, Movable):
             elif key == Key.RIGHT:
                 self.move_to_end(select=select)
             else:
-                _ = self._shortcut(event, context)
+                _ = self._shortcut(event, app)
             return
         if key == Key.BACKSPACE:
             if word:
@@ -119,18 +119,18 @@ struct _TextBuffer(Copyable, Movable):
         elif key == Key.END:
             self.move_to_end(select=select)
 
-    def _shortcut(mut self, event: KeyboardEvent, mut context: Context) -> Bool:
+    def _shortcut(mut self, event: KeyboardEvent, mut app: App) -> Bool:
         """Select all, copy, cut or paste, if `event` is one; whether it
         was. By the key's label, falling back to its position where no label
         came with it."""
         if _is_letter(event, "a", Key.A):
             self.select_all()
         elif _is_letter(event, "c", Key.C):
-            self.copy(context)
+            self.copy(app)
         elif _is_letter(event, "x", Key.X):
-            self.cut(context)
+            self.cut(app)
         elif _is_letter(event, "v", Key.V):
-            self.paste(context)
+            self.paste(app)
         else:
             return False
         return True
@@ -241,21 +241,21 @@ struct _TextBuffer(Copyable, Movable):
 
     # ---------------------------------------------------------- clipboard
 
-    def copy(self, mut context: Context):
+    def copy(self, mut app: App):
         """Put the selection on the clipboard, if there is one."""
         var selected = self.selected_text()
         if selected:
-            context.input.set_clipboard(selected)
+            app.input.set_clipboard(selected)
 
-    def cut(mut self, mut context: Context):
+    def cut(mut self, mut app: App):
         """Put the selection on the clipboard and delete it."""
-        self.copy(context)
+        self.copy(app)
         _ = self._delete_selection()
 
-    def paste(mut self, context: Context):
+    def paste(mut self, app: App):
         """Insert the clipboard's text, as if typed. A line field takes one
         line, so a newline pastes as a space."""
-        var pasted = context.input.clipboard().replace("\r\n", " ")
+        var pasted = app.input.clipboard().replace("\r\n", " ")
         self.insert(pasted.replace("\n", " ").replace("\r", " "))
 
     # ----------------------------------------------------------- internal

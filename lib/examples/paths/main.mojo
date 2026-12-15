@@ -66,7 +66,7 @@ struct Paths(Program):
     """How far along the path the dot is."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Paths:
+    def create(mut app: App, mut canvas: Canvas) raises -> Paths:
         return Paths(
             path=road(),
             cap=StrokeCap.ROUND,
@@ -76,34 +76,34 @@ struct Paths(Program):
             travelled=0,
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.input.just_pressed(Key.C):
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.input.just_pressed(Key.C):
             if self.cap == StrokeCap.BUTT:
                 self.cap = StrokeCap.ROUND
             elif self.cap == StrokeCap.ROUND:
                 self.cap = StrokeCap.SQUARE
             else:
                 self.cap = StrokeCap.BUTT
-        if context.input.just_pressed(Key.J):
+        if app.input.just_pressed(Key.J):
             if self.join == StrokeJoin.MITER:
                 self.join = StrokeJoin.ROUND
             elif self.join == StrokeJoin.ROUND:
                 self.join = StrokeJoin.BEVEL
             else:
                 self.join = StrokeJoin.MITER
-        if context.input.just_pressed(Key.D):
+        if app.input.just_pressed(Key.D):
             self.dashed = not self.dashed
-        if context.input.just_pressed(Key.X):
+        if app.input.just_pressed(Key.X):
             self.closed = not self.closed
 
         # `at_distance` moves the dot the same distance every second, however
         # long each piece of the path is.
         self.travelled = wrap(
-            self.travelled + SPEED * context.time.delta, self.path.length()
+            self.travelled + SPEED * app.time.delta, self.path.length()
         )
         var dot = self.path.at_distance(self.travelled)
 
-        var mouse = context.input.mouse_position
+        var mouse = app.input.mouse_position
         var cursor = Circle(mouse, CURSOR_RADIUS)
         var nearest = self.path.closest_point(mouse)
 

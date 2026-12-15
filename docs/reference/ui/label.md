@@ -11,7 +11,7 @@ Text placed in a rectangle, by an alignment: against its left edge unless told o
 var title = Label("Settings", Rectangle((0, 200), 300, 40), Align.CENTER)
 
 # In `update`:
-self.title.update(context, canvas)
+self.title.update(app, canvas)
 canvas.draw(self.title)
 ```
 
@@ -47,7 +47,7 @@ def __init__(
 ### `update`
 
 ```mojo
-def update(mut self, mut context: Context, mut canvas: Canvas) raises
+def update(mut self, mut app: App, mut canvas: Canvas) raises
 ```
 
 Work out its look from its fields: call it before drawing it.

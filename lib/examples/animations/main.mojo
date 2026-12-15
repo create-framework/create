@@ -41,7 +41,7 @@ struct Animations(Program):
     var pulse: Tween
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Animations:
+    def create(mut app: App, mut canvas: Canvas) raises -> Animations:
         var sheet = Image.load("assets/character.png")
 
         # Row-major: the first four cells are the idle cycle, the next four
@@ -63,10 +63,10 @@ struct Animations(Program):
 
         return Animations(idle^, run^, spin^, animator^, 0, False, pulse)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        var speed = 240 * context.time.delta
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        var speed = 240 * app.time.delta
 
-        if context.input.just_pressed(Key.SPACE) and not self.spinning:
+        if app.input.just_pressed(Key.SPACE) and not self.spinning:
             # A one-shot: it holds its last frame and reports is_finished().
             self.animator.play(self.spin)
             self.spinning = True
@@ -76,9 +76,9 @@ struct Animations(Program):
                 self.spinning = False
         else:
             var dx = 0.0
-            if context.input.is_pressed(Key.A) or context.input.is_pressed(Key.LEFT):
+            if app.input.is_pressed(Key.A) or app.input.is_pressed(Key.LEFT):
                 dx -= speed
-            if context.input.is_pressed(Key.D) or context.input.is_pressed(Key.RIGHT):
+            if app.input.is_pressed(Key.D) or app.input.is_pressed(Key.RIGHT):
                 dx += speed
             self.x += dx
 
@@ -94,18 +94,14 @@ struct Animations(Program):
         # The run's time, not the animator's own: everything timed by
         # scaled time (the animator, and the movement by `delta` above)
         # slows and pauses together. Both apply from the next frame.
-        if context.input.just_pressed(Key.P):
-            context.time.set_paused(not context.time.is_paused())
+        if app.input.just_pressed(Key.P):
+            app.time.set_paused(not app.time.is_paused())
 
-        if context.input.just_pressed(Key.UP):
-            context.time.set_scale(
-                min(context.time.scale() + SCALE_STEP, MAX_SCALE)
-            )
+        if app.input.just_pressed(Key.UP):
+            app.time.set_scale(min(app.time.scale() + SCALE_STEP, MAX_SCALE))
 
-        if context.input.just_pressed(Key.DOWN):
-            context.time.set_scale(
-                max(context.time.scale() - SCALE_STEP, MIN_SCALE)
-            )
+        if app.input.just_pressed(Key.DOWN):
+            app.time.set_scale(max(app.time.scale() - SCALE_STEP, MIN_SCALE))
 
         var margin = Float64(SIZE) / 2
         self.x = clamp(self.x, canvas.left() + margin, canvas.right() - margin)
@@ -140,11 +136,11 @@ struct Animations(Program):
         )
 
         canvas.text(
-            "Time scale: " + String(context.time.scale()) + "x",
+            "Time scale: " + String(app.time.scale()) + "x",
             (0, 110),
         )
 
-        if context.time.is_paused():
+        if app.time.is_paused():
             canvas.text_color(HINT.lerp(COLORS.on_surface, self.pulse.value()))
             canvas.font_size(40)
             canvas.text("Paused", (0, 40))

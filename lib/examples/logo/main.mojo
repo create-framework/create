@@ -70,7 +70,7 @@ struct Logo(Program):
     """Seconds the finished logo has been on screen."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Logo:
+    def create(mut app: App, mut canvas: Canvas) raises -> Logo:
         # Each triangle grows on an easing curve of its own, taken in turn, and
         # the pointing-down ones take the logo's colours in turn.
         var curves: List[Easing] = [
@@ -171,9 +171,9 @@ struct Logo(Program):
         var points = START_RATE / growth * (exp(growth * seconds) - 1)
         return min(Int(points), MAX_POINTS)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # Play the chaos game up to the number of points due by now.
-        var target = Self.points_by(context.time.elapsed)
+        var target = Self.points_by(app.time.elapsed)
         if self.count < target:
             # A point on the logo's edge would stick a pixel out past it,
             # and nothing drawn later covers the outside: clip to it.
@@ -195,7 +195,7 @@ struct Logo(Program):
 
         # The triangles' clock starts once enough points are down.
         if self.count >= GROW_POINTS:
-            self.elapsed += context.time.delta
+            self.elapsed += app.time.delta
 
         # Start each triangle once its delay is up.
         var landed = True
@@ -211,7 +211,7 @@ struct Logo(Program):
 
         # Hold the finished logo on screen a while, then stop recording.
         if landed:
-            self.shown += context.time.delta
+            self.shown += app.time.delta
             if canvas.is_recording() and self.shown >= HOLD_SECONDS:
                 canvas.stop_recording()
 

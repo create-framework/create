@@ -28,7 +28,7 @@ struct Strokes(Program):
     var tabs: WidgetHandle[Tabs]
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Strokes:
+    def create(mut app: App, mut canvas: Canvas) raises -> Strokes:
         # The tabs take their colours from the canvas's scheme, which lasts
         # until it is changed.
         canvas.set_color_scheme(COLORS)
@@ -36,20 +36,20 @@ struct Strokes(Program):
         var tabs = ui.add(Tabs(["Caps", "Joins", "Alignment", "Dashes"], TABS))
         return Strokes(ui^, tabs)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
-        self.ui.update(context, canvas)
+        self.ui.update(app, canvas)
         canvas.draw(self.ui)
 
         var page = self.ui[self.tabs].selected
         if page == 0:
             draw_caps(canvas)
         elif page == 1:
-            draw_joins(canvas, context.time.elapsed)
+            draw_joins(canvas, app.time.elapsed)
         elif page == 2:
             draw_alignment(canvas)
         else:
-            draw_dashes(canvas, context.time.elapsed)
+            draw_dashes(canvas, app.time.elapsed)
 
 
 def main() raises:

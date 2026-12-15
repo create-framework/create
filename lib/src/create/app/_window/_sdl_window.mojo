@@ -350,7 +350,7 @@ struct _SDLWindow:
                 events.append(Event(Resized(self.width, self.height)))
             elif kind == SDL_EVENT_CLIPBOARD_UPDATE:
                 # Read as it changes rather than when asked, so the program
-                # reads it from its `Context` with no window in reach.
+                # reads it from its `App` with no window in reach.
                 events.append(
                     Event(ClipboardChanged(self.sdl.clipboard_text()))
                 )
