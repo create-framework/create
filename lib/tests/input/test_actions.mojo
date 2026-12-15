@@ -47,12 +47,12 @@ def test_a_key_presses_holds_and_releases_an_action() raises:
 def test_mouse_and_gamepad_buttons_bind_too() raises:
     var context = Context()
     context.input._gamepads._connect(1, "Test pad")
-    context.input.bind("fire", MouseButton.LEFT)
-    context.input.bind("jump", GamepadButton.SOUTH)
-    context.input.bind("aim", GamepadButton.LEFT_TRIGGER)
+    context.input.bind("fire", Mouse.LEFT)
+    context.input.bind("jump", Gamepad.SOUTH)
+    context.input.bind("aim", Gamepad.LEFT_TRIGGER)
     _next_frame(context)
-    context.input._mouse_button_down(MouseButton.LEFT, Point(0, 0))
-    context.input._gamepads._button_down(1, GamepadButton.SOUTH)
+    context.input._mouse_button_down(Mouse.LEFT, Point(0, 0))
+    context.input._gamepads._button_down(1, Gamepad.SOUTH)
     context.input._gamepads._axis_moved(1, 4, 0.9)  # the left trigger, pulled
     _read(context)
     assert_true(context.input.just_pressed("fire"))
@@ -145,10 +145,10 @@ def test_a_gamepad_binding_reads_its_players_pad() raises:
     var context = Context()
     context.input._gamepads._connect(1, "Pad one")
     context.input._gamepads._connect(2, "Pad two")
-    context.input.bind("jump", GamepadButton.SOUTH)
-    context.input.bind("jump", GamepadButton.SOUTH, player=1)
+    context.input.bind("jump", Gamepad.SOUTH)
+    context.input.bind("jump", Gamepad.SOUTH, player=1)
     _next_frame(context)
-    context.input._gamepads._button_down(2, GamepadButton.SOUTH)
+    context.input._gamepads._button_down(2, Gamepad.SOUTH)
     _read(context)
     assert_false(context.input.is_pressed("jump"))
     assert_true(context.input.is_pressed("jump", player=1))
@@ -409,9 +409,9 @@ def test_sticks_and_axes_by_name() raises:
 def test_a_live_reading_tells_the_keyboard_from_a_gamepad() raises:
     var context = Context()
     context.input._gamepads._connect(1, "Test pad")
-    context.input.bind("accept", Key.ENTER, GamepadButton.SOUTH)
+    context.input.bind("accept", Key.ENTER, Gamepad.SOUTH)
     _next_frame(context)
-    context.input._gamepads._button_down(1, GamepadButton.SOUTH)
+    context.input._gamepads._button_down(1, Gamepad.SOUTH)
     var keys = context.input._actions[0]._keyboard_reading(
         "accept", context.input._keyboard, context.input._mouse
     )
@@ -477,8 +477,8 @@ def test_a_live_reading_of_an_unknown_action_reads_nothing() raises:
 def test_printing() raises:
     assert_equal(String(Action("jump")), 'Action("jump")')
     assert_equal(String(Binding(Key.SPACE)), "Key.SPACE")
-    assert_equal(String(Binding(MouseButton.RIGHT)), "MouseButton.RIGHT")
-    assert_equal(String(Binding(GamepadButton.SOUTH)), "GamepadButton.SOUTH")
+    assert_equal(String(Binding(Mouse.RIGHT)), "Mouse.RIGHT")
+    assert_equal(String(Binding(Gamepad.SOUTH)), "Gamepad.SOUTH")
     assert_equal(
         String(Binding(Key.Z, ctrl=True, shift=True)),
         "Binding(Key.Z, ctrl=True, shift=True)",

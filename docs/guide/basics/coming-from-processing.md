@@ -24,8 +24,8 @@ These look like Processing but behave differently, and each one catches people o
 - **There are no event callbacks** such as `keyPressed()` or `mousePressed()`. `update` asks the
   devices instead, every frame. See [Input](../interaction/input.md).
 - **`just_` means "this frame".** Processing's `mousePressed` variable, true while the button is
-  held, is `context.input.is_pressed(MouseButton.LEFT)`. `context.input.just_pressed(MouseButton.LEFT)`
-  is true only in the frame the button goes down, like the moment `mousePressed()` would be called.
+  held, is `context.input.is_pressed(Mouse.LEFT)`. `context.input.just_pressed(Mouse.LEFT)` is true
+  only in the frame the button goes down, like the moment `mousePressed()` would be called.
 - **Escape doesn't quit.** It is an ordinary key, free for a pause menu or for leaving a text field.
   To quit on it, bind it to the built-in action: `context.input.bind(Action.QUIT, Key.ESCAPE)`. F11
   switches full screen in every program. See [Built-in
@@ -89,8 +89,8 @@ These look like Processing but behave differently, and each one catches people o
 |---|---|
 | `mouseX`, `mouseY` | `context.input.mouse_position`, measured from the centre, with y increasing upwards |
 | `pmouseX`, `pmouseY` | `context.input.mouse_position - context.input.mouse_movement`, where it was last frame |
-| `mousePressed` (variable) | `context.input.is_pressed(MouseButton.LEFT)` |
-| `mousePressed()` (callback) | `if context.input.just_pressed(MouseButton.LEFT):` in `update` |
+| `mousePressed` (variable) | `context.input.is_pressed(Mouse.LEFT)` |
+| `mousePressed()` (callback) | `if context.input.just_pressed(Mouse.LEFT):` in `update` |
 | `keyPressed()`, `keyCode` | `if context.input.just_pressed(Key.UP):` in `update` |
 | `key` (the character typed) | `context.input.typed_text`, this frame's typed characters, with [text input enabled](../interaction/typing.md#enabling-text-input) |
 

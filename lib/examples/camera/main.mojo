@@ -63,7 +63,7 @@ struct CameraDemo(Program):
             )
 
         # A click drops a marker where it lands in the world.
-        if context.input.just_pressed(MouseButton.LEFT):
+        if context.input.just_pressed(Mouse.LEFT):
             self.markers.append(
                 self.camera.to_world(context.input.mouse_position)
             )

@@ -2,7 +2,7 @@ from create.math.point import Point
 from create.math.vector import Vector
 
 from ._claim import _Claim
-from .mouse_button import MouseButton
+from .mouse import Mouse
 from .mouse_event import MouseEvent
 from .mouse_event_kind import MouseEventKind
 
@@ -30,15 +30,15 @@ struct _MouseState(Copyable, Movable):
         self._events = []
         self._claim = _Claim()
 
-    def is_pressed(self, button: MouseButton) -> Bool:
+    def is_pressed(self, button: Mouse) -> Bool:
         """Whether `button` is held right now."""
         return (self._held & button._bit()) != 0
 
-    def just_pressed(self, button: MouseButton) -> Bool:
+    def just_pressed(self, button: Mouse) -> Bool:
         """Whether `button` went down this frame: true once per click."""
         return (self._just_pressed & button._bit()) != 0
 
-    def just_released(self, button: MouseButton) -> Bool:
+    def just_released(self, button: Mouse) -> Bool:
         """Whether `button` came up this frame: true once."""
         return (self._just_released & button._bit()) != 0
 
@@ -74,7 +74,7 @@ struct _MouseState(Copyable, Movable):
         )
 
     def _button_down(
-        mut self, button: MouseButton, position: Point, time: Float64 = 0.0
+        mut self, button: Mouse, position: Point, time: Float64 = 0.0
     ):
         self._held |= button._bit()
         self._just_pressed |= button._bit()
@@ -83,7 +83,7 @@ struct _MouseState(Copyable, Movable):
         )
 
     def _button_up(
-        mut self, button: MouseButton, position: Point, time: Float64 = 0.0
+        mut self, button: Mouse, position: Point, time: Float64 = 0.0
     ):
         # Already up when focus loss let go of it, or held as the window
         # gained focus: no press to pair a release with.
@@ -107,7 +107,7 @@ struct _MouseState(Copyable, Movable):
         `RELEASE` event at `position` and `time`, as
         `_KeyboardState._release_all` does."""
         for value in range(1, 64):
-            var button = MouseButton(value)
+            var button = Mouse(value)
             if self._held & button._bit():
                 self._events.append(
                     MouseEvent(

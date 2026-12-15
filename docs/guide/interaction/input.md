@@ -51,7 +51,7 @@ struct Mover(Program):
             self.position = self.position - Vector(step, 0)
         if context.input.just_pressed(Key.SPACE):  # once per press, however long held
             self.size = 80 if self.size == 40 else 40
-        if context.input.just_pressed(MouseButton.LEFT):  # a click
+        if context.input.just_pressed(Mouse.LEFT):  # a click
             self.position = context.input.mouse_position
         canvas.fill(Color.PURPLE)
         canvas.rectangle(self.position, self.size, self.size)
@@ -61,18 +61,18 @@ def main() raises:
     run[Mover]("Mover")
 ```
 
-- The question takes a `Key`, a `MouseButton` or a `GamepadButton`, and the type says which device
-  to ask. A gamepad button is read on player one's pad unless `player=` names another (see
+- The question takes a `Key`, a `Mouse` or a `Gamepad`, and the type says which device to ask. A
+  gamepad button is read on player one's pad unless `player=` names another (see
   [Gamepads](gamepads.md#players-and-connecting)).
 - Processing's `mousePressed` variable reports a held mouse button. In Create, use
-  `context.input.is_pressed(MouseButton.LEFT)` for that.
+  `context.input.is_pressed(Mouse.LEFT)` for that.
 - When the player switches to another window, everything held is released, and `just_released` is
   true for each of them in that frame. The window can't see a key or button let go while another
   window is in front, so this keeps nothing stuck down. A gamepad that disconnects releases its
   buttons the same way.
 - `context.input.keyboard_key`, `context.input.mouse_button` and `context.input.gamepad_button()`
   hold each device's most recent press. Before anything has been pressed, they are `Key.NONE`,
-  `MouseButton.NONE` and `GamepadButton.NONE`.
+  `Mouse.NONE` and `Gamepad.NONE`.
 
 ## Every event, in order
 
@@ -136,12 +136,11 @@ apart](../ui/focus.md#keeping-the-games-input-apart)).
 
 ## Keys and buttons by name
 
-Keys, mouse buttons and gamepad buttons each have a type of their own: `Key`, `MouseButton` and
-`GamepadButton`. So a call can't be given a bare number, or a key where a button was meant, by
-mistake.
+Keys, mouse buttons and gamepad buttons each have a type of their own: `Key`, `Mouse` and `Gamepad`.
+So a call can't be given a bare number, or a key where a button was meant, by mistake.
 
 Each type can also be looked up by name, which is how key bindings are kept in a settings file (see
 [Changing the controls](actions.md#changing-the-controls)): `Key.from_name("page_up")`,
-`MouseButton.from_name("right")`, `GamepadButton.from_name("south")`. The names are those of the
-constants, in upper or lower case, and a name that matches none of them gives `None`. `Cursor` has a
-`from_name` too.
+`Mouse.from_name("right")`, `Gamepad.from_name("south")`. The names are those of the constants, in
+upper or lower case, and a name that matches none of them gives `None`. `Cursor` has a `from_name`
+too.

@@ -15,9 +15,9 @@ program). A gamepad button is read with the same calls as a key, with `player=` 
 # In `update`:
 var stick = context.input.gamepad_left_stick()
 self.position = self.position + stick * 300 * context.time.delta
-if context.input.just_pressed(GamepadButton.SOUTH):  # Xbox A, PlayStation Cross
+if context.input.just_pressed(Gamepad.SOUTH):  # Xbox A, PlayStation Cross
     context.input.rumble(0.2)
-if context.input.just_pressed(GamepadButton.SOUTH, player=1):  # the second player's pad
+if context.input.just_pressed(Gamepad.SOUTH, player=1):  # the second player's pad
     self.second_player_jumps()
 ```
 
@@ -53,11 +53,11 @@ To read a stick together with keys, so a player can move with either, bind both 
 The triggers, `gamepad_left_trigger` and `gamepad_right_trigger`, run from 0 (released) to 1 (pulled
 fully), for an accelerator that can be pressed partway.
 
-Each trigger is also a button, `GamepadButton.LEFT_TRIGGER` and `RIGHT_TRIGGER`, for when only
-"pulled or not" matters. It goes down once pulled past `Input.GAMEPAD_TRIGGER_PRESS` (0.5), and only
-comes up again once released below `Input.GAMEPAD_TRIGGER_RELEASE` (0.4). The gap between the two
-keeps a trigger held near halfway from flickering between down and up, so
-`context.input.just_pressed(GamepadButton.RIGHT_TRIGGER)` fires exactly once per pull.
+Each trigger is also a button, `Gamepad.LEFT_TRIGGER` and `RIGHT_TRIGGER`, for when only "pulled or
+not" matters. It goes down once pulled past `Input.GAMEPAD_TRIGGER_PRESS` (0.5), and only comes up
+again once released below `Input.GAMEPAD_TRIGGER_RELEASE` (0.4). The gap between the two keeps a
+trigger held near halfway from flickering between down and up, so
+`context.input.just_pressed(Gamepad.RIGHT_TRIGGER)` fires exactly once per pull.
 
 ## Buttons
 
@@ -73,8 +73,7 @@ The other buttons are named for what they are:
 - the sticks, which click when pressed in: `LEFT_STICK` and `RIGHT_STICK`;
 - the buttons in the middle: `START`, `BACK` and `GUIDE` (the button with the brand's logo).
 
-`context.input.gamepad_button()` is the most recently pressed button, or `GamepadButton.NONE` before
-any.
+`context.input.gamepad_button()` is the most recently pressed button, or `Gamepad.NONE` before any.
 
 ## Every press and move, in order
 
@@ -95,7 +94,7 @@ true only once:
 ```mojo
 # In `update`: count every tap of the south button.
 for event in context.input.gamepad_events():
-    if event.is_press(GamepadButton.SOUTH):
+    if event.is_press(Gamepad.SOUTH):
         self.taps += 1
 ```
 

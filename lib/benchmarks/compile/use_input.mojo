@@ -15,8 +15,8 @@ struct Controls(Program):
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Self:
         ref input = context.input
-        input.bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
-        input.bind("fire", MouseButton.LEFT)
+        input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
+        input.bind("fire", Mouse.LEFT)
         input.bind("save", Binding(Key.S, ctrl=True))
         input.bind("redo", Binding(Key.Z, ctrl=True, shift=True))
         input.bind_axis(
@@ -35,7 +35,7 @@ struct Controls(Program):
         )
         input.bind(Action.QUIT, Key.ESCAPE)
         input.unbind(Action.FULLSCREEN)
-        context.input.bind("jump", GamepadButton.SOUTH, player=1)
+        context.input.bind("jump", Gamepad.SOUTH, player=1)
         context.input.unbind("jump", player=1)
         return Self((0, 0))
 
@@ -62,38 +62,34 @@ struct Controls(Program):
             ):
                 print(event.time, event.key)
 
-        if input.is_pressed(MouseButton.RIGHT) or input.just_pressed(
-            MouseButton.LEFT
-        ):
+        if input.is_pressed(Mouse.RIGHT) or input.just_pressed(Mouse.LEFT):
             print(
                 input.mouse_position,
                 input.mouse_movement,
                 input.mouse_wheel,
-                input.just_released(MouseButton.LEFT),
+                input.just_released(Mouse.LEFT),
             )
         for event in input.mouse_events():
             if event.is_press() or event.kind == MouseEventKind.MOVE:
                 print(event.position, event.time)
 
-        if input.is_pressed(GamepadButton.START) or input.just_pressed(
-            GamepadButton.EAST
-        ):
+        if input.is_pressed(Gamepad.START) or input.just_pressed(Gamepad.EAST):
             print(
                 input.gamepad_left_stick(),
                 input.gamepad_right_stick(),
-                input.just_released(GamepadButton.NORTH),
+                input.just_released(Gamepad.NORTH),
             )
         for event in input.gamepad_events():
             if (
-                event.is_press(GamepadButton.SOUTH)
+                event.is_press(Gamepad.SOUTH)
                 or event.kind == GamepadEventKind.AXIS
             ):
                 print(event.time)
         print(
             Key.from_name("space").or_else(Key.NONE),
-            MouseButton.from_name("left"),
+            Mouse.from_name("left"),
         )
-        print(GamepadButton.from_name("south"), GamepadAxis.LEFT_TRIGGER)
+        print(Gamepad.from_name("south"), GamepadAxis.LEFT_TRIGGER)
 
 
 def exercise() raises:

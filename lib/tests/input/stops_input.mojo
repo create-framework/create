@@ -72,4 +72,4 @@ def main() raises:
     elif which == "unbind":
         input.unbind("jump", player=-1)
     elif which == "is-down-gamepad":
-        _ = input.is_pressed(GamepadButton.SOUTH, player=-1)
+        _ = input.is_pressed(Gamepad.SOUTH, player=-1)

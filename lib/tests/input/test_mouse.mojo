@@ -8,7 +8,7 @@ from std.testing import (
 from create.input.input import Input
 from create.input.mouse_event import MouseEvent
 from create.input.mouse_event_kind import MouseEventKind
-from create.input.mouse_button import MouseButton
+from create.input.mouse import Mouse
 from create.math.point import Point
 from create.math.vector import Vector
 from create.app.context import Context
@@ -32,12 +32,12 @@ def test_initial_mouse_position() raises -> None:
 
 def test_initial_mouse_not_pressed() raises -> None:
     var input = Input()
-    assert_equal(input.is_pressed(MouseButton.LEFT), False)
+    assert_equal(input.is_pressed(Mouse.LEFT), False)
 
 
 def test_mouse_button_initial() raises -> None:
     var input = Input()
-    assert_equal(input.mouse_button, MouseButton.NONE)
+    assert_equal(input.mouse_button, Mouse.NONE)
 
 
 def test_initial_wheel_and_press_pos_zero() raises -> None:
@@ -52,59 +52,59 @@ def test_none_is_never_down() raises -> None:
     var input = Input()
     input._mouse._held = -1
     input._mouse._just_pressed = -1
-    assert_false(input.is_pressed(MouseButton.NONE))
-    assert_false(input.just_pressed(MouseButton.NONE))
+    assert_false(input.is_pressed(Mouse.NONE))
+    assert_false(input.just_pressed(Mouse.NONE))
 
 
 def test_mouse_button_prints_as_source() raises -> None:
-    assert_equal(String(MouseButton.RIGHT), "MouseButton.RIGHT")
-    assert_equal(String(MouseButton.NONE), "MouseButton.NONE")
-    assert_equal(String(MouseButton(8)), "MouseButton(8)")
+    assert_equal(String(Mouse.RIGHT), "Mouse.RIGHT")
+    assert_equal(String(Mouse.NONE), "Mouse.NONE")
+    assert_equal(String(Mouse(8)), "Mouse(8)")
 
 
 def test_no_mouse_buttons_down_initially() raises -> None:
     var input = Input()
-    assert_equal(input.is_pressed(MouseButton.LEFT), False)
-    assert_equal(input.is_pressed(MouseButton.MIDDLE), False)
-    assert_equal(input.just_pressed(MouseButton.LEFT), False)
-    assert_equal(input.just_released(MouseButton.LEFT), False)
+    assert_equal(input.is_pressed(Mouse.LEFT), False)
+    assert_equal(input.is_pressed(Mouse.MIDDLE), False)
+    assert_equal(input.just_pressed(Mouse.LEFT), False)
+    assert_equal(input.just_released(Mouse.LEFT), False)
 
 
 def test_mouse_down_default_button() raises -> None:
     var input = Input()
     input._mouse._held |= 1 << 1
-    assert_true(input.is_pressed(MouseButton.LEFT))
-    assert_equal(input.is_pressed(MouseButton.MIDDLE), False)
+    assert_true(input.is_pressed(Mouse.LEFT))
+    assert_equal(input.is_pressed(Mouse.MIDDLE), False)
 
 
 def test_mouse_down_specific_button() raises -> None:
     var input = Input()
     input._mouse._held |= 1 << 3
-    assert_true(input.is_pressed(MouseButton.RIGHT))
-    assert_equal(input.is_pressed(MouseButton.LEFT), False)
+    assert_true(input.is_pressed(Mouse.RIGHT))
+    assert_equal(input.is_pressed(Mouse.LEFT), False)
 
 
 def test_multiple_mouse_buttons_held_independently() raises -> None:
     var input = Input()
     input._mouse._held |= 1 << 1
     input._mouse._held |= 1 << 2
-    assert_true(input.is_pressed(MouseButton.LEFT))
-    assert_true(input.is_pressed(MouseButton.MIDDLE))
-    assert_equal(input.is_pressed(MouseButton.RIGHT), False)
+    assert_true(input.is_pressed(Mouse.LEFT))
+    assert_true(input.is_pressed(Mouse.MIDDLE))
+    assert_equal(input.is_pressed(Mouse.RIGHT), False)
 
 
 def test_mouse_pressed_button() raises -> None:
     var input = Input()
     input._mouse._just_pressed |= 1 << 2
-    assert_true(input.just_pressed(MouseButton.MIDDLE))
-    assert_equal(input.just_pressed(MouseButton.LEFT), False)
+    assert_true(input.just_pressed(Mouse.MIDDLE))
+    assert_equal(input.just_pressed(Mouse.LEFT), False)
 
 
 def test_mouse_released_button() raises -> None:
     var input = Input()
     input._mouse._just_released |= 1 << 1
-    assert_true(input.just_released(MouseButton.LEFT))
-    assert_equal(input.just_released(MouseButton.MIDDLE), False)
+    assert_true(input.just_released(Mouse.LEFT))
+    assert_equal(input.just_released(Mouse.MIDDLE), False)
 
 
 def test_new_frame_clears_wheel_and_edge_buttons() raises -> None:
@@ -115,8 +115,8 @@ def test_new_frame_clears_wheel_and_edge_buttons() raises -> None:
     input._new_frame()
     assert_equal(input.mouse_wheel.x, 0.0)
     assert_equal(input.mouse_wheel.y, 0.0)
-    assert_equal(input.just_pressed(MouseButton.LEFT), False)
-    assert_equal(input.just_released(MouseButton.MIDDLE), False)
+    assert_equal(input.just_pressed(Mouse.LEFT), False)
+    assert_equal(input.just_released(Mouse.MIDDLE), False)
 
 
 def test_new_frame_leaves_held_state_alone() raises -> None:
@@ -125,7 +125,7 @@ def test_new_frame_leaves_held_state_alone() raises -> None:
     var input = Input()
     input._mouse._held |= 1 << 1
     input._new_frame()
-    assert_true(input.is_pressed(MouseButton.LEFT))
+    assert_true(input.is_pressed(Mouse.LEFT))
 
 
 def test_set_mouse_records_the_position() raises -> None:
@@ -172,14 +172,14 @@ def test_position_keeps_its_fraction() raises -> None:
 
 def test_focus_lost_releases_held_buttons() raises -> None:
     var context = Context()
-    var events: List[Event] = [MouseButtonDown(MouseButton.LEFT.value, 0, 0)]
+    var events: List[Event] = [MouseButtonDown(Mouse.LEFT.value, 0, 0)]
     _ = apply_events(events, Viewport(), context)
-    assert_true(context.input.is_pressed(MouseButton.LEFT))
+    assert_true(context.input.is_pressed(Mouse.LEFT))
 
     events = [FocusLost()]
     _ = apply_events(events, Viewport(), context)
-    assert_false(context.input.is_pressed(MouseButton.LEFT))
-    assert_true(context.input.just_released(MouseButton.LEFT))
+    assert_false(context.input.is_pressed(Mouse.LEFT))
+    assert_true(context.input.just_released(Mouse.LEFT))
 
 
 def test_movement_adds_up_a_frames_motion_y_up() raises -> None:
@@ -206,9 +206,9 @@ def test_movement_counts_where_the_position_stops() raises -> None:
 
 
 def test_mouse_button_from_name() raises -> None:
-    assert_equal(MouseButton.from_name("left").value(), MouseButton.LEFT)
-    assert_equal(MouseButton.from_name("Forward").value(), MouseButton.FORWARD)
-    assert_false(MouseButton.from_name("x1"))
+    assert_equal(Mouse.from_name("left").value(), Mouse.LEFT)
+    assert_equal(Mouse.from_name("Forward").value(), Mouse.FORWARD)
+    assert_false(Mouse.from_name("x1"))
 
 
 def test_every_move_in_a_frame_is_an_event() raises -> None:
@@ -233,9 +233,9 @@ def test_every_move_in_a_frame_is_an_event() raises -> None:
 def test_two_clicks_in_one_frame_keep_where_each_happened() raises -> None:
     var context = Context()
     var events: List[Event] = [
-        MouseButtonDown(MouseButton.LEFT.value, 10.0, 10.0),
-        MouseButtonUp(MouseButton.LEFT.value, 12.0, 10.0),
-        MouseButtonDown(MouseButton.LEFT.value, 40.0, 30.0),
+        MouseButtonDown(Mouse.LEFT.value, 10.0, 10.0),
+        MouseButtonUp(Mouse.LEFT.value, 12.0, 10.0),
+        MouseButtonDown(Mouse.LEFT.value, 40.0, 30.0),
     ]
     _ = apply_events(events, Viewport(), context)
     ref log = context.input.mouse_events()
@@ -245,7 +245,7 @@ def test_two_clicks_in_one_frame_keep_where_each_happened() raises -> None:
     assert_equal(log[1].position, Point(12.0, -10.0))
     assert_true(log[2].is_press())
     assert_equal(log[2].position, Point(40.0, -30.0))
-    assert_false(log[0].is_press(MouseButton.RIGHT))
+    assert_false(log[0].is_press(Mouse.RIGHT))
 
 
 def test_a_scroll_is_a_wheel_event_where_the_pointer_is() raises -> None:
@@ -259,34 +259,34 @@ def test_a_scroll_is_a_wheel_event_where_the_pointer_is() raises -> None:
     assert_equal(log[1].kind, MouseEventKind.WHEEL)
     assert_equal(log[1].wheel, Vector(0.0, 0.5))
     assert_equal(log[1].position, Point(5.0, -5.0))
-    assert_equal(log[1].button, MouseButton.NONE)
+    assert_equal(log[1].button, Mouse.NONE)
 
 
 def test_focus_lost_releases_each_held_button_as_an_event() raises -> None:
     var context = Context()
     var events: List[Event] = [
-        MouseButtonDown(MouseButton.LEFT.value, 0, 0),
-        MouseButtonDown(MouseButton.RIGHT.value, 0, 0),
+        MouseButtonDown(Mouse.LEFT.value, 0, 0),
+        MouseButtonDown(Mouse.RIGHT.value, 0, 0),
     ]
     _ = apply_events(events, Viewport(), context)
     events = [FocusLost()]
     _ = apply_events(events, Viewport(), context)
     ref log = context.input.mouse_events()
     assert_equal(len(log), 2)
-    assert_true(log[0].is_release(MouseButton.LEFT))
-    assert_true(log[1].is_release(MouseButton.RIGHT))
+    assert_true(log[0].is_release(Mouse.LEFT))
+    assert_true(log[1].is_release(Mouse.RIGHT))
 
 
 def test_a_button_let_go_after_focus_lost_is_released_once() raises -> None:
     var context = Context()
-    var events: List[Event] = [MouseButtonDown(MouseButton.LEFT.value, 0, 0)]
+    var events: List[Event] = [MouseButtonDown(Mouse.LEFT.value, 0, 0)]
     _ = apply_events(events, Viewport(), context)
     events = [FocusLost()]
     _ = apply_events(events, Viewport(), context)
-    events = [MouseButtonUp(MouseButton.LEFT.value, 0, 0)]
+    events = [MouseButtonUp(Mouse.LEFT.value, 0, 0)]
     _ = apply_events(events, Viewport(), context)
     assert_equal(len(context.input.mouse_events()), 0)
-    assert_false(context.input.just_released(MouseButton.LEFT))
+    assert_false(context.input.just_released(Mouse.LEFT))
 
 
 def test_mouse_events_clear_each_frame() raises -> None:
@@ -302,9 +302,7 @@ def test_a_mouse_events_time_is_on_the_real_clock() raises -> None:
     context.time._start(1_000_000_000)
     var events: List[Event] = [
         MouseMoved(1.0, 1.0, timestamp=1_100_000_000),
-        MouseButtonDown(
-            MouseButton.LEFT.value, 1.0, 1.0, timestamp=1_200_000_000
-        ),
+        MouseButtonDown(Mouse.LEFT.value, 1.0, 1.0, timestamp=1_200_000_000),
         MouseWheel(0.0, 1.0, timestamp=1_300_000_000),
     ]
     _ = apply_events(events, Viewport(), context)
@@ -316,13 +314,13 @@ def test_a_mouse_events_time_is_on_the_real_clock() raises -> None:
 
 def test_a_mouse_event_prints_in_keyword_form() raises -> None:
     var event = MouseEvent(
-        MouseEventKind.PRESS, (1, 2), button=MouseButton.LEFT, time=0.5
+        MouseEventKind.PRESS, (1, 2), button=Mouse.LEFT, time=0.5
     )
     assert_equal(
         String(event),
         (
             "MouseEvent(kind=MouseEventKind.PRESS, position=Point(1.0, 2.0),"
-            " button=MouseButton.LEFT, movement=Vector(0.0, 0.0),"
+            " button=Mouse.LEFT, movement=Vector(0.0, 0.0),"
             " wheel=Vector(0.0, 0.0), time=0.5)"
         ),
     )

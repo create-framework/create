@@ -172,7 +172,7 @@ struct _Keys:
         self.frame()
         self.context.input._key_up(key)
 
-    def pad(mut self, button: GamepadButton) raises:
+    def pad(mut self, button: Gamepad) raises:
         next_frame(self.context)
         press_pad(self.context, button)
         self.frame()
@@ -194,11 +194,11 @@ def test_the_keys_open_it_move_the_mark_and_choose() raises -> None:
 
 def test_a_gamepad_opens_it_moves_the_mark_and_chooses() raises -> None:
     var keys = _Keys(_options())
-    keys.pad(GamepadButton.SOUTH)
+    keys.pad(Gamepad.SOUTH)
     assert_true(keys.ui[keys.size].is_open())
-    keys.pad(GamepadButton.DPAD_DOWN)
+    keys.pad(Gamepad.DPAD_DOWN)
     assert_true(keys.ui.is_focused(keys.size))  # the push moved no focus
-    keys.pad(GamepadButton.SOUTH)
+    keys.pad(Gamepad.SOUTH)
     assert_equal(keys.ui[keys.size].selected, 1)
     assert_false(keys.ui[keys.size].is_open())
 
@@ -211,8 +211,8 @@ def test_escape_and_the_east_button_close_it_keeping_focus() raises -> None:
     assert_false(keys.ui[keys.size].is_open())
     assert_equal(keys.ui[keys.size].selected, 0)  # nothing chosen
     assert_true(keys.ui.is_focused(keys.size))
-    keys.pad(GamepadButton.SOUTH)
-    keys.pad(GamepadButton.EAST)
+    keys.pad(Gamepad.SOUTH)
+    keys.pad(Gamepad.EAST)
     assert_false(keys.ui[keys.size].is_open())
     assert_true(keys.ui.is_focused(keys.size))
 

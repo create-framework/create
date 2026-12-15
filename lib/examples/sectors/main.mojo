@@ -89,11 +89,11 @@ struct Sectors(Program):
         var eaten = self.respawn_in > 0
 
         if not eaten:
-            if context.input.just_pressed(
-                MouseButton.LEFT
-            ) and self.ball.contains(mouse):
+            if context.input.just_pressed(Mouse.LEFT) and self.ball.contains(
+                mouse
+            ):
                 self.dragging = True
-            if context.input.just_released(MouseButton.LEFT):
+            if context.input.just_released(Mouse.LEFT):
                 self.dragging = False
             if self.dragging:
                 self.ball = self.ball.move_to(mouse)

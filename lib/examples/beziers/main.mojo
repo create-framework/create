@@ -58,12 +58,12 @@ struct Beziers(Program):
 
         # A press on a handle grabs it, and the mouse drags it until the button
         # is let go.
-        if context.input.just_pressed(MouseButton.LEFT):
+        if context.input.just_pressed(Mouse.LEFT):
             for i in range(len(self.handles)):
                 if (mouse - self.handles[i]).magnitude() <= GRAB_RADIUS:
                     self.dragging = i
 
-        if context.input.just_released(MouseButton.LEFT):
+        if context.input.just_released(Mouse.LEFT):
             self.dragging = -1
         if self.dragging >= 0:
             self.handles[self.dragging] = mouse

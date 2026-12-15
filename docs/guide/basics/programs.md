@@ -33,7 +33,7 @@ struct Example(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
-        if context.input.is_pressed(MouseButton.LEFT):  # held this frame; the left button by default
+        if context.input.is_pressed(Mouse.LEFT):  # held this frame; the left button by default
             canvas.fill(Color.ORANGE)
         else:
             canvas.fill(Color.BLUE)
@@ -345,7 +345,7 @@ A game with a pause menu gives the player a way out from it, such as a Quit butt
 # In `update`:
 if context.input.just_pressed(Key.ESCAPE):
     self.paused = not self.paused
-if self.paused and self.quit_button.contains(context.input.mouse_position) and context.input.just_pressed(MouseButton.LEFT):
+if self.paused and self.quit_button.contains(context.input.mouse_position) and context.input.just_pressed(Mouse.LEFT):
     context.quit()
 ```
 

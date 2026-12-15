@@ -35,9 +35,9 @@ from create.math.point import Point
 from create.math.vector import Vector
 
 from create.app.context import Context
-from create.input.gamepad_button import GamepadButton
+from create.input.gamepad import Gamepad
 from create.input.key import Key
-from create.input.mouse_button import MouseButton
+from create.input.mouse import Mouse
 from create.drawing._viewport import Viewport
 
 
@@ -101,14 +101,14 @@ def apply_events(
         elif event.isa[MouseButtonDown]():
             var e = event[MouseButtonDown]
             context.input._mouse_button_down(
-                MouseButton(e.button),
+                Mouse(e.button),
                 _to_screen(view, e.x, e.y, px_per_point),
                 context.time._seconds_at(e.timestamp),
             )
         elif event.isa[MouseButtonUp]():
             var e = event[MouseButtonUp]
             context.input._mouse_button_up(
-                MouseButton(e.button),
+                Mouse(e.button),
                 _to_screen(view, e.x, e.y, px_per_point),
                 context.time._seconds_at(e.timestamp),
             )
@@ -134,14 +134,14 @@ def apply_events(
             var e = event[GamepadButtonDown]
             context.input._gamepads._button_down(
                 e.id,
-                GamepadButton(e.button),
+                Gamepad(e.button),
                 context.time._seconds_at(e.timestamp),
             )
         elif event.isa[GamepadButtonUp]():
             var e = event[GamepadButtonUp]
             context.input._gamepads._button_up(
                 e.id,
-                GamepadButton(e.button),
+                Gamepad(e.button),
                 context.time._seconds_at(e.timestamp),
             )
         elif event.isa[ClipboardChanged]():

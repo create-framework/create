@@ -24,7 +24,7 @@ for event in context.input.mouse_events():
 ```
 
 A field the kind doesn't use holds its empty value: `button` is
-`MouseButton.NONE` but for `PRESS` and `RELEASE`, `movement` is zero but
+`Mouse.NONE` but for `PRESS` and `RELEASE`, `movement` is zero but
 for `MOVE`, and `wheel` is zero but for `WHEEL`.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
@@ -33,7 +33,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 
 - `kind: MouseEventKind`: What happened: `PRESS`, `RELEASE`, `MOVE` or `WHEEL`.
 - `position: Point`: Where the pointer was, in screen space, as `context.input.mouse_position` is.
-- `button: MouseButton`: The button that went down or came up, for `PRESS` and `RELEASE`.
+- `button: Mouse`: The button that went down or came up, for `PRESS` and `RELEASE`.
 - `movement: Vector`: How far the pointer moved, in screen units, y up, for `MOVE`. It keeps counting where `position` stops, as `context.input.mouse_movement` does.
 - `wheel: Vector`: How far the wheel turned, for `WHEEL`: in notches, y up, fractional from a trackpad.
 - `time: Float64`: When it happened, in seconds on the `context.time.real_elapsed` clock: the moment the system saw it, not the moment the frame read it, so it is never later than the frame's `real_elapsed`. It is unaffected by the time scale or pause. One that came while `create` was running comes before the clock started, and is negative.
@@ -47,7 +47,7 @@ def __init__(
     kind: MouseEventKind,
     position: Point,
     *,
-    button: MouseButton = MouseButton.NONE,
+    button: Mouse = Mouse.NONE,
     movement: Vector = Vector.ZERO,
     wheel: Vector = Vector.ZERO,
     time: Number = SIMD(0),
@@ -59,7 +59,7 @@ def __init__(
 ### `is_press`
 
 ```mojo
-def is_press(self, button: MouseButton = MouseButton.LEFT) -> Bool
+def is_press(self, button: Mouse = Mouse.LEFT) -> Bool
 ```
 
 Whether this is `button` going down, the left one unless told otherwise. Whether a button is held now is `Mouse.is_pressed`.
@@ -67,7 +67,7 @@ Whether this is `button` going down, the left one unless told otherwise. Whether
 ### `is_release`
 
 ```mojo
-def is_release(self, button: MouseButton = MouseButton.LEFT) -> Bool
+def is_release(self, button: Mouse = Mouse.LEFT) -> Bool
 ```
 
 Whether this is `button` coming up, the left one unless told otherwise.
