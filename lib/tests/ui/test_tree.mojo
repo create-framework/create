@@ -124,7 +124,7 @@ def test_the_shared_style_and_colors_reach_every_widget() raises -> None:
     canvas.draw(ui)
     assert_equal(canvas.color_at((-95, 0)), Color.RED)
     assert_equal(canvas.color_at((25, 0)), Color.BLUE)  # its own style wins
-    ui.set_colors(ColorScheme.dark())
+    ui.set_color_scheme(ColorScheme.dark())
     ui.set_style(button=Style())  # cleared
     var dark = _canvas()
     ui.update(context, dark)
@@ -138,19 +138,19 @@ def test_it_follows_the_canvas_colours_unless_given_its_own() raises -> None:
     var context = Context()
     point_at(context, (140, 90))
     var canvas = _canvas()
-    canvas.set_colors(ColorScheme.dark())
+    canvas.set_color_scheme(ColorScheme.dark())
     ui.update(context, canvas)
     canvas.draw(ui)
     assert_equal(canvas.color_at((-35, 0)), ColorScheme.dark().primary)
-    assert_equal(ui.colors().primary, ColorScheme.dark().primary)
-    ui.set_colors(ColorScheme.light())  # its own, whatever the canvas's
+    assert_equal(ui.color_scheme().primary, ColorScheme.dark().primary)
+    ui.set_color_scheme(ColorScheme.light())  # its own, whatever the canvas's
     var light = _canvas()
-    light.set_colors(ColorScheme.dark())
+    light.set_color_scheme(ColorScheme.dark())
     ui.update(context, light)
     light.draw(ui)
     assert_equal(light.color_at((-35, 0)), ColorScheme.light().primary)
-    ui.set_colors(None)  # the canvas's again
-    assert_equal(ui.colors().primary, ColorScheme.dark().primary)
+    ui.set_color_scheme(None)  # the canvas's again
+    assert_equal(ui.color_scheme().primary, ColorScheme.dark().primary)
 
 
 def test_under_a_camera_the_tree_is_hit_where_it_is_drawn() raises -> None:

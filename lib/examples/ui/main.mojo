@@ -127,8 +127,10 @@ struct Menu(Program):
         # The dark theme switch picks the colours of the canvas, which the
         # menu and everything styled with a `ColorRole` follow.
         var dark = self.toggles.dark_theme(self.ui)
-        canvas.set_colors(ColorScheme.dark() if dark else ColorScheme.light())
-        canvas.background(canvas.colors().background)
+        canvas.set_color_scheme(
+            ColorScheme.dark() if dark else ColorScheme.light()
+        )
+        canvas.background(canvas.color_scheme().background)
 
         self.ui.update(context, canvas)
         canvas.draw(self.ui)

@@ -18,7 +18,7 @@ var banner = Style(
 ```
 
 The role is turned into a colour when the style is applied: by the
-canvas's colours (`canvas.colors`) when it is drawn, and by a `UI`'s
+canvas's colours (`canvas.color_scheme`) when it is drawn, and by a `UI`'s
 colours when a widget is styled with it. There is a role for each of
 `ColorScheme`'s colours, named as its field is, in capitals:
 `ColorRole.SURFACE_CONTAINER` is `scheme.surface_container`.

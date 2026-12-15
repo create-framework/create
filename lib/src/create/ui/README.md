@@ -54,14 +54,14 @@ for that state from a `_Theme` and keeps it, so `draw_to` only places the parts 
 its resolved style through `canvas._with_style`. Hover shows in the frame it happens. Anything that
 can fail, such as measuring text, happens in `update`, since `draw_to` can't raise.
 
-**Each widget's public `update` calls a private `_update`** with `_Theme.default(canvas.colors())`,
-in the canvas's colours, and no tree. A `UI` calls `_update` itself, with its own theme, whether the
-widget is the topmost under the pointer (`free`), what its focus means for it (`_Focus`) and whether
-its part of the tree is disabled, and the program's line a mistake names (`at`), which only a slider
-uses. Every widget's `_update` has the same signature, the one `_TreeWidget` requires, so the tree
-calls them all through one branch. A widget's own `enabled` field is left as the program set it: the
-tree's `disabled` is a separate argument, so enabling a part of the tree again restores each widget
-as it was.
+**Each widget's public `update` calls a private `_update`** with
+`_Theme.default(canvas.color_scheme())`, in the canvas's colours, and no tree. A `UI` calls
+`_update` itself, with its own theme, whether the widget is the topmost under the pointer (`free`),
+what its focus means for it (`_Focus`) and whether its part of the tree is disabled, and the
+program's line a mistake names (`at`), which only a slider uses. Every widget's `_update` has the
+same signature, the one `_TreeWidget` requires, so the tree calls them all through one branch. A
+widget's own `enabled` field is left as the program set it: the tree's `disabled` is a separate
+argument, so enabling a part of the tree again restores each widget as it was.
 
 **A widget used on its own reaches the compiled library too** (`_standalone.mojo`). Its public
 `update` is `@always_inline` and hands the widget, the `Context` and the `Canvas` to
@@ -340,7 +340,7 @@ one method per widget (`button`, `slider`, …) resolves every part for the widg
 pressed, dragged, focused or disabled. A part's look is `own.over(kind).over(defaults)`: the
 widget's own style for the part, over the `UI`'s style for that kind, over the defaults built from
 the colours and settings. It is resolved with `_ResolvedStyle.apply(look, colors)`, so a `ColorRole`
-in any of them becomes the theme's colour. A `UI` draws in `ui.set_colors(scheme)` if set, and
+in any of them becomes the theme's colour. A `UI` draws in `ui.set_color_scheme(scheme)` if set, and
 otherwise in the canvas's colours, which `update` reads each frame. `Style.over` means applying the
 base and then the style, so a part named on top switches on what the defaults switched off. One part
 can take what it leaves unset from another: a slider's active track from its track, a checkbox's

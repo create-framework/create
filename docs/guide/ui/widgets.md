@@ -425,7 +425,7 @@ says where it is:
 self.ui.update(context, canvas)
 canvas.draw(self.ui)
 var at = self.ui.get(self.star).rect.position
-with canvas.style(fill=self.ui.colors().on_primary):
+with canvas.style(fill=self.ui.color_scheme().on_primary):
     canvas.draw(Circle(at, 10))
 ```
 

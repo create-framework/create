@@ -135,19 +135,19 @@ canvas.draw(rect)` does not round `rect`.
 
 **A style can name a colour by what it is for,** with a `ColorRole`, wherever it takes a colour:
 `Style(fill=ColorRole.PRIMARY)`, or `canvas.style(text_color=ColorRole.ON_SURFACE)`. The canvas's
-colour scheme, `canvas.colors()`, says which colour each role is: the light scheme unless set with
-`canvas.set_colors(scheme)`. The role becomes a colour when the style is applied, so a `Style` kept
-in a field follows the scheme when it changes, and what was drawn before keeps its colours. The
-roles, and the schemes, are the ones a `UI`'s widgets are drawn in (see [Themes and
+colour scheme, `canvas.color_scheme()`, says which colour each role is: the light scheme unless set
+with `canvas.set_color_scheme(scheme)`. The role becomes a colour when the style is applied, so a
+`Style` kept in a field follows the scheme when it changes, and what was drawn before keeps its
+colours. The roles, and the schemes, are the ones a `UI`'s widgets are drawn in (see [Themes and
 styling](../ui/themes.md#colours)):
 
 ```mojo
 # In `create`:
-canvas.set_colors(ColorScheme.dark())
+canvas.set_color_scheme(ColorScheme.dark())
 
 # In `update`, with a `banner: Style` field built in `create` as
 # `Style(fill=ColorRole.PRIMARY, text_color=ColorRole.ON_PRIMARY)`:
-canvas.background(canvas.colors().background)
+canvas.background(canvas.color_scheme().background)
 with canvas.style(self.banner):
     canvas.rectangle((0, canvas.top() - 30), canvas.width(), 60)
     canvas.text("Level 1", (0, canvas.top() - 30))
@@ -156,7 +156,7 @@ with canvas.style(self.banner):
 The style calls take a role too, wherever they take a colour: `canvas.fill(ColorRole.PRIMARY)`,
 `canvas.stroke(ColorRole.OUTLINE, 2)`, `canvas.text_color(ColorRole.ON_SURFACE)`, `canvas.tint(...)`
 and `canvas.shadow(...)`. A call changes the style at once, so it looks the role up when it is made:
-a later `canvas.set_colors(...)` changes what is drawn after it, not the colour it set.
+a later `canvas.set_color_scheme(...)` changes what is drawn after it, not the colour it set.
 
 ## Tint, opacity and blend modes
 

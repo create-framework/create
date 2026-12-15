@@ -18,7 +18,7 @@ def exercise() raises:
     var image = Image.solid(8, 8, Color.WHITE)
     var points: List[Point] = [(0, 0), (20, 20), (40, 0), (60, 20)]
     canvas.background(Color.LIGHT_GRAY)
-    canvas.set_colors(ColorScheme.from_seed(Color.ORANGE))
+    canvas.set_color_scheme(ColorScheme.from_seed(Color.ORANGE))
 
     # The style calls, one by one.
     canvas.fill(Color.RED)

@@ -164,7 +164,7 @@ struct Tabs(
         clicked, and work out its look: call it before drawing it.
 
         It is drawn in the canvas's colours,
-        `canvas.colors()`."""
+        `canvas.color_scheme()`."""
         _update_through_library(self, context, canvas, call_location())
 
     def _update(

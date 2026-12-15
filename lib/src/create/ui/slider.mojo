@@ -221,7 +221,7 @@ struct Slider(
         A step that is zero, negative or NaN stops the program.
 
         It is drawn in the canvas's colours,
-        `canvas.colors()`."""
+        `canvas.color_scheme()`."""
         try:
             _update_through_library(self, context, canvas, call_location())
         except e:
