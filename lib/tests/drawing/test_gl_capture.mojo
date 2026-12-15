@@ -151,7 +151,9 @@ struct RecordFrames[path: StaticString, transparent: Bool = False](Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         with canvas.transform(
-            Transform(translation=Vector(Float64(context.frame_count()), 0.0))
+            Transform(
+                translation=Vector(Float64(context.time.frame_count()), 0.0)
+            )
         ):
             _scene(canvas)
 
@@ -229,9 +231,9 @@ struct PaintAcrossARestart(Program):
             )
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.frame_count() == 3:
+        if context.time.frame_count() == 3:
             canvas.set_antialiasing(Antialiasing.OFF)
-        PaintAcrossARestart._square(canvas, context.frame_count() - 1)
+        PaintAcrossARestart._square(canvas, context.time.frame_count() - 1)
 
 
 def _mid_rgb(gif: DecodedGif, frame: Int, x: Int) -> Int:
@@ -285,9 +287,9 @@ struct PaintThenRecord(Program):
         return Self(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.frame_count() == 4:
+        if context.time.frame_count() == 4:
             canvas.start_recording(_GIF_SEED, frames=2, fps=50)
-        PaintAcrossARestart._square(canvas, context.frame_count() - 1)
+        PaintAcrossARestart._square(canvas, context.time.frame_count() - 1)
 
 
 def test_a_gpu_autoclear_off_recording_starts_from_the_screen() raises -> None:

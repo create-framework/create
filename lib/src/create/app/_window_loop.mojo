@@ -87,7 +87,7 @@ struct _FramePacer(Movable):
 struct _ShownFrame(Movable):
     """The mapping of the last frame the window showed, which a kept image
     was drawn for: when the next frame's differs, the image no longer fits
-    and the frame has to be drawn (`context.is_redraw_needed()`)."""
+    and the frame has to be drawn (`context.time.is_redraw_needed()`)."""
 
     var view: Viewport
 
@@ -113,11 +113,11 @@ def _wait_if_idle[
     W: NativeWindow
 ](mut win: W, context: Context, every_frame: Bool) raises -> Int:
     """Wait for an event, or until the time a frame was asked for, if
-    `context._wake_time` says to wait; return the nanoseconds waited, which
+    `context.time._wake_time` says to wait; return the nanoseconds waited, which
     the clock leaves out of scaled time. `every_frame` never waits: a
     recording runs, or the run is limited to a number of frames, which a
     wait for an event could hold up for ever."""
-    var wake = context._wake_time(every_frame)
+    var wake = context.time._wake_time(every_frame or context._quit)
     if not wake:
         return 0
     var start = win.ticks()
@@ -244,7 +244,7 @@ def _finish_frame[
     var refresh_rate = win.refresh_rate() if kept else 0
     var nanoseconds = pacer.wait(
         win.ticks(),
-        _frame_rate_cap(context._max_frame_rate, kept, refresh_rate),
+        _frame_rate_cap(context.time._max_frame_rate, kept, refresh_rate),
     )
     if nanoseconds > 0:
         sleep(Float64(nanoseconds) / 1e9)

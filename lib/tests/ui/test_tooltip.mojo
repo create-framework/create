@@ -41,12 +41,12 @@ def test_a_waiting_tooltip_asks_for_a_frame_when_it_is_due() raises -> None:
     var context = Context()
     point_at(context, (0, 0))
     _frame(ui, context, 0.1)
-    assert_equal(context._frame_wanted_at.value(), 0.6)
+    assert_equal(context.time._frame_wanted_at.value(), 0.6)
     _frame(ui, context, 0.7)  # shown: nothing more to wait for
-    assert_false(Bool(context._frame_wanted_at))
+    assert_false(Bool(context.time._frame_wanted_at))
     point_at(context, (180, 140))  # on nothing
     _frame(ui, context, 0.8)
-    assert_false(Bool(context._frame_wanted_at))
+    assert_false(Bool(context.time._frame_wanted_at))
 
 
 def test_a_press_hides_it_until_the_pointer_leaves() raises -> None:

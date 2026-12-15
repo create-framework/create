@@ -77,7 +77,7 @@ What `lerp` does, and why it is so useful, is explained in
 
 Nothing needs to update a tween each frame. It remembers when it was started and works out its value
 from the run's clock whenever it is asked. So it follows the run's time: it slows down with
-`context.set_time_scale` and stops while `context.is_time_paused()` is true. A tween that must keep
+`context.time.set_scale` and stops while `context.time.is_paused()` is true. A tween that must keep
 moving while the game is paused, such as one in the pause menu itself, is built on real time
 instead, with `clock=Clock.REAL` (see [Slowing and pausing time](time.md#slowing-and-pausing-time)).
 

@@ -60,7 +60,7 @@ struct Menu(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Menu:
-        context.set_frame_mode(FrameMode.ON_DEMAND)
+        context.time.set_frame_mode(FrameMode.ON_DEMAND)
         var ui = UI()
         var panel = ui.add(Panel(PANEL, style=RAISED))
         var title = ui.add(
@@ -141,7 +141,7 @@ struct Menu(Program):
             var selected = self.ui[self.tabs].selected
             for i in range(len(self.pages)):
                 self.ui.set_visible(self.pages[i], i == selected)
-            context.request_frame()
+            context.time.request_frame()
 
         # Each page reports what the player did to it, if anything.
         var reports = [
@@ -153,13 +153,13 @@ struct Menu(Program):
         for report in reports:
             if report:
                 self.ui[self.message].text = report.value()
-                context.request_frame()
+                context.time.request_frame()
 
         # The Show tooltips checkbox shows or takes away every tooltip.
         var shown = self.toggles.hints_shown(self.ui)
         if shown != self.hints_shown:
             self.hints(shown)
-            context.request_frame()
+            context.time.request_frame()
 
         if self.buttons.quit(self.ui):
             context.quit()

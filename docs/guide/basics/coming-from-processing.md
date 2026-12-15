@@ -51,8 +51,8 @@ These look like Processing but behave differently, and each one catches people o
 | `size(w, h)` | `run[P]("Title", width=w, height=h)`, the [design size](coordinates.md#design-size-and-autoscale) |
 | `fullScreen()` | `run[P](..., mode=WindowMode.FULLSCREEN)` |
 | `width`, `height` | `canvas.width()`, `canvas.height()`, or the edges `canvas.left()` … `canvas.top()` |
-| `frameCount` | `context.frame_count()` |
-| `frameRate(30)`, `frameRate` | `context.set_max_frame_rate(30)`, `context.frame_rate()` |
+| `frameCount` | `context.time.frame_count()` |
+| `frameRate(30)`, `frameRate` | `context.time.set_max_frame_rate(30)`, `context.time.frame_rate()` |
 | `millis()` | `context.time.elapsed`, in seconds |
 | `exit()` | `context.quit()` |
 | `cursor(CROSS)`, `noCursor()` | `context.set_cursor(Cursor.CROSSHAIR)`, `context.set_cursor(Cursor.HIDDEN)` |

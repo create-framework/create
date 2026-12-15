@@ -48,7 +48,7 @@ struct Recorder[scenario: Int](Program):
         return Self(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        var frame = context.frame_count()
+        var frame = context.time.frame_count()
         if Self.scenario == 2 and frame == 10:
             canvas.stop_recording()
         if Self.scenario == 6 and frame == 3:
@@ -103,14 +103,14 @@ struct Painter[scenario: Int](Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         if (
             Self.scenario == 1 or Self.scenario == 3
-        ) and context.frame_count() == 4:
+        ) and context.time.frame_count() == 4:
             canvas.start_recording(
                 _path(20 + Self.scenario),
                 frames=2,
                 fps=50,
                 transparent=Self.scenario == 3,
             )
-        _square(canvas, context.frame_count() - 1)
+        _square(canvas, context.time.frame_count() - 1)
 
 
 def _rgb(gif: DecodedGif, frame: Int, x: Int, y: Int) -> Tuple[Int, Int, Int]:
@@ -151,7 +151,7 @@ struct Mover(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.GRAY)
-        _square(canvas, context.frame_count() - 1)
+        _square(canvas, context.time.frame_count() - 1)
 
 
 @fieldwise_init
@@ -197,7 +197,7 @@ struct GradientMover(Program):
         return program^
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        self.draw(canvas, context.frame_count() - 1)
+        self.draw(canvas, context.time.frame_count() - 1)
 
 
 def _delays(gif: DecodedGif) -> Int:

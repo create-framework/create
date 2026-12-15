@@ -353,7 +353,7 @@ def test_each_clipboard_write_is_sent_once() raises -> None:
 def _on_demand() -> Context:
     var context = Context()
     context.time._start(1_000_000_000)
-    context.set_frame_mode(FrameMode.ON_DEMAND)
+    context.time.set_frame_mode(FrameMode.ON_DEMAND)
     return context^
 
 
@@ -376,7 +376,7 @@ def test_an_idle_loop_waits_until_the_time_asked_for() raises -> None:
     var win = CountingWindow()
     win.now = 1_200_000_000  # 0.2 s on the real clock
     var context = _on_demand()
-    context._request_frame_at(0.5)
+    context.time._request_frame_at(0.5)
     assert_equal(_wait_if_idle(win, context, False), 300_000_000)
     assert_equal(win.waits, [300])
 
@@ -385,7 +385,7 @@ def test_a_time_already_past_does_not_wait() raises -> None:
     var win = CountingWindow()
     win.now = 2_000_000_000
     var context = _on_demand()
-    context._request_frame_at(0.5)
+    context.time._request_frame_at(0.5)
     assert_equal(_wait_if_idle(win, context, False), 0)
     assert_equal(len(win.waits), 0)
 
@@ -395,7 +395,15 @@ def test_a_request_or_every_frame_does_not_wait() raises -> None:
     var win = CountingWindow()
     var context = _on_demand()
     assert_equal(_wait_if_idle(win, context, True), 0)
-    context.request_frame()
+    context.time.request_frame()
+    assert_equal(_wait_if_idle(win, context, False), 0)
+    assert_equal(len(win.waits), 0)
+
+
+def test_a_quitting_loop_does_not_wait() raises -> None:
+    var win = CountingWindow()
+    var context = _on_demand()
+    context.quit()
     assert_equal(_wait_if_idle(win, context, False), 0)
     assert_equal(len(win.waits), 0)
 
