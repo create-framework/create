@@ -88,10 +88,10 @@ def test_each_flag_sets_its_setting() raises -> None:
 
 
 def test_a_value_can_follow_an_equals_sign() raises -> None:
-    var settings = _parse(["--width=800", "--mode=fullscreen", "--frames=0"])
+    var settings = _parse(["--width=800", "--mode=fullscreen", "--frames=3"])
     assert_equal(settings.width, 800)
     assert_equal(settings.mode, WindowMode.FULLSCREEN)
-    assert_equal(settings.frames.value(), 0)
+    assert_equal(settings.frames.value(), 3)
     _assert_raises_with(
         ["--height="], '--height must be a whole number, got ""'
     )
@@ -143,7 +143,7 @@ def test_a_bad_value_raises() raises -> None:
         ["--height", "0"], "--height must be more than 0, got 0"
     )
     _assert_raises_with(
-        ["--frames", "-1"], "--frames must be 0 or more, got -1"
+        ["--frames", "0"], "--frames must be more than 0, got 0"
     )
     _assert_raises_with(
         ["--backend", "vulkan"],
@@ -216,7 +216,7 @@ def test_run_headless_takes_its_size_and_frames_from_the_settings() raises -> (
     var frame = run_headless[Counts](RunSettings(width=8, height=4, frames=2))
     assert_equal(frame.width(), 8)
     assert_equal(frame.height(), 4)
-    assert_equal(frame.pixel(4, 2), Color(3, 0, 0))  # create's frame, then 2
+    assert_equal(frame.pixel(4, 2), Color(2, 0, 0))  # frame 1, then frame 2
 
 
 def test_run_headless_with_no_frame_limit_runs_until_quit() raises -> None:
@@ -226,9 +226,9 @@ def test_run_headless_with_no_frame_limit_runs_until_quit() raises -> None:
 
 def test_a_headless_run_stops_at_its_frame_limit() raises -> None:
     # It would run forever without the limit: the program never quits
-    # before frame 5, and frames=2 ends it after frame 3.
+    # before frame 5, and frames=2 ends it after frame 2.
     run[QuitsOnFive]("Headless", RunSettings(headless=True, frames=2))
-    run[QuitsOnFive]("Headless", RunSettings(headless=True, frames=0))
+    run[QuitsOnFive]("Headless", RunSettings(headless=True, frames=1))
 
 
 def test_a_headless_run_with_no_limit_runs_until_quit() raises -> None:
@@ -263,7 +263,7 @@ def _run_flags_program(arguments: String) raises -> String:
 def test_run_reads_the_command_line() raises -> None:
     # Without the flags, `run` would open a window and never return.
     var output = _run_flags_program("--headless --frames 2")
-    assert_true("frame 3\nEXIT:0" in output, String("it printed:\n", output))
+    assert_true("frame 2\nEXIT:0" in output, String("it printed:\n", output))
 
 
 def test_run_raises_on_a_flag_it_cannot_read() raises -> None:

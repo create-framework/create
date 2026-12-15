@@ -96,11 +96,12 @@ def _run_loop(
     context.time._start(win.ticks())
     var pacer = _FramePacer()
     var shown = _ShownFrame(state._view)
-    var updates = 0
+    # Frame 1, `create` and its `update`, ran in `first_step`.
+    var frames_run = 1
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
-    while win.is_open() and not context._quit and _more(updates, frames):
-        updates += 1
+    while win.is_open() and not context._quit and _more(frames_run, frames):
+        frames_run += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
         # unless a recording or a frame limit has to run every frame.
         var waited = (
@@ -242,8 +243,8 @@ def run[
     when `settings.headless` is set.
 
     The settings mean what `run`'s keywords mean. A `frames` limit quits
-    after `create`'s frame and that many `update`s, with a window or without
-    one. A headless run draws as `run_headless` does, 16 ms a frame with no
+    after that many frames, frame 1 (`create` and the first `update`)
+    included, with a window or without one. A headless run draws as `run_headless` does, 16 ms a frame with no
     input, and lasts until `context.quit()` or the frame limit; its title and
     window settings are ignored.
 
@@ -265,8 +266,8 @@ def run[
     )
     ```
 
-    A `width` or `height` that isn't more than 0, or a negative `frames`,
-    stops the program.
+    A `width`, `height` or `frames` that isn't more than 0 stops the
+    program.
     """
     _check_size("run", settings.width, settings.height, call_location())
     _check_frames("run", settings.frames, call_location())

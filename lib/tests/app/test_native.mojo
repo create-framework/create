@@ -80,7 +80,7 @@ def test_an_error_in_update_reaches_the_caller_with_its_message() raises -> (
         _ = run_headless[FailsInUpdate](40, 40, frames=3)
     except e:
         message = String(e)
-    assert_equal(message, "update failed on frame 2")
+    assert_equal(message, "update failed on frame 1")
 
 
 def test_an_error_in_create_reaches_the_caller_with_its_message() raises -> (

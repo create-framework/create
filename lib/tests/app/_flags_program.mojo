@@ -26,7 +26,7 @@ struct Frames(Program):
 def main() raises:
     if len(argv()) > 1 and argv()[1] == "off":
         run[Frames](
-            "Flags", RunSettings(headless=True, frames=0), command_line=False
+            "Flags", RunSettings(headless=True, frames=1), command_line=False
         )
     else:
         run[Frames]("Flags", width=64, height=64)

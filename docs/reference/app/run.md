@@ -81,8 +81,8 @@ def run[P: Program](
 Run `P` with `settings` until it quits: in a window, or without one when `settings.headless` is set.
 
 The settings mean what `run`'s keywords mean. A `frames` limit quits
-after `create`'s frame and that many `update`s, with a window or without
-one. A headless run draws as `run_headless` does, 16 ms a frame with no
+after that many frames, frame 1 (`create` and the first `update`)
+included, with a window or without one. A headless run draws as `run_headless` does, 16 ms a frame with no
 input, and lasts until `context.quit()` or the frame limit; its title and
 window settings are ignored.
 
@@ -104,8 +104,8 @@ run[Game](
 )
 ```
 
-A `width` or `height` that isn't more than 0, or a negative `frames`,
-stops the program.
+A `width`, `height` or `frames` that isn't more than 0 stops the
+program.
 
 ```mojo
 def run[P: Program](settings: RunSettings, *, command_line: Bool = True) raises

@@ -62,7 +62,7 @@ struct RedBarsFromCreate(Program):
 def test_a_letterbox_colour_set_in_create_lasts() raises -> None:
     # 100x50 design in a 100x100 buffer: 25-row bars top and bottom.
     var first = run_headless[RedBarsFromCreate](
-        100, 50, 0, window_size=(100, 100)
+        100, 50, 1, window_size=(100, 100)
     )
     assert_equal(first.pixel(50, 5), Color.RED)
     assert_equal(first.pixel(50, 50), Color.GREEN)

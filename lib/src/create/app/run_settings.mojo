@@ -28,7 +28,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
     reads the same flags into a value.
 
     `run` checks the settings when it is called: a `width` or `height` that
-    isn't more than 0, or a negative `frames`, stops the program there.
+    isn't more than 0, or a `frames` that isn't, stops the program there.
     """
 
     var mode: WindowMode
@@ -52,9 +52,9 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
     ignored. The run lasts until `context.quit()`, or until `frames` is
     reached. `False` by default."""
     var frames: Optional[Int]
-    """How many `update`s to run after `create`'s frame before quitting, with
-    a window or without one, or `None` to run until the program quits or
-    the window is closed. `None` by default."""
+    """How many frames to run before quitting, with a window or without one,
+    frame 1 (`create` and the first `update`) included, or `None` to run
+    until the program quits or the window is closed. `None` by default."""
 
     def __init__(
         out self,
@@ -278,7 +278,7 @@ def _apply(mut settings: RunSettings, flag: String, value: String) raises:
     elif flag == "--height":
         settings.height = _number(flag, value, least=1)
     elif flag == "--frames":
-        settings.frames = _number(flag, value, least=0)
+        settings.frames = _number(flag, value, least=1)
 
 
 def _not_one_of(flag: String, choices: String, value: String) raises:
@@ -302,16 +302,16 @@ def _number(flag: String, value: String, least: Int) raises -> Int:
 def _check_frames(
     subject: StaticString, frames: Optional[Int], at: SourceLocation
 ):
-    """Stop the program if `frames` is a negative limit."""
-    if frames and frames.value() < 0:
+    """Stop the program if `frames` is a limit of no frames."""
+    if frames and frames.value() < 1:
         _stop(
             subject,
-            String("frames must be 0 or more, got ", frames.value()),
+            String("frames must be more than 0, got ", frames.value()),
             at,
         )
 
 
-def _more(updates: Int, frames: Optional[Int]) -> Bool:
-    """Whether a run that has made `updates` updates may make another under
+def _more(frames_run: Int, frames: Optional[Int]) -> Bool:
+    """Whether a run that has run `frames_run` frames may run another under
     the limit `frames`."""
-    return not frames or updates < frames.value()
+    return not frames or frames_run < frames.value()

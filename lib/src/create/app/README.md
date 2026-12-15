@@ -14,7 +14,7 @@ the [user guide](../../../../docs/guide/README.md) covers using it,
 | `run_settings.mojo` | `RunSettings`, `run`'s settings as a value, and `from_arguments`, which reads them from the command line; `_more`, the frame limit every loop checks |
 | `headless.mojo`, `_headless_gl.mojo` | `run_headless`, the same way, and its loops over an owned buffer, CPU and GPU |
 | `_driver.mojo` | `_Driver`, the program's `create` and `update` as C callbacks for the library's loops; `_Host[P]`, which keeps the program; `_RunSettings`, the arguments passed across: a `RunSettings`, the title and `run_headless`'s `window_size` |
-| `_step.mojo` | `first_step` (frame 1, drawn by `create` through the driver) and `step`, every later frame's body, which reads the actions (`context._read_actions`) before `update` and acts on the built-in ones (`context._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`context._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
+| `_step.mojo` | `first_step` (frame 1: `create` through the driver, then the frame's body on the same canvas, with the style and transforms reset between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`context._read_actions`) before `update` and acts on the built-in ones (`context._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`context._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
 | `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a kept frame to the display's rate) |
 | `frame_mode.mojo`, `window_mode.mojo`, `cursor.mojo` | The settings' enums: `FrameMode`, `WindowMode`, `Cursor` |
 | `_events.mojo` | `apply_events`: the one `Event` fold, into `context.keyboard`, `context.mouse` and the gamepads, through each device's per-event methods |
@@ -39,8 +39,8 @@ pixels go.
 
 1. Seed `Context` from `run`'s arguments.
 2. Derive the viewport (`_wait_for_dimensions`, or `_set_viewport` headless).
-3. Run `first_step`: `create` draws frame 1 under that mapping, with `context._count_frame()` and no
-   clock tick.
+3. Run `first_step`: `create`, then frame 1's `update` on the same canvas, under that mapping, with
+   `context._count_frame()` and no clock tick, so the first `update`'s `delta` is 0.
 4. Present frame 1, start the clock, and enter the loop.
 
 Headless loops re-derive the viewport at the top of every frame, as the windowed ones do.

@@ -2489,16 +2489,17 @@ struct AnimatorBlit(Program):
 
 def test_animator_blits_the_current_frame() raises -> None:
     # Headless frames are a synthetic 16ms; at 100 fps a frame is held 10ms, so
-    # the playhead, started in create at time zero, runs ahead of the loop: after one frame it is on index 1,
-    # and after three (48ms, 4.8 frame durations) on index 4. Same render call
+    # the playhead, started in create at time zero, runs ahead of the loop:
+    # frame 1 is at time zero, frame 2 (16ms) on index 1, and frame 4 (48ms,
+    # 4.8 frame durations) on index 4. Same render call
     # each time, so the overload reads the live index rather than a frame
     # captured at construction.
     assert_equal(
-        run_headless[AnimatorBlit](100, 100, frames=1).pixel(50, 50),
+        run_headless[AnimatorBlit](100, 100, frames=2).pixel(50, 50),
         Color(20, 0, 0),
     )
     assert_equal(
-        run_headless[AnimatorBlit](100, 100, frames=3).pixel(50, 50),
+        run_headless[AnimatorBlit](100, 100, frames=4).pixel(50, 50),
         Color(80, 0, 0),
     )
 

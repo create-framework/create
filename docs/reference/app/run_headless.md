@@ -12,11 +12,11 @@ def run_headless[P: Program](
 ) raises -> Image
 ```
 
-Run `P` without a window (`create`'s frame, then `frames` calls to `update`), and return the last frame as an `Image`, read back with `pixel(x, y)` in image coordinates (top-left origin, y down).
+Run `P` without a window for `frames` frames, and return the last one as an `Image`, read back with `pixel(x, y)` in image coordinates (top-left origin, y down).
 
-The same sequence as `run`, minus the window: `create` draws frame 1,
-then `update` draws one frame per call, with the letterbox painted after
-each. `frames=0` returns `create`'s frame alone. `width`
+The same sequence as `run`, minus the window: frame 1 is `create`
+followed by the first `update`, and each later frame is one `update`,
+with the letterbox painted after each. `frames=1` returns frame 1. `width`
 and `height` are the design size; `window_size` is the pixel size of
 the window it stands in for, the design size when `None`: pass a
 different shape to exercise autoscale, since a design that matches the
@@ -41,8 +41,8 @@ backends as it does in a window.
 
 `autoscale` is `run`'s too: how the design maps onto the framebuffer.
 
-A `width`, `height` or `window_size` that isn't more than 0, or a
-negative `frames`, stops the program.
+A `width`, `height`, `window_size` or `frames` that isn't more than 0
+stops the program.
 
 ```mojo
 def run_headless[P: Program](
@@ -59,5 +59,5 @@ ignored. A run whose `frames` is `None` lasts until `context.quit()`.
 `window_size` is the pixel size of the window the run stands in for, as
 in the other form.
 
-A `width`, `height` or `window_size` that isn't more than 0, or a
-negative `frames`, stops the program.
+A `width`, `height`, `window_size` or `frames` that isn't more than 0
+stops the program.

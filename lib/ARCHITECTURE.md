@@ -41,8 +41,9 @@ did, and `drawing` turns what the program draws into pixels.
 1. **`run[P]` starts the run** (`app`). It seeds the `Context` from its arguments, and branches once
    on `backend` into the CPU loop or the GL one; `run_headless`, and `run` with `headless` set, run
    a loop of each kind too.
-2. **Frame 1 is `create`'s.** The loop derives the viewport (the design size mapped onto the
-   window), then `first_step` calls `create`, presents what it drew, and starts the clock.
+2. **Frame 1 starts with `create`.** The loop derives the viewport (the design size mapped onto the
+   window), then `first_step` calls `create` and frame 1's `update` on the same canvas, presents
+   what they drew, and starts the clock.
 3. **Every later frame**, the loop pumps the window's events (from `_window`) and folds them into
    the `Context`'s devices with `apply_events`, ticks `context.time`, then calls `step`, which reads
    every player's actions from the devices (`context._read_actions`), builds a fresh `Canvas`
@@ -57,7 +58,7 @@ did, and `drawing` turns what the program draws into pixels.
 ```mermaid
 flowchart LR
     run["run[P]: seed the Context, pick the backend"] --> viewport["Derive the viewport"]
-    viewport --> first["first_step: create draws frame 1"]
+    viewport --> first["first_step: create, then frame 1's update"]
     first --> record["Render calls record commands<br/>into the frame's Backend"]
     record --> present{"Present"}
     present -->|CPU| raster["Rasterise onto the window's pixels"]

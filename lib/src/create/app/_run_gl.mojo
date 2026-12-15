@@ -118,11 +118,12 @@ def _run_loop(
     context.time._start(win.ticks())
     var pacer = _FramePacer()
     var shown = _ShownFrame(state._view)
-    var updates = 0
+    # Frame 1, `create` and its `update`, ran in `first_step`.
+    var frames_run = 1
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
-    while win.is_open() and not context._quit and _more(updates, frames):
-        updates += 1
+    while win.is_open() and not context._quit and _more(frames_run, frames):
+        frames_run += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
         # unless a recording or a frame limit has to run every frame.
         var waited = (

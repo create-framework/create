@@ -274,7 +274,8 @@ def test_fit_spans_the_design_and_bars_cover_the_rest() raises -> None:
 
 
 def test_extend_spans_the_whole_window() raises -> None:
-    var m = run_headless[LaidOut[True]](100, 100, 1, window_size=(200, 100))
+    # The autoscale `create` sets applies from frame 2.
+    var m = run_headless[LaidOut[True]](100, 100, 2, window_size=(200, 100))
     _near(m.pixel(0, 50), Color(254, 0, 1))
     _near(m.pixel(199, 50), Color(1, 0, 254))
 
