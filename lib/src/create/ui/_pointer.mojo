@@ -3,7 +3,7 @@
 
 from create.app import Context
 from create.geometry import Rectangle, Region
-from create.input import Input, MouseButton
+from create.input import Input, Mouse
 from create.drawing import Canvas
 from ._frame import _pointer_in
 from .clickable import Clickable
@@ -62,14 +62,14 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
             self.held = False
             return
         self.hovered = inside and free
-        if self.hovered and input.just_pressed(MouseButton.LEFT):
+        if self.hovered and input.just_pressed(Mouse.LEFT):
             self.just_pressed = True
             self.held = True
         self.dragged = self.held
-        if self.held and input.just_released(MouseButton.LEFT):
+        if self.held and input.just_released(Mouse.LEFT):
             self.just_released = self.hovered
             self.held = False
-        elif self.held and not input.is_pressed(MouseButton.LEFT):
+        elif self.held and not input.is_pressed(Mouse.LEFT):
             self.held = False  # let go where its release wasn't seen
 
     def update_over[

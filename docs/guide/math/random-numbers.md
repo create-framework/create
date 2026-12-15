@@ -97,7 +97,7 @@ mathematician Carl Friedrich Gauss.
 
 ```mojo
 # In `update`, with `random` and `sparks` fields: a burst of sparks around the mouse.
-if context.input.just_pressed(MouseButton.LEFT):
+if context.input.just_pressed(Mouse.LEFT):
     for _ in range(50):
         var offset = Vector(self.random.gaussian(0, 20), self.random.gaussian(0, 20))
         self.sparks.append(context.input.mouse_position + offset)  # most within 20 units, a few further

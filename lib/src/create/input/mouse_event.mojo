@@ -2,7 +2,7 @@ from create.math.number import Number
 from create.math.point import Point
 from create.math.vector import Vector
 
-from .mouse_button import MouseButton
+from .mouse import Mouse
 from .mouse_event_kind import MouseEventKind
 
 
@@ -29,7 +29,7 @@ struct MouseEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     ```
 
     A field the kind doesn't use holds its empty value: `button` is
-    `MouseButton.NONE` but for `PRESS` and `RELEASE`, `movement` is zero but
+    `Mouse.NONE` but for `PRESS` and `RELEASE`, `movement` is zero but
     for `MOVE`, and `wheel` is zero but for `WHEEL`.
     """
 
@@ -38,7 +38,7 @@ struct MouseEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     var position: Point
     """Where the pointer was, in screen space, as `context.input.mouse_position`
     is."""
-    var button: MouseButton
+    var button: Mouse
     """The button that went down or came up, for `PRESS` and `RELEASE`."""
     var movement: Vector
     """How far the pointer moved, in screen units, y up, for `MOVE`. It
@@ -59,7 +59,7 @@ struct MouseEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
         kind: MouseEventKind,
         position: Point,
         *,
-        button: MouseButton = MouseButton.NONE,
+        button: Mouse = Mouse.NONE,
         movement: Vector = Vector.ZERO,
         wheel: Vector = Vector.ZERO,
         time: Number = 0.0,
@@ -71,12 +71,12 @@ struct MouseEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
         self.wheel = wheel
         self.time = Float64(time)
 
-    def is_press(self, button: MouseButton = MouseButton.LEFT) -> Bool:
+    def is_press(self, button: Mouse = Mouse.LEFT) -> Bool:
         """Whether this is `button` going down, the left one unless told
         otherwise. Whether a button is held now is `Mouse.is_pressed`."""
         return self.kind == MouseEventKind.PRESS and self.button == button
 
-    def is_release(self, button: MouseButton = MouseButton.LEFT) -> Bool:
+    def is_release(self, button: Mouse = Mouse.LEFT) -> Bool:
         """Whether this is `button` coming up, the left one unless told
         otherwise."""
         return self.kind == MouseEventKind.RELEASE and self.button == button

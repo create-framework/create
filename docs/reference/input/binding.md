@@ -4,9 +4,9 @@
 struct Binding
 ```
 
-One key or button bound to an action: a `Key`, a `MouseButton` or a `GamepadButton`. Each converts to a `Binding`, so `bind` takes them as they are: `bind("jump", Key.SPACE, GamepadButton.SOUTH)`.
+One key or button bound to an action: a `Key`, a `Mouse` or a `Gamepad`. Each converts to a `Binding`, so `bind` takes them as they are: `bind("jump", Key.SPACE, Gamepad.SOUTH)`.
 
-A trigger is bound as its button, `GamepadButton.RIGHT_TRIGGER`, which
+A trigger is bound as its button, `Gamepad.RIGHT_TRIGGER`, which
 is held while the trigger is pulled past `Input.GAMEPAD_TRIGGER_PRESS`.
 
 A key binding can need modifiers held with it, a shortcut such as
@@ -39,14 +39,14 @@ A binding to `key`, held with the modifiers given as `True`: `ctrl`, `shift`, `a
 
 ```mojo
 @staticmethod
-def __init__(out self, button: MouseButton)
+def __init__(out self, button: Mouse)
 ```
 
 A binding to a mouse button.
 
 ```mojo
 @staticmethod
-def __init__(out self, button: GamepadButton)
+def __init__(out self, button: Gamepad)
 ```
 
 A binding to a gamepad button, on the pad of the player whose map holds it.

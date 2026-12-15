@@ -1,6 +1,6 @@
 from create.math.vector import Vector
 from .gamepad_axis import GamepadAxis
-from .gamepad_button import GamepadButton
+from .gamepad import Gamepad
 from .gamepad_event import GamepadEvent
 from .gamepad_event_kind import GamepadEventKind
 
@@ -42,8 +42,8 @@ struct _GamepadState(Copyable, Movable):
     """How far the left trigger is pulled, from 0 (released) to 1."""
     var right_trigger: Float64
     """How far the right trigger is pulled, from 0 (released) to 1."""
-    var button: GamepadButton
-    """The most recent button pressed (`GamepadButton.NONE` before any).
+    var button: Gamepad
+    """The most recent button pressed (`Gamepad.NONE` before any).
     Kept until the next press."""
     # SDL's id for the pad in this slot, matched against each event's.
     var _id: Int
@@ -66,7 +66,7 @@ struct _GamepadState(Copyable, Movable):
         self.right_stick = Vector.ZERO
         self.left_trigger = 0.0
         self.right_trigger = 0.0
-        self.button = GamepadButton.NONE
+        self.button = Gamepad.NONE
         self._id = -1
         self._left_raw = Vector.ZERO
         self._right_raw = Vector.ZERO
@@ -87,15 +87,15 @@ struct _GamepadState(Copyable, Movable):
         """
         return self._events
 
-    def is_pressed(self, button: GamepadButton) -> Bool:
+    def is_pressed(self, button: Gamepad) -> Bool:
         """Whether `button` is held right now."""
         return (self._held_buttons & button._bit()) != 0
 
-    def just_pressed(self, button: GamepadButton) -> Bool:
+    def just_pressed(self, button: Gamepad) -> Bool:
         """Whether `button` went down this frame: true once per press."""
         return (self._just_pressed_buttons & button._bit()) != 0
 
-    def just_released(self, button: GamepadButton) -> Bool:
+    def just_released(self, button: Gamepad) -> Bool:
         """Whether `button` came up this frame: true once per release."""
         return (self._just_released_buttons & button._bit()) != 0
 
@@ -109,7 +109,7 @@ struct _GamepadState(Copyable, Movable):
         if not self.connected:
             self.name = ""
 
-    def _press(mut self, button: GamepadButton, time: Float64 = 0.0):
+    def _press(mut self, button: Gamepad, time: Float64 = 0.0):
         if not self.is_pressed(button):
             self.button = button
             self._held_buttons |= button._bit()
@@ -128,7 +128,7 @@ struct _GamepadState(Copyable, Movable):
     def _release_events(mut self, buttons: Int, time: Float64):
         """A `RELEASE` event for each button in the mask `buttons`."""
         for value in range(64):
-            var button = GamepadButton(value)
+            var button = Gamepad(value)
             if buttons & button._bit():
                 self._events.append(
                     GamepadEvent(
@@ -143,7 +143,7 @@ struct _GamepadState(Copyable, Movable):
         self._just_released_buttons = previous._just_released_buttons
         self._events = previous._events.copy()
 
-    def _release(mut self, button: GamepadButton, time: Float64 = 0.0):
+    def _release(mut self, button: Gamepad, time: Float64 = 0.0):
         # Already up when focus loss let go of it: released once, not twice.
         if not self.is_pressed(button):
             return
@@ -154,7 +154,7 @@ struct _GamepadState(Copyable, Movable):
         )
 
     def _trigger_as_button(
-        mut self, value: Float64, button: GamepadButton, time: Float64
+        mut self, value: Float64, button: Gamepad, time: Float64
     ):
         if value >= Self.TRIGGER_PRESS:
             self._press(button, time)
@@ -189,10 +189,10 @@ struct _GamepadState(Copyable, Movable):
             self._right_raw.y = reading
         elif axis == GamepadAxis.LEFT_TRIGGER.value:
             self.left_trigger = reading
-            self._trigger_as_button(reading, GamepadButton.LEFT_TRIGGER, time)
+            self._trigger_as_button(reading, Gamepad.LEFT_TRIGGER, time)
         elif axis == GamepadAxis.RIGHT_TRIGGER.value:
             self.right_trigger = reading
-            self._trigger_as_button(reading, GamepadButton.RIGHT_TRIGGER, time)
+            self._trigger_as_button(reading, Gamepad.RIGHT_TRIGGER, time)
         self.left_stick = _dead_zone(self._left_raw)
         self.right_stick = _dead_zone(self._right_raw)
 
@@ -205,7 +205,8 @@ def _dead_zone(raw: Vector) -> Vector:
     if length <= _GamepadState.STICK_DEAD_ZONE:
         return Vector.ZERO
     var scaled = min(
-        (length - _GamepadState.STICK_DEAD_ZONE) / (1.0 - _GamepadState.STICK_DEAD_ZONE),
+        (length - _GamepadState.STICK_DEAD_ZONE)
+        / (1.0 - _GamepadState.STICK_DEAD_ZONE),
         1.0,
     )
     return raw * (scaled / length)
@@ -279,16 +280,12 @@ struct _GamepadSlots(Copyable, Movable):
         if slot != -1:
             self._slots[slot]._set_axis(axis, value, time)
 
-    def _button_down(
-        mut self, id: Int, button: GamepadButton, time: Float64 = 0.0
-    ):
+    def _button_down(mut self, id: Int, button: Gamepad, time: Float64 = 0.0):
         var slot = self._slot(id)
         if slot != -1:
             self._slots[slot]._press(button, time)
 
-    def _button_up(
-        mut self, id: Int, button: GamepadButton, time: Float64 = 0.0
-    ):
+    def _button_up(mut self, id: Int, button: Gamepad, time: Float64 = 0.0):
         var slot = self._slot(id)
         if slot != -1:
             self._slots[slot]._release(button, time)

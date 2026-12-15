@@ -7,11 +7,11 @@ from create._stop import _stop
 from .action import Action
 from .binding import Binding
 from .gamepad_axis import GamepadAxis
-from .gamepad_button import GamepadButton
+from .gamepad import Gamepad
 from .gamepad_event import GamepadEvent
 from .key import Key
 from .keyboard_event import KeyboardEvent
-from .mouse_button import MouseButton
+from .mouse import Mouse
 from .mouse_event import MouseEvent
 from .mouse_event_kind import MouseEventKind
 from .stick import Stick
@@ -43,10 +43,10 @@ struct Input(Copyable, Movable):
 
     **Presses.** `is_pressed` is true every frame a key or button is held.
     `just_pressed` and `just_released` report it going down or coming up
-    in this frame. Each takes a `Key`, a `MouseButton`, a `GamepadButton`
+    in this frame. Each takes a `Key`, a `Mouse`, a `Gamepad`
     or an `Action`, so one call reads any of them:
     `context.input.just_pressed(Key.SPACE)`,
-    `context.input.is_pressed(MouseButton.LEFT)`. A gamepad button and an
+    `context.input.is_pressed(Mouse.LEFT)`. A gamepad button and an
     action are read for player one unless `player=` says otherwise.
 
     **Readings.** What belongs to one device starts with its name: the
@@ -92,8 +92,8 @@ struct Input(Copyable, Movable):
     It doesn't follow the camera, since the loop reads a frame's events
     before the `Canvas` exists. Convert it with `camera.to_world`, or
     `canvas.to_local` for the frame a shape is drawn in."""
-    var mouse_button: MouseButton
-    """The most recent mouse button pressed (`MouseButton.NONE` before any).
+    var mouse_button: Mouse
+    """The most recent mouse button pressed (`Mouse.NONE` before any).
     Kept until the next press."""
     var mouse_movement: Vector
     """How far the pointer moved this frame, in screen units, y up: zero on
@@ -139,7 +139,7 @@ struct Input(Copyable, Movable):
         self.keyboard_key = Key.NONE
         self.typed_text = ""
         self.mouse_position = Point(0, 0)
-        self.mouse_button = MouseButton.NONE
+        self.mouse_button = Mouse.NONE
         self.mouse_movement = Vector(0, 0)
         self.mouse_wheel = Vector(0, 0)
         self.mouse_press_position = Point(0, 0)
@@ -163,12 +163,12 @@ struct Input(Copyable, Movable):
         """Whether `key` is held right now: true every frame it stays down."""
         return self._keyboard.is_pressed(key)
 
-    def is_pressed(self, button: MouseButton) -> Bool:
+    def is_pressed(self, button: Mouse) -> Bool:
         """Whether the mouse's `button` is held right now."""
         return self._mouse.is_pressed(button)
 
     @always_inline
-    def is_pressed(self, button: GamepadButton, *, player: Int = 0) -> Bool:
+    def is_pressed(self, button: Gamepad, *, player: Int = 0) -> Bool:
         """Whether player `player`'s gamepad holds `button` right now. A
         slot no pad holds reads as nothing down. A negative `player` stops
         the program."""
@@ -189,13 +189,13 @@ struct Input(Copyable, Movable):
         """Whether `key` went down this frame: true once per press."""
         return self._keyboard.just_pressed(key)
 
-    def just_pressed(self, button: MouseButton) -> Bool:
+    def just_pressed(self, button: Mouse) -> Bool:
         """Whether the mouse's `button` went down this frame: true once per
         click. `mouse_press_position` is where it happened."""
         return self._mouse.just_pressed(button)
 
     @always_inline
-    def just_pressed(self, button: GamepadButton, *, player: Int = 0) -> Bool:
+    def just_pressed(self, button: Gamepad, *, player: Int = 0) -> Bool:
         """Whether `button` went down on player `player`'s gamepad this
         frame: true once per press. A negative `player` stops the
         program."""
@@ -220,12 +220,12 @@ struct Input(Copyable, Movable):
         """Whether `key` came up this frame: true once per release."""
         return self._keyboard.just_released(key)
 
-    def just_released(self, button: MouseButton) -> Bool:
+    def just_released(self, button: Mouse) -> Bool:
         """Whether the mouse's `button` came up this frame: true once."""
         return self._mouse.just_released(button)
 
     @always_inline
-    def just_released(self, button: GamepadButton, *, player: Int = 0) -> Bool:
+    def just_released(self, button: Gamepad, *, player: Int = 0) -> Bool:
         """Whether `button` came up on player `player`'s gamepad this frame:
         true once per release. A negative `player` stops the program."""
         return self._pad(
@@ -365,7 +365,7 @@ struct Input(Copyable, Movable):
     def gamepad_left_trigger(self, *, player: Int = 0) -> Float64:
         """How far the left trigger of player `player`'s gamepad is pulled,
         from 0 (released) to 1. A trigger is also a button,
-        `GamepadButton.LEFT_TRIGGER`, down from `GAMEPAD_TRIGGER_PRESS` and
+        `Gamepad.LEFT_TRIGGER`, down from `GAMEPAD_TRIGGER_PRESS` and
         up again below `GAMEPAD_TRIGGER_RELEASE`. A negative `player` stops
         the program."""
         return self._pad(
@@ -382,9 +382,9 @@ struct Input(Copyable, Movable):
         ).right_trigger
 
     @always_inline
-    def gamepad_button(self, *, player: Int = 0) -> GamepadButton:
+    def gamepad_button(self, *, player: Int = 0) -> Gamepad:
         """The most recent button pressed on player `player`'s gamepad
-        (`GamepadButton.NONE` before any). Kept until the next press. A
+        (`Gamepad.NONE` before any). Kept until the next press. A
         negative `player` stops the program."""
         return self._pad(player, "Input.gamepad_button", call_location()).button
 
@@ -428,7 +428,7 @@ struct Input(Copyable, Movable):
 
         ```mojo
         # In `create`:
-        context.input.bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
+        context.input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
 
         # In `update`:
         if context.input.just_pressed("jump"):
@@ -819,7 +819,7 @@ struct Input(Copyable, Movable):
         self._mouse._move(position, movement, time)
 
     def _mouse_button_down(
-        mut self, button: MouseButton, position: Point, time: Float64 = 0.0
+        mut self, button: Mouse, position: Point, time: Float64 = 0.0
     ):
         self.mouse_button = button
         self.mouse_position = position
@@ -827,7 +827,7 @@ struct Input(Copyable, Movable):
         self._mouse._button_down(button, position, time)
 
     def _mouse_button_up(
-        mut self, button: MouseButton, position: Point, time: Float64 = 0.0
+        mut self, button: Mouse, position: Point, time: Float64 = 0.0
     ):
         self.mouse_position = position
         self._mouse._button_up(button, position, time)

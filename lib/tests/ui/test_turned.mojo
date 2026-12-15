@@ -358,7 +358,7 @@ def test_a_gamepad_steps_a_turned_slider_along_its_axis() raises -> None:
     ui.focus(slider)
     ui.update(context, canvas)
     next_frame(context)
-    press_pad(context, GamepadButton.DPAD_UP)
+    press_pad(context, Gamepad.DPAD_UP)
     ui.update(context, canvas)
     assert_almost_equal(ui[slider].value, 0.6)
     assert_true(ui.is_focused(slider))

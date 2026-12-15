@@ -63,7 +63,7 @@ struct _Panel:
             self.context.input._key_up(Key.LEFT_SHIFT)
         self.context.input._key_up(key)
 
-    def pad(mut self, button: GamepadButton) raises:
+    def pad(mut self, button: Gamepad) raises:
         next_frame(self.context)
         press_pad(self.context, button)
         _ = self.frame()
@@ -282,19 +282,19 @@ def test_a_click_shows_no_ring() raises -> None:
 def test_the_dpad_moves_focus_by_where_widgets_are() raises -> None:
     var panel = _Panel()
     _ = panel.frame()
-    panel.pad(GamepadButton.DPAD_DOWN)  # from nothing: the first
+    panel.pad(Gamepad.DPAD_DOWN)  # from nothing: the first
     assert_equal(panel.focused(), 0)
-    panel.pad(GamepadButton.DPAD_RIGHT)
+    panel.pad(Gamepad.DPAD_RIGHT)
     assert_equal(panel.focused(), 1)
-    panel.pad(GamepadButton.DPAD_DOWN)
+    panel.pad(Gamepad.DPAD_DOWN)
     assert_equal(panel.focused(), 3)  # the slider, below
-    panel.pad(GamepadButton.DPAD_RIGHT)  # steps the slider, keeps focus
+    panel.pad(Gamepad.DPAD_RIGHT)  # steps the slider, keeps focus
     assert_equal(panel.focused(), 3)
     assert_almost_equal(panel.ui[panel.slider].value, 0.55)
-    panel.pad(GamepadButton.DPAD_UP)
-    panel.pad(GamepadButton.SOUTH)
+    panel.pad(Gamepad.DPAD_UP)
+    panel.pad(Gamepad.SOUTH)
     assert_true(panel.ui[panel.buttons[1]].just_released())
-    panel.pad(GamepadButton.EAST)
+    panel.pad(Gamepad.EAST)
     assert_equal(panel.focused(), -1)
 
 
@@ -306,7 +306,7 @@ def test_a_push_that_moves_focus_onto_a_slider_doesnt_step_it() raises -> None:
     point_at(context, (0, 140))
     connect_pad(context)
     var canvas = Canvas(400, 200)
-    for button in [GamepadButton.DPAD_DOWN, GamepadButton.DPAD_RIGHT]:
+    for button in [Gamepad.DPAD_DOWN, Gamepad.DPAD_RIGHT]:
         next_frame(context)
         press_pad(context, button)
         ui.update(context, canvas)
@@ -365,7 +365,7 @@ def test_a_held_dpad_moves_focus_again_after_a_while() raises -> None:
     var panel = _Panel()
     _ = panel.frame()
     next_frame(panel.context)
-    panel.context.input._gamepads._button_down(1, GamepadButton.DPAD_DOWN)
+    panel.context.input._gamepads._button_down(1, Gamepad.DPAD_DOWN)
     _ = panel.frame()
     assert_equal(panel.focused(), 0)  # from nothing: the first
     for time in [0.2, 0.39]:
@@ -393,7 +393,7 @@ def test_a_held_dpad_asks_for_a_frame_when_it_repeats() raises -> None:
     assert_false(Bool(panel.context.time._frame_wanted_at))  # nothing held
     next_frame(panel.context)
     panel.context.time.real_elapsed = 1.0
-    panel.context.input._gamepads._button_down(1, GamepadButton.DPAD_DOWN)
+    panel.context.input._gamepads._button_down(1, Gamepad.DPAD_DOWN)
     _ = panel.frame()
     assert_almost_equal(panel.context.time._frame_wanted_at.value(), 1.4)
     next_frame(panel.context)
@@ -401,7 +401,7 @@ def test_a_held_dpad_asks_for_a_frame_when_it_repeats() raises -> None:
     _ = panel.frame()
     assert_almost_equal(panel.context.time._frame_wanted_at.value(), 1.51)
     next_frame(panel.context)
-    panel.context.input._gamepads._button_up(1, GamepadButton.DPAD_DOWN)
+    panel.context.input._gamepads._button_up(1, Gamepad.DPAD_DOWN)
     _ = panel.frame()
     assert_false(Bool(panel.context.time._frame_wanted_at))  # let go
 
@@ -447,20 +447,20 @@ def test_a_players_tree_follows_that_players_buttons() raises -> None:
     connect_pad(context, 1)
     connect_pad(context, 2)
     context.input.unbind(Action.UI_ACCEPT, player=1)
-    context.input.bind(Action.UI_ACCEPT, GamepadButton.WEST, player=1)
+    context.input.bind(Action.UI_ACCEPT, Gamepad.WEST, player=1)
     var canvas = Canvas(400, 200)
     ui.update(context, canvas)
     ui.focus(ok)
     next_frame(context)
-    press_pad(context, GamepadButton.SOUTH, 2)
+    press_pad(context, Gamepad.SOUTH, 2)
     ui.update(context, canvas)
     assert_false(ui[ok].just_released())
     next_frame(context)
-    press_pad(context, GamepadButton.WEST, 1)  # player 0's pad
+    press_pad(context, Gamepad.WEST, 1)  # player 0's pad
     ui.update(context, canvas)
     assert_false(ui[ok].just_released())
     next_frame(context)
-    press_pad(context, GamepadButton.WEST, 2)
+    press_pad(context, Gamepad.WEST, 2)
     ui.update(context, canvas)
     assert_true(ui[ok].just_released())
 

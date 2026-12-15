@@ -23,9 +23,9 @@ struct Jumper(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Jumper:
-        context.input.bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
-        context.input.bind("left", Key.A, Key.LEFT, GamepadButton.DPAD_LEFT)
-        context.input.bind("right", Key.D, Key.RIGHT, GamepadButton.DPAD_RIGHT)
+        context.input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
+        context.input.bind("left", Key.A, Key.LEFT, Gamepad.DPAD_LEFT)
+        context.input.bind("right", Key.D, Key.RIGHT, Gamepad.DPAD_RIGHT)
         return Jumper((0, canvas.bottom() + 20), Vector.ZERO)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
@@ -53,7 +53,7 @@ def main() raises:
 
 - **A binding is a key, a mouse button or a gamepad button,** and a key can need modifiers held with
   it (see [Shortcuts with modifiers](#shortcuts-with-modifiers)). A trigger is bound as its button,
-  `GamepadButton.RIGHT_TRIGGER`, which is held while the trigger is pulled more than halfway (see
+  `Gamepad.RIGHT_TRIGGER`, which is held while the trigger is pulled more than halfway (see
   [Gamepads](gamepads.md)).
 - **The bindings of an action merge.** `is_pressed` is true while any of them is held,
   `just_pressed` when the first goes down and `just_released` when the last comes up. So pressing
@@ -97,7 +97,7 @@ self.position = self.position + context.input.vector("move") * 300 * context.tim
   faster on a diagonal than straight ahead.
 - **Every keyword is optional,** and a second call adds to what the action has, as `bind` does. So
   the arrows above are bound beside WASD. A direction can be any binding, such as the d-pad's
-  `GamepadButton.DPAD_LEFT`, or a key with modifiers.
+  `Gamepad.DPAD_LEFT`, or a key with modifiers.
 
 **An axis is the same in one dimension.** `bind_axis` binds a `negative` and a `positive` key and a
 `gamepad_axis`, and `axis` reads them as a number from -1 to 1. A gamepad axis is one direction of a
@@ -160,7 +160,7 @@ the constant everywhere:
 comptime JUMP = Action("jump")
 
 # In `create`:
-context.input.bind(JUMP, Key.SPACE, GamepadButton.SOUTH)
+context.input.bind(JUMP, Key.SPACE, Gamepad.SOUTH)
 
 # In `update`:
 if context.input.just_pressed(JUMP):
@@ -189,8 +189,8 @@ players can bind "jump" to the same button and each jumps with their own pad:
 
 ```mojo
 # In `create`: two players, each on their own pad, the first also on the keyboard.
-context.input.bind("jump", Key.SPACE, GamepadButton.SOUTH)
-context.input.bind("jump", GamepadButton.SOUTH, player=1)
+context.input.bind("jump", Key.SPACE, Gamepad.SOUTH)
+context.input.bind("jump", Gamepad.SOUTH, player=1)
 ```
 
 A key or mouse button binding reads the keyboard or the mouse, whichever player's actions hold it,
@@ -230,6 +230,6 @@ cancels an edit rather than ending the program, and typing never switches full s
 The program still reads them as it reads any action.
 
 **The run acts on them from every player's map,** so binding `Action.QUIT` to player 2's Start
-button lets player 2 quit too: `context.input.bind(Action.QUIT, GamepadButton.START, player=1)`.
-Every built-in action is bound as buttons, so binding one with `bind_axis` or `bind_vector` stops
-the program.
+button lets player 2 quit too: `context.input.bind(Action.QUIT, Gamepad.START, player=1)`. Every
+built-in action is bound as buttons, so binding one with `bind_axis` or `bind_vector` stops the
+program.

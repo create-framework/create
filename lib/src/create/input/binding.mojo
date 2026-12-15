@@ -3,9 +3,9 @@ from std.bit import pop_count
 from .key import Key
 from ._keyboard import _KeyboardState
 from ._mouse import _MouseState
-from .mouse_button import MouseButton
+from .mouse import Mouse
 from ._gamepad import _GamepadState
-from .gamepad_button import GamepadButton
+from .gamepad import Gamepad
 
 # What a binding reads.
 comptime _KEY = 0
@@ -20,11 +20,11 @@ comptime _SUPER = 8
 
 
 struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
-    """One key or button bound to an action: a `Key`, a `MouseButton` or a
-    `GamepadButton`. Each converts to a `Binding`, so `bind` takes them as
-    they are: `bind("jump", Key.SPACE, GamepadButton.SOUTH)`.
+    """One key or button bound to an action: a `Key`, a `Mouse` or a
+    `Gamepad`. Each converts to a `Binding`, so `bind` takes them as
+    they are: `bind("jump", Key.SPACE, Gamepad.SOUTH)`.
 
-    A trigger is bound as its button, `GamepadButton.RIGHT_TRIGGER`, which
+    A trigger is bound as its button, `Gamepad.RIGHT_TRIGGER`, which
     is held while the trigger is pulled past `Input.GAMEPAD_TRIGGER_PRESS`.
 
     A key binding can need modifiers held with it, a shortcut such as
@@ -64,14 +64,14 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         )
 
     @implicit
-    def __init__(out self, button: MouseButton):
+    def __init__(out self, button: Mouse):
         """A binding to a mouse button."""
         self._kind = _MOUSE_BUTTON
         self._code = button.value
         self._modifiers = 0
 
     @implicit
-    def __init__(out self, button: GamepadButton):
+    def __init__(out self, button: Gamepad):
         """A binding to a gamepad button, on the pad of the player whose
         map holds it."""
         self._kind = _GAMEPAD_BUTTON
@@ -103,9 +103,9 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         elif self._kind == _KEY:
             writer.write(Key(self._code))
         elif self._kind == _MOUSE_BUTTON:
-            writer.write(MouseButton(self._code))
+            writer.write(Mouse(self._code))
         else:
-            writer.write(GamepadButton(self._code))
+            writer.write(Gamepad(self._code))
 
     def _is_key(self) -> Bool:
         return self._kind == _KEY
@@ -144,8 +144,8 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
                 Key(self._code)
             ) and self._modifiers_held(keyboard)
         if self._kind == _MOUSE_BUTTON:
-            return mouse.is_pressed(MouseButton(self._code))
-        return pad.is_pressed(GamepadButton(self._code))
+            return mouse.is_pressed(Mouse(self._code))
+        return pad.is_pressed(Gamepad(self._code))
 
     def _is_gamepad(self) -> Bool:
         return self._kind == _GAMEPAD_BUTTON
@@ -167,8 +167,8 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         if self._kind == _KEY:
             return keyboard.just_released(Key(self._code))
         if self._kind == _MOUSE_BUTTON:
-            return mouse.just_released(MouseButton(self._code))
-        return pad.just_released(GamepadButton(self._code))
+            return mouse.just_released(Mouse(self._code))
+        return pad.just_released(Gamepad(self._code))
 
     def _just_pressed(
         self, keyboard: _KeyboardState, mouse: _MouseState, pad: _GamepadState
@@ -178,5 +178,5 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
                 Key(self._code)
             ) and self._modifiers_held(keyboard)
         if self._kind == _MOUSE_BUTTON:
-            return mouse.just_pressed(MouseButton(self._code))
-        return pad.just_pressed(GamepadButton(self._code))
+            return mouse.just_pressed(Mouse(self._code))
+        return pad.just_pressed(Gamepad(self._code))

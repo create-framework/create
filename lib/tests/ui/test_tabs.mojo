@@ -60,7 +60,7 @@ def test_the_arrows_and_a_gamepad_move_the_selection() raises -> None:
         assert_equal(ui[tabs].selected, expected[i])
         assert_true(ui.is_focused(tabs))
     next_frame(context)
-    press_pad(context, GamepadButton.DPAD_LEFT)
+    press_pad(context, Gamepad.DPAD_LEFT)
     ui.update(context, canvas)
     assert_equal(ui[tabs].selected, 0)
     assert_true(ui[tabs].just_changed())
