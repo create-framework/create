@@ -15,15 +15,15 @@ since the last frame, and `update` asks them what it needs to know. Unlike Proce
 event callbacks such as `keyPressed()` or `mousePressed()`: a program reads the devices when it is
 ready to, every frame, in the same place it uses the answers.
 
-## Down, pressed and released
+## Held, pressed and released
 
 Every device answers the same three questions about a key or a button:
 
-- **`is_down(button)`**: is it held right now? This is true in every frame it is held.
+- **`is_pressed(button)`**: is it held right now? This is true in every frame it is held.
 - **`just_pressed(button)`**: did it go down this frame? This is true only in that one frame.
 - **`just_released(button)`**: did it come up this frame? This, too, is true only in that one frame.
 
-Use `is_down` for what should keep happening while a key is held, such as walking, and
+Use `is_pressed` for what should keep happening while a key is held, such as walking, and
 `just_pressed` for what should happen once each time it is pressed, such as jumping or opening a
 menu:
 
@@ -43,9 +43,9 @@ struct Mover(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         var step = 200 * context.time.delta
-        if context.keyboard.is_down(Key.RIGHT):  # held: moves every frame
+        if context.keyboard.is_pressed(Key.RIGHT):  # held: moves every frame
             self.position = self.position + Vector(step, 0)
-        if context.keyboard.is_down(Key.LEFT):
+        if context.keyboard.is_pressed(Key.LEFT):
             self.position = self.position - Vector(step, 0)
         if context.keyboard.just_pressed(Key.SPACE):  # once per press, however long held
             self.size = 80 if self.size == 40 else 40
@@ -61,7 +61,7 @@ def main() raises:
 
 - The mouse's methods ask about `MouseButton.LEFT` unless you name another button.
 - Processing's `mousePressed` variable reports a held mouse button. In Create, use
-  `context.mouse.is_down()` for that.
+  `context.mouse.is_pressed()` for that.
 - When the player switches to another window, everything held is released, and `just_released` is
   true for each of them in that frame. The window can't see a key or button let go while another
   window is in front, so this keeps nothing stuck down. A gamepad that disconnects releases its
@@ -71,9 +71,9 @@ def main() raises:
 
 ## Every event, in order
 
-`is_down`, `just_pressed` and `just_released` say where things stand at the end of the frame, which
-is what most programs need. But a frame is a short stretch of time, not a moment, and some of what
-happens within it can't be told from where it ends:
+`is_pressed`, `just_pressed` and `just_released` say where things stand at the end of the frame,
+which is what most programs need. But a frame is a short stretch of time, not a moment, and some of
+what happens within it can't be told from where it ends:
 
 - a key tapped twice in one frame is still one `just_pressed`;
 - of two keys pressed in the same frame, nothing says which went down first;
@@ -96,9 +96,10 @@ for event in context.keyboard.events():
 Each event has a `kind`, which says what happened, such as `KeyboardEventKind.PRESS` or
 `MouseEventKind.MOVE`, and the fields that go with it. Each device has its own kind of event, with
 only the fields it needs: a `KeyboardEvent`'s key and text, a `MouseEvent`'s position and buttons
-and a `GamepadEvent`'s buttons and sticks. The [Keyboard](keyboard.md#every-key-in-order),
-[Mouse](mouse.md#the-pointers-whole-path) and [Gamepads](gamepads.md#every-press-and-move-in-order)
-pages describe them.
+and a `GamepadEvent`'s buttons and sticks. An event's `is_press` and `is_release` ask whether that
+event is a button going down or coming up; the device's `is_pressed` asks whether the button is held
+now. The [Keyboard](keyboard.md#every-key-in-order), [Mouse](mouse.md#the-pointers-whole-path) and
+[Gamepads](gamepads.md#every-press-and-move-in-order) pages describe them.
 
 **Every event has a `time`**, in seconds on the same clock as `context.time.real_elapsed` (see
 [Time](../motion/time.md)). It is the moment the system saw the event, not the moment the program

@@ -53,7 +53,7 @@ the very frame the pointer reaches it.
 
 **Asking a widget what happened** uses the words the mouse and keyboard use (see
 [Input](../interaction/input.md)). The answers come from the widget's most recent `update`.
-`is_down()` asks whether it is held, and `is_hovered()` whether the pointer is over it.
+`is_pressed()` asks whether it is held, and `is_hovered()` whether the pointer is over it.
 `just_pressed()` reports a press over the widget. `just_released()` reports a click, when the button
 was pressed on the widget and let go over it. A player can change their mind by letting go away from
 the widget.
@@ -62,7 +62,7 @@ the widget.
 
 | Widget | What it is | What it reports |
 |---|---|---|
-| `Button(text, rect)` | A button showing `text` | `just_released()`, the click, and `just_pressed()`, `is_down()` and `is_hovered()` |
+| `Button(text, rect)` | A button showing `text` | `just_released()`, the click, and `just_pressed()`, `is_pressed()` and `is_hovered()` |
 | `Checkbox(text, rect, checked=)` | A box, ticked or not, with `text` beside it | `checked`, and `just_changed()` in the frame a click ticks or unticks it |
 | `Switch(text, rect, on=)` | A track with a handle, on or off, with `text` beside it | `on`, and `just_changed()` in the frame a click turns it over |
 | `ChoiceGroup(options, rect, selected=)` | A few `options` one under the other, one of them chosen | `selected`, `selected_text()`, and `just_changed()` in the frame another is chosen |

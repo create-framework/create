@@ -6,7 +6,7 @@ struct Mouse
 
 The mouse's state for one frame, read as `context.mouse`.
 
-`is_down` is true every frame a button is held. `just_pressed` and
+`is_pressed` is true every frame a button is held. `just_pressed` and
 `just_released` report the button going down or coming up in this
 frame. Each takes `MouseButton.LEFT` unless told otherwise.
 
@@ -46,10 +46,10 @@ def __init__(out self)
 
 ## Methods
 
-### `is_down`
+### `is_pressed`
 
 ```mojo
-def is_down(self, button: MouseButton = MouseButton.LEFT) -> Bool
+def is_pressed(self, button: MouseButton = MouseButton.LEFT) -> Bool
 ```
 
 Whether `button` is held right now.

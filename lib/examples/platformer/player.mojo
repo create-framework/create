@@ -85,7 +85,7 @@ struct Player(Copyable, Drawable, Movable):
         # Holding jump on the way up pulls against gravity, so a longer press jumps
         # higher.
         var gravity = Self.GRAVITY
-        if context.actions().is_down("jump") and rise > 0:
+        if context.actions().is_pressed("jump") and rise > 0:
             gravity += Self.JUMP_HOLD
         self.velocity = Vector(run, rise + gravity * dt)
 

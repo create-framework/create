@@ -6,7 +6,7 @@ struct ActionMap
 
 One player's actions and the keys, buttons and sticks bound to them, read as `context.actions(player)`.
 
-An action bound with `bind` is read as a device is: `is_down` is true
+An action bound with `bind` is read as a device is: `is_pressed` is true
 every frame one of its bindings is held, and `just_pressed` and
 `just_released` report the action starting and ending in this frame.
 Its bindings merge, so pressing Space while W already holds "jump" is
@@ -25,7 +25,7 @@ mouse button reads the keyboard or the mouse, whichever map holds it.
 Reading an action that was never bound stops the program, naming it,
 so a mistyped name is caught at once rather than reading as never
 pressed. So does reading an action in a way it isn't bound for, such as
-`is_down` on a vector, and binding an action in another way than it is
+`is_pressed` on a vector, and binding an action in another way than it is
 bound already. An action unbound with `unbind` is still known, reads as
 never down, and can be bound again in any way; a built-in action only
 as buttons, since the run and a `UI` read it so.
@@ -135,10 +135,10 @@ def bindings(self, action: Action) -> List[Binding]
 
 The keys and buttons bound to `action`, in the order they were bound; empty for an action that was never bound. A stick or a gamepad axis is not a `Binding`, so it isn't listed.
 
-### `is_down`
+### `is_pressed`
 
 ```mojo
-def is_down(self, action: Action) -> Bool
+def is_pressed(self, action: Action) -> Bool
 ```
 
 Whether one of `action`'s bindings is held right now: true every frame it stays down. An action never bound, or bound as an axis or a vector, stops the program.

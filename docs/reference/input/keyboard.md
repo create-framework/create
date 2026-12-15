@@ -6,7 +6,7 @@ struct Keyboard
 
 The keyboard's state for one frame, read as `context.keyboard`.
 
-`is_down` is true every frame a key is held. `just_pressed` and
+`is_pressed` is true every frame a key is held. `just_pressed` and
 `just_released` report the key going down or coming up in this frame.
 `just_typed` also reports repeats while a key is held, so an editing
 key like Backspace can keep acting at the system's repeat rate.
@@ -40,10 +40,10 @@ def __init__(out self)
 
 ## Methods
 
-### `is_down`
+### `is_pressed`
 
 ```mojo
-def is_down(self, key: Key) -> Bool
+def is_pressed(self, key: Key) -> Bool
 ```
 
 Whether `key` is held right now: true every frame it stays down.

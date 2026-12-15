@@ -7,17 +7,17 @@ struct _Reading(Copyable, ImplicitlyCopyable, Movable):
     went down this frame, or one went down or repeated as a held key
     does."""
 
-    var down: Bool
-    var pressed: Bool
+    var held: Bool
+    var just_pressed: Bool
     var typed: Bool
 
     def __init__(out self):
-        self.down = False
-        self.pressed = False
+        self.held = False
+        self.just_pressed = False
         self.typed = False
 
     def merge(mut self, other: _Reading):
         """Add what `other` read, as a second set of bindings would."""
-        self.down = self.down or other.down
-        self.pressed = self.pressed or other.pressed
+        self.held = self.held or other.held
+        self.just_pressed = self.just_pressed or other.just_pressed
         self.typed = self.typed or other.typed

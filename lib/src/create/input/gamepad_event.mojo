@@ -62,7 +62,8 @@ struct GamepadEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
         self.time = Float64(time)
 
     def is_press(self, button: GamepadButton) -> Bool:
-        """Whether this is `button` going down."""
+        """Whether this is `button` going down. Whether a button is held
+        now is `Gamepad.is_pressed`."""
         return self.kind == GamepadEventKind.PRESS and self.button == button
 
     def is_release(self, button: GamepadButton) -> Bool:

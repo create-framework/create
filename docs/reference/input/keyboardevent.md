@@ -61,7 +61,7 @@ def __init__(
 def is_press(self, key: Key) -> Bool
 ```
 
-Whether this is `key` going down: a `PRESS`, not a `REPEAT`.
+Whether this is `key` going down: a `PRESS`, not a `REPEAT`. Whether a key is held now is `Keyboard.is_pressed`.
 
 ### `is_release`
 

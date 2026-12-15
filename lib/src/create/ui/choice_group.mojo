@@ -195,10 +195,10 @@ struct ChoiceGroup(
         if self._pointer.hovered:
             under = self._option_at(pointer)
         self._hovered_option = under
-        if self._pointer.pressed:
+        if self._pointer.just_pressed:
             self._pressed_option = under
         var before = self.selected
-        if self._pointer.released and under == self._pressed_option:
+        if self._pointer.just_released and under == self._pressed_option:
             self.selected = under
         if enabled and self.options:
             # down moves the choice to the option below, up to the one

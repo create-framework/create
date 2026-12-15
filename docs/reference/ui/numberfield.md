@@ -22,7 +22,7 @@ Enter, or when the field loses focus: kept within the range and rounded
 to `decimals` places. Text that isn't a number puts the value back as
 it was. The − and + buttons step the value by `step`, and so do the up
 and down arrows while the field has focus, and a gamepad's push in a
-`UI`. `is_hovered()`, `just_pressed()`, `is_down()` and `just_released()` answer for
+`UI`. `is_hovered()`, `just_pressed()`, `is_pressed()` and `just_released()` answer for
 the field and both buttons together.
 
 Its parts: `container` and `text_style` are the field's, as a text
@@ -115,13 +115,13 @@ def just_pressed(self) -> Bool
 
 Whether the left button went down over it this frame.
 
-### `is_down`
+### `is_pressed`
 
 ```mojo
-def is_down(self) -> Bool
+def is_pressed(self) -> Bool
 ```
 
-Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved.
+Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved. It is not whether a checkbox is ticked or a switch is on: those are `checked` and `on`.
 
 ### `just_released`
 

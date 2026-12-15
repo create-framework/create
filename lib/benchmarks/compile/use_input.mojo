@@ -40,7 +40,7 @@ struct Controls(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         ref actions = context.actions()
-        if actions.just_pressed("jump") or actions.is_down("fire"):
+        if actions.just_pressed("jump") or actions.is_pressed("fire"):
             self.position = self.position + Vector.UP
         if actions.just_released("save"):
             print(actions.axis("turn"))
@@ -49,7 +49,7 @@ struct Controls(Program):
         )
 
         ref keyboard = context.keyboard
-        if keyboard.is_down(Key.LEFT) or keyboard.just_pressed(Key.SPACE):
+        if keyboard.is_pressed(Key.LEFT) or keyboard.just_pressed(Key.SPACE):
             print(
                 keyboard.just_released(Key.CTRL),
                 keyboard.text,
@@ -63,7 +63,7 @@ struct Controls(Program):
                 print(event.time, event.key)
 
         ref mouse = context.mouse
-        if mouse.is_down(MouseButton.RIGHT) or mouse.just_pressed():
+        if mouse.is_pressed(MouseButton.RIGHT) or mouse.just_pressed():
             print(
                 mouse.position,
                 mouse.movement,
@@ -75,7 +75,7 @@ struct Controls(Program):
                 print(event.position, event.time)
 
         var pad = context.gamepad()
-        if pad.is_down(GamepadButton.START) or pad.just_pressed(
+        if pad.is_pressed(GamepadButton.START) or pad.just_pressed(
             GamepadButton.EAST
         ):
             print(

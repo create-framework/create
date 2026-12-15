@@ -146,7 +146,7 @@ def test_a_drag_in_one_tree_leaves_the_others_widgets_alone() raises -> None:
     point_at(context, (0, -60))  # dragged over the other tree's button
     _update(first, context)
     _update(second, context)
-    assert_true(first[volume].is_down())
+    assert_true(first[volume].is_pressed())
     assert_false(second[ok].is_hovered())
 
 

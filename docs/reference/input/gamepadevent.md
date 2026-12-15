@@ -55,7 +55,7 @@ def __init__(
 def is_press(self, button: GamepadButton) -> Bool
 ```
 
-Whether this is `button` going down.
+Whether this is `button` going down. Whether a button is held now is `Gamepad.is_pressed`.
 
 ### `is_release`
 

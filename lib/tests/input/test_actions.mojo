@@ -23,24 +23,24 @@ def test_a_key_presses_holds_and_releases_an_action() raises:
     var context = Context()
     context.actions().bind("jump", Key.SPACE)
     _read(context)
-    assert_false(context.actions().is_down("jump"))
+    assert_false(context.actions().is_pressed("jump"))
 
     _next_frame(context)
     context.keyboard._key_down(Key.SPACE)
     _read(context)
-    assert_true(context.actions().is_down("jump"))
+    assert_true(context.actions().is_pressed("jump"))
     assert_true(context.actions().just_pressed("jump"))
     assert_false(context.actions().just_released("jump"))
 
     _next_frame(context)
     _read(context)
-    assert_true(context.actions().is_down("jump"))
+    assert_true(context.actions().is_pressed("jump"))
     assert_false(context.actions().just_pressed("jump"))
 
     _next_frame(context)
     context.keyboard._key_up(Key.SPACE)
     _read(context)
-    assert_false(context.actions().is_down("jump"))
+    assert_false(context.actions().is_pressed("jump"))
     assert_true(context.actions().just_released("jump"))
 
 
@@ -57,7 +57,7 @@ def test_mouse_and_gamepad_buttons_bind_too() raises:
     _read(context)
     assert_true(context.actions().just_pressed("fire"))
     assert_true(context.actions().just_pressed("jump"))
-    assert_true(context.actions().is_down("aim"))
+    assert_true(context.actions().is_pressed("aim"))
 
 
 def test_a_second_binding_held_is_no_second_press() raises:
@@ -76,7 +76,7 @@ def test_a_second_binding_held_is_no_second_press() raises:
     _next_frame(context)
     context.keyboard._key_up(Key.W)
     _read(context)
-    assert_true(context.actions().is_down("jump"))
+    assert_true(context.actions().is_pressed("jump"))
     assert_false(context.actions().just_released("jump"))
 
     _next_frame(context)
@@ -93,7 +93,7 @@ def test_one_binding_taking_over_from_another_is_no_new_press() raises:
     context.keyboard._key_up(Key.W)
     context.keyboard._key_down(Key.SPACE)
     _read(context)
-    assert_true(context.actions().is_down("jump"))
+    assert_true(context.actions().is_pressed("jump"))
     assert_false(context.actions().just_pressed("jump"))
     assert_false(context.actions().just_released("jump"))
 
@@ -107,7 +107,7 @@ def test_a_tap_within_one_frame_presses_and_releases() raises:
     _read(context)
     assert_true(context.actions().just_pressed("jump"))
     assert_true(context.actions().just_released("jump"))
-    assert_false(context.actions().is_down("jump"))
+    assert_false(context.actions().is_pressed("jump"))
 
     _next_frame(context)
     _read(context)
@@ -123,7 +123,7 @@ def test_a_key_let_go_and_pressed_between_frames_presses_again() raises:
     context.keyboard._key_up(Key.SPACE)
     context.keyboard._key_down(Key.SPACE)
     _read(context)
-    assert_true(context.actions().is_down("jump"))
+    assert_true(context.actions().is_pressed("jump"))
     assert_true(context.actions().just_released("jump"))
     assert_true(context.actions().just_pressed("jump"))
 
@@ -137,7 +137,7 @@ def test_focus_loss_releases_an_action() raises:
     _next_frame(context)
     context._release_held()
     _read(context)
-    assert_false(context.actions().is_down("walk"))
+    assert_false(context.actions().is_pressed("walk"))
     assert_true(context.actions().just_released("walk"))
 
 
@@ -150,8 +150,8 @@ def test_a_gamepad_binding_reads_its_players_pad() raises:
     _next_frame(context)
     context._gamepads._button_down(2, GamepadButton.SOUTH)
     _read(context)
-    assert_false(context.actions(0).is_down("jump"))
-    assert_true(context.actions(1).is_down("jump"))
+    assert_false(context.actions(0).is_pressed("jump"))
+    assert_true(context.actions(1).is_pressed("jump"))
 
 
 def test_a_key_binding_reads_the_keyboard_in_any_players_map() raises:
@@ -165,7 +165,7 @@ def test_a_key_binding_reads_the_keyboard_in_any_players_map() raises:
 
 def _is_jumping(context: Context) -> Bool:
     """Read an action through an immutable `Context`."""
-    return context.actions().is_down("jump")
+    return context.actions().is_pressed("jump")
 
 
 def test_actions_read_through_an_immutable_context() raises:
@@ -177,19 +177,19 @@ def test_actions_read_through_an_immutable_context() raises:
     assert_true(_is_jumping(context))
 
 
-def test_unbind_leaves_the_action_never_down() raises:
+def test_unbind_leaves_the_action_never_held() raises:
     var context = Context()
     context.actions().bind("jump", Key.SPACE)
     context.actions().unbind("jump")
     _next_frame(context)
     context.keyboard._key_down(Key.SPACE)
     _read(context)
-    assert_false(context.actions().is_down("jump"))
+    assert_false(context.actions().is_pressed("jump"))
     assert_equal(len(context.actions().bindings("jump")), 0)
 
     context.actions().bind("jump", Key.J)
     _read(context)
-    assert_false(context.actions().is_down("jump"))
+    assert_false(context.actions().is_pressed("jump"))
     _next_frame(context)
     context.keyboard._key_down(Key.J)
     _read(context)
@@ -232,7 +232,7 @@ def test_the_binding_with_more_modifiers_wins() raises:
     context.actions().bind("down", Key.S)
     _press(context, Key.LEFT_CTRL, Key.S)
     assert_true(context.actions().just_pressed("save"))
-    assert_false(context.actions().is_down("down"))
+    assert_false(context.actions().is_pressed("down"))
 
 
 def test_a_key_alone_reads_as_its_plain_binding() raises:
@@ -241,14 +241,14 @@ def test_a_key_alone_reads_as_its_plain_binding() raises:
     context.actions().bind("down", Key.S)
     _press(context, Key.S)
     assert_true(context.actions().just_pressed("down"))
-    assert_false(context.actions().is_down("save"))
+    assert_false(context.actions().is_pressed("save"))
 
 
 def test_a_modifier_nothing_binds_leaves_the_plain_binding() raises:
     var context = Context()
     context.actions().bind("down", Key.S)
     _press(context, Key.RIGHT_CTRL, Key.S)
-    assert_true(context.actions().is_down("down"))
+    assert_true(context.actions().is_pressed("down"))
 
 
 def test_shift_tab_beats_tab() raises:
@@ -257,14 +257,14 @@ def test_shift_tab_beats_tab() raises:
     context.actions().bind("previous", Binding(Key.TAB, shift=True))
     _press(context, Key.LEFT_SHIFT, Key.TAB)
     assert_true(context.actions().just_pressed("previous"))
-    assert_false(context.actions().is_down("next"))
+    assert_false(context.actions().is_pressed("next"))
 
 
 def test_a_binding_needs_all_its_modifiers() raises:
     var context = Context()
     context.actions().bind("redo", Binding(Key.Z, ctrl=True, shift=True))
     _press(context, Key.LEFT_CTRL, Key.Z)
-    assert_false(context.actions().is_down("redo"))
+    assert_false(context.actions().is_pressed("redo"))
     _press(context, Key.RIGHT_SHIFT)
     assert_true(context.actions().just_pressed("redo"))
 
@@ -391,7 +391,7 @@ def test_a_shortcut_wins_over_a_direction() raises:
     _bind_move(context)
     context.actions().bind("save", Binding(Key.S, ctrl=True))
     _press(context, Key.LEFT_CTRL, Key.S)
-    assert_true(context.actions().is_down("save"))
+    assert_true(context.actions().is_pressed("save"))
     assert_equal(context.actions().vector("move"), Vector.ZERO)
 
 
@@ -419,9 +419,9 @@ def test_a_live_reading_tells_the_keyboard_from_a_gamepad() raises:
     var buttons = context.actions()._gamepad_reading(
         "accept", context.keyboard, pad
     )
-    assert_false(keys.pressed)
-    assert_true(buttons.pressed)
-    assert_true(buttons.down)
+    assert_false(keys.just_pressed)
+    assert_true(buttons.just_pressed)
+    assert_true(buttons.held)
 
 
 def test_a_live_reading_needs_no_read_by_the_loop() raises:
@@ -432,9 +432,9 @@ def test_a_live_reading_needs_no_read_by_the_loop() raises:
     var reading = context.actions()._keyboard_reading(
         "next", context.keyboard, context.mouse
     )
-    assert_true(reading.pressed)
+    assert_true(reading.just_pressed)
     assert_true(reading.typed)
-    assert_true(reading.down)
+    assert_true(reading.held)
 
 
 def test_a_live_reading_repeats_with_a_held_key() raises:
@@ -446,7 +446,7 @@ def test_a_live_reading_repeats_with_a_held_key() raises:
     var reading = context.actions()._keyboard_reading(
         "next", context.keyboard, context.mouse
     )
-    assert_false(reading.pressed)
+    assert_false(reading.just_pressed)
     assert_true(reading.typed)
 
 
@@ -472,7 +472,7 @@ def test_a_live_reading_of_an_unknown_action_reads_nothing() raises:
     var reading = context.actions()._keyboard_reading(
         "nothing", context.keyboard, context.mouse
     )
-    assert_false(reading.down or reading.pressed or reading.typed)
+    assert_false(reading.held or reading.just_pressed or reading.typed)
 
 
 def test_printing() raises:

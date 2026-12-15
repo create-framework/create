@@ -91,13 +91,13 @@ def just_pressed(self) -> Bool
 
 Whether the left button went down over it this frame.
 
-### `is_down`
+### `is_pressed`
 
 ```mojo
-def is_down(self) -> Bool
+def is_pressed(self) -> Bool
 ```
 
-Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved.
+Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved. It is not whether a checkbox is ticked or a switch is on: those are `checked` and `on`.
 
 ### `just_released`
 

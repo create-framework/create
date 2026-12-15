@@ -10,7 +10,7 @@ from .mouse_event_kind import MouseEventKind
 struct Mouse(Copyable, Movable, Writable):
     """The mouse's state for one frame, read as `context.mouse`.
 
-    `is_down` is true every frame a button is held. `just_pressed` and
+    `is_pressed` is true every frame a button is held. `just_pressed` and
     `just_released` report the button going down or coming up in this
     frame. Each takes `MouseButton.LEFT` unless told otherwise.
 
@@ -51,8 +51,8 @@ struct Mouse(Copyable, Movable, Writable):
     where a click started, and kept until the next press, so a drag is
     `position - press_position` for as long as the button is down."""
     var _held: Int
-    var _pressed: Int
-    var _released: Int
+    var _just_pressed: Int
+    var _just_released: Int
     var _events: List[MouseEvent]
     var _claim: _Claim
     """Which of several readers, such as two `UI`s, has the mouse."""
@@ -66,23 +66,23 @@ struct Mouse(Copyable, Movable, Writable):
         self.wheel = Vector(0, 0)
         self.press_position = Point(0, 0)
         self._held = 0
-        self._pressed = 0
-        self._released = 0
+        self._just_pressed = 0
+        self._just_released = 0
         self._events = []
         self._claim = _Claim()
 
-    def is_down(self, button: MouseButton = MouseButton.LEFT) -> Bool:
+    def is_pressed(self, button: MouseButton = MouseButton.LEFT) -> Bool:
         """Whether `button` is held right now."""
         return (self._held & button._bit()) != 0
 
     def just_pressed(self, button: MouseButton = MouseButton.LEFT) -> Bool:
         """Whether `button` went down this frame: true once per click.
         `press_position` is where it happened."""
-        return (self._pressed & button._bit()) != 0
+        return (self._just_pressed & button._bit()) != 0
 
     def just_released(self, button: MouseButton = MouseButton.LEFT) -> Bool:
         """Whether `button` came up this frame: true once."""
-        return (self._released & button._bit()) != 0
+        return (self._just_released & button._bit()) != 0
 
     def events(self) -> ref[self._events] List[MouseEvent]:
         """This frame's events, in the order they came: every move, press,
@@ -114,8 +114,8 @@ struct Mouse(Copyable, Movable, Writable):
     def _new_frame(mut self):
         """Clear the edges and the wheel, keeping what is held. Called once
         a frame, before that frame's events."""
-        self._pressed = 0
-        self._released = 0
+        self._just_pressed = 0
+        self._just_released = 0
         self.movement = Vector(0, 0)
         self.wheel = Vector(0, 0)
         self._events.clear()  # keeps its storage for the next frame
@@ -141,7 +141,7 @@ struct Mouse(Copyable, Movable, Writable):
         self.position = position
         self.press_position = position
         self._held |= button._bit()
-        self._pressed |= button._bit()
+        self._just_pressed |= button._bit()
         self._events.append(
             MouseEvent(MouseEventKind.PRESS, position, button=button, time=time)
         )
@@ -152,10 +152,10 @@ struct Mouse(Copyable, Movable, Writable):
         self.position = position
         # Already up when focus loss let go of it, or held as the window
         # gained focus: no press to pair a release with.
-        if not self.is_down(button):
+        if not self.is_pressed(button):
             return
         self._held &= ~button._bit()
-        self._released |= button._bit()
+        self._just_released |= button._bit()
         self._events.append(
             MouseEvent(
                 MouseEventKind.RELEASE, position, button=button, time=time
@@ -185,5 +185,5 @@ struct Mouse(Copyable, Movable, Writable):
                         time=time,
                     )
                 )
-        self._released |= self._held
+        self._just_released |= self._held
         self._held = 0
