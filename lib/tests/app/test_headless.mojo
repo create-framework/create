@@ -9,8 +9,7 @@ from create.text.font import _fallback_font
 
 @fieldwise_init
 struct ExtendAfterFirst(Program):
-    """Fills the design area blue, and switches to `EXTEND` during frame 1,
-    which `create` draws."""
+    """Fills the design area blue, and switches to `EXTEND` in `create`."""
 
     var _unused: Int
 
@@ -30,11 +29,11 @@ def test_autoscale_set_in_create_applies_from_the_next_frame() raises -> None:
     # A 100x50 design in a 100x100 buffer: FIT leaves 25 rows of bar top and
     # bottom, EXTEND grows the world into them.
     var first = run_headless[ExtendAfterFirst](
-        100, 50, 0, window_size=(100, 100), antialiasing=Antialiasing.OFF
+        100, 50, 1, window_size=(100, 100), antialiasing=Antialiasing.OFF
     )
     assert_equal(first.pixel(50, 5), Color.BLACK)
     var second = run_headless[ExtendAfterFirst](
-        100, 50, 1, window_size=(100, 100), antialiasing=Antialiasing.OFF
+        100, 50, 2, window_size=(100, 100), antialiasing=Antialiasing.OFF
     )
     assert_equal(second.pixel(50, 5), Color.BLUE)
     assert_equal(second.pixel(50, 95), Color.BLUE)
@@ -42,7 +41,9 @@ def test_autoscale_set_in_create_applies_from_the_next_frame() raises -> None:
 
 @fieldwise_init
 struct DrawsInCreate(Program):
-    """Draws a red square in `create` and nothing in `update`."""
+    """Draws a red square in `create`, and a smaller one in the middle of it
+    in every `update`, filled without naming a colour: white, the default
+    fill colour, unless the red `create` set has lasted into `update`."""
 
     var _unused: Int
 
@@ -52,44 +53,54 @@ struct DrawsInCreate(Program):
     ) raises -> DrawsInCreate:
         canvas.disable_stroke()
         canvas.fill(Color.RED)
-        canvas.rectangle((0, 0), 20, 20)
+        canvas.rectangle((0, 0), 60, 60)
         return DrawsInCreate(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        pass
+        canvas.disable_stroke()
+        canvas.enable_fill()
+        canvas.rectangle((0, 0), 20, 20)
 
 
-def test_create_draws_the_first_frame() raises -> None:
+def test_create_draws_under_the_first_update() raises -> None:
     var m = run_headless[DrawsInCreate](
-        100, 100, 0, antialiasing=Antialiasing.OFF
-    )
-    assert_equal(m.pixel(50, 50), Color.RED)
-    # Frame 2 opens with the clear, like any other frame.
-    var next = run_headless[DrawsInCreate](
         100, 100, 1, antialiasing=Antialiasing.OFF
     )
-    assert_equal(next.pixel(50, 50), Color(200, 200, 200))
+    assert_equal(m.pixel(50, 25), Color.RED)
+    # The first `update` starts from the default style, white fill, not
+    # the red `create` set.
+    assert_equal(m.pixel(50, 50), Color.WHITE)
+    # Frame 2 opens with the clear, like any other frame.
+    var next = run_headless[DrawsInCreate](
+        100, 100, 2, antialiasing=Antialiasing.OFF
+    )
+    assert_equal(next.pixel(50, 25), Color(200, 200, 200))
+    assert_equal(next.pixel(50, 50), Color.WHITE)
 
 
 @fieldwise_init
 struct CountsFrames(Program):
-    """Green if `create` saw frame 1 and the first `update` frame 2."""
+    """Green if `create` and the first `update` both saw frame 1 at a `delta`
+    of 0, and the second `update` frame 2."""
 
     var created_on: Int
+    var first_update_ok: Bool
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> CountsFrames:
-        return CountsFrames(context.frame_count())
+        return CountsFrames(context.frame_count(), False)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if self.created_on == 1 and context.frame_count() == 2:
-            canvas.background(Color.GREEN)
-        else:
-            canvas.background(Color.RED)
+        if context.frame_count() == 1:
+            self.first_update_ok = (
+                self.created_on == 1 and context.time.delta == 0
+            )
+        var ok = self.first_update_ok and context.frame_count() == 2
+        canvas.background(Color.GREEN if ok else Color.RED)
 
 
-def test_create_is_frame_one_and_the_first_update_frame_two() raises -> None:
-    var m = run_headless[CountsFrames](10, 10, 1)
+def test_create_and_the_first_update_share_frame_one() raises -> None:
+    var m = run_headless[CountsFrames](10, 10, 2)
     assert_equal(m.pixel(5, 5), Color.GREEN)
 
 
@@ -243,8 +254,8 @@ struct PressesOnce(Program):
 
 
 def test_a_fed_key_press_lasts_one_frame() raises -> None:
-    # Two updates: frame 2 presses, frame 3 is drawn.
-    var m = run_headless[PressesOnce](10, 10, 2)
+    # Three frames: frame 2 presses, frame 3 is drawn.
+    var m = run_headless[PressesOnce](10, 10, 3)
     assert_equal(m.pixel(5, 5), Color.GREEN)
 
 

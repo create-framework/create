@@ -33,13 +33,13 @@ def run_headless[
     antialiasing: Antialiasing = Antialiasing.MEDIUM,
     autoscale: Autoscale = Autoscale.FIT,
 ) raises -> Image:
-    """Run `P` without a window (`create`'s frame, then `frames` calls to
-    `update`), and return the last frame as an `Image`, read back with
-    `pixel(x, y)` in image coordinates (top-left origin, y down).
+    """Run `P` without a window for `frames` frames, and return the last
+    one as an `Image`, read back with `pixel(x, y)` in image coordinates
+    (top-left origin, y down).
 
-    The same sequence as `run`, minus the window: `create` draws frame 1,
-    then `update` draws one frame per call, with the letterbox painted after
-    each. `frames=0` returns `create`'s frame alone. `width`
+    The same sequence as `run`, minus the window: frame 1 is `create`
+    followed by the first `update`, and each later frame is one `update`,
+    with the letterbox painted after each. `frames=1` returns frame 1. `width`
     and `height` are the design size; `window_size` is the pixel size of
     the window it stands in for, the design size when `None`: pass a
     different shape to exercise autoscale, since a design that matches the
@@ -64,16 +64,11 @@ def run_headless[
 
     `autoscale` is `run`'s too: how the design maps onto the framebuffer.
 
-    A `width`, `height` or `window_size` that isn't more than 0, or a
-    negative `frames`, stops the program.
+    A `width`, `height`, `window_size` or `frames` that isn't more than 0
+    stops the program.
     """
     _check_size("run_headless", width, height, call_location())
-    if frames < 0:
-        _stop(
-            "run_headless",
-            String("frames must be 0 or more, got ", frames),
-            call_location(),
-        )
+    _check_frames("run_headless", frames, call_location())
     _check_window_size(window_size, call_location())
     return _start_headless[P](
         RunSettings(
@@ -105,8 +100,8 @@ def run_headless[
     `window_size` is the pixel size of the window the run stands in for, as
     in the other form.
 
-    A `width`, `height` or `window_size` that isn't more than 0, or a
-    negative `frames`, stops the program.
+    A `width`, `height`, `window_size` or `frames` that isn't more than 0
+    stops the program.
     """
     _check_size(
         "run_headless", settings.width, settings.height, call_location()
@@ -200,9 +195,10 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
     state._backend[].present(mem.surface(), state._view.scale)
     var now = 0
     context.time._start(now)
-    var updates = 0
-    while not context._quit and _more(updates, frames):
-        updates += 1
+    # Frame 1, `create` and its `update`, ran in `first_step`.
+    var frames_run = 1
+    while not context._quit and _more(frames_run, frames):
+        frames_run += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in create() or a previous update() reaches this one.
         context._set_viewport(state, pw, ph)

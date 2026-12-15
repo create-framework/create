@@ -413,6 +413,19 @@ struct Canvas(Movable, _GeometryTarget):
         ref buffer = self._state._backend[].buffer
         buffer.opened_at = buffer.recorded
 
+    def _reset_style_and_transform(mut self):
+        """Return the style, the camera and the transforms to how a frame
+        starts, keeping what was drawn: between `create` and frame 1's
+        `update`, which share this canvas, so that `update` starts from the
+        defaults in frame 1 as in every later frame."""
+        self._style = _ResolvedStyle()
+        self._camera = Camera()
+        self._user = Transform()
+        self._user_inv = Transform()
+        self._transform = self._base
+        self._transform_inv = self._base_inv
+        self._transform_stack = List[Transform]()
+
     @always_inline
     def __init__(
         out self,

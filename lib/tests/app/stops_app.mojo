@@ -55,6 +55,6 @@ def main() raises:
     elif which == "headless-size":
         _ = run_headless[Blank](640, 0)
     elif which == "headless-frames":
-        _ = run_headless[Blank](64, 64, frames=-1)
+        _ = run_headless[Blank](64, 64, frames=0)
     elif which == "headless-window":
         _ = run_headless[Blank](64, 64, window_size=(0, 5))

@@ -3,8 +3,9 @@ from create.app.context import Context
 
 
 trait Program(Deinitable, Movable):
-    """What `run` and `run_headless` drive: `create`, which draws the first
-    frame, then `update` once per frame after it.
+    """What `run` and `run_headless` drive: `create`, which builds the
+    program at the start of frame 1, then `update` once per frame, frame 1's
+    included.
 
     One per-frame method, not two. A separate `render` would have to be handed
     a canvas it may not write to and no input at all, which is what forced a
@@ -22,15 +23,17 @@ trait Program(Deinitable, Movable):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Self:
-        """Build the program and draw frame 1, as Processing's `setup` does.
+        """Build the program at the start of frame 1, as Processing's `setup`
+        does.
 
         Where resources the program drives on its own schedule are
         constructed (images, fonts, sounds, an `Audio` device), and where
         canvas settings that outlive the frame, such as `canvas.set_autoclear_enabled`,
         are set once.
 
-        `canvas` is a real frame, presented like every later one: what is
-        drawn here shows. Create first waits a short time for the window to
+        `canvas` is frame 1's, which the first `update` draws on next and
+        which is presented once both have run: what is drawn here shows,
+        under what that `update` draws. Create first waits a short time for the window to
         take the size its mode gives it, but the size can still change
         later, so read it every frame rather than keeping it from here (see
         "The window's size" in docs/guide/basics/programs.md). The design
@@ -38,9 +41,6 @@ trait Program(Deinitable, Movable):
         `context.set_design_size` or `context.set_autoscale` called here
         applies from the next frame, like any dial. `context.time` is zero
         and no key or button is down; `context.frame_count()` is 1.
-
-        Drawing that needs the program's own fields builds `Self` into a
-        local first, draws, then returns it.
         """
         ...
 
@@ -53,6 +53,7 @@ trait Program(Deinitable, Movable):
         one: the autoscale mode, the clear, `quit()`. `canvas` is where this
         frame is drawn: it is built fresh, rendered on, and dropped before
         presentation, so it must not be stored anywhere. The first `update`
-        draws frame 2; `create` drew frame 1.
+        draws frame 1, on the canvas `create` was given, with
+        `context.frame_count()` 1 and a `context.time.delta` of 0.
         """
         ...

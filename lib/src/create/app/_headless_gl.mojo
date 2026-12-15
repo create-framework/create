@@ -48,8 +48,8 @@ def _run_headless_gl(
     antialiasing: Antialiasing = Antialiasing.OFF,
     autoscale: Autoscale = Autoscale.FIT,
 ) raises -> MemorySurface:
-    """Run the program `driver` calls through the GPU backend (`create`'s frame, then `frames`
-    calls to `update`), and return the last frame as a `MemorySurface`.
+    """Run the program `driver` calls through the GPU backend for `frames`
+    frames, and return the last one as a `MemorySurface`.
 
     Same contract as `run_headless`, down to which frame `step` sees: the
     only difference is where the pixels come from: a `_GLTarget` framebuffer
@@ -80,9 +80,10 @@ def _run_headless_gl(
     state._backend[].present_gpu(gl, pw, ph, state._view.scale)
     var now = 0
     context.time._start(now)
-    var updates = 0
-    while not context._quit and _more(updates, frames):
-        updates += 1
+    # Frame 1, `create` and its `update`, ran in `first_step`.
+    var frames_run = 1
+    while not context._quit and _more(frames_run, frames):
+        frames_run += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in create() or a previous update() reaches this one.
         context._set_viewport(state, pw, ph)

@@ -46,7 +46,8 @@ is asked.
 
 ## Frames
 
-- `context.frame_count()` is the frames drawn so far: 1 in `create`, 2 in the first `update`.
+- `context.frame_count()` is the number of the frame being drawn: 1 in `create` and in the first
+  `update`, which share the first frame.
 - `context.frame_rate()` is the average frames per second, refreshed about every half second of real
   time. It starts at 0 and shows the first measurable rate while the first sample fills. For an
   overlay, `String(Int(round(context.frame_rate())), " FPS")` rounds the displayed value to a whole
