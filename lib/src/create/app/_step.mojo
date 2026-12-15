@@ -8,14 +8,17 @@ def first_step(
     mut context: Context,
     mut state: _PersistentCanvasState,
 ) raises:
-    """Build the program with `create`, which draws frame 1, and hand its
-    recorded state back through `state`.
+    """Build the program with `create`, then run frame 1's `update` on the
+    same canvas, and hand the frame's recorded state back through `state`.
 
-    `step`'s twin for the frame that has no program yet: the same canvas, the
-    same letterbox, so frame 1 is a frame like any other. The clock is not
-    ticked: `create` runs at time zero and the loop starts the clock once
-    this frame is presented, so a slow `create` (loading fonts, decoding
-    audio) does not land in the first `update`'s delta.
+    Frame 1 is a frame like any other, with `create` run at its start: what
+    `create` draws lands under what `update` draws, and the caller presents
+    the two together, once. The style and transforms `create` set are reset
+    before `update`, which starts from the defaults as in every later frame.
+    The clock is not ticked: frame 1 runs at time
+    zero, with a `delta` of 0, and the loop starts the clock once this frame
+    is presented, so a slow `create` (loading fonts, decoding audio) does not
+    land in the next frame's delta.
     """
     context._count_frame()
     # The clock a recording is timed by: render never sees `Context`. Real
@@ -24,11 +27,14 @@ def first_step(
     var canvas = context._new_canvas(state^)
     try:
         driver.create(context, canvas)
-        canvas._render_letterbox()
+        # `update` starts from the default style, as in every later frame.
+        canvas._reset_style_and_transform()
+        var drew = _frame(driver, context, canvas)
         state = canvas^._release()
+        state.drew = drew
     except e:
-        # `state` was moved into the canvas; a raising `create` must still
-        # hand it back, as the caller's `state` outlives this call.
+        # `state` was moved into the canvas; a raising `create` or `update`
+        # must still hand it back, as the caller's `state` outlives this call.
         state = canvas^._release()
         raise e^
 
@@ -42,9 +48,10 @@ def step(
 
     The windowed and headless loops differ in how they get a frame started
     (one pumps SDL events and reads a clock, the other counts), but from here
-    on they must not differ at all, so this is the one copy of what a frame
-    *is*. It lives in its own module rather than in `run.mojo` because the
-    headless path must not pull in the window.
+    on they must not differ at all, so this and `_frame`, which `first_step`
+    shares, are the one copy of what a frame *is*. They live in their own
+    module rather than in `run.mojo` because the headless path must not pull
+    in the window.
 
     `state` travels in and out because a `Canvas` is a per-frame view: it is
     built for this frame and dropped before the frame is presented. `context`
@@ -61,8 +68,20 @@ def step(
     have been pumped.
     """
     state._backend[].captures.clock = context.time.real_elapsed
-    context._read_actions()
     var canvas = context._new_canvas(state^)
+    var drew = _frame(program, context, canvas)
+    var released = canvas^._release()
+    released.drew = drew
+    return released^
+
+
+def _frame(
+    mut program: _Driver, mut context: Context, mut canvas: Canvas
+) raises -> Bool:
+    """A frame's body, on a canvas already built: read the actions, call
+    `update`, act on the built-in actions and record the letterbox. Return
+    whether `update` drew anything, which `FrameMode.ON_DEMAND` reads."""
+    context._read_actions()
     program.update(context, canvas)
     context._apply_builtin_actions()
     # Read before the letterbox, which the loop records, not the program.
@@ -70,6 +89,4 @@ def step(
     # Recorded last, so it doubles as the clip for anything rendered out of
     # bounds: the replay honours the buffer's order.
     canvas._render_letterbox()
-    var released = canvas^._release()
-    released.drew = drew
-    return released^
+    return drew

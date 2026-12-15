@@ -237,7 +237,7 @@ struct Dots(Program):
 
 def test_ink_from_every_frame_accumulates() raises -> None:
     # Frames 2, 3 and 4 put dots at x = -20, 0 and 20 (pixels 80, 100, 120).
-    var m = run_headless[Dots](200, 100, 3, antialiasing=Antialiasing.OFF)
+    var m = run_headless[Dots](200, 100, 4, antialiasing=Antialiasing.OFF)
     assert_equal(m.pixel(80, 50), Color.RED)
     assert_equal(m.pixel(100, 50), Color.RED)
     assert_equal(m.pixel(120, 50), Color.RED)
@@ -246,7 +246,8 @@ def test_ink_from_every_frame_accumulates() raises -> None:
 
 @fieldwise_init
 struct OffPartway(Program):
-    """Red in `create`; `update` switches the clear off after reading."""
+    """Red in `create`; frame 2's `update` switches the clear off after
+    reading."""
 
     var _unused: Int
 
@@ -256,6 +257,8 @@ struct OffPartway(Program):
         return OffPartway(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+        if context.frame_count() != 2:
+            return
         assert_equal(canvas.color_at((0, 0)), Color(200), "cleared so far")
         canvas.disable_autoclear()
         # The read is replayed, not cached: this frame no longer clears.
@@ -263,7 +266,7 @@ struct OffPartway(Program):
 
 
 def test_switching_off_partway_through_keeps_the_last_frame() raises -> None:
-    var m = run_headless[OffPartway](200, 100, 1)
+    var m = run_headless[OffPartway](200, 100, 2)
     assert_equal(m.pixel(100, 50), Color.RED)
 
 

@@ -94,8 +94,8 @@ def test_a_frame_with_the_autoclear_off_survives_the_swap() raises -> None:
 
 @fieldwise_init
 struct ReadsOnTop(Program):
-    """Red in `create`, read once to keep frames; a blue square in frame 2;
-    frame 3 reads both back."""
+    """Red in `create`, read once to keep frames; nothing more in frame 1; a
+    blue square in frame 2; frame 3 reads both back."""
 
     var _unused: Int
 
@@ -107,6 +107,8 @@ struct ReadsOnTop(Program):
         return ReadsOnTop(0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+        if context.frame_count() == 1:
+            return
         if context.frame_count() == 2:
             assert_equal(canvas.color_at((0, 0)), Color.RED, "frame 2")
             with canvas.style(fill=Color.BLUE, stroke_enabled=False):
@@ -125,7 +127,7 @@ def test_a_read_with_the_autoclear_off_starts_from_the_last_frame() raises -> (
         print("SKIP — no GL context:", e)
         return
     # Outside the `try`: the program's own assertions must fail the test.
-    var m = run_headless[ReadsOnTop](64, 32, 2, backend=RenderBackend.GPU)
+    var m = run_headless[ReadsOnTop](64, 32, 3, backend=RenderBackend.GPU)
     assert_equal(m.pixel(32, 16), Color.BLUE)
     assert_equal(m.pixel(4, 4), Color.RED)
 

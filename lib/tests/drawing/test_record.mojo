@@ -22,8 +22,9 @@ def _path(scenario: Int) -> String:
 
 @fieldwise_init
 struct Recorder[scenario: Int](Program):
-    """Red in `create`, a shade of gray after, with a corner square green
-    while a recording is in progress and blue once none is."""
+    """Red in `create`, covered in every `update`, frame 1's included, by a
+    shade of grey-blue, with a corner square green while a recording is in
+    progress and blue once none is."""
 
     var _unused: Int
 
@@ -236,11 +237,12 @@ def test_a_frame_limit_records_that_many_frames() raises -> None:
     assert_equal(_delays(gif), 17)
     for frame in gif.frames:
         assert_true(frame.delay == 3 or frame.delay == 4)
-    # The first frame is the one record was called in, which create drew.
+    # The first frame is the one record was called in: frame 1, which
+    # create started and its update drew.
     var middle = ((_HEIGHT // 2) * _WIDTH + _WIDTH // 2) * 4
-    assert_equal(Int(gif.frames[0].pixels[middle]), 255)
-    assert_equal(Int(gif.frames[0].pixels[middle + 1]), 0)
-    assert_equal(Int(gif.frames[0].pixels[middle + 2]), 0)
+    assert_equal(Int(gif.frames[0].pixels[middle]), 8)
+    assert_equal(Int(gif.frames[0].pixels[middle + 1]), 8)
+    assert_equal(Int(gif.frames[0].pixels[middle + 2]), 100)
     # Finished at its fifth frame, long before the run ended.
     assert_equal(_corner(last), Color.BLUE)
     _no_partial(0)

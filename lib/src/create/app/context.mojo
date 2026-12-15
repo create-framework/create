@@ -47,14 +47,14 @@ struct Context(Copyable, Movable):
     `rumble`. Drawing settings that outlive a frame, such as the font, the
     letterbox colour and the autoclear, are on the `Canvas`.
 
-    Handed alongside the `Canvas` to `Program.create`, which draws frame 1,
-    and to every `Program.update` after it.
+    Handed alongside the `Canvas` to `Program.create`, at the start of
+    frame 1, and to every `Program.update`, frame 1's included.
 
     **Read at frame construction.** The loop re-derives the viewport from
     `autoscale` and the design size at the top of each frame. So a dial turned
     part-way through `update` applies to the *next* frame: one frame cannot
     record under two mappings. Set them in `create` to have them hold from
-    frame two, or pass them to `run` to have them hold from frame one.
+    frame 2, or pass them to `run` to have them hold from frame 1.
     `max_frame_rate`, `quit` and `rumble` are the exception, and only because
     the loop reads them after the frame body returns. A dial read back after such a change
     reports the new value, not the one the frame in hand was built with.
@@ -461,8 +461,8 @@ struct Context(Copyable, Movable):
         self._window_mode = mode
 
     def frame_count(self) -> Int:
-        """Frames rendered so far: 1 in `create`, which draws the first, and
-        2 during the first `update`."""
+        """Frames rendered so far: 1 in `create` and in the first `update`,
+        which share frame 1."""
         return self._frame_count
 
     def frame_mode(self) -> FrameMode:
@@ -709,8 +709,8 @@ struct Context(Copyable, Movable):
         _set_run_clock(self.time.elapsed, self.time.real_elapsed)
 
     def _count_frame(mut self):
-        """Count a frame without ticking the clock: on its own, the first
-        frame's, which `create` draws before the clock has started.
+        """Count a frame without ticking the clock: on its own, frame 1's,
+        which runs before the clock has started.
 
         Also drops last frame's rumbles, since the windowed loops sent them
         already and the headless one has nowhere to send them, and its

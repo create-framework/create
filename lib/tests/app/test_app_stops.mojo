@@ -88,7 +88,7 @@ def test_run_headless_needs_sizes_and_frames() raises:
     assert_stops(
         "stops_app.mojo",
         "headless-frames",
-        "run_headless: frames must be 0 or more, got -1",
+        "run_headless: frames must be more than 0, got 0",
     )
     assert_stops(
         "stops_app.mojo",
@@ -117,7 +117,7 @@ def test_run_checks_its_settings() raises:
     assert_stops(
         "stops_app.mojo",
         "run-frames",
-        "run: frames must be 0 or more, got -2",
+        "run: frames must be more than 0, got -2",
     )
     assert_stops(
         "stops_app.mojo",
@@ -127,12 +127,12 @@ def test_run_checks_its_settings() raises:
     assert_stops(
         "stops_app.mojo",
         "run-untitled-frames",
-        "run: frames must be 0 or more, got -2",
+        "run: frames must be more than 0, got -2",
     )
     assert_stops(
         "stops_app.mojo",
         "headless-settings-frames",
-        "run_headless: frames must be 0 or more, got -1",
+        "run_headless: frames must be more than 0, got -1",
     )
 
 

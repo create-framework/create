@@ -11,10 +11,10 @@ Mojo is new to you, [Mojo](mojo.md) explains the parts of it the examples use.
 
 `Program` asks for two methods:
 
-- `create(mut context, mut canvas)`, a static method called once when the run starts. It returns the
-  program's initial state, and draws the first frame.
-- `update(mut self, mut context, mut canvas)`, called once for every frame after that. It reads
-  input, changes the program's state and draws the frame.
+- `create(mut context, mut canvas)`, a static method called once, at the start of the first frame.
+  It returns the program's initial state.
+- `update(mut self, mut context, mut canvas)`, called once for every frame, the first included. It
+  reads input, changes the program's state and draws the frame.
 
 ## Example program
 
@@ -119,7 +119,7 @@ The title can be left out here too, so `run[Game](development)` opens a window t
 - **`headless=True`** runs the program without a window, as `run_headless` does: time advances 16 ms
   a frame, there is no input and the window's settings are ignored. The run lasts until the program
   calls `context.quit()`.
-- **`frames=N`** quits after `create`'s frame and N `update`s, with a window or without one. It is
+- **`frames=N`** quits after N frames, the first included, with a window or without one. It is
   `None` by default, for a run with no limit.
 
 Together they run a program for a few frames and end, such as to check in CI that it starts without
@@ -179,27 +179,26 @@ run[Game](
 
 ## The first frame
 
-**`create` draws frame 1**, like Processing's `setup`: its `canvas` is an ordinary frame, and what
-you draw there is the first thing on screen. (Read the window's size every frame rather than keeping
-it from `create`; see [The window's size](#the-windows-size).) In `create`, `context.frame_count()`
-is 1 (it is 2 in the first `update`), `context.time` is zero and no key or button is down.
+**The first frame is `create` followed by the first `update`.** `create` runs once, at the start of
+frame 1, like Processing's `setup`, and the first `update` draws frame 1 straight after it, on the
+same canvas. The frame is shown once both have run. In both, `context.frame_count()` is 1,
+`context.time.delta` is 0 and no key or button is down. (Read the window's size every frame rather
+than keeping it from `create`; see [The window's size](#the-windows-size).)
 
-`create` has no `self` yet. To draw something that needs the program's fields, build the program in
-a local variable first and draw through it:
+- **Draw in `update`.** It runs in the first frame too, so a program draws everything there, fields
+  included, and `create` only sets the program up.
+- **What `create` draws stays under the first `update`'s drawing,** such as paper painted once for a
+  sketch that keeps its drawing with the autoclear off (see [The canvas](../drawing/canvas.md)). The
+  first `update` still starts from the default style, as every frame does: a fill or font set in
+  `create` doesn't last into it.
+- **Settings that decide the frame's geometry apply from frame 2** when `create` sets them: the
+  design size, the autoscale and the pixel density, which the loop reads before the frame starts.
+  Pass them to `run` to have them from frame 1.
 
-```mojo
-# In a program with a `draw(mut self, mut canvas: Canvas)` method of its own:
-@staticmethod
-def create(mut context: Context, mut canvas: Canvas) raises -> Self:
-    var program = Self(...)
-    program.draw(canvas)
-    return program^
-```
-
-`run_headless[P](width, height, frames=N)` runs a program without a window, as tests do. It runs
-`create`'s frame and then N `update`s, and returns the last frame as an `Image`, so `frames=0` gives
-`create`'s frame alone. `run_headless[P](settings)` takes the size and the number of frames from a
-`RunSettings` instead.
+`run_headless[P](width, height, frames=N)` runs a program without a window, as tests do. It runs N
+frames, the first included, and returns the last one as an `Image`, so `frames=1` gives the first
+frame. `run_headless[P](settings)` takes the size and the number of frames from a `RunSettings`
+instead.
 
 ## Parameters and fields
 
