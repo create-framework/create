@@ -138,7 +138,7 @@ def test_it_is_drawn_in_the_canvas_colours() raises -> None:
         var button = Button("OK", _RECT)
         var canvas = _canvas()
         if dark:
-            canvas.set_colors(colors)
+            canvas.set_color_scheme(colors)
         button.update(context, canvas)  # the light colours unless set
         canvas.draw(button)
         assert_equal(canvas.color_at(_EDGE), colors.primary)
@@ -149,7 +149,7 @@ def test_a_ready_made_style_follows_the_colours() raises -> None:
     point_at(context, (0, 90))  # away, so it isn't hovered
     var button = Button("OK", _RECT, style=Button.TONAL)
     var canvas = _canvas()
-    canvas.set_colors(ColorScheme.dark())
+    canvas.set_color_scheme(ColorScheme.dark())
     button.update(context, canvas)
     canvas.draw(button)
     assert_equal(canvas.color_at(_EDGE), ColorScheme.dark().primary_container)

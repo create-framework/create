@@ -53,7 +53,7 @@ def update(mut self, mut context: Context, mut canvas: Canvas) raises
 Work out its look from its fields: call it before drawing it.
 
 It is drawn in the canvas's colours,
-`canvas.colors()`.
+`canvas.color_scheme()`.
 
 ### `draw_to`
 

@@ -114,7 +114,7 @@ def test_it_is_drawn_over_everything_outside_a_scroll_area() raises -> None:
     canvas.draw(ui)
     var tip = ui._tip.value().rect
     assert_true(tip.bottom() < -34)  # past the window, which ends 30 down
-    var fill = ui.colors().on_surface
+    var fill = ui.color_scheme().on_surface
     assert_equal(canvas.color_at((tip.left() + 2, tip.bottom() + 2)), fill)
 
 

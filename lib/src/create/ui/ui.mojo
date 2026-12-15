@@ -193,11 +193,11 @@ struct UI(Drawable, Movable):
     var _identity: ArcPointer[Int]
     """A cell of its own on the heap, whose address tells its handles from
     another `UI`'s: it stays put when the `UI` is moved."""
-    var _colors: Optional[ColorScheme]
-    """The colours set with `set_colors`, if any."""
-    var _canvas_colors: ColorScheme
-    """The canvas's colours at the last `update`, which it draws in unless
-    `_colors` is set."""
+    var _color_scheme: Optional[ColorScheme]
+    """The colour scheme set with `set_color_scheme`, if any."""
+    var _canvas_color_scheme: ColorScheme
+    """The canvas's colour scheme at the last `update`, which it draws in
+    unless `_color_scheme` is set."""
     var _styles: ArcPointer[_Styles]
     """What `set_style` sets, on the heap: seventeen `Style`s inline made a `UI`
     12 KB, and moving one through a pointer, as `run` moves a program,
@@ -281,8 +281,8 @@ struct UI(Drawable, Movable):
         self._tip_dismissed = False
         self._tip = None
         self._reveal = None
-        self._colors = None
-        self._canvas_colors = ColorScheme.light()
+        self._color_scheme = None
+        self._canvas_color_scheme = ColorScheme.light()
         self._styles = ArcPointer(_Styles())
         self._corner_radius = _CORNER_RADIUS
         self._spacing = _SPACING
@@ -819,17 +819,17 @@ struct UI(Drawable, Movable):
 
     # ----------------------------------------------------------- the look
 
-    def colors(self) -> ColorScheme:
-        """The colours its widgets are drawn in: those set with
-        `set_colors(scheme)`, or else the canvas's, `canvas.colors()`, as of its
-        last `update`."""
-        return self._colors.or_else(self._canvas_colors)
+    def color_scheme(self) -> ColorScheme:
+        """The colour scheme its widgets are drawn in: the one set with
+        `set_color_scheme(scheme)`, or else the canvas's,
+        `canvas.color_scheme()`, as of its last `update`."""
+        return self._color_scheme.or_else(self._canvas_color_scheme)
 
-    def set_colors(mut self, colors: Optional[ColorScheme]):
-        """Draw its widgets in `colors`, whatever the canvas's are, such as
+    def set_color_scheme(mut self, scheme: Optional[ColorScheme]):
+        """Draw its widgets in `scheme`, whatever the canvas's is, such as
         one dark panel on a light screen; `None` follows the canvas's
         again."""
-        self._colors = colors
+        self._color_scheme = scheme
 
     def corner_radius(self) -> Float64:
         """How round its controls' corners are: 4 unless set. A panel and
@@ -1104,7 +1104,7 @@ struct UI(Drawable, Movable):
 
     def _theme(self) -> _Theme:
         """The look at the top level, outside any panel."""
-        var colors = self.colors()
+        var colors = self.color_scheme()
         return _Theme(
             colors=colors,
             styles=self._styles,
@@ -1144,7 +1144,7 @@ struct UI(Drawable, Movable):
     ) raises:
         if self._claimant == 0:
             self._claimant = context._new_claimant()
-        self._canvas_colors = canvas.colors()
+        self._canvas_color_scheme = canvas.color_scheme()
         var frame = context.frame_count()
         self._frame = frame
         self._lay_out(canvas)

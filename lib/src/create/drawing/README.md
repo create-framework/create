@@ -104,7 +104,7 @@ than reading another kind's numbers.
 its style calls write and every command reads, is an internal `_ResolvedStyle` with every part
 decided (`style.mojo`). `canvas.style(s)` applies `s` to it through `_ResolvedStyle.apply`, which
 mirrors the style calls' rules and turns a colour given as a `ColorRole` (an `OptionalColor`) into
-the colour `_PersistentCanvasState.colors` gives it, and its guard restores the whole resolved
+the colour `_PersistentCanvasState.color_scheme` gives it, and its guard restores the whole resolved
 style; the keyword form makes the style calls directly, which measured faster than building a
 `Style` to apply. `ui` resolves its widgets' looks the same way and draws them with
 `canvas._with_style`. Below, "the style" is the resolved one.

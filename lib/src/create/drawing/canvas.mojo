@@ -151,9 +151,9 @@ struct _PersistentCanvasState(Movable):
     var autoclear: Bool
     """Whether each frame opens with a clear, set through
     `canvas.set_autoclear_enabled`."""
-    var colors: ColorScheme
+    var color_scheme: ColorScheme
     """The colour scheme a style's colour roles are taken from, set through
-    `canvas.colors`."""
+    `canvas.set_color_scheme`."""
     var drew: Bool
     """Whether the last frame's program drew anything, as `Canvas._drew`
     says, set by the loop's `step`. A windowed loop in
@@ -164,7 +164,7 @@ struct _PersistentCanvasState(Movable):
         self._view = Viewport()
         self.letterbox_color = Color.BLACK
         self.autoclear = True
-        self.colors = ColorScheme.light()
+        self.color_scheme = ColorScheme.light()
         self.drew = True
 
     def _set_viewport(
@@ -576,7 +576,7 @@ struct Canvas(Movable, _GeometryTarget):
         """The rectangle `text` covers when drawn in `style`, applied over the
         current style as `canvas.draw(text, style=style)` applies it."""
         var saved = self._style
-        self._style.apply(style, self._state.colors)
+        self._style.apply(style, self._state.color_scheme)
         try:
             var covered = self.bounds(text)
             self._style = saved
@@ -772,7 +772,7 @@ struct Canvas(Movable, _GeometryTarget):
         ```
         """
         var guard = _StyleGuard[origin_of(self)](_canvas=self)
-        var colors = self._state.colors
+        var colors = self._state.color_scheme
         if fill._gradient:
             self.fill(fill._gradient.value())
         elif fill:
@@ -853,7 +853,7 @@ struct Canvas(Movable, _GeometryTarget):
         ```
         """
         var guard = _StyleGuard[origin_of(self)](_canvas=self)
-        self._style.apply(style, self._state.colors)
+        self._style.apply(style, self._state.color_scheme)
         return guard^
 
     def _with_style(
@@ -985,11 +985,11 @@ struct Canvas(Movable, _GeometryTarget):
     def fill(mut self, role: ColorRole):
         """Paint the inside of shapes in the scheme's colour for `role`, such
         as `ColorRole.PRIMARY`, switching the fill on, as `fill(color)` does.
-        A role is looked up in the canvas's colour scheme, `colors()`,
-        when this is called, so a later `set_colors` changes what is drawn
+        A role is looked up in the canvas's colour scheme, `color_scheme()`,
+        when this is called, so a later `set_color_scheme` changes what is drawn
         after it, not what this set.
         """
-        self.fill(self._state.colors[role])
+        self.fill(self._state.color_scheme[role])
 
     def fill(mut self, gradient: Gradient):
         """Paint the inside of shapes with `gradient`, switching the fill on.
@@ -1019,11 +1019,11 @@ struct Canvas(Movable, _GeometryTarget):
     def stroke(mut self, role: ColorRole, thickness: OptionalNumber = None):
         """Stroke shapes in the scheme's colour for `role`, such as
         `ColorRole.OUTLINE`, switching the stroke on, as `stroke(color)` does.
-        A role is looked up in the canvas's colour scheme, `colors()`,
-        when this is called, so a later `set_colors` changes what is drawn
+        A role is looked up in the canvas's colour scheme, `color_scheme()`,
+        when this is called, so a later `set_color_scheme` changes what is drawn
         after it, not what this set.
         """
-        self._stroke(self._state.colors[role], thickness)
+        self._stroke(self._state.color_scheme[role], thickness)
 
     def stroke(mut self, *, thickness: Number):
         """Stroke shapes `thickness` world units thick, switching the stroke on
@@ -2040,7 +2040,7 @@ struct Canvas(Movable, _GeometryTarget):
         the call reads better as a `with canvas.style(...)` block around it.
         """
         var saved = self._style
-        self._style.apply(style, self._state.colors)
+        self._style.apply(style, self._state.color_scheme)
         draw_geometry(shape, self)
         self._style = saved
 
@@ -2057,7 +2057,7 @@ struct Canvas(Movable, _GeometryTarget):
         ```
         """
         var saved = self._style
-        self._style.apply(style, self._state.colors)
+        self._style.apply(style, self._state.color_scheme)
         drawable.draw_to(self)
         self._style = saved
 
@@ -2201,9 +2201,9 @@ struct Canvas(Movable, _GeometryTarget):
     def text_color(mut self, role: ColorRole):
         """Paint glyphs in the scheme's colour for `role`, such as
         `ColorRole.ON_SURFACE`. A role is looked up in the canvas's colour
-        scheme, `colors()`, when this is called, so a later `set_colors`
+        scheme, `color_scheme()`, when this is called, so a later `set_color_scheme`
         changes what is drawn after it, not what this set."""
-        self.text_color(self._state.colors[role])
+        self.text_color(self._state.color_scheme[role])
 
     def font_size(mut self, size: Number):
         """Text height in world units, scaled by autoscale like a coordinate.
@@ -2252,9 +2252,9 @@ struct Canvas(Movable, _GeometryTarget):
     def tint(mut self, role: ColorRole):
         """Multiply whatever is rendered next by the scheme's colour for
         `role`, as `tint(color)` does. A role is looked up in the canvas's
-        colour scheme, `colors()`, when this is called, so a later
-        `set_colors` changes what is drawn after it, not what this set."""
-        self.tint(self._state.colors[role])
+        colour scheme, `color_scheme()`, when this is called, so a later
+        `set_color_scheme` changes what is drawn after it, not what this set."""
+        self.tint(self._state.color_scheme[role])
 
     def opacity(mut self, value: Number):
         """Fade whatever is rendered next: fill, gradient, stroke, text,
@@ -2290,7 +2290,7 @@ struct Canvas(Movable, _GeometryTarget):
         translucent black, an offset of `(4, -4)` (down and right, since y is
         up), a blur of 8 and no spread. `color` is a `Color` or a
         `ColorRole`, a role looked up in the canvas's colour scheme,
-        `colors()`, when this is called.
+        `color_scheme()`, when this is called.
 
         Works like CSS `drop-shadow`: the shadow is the shape's whole
         silhouette, fill and stroke together, cast once, so a translucent
@@ -2321,7 +2321,7 @@ struct Canvas(Movable, _GeometryTarget):
         ```
         """
         if color:
-            self._style.shadow_color = color.resolve(self._state.colors)
+            self._style.shadow_color = color.resolve(self._state.color_scheme)
         if offset:
             self._style.shadow_offset = offset.value()
         if blur:
@@ -2416,12 +2416,12 @@ struct Canvas(Movable, _GeometryTarget):
         so call it once in `create`; see `set_autoclear_enabled`."""
         self.set_autoclear_enabled(False)
 
-    def colors(self) -> ColorScheme:
+    def color_scheme(self) -> ColorScheme:
         """The colour scheme a style's colour roles are taken from. The
         light one unless set."""
-        return self._state.colors
+        return self._state.color_scheme
 
-    def set_colors(mut self, scheme: ColorScheme):
+    def set_color_scheme(mut self, scheme: ColorScheme):
         """Take a style's colour roles, such as `ColorRole.PRIMARY`, from
         `scheme` from now on, and draw a `UI` and a widget in it unless they
         are given colours of their own.
@@ -2432,15 +2432,15 @@ struct Canvas(Movable, _GeometryTarget):
 
         ```mojo
         # In `create`:
-        canvas.set_colors(ColorScheme.dark())
+        canvas.set_color_scheme(ColorScheme.dark())
 
         # In `update`:
-        canvas.background(canvas.colors().background)
+        canvas.background(canvas.color_scheme().background)
         with canvas.style(fill=ColorRole.PRIMARY):
             canvas.circle((0, 0), 40)  # the dark scheme's primary colour
         ```
         """
-        self._state.colors = scheme
+        self._state.color_scheme = scheme
 
     def letterbox_color(self) -> Color:
         """The colour of the bars outside the design area. Black unless set."""

@@ -88,7 +88,7 @@ def update(mut self, mut context: Context, mut canvas: Canvas) raises
 Read what the mouse and keyboard did to it this frame, taking focus on a click and typing while it has it, and work out its look: call it before drawing it.
 
 It is drawn in the canvas's colours,
-`canvas.colors()`.
+`canvas.color_scheme()`.
 
 ### `text`
 

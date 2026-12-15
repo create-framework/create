@@ -7,9 +7,9 @@ every widget of a kind, or the surface they sit on.
 
 ## Colours
 
-**Widgets are drawn in a `ColorScheme`: the canvas's, set with `canvas.set_colors(scheme)`.** It
-lasts until changed, so set it once in `create`, and draw your own things in it too, so everything
-matches:
+**Widgets are drawn in a `ColorScheme`: the canvas's, set with `canvas.set_color_scheme(scheme)`.**
+It lasts until changed, so set it once in `create`, and draw your own things in it too, so
+everything matches:
 
 ```mojo
 from create import *
@@ -22,13 +22,13 @@ struct Menu(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Menu:
-        canvas.set_colors(ColorScheme.dark())
+        canvas.set_color_scheme(ColorScheme.dark())
         var ui = UI()
         var play = ui.add(Button("Play", Rectangle((0, 0), 160, 40)))
         return Menu(ui^, play)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        canvas.background(canvas.colors().background)
+        canvas.background(canvas.color_scheme().background)
         self.ui.update(context, canvas)
         canvas.draw(self.ui)
         if self.ui[self.play].just_released():
@@ -43,9 +43,9 @@ A canvas given no colours has `ColorScheme.light()`. To change them, such as fro
 set them again: the widgets take the new colours at their next `update`. A widget on its own,
 outside a `UI`, is drawn in the canvas's colours too.
 
-**A `UI` can have colours of its own,** set with `ui.set_colors(scheme)`, such as for one dark panel
-on a light screen; `ui.set_colors(None)` follows the canvas's again. `ui.colors()` reads back the
-colours it draws in.
+**A `UI` can have colours of its own,** set with `ui.set_color_scheme(scheme)`, such as for one dark
+panel on a light screen; `ui.set_color_scheme(None)` follows the canvas's again. `ui.color_scheme()`
+reads back the colours it draws in.
 
 `ColorScheme.light()` and `ColorScheme.dark()` are the two built-in schemes. Both take colours to
 replace their own, and a colour given without its partner for text gets black or white, whichever
@@ -56,7 +56,7 @@ orange is one word:
 
 ```mojo
 # In `create`, building the `ui` field:
-ui.set_colors(ColorScheme.light(primary=Color.ORANGE))
+ui.set_color_scheme(ColorScheme.light(primary=Color.ORANGE))
 ```
 
 A `ColorScheme`'s colours come in pairs of **roles**, each colour a widget is filled with and the

@@ -108,7 +108,7 @@ def update(mut self, mut context: Context, mut canvas: Canvas)
 Read what the mouse did to it this frame, moving the handle while it is dragged, and work out its look: call it before drawing it. A step that is zero, negative or NaN stops the program.
 
 It is drawn in the canvas's colours,
-`canvas.colors()`.
+`canvas.color_scheme()`.
 
 ### `just_changed`
 
