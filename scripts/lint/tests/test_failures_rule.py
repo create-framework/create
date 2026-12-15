@@ -42,7 +42,7 @@ class StopCallTest(unittest.TestCase):
 
     def test_an_internal_check_taking_the_location_passes(self):
         text = 'def _check(scale: Float64, at: SourceLocation):\n    _stop("Time.scale", "scale must be 0 or more", at)\n'
-        self.assertEqual(found(stop_call, text, "lib/src/create/app/context.mojo"), [])
+        self.assertEqual(found(stop_call, text, "lib/src/create/app/app.mojo"), [])
 
 
 class StopSubjectTest(unittest.TestCase):

@@ -23,7 +23,7 @@ struct Gamepads(Program):
     var message_until: Float64
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Gamepads:
+    def create(mut app: App, mut canvas: Canvas) raises -> Gamepads:
         var positions = List[Point]()
         var colors = List[Int]()
         for i in range(PLAYERS):
@@ -32,7 +32,7 @@ struct Gamepads(Program):
 
         return Gamepads(positions^, colors^, "", 0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
 
         var palette = [
@@ -46,39 +46,37 @@ struct Gamepads(Program):
 
         for i in range(PLAYERS):
             var player = "Player " + String(i + 1)
-            var name = context.input.gamepad_name(player=i)
+            var name = app.input.gamepad_name(player=i)
 
             # Say when a gamepad joins or leaves, and buzz it as it joins.
-            if context.input.gamepad_just_connected(player=i):
-                self.say(context, player + " joined: " + name)
-                context.input.rumble(
+            if app.input.gamepad_just_connected(player=i):
+                self.say(app, player + " joined: " + name)
+                app.input.rumble(
                     0.3, low_frequency=1, high_frequency=0, player=i
                 )
-            if context.input.gamepad_just_disconnected(player=i):
-                self.say(context, player + " left: " + name)
+            if app.input.gamepad_just_disconnected(player=i):
+                self.say(app, player + " left: " + name)
 
-            if not context.input.is_gamepad_connected(player=i):
+            if not app.input.is_gamepad_connected(player=i):
                 continue
 
             # The left stick moves the player's circle, faster the further the
             # right trigger is pulled in.
-            var speed = SPEED * (
-                1 + context.input.gamepad_right_trigger(player=i)
-            )
-            var stick = context.input.gamepad_left_stick(player=i)
+            var speed = SPEED * (1 + app.input.gamepad_right_trigger(player=i))
+            var stick = app.input.gamepad_left_stick(player=i)
             self.positions[i] = (
-                self.positions[i] + stick * speed * context.time.delta
+                self.positions[i] + stick * speed * app.time.delta
             )
 
-            if context.input.just_pressed(Gamepad.SOUTH, player=i):
+            if app.input.just_pressed(Gamepad.SOUTH, player=i):
                 self.colors[i] = (self.colors[i] + 1) % len(palette)
-                context.input.rumble(
+                app.input.rumble(
                     0.1, low_frequency=0, high_frequency=1, player=i
                 )
-            if context.input.just_pressed(Gamepad.START, player=i):
+            if app.input.just_pressed(Gamepad.START, player=i):
                 self.positions[i] = Point(Float64(i) * 120 - 180, 0)
 
-            var pull = context.input.gamepad_left_trigger(player=i)
+            var pull = app.input.gamepad_left_trigger(player=i)
             canvas.fill(palette[self.colors[i]])
             canvas.circle(self.positions[i], 30 + 20 * pull)
             canvas.text_color(TEXT)
@@ -89,7 +87,7 @@ struct Gamepads(Program):
 
         var connected = 0
         for i in range(PLAYERS):
-            if context.input.is_gamepad_connected(player=i):
+            if app.input.is_gamepad_connected(player=i):
                 connected += 1
 
         canvas.text(
@@ -97,7 +95,7 @@ struct Gamepads(Program):
             (canvas.left() + 20, canvas.top() - 30),
         )
 
-        if context.time.elapsed < self.message_until:
+        if app.time.elapsed < self.message_until:
             canvas.text(
                 self.message, (canvas.left() + 20, canvas.bottom() + 20)
             )
@@ -106,9 +104,9 @@ struct Gamepads(Program):
             canvas.text_alignment(Align.CENTER)
             canvas.text("Plug in a gamepad", (0, 0))
 
-    def say(mut self, context: Context, message: String):
+    def say(mut self, app: App, message: String):
         self.message = message
-        self.message_until = context.time.elapsed + MESSAGE_SECONDS
+        self.message_until = app.time.elapsed + MESSAGE_SECONDS
 
 
 def main() raises:

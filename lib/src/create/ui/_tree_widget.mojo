@@ -1,7 +1,7 @@
 """Internal: `_TreeWidget`, what a `UI` asks of every widget it keeps."""
 
 from std.reflection import SourceLocation
-from create.app import Context
+from create.app import App
 from create.geometry import Rectangle
 from create.drawing import Canvas
 from ._navigation import _Focus
@@ -16,7 +16,7 @@ trait _TreeWidget(Movable):
 
     def _update(
         mut self,
-        mut context: Context,
+        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         *,

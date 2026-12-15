@@ -12,12 +12,12 @@ internals](#package-internals).
 | Module | Path | Responsibility |
 |---|---|---|
 | root | `lib/src/create/__init__.mojo` | The preamble: star-imports all fourteen subpackages below |
-| `app` | `lib/src/create/app/` | `Program`, `RunSettings` (`run`'s settings as a value, which `run` also reads from the command line), the run state (`Context` and its `Window`), the run loops (windowed, GPU, headless), `step`, folding events into the devices, waiting for one in `FrameMode.ON_DEMAND`, `WindowMode`, `Cursor` |
-| `input` | `lib/src/create/input/` | `Input`, the run's input, which `Context` holds: every press of a key, mouse button, gamepad button or action through one overloaded call, the devices' readings and event logs, each player's actions, the input settings (mouse lock, text input, clipboard) and rumble, over private per-device state (`_KeyboardState`, `_MouseState`, `_GamepadState`, `_ActionMapState`); `Key`, `Mouse`, `Gamepad`; the events each device keeps in order (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`, their kinds, `GamepadAxis`); what actions are bound with: `Action`, `Binding`, with `Stick` and `GamepadAxis` for an axis or a vector |
+| `app` | `lib/src/create/app/` | `Program`, `RunSettings` (`run`'s settings as a value, which `run` also reads from the command line), the run state (`App` and its `Window`), the run loops (windowed, GPU, headless), `step`, folding events into the devices, waiting for one in `FrameMode.ON_DEMAND`, `WindowMode`, `Cursor` |
+| `input` | `lib/src/create/input/` | `Input`, the run's input, which `App` holds: every press of a key, mouse button, gamepad button or action through one overloaded call, the devices' readings and event logs, each player's actions, the input settings (mouse lock, text input, clipboard) and rumble, over private per-device state (`_KeyboardState`, `_MouseState`, `_GamepadState`, `_ActionMapState`); `Key`, `Mouse`, `Gamepad`; the events each device keeps in order (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`, their kinds, `GamepadAxis`); what actions are bound with: `Action`, `Binding`, with `Stick` and `GamepadAxis` for an axis or a vector |
 | `drawing` | `lib/src/create/drawing/` | `Canvas` and its `with`-block guards, `Drawable` (a program's own type drawn by `canvas.draw`), how every shape and curve is drawn, `Style` (a set of style changes, layered with `over`) and `OptionalFill` (the type of its `fill=` keyword, a colour or a gradient), `Camera`, `Antialiasing`, `Autoscale`, `Align` (text anchoring), `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `FileNaming` (how a capture's file is named), `Gradient` (with the ramp and dither both backends share) and its `GradientStop`, `RenderBackend` (`run`'s CPU/GPU choice), text layout, the command buffer, both backends (CPU rasteriser, GL 3.3) |
 | `color` | `lib/src/create/color/` | `Color`, `BlendMode`, `ColorScheme` (the colours of a scheme, light, dark or from a seed), `ColorRole` (a colour named by what it is for) and `OptionalColor` (the type of a style's colour keywords, a colour or a role) |
 | `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Matrix` and its functions, `Number` (the type of number parameters, an `Int` or a `Float64`), `OptionalNumber` (the type of number keywords such as `blur=12`), `Random`, `Noise`, `Easing`/`ease`, `PI`/`TAU`, `lerp`, `map` and the other scalar helpers, and the maths functions (`sin`, `sqrt`, `log`, `clamp`, …), which take a `Number` |
-| `time` | `lib/src/create/time/` | `Time` (the frame clock `Context` ticks, with the time scale and pause, the frame count and rate, and the frame pacing with `FrameMode`), `Clock` and the run clock that playheads read (`_run_clock`), `DateTime` (the wall clock) |
+| `time` | `lib/src/create/time/` | `Time` (the frame clock `App` ticks, with the time scale and pause, the frame count and rate, and the frame pacing with `FrameMode`), `Clock` and the run clock that playheads read (`_run_clock`), `DateTime` (the wall clock) |
 | `files` | `lib/src/create/files/` | A program's own files: `load_text`/`save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` (a per-user folder for saves and settings), and `source_path`, which resolves a path against the calling source file as every loader does |
 | `geometry` | `lib/src/create/geometry/` | The shapes (`Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, `Shape`, `Line`, `Arc`), `FillRule`, `Bezier`, `Spline`, `Path` (an open line of pieces, which `close()` makes a `Shape`), the `Geometry`/`Region`/`Curve` traits, `overlaps`/`contains`/`intersects`, corner rounding's maths. Values and tests only: how a shape is drawn is `drawing`'s. One file per shape; `_collider.mojo` decides every test between a `Circle`, `Capsule`, `Rectangle`, `Triangle` or `Line` as a convex core grown by a radius, and `_rings.mojo` every test of a region of straight edges, a `Polygon` or a `Shape`'s outlines flattened. `_outline.mojo` holds the outline a `Path` and a `Shape` both keep, and `_chain.mojo` the maths a `Spline` and a `Path` share as chains of Béziers |
 | `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG), `PixelBuffer` |
@@ -38,17 +38,17 @@ internals](#package-internals).
 A program's frame passes through three packages: `app` runs the loop, `input` holds what the user
 did, and `drawing` turns what the program draws into pixels.
 
-1. **`run[P]` starts the run** (`app`). It seeds the `Context` from its arguments, and branches once
-   on `backend` into the CPU loop or the GL one; `run_headless`, and `run` with `headless` set, run
-   a loop of each kind too.
+1. **`run[P]` starts the run** (`app`). It seeds the `App` from its arguments, and branches once on
+   `backend` into the CPU loop or the GL one; `run_headless`, and `run` with `headless` set, run a
+   loop of each kind too.
 2. **Frame 1 starts with `create`.** The loop derives the viewport (the design size mapped onto the
    window), then `first_step` calls `create` and frame 1's `update` on the same canvas, presents
    what they drew, and starts the clock.
 3. **Every later frame**, the loop pumps the window's events (from `_window`) and folds them into
-   the `Context`'s devices with `apply_events`, ticks `context.time`, then calls `step`, which reads
-   every player's actions from the devices (`context.input._read_actions`), builds a fresh `Canvas`
-   (`context._new_canvas`) and calls `update`. Once `update` returns, it acts on the built-in
-   actions the run handles itself, full screen and quit (`context._apply_builtin_actions`).
+   the `App`'s devices with `apply_events`, ticks `app.time`, then calls `step`, which reads every
+   player's actions from the devices (`app.input._read_actions`), builds a fresh `Canvas`
+   (`app._new_canvas`) and calls `update`. Once `update` returns, it acts on the built-in actions
+   the run handles itself, full screen and quit (`app._apply_builtin_actions`).
 4. **A render call records, never paints** (`drawing`). Each `Canvas` call appends a command to the
    frame's `Backend`, carrying the style and transform as they were when the call was made.
 5. **Presenting replays the frame**: on the CPU, the commands are rasterised onto the window's
@@ -57,7 +57,7 @@ did, and `drawing` turns what the program draws into pixels.
 
 ```mermaid
 flowchart LR
-    run["run[P]: seed the Context, pick the backend"] --> viewport["Derive the viewport"]
+    run["run[P]: seed the App, pick the backend"] --> viewport["Derive the viewport"]
     viewport --> first["first_step: create, then frame 1's update"]
     first --> record["Render calls record commands<br/>into the frame's Backend"]
     record --> present{"Present"}
@@ -66,7 +66,7 @@ flowchart LR
     raster --> pump["Pump the window's events"]
     gl --> pump
     pump --> apply["apply_events: fold them into<br/>keyboard, mouse, gamepads"]
-    apply --> tick["Tick context.time"]
+    apply --> tick["Tick app.time"]
     tick --> step["step: read the actions, fresh Canvas,<br/>call update, act on the built-ins"]
     step --> record
 ```
@@ -197,8 +197,8 @@ The rules behind it, and what each one buys:
   sees an `Event` and `_window` stays `app`'s alone.
 - **`drawing` never imports `app`** (it would be a cycle), so it works without a run loop. The
   settings that map the design onto the window therefore reach `drawing` as plain values: in `app`,
-  `context.window._set_viewport(state, …)` passes the design size and autoscale in, and
-  `context._new_canvas(state^)` builds the frame's canvas. Frame-wide drawing settings live on
+  `app.window._set_viewport(state, …)` passes the design size and autoscale in, and
+  `app._new_canvas(state^)` builds the frame's canvas. Frame-wide drawing settings live on
   `_PersistentCanvasState` itself.
 - **`drawing` uses `image`, `animation` and `text` only by name.** Only `canvas.image`'s overloads,
   `canvas.snapshot` and `Picture`, which holds the `Image` it draws, name `Image`, and
@@ -223,8 +223,8 @@ The rules behind it, and what each one buys:
     `Gradient` is `drawing`'s, not `color`'s: it has points, and a transform that fits it to a
     shape, so it is drawing paint, like `StrokeDash`, rather than a colour value.
   - **`time`** holds the layer's only shared state, the run clock `_run_clock`. It is process-wide,
-    and `app` copies `Context.time` into it once a frame, so a playhead can read the time without
-    the clock being passed to it as an argument.
+    and `app` copies `App.time` into it once a frame, so a playhead can read the time without the
+    clock being passed to it as an argument.
 - **The leaves** are re-exported by nothing.
   - **`_path`** is imported by every package that has a public function taking a file path;
     `files`'s `source_path` is its public face. How such a function uses it is in
@@ -264,11 +264,11 @@ recording calls, is compiled into the program itself and inlined there.
   layout in each, and a value crosses as its address: `_native.address(canvas)` on the program's
   side, `_native.at[Canvas](…)` on the library's. Both allocate through the Mojo runtime's shared
   allocator, and `_Global`s are process-wide, so a value allocated on one side may be dropped on the
-  other. The library refuses a program whose `Context`, `Canvas` or `Backend` has a different size,
-  or whose `UI` tree's types do (`_UI_LAYOUT`), or whose widget, `Image`, `Font` or other value it
-  is handed or fills has a different size (`layout_of`), the sign of another version. A size can
-  stay the same across a change of layout, so the check catches most mismatches rather than every
-  one; in a checkout, the stale-source check below catches the rest.
+  other. The library refuses a program whose `App`, `Canvas` or `Backend` has a different size, or
+  whose `UI` tree's types do (`_UI_LAYOUT`), or whose widget, `Image`, `Font` or other value it is
+  handed or fills has a different size (`layout_of`), the sign of another version. A size can stay
+  the same across a change of layout, so the check catches most mismatches rather than every one; in
+  a checkout, the stale-source check below catches the rest.
 - **A call site reaches the machinery through an entry point, even in the library's own build.** It
   calls the library's entry point through `_native.entry`, which inside the library finds the
   library itself. A branch that called the machinery directly in the library alone would still cost

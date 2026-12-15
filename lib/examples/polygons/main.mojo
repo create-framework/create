@@ -59,7 +59,7 @@ struct Polygons(Program):
     """From the mouse to the pentagram's first vertex, while dragging."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Polygons:
+    def create(mut app: App, mut canvas: Canvas) raises -> Polygons:
         return Polygons(
             inner_ratio=0.45,
             pentagram=pentagram(PENTAGRAM_HOME, 55),
@@ -67,25 +67,25 @@ struct Polygons(Program):
             grab=Vector(0, 0),
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # No camera, so the mouse is already in the space the shapes are in.
-        var mouse = context.input.mouse_position
+        var mouse = app.input.mouse_position
 
-        if context.input.is_pressed(Key.UP):
-            self.inner_ratio = min(self.inner_ratio + context.time.delta, 1)
-        if context.input.is_pressed(Key.DOWN):
-            self.inner_ratio = max(self.inner_ratio - context.time.delta, 0.1)
+        if app.input.is_pressed(Key.UP):
+            self.inner_ratio = min(self.inner_ratio + app.time.delta, 1)
+        if app.input.is_pressed(Key.DOWN):
+            self.inner_ratio = max(self.inner_ratio - app.time.delta, 0.1)
 
         # Held where it was grabbed, so the pentagram doesn't jump to put
         # its middle under the cursor.
         var first = self.pentagram.vertices[0]
-        if context.input.just_pressed(Mouse.LEFT) and self.pentagram.contains(
+        if app.input.just_pressed(Mouse.LEFT) and self.pentagram.contains(
             mouse
         ):
             self.dragging = True
             self.grab = first - mouse
 
-        if context.input.just_released(Mouse.LEFT):
+        if app.input.just_released(Mouse.LEFT):
             self.dragging = False
         if self.dragging:
             self.pentagram = self.pentagram.move_by(mouse + self.grab - first)
@@ -107,7 +107,7 @@ struct Polygons(Program):
 
         # Stars turning either way. Every star's first tip points up at
         # rest; `start_angle` turns it.
-        var turn = context.time.elapsed * SPIN
+        var turn = app.time.elapsed * SPIN
         for i in range(3):
             var tips = 5 + i
             var direction = 1.0 if i % 2 == 0 else -1.0

@@ -35,11 +35,11 @@ struct Blending(Program):
     var mode: BlendMode
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Blending:
+    def create(mut app: App, mut canvas: Canvas) raises -> Blending:
         return Blending(BlendMode.NORMAL)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.input.just_pressed(Key.SPACE):
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.input.just_pressed(Key.SPACE):
             self.mode = next_mode(self.mode)
 
         # Grey bars, black on the left to white on the right. Measured from
@@ -66,7 +66,7 @@ struct Blending(Program):
         # Three overlapping circles, turning slowly while the cluster swings
         # from the black bar to the white one. Only these render under the
         # mode: the guard puts everything after it back to NORMAL.
-        var t = context.time.elapsed
+        var t = app.time.elapsed
         var center_x = 0.55 * canvas.right() * sin(t * 0.5)
 
         # The primaries a quarter of the way to white: with every channel at

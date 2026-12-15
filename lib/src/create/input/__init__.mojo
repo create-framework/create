@@ -1,4 +1,4 @@
-"""The run's input, `Input`, which `Context` holds: every key, mouse button,
+"""The run's input, `Input`, which `App` holds: every key, mouse button,
 gamepad button and action, read with one call whatever the device, the
 devices' readings, and the input settings. Beside it, the `Key`,
 `Mouse` and `Gamepad` presses are read with, the events each

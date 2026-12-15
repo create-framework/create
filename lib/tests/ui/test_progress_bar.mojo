@@ -6,9 +6,9 @@ from create import *
 
 def _drawn(var bar: ProgressBar) raises -> Canvas:
     """`bar` updated and drawn on its own, without antialiasing."""
-    var context = Context()
+    var app = App()
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
-    bar.update(context, canvas)
+    bar.update(app, canvas)
     canvas.draw(bar)
     return canvas^
 
@@ -49,9 +49,9 @@ def test_a_ui_sizes_it_and_styles_it() raises -> None:
     var ui = UI()
     var loading = ui.add(ProgressBar(1))
     ui.set_style(progress_bar_indicator=Style(stroke=Color.RED))
-    var context = Context()
+    var app = App()
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
-    ui.update(context, canvas)
+    ui.update(app, canvas)
     canvas.draw(ui)
     assert_equal(ui[loading].rect.width, 200.0)
     assert_equal(ui[loading].rect.height, 20.0)  # half `control_height`

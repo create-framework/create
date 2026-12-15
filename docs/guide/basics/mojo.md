@@ -53,15 +53,15 @@ into text, which is how a number reaches the screen: `canvas.text("Score: " + St
 value it was called on:
 
 ```mojo
-def distance_to_mouse(position: Point, context: Context) -> Float64:
-    return position.distance(context.input.mouse_position)
+def distance_to_mouse(position: Point, app: App) -> Float64:
+    return position.distance(app.input.mouse_position)
 ```
 
 **A function can't change its arguments, unless they are marked `mut`.** By default, an argument is
 only lent to the function to read. `mut` lends it for changing, and the changes reach the caller's
-value. That is why `update` is written `update(mut self, mut context: Context, mut canvas: Canvas)`:
-it changes the program's own fields through `self`, draws on the `canvas` and may change the run's
-settings through the `context`. A helper that only reads its arguments leaves `mut` out.
+value. That is why `update` is written `update(mut self, mut app: App, mut canvas: Canvas)`: it
+changes the program's own fields through `self`, draws on the `canvas` and may change the run's
+settings through the `app`. A helper that only reads its arguments leaves `mut` out.
 
 ## Structs
 
@@ -75,10 +75,10 @@ struct Game(Program):
     var score: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         return Self(Point(0, 0), 0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.score += 1
 ```
 
@@ -218,7 +218,7 @@ Instead of the star, a program can import each name it uses from the subpackage 
 [API reference](../../reference/README.md) lists every name under its subpackage:
 
 ```mojo
-from create.app import Program, Context, run
+from create.app import Program, App, run
 from create.drawing import Canvas
 from create.color import Color
 from create.math import Point, sin

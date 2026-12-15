@@ -24,18 +24,18 @@ These look like Processing but behave differently, and each one catches people o
 - **There are no event callbacks** such as `keyPressed()` or `mousePressed()`. `update` asks the
   devices instead, every frame. See [Input](../interaction/input.md).
 - **`just_` means "this frame".** Processing's `mousePressed` variable, true while the button is
-  held, is `context.input.is_pressed(Mouse.LEFT)`. `context.input.just_pressed(Mouse.LEFT)` is true
-  only in the frame the button goes down, like the moment `mousePressed()` would be called.
+  held, is `app.input.is_pressed(Mouse.LEFT)`. `app.input.just_pressed(Mouse.LEFT)` is true only in
+  the frame the button goes down, like the moment `mousePressed()` would be called.
 - **Escape doesn't quit.** It is an ordinary key, free for a pause menu or for leaving a text field.
-  To quit on it, bind it to the built-in action: `context.input.bind(Action.QUIT, Key.ESCAPE)`. F11
+  To quit on it, bind it to the built-in action: `app.input.bind(Action.QUIT, Key.ESCAPE)`. F11
   switches full screen in every program. See [Built-in
   actions](../interaction/actions.md#built-in-actions).
 - **Fading trails need the autoclear off.** Every frame starts cleared, so a translucent
   `background()` blends over a clean frame, not over the last one. Call `canvas.disable_autoclear()`
   in `create` to keep the previous frame's drawing. See [The
   background](../drawing/canvas.md#the-background).
-- **Time is in seconds.** Move things by `context.time.delta`, the seconds since the last frame,
-  rather than by a fixed step per frame, so they move at the same speed at any frame rate. See
+- **Time is in seconds.** Move things by `app.time.delta`, the seconds since the last frame, rather
+  than by a fixed step per frame, so they move at the same speed at any frame rate. See
   [Time](../motion/time.md).
 - **State lives in fields.** A program is a struct; what Processing keeps in global variables is a
   field of it, built in `create`. See [Programs](programs.md#parameters-and-fields).
@@ -51,11 +51,11 @@ These look like Processing but behave differently, and each one catches people o
 | `size(w, h)` | `run[P]("Title", width=w, height=h)`, the [design size](coordinates.md#design-size-and-autoscale) |
 | `fullScreen()` | `run[P](..., mode=WindowMode.FULLSCREEN)` |
 | `width`, `height` | `canvas.width()`, `canvas.height()`, or the edges `canvas.left()` … `canvas.top()` |
-| `frameCount` | `context.time.frame_count()` |
-| `frameRate(30)`, `frameRate` | `context.time.set_max_frame_rate(30)`, `context.time.frame_rate()` |
-| `millis()` | `context.time.elapsed`, in seconds |
-| `exit()` | `context.window.close()` |
-| `cursor(CROSS)`, `noCursor()` | `context.window.set_cursor(Cursor.CROSSHAIR)`, `context.window.set_cursor(Cursor.HIDDEN)` |
+| `frameCount` | `app.time.frame_count()` |
+| `frameRate(30)`, `frameRate` | `app.time.set_max_frame_rate(30)`, `app.time.frame_rate()` |
+| `millis()` | `app.time.elapsed`, in seconds |
+| `exit()` | `app.window.close()` |
+| `cursor(CROSS)`, `noCursor()` | `app.window.set_cursor(Cursor.CROSSHAIR)`, `app.window.set_cursor(Cursor.HIDDEN)` |
 
 ### Drawing and style
 
@@ -87,12 +87,12 @@ These look like Processing but behave differently, and each one catches people o
 
 | Processing | Create |
 |---|---|
-| `mouseX`, `mouseY` | `context.input.mouse_position`, measured from the centre, with y increasing upwards |
-| `pmouseX`, `pmouseY` | `context.input.mouse_position - context.input.mouse_movement`, where it was last frame |
-| `mousePressed` (variable) | `context.input.is_pressed(Mouse.LEFT)` |
-| `mousePressed()` (callback) | `if context.input.just_pressed(Mouse.LEFT):` in `update` |
-| `keyPressed()`, `keyCode` | `if context.input.just_pressed(Key.UP):` in `update` |
-| `key` (the character typed) | `context.input.typed_text`, this frame's typed characters, with [text input enabled](../interaction/typing.md#enabling-text-input) |
+| `mouseX`, `mouseY` | `app.input.mouse_position`, measured from the centre, with y increasing upwards |
+| `pmouseX`, `pmouseY` | `app.input.mouse_position - app.input.mouse_movement`, where it was last frame |
+| `mousePressed` (variable) | `app.input.is_pressed(Mouse.LEFT)` |
+| `mousePressed()` (callback) | `if app.input.just_pressed(Mouse.LEFT):` in `update` |
+| `keyPressed()`, `keyCode` | `if app.input.just_pressed(Key.UP):` in `update` |
+| `key` (the character typed) | `app.input.typed_text`, this frame's typed characters, with [text input enabled](../interaction/typing.md#enabling-text-input) |
 
 ### Maths, images and data
 

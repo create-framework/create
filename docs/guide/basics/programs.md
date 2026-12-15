@@ -11,10 +11,10 @@ Mojo is new to you, [Mojo](mojo.md) explains the parts of it the examples use.
 
 `Program` asks for two methods:
 
-- `create(mut context, mut canvas)`, a static method called once, at the start of the first frame.
-  It returns the program's initial state.
-- `update(mut self, mut context, mut canvas)`, called once for every frame, the first included. It
-  reads input, changes the program's state and draws the frame.
+- `create(mut app, mut canvas)`, a static method called once, at the start of the first frame. It
+  returns the program's initial state.
+- `update(mut self, mut app, mut canvas)`, called once for every frame, the first included. It reads
+  input, changes the program's state and draws the frame.
 
 ## Example program
 
@@ -28,16 +28,16 @@ from create import *
 @fieldwise_init
 struct Example(Program):
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Example:
+    def create(mut app: App, mut canvas: Canvas) raises -> Example:
         return Example()
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
-        if context.input.is_pressed(Mouse.LEFT):  # held this frame; the left button by default
+        if app.input.is_pressed(Mouse.LEFT):  # held this frame; the left button by default
             canvas.fill(Color.ORANGE)
         else:
             canvas.fill(Color.BLUE)
-        canvas.circle(context.input.mouse_position, 40)
+        canvas.circle(app.input.mouse_position, 40)
 
 
 def main() raises:
@@ -118,7 +118,7 @@ The title can be left out here too, so `run[Game](development)` opens a window t
 
 - **`headless=True`** runs the program without a window, as `run_headless` does: time advances 16 ms
   a frame, there is no input and the window's settings are ignored. The run lasts until the program
-  calls `context.window.close()`.
+  calls `app.window.close()`.
 - **`frames=N`** quits after N frames, the first included, with a window or without one. It is
   `None` by default, for a run with no limit.
 
@@ -181,9 +181,9 @@ run[Game](
 
 **The first frame is `create` followed by the first `update`.** `create` runs once, at the start of
 frame 1, like Processing's `setup`, and the first `update` draws frame 1 straight after it, on the
-same canvas. The frame is shown once both have run. In both, `context.time.frame_count()` is 1,
-`context.time.delta` is 0 and no key or button is down. (Read the window's size every frame rather
-than keeping it from `create`; see [The window's size](#the-windows-size).)
+same canvas. The frame is shown once both have run. In both, `app.time.frame_count()` is 1,
+`app.time.delta` is 0 and no key or button is down. (Read the window's size every frame rather than
+keeping it from `create`; see [The window's size](#the-windows-size).)
 
 - **Draw in `update`.** It runs in the first frame too, so a program draws everything there, fields
   included, and `create` only sets the program up.
@@ -204,13 +204,12 @@ instead.
 
 What the loop hands `create` and every `update` is a parameter:
 
-- **`Context`** is the run's state and outlives the frame. It holds three groups: `context.window`,
-  the window's settings; `context.time`, the clock; and `context.input`, the input devices. Its
-  *readings*, the time and the input, are filled in by the loop before each `update`: it advances
-  `context.time` and records what happened to the keyboard, the mouse and the gamepads in
-  `context.input`. Read them, but don't change them: the loop works out the next frame's readings
-  from them. Input only arrives this way; there are no event callbacks. See
-  [Input](../interaction/input.md).
+- **`App`** is the run's state and outlives the frame. It holds three groups: `app.window`, the
+  window's settings; `app.time`, the clock; and `app.input`, the input devices. Its *readings*, the
+  time and the input, are filled in by the loop before each `update`: it advances `app.time` and
+  records what happened to the keyboard, the mouse and the gamepads in `app.input`. Read them, but
+  don't change them: the loop works out the next frame's readings from them. Input only arrives this
+  way; there are no event callbacks. See [Input](../interaction/input.md).
 - **`Canvas`** is where this frame is drawn. The loop builds a fresh one every frame, so don't keep
   it in a field; draw on the one each call receives.
 
@@ -243,7 +242,7 @@ Some things reset every frame, some last until a `with` block ends, and some las
 | The transform set with `canvas.translate`, `rotate` and `scale` | Until the end of the frame, or of the `with canvas.transform():` block around it | [Transforms](../math/transforms.md#transforming-what-you-draw) |
 | Anything set by a `with` block: `canvas.style(...)`, `transform`, `overlay`, `clip` | Until the block ends | [The canvas](../drawing/canvas.md#transforms-and-guards) |
 | The canvas settings: `autoclear`, `antialiasing`, `color_scheme` | Until changed; `color_scheme` from the call on, the others for the whole frame they are set in | [The canvas](../drawing/canvas.md#settings-that-outlive-the-frame) |
-| The run's settings on `context.window`, `context.time` and `context.input`: `title`, `design_size`, `letterbox_color`, `cursor`, … | Until changed; when each takes effect is [below](#when-a-change-applies) | [The run's settings](#the-runs-settings) |
+| The run's settings on `app.window`, `app.time` and `app.input`: `title`, `design_size`, `letterbox_color`, `cursor`, … | Until changed; when each takes effect is [below](#when-a-change-applies) | [The run's settings](#the-runs-settings) |
 | A recording | Until it stops, or the run ends | [Recording](../media/capture.md#recording) |
 | The program's own fields | The whole run | [Parameters and fields](#parameters-and-fields) |
 
@@ -251,28 +250,27 @@ So set the frame's style in `update`, every frame, and the lasting settings once
 
 ## The run's settings
 
-`Context` holds the run's settings in its three groups: the window's in `context.window`, such as
-the design size, the title and the letterbox colour; the time's in `context.time`, such as the time
-scale; and the input's in `context.input`, such as the mouse lock. Write a setting with a `set_`
-method. Read it with the setting's name, or an `is_` method for a setting that is on or off. A
-setting that is on or off also has a pair of verbs, such as `context.window.disable_resizing()` for
-`context.window.set_resizable(False)`, which read better when the choice is fixed; `set_` takes a
+`App` holds the run's settings in its three groups: the window's in `app.window`, such as the design
+size, the title and the letterbox colour; the time's in `app.time`, such as the time scale; and the
+input's in `app.input`, such as the mouse lock. Write a setting with a `set_` method. Read it with
+the setting's name, or an `is_` method for a setting that is on or off. A setting that is on or off
+also has a pair of verbs, such as `app.window.disable_resizing()` for
+`app.window.set_resizable(False)`, which read better when the choice is fixed; `set_` takes a
 condition.
 
 ```mojo
 # In `create`:
-context.window.set_autoscale(Autoscale.EXTEND)
-context.window.set_title("Level 1")
-context.window.disable_resizing()
-var mode = context.window.autoscale()  # Autoscale.EXTEND
-var resizable = context.window.is_resizable()  # False
+app.window.set_autoscale(Autoscale.EXTEND)
+app.window.set_title("Level 1")
+app.window.disable_resizing()
+var mode = app.window.autoscale()  # Autoscale.EXTEND
+var resizable = app.window.is_resizable()  # False
 ```
 
-`Context`'s only fields are these three groups, `window`, `time` and `input`.
+`App`'s only fields are these three groups, `window`, `time` and `input`.
 
 You can change the settings passed to `run` from the program. Antialiasing is set through
-`canvas.set_antialiasing`, and the others are on `Context`'s groups. The backend is chosen at
-launch.
+`canvas.set_antialiasing`, and the others are on `App`'s groups. The backend is chosen at launch.
 
 Set the [pixel density](coordinates.md#pixel-density), [cursor](../interaction/mouse.md#the-cursor),
 [mouse lock](../interaction/mouse.md#locking-the-mouse), [text
@@ -302,7 +300,7 @@ ignore the window settings and `rumble`.
 
 A program runs in a window, which `run` opens with the title and size it is given. How the window
 presents itself is its **mode**, set with `run(..., mode=)` or later with
-`context.window.set_mode(mode)`:
+`app.window.set_mode(mode)`:
 
 | Mode | The window |
 |---|---|
@@ -322,23 +320,23 @@ to another key, or unbind it:
 
 ```mojo
 # In `create`: full screen on F12 instead of F11 and Alt+Enter.
-context.input.unbind(Action.FULLSCREEN)
-context.input.bind(Action.FULLSCREEN, Key.F12)
+app.input.unbind(Action.FULLSCREEN)
+app.input.bind(Action.FULLSCREEN, Key.F12)
 ```
 
-`context.window.set_title(text)` changes the text in the window's title bar, such as to show the
-level being played, and `context.window.disable_resizing()` stops the player from dragging the
-window's edges to resize it. Both show from the frame they are set in, and cost nothing to set every
-frame, since the window is only told when they change.
+`app.window.set_title(text)` changes the text in the window's title bar, such as to show the level
+being played, and `app.window.disable_resizing()` stops the player from dragging the window's edges
+to resize it. Both show from the frame they are set in, and cost nothing to set every frame, since
+the window is only told when they change.
 
 **Ending the run.** The run ends in two ways: when the player closes the window, and when the
-program calls `context.window.close()`, once the current `update` returns. Escape is an ordinary
-key, free for a pause menu, so a program that should quit on it says so. The built-in action
+program calls `app.window.close()`, once the current `update` returns. Escape is an ordinary key,
+free for a pause menu, so a program that should quit on it says so. The built-in action
 `Action.QUIT` quits the run when pressed, and is bound to nothing until the program binds it:
 
 ```mojo
 # In `create`: Escape quits.
-context.input.bind(Action.QUIT, Key.ESCAPE)
+app.input.bind(Action.QUIT, Key.ESCAPE)
 ```
 
 Neither built-in acts while the player is typing, such as into a `TextField`, or on a key a `UI`
@@ -348,10 +346,10 @@ A game with a pause menu gives the player a way out from it, such as a Quit butt
 
 ```mojo
 # In `update`:
-if context.input.just_pressed(Key.ESCAPE):
+if app.input.just_pressed(Key.ESCAPE):
     self.paused = not self.paused
-if self.paused and self.quit_button.contains(context.input.mouse_position) and context.input.just_pressed(Mouse.LEFT):
-    context.window.close()
+if self.paused and self.quit_button.contains(app.input.mouse_position) and app.input.just_pressed(Mouse.LEFT):
+    app.window.close()
 ```
 
 When the run ends, `run` returns, a recording still running is finished and saved, and `main`
@@ -383,7 +381,7 @@ you see can be pasted straight back into the program:
 
 ```mojo
 # In `update`:
-print(context.input.mouse_position)  # Point(-120.0, 45.5)
+print(app.input.mouse_position)  # Point(-120.0, 45.5)
 print(Rectangle((0, 0), 100, 50))  # Rectangle(position=Point(0.0, 0.0), width=100.0, height=50.0)
 print(Color.RED)  # Color(255, 0, 0, 255)
 ```
@@ -408,17 +406,17 @@ showing, and each scene's `update` returns the scene to show next, its own to st
 
 ```mojo
 # From lib/examples/scenes: `Title`, `Play`, `Pause` and `Over` are plain structs.
-def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+def update(mut self, mut app: App, mut canvas: Canvas) raises:
     var next: Scene
     if self.scene == Scene.TITLE:
-        next = self.title.update(context, canvas, self.best)
+        next = self.title.update(app, canvas, self.best)
     elif self.scene == Scene.PLAY:
-        next = self.play.update(context, canvas)
+        next = self.play.update(app, canvas)
     elif self.scene == Scene.PAUSE:
         self.play.draw(canvas)  # the game shows through, frozen
-        next = self.pause.update(context, canvas)
+        next = self.pause.update(app, canvas)
     else:
-        next = self.over.update(context, canvas)
+        next = self.over.update(app, canvas)
     if next != self.scene:
         self.switch(next)
 ```
@@ -439,7 +437,7 @@ program is compiled.
   the game with `play.draw`, which moves nothing on, then dims it and adds its buttons on top. Since
   the game's `update` isn't called, the game stays where it was.
 
-A scene's `update` takes only what it uses: `context` to read input or time, `canvas` to draw, and
+A scene's `update` takes only what it uses: `app` to read input or time, `canvas` to draw, and
 anything else it needs from the root. There is no scene trait, on purpose: a trait would force the
 same `update` and `enter` signatures on every scene, and they need to differ. So each scene has a
 field of its own type. To keep values of different types in one field or list instead, use `Variant`
@@ -450,7 +448,7 @@ is compiled. See [lib/examples/scenes](../../../lib/examples/scenes/main.mojo).
 ## The window's size
 
 **Read the screen's size every frame rather than keeping it.** Before the first frame, and after
-every `context.window.set_mode`, Create waits a short time for the window to take the size its mode
+every `app.window.set_mode`, Create waits a short time for the window to take the size its mode
 gives it, so `create`'s frame is usually drawn at the window's full screen or maximized size. A slow
 window manager can still take longer, and the size then changes a frame or more later. The size also
 changes while the program runs: the user can resize the window, and under `EXTEND` the canvas grows

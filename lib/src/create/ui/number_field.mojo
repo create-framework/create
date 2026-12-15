@@ -2,7 +2,7 @@
 within a range."""
 
 from std.reflection import SourceLocation, call_location
-from create.app import Context, Cursor
+from create.app import App, Cursor
 from create.geometry import Rectangle
 from create.input import Action
 from create.math import Number, OptionalNumber, Point
@@ -42,7 +42,7 @@ struct NumberField(
     var players = NumberField(2, 1, 8, Rectangle((0, 0), 220, 40))
 
     # In `update`:
-    self.players.update(context, canvas)
+    self.players.update(app, canvas)
     canvas.draw(self.players)
     if self.players.just_changed():
         self.seats = Int(self.players.value)
@@ -127,17 +127,17 @@ struct NumberField(
         self._changed = False
 
     @always_inline
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         """Read what the mouse and keyboard did to it this frame, and work
         out its look: call it before drawing it.
 
         It is drawn in the canvas's colours,
         `canvas.color_scheme()`."""
-        _update_through_library(self, context, canvas, call_location())
+        _update_through_library(self, app, canvas, call_location())
 
     def _update(
         mut self,
-        mut context: Context,
+        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         *,
@@ -167,7 +167,7 @@ struct NumberField(
         ).over(Button.TONAL)
         self._plus.style = self._minus.style
         self._field._update(
-            context,
+            app,
             canvas,
             theme,
             free=free,
@@ -177,7 +177,7 @@ struct NumberField(
         )
         var standalone = _Focus.standalone()
         self._minus._update(
-            context,
+            app,
             canvas,
             theme,
             free=free,
@@ -186,7 +186,7 @@ struct NumberField(
             at=at,
         )
         self._plus._update(
-            context,
+            app,
             canvas,
             theme,
             free=free,
@@ -205,9 +205,9 @@ struct NumberField(
                 by = -1
             elif self._plus.just_released():
                 by = 1
-            elif focused and _keys(context, Action.UI_UP).typed:
+            elif focused and _keys(app, Action.UI_UP).typed:
                 by = 1
-            elif focused and _keys(context, Action.UI_DOWN).typed:
+            elif focused and _keys(app, Action.UI_DOWN).typed:
                 by = -1
             elif focus.push.y != 0:
                 by = 1 if focus.push.y > 0 else -1

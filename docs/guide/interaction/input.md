@@ -9,13 +9,13 @@ device to it.
 
 ## Asking the input
 
-Every device is read through `context.input`. Before each `update`, the loop records in it
-everything that happened since the last frame, and `update` asks it what it needs to know. Unlike
-Processing, Create has no event callbacks such as `keyPressed()` or `mousePressed()`: a program
-reads the input when it is ready to, every frame, in the same place it uses the answers.
+Every device is read through `app.input`. Before each `update`, the loop records in it everything
+that happened since the last frame, and `update` asks it what it needs to know. Unlike Processing,
+Create has no event callbacks such as `keyPressed()` or `mousePressed()`: a program reads the input
+when it is ready to, every frame, in the same place it uses the answers.
 
-What belongs to one device starts with its name: `context.input.mouse_position`,
-`context.input.keyboard_events()`, `context.input.gamepad_left_stick()`.
+What belongs to one device starts with its name: `app.input.mouse_position`,
+`app.input.keyboard_events()`, `app.input.gamepad_left_stick()`.
 
 ## Held, pressed and released
 
@@ -39,20 +39,20 @@ struct Mover(Program):
     var size: Float64
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Mover:
+    def create(mut app: App, mut canvas: Canvas) raises -> Mover:
         return Mover((0, 0), 40)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
-        var step = 200 * context.time.delta
-        if context.input.is_pressed(Key.RIGHT):  # held: moves every frame
+        var step = 200 * app.time.delta
+        if app.input.is_pressed(Key.RIGHT):  # held: moves every frame
             self.position = self.position + Vector(step, 0)
-        if context.input.is_pressed(Key.LEFT):
+        if app.input.is_pressed(Key.LEFT):
             self.position = self.position - Vector(step, 0)
-        if context.input.just_pressed(Key.SPACE):  # once per press, however long held
+        if app.input.just_pressed(Key.SPACE):  # once per press, however long held
             self.size = 80 if self.size == 40 else 40
-        if context.input.just_pressed(Mouse.LEFT):  # a click
-            self.position = context.input.mouse_position
+        if app.input.just_pressed(Mouse.LEFT):  # a click
+            self.position = app.input.mouse_position
         canvas.fill(Color.PURPLE)
         canvas.rectangle(self.position, self.size, self.size)
 
@@ -65,14 +65,14 @@ def main() raises:
   gamepad button is read on player one's pad unless `player=` names another (see
   [Gamepads](gamepads.md#players-and-connecting)).
 - Processing's `mousePressed` variable reports a held mouse button. In Create, use
-  `context.input.is_pressed(Mouse.LEFT)` for that.
+  `app.input.is_pressed(Mouse.LEFT)` for that.
 - When the player switches to another window, everything held is released, and `just_released` is
   true for each of them in that frame. The window can't see a key or button let go while another
   window is in front, so this keeps nothing stuck down. A gamepad that disconnects releases its
   buttons the same way.
-- `context.input.keyboard_key`, `context.input.mouse_button` and `context.input.gamepad_button()`
-  hold each device's most recent press. Before anything has been pressed, they are `Key.NONE`,
-  `Mouse.NONE` and `Gamepad.NONE`.
+- `app.input.keyboard_key`, `app.input.mouse_button` and `app.input.gamepad_button()` hold each
+  device's most recent press. Before anything has been pressed, they are `Key.NONE`, `Mouse.NONE`
+  and `Gamepad.NONE`.
 
 ## Every event, in order
 
@@ -88,13 +88,12 @@ what happens within it can't be told from where it ends:
 A drawing program that follows the pointer's real path, a rhythm game that judges each tap to the
 millisecond, and a fast game where two quick taps should count twice all need this. So each device
 also keeps the frame's **events**: everything that happened to it, in the order it came.
-`context.input.keyboard_events()`, `context.input.mouse_events()` and
-`context.input.gamepad_events(player=player)` each give a list of them, which `update` reads in a
-loop:
+`app.input.keyboard_events()`, `app.input.mouse_events()` and
+`app.input.gamepad_events(player=player)` each give a list of them, which `update` reads in a loop:
 
 ```mojo
 # In `update`, with a `taps` field: count every tap of Space, however many came this frame.
-for event in context.input.keyboard_events():
+for event in app.input.keyboard_events():
     if event.is_press(Key.SPACE):
         self.taps += 1
 ```
@@ -107,14 +106,14 @@ event is a button going down or coming up; the device's `is_pressed` asks whethe
 now. The [Keyboard](keyboard.md#every-key-in-order), [Mouse](mouse.md#the-pointers-whole-path) and
 [Gamepads](gamepads.md#every-press-and-move-in-order) pages describe them.
 
-**Every event has a `time`**, in seconds on the same clock as `context.time.real_elapsed` (see
+**Every event has a `time`**, in seconds on the same clock as `app.time.real_elapsed` (see
 [Time](../motion/time.md)). It is the moment the system saw the event, not the moment the program
 read it, so it is never later than the frame's `real_elapsed`, and it keeps counting when the
 program's time is slowed or paused. Compare it with a time of your own, such as when a beat was due:
 
 ```mojo
 # In `update`, with a `beat` field, the `real_elapsed` time the next beat is due:
-for event in context.input.keyboard_events():
+for event in app.input.keyboard_events():
     if event.is_press(Key.SPACE):
         var off_by = abs(event.time - self.beat)
         if off_by < 0.05:  # within 50 milliseconds
@@ -130,8 +129,8 @@ everything held is released, each device lists a release for each key or button 
 gamepad that disconnects does the same.
 
 The events show everything, even while a `UI` holds the keyboard or the mouse, just as
-`just_pressed` does. Ask `ui.wants_keyboard(context)` or `ui.wants_mouse(context)` before acting on
-them, as you would before acting on a key (see [Keeping the game's input
+`just_pressed` does. Ask `ui.wants_keyboard(app)` or `ui.wants_mouse(app)` before acting on them, as
+you would before acting on a key (see [Keeping the game's input
 apart](../ui/focus.md#keeping-the-games-input-apart)).
 
 ## Keys and buttons by name

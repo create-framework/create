@@ -25,12 +25,12 @@ struct NoiseDemo(Program):
     """
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> NoiseDemo:
+    def create(mut app: App, mut canvas: Canvas) raises -> NoiseDemo:
         return NoiseDemo(Noise(7, feature_size=150))
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
-        var t = context.time.elapsed
+        var t = app.time.elapsed
 
         # A grid of cells shaded from deep water to pale grass. Anchored to the
         # edge methods, so the field fills whatever the canvas reports.

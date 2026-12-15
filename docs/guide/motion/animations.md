@@ -70,8 +70,8 @@ finished, such as when a character can start its next move.
 ## Animations and time
 
 Nothing needs to update an animator each frame. It works out its frame from the run's clock whenever
-it is asked. It follows changes made with `context.time.set_scale` and `context.time.set_paused`
-(see [Slowing and pausing time](time.md#slowing-and-pausing-time)). Use `Animator(animation,
+it is asked. It follows changes made with `app.time.set_scale` and `app.time.set_paused` (see
+[Slowing and pausing time](time.md#slowing-and-pausing-time)). Use `Animator(animation,
 clock=Clock.REAL)` for a pause menu's own animations, which need to keep playing while the game is
 paused.
 

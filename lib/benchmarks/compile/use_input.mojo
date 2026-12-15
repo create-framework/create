@@ -13,8 +13,8 @@ struct Controls(Program):
     var position: Point
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
-        ref input = context.input
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+        ref input = app.input
         input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
         input.bind("fire", Mouse.LEFT)
         input.bind("save", Binding(Key.S, ctrl=True))
@@ -35,19 +35,17 @@ struct Controls(Program):
         )
         input.bind(Action.QUIT, Key.ESCAPE)
         input.unbind(Action.FULLSCREEN)
-        context.input.bind("jump", Gamepad.SOUTH, player=1)
-        context.input.unbind("jump", player=1)
+        app.input.bind("jump", Gamepad.SOUTH, player=1)
+        app.input.unbind("jump", player=1)
         return Self((0, 0))
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        ref input = context.input
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        ref input = app.input
         if input.just_pressed("jump") or input.is_pressed("fire"):
             self.position = self.position + Vector.UP
         if input.just_released("save"):
             print(input.axis("turn"))
-        self.position = (
-            self.position + input.vector("move") * context.time.delta
-        )
+        self.position = self.position + input.vector("move") * app.time.delta
 
         if input.is_pressed(Key.LEFT) or input.just_pressed(Key.SPACE):
             print(

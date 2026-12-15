@@ -9,7 +9,7 @@ column, row or panel turned the same way lays out against its upright rect,
 and hands each child the rect `_turned` gives, so what is inside it turns
 with it."""
 
-from create.app import Context
+from create.app import App
 from create.geometry import Rectangle
 from create.math import Point, Transform, Vector
 from create.drawing import Canvas, Drawable
@@ -72,10 +72,10 @@ def _to_frame(rect: Rectangle, point: Point) -> Point:
     return _frame_transform(back).apply(point)
 
 
-def _pointer_in(rect: Rectangle, context: Context, canvas: Canvas) -> Point:
+def _pointer_in(rect: Rectangle, app: App, canvas: Canvas) -> Point:
     """The pointer, where `canvas` draws, turned into the frame where `rect`
     is upright: what a widget measures it against."""
-    return _to_frame(rect, canvas.to_local(context.input.mouse_position))
+    return _to_frame(rect, canvas.to_local(app.input.mouse_position))
 
 
 def _from_frame(rect: Rectangle, point: Point) -> Point:

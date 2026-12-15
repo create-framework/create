@@ -4,7 +4,7 @@ the options over everything else."""
 from create.input import Mouse
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
-from create.app import Context
+from create.app import App
 from create.geometry import Line, Rectangle
 from std.math import clamp
 from create.math import Point, Vector
@@ -72,7 +72,7 @@ struct Dropdown(
     )
 
     # In `update`: drawn last, so its list is drawn over the rest.
-    self.resolution.update(context, canvas)
+    self.resolution.update(app, canvas)
     canvas.draw(self.resolution)
     if self.resolution.just_changed():
         self.apply(self.resolution.selected)
@@ -202,17 +202,17 @@ struct Dropdown(
         )
 
     @always_inline
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         """Read what the mouse did to it this frame, opening, choosing and
         closing, and work out its look: call it before drawing it.
 
         It is drawn in the canvas's colours,
         `canvas.color_scheme()`."""
-        _update_through_library(self, context, canvas, call_location())
+        _update_through_library(self, app, canvas, call_location())
 
     def _update(
         mut self,
-        mut context: Context,
+        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         *,
@@ -227,7 +227,7 @@ struct Dropdown(
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
         var before = self.selected
-        var pointer = canvas.to_local(context.input.mouse_position)
+        var pointer = canvas.to_local(app.input.mouse_position)
         if not enabled:
             self._open = False
         if self._open:
@@ -235,7 +235,7 @@ struct Dropdown(
         var in_field = self._ring().contains(_to_frame(self.rect, pointer))
         var in_list = self._open and self._list_rect.contains(pointer)
         self._pointer.update(
-            context.input,
+            app.input,
             in_field or in_list,
             free=free,
             enabled=enabled,
@@ -253,7 +253,7 @@ struct Dropdown(
         if self._open and focus.in_tree and not focus.focused:
             self._open = False
         if enabled and self._open:
-            if context.input.just_pressed(Mouse.LEFT):
+            if app.input.just_pressed(Mouse.LEFT):
                 self._pressed_item = self._hovered_item
             if self._pointer.just_released:
                 if in_list and self._hovered_item == self._pressed_item:
@@ -263,17 +263,15 @@ struct Dropdown(
                 elif in_field:
                     self._open = False  # a click on the field closes it
             elif (
-                context.input.just_pressed(Mouse.LEFT)
+                app.input.just_pressed(Mouse.LEFT)
                 and not in_field
                 and not in_list
             ):
                 self._open = False  # a click anywhere else closes it
-            if self._open and in_list and context.input.mouse_wheel.y != 0:
-                self._scroll_by(
-                    -context.input.mouse_wheel.y * self._item_height()
-                )
+            if self._open and in_list and app.input.mouse_wheel.y != 0:
+                self._scroll_by(-app.input.mouse_wheel.y * self._item_height())
             if self._open:
-                self._keys_while_open(context, focus)
+                self._keys_while_open(app, focus)
         elif enabled and (
             (self._pointer.just_released and in_field) or focus.activated
         ):
@@ -291,7 +289,7 @@ struct Dropdown(
             ),
         )
 
-    def _keys_while_open(mut self, context: Context, focus: _Focus):
+    def _keys_while_open(mut self, app: App, focus: _Focus):
         """Move the mark with the arrows or a gamepad's push, choose the
         marked item with Enter, Space or the south button, and close the
         list without choosing on Escape or the east button."""
@@ -304,9 +302,7 @@ struct Dropdown(
             self._open = False
             return
         # down marks the item below, up the one above, turned with its rect
-        var by = _step_along(
-            _arrow_axis(self.rect, Vector.DOWN), context, focus
-        )
+        var by = _step_along(_arrow_axis(self.rect, Vector.DOWN), app, focus)
         if by != 0 and self.options:
             var last = len(self.options) - 1
             if self._highlight < 0:

@@ -52,9 +52,9 @@ planet for a moon to orbit:
 
 ```mojo
 # In `update`, with `blade`, `moon` and `pickup` shapes and a `planet: Circle`:
-self.blade = self.blade.rotate(3 * context.time.delta)  # spins in place
-self.moon = self.moon.rotate(context.time.delta, about=self.planet.position)  # orbits
-var pulse = self.pickup.scale(1 + 0.2 * sin(4 * context.time.elapsed))  # grows and shrinks
+self.blade = self.blade.rotate(3 * app.time.delta)  # spins in place
+self.moon = self.moon.rotate(app.time.delta, about=self.planet.position)  # orbits
+var pulse = self.pickup.scale(1 + 0.2 * sin(4 * app.time.elapsed))  # grows and shrinks
 canvas.draw(self.blade)
 canvas.draw(self.moon)
 canvas.draw(pulse)

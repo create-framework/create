@@ -22,10 +22,10 @@ struct Painter(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Painter:
+    def create(mut app: App, mut canvas: Canvas) raises -> Painter:
         return Painter(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLUE)
         canvas.disable_stroke()
         canvas.fill(Color.RED)
@@ -35,14 +35,14 @@ struct Painter(Program):
 def _step[
     P: Program
 ](
-    var program: P, mut context: Context, var state: _PersistentCanvasState
+    var program: P, mut app: App, var state: _PersistentCanvasState
 ) raises -> _PersistentCanvasState:
     """`step` for `program`, through a `_Driver` as the library's loops call
     it."""
     var host = Slot(_Host[P]())
     at[_Host[P]](host.address()).program = program^
     var driver = _Driver.of[P](host.address())
-    var stepped = step(driver, context, state^)
+    var stepped = step(driver, app, state^)
     _ = driver^
     _ = host^
     return stepped^
@@ -55,12 +55,12 @@ def _mismatched() raises -> MemorySurface:
     the measurement and the resize.
     """
     var start = _PersistentCanvasState()
-    var context = Context()
-    context.window.set_design_size(64, 64)
-    context.window._set_viewport(start, 64, 64)
+    var app = App()
+    app.window.set_design_size(64, 64)
+    app.window._set_viewport(start, 64, 64)
     var program = Painter(0)
     var mem = MemorySurface(200, 200)
-    var state = _step(program^, context, start^)
+    var state = _step(program^, app, start^)
     state._backend[].present(mem.surface(), state._view.scale)
     _ = state^
     return mem^
@@ -100,11 +100,11 @@ struct ClickPainter(Program):
     var clicked: Bool
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> ClickPainter:
+    def create(mut app: App, mut canvas: Canvas) raises -> ClickPainter:
         return ClickPainter(False)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        self.clicked = context.input.just_pressed(Mouse.LEFT)
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        self.clicked = app.input.just_pressed(Mouse.LEFT)
 
         canvas.background(Color.RED if self.clicked else Color.BLUE)
 
@@ -112,23 +112,23 @@ struct ClickPainter(Program):
 def test_scripted_click_drives_rendering() raises -> None:
     var mem = MemorySurface(32, 32)
 
-    var idle_context = Context()
-    idle_context.window.set_design_size(32, 32)
+    var idle_app = App()
+    idle_app.window.set_design_size(32, 32)
     var idle_start = _PersistentCanvasState()
-    idle_context.window._set_viewport(idle_start, 32, 32)
+    idle_app.window._set_viewport(idle_start, 32, 32)
     var idle_program = ClickPainter(False)
-    var idle_state = _step(idle_program^, idle_context, idle_start^)
+    var idle_state = _step(idle_program^, idle_app, idle_start^)
     idle_state._backend[].present(mem.surface(), idle_state._view.scale)
     assert_equal(mem.pixel(16, 16), Color.BLUE)
     _ = idle_state^
 
-    var clicked_context = Context()
-    clicked_context.window.set_design_size(32, 32)
+    var clicked_app = App()
+    clicked_app.window.set_design_size(32, 32)
     var clicked_start = _PersistentCanvasState()
-    clicked_context.window._set_viewport(clicked_start, 32, 32)
+    clicked_app.window._set_viewport(clicked_start, 32, 32)
     var clicked_program = ClickPainter(False)
-    clicked_context.input._mouse._just_pressed |= 1 << 1
-    var clicked_state = _step(clicked_program^, clicked_context, clicked_start^)
+    clicked_app.input._mouse._just_pressed |= 1 << 1
+    var clicked_state = _step(clicked_program^, clicked_app, clicked_start^)
     clicked_state._backend[].present(mem.surface(), clicked_state._view.scale)
     assert_equal(mem.pixel(16, 16), Color.RED)
     _ = clicked_state^
@@ -137,23 +137,23 @@ def test_scripted_click_drives_rendering() raises -> None:
 @fieldwise_init
 struct JumpPainter(Program):
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> JumpPainter:
+    def create(mut app: App, mut canvas: Canvas) raises -> JumpPainter:
         return JumpPainter()
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        var jumped = context.input.just_pressed("jump")
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        var jumped = app.input.just_pressed("jump")
         canvas.background(Color.RED if jumped else Color.BLUE)
 
 
 def test_step_reads_the_actions_before_update() raises -> None:
     var mem = MemorySurface(32, 32)
-    var context = Context()
-    context.window.set_design_size(32, 32)
-    context.input.bind("jump", Key.SPACE)
+    var app = App()
+    app.window.set_design_size(32, 32)
+    app.input.bind("jump", Key.SPACE)
     var start = _PersistentCanvasState()
-    context.window._set_viewport(start, 32, 32)
-    context.input._key_down(Key.SPACE)
-    var state = _step(JumpPainter(), context, start^)
+    app.window._set_viewport(start, 32, 32)
+    app.input._key_down(Key.SPACE)
+    var state = _step(JumpPainter(), app, start^)
     state._backend[].present(mem.surface(), state._view.scale)
     assert_equal(mem.pixel(16, 16), Color.RED)
     _ = state^
@@ -162,10 +162,10 @@ def test_step_reads_the_actions_before_update() raises -> None:
 @fieldwise_init
 struct Idle(Program):
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Idle:
+    def create(mut app: App, mut canvas: Canvas) raises -> Idle:
         return Idle()
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         pass
 
 
@@ -174,132 +174,132 @@ struct UsesKeys(Program):
     """Acts on the frame's keys, as a text field does with Escape."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> UsesKeys:
+    def create(mut app: App, mut canvas: Canvas) raises -> UsesKeys:
         return UsesKeys()
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        context.input._use_keys()
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        app.input._use_keys()
 
 
-def _frame_with(mut context: Context, *keys: Key) raises:
+def _frame_with(mut app: App, *keys: Key) raises:
     """One frame of `Idle` with `keys` pressed in it, in order, as the loop
     runs it: new edges, the events, then `step`."""
-    context._new_input_frame()
-    context._count_frame()
+    app._new_input_frame()
+    app._count_frame()
     for key in keys:
-        context.input._key_down(key)
+        app.input._key_down(key)
     var start = _PersistentCanvasState()
-    context.window._set_viewport(start, 32, 32)
-    var state = _step(Idle(), context, start^)
+    app.window._set_viewport(start, 32, 32)
+    var state = _step(Idle(), app, start^)
     _ = state^
     for key in keys:
-        context.input._key_up(key)
+        app.input._key_up(key)
 
 
-def _context() -> Context:
-    var context = Context()
-    context.window.set_design_size(32, 32)
-    return context^
+def _app() -> App:
+    var app = App()
+    app.window.set_design_size(32, 32)
+    return app^
 
 
 def test_f11_switches_full_screen_and_back() raises -> None:
-    var context = _context()
-    _frame_with(context, Key.F11)
-    assert_equal(context.window.mode(), WindowMode.FULLSCREEN)
-    _frame_with(context, Key.F11)
-    assert_equal(context.window.mode(), WindowMode.WINDOWED)
+    var app = _app()
+    _frame_with(app, Key.F11)
+    assert_equal(app.window.mode(), WindowMode.FULLSCREEN)
+    _frame_with(app, Key.F11)
+    assert_equal(app.window.mode(), WindowMode.WINDOWED)
 
 
 def test_alt_enter_switches_full_screen() raises -> None:
-    var context = _context()
-    _frame_with(context, Key.LEFT_ALT, Key.ENTER)
-    assert_equal(context.window.mode(), WindowMode.FULLSCREEN)
+    var app = _app()
+    _frame_with(app, Key.LEFT_ALT, Key.ENTER)
+    assert_equal(app.window.mode(), WindowMode.FULLSCREEN)
 
 
 def test_full_screen_returns_to_the_mode_it_was_in() raises -> None:
-    var context = _context()
-    context.window.set_mode(WindowMode.MAXIMIZED)
-    _frame_with(context, Key.F11)
-    _frame_with(context, Key.F11)
-    assert_equal(context.window.mode(), WindowMode.MAXIMIZED)
+    var app = _app()
+    app.window.set_mode(WindowMode.MAXIMIZED)
+    _frame_with(app, Key.F11)
+    _frame_with(app, Key.F11)
+    assert_equal(app.window.mode(), WindowMode.MAXIMIZED)
 
 
 def test_full_screen_can_be_unbound_or_rebound() raises -> None:
-    var context = _context()
-    context.input.unbind(Action.FULLSCREEN)
-    _frame_with(context, Key.F11)
-    assert_equal(context.window.mode(), WindowMode.WINDOWED)
-    context.input.bind(Action.FULLSCREEN, Key.F12)
-    _frame_with(context, Key.F12)
-    assert_equal(context.window.mode(), WindowMode.FULLSCREEN)
+    var app = _app()
+    app.input.unbind(Action.FULLSCREEN)
+    _frame_with(app, Key.F11)
+    assert_equal(app.window.mode(), WindowMode.WINDOWED)
+    app.input.bind(Action.FULLSCREEN, Key.F12)
+    _frame_with(app, Key.F12)
+    assert_equal(app.window.mode(), WindowMode.FULLSCREEN)
 
 
 def test_quit_is_unbound_until_the_program_binds_it() raises -> None:
-    var context = _context()
-    _frame_with(context, Key.ESCAPE)
-    assert_false(context.window._closing)
-    context.input.bind(Action.QUIT, Key.ESCAPE)
-    _frame_with(context, Key.ESCAPE)
-    assert_true(context.window._closing)
+    var app = _app()
+    _frame_with(app, Key.ESCAPE)
+    assert_false(app.window._closing)
+    app.input.bind(Action.QUIT, Key.ESCAPE)
+    _frame_with(app, Key.ESCAPE)
+    assert_true(app.window._closing)
 
 
 def test_built_ins_are_quiet_while_text_is_typed() raises -> None:
-    var context = _context()
-    context.input.bind(Action.QUIT, Key.ESCAPE)
-    context.input.enable_text_input()
-    _frame_with(context, Key.F11)
-    _frame_with(context, Key.ESCAPE)
-    assert_equal(context.window.mode(), WindowMode.WINDOWED)
-    assert_false(context.window._closing)
+    var app = _app()
+    app.input.bind(Action.QUIT, Key.ESCAPE)
+    app.input.enable_text_input()
+    _frame_with(app, Key.F11)
+    _frame_with(app, Key.ESCAPE)
+    assert_equal(app.window.mode(), WindowMode.WINDOWED)
+    assert_false(app.window._closing)
 
 
 def test_built_ins_act_while_a_ui_holds_the_keyboard() raises -> None:
     # A button focused from the keyboard holds the claim, but uses neither
     # key, so both still act.
-    var context = _context()
-    context.input.bind(Action.QUIT, Key.ESCAPE)
-    context.input._keyboard._claim.claim(1, context.time.frame_count() + 1)
-    _frame_with(context, Key.F11)
-    assert_equal(context.window.mode(), WindowMode.FULLSCREEN)
-    context.input._keyboard._claim.claim(1, context.time.frame_count() + 1)
-    _frame_with(context, Key.ESCAPE)
-    assert_true(context.window._closing)
+    var app = _app()
+    app.input.bind(Action.QUIT, Key.ESCAPE)
+    app.input._keyboard._claim.claim(1, app.time.frame_count() + 1)
+    _frame_with(app, Key.F11)
+    assert_equal(app.window.mode(), WindowMode.FULLSCREEN)
+    app.input._keyboard._claim.claim(1, app.time.frame_count() + 1)
+    _frame_with(app, Key.ESCAPE)
+    assert_true(app.window._closing)
 
 
 def test_built_ins_are_quiet_on_a_key_a_widget_used() raises -> None:
-    var context = _context()
-    context.input.bind(Action.QUIT, Key.ESCAPE)
-    context._new_input_frame()
-    context._count_frame()
-    context.input._key_down(Key.ESCAPE)
+    var app = _app()
+    app.input.bind(Action.QUIT, Key.ESCAPE)
+    app._new_input_frame()
+    app._count_frame()
+    app.input._key_down(Key.ESCAPE)
     var start = _PersistentCanvasState()
-    context.window._set_viewport(start, 32, 32)
-    var state = _step(UsesKeys(), context, start^)
+    app.window._set_viewport(start, 32, 32)
+    var state = _step(UsesKeys(), app, start^)
     _ = state^
-    assert_false(context.window._closing)
+    assert_false(app.window._closing)
 
 
 def test_full_screen_returns_to_the_mode_the_program_left() raises -> None:
-    var context = _context()
-    context.window.set_mode(WindowMode.MAXIMIZED)
-    context.window.set_mode(WindowMode.FULLSCREEN)
-    _frame_with(context, Key.F11)
-    assert_equal(context.window.mode(), WindowMode.MAXIMIZED)
+    var app = _app()
+    app.window.set_mode(WindowMode.MAXIMIZED)
+    app.window.set_mode(WindowMode.FULLSCREEN)
+    _frame_with(app, Key.F11)
+    assert_equal(app.window.mode(), WindowMode.MAXIMIZED)
 
 
 def test_any_players_quit_quits() raises -> None:
-    var context = _context()
-    context.input._gamepads._connect(7, "Test pad")
-    context.input._gamepads._connect(8, "Test pad")
-    context.input.bind(Action.QUIT, Gamepad.START, player=1)
-    context._new_input_frame()
-    context._count_frame()
-    context.input._gamepads._button_down(8, Gamepad.START)
+    var app = _app()
+    app.input._gamepads._connect(7, "Test pad")
+    app.input._gamepads._connect(8, "Test pad")
+    app.input.bind(Action.QUIT, Gamepad.START, player=1)
+    app._new_input_frame()
+    app._count_frame()
+    app.input._gamepads._button_down(8, Gamepad.START)
     var start = _PersistentCanvasState()
-    context.window._set_viewport(start, 32, 32)
-    var state = _step(Idle(), context, start^)
+    app.window._set_viewport(start, 32, 32)
+    var state = _step(Idle(), app, start^)
     _ = state^
-    assert_true(context.window._closing)
+    assert_true(app.window._closing)
 
 
 def test_window_mode_writes_its_constant_name() raises -> None:
@@ -315,10 +315,10 @@ struct Quiet(Program):
     var kind: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Quiet:
+    def create(mut app: App, mut canvas: Canvas) raises -> Quiet:
         return Quiet(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if self.kind == 1:
             canvas.circle((0, 0), 5)
         elif self.kind == 2:
@@ -326,9 +326,9 @@ struct Quiet(Program):
         elif self.kind == 3:
             canvas.set_antialiasing(Antialiasing.OFF)
         elif self.kind == 4:
-            context.window.set_letterbox_color(Color.RED)
+            app.window.set_letterbox_color(Color.RED)
         elif self.kind == 5:
-            context.window.set_letterbox_color(context.window.letterbox_color())
+            app.window.set_letterbox_color(app.window.letterbox_color())
         elif self.kind == 6:
             canvas.save_screenshot("never-written.png")
         elif self.kind == 7:
@@ -337,11 +337,11 @@ struct Quiet(Program):
 
 def _drew(kind: Int) raises -> Bool:
     var start = _PersistentCanvasState()
-    var context = Context()
-    context.window.set_design_size(64, 32)
+    var app = App()
+    app.window.set_design_size(64, 32)
     # a scaled viewport, so the frame records a letterbox
-    context.window._set_viewport(start, 64, 64)
-    var state = _step(Quiet(kind), context, start^)
+    app.window._set_viewport(start, 64, 64)
+    var state = _step(Quiet(kind), app, start^)
     return state.drew
 
 
@@ -365,13 +365,13 @@ def test_setting_the_letterbox_colour_it_has_draws_nothing() raises -> None:
 
 def test_a_kept_frame_leaves_the_last_image() raises -> None:
     var start = _PersistentCanvasState()
-    var context = Context()
-    context.window.set_design_size(64, 64)
-    context.window._set_viewport(start, 64, 64)
+    var app = App()
+    app.window.set_design_size(64, 64)
+    app.window._set_viewport(start, 64, 64)
     var mem = MemorySurface(64, 64)
-    var state = _step(Painter(0), context, start^)
+    var state = _step(Painter(0), app, start^)
     state._backend[].present(mem.surface(), state._view.scale)
-    state = _step(Quiet(0), context, state^)
+    state = _step(Quiet(0), app, state^)
     state._backend[]._keep_last_frame()
     state._backend[].present(mem.surface(), state._view.scale)
     assert_equal(mem.pixel(32, 32), Color.RED)
@@ -381,13 +381,13 @@ def test_a_kept_frame_leaves_the_last_image() raises -> None:
 def test_a_frame_not_kept_is_cleared() raises -> None:
     # The same frames without keeping: the autoclear paints over the last.
     var start = _PersistentCanvasState()
-    var context = Context()
-    context.window.set_design_size(64, 64)
-    context.window._set_viewport(start, 64, 64)
+    var app = App()
+    app.window.set_design_size(64, 64)
+    app.window._set_viewport(start, 64, 64)
     var mem = MemorySurface(64, 64)
-    var state = _step(Painter(0), context, start^)
+    var state = _step(Painter(0), app, start^)
     state._backend[].present(mem.surface(), state._view.scale)
-    state = _step(Quiet(0), context, state^)
+    state = _step(Quiet(0), app, state^)
     state._backend[].present(mem.surface(), state._view.scale)
     assert_true(mem.pixel(0, 0) != Color.BLUE)
 

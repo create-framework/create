@@ -18,7 +18,7 @@ struct Loaders(Program):
     var words: String
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Loaders:
+    def create(mut app: App, mut canvas: Canvas) raises -> Loaders:
         return Loaders(
             Image.load("hero.png"),
             Animation.from_folder("walk"),
@@ -29,7 +29,7 @@ struct Loaders(Program):
             load_text("words.txt"),
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.image(self.image, (0, 0))
         canvas.font(self.font)
         canvas.text(self.words, (0, 0))

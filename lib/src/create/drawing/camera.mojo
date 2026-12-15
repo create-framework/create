@@ -52,7 +52,7 @@ struct Camera(Copyable, ImplicitlyCopyable, Movable, Writable):
         )
 
     def to_world(self, screen: Point) -> Point:
-        """A screen-space point (`context.input.mouse_position`, say) into world space.
+        """A screen-space point (`app.input.mouse_position`, say) into world space.
 
         The inverse of `transform()`, done in arithmetic rather than through a
         general matrix inverse.

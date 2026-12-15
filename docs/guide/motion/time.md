@@ -12,28 +12,27 @@ How many frames a program draws each second, its **frame rate**, depends on the 
 display: often 60, but 30 on a slow machine and 144 on a fast display. Something moved 5 units every
 frame would therefore move more than twice as fast on one computer as on another.
 
-So **move things by time, in seconds**, rather than by a fixed step each frame. `context.time.delta`
-is the seconds since the last frame. Multiplying a speed, in units a second, by it gives how far to
+So **move things by time, in seconds**, rather than by a fixed step each frame. `app.time.delta` is
+the seconds since the last frame. Multiplying a speed, in units a second, by it gives how far to
 move this frame, so things move at the same speed at any frame rate:
 
 ```mojo
 # In `update`:
-self.position = self.position + self.velocity * context.time.delta  # velocity in units a second
+self.position = self.position + self.velocity * app.time.delta  # velocity in units a second
 ```
 
-`context.time.elapsed` is the seconds since the run started. Use it for what is worked out afresh
-from the time every frame rather than moved a step at a time, such as an angle that keeps turning:
-`canvas.rotate(context.time.elapsed)`.
+`app.time.elapsed` is the seconds since the run started. Use it for what is worked out afresh from
+the time every frame rather than moved a step at a time, such as an angle that keeps turning:
+`canvas.rotate(app.time.elapsed)`.
 
 **Every duration in Create is in seconds**, as a `Float64`: the clock's readings, a `Tween`'s
 duration and a rumble's length alike. To show one in milliseconds, multiply it by 1000:
-`context.time.elapsed * 1000`.
+`app.time.elapsed * 1000`.
 
 ## The run's clock
 
-The loop advances `context.time` before each `update`. It is zero in `create`, and headless runs
-advance it a fixed 16 ms a frame, so a test sees the same times every run. It has two clocks side by
-side:
+The loop advances `app.time` before each `update`. It is zero in `create`, and headless runs advance
+it a fixed 16 ms a frame, so a test sees the same times every run. It has two clocks side by side:
 
 | Field | What it is |
 |---|---|
@@ -46,17 +45,17 @@ is asked.
 
 ## Frames
 
-- `context.time.frame_count()` is the number of the frame being drawn: 1 in `create` and in the
-  first `update`, which share the first frame.
-- `context.time.frame_rate()` is the average frames per second, refreshed about every half second of
+- `app.time.frame_count()` is the number of the frame being drawn: 1 in `create` and in the first
+  `update`, which share the first frame.
+- `app.time.frame_rate()` is the average frames per second, refreshed about every half second of
   real time. It starts at 0 and shows the first measurable rate while the first sample fills. For an
-  overlay, `String(Int(round(context.time.frame_rate())), " FPS")` rounds the displayed value to a
-  whole number. For the duration of a single frame, use `context.time.real_delta`.
-- `context.time.set_max_frame_rate(30)` limits the program to at most 30 frames a second, and `0`,
-  the default, removes the limit. Most displays already hold a program to their own refresh rate,
-  often 60 frames a second, so a limit below that slows the program down to the limit, and one above
-  it changes nothing. It applies when `update` returns, and headless runs ignore it. A negative
-  limit stops the program.
+  overlay, `String(Int(round(app.time.frame_rate())), " FPS")` rounds the displayed value to a whole
+  number. For the duration of a single frame, use `app.time.real_delta`.
+- `app.time.set_max_frame_rate(30)` limits the program to at most 30 frames a second, and `0`, the
+  default, removes the limit. Most displays already hold a program to their own refresh rate, often
+  60 frames a second, so a limit below that slows the program down to the limit, and one above it
+  changes nothing. It applies when `update` returns, and headless runs ignore it. A negative limit
+  stops the program.
 
 ## Running frames only when something happens
 
@@ -74,38 +73,38 @@ and spins up its fan. Two things save that work, and the second builds on the fi
 
 ### Waiting for something to happen
 
-`context.time.set_frame_mode(FrameMode.ON_DEMAND)` runs a frame only when something happens. Once
+`app.time.set_frame_mode(FrameMode.ON_DEMAND)` runs a frame only when something happens. Once
 `update` returns, the loop waits, using no CPU or graphics card, until there is an event: a key, the
 mouse, a gamepad, or the window being resized, uncovered or closed. Then it runs the next frame as
 usual, so a program that draws its whole scene in every `update` keeps working as it is.
-`context.time.frame_mode()` reads the mode back, and `FrameMode.CONTINUOUS` returns to a frame every
+`app.time.frame_mode()` reads the mode back, and `FrameMode.CONTINUOUS` returns to a frame every
 frame:
 
 ```mojo
 # In `create`:
-context.time.set_frame_mode(FrameMode.ON_DEMAND)
+app.time.set_frame_mode(FrameMode.ON_DEMAND)
 ```
 
 **Ask for frames while something moves.** A `Tween` or an `Animator` moves with no event to wake the
-loop, so while one plays, `context.time.request_frame()` asks for another frame after this one:
+loop, so while one plays, `app.time.request_frame()` asks for another frame after this one:
 
 ```mojo
 # In `update`, with a `tween: Tween` field:
 if self.tween.is_playing():
-    context.time.request_frame()
+    app.time.request_frame()
 ```
 
 `request_frame` works in `create` too, and has no effect in `CONTINUOUS`, which runs every frame
 anyway. Widgets ask for the frames they need by themselves, such as a text field's caret blinking
 (see [Widgets](../ui/widgets.md#running-on-demand)).
 
-- **Time stops while the loop waits.** The time spent waiting is left out of `context.time.delta`
-  and `elapsed`, as a pause leaves it out: the first frame after a wait moves things on only by the
-  time the loop was running, so no tween or animator jumps ahead. `real_delta` and `real_elapsed`
-  count it, since they are the seconds that actually passed. So `context.time.frame_rate()` reads
-  low while little happens, which is true.
+- **Time stops while the loop waits.** The time spent waiting is left out of `app.time.delta` and
+  `elapsed`, as a pause leaves it out: the first frame after a wait moves things on only by the time
+  the loop was running, so no tween or animator jumps ahead. `real_delta` and `real_elapsed` count
+  it, since they are the seconds that actually passed. So `app.time.frame_rate()` reads low while
+  little happens, which is true.
 - **A change made after drawing shows from the next frame**, which an on-demand loop runs only for
-  the next event. Ask for it with `context.time.request_frame()`, or make the change before drawing.
+  the next event. Ask for it with `app.time.request_frame()`, or make the change before drawing.
 - **When the window is covered and uncovered**, the loop shows the last image again by itself,
   without running `update`.
 - **A recording runs every frame** while it records, whatever the mode, and so does a run limited to
@@ -129,10 +128,10 @@ changed, and draw when it is set:
 
 ```mojo
 # In `update`, with `changed: Bool` and `slider: Slider` fields:
-self.slider.update(context, canvas)
+self.slider.update(app, canvas)
 if self.slider.just_changed():
     self.changed = True
-if self.changed or context.time.is_redraw_needed():
+if self.changed or app.time.is_redraw_needed():
     canvas.background(Color.WHITE)
     canvas.draw(self.slider)
     self.changed = False
@@ -153,7 +152,7 @@ background](../drawing/canvas.md#the-background).)
 
 **A change of the window's size has to be drawn.** After the window is resized, or the pixel
 density, design size or autoscale changes, the last image no longer fits the window.
-`context.time.is_redraw_needed()` is then `True` for a frame, and if that frame draws nothing, it is
+`app.time.is_redraw_needed()` is then `True` for a frame, and if that frame draws nothing, it is
 cleared rather than kept, so check it beside your own field, as above. Under `Autoscale.EXTEND` or
 `OFF`, the canvas's edges move with the window, so only the program can lay out the new frame. It is
 always `False` in `CONTINUOUS`, where every frame is drawn anyway.
@@ -165,24 +164,24 @@ saves every frame between them.
 
 ## Slowing and pausing time
 
-`delta` and `elapsed` are **scaled time**: `context.time.set_scale(0.5)` runs them at half speed,
-and `context.time.pause()` stops them: `delta` reads zero until `context.time.resume()`. Time
-doesn't run backwards, so a negative scale stops the program. What moves by `delta`, and every
-animator and tween, slows and stops together, so slow motion and a pause screen are one call each.
+`delta` and `elapsed` are **scaled time**: `app.time.set_scale(0.5)` runs them at half speed, and
+`app.time.pause()` stops them: `delta` reads zero until `app.time.resume()`. Time doesn't run
+backwards, so a negative scale stops the program. What moves by `delta`, and every animator and
+tween, slows and stops together, so slow motion and a pause screen are one call each.
 
-`context.time.set_paused(paused)` takes a condition, so one key can pause and resume:
+`app.time.set_paused(paused)` takes a condition, so one key can pause and resume:
 
 ```mojo
 # In `update`:
-if context.input.just_pressed(Key.P):
-    context.time.set_paused(not context.time.is_paused())
-self.position = self.position + self.velocity * context.time.delta  # holds while paused
+if app.input.just_pressed(Key.P):
+    app.time.set_paused(not app.time.is_paused())
+self.position = self.position + self.velocity * app.time.delta  # holds while paused
 ```
 
 The pause is separate from the scale, so unpausing returns to the scale that was set, slow motion
-included. Both apply from the next frame. **Real time**, `context.time.real_delta` and
-`real_elapsed`, ignores both, for what must keep moving while the program's time stands still.
-`context.time.frame_rate()`, recordings and audio run on real time.
+included. Both apply from the next frame. **Real time**, `app.time.real_delta` and `real_elapsed`,
+ignores both, for what must keep moving while the program's time stands still.
+`app.time.frame_rate()`, recordings and audio run on real time.
 
 An animator or tween keeps time by scaled time unless it is built on real time, as a pause menu's
 own animations must be to keep moving while the game behind them is paused:

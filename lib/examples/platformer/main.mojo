@@ -78,22 +78,22 @@ struct Game(Program):
     var camera: Camera
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Game:
-        context.input.bind_axis(
+    def create(mut app: App, mut canvas: Canvas) raises -> Game:
+        app.input.bind_axis(
             "run",
             negative=Key.A,
             positive=Key.D,
             gamepad_axis=GamepadAxis.LEFT_X,
         )
-        context.input.bind("jump", Key.W, Gamepad.SOUTH)
+        app.input.bind("jump", Key.W, Gamepad.SOUTH)
         return Game(
             player=Player(Point(0, GROUND_TOP + Player.HEIGHT / 2)),
             platforms=platforms(),
             camera=Camera(),
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        self.player.update(context, self.platforms)
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        self.player.update(app, self.platforms)
 
         # The world's edges are the game's to enforce, not the player's.
         var half_w = Player.WIDTH / 2

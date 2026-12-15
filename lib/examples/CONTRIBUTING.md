@@ -29,7 +29,7 @@ long as it starts with `run`, and doesn't turn its command line off.
   an example is copied by readers, so it must not lean on anything a program can't reach.
 - **Write it the way the guide teaches.** An example is copied more often than the guide is read, so
   the code around the feature is kept small but is as idiomatic as the feature itself: move by
-  `context.time.delta`, place things against the edges with `canvas.left()`, `canvas.top()` and the
+  `app.time.delta`, place things against the edges with `canvas.left()`, `canvas.top()` and the
   like, use `Point` for locations and `Vector` for movements, and reach for the library's helpers
   (`lerp`, `clamp`, `ease`, `contains`) rather than writing the maths out.
 - **Name the numbers.** The colours, and the speeds and sizes a reader might tune, are `comptime`

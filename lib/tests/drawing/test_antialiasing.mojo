@@ -20,11 +20,11 @@ struct OffGrid[gradient: Bool](Program):
 
     @staticmethod
     def create(
-        mut context: Context, mut canvas: Canvas
+        mut app: App, mut canvas: Canvas
     ) raises -> OffGrid[Self.gradient]:
         return OffGrid[Self.gradient](0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         comptime if Self.gradient:
@@ -65,11 +65,11 @@ struct InsetOffGrid[triangle: Bool, shadowed: Bool = True](Program):
 
     @staticmethod
     def create(
-        mut context: Context, mut canvas: Canvas
+        mut app: App, mut canvas: Canvas
     ) raises -> InsetOffGrid[Self.triangle, Self.shadowed]:
         return InsetOffGrid[Self.triangle, Self.shadowed](0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         comptime if Self.shadowed:
@@ -133,11 +133,11 @@ struct WhollyShadowed[kind: Int](Program):
 
     @staticmethod
     def create(
-        mut context: Context, mut canvas: Canvas
+        mut app: App, mut canvas: Canvas
     ) raises -> WhollyShadowed[Self.kind]:
         return WhollyShadowed[Self.kind](0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.fill(Color(0, 255, 255))
         canvas.stroke(Color(0, 255, 255), 12)
@@ -183,10 +183,10 @@ struct OnGrid(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> OnGrid:
+    def create(mut app: App, mut canvas: Canvas) raises -> OnGrid:
         return OnGrid(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.fill(Color.RED)
         canvas.stroke(Color.WHITE, 3)
@@ -210,12 +210,10 @@ struct SameColorRing(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> SameColorRing:
+    def create(mut app: App, mut canvas: Canvas) raises -> SameColorRing:
         return SameColorRing(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.fill(Color.RED)
         canvas.stroke(Color.RED, 3)
@@ -257,10 +255,10 @@ struct SwitchedOffLate[backend: Int](Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         return Self(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.RED)
@@ -302,11 +300,11 @@ struct OffFromCreate(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         canvas.set_antialiasing(Antialiasing.OFF)
         return Self(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.RED)

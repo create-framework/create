@@ -12,7 +12,7 @@ whole frame wherever in `update` it is called:
 
 ```mojo
 # In `update`: S saves the frame at twice the design size, as image-0001.png, image-0002.png, …
-if context.input.just_pressed(Key.S):
+if app.input.just_pressed(Key.S):
     canvas.save_image(pixel_scale=2.0)
 ```
 
@@ -52,7 +52,7 @@ So a path of your own can be numbered too:
 
 ```mojo
 # In `update`: P saves posters/poster-0001.png, posters/poster-0002.png, …
-if context.input.just_pressed(Key.P):
+if app.input.just_pressed(Key.P):
     canvas.save_image("posters/poster.png", naming=FileNaming.NUMBERED)
 ```
 
@@ -71,8 +71,8 @@ ffmpeg -framerate 60 -i frames/frame-%04d.png -pix_fmt yuv420p video.mp4
 ```
 
 Saving a PNG every frame is slow, so the program runs slower than usual while it saves. Motion that
-moves by `context.time.delta` then moves further each frame, and the video plays faster than the
-program looked.
+moves by `app.time.delta` then moves further each frame, and the video plays faster than the program
+looked.
 
 ## Recording
 
@@ -83,7 +83,7 @@ only format, so the path must end in `.gif`. Without a path, it records `recordi
 
 ```mojo
 # In `update`: R records the next five seconds.
-if context.input.just_pressed(Key.R):
+if app.input.just_pressed(Key.R):
     canvas.start_recording("capture.gif", seconds=5)
 ```
 

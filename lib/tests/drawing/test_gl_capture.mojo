@@ -42,12 +42,10 @@ struct GPUScreenshot(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> GPUScreenshot:
+    def create(mut app: App, mut canvas: Canvas) raises -> GPUScreenshot:
         return GPUScreenshot(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         _scene(canvas)
         canvas.save_screenshot(_SHOT)
 
@@ -82,12 +80,10 @@ struct CaptureImageCPU(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> CaptureImageCPU:
+    def create(mut app: App, mut canvas: Canvas) raises -> CaptureImageCPU:
         return CaptureImageCPU(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         _scene(canvas)
         canvas.save_image(_IMG_CPU)
 
@@ -97,12 +93,10 @@ struct CaptureImageGPU(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> CaptureImageGPU:
+    def create(mut app: App, mut canvas: Canvas) raises -> CaptureImageGPU:
         return CaptureImageGPU(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         _scene(canvas)
         canvas.save_image(_IMG_GPU)
 
@@ -142,18 +136,16 @@ struct RecordFrames[path: StaticString, transparent: Bool = False](Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         _scene(canvas)
         canvas.start_recording(
             String(Self.path), frames=3, transparent=Self.transparent
         )
         return Self(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         with canvas.transform(
-            Transform(
-                translation=Vector(Float64(context.time.frame_count()), 0.0)
-            )
+            Transform(translation=Vector(Float64(app.time.frame_count()), 0.0))
         ):
             _scene(canvas)
 
@@ -216,7 +208,7 @@ struct PaintAcrossARestart(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         canvas.disable_autoclear()
         canvas.background(Color.WHITE)
         PaintAcrossARestart._square(canvas, 0)
@@ -230,10 +222,10 @@ struct PaintAcrossARestart(Program):
                 (canvas.left() + 6.5 + 8.0 * Float64(index), 0.0), 6, 6
             )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.time.frame_count() == 3:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.time.frame_count() == 3:
             canvas.set_antialiasing(Antialiasing.OFF)
-        PaintAcrossARestart._square(canvas, context.time.frame_count() - 1)
+        PaintAcrossARestart._square(canvas, app.time.frame_count() - 1)
 
 
 def _mid_rgb(gif: DecodedGif, frame: Int, x: Int) -> Int:
@@ -280,16 +272,16 @@ struct PaintThenRecord(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         canvas.disable_autoclear()
         canvas.background(Color.WHITE)
         PaintAcrossARestart._square(canvas, 0)
         return Self(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.time.frame_count() == 4:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.time.frame_count() == 4:
             canvas.start_recording(_GIF_SEED, frames=2, fps=50)
-        PaintAcrossARestart._square(canvas, context.time.frame_count() - 1)
+        PaintAcrossARestart._square(canvas, app.time.frame_count() - 1)
 
 
 def test_a_gpu_autoclear_off_recording_starts_from_the_screen() raises -> None:

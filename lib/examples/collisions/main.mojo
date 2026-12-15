@@ -43,7 +43,7 @@ struct Collisions(Program):
     var arc: Arc
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Collisions:
+    def create(mut app: App, mut canvas: Canvas) raises -> Collisions:
         return Collisions(
             probe=Circle((0, 0), 45),
             rectangle=Rectangle(
@@ -59,8 +59,8 @@ struct Collisions(Program):
             arc=Arc((440, -170), 75, 0.6, 5),
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        var mouse = context.input.mouse_position
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        var mouse = app.input.mouse_position
         self.probe = self.probe.move_to(mouse)
 
         canvas.background(BACKGROUND)

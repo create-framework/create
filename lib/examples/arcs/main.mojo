@@ -21,13 +21,13 @@ struct Arcs(Program):
     """Walks both rings from empty to full."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Arcs:
+    def create(mut app: App, mut canvas: Canvas) raises -> Arcs:
         var progress = Tween(3, Easing.IN_OUT_CUBIC)
         progress.loop()
 
         return Arcs(progress=progress)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
         canvas.disable_fill()
 

@@ -20,10 +20,10 @@ comptime _LABEL = 24.0
 
 
 def _laid_out(mut ui: UI) raises:
-    var context = Context()
-    point_at(context, (500, 500))
+    var app = App()
+    point_at(app, (500, 500))
     var canvas = Canvas(400, 300)
-    ui.update(context, canvas)
+    ui.update(app, canvas)
 
 
 def test_a_widget_with_no_size_takes_the_size_it_prefers() raises -> None:
@@ -318,15 +318,15 @@ def test_a_placed_widget_is_clicked_where_it_is_placed() raises -> None:
     var list = ui.add(Column(Rectangle((0, 0), 200, 300)))
     _ = ui.add(Button("A"), list)
     var b = ui.add(Button("B"), list)
-    var context = Context()
+    var app = App()
     var canvas = Canvas(400, 300)
     var at = Point(0.0, 150 - _CONTROL - _GAP - _CONTROL / 2)  # B's centre
-    point_at(context, at)
-    press(context, at)
-    ui.update(context, canvas)
-    next_frame(context)
-    release(context, at)
-    ui.update(context, canvas)
+    point_at(app, at)
+    press(app, at)
+    ui.update(app, canvas)
+    next_frame(app)
+    release(app, at)
+    ui.update(app, canvas)
     assert_true(ui[b].just_released())
 
 

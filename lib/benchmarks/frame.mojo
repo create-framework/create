@@ -55,7 +55,7 @@ struct Bench(Program):
     var worst: Float64
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Bench:
+    def create(mut app: App, mut canvas: Canvas) raises -> Bench:
         return Bench(
             0.0,
             Image.load("../../assets/logo/png/logo-cutout.png"),
@@ -64,11 +64,11 @@ struct Bench(Program):
             0.0,
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        self.t += context.time.delta
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        self.t += app.time.delta
         self.frames += 1
-        self.elapsed += context.time.delta
-        self.worst = max(self.worst, context.time.delta)
+        self.elapsed += app.time.delta
+        self.worst = max(self.worst, app.time.delta)
         if self.frames == WINDOW:
             var mean_ms = self.elapsed / Float64(WINDOW) * 1000.0
             print(

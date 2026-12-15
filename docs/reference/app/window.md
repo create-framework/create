@@ -7,9 +7,9 @@ struct Window
 The run's window and its settings: the design size and how it maps onto the window, the pixel density, the title, resizing, the window mode, the cursor and the letterbox colour, and `close()`, which ends the run.
 
 Set a setting with its `set_` method, such as
-`context.window.set_autoscale(Autoscale.EXTEND)`, and read it back with
-the method of its name, such as `context.window.autoscale()`, or for a
-Boolean setting, `context.window.is_resizable()`. A headless run has no
+`app.window.set_autoscale(Autoscale.EXTEND)`, and read it back with
+the method of its name, such as `app.window.autoscale()`, or for a
+Boolean setting, `app.window.is_resizable()`. A headless run has no
 window, but keeps the settings, and its design size and autoscale map
 the frame as a window's do.
 

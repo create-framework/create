@@ -13,12 +13,10 @@ struct IdentityCameraRect(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> IdentityCameraRect:
+    def create(mut app: App, mut canvas: Canvas) raises -> IdentityCameraRect:
         return IdentityCameraRect(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_camera(Camera())
         canvas.disable_stroke()
@@ -41,12 +39,10 @@ struct PannedCameraRect(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> PannedCameraRect:
+    def create(mut app: App, mut canvas: Canvas) raises -> PannedCameraRect:
         return PannedCameraRect(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_camera(Camera(Point(20.0, 0.0), 1.0))
         canvas.disable_stroke()
@@ -67,12 +63,10 @@ struct ZoomedCameraRect(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> ZoomedCameraRect:
+    def create(mut app: App, mut canvas: Canvas) raises -> ZoomedCameraRect:
         return ZoomedCameraRect(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_camera(Camera(Point(0.0, 0.0), 2.0))
         canvas.disable_stroke()
@@ -93,12 +87,10 @@ struct OverlayIgnoresCamera(Program):
     var _unused: Int
 
     @staticmethod
-    def create(
-        mut context: Context, mut canvas: Canvas
-    ) raises -> OverlayIgnoresCamera:
+    def create(mut app: App, mut canvas: Canvas) raises -> OverlayIgnoresCamera:
         return OverlayIgnoresCamera(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_camera(Camera(Point(50.0, 0.0), 1.0))
         canvas.disable_stroke()
@@ -121,11 +113,11 @@ struct OverlayRestoresCamera(Program):
 
     @staticmethod
     def create(
-        mut context: Context, mut canvas: Canvas
+        mut app: App, mut canvas: Canvas
     ) raises -> OverlayRestoresCamera:
         return OverlayRestoresCamera(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.set_camera(Camera(Point(20.0, 0.0), 1.0))
         canvas.disable_stroke()

@@ -20,12 +20,12 @@ struct Scores(Program):
     var table: Table
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Scores:
+    def create(mut app: App, mut canvas: Canvas) raises -> Scores:
         var table = Table.parse("name,score\nAda,120\nGrace,95\nAlan,140")
         table.sort("score", descending=True)
         return Scores(table^)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         var y = 100.0
         for ref row in self.table.rows():

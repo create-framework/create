@@ -13,7 +13,7 @@ how widgets work in a program that runs frames only when something happens.
 what it shows and what happened to it: a button its text, and whether it was just clicked; a slider
 its value. Each frame, the program does three things with it:
 
-1. **`widget.update(context, canvas)`** reads what the mouse did to it and works out its look.
+1. **`widget.update(app, canvas)`** reads what the mouse did to it and works out its look.
 2. **`canvas.draw(widget)`** draws it, as a shape is drawn.
 3. **The program asks it what happened**, such as `button.just_released()`, the click.
 
@@ -27,11 +27,11 @@ struct Counter(Program):
     var clicks: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Counter:
+    def create(mut app: App, mut canvas: Canvas) raises -> Counter:
         return Counter(Button("Click me", Rectangle((0, 0), 160, 48)), 0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        self.button.update(context, canvas)
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        self.button.update(app, canvas)
         canvas.draw(self.button)
         if self.button.just_released():
             self.clicks += 1
@@ -150,7 +150,7 @@ struct Settings(Program):
     var done: WidgetHandle[Button]
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Settings:
+    def create(mut app: App, mut canvas: Canvas) raises -> Settings:
         var ui = UI()
         var card = ui.add(Panel())  # fits round what is inside it
         _ = ui.add(Label("Volume"), card)
@@ -158,13 +158,13 @@ struct Settings(Program):
         var done = ui.add(Button("Done"), card)
         return Settings(ui^, volume, done)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        self.ui.update(context, canvas)
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        self.ui.update(app, canvas)
         canvas.draw(self.ui)
         if self.ui[self.volume].just_changed():
             print("volume", self.ui[self.volume].value)
         if self.ui[self.done].just_released():
-            context.window.close()
+            app.window.close()
 
 
 def main() raises:
@@ -182,7 +182,7 @@ def main() raises:
   `update`, two widgets can't both be reached through `ui[...]` in one expression: `Vector(ui[x]
   .value, ui[y].value)` doesn't compile, since each is the widget inside the `UI`. Read them with
   `get`, `Vector(ui.get(x).value, ui.get(y).value)`, or each into a variable first.
-- **`ui.update(context, canvas)`** updates every widget, and **`canvas.draw(ui)`** draws them all.
+- **`ui.update(app, canvas)`** updates every widget, and **`canvas.draw(ui)`** draws them all.
 
 **Where widgets overlap, only the one on top reacts to the pointer.** A panel covers what is beneath
 it, so a click on its background doesn't reach a button behind it. A label lets the pointer through
@@ -195,10 +195,10 @@ above a treasure chest is drawn without it, under the camera, and moves and zoom
 ```mojo
 # In `update`, with `menu: UI` and `chest_ui: UI` fields and a `camera: Camera`:
 canvas.set_camera(self.camera)
-self.chest_ui.update(context, canvas)  # in the world, through the camera
+self.chest_ui.update(app, canvas)  # in the world, through the camera
 canvas.draw(self.chest_ui)
 with canvas.overlay():  # on the screen, whatever the camera is doing
-    self.menu.update(context, canvas)
+    self.menu.update(app, canvas)
     canvas.draw(self.menu)
 ```
 
@@ -408,7 +408,7 @@ text field and a number field's field. It shows while the widget is hovered, and
 so a slider dragged past its end keeps the hand.
 
 - **The program's own cursor shows everywhere else**: over labels, panels, disabled widgets and
-  empty space. `context.window.cursor()` keeps reading back the program's own, and the `UI` never
+  empty space. `app.window.cursor()` keeps reading back the program's own, and the `UI` never
   changes it, so a crosshair set for a game comes back as soon as the pointer leaves the menu.
 - **A hidden cursor or a locked mouse wins**: while the program sets `Cursor.HIDDEN` or locks the
   mouse, the `UI` changes nothing.
@@ -422,7 +422,7 @@ says where it is:
 
 ```mojo
 # In `update`, with `ui: UI` and `star: WidgetHandle[Button]` fields:
-self.ui.update(context, canvas)
+self.ui.update(app, canvas)
 canvas.draw(self.ui)
 var at = self.ui.get(self.star).rect.position
 with canvas.style(fill=self.ui.color_scheme().on_primary):
@@ -484,7 +484,7 @@ for i in range(len(self.items)):
 ## Running on demand
 
 A tool built with widgets changes only when the user does something, so it can run its frames only
-then, with `context.time.set_frame_mode(FrameMode.ON_DEMAND)` (see [Waiting for something to
+then, with `app.time.set_frame_mode(FrameMode.ON_DEMAND)` (see [Waiting for something to
 happen](../motion/time.md#waiting-for-something-to-happen)). **Widgets keep working without asking
 for frames:** a focused text field wakes the loop each time its caret blinks, a tooltip when the
 pointer has rested long enough for it to show, and a held gamepad direction each time it repeats.
@@ -492,16 +492,16 @@ None of these is an event the program sees, so update and draw a `UI` on every `
 
 ```mojo
 # In `create`:
-context.time.set_frame_mode(FrameMode.ON_DEMAND)
+app.time.set_frame_mode(FrameMode.ON_DEMAND)
 
 # In `update`, with a `ui: UI` field:
-self.ui.update(context, canvas)
+self.ui.update(app, canvas)
 canvas.draw(self.ui)
 ```
 
 A change made after `canvas.draw(self.ui)`, such as showing the page of a tab just picked, shows
 from the next frame, which an on-demand loop runs only for the next event. Call
-`context.time.request_frame()` after making it, so it shows at once.
+`app.time.request_frame()` after making it, so it shows at once.
 
 ## One UI for widgets that belong together
 

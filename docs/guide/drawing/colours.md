@@ -90,7 +90,7 @@ to make a colour that keeps changing:
 
 ```mojo
 # In `update`: a colour that runs through the whole rainbow every 6 seconds.
-canvas.fill(Color.hsv(context.time.elapsed * 60, 1.0, 1.0))
+canvas.fill(Color.hsv(app.time.elapsed * 60, 1.0, 1.0))
 ```
 
 `color.to_hsv()` goes the other way, returning a colour's hue, saturation and value, so you can take

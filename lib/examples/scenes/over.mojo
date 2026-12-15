@@ -29,9 +29,7 @@ struct Over(Movable):
         self.score = score
         self.previous_best = previous_best
 
-    def update(
-        mut self, mut context: Context, mut canvas: Canvas
-    ) raises -> Scene:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises -> Scene:
         canvas.background(BACKGROUND)
         with canvas.style(text_color=TEXT, font_size=48):
             canvas.text("Score: " + String(self.score), (0, 120))
@@ -41,7 +39,7 @@ struct Over(Movable):
             else:
                 canvas.text("Best: " + String(self.previous_best), (0, 50))
 
-        self.menu.update(context, canvas)
+        self.menu.update(app, canvas)
         if self.menu.first_clicked():
             return Scene.PLAY
         if self.menu.second_clicked():

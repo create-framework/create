@@ -21,7 +21,7 @@ from create._native import (
     layout_of,
     take,
 )
-from create.app import Context
+from create.app import App
 from create.drawing import Canvas
 from ._kind import _Kind
 from ._theme import _LOOKS_LAYOUT
@@ -44,16 +44,16 @@ program's `layout_of[W](_STANDALONE_LAYOUT)` for its type `W`; the address
 of the cell `hand_over` moved the kind's blank look into, or 0 if the
 layouts differ."""
 
-comptime _STANDALONE_LAYOUT = layout_of[Context, Canvas](_LOOKS_LAYOUT)
+comptime _STANDALONE_LAYOUT = layout_of[App, Canvas](_LOOKS_LAYOUT)
 """What a widget's own layout is carried on from when it crosses on its
-own: the layouts of the `Context` and the `Canvas` that cross with it, and
+own: the layouts of the `App` and the `Canvas` that cross with it, and
 of the looks (`_LOOKS_LAYOUT`)."""
 
 comptime _UpdateWidget = def(Int, Int, Int, Int, Int, Int, Int) thin abi(
     "C"
 ) -> Bool
 """`create_widget_update`: the widget's kind (`_Kind`), the widget's,
-the `Context`'s and the `Canvas`'s addresses, the address of the `Slot`
+the `App`'s and the `Canvas`'s addresses, the address of the `Slot`
 holding the program's line, the program's
 `layout_of[W](_STANDALONE_LAYOUT)` for the widget's type `W` and the
 address of the error `String`; `False`, having written the error, if the
@@ -63,12 +63,7 @@ update raised or the layouts differ."""
 @always_inline
 def _update_through_library[
     W: _Kind
-](
-    mut widget: W,
-    mut context: Context,
-    mut canvas: Canvas,
-    at: SourceLocation,
-) raises:
+](mut widget: W, mut app: App, mut canvas: Canvas, at: SourceLocation,) raises:
     """Update `widget`, used on its own, in the library: a widget's public
     `update`. `at` is the program's line, which a mistake in the widget
     names."""
@@ -78,7 +73,7 @@ def _update_through_library[
     var ok = entry[_UpdateWidget, "create_widget_update"]()(
         W._KIND,
         address(widget),
-        address(context),
+        address(app),
         address(canvas),
         location.address(),
         layout_of[W](_STANDALONE_LAYOUT),

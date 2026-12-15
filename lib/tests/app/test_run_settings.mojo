@@ -185,14 +185,14 @@ struct Counts(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Counts:
-        canvas.background(Color(UInt8(context.time.frame_count()), 0, 0))
+    def create(mut app: App, mut canvas: Canvas) raises -> Counts:
+        canvas.background(Color(UInt8(app.time.frame_count()), 0, 0))
         return Counts(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        canvas.background(Color(UInt8(context.time.frame_count()), 0, 0))
-        if context.time.frame_count() == 5:
-            context.window.close()
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color(UInt8(app.time.frame_count()), 0, 0))
+        if app.time.frame_count() == 5:
+            app.window.close()
 
 
 @fieldwise_init
@@ -202,12 +202,12 @@ struct QuitsOnFive(Program):
     var _unused: Int
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> QuitsOnFive:
+    def create(mut app: App, mut canvas: Canvas) raises -> QuitsOnFive:
         return QuitsOnFive(0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        if context.time.frame_count() == 5:
-            context.window.close()
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.time.frame_count() == 5:
+            app.window.close()
 
 
 def test_run_headless_takes_its_size_and_frames_from_the_settings() raises -> (

@@ -16,9 +16,9 @@ struct Window(Copyable, Movable):
     run.
 
     Set a setting with its `set_` method, such as
-    `context.window.set_autoscale(Autoscale.EXTEND)`, and read it back with
-    the method of its name, such as `context.window.autoscale()`, or for a
-    Boolean setting, `context.window.is_resizable()`. A headless run has no
+    `app.window.set_autoscale(Autoscale.EXTEND)`, and read it back with
+    the method of its name, such as `app.window.autoscale()`, or for a
+    Boolean setting, `app.window.is_resizable()`. A headless run has no
     window, but keeps the settings, and its design size and autoscale map
     the frame as a window's do.
 
@@ -51,7 +51,7 @@ struct Window(Copyable, Movable):
     var _cursor: Cursor
     var _cursor_request: Cursor
     """The cursor a `UI` asked for over its widgets, this frame only, when
-    `_cursor_requested`; see `Context._shown_cursor`."""
+    `_cursor_requested`; see `App._shown_cursor`."""
     var _cursor_requested: Bool
     var _letterbox_color: Color
     var _closing: Bool

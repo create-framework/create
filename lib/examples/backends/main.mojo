@@ -50,15 +50,15 @@ struct Backends(Program):
     var angle: Float64
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Backends:
+    def create(mut app: App, mut canvas: Canvas) raises -> Backends:
         var logo = Image.load("../../../assets/logo/png/logo-cutout.png")
         return Backends(RunSettings.from_arguments().backend, logo^, 0)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        self.angle += TURN_SPEED * context.time.delta
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        self.angle += TURN_SPEED * app.time.delta
 
         # A steps through the antialiasing levels.
-        if context.input.just_pressed(Key.A):
+        if app.input.just_pressed(Key.A):
             # The level is the canvas's: it lasts until changed, and covers
             # this whole frame.
             canvas.set_antialiasing(
@@ -142,7 +142,7 @@ struct Backends(Program):
                 "Render backend: "
                 + backend
                 + "\nFPS: "
-                + String(Int(round(context.time.frame_rate()))),
+                + String(Int(round(app.time.frame_rate()))),
                 (canvas.left() + 20, canvas.top() - 20),
             )
 

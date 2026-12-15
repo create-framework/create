@@ -1,5 +1,5 @@
 from create.drawing.canvas import Canvas
-from create.app.context import Context
+from create.app.app import App
 
 
 trait Program(Deinitable, Movable):
@@ -14,14 +14,14 @@ trait Program(Deinitable, Movable):
     frame rate reading to render it. Deciding and rendering are the same frame's
     work, so they are the same method's.
 
-    There are no event callbacks. Input arrives on the context, as
-    `context.input`, and nowhere else, so there is one place a frame's
+    There are no event callbacks. Input arrives on the app, as
+    `app.input`, and nowhere else, so there is one place a frame's
     decisions are made and no ordering question between a callback and the
     frame body.
     """
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Self:
+    def create(mut app: App, mut canvas: Canvas) raises -> Self:
         """Build the program at the start of frame 1, as Processing's `setup`
         does.
 
@@ -37,22 +37,22 @@ trait Program(Deinitable, Movable):
         later, so read it every frame rather than keeping it from here (see
         "The window's size" in docs/guide/basics/programs.md). The design
         size and autoscale mode are `run`'s arguments, already in place;
-        `context.window.set_design_size` or `context.window.set_autoscale` called here
-        applies from the next frame, like any dial. `context.time` is zero
-        and no key or button is down; `context.time.frame_count()` is 1.
+        `app.window.set_design_size` or `app.window.set_autoscale` called here
+        applies from the next frame, like any dial. `app.time` is zero
+        and no key or button is down; `app.time.frame_count()` is 1.
         """
         ...
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         """Advance the program by one frame, and render it.
 
-        Two parameters, two lifetimes. `context` is the run's state: it
+        Two parameters, two lifetimes. `app` is the run's state: it
         outlives the frame, carries what the loop measured for this one
-        (`context.time` and the devices), and takes the dials for the *next*
+        (`app.time` and the devices), and takes the dials for the *next*
         one: the autoscale mode, the clear, `quit()`. `canvas` is where this
         frame is drawn: it is built fresh, rendered on, and dropped before
         presentation, so it must not be stored anywhere. The first `update`
         draws frame 1, on the canvas `create` was given, with
-        `context.time.frame_count()` 1 and a `context.time.delta` of 0.
+        `app.time.frame_count()` 1 and a `app.time.delta` of 0.
         """
         ...

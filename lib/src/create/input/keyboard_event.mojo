@@ -6,7 +6,7 @@ from .keyboard_event_kind import KeyboardEventKind
 
 struct KeyboardEvent(Copyable, Movable, Writable):
     """One thing the keyboard did this frame: a key going down, repeating or
-    coming up, or text typed. `context.input.keyboard_events()` lists them in the
+    coming up, or text typed. `app.input.keyboard_events()` lists them in the
     order they came.
 
     The keyboard's presses say where the frame ended, and the events keep
@@ -16,7 +16,7 @@ struct KeyboardEvent(Copyable, Movable, Writable):
 
     ```mojo
     # In `update`: count every tap of Space, however many came this frame.
-    for event in context.input.keyboard_events():
+    for event in app.input.keyboard_events():
         if event.is_press(Key.SPACE):
             self.taps += 1
     ```
@@ -43,7 +43,7 @@ struct KeyboardEvent(Copyable, Movable, Writable):
     """Whether either Super key (Command on a Mac, the Windows key on a PC)
     was held at the time."""
     var time: Float64
-    """When it happened, in seconds on the `context.time.real_elapsed`
+    """When it happened, in seconds on the `app.time.real_elapsed`
     clock: the moment the system saw it, not the moment the frame read it,
     so it is never later than the frame's `real_elapsed`. It is unaffected
     by the time scale or pause. One typed while `create` was running comes

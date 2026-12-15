@@ -3,7 +3,7 @@ text."""
 
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
-from create.app import Context
+from create.app import App
 from create.geometry import Circle, Line, Rectangle
 from create.math import Point, Vector
 from create.drawing.style import _ResolvedStyle
@@ -54,7 +54,7 @@ struct ChoiceGroup(
     )
 
     # In `update`:
-    self.difficulty.update(context, canvas)
+    self.difficulty.update(app, canvas)
     canvas.draw(self.difficulty)
     if self.difficulty.just_changed():
         self.start_level(self.difficulty.selected)
@@ -160,17 +160,17 @@ struct ChoiceGroup(
         )
 
     @always_inline
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         """Read what the mouse did to it this frame, choosing the option
         clicked, and work out its look: call it before drawing it.
 
         It is drawn in the canvas's colours,
         `canvas.color_scheme()`."""
-        _update_through_library(self, context, canvas, call_location())
+        _update_through_library(self, app, canvas, call_location())
 
     def _update(
         mut self,
-        mut context: Context,
+        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         *,
@@ -184,9 +184,9 @@ struct ChoiceGroup(
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
-        var pointer = _pointer_in(self.rect, context, canvas)
+        var pointer = _pointer_in(self.rect, app, canvas)
         self._pointer.update(
-            context.input,
+            app.input,
             _upright(self.rect).contains(pointer),
             free=free,
             enabled=enabled,
@@ -203,7 +203,7 @@ struct ChoiceGroup(
         if enabled and self.options:
             # down moves the choice to the option below, up to the one
             # above, turned with its rect
-            var by = _step_along(self._axis(), context, focus)
+            var by = _step_along(self._axis(), app, focus)
             if by != 0:
                 var last = len(self.options) - 1
                 if self.selected < 0 or self.selected > last:

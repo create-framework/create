@@ -39,10 +39,10 @@ def _straight_list(
 
 
 def _laid_out(mut ui: UI) raises:
-    var context = Context()
-    point_at(context, (500, 500))
+    var app = App()
+    point_at(app, (500, 500))
     var canvas = Canvas(400, 300)
-    ui.update(context, canvas)
+    ui.update(app, canvas)
 
 
 def test_max_height_caps_a_scroll_and_a_short_column_fits() raises -> None:
@@ -133,16 +133,16 @@ def test_a_widget_scrolled_out_of_view_is_not_clicked() raises -> None:
     var buttons = _list(ui, window)
     # C starts below the window's foot, at 50 down
     var at = Point(0.0, 50 - _REACH - 2 * (_CONTROL + _GAP) - _CONTROL / 2)
-    var context = Context()
+    var app = App()
     var canvas = Canvas(400, 300)
-    point_at(context, at)
-    press(context, at)
-    ui.update(context, canvas)
-    next_frame(context)
-    release(context, at)
-    ui.update(context, canvas)
+    point_at(app, at)
+    press(app, at)
+    ui.update(app, canvas)
+    next_frame(app)
+    release(app, at)
+    ui.update(app, canvas)
     assert_false(ui[buttons[2]].just_released())
-    assert_false(ui.wants_mouse(context))
+    assert_false(ui.wants_mouse(app))
 
 
 def test_a_widget_placed_by_hand_in_a_scroll_area_scrolls() raises -> None:
@@ -159,14 +159,14 @@ def test_a_widget_placed_by_hand_in_a_scroll_area_scrolls() raises -> None:
     assert_equal(ui[aside].rect, Rectangle((0, 60), 80, 20))
 
     var at = Point(0, 55)  # on it, above the window
-    var context = Context()
+    var app = App()
     var canvas = Canvas(400, 300)
-    point_at(context, at)
-    press(context, at)
-    ui.update(context, canvas)
-    next_frame(context)
-    release(context, at)
-    ui.update(context, canvas)
+    point_at(app, at)
+    press(app, at)
+    ui.update(app, canvas)
+    next_frame(app)
+    release(app, at)
+    ui.update(app, canvas)
     assert_false(ui[aside].just_released())
 
 
@@ -175,10 +175,10 @@ def test_a_scroll_draws_only_inside_its_window() raises -> None:
     var window = ui.add(ScrollArea(Rectangle((0, 0), 200, 100)))
     var buttons = _list(ui, window)
     ui[window].offset = 10
-    var context = Context()
-    point_at(context, (500, 500))
+    var app = App()
+    point_at(app, (500, 500))
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
-    ui.update(context, canvas)
+    ui.update(app, canvas)
     canvas.draw(ui)
     # C straddles the window's foot, at 50 down
     var c = ui[buttons[2]].rect
@@ -196,18 +196,18 @@ def test_the_wheel_over_a_scroll_area_scrolls_it() raises -> None:
     var ui = UI()
     var window = ui.add(ScrollArea(Rectangle((0, 0), 200, 100)))
     _ = _list(ui, window)
-    var context = Context()
+    var app = App()
     var canvas = Canvas(400, 300)
-    point_at(context, (180, 140))  # away from it
-    context.input._mouse_scroll(Vector(0, -1))
-    ui.update(context, canvas)
+    point_at(app, (180, 140))  # away from it
+    app.input._mouse_scroll(Vector(0, -1))
+    ui.update(app, canvas)
     assert_equal(ui[window].offset, 0.0)
-    next_frame(context)
-    point_at(context, (0, 0))
-    context.input._mouse_scroll(Vector(0, -1))  # towards you: down the column
-    ui.update(context, canvas)
+    next_frame(app)
+    point_at(app, (0, 0))
+    app.input._mouse_scroll(Vector(0, -1))  # towards you: down the column
+    ui.update(app, canvas)
     assert_equal(ui[window].offset, _CONTROL)
-    assert_true(ui.wants_mouse(context))
+    assert_true(ui.wants_mouse(app))
 
 
 def test_the_inner_of_two_scroll_areas_takes_the_wheel() raises -> None:
@@ -217,13 +217,13 @@ def test_the_inner_of_two_scroll_areas_takes_the_wheel() raises -> None:
     var inner = ui.add(ScrollArea(max_height=100), column)
     _ = _list(ui, inner)
     _ = ui.add(Space(300), column)  # makes the outer column taller too
-    var context = Context()
+    var app = App()
     var canvas = Canvas(400, 300)
-    ui.update(context, canvas)
-    next_frame(context)
-    point_at(context, ui[inner].rect.position)
-    context.input._mouse_scroll(Vector(0, -1))
-    ui.update(context, canvas)
+    ui.update(app, canvas)
+    next_frame(app)
+    point_at(app, ui[inner].rect.position)
+    app.input._mouse_scroll(Vector(0, -1))
+    ui.update(app, canvas)
     assert_equal(ui[inner].offset, _CONTROL)
     assert_equal(ui[outer].offset, 0.0)
 
@@ -232,23 +232,23 @@ def test_dragging_the_thumb_scrolls_and_holds_the_mouse() raises -> None:
     var ui = UI()
     var window = ui.add(ScrollArea(Rectangle((0, 0), 200, 100)))
     var buttons = _list(ui, window)
-    var context = Context()
+    var app = App()
     var canvas = Canvas(400, 300)
-    ui.update(context, canvas)
+    ui.update(app, canvas)
     # the thumb starts at the top of the bar, down the window's right edge
     var x = 100 - _BAR / 2
     var start = Point(x, 50 - _BAR)
-    next_frame(context)
-    point_at(context, start)
-    press(context, start)
-    ui.update(context, canvas)
-    next_frame(context)
-    point_at(context, (300, start.y - 1000))  # far below, and off it
-    ui.update(context, canvas)
+    next_frame(app)
+    point_at(app, start)
+    press(app, start)
+    ui.update(app, canvas)
+    next_frame(app)
+    point_at(app, (300, start.y - 1000))  # far below, and off it
+    ui.update(app, canvas)
     assert_equal(ui[window].offset, _RUN - 100)  # as far as it goes
     assert_equal(ui[buttons[3]].rect.bottom(), -50.0 + _REACH)  # this frame
-    assert_true(ui.wants_mouse(context))  # held, though not over it
-    release(context, (300, start.y - 1000))
+    assert_true(ui.wants_mouse(app))  # held, though not over it
+    release(app, (300, start.y - 1000))
 
 
 def test_a_thumb_that_fills_its_track_doesnt_jump_when_dragged() raises -> None:
@@ -257,20 +257,20 @@ def test_a_thumb_that_fills_its_track_doesnt_jump_when_dragged() raises -> None:
     var ui = UI()
     var window = ui.add(ScrollArea(Rectangle((0, 0), 200.0, 2 * _BAR)))
     _ = _list(ui, window)
-    var context = Context()
+    var app = App()
     var canvas = Canvas(400, 300)
-    point_at(context, (180, 140))
-    ui.update(context, canvas)
+    point_at(app, (180, 140))
+    ui.update(app, canvas)
     var thumb = Point(100 - _BAR / 2, 0.0)
-    next_frame(context)
-    point_at(context, thumb)
-    press(context, thumb)
-    ui.update(context, canvas)
-    next_frame(context)
-    point_at(context, thumb - Vector(0, 3))
-    ui.update(context, canvas)
+    next_frame(app)
+    point_at(app, thumb)
+    press(app, thumb)
+    ui.update(app, canvas)
+    next_frame(app)
+    point_at(app, thumb - Vector(0, 3))
+    ui.update(app, canvas)
     assert_equal(ui[window].offset, 0.0)
-    release(context, thumb - Vector(0, 3))
+    release(app, thumb - Vector(0, 3))
 
 
 def test_a_column_that_fits_has_no_bar_and_the_full_width() raises -> None:
@@ -295,44 +295,44 @@ def test_ui_style_colours_the_thumb() raises -> None:
     var window = ui.add(ScrollArea(Rectangle((0, 0), 200, 100)))
     _ = _list(ui, window)
     ui.set_style(scroll_area_thumb=Style(stroke=Color.RED))
-    var context = Context()
-    point_at(context, (180, 140))
+    var app = App()
+    point_at(app, (180, 140))
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
-    ui.update(context, canvas)
+    ui.update(app, canvas)
     canvas.draw(ui)
     assert_equal(canvas.color_at((100 - _BAR / 2, 40)), Color.RED)
 
 
-def _tab(mut ui: UI, mut context: Context, shift: Bool = False) raises:
+def _tab(mut ui: UI, mut app: App, shift: Bool = False) raises:
     """Press Tab, or Shift+Tab, for a frame."""
-    next_frame(context)
+    next_frame(app)
     if shift:
-        context.input._key_down(Key.LEFT_SHIFT)
-    press_key(context, Key.TAB)
+        app.input._key_down(Key.LEFT_SHIFT)
+    press_key(app, Key.TAB)
     var canvas = Canvas(400, 300)
-    ui.update(context, canvas)
-    next_frame(context)
-    context.input._key_up(Key.TAB)
+    ui.update(app, canvas)
+    next_frame(app)
+    app.input._key_up(Key.TAB)
     if shift:
-        context.input._key_up(Key.LEFT_SHIFT)
+        app.input._key_up(Key.LEFT_SHIFT)
 
 
 def test_tab_scrolls_the_focused_widget_into_view() raises -> None:
     var ui = UI()
     var window = ui.add(ScrollArea(Rectangle((0, 0), 200, 100)))
     var buttons = _list(ui, window)
-    var context = Context()
-    point_at(context, (180, 140))
+    var app = App()
+    point_at(app, (180, 140))
     for _ in range(3):  # A, B, then C, which starts below the window
-        _tab(ui, context)
+        _tab(ui, app)
     assert_true(ui.is_focused(buttons[2]))
     # by the least: the foot of C's ring on the window's
     assert_equal(ui[buttons[2]].rect.bottom(), -50.0 + _REACH)
     var shown = 3 * _CONTROL + 2 * _GAP + 2 * _REACH - 100
     assert_equal(ui[window].offset, shown)
-    _tab(ui, context, shift=True)  # B: in view already
+    _tab(ui, app, shift=True)  # B: in view already
     assert_equal(ui[window].offset, shown)
-    _tab(ui, context, shift=True)  # A: above the window, so back up
+    _tab(ui, app, shift=True)  # A: above the window, so back up
     assert_equal(ui[window].offset, 0.0)
 
 
@@ -374,12 +374,12 @@ def test_a_focused_widget_s_ring_shows_whole_in_a_scroll_area() raises -> None:
     var buttons = List[WidgetHandle[Button]]()
     for name in ["A", "B", "C", "D"]:
         buttons.append(ui.add(Button(name), column))  # across the window
-    var context = Context()
-    point_at(context, (180, 140))
+    var app = App()
+    point_at(app, (180, 140))
     for _ in range(4):  # to D, the last
-        _tab(ui, context)
+        _tab(ui, app)
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
-    ui.update(context, canvas)
+    ui.update(app, canvas)
     canvas.draw(ui)
     var ring = ui.color_scheme().primary
     var d = ui[buttons[3]].rect

@@ -1,30 +1,30 @@
 # Mouse
 
-`context.input` tells a program where the pointer is, how it moved, which buttons are held and how
-far the wheel turned. This page explains each of those, how to find what is under the pointer and
-how to change the pointer's look. What every device has in common (`is_pressed`, `just_pressed` and
+`app.input` tells a program where the pointer is, how it moved, which buttons are held and how far
+the wheel turned. This page explains each of those, how to find what is under the pointer and how to
+change the pointer's look. What every device has in common (`is_pressed`, `just_pressed` and
 `just_released`) is in [Input](input.md#held-pressed-and-released).
 
 ## Buttons
 
-`context.input.is_pressed(button)`, `just_pressed(button)` and `just_released(button)` ask about a
-mouse button: `Mouse.LEFT`, `RIGHT`, `MIDDLE` (pressing the wheel in), or `BACK` and `FORWARD`, the
-side buttons some mice have.
+`app.input.is_pressed(button)`, `just_pressed(button)` and `just_released(button)` ask about a mouse
+button: `Mouse.LEFT`, `RIGHT`, `MIDDLE` (pressing the wheel in), or `BACK` and `FORWARD`, the side
+buttons some mice have.
 
 ```mojo
 # In `update`:
-if context.input.just_pressed(Mouse.LEFT):  # the left button went down this frame
+if app.input.just_pressed(Mouse.LEFT):  # the left button went down this frame
     self.selected = self.hovered
-if context.input.is_pressed(Mouse.RIGHT):  # the right button is held
+if app.input.is_pressed(Mouse.RIGHT):  # the right button is held
     # Drag the world: `mouse_movement` is in screen units, so undo the zoom.
-    self.camera.position = self.camera.position - context.input.mouse_movement / self.camera.zoom()
+    self.camera.position = self.camera.position - app.input.mouse_movement / self.camera.zoom()
 ```
 
-`context.input.mouse_button` is the most recently pressed button, or `Mouse.NONE` before any.
+`app.input.mouse_button` is the most recently pressed button, or `Mouse.NONE` before any.
 
 ## Position and movement
 
-`context.input` holds the mouse's readings:
+`app.input` holds the mouse's readings:
 
 - `mouse_position`: where the pointer is, as a `Point`.
 - `mouse_press_position`: where the most recent press happened, also a `Point`. It is handy for
@@ -42,7 +42,7 @@ move with the camera.
 ## The pointer's whole path
 
 `mouse_position` is where the pointer is at the end of the frame. A quick flick of the mouse passes
-through many points on its way there, and `context.input.mouse_events()` keeps every one: it lists
+through many points on its way there, and `app.input.mouse_events()` keeps every one: it lists
 everything the mouse did this frame, in the order it came (see [Every event, in
 order](input.md#every-event-in-order)). Each item is a `MouseEvent`, whose `kind` is one of:
 
@@ -54,8 +54,8 @@ order](input.md#every-event-in-order)). Each item is a `MouseEvent`, whose `kind
 | `MouseEventKind.WHEEL` | The wheel turned | `wheel` |
 
 Every event also has `position`, where the pointer was at the time, in screen space like
-`context.input.mouse_position`, and its `time`. `event.is_press()` and `event.is_release()` ask
-about the left button, or the one you name.
+`app.input.mouse_position`, and its `time`. `event.is_press()` and `event.is_release()` ask about
+the left button, or the one you name.
 
 A drawing program that joins the pointer's positions once a frame draws a quick curve as a few
 straight lines. Joining the position of every `MOVE` event follows the curve as the pointer made it.
@@ -72,14 +72,14 @@ struct Sketchbook(Program):
     var drawing: Bool  # whether the left button is down, event by event
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Sketchbook:
+    def create(mut app: App, mut canvas: Canvas) raises -> Sketchbook:
         canvas.disable_autoclear()  # keep what is drawn from frame to frame
         canvas.background(Color.WHITE)
-        return Sketchbook(context.input.mouse_position, False)
+        return Sketchbook(app.input.mouse_position, False)
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.stroke(Color.BLACK, thickness=3)
-        for event in context.input.mouse_events():
+        for event in app.input.mouse_events():
             if event.is_press():
                 self.drawing = True
             elif event.is_release():
@@ -98,21 +98,21 @@ Two clicks within one frame are two `PRESS` events, each with its own `position`
 
 ## What is under the pointer
 
-`context.input.mouse_position` is in screen space, but what you draw may be moved by a camera or a
+`app.input.mouse_position` is in screen space, but what you draw may be moved by a camera or a
 transform. To find what is under the pointer, turn its position into the space the thing was drawn
 in:
 
-- `camera.to_world(context.input.mouse_position)` is the point in the world under the pointer, when
-  a `Camera` is set.
-- `canvas.to_local(context.input.mouse_position)`, called inside a `canvas.transform` block, is the
+- `camera.to_world(app.input.mouse_position)` is the point in the world under the pointer, when a
+  `Camera` is set.
+- `canvas.to_local(app.input.mouse_position)`, called inside a `canvas.transform` block, is the
   point in that block's own coordinates, with the camera and the transform both taken into account.
 
 Then ask the shape whether it holds the point, with `contains`:
 
 ```mojo
 # In `update`, with a `camera: Camera` field and a `button: Rectangle` in the world:
-var pointer = self.camera.to_world(context.input.mouse_position)
-if self.button.contains(pointer) and context.input.just_pressed(Mouse.LEFT):
+var pointer = self.camera.to_world(app.input.mouse_position)
+if self.button.contains(pointer) and app.input.just_pressed(Mouse.LEFT):
     self.start_game()
 ```
 
@@ -122,15 +122,15 @@ How the spaces relate is explained in
 ## Locking the mouse
 
 At the edge of the screen, `mouse_position` has to stop, but `mouse_movement` keeps counting.
-`context.input.lock_mouse()` puts this to use for a first-person camera: it hides the pointer and
-holds it inside the window, so the player can keep turning in one direction for as long as they
-like, with `mouse_movement` saying how far. Unlock it with `context.input.unlock_mouse()` when a
-menu needs the pointer back.
+`app.input.lock_mouse()` puts this to use for a first-person camera: it hides the pointer and holds
+it inside the window, so the player can keep turning in one direction for as long as they like, with
+`mouse_movement` saying how far. Unlock it with `app.input.unlock_mouse()` when a menu needs the
+pointer back.
 
 ## The cursor
 
-`context.window.set_cursor(...)` sets how the pointer looks, like Processing's `cursor()`. Each
-`Cursor` is the system's own cursor for that purpose, so it looks right on every platform:
+`app.window.set_cursor(...)` sets how the pointer looks, like Processing's `cursor()`. Each `Cursor`
+is the system's own cursor for that purpose, so it looks right on every platform:
 
 | Cursor | Use |
 |---|---|
@@ -150,7 +150,7 @@ window when it changes, so it costs nothing to set it every frame from a hover t
 
 ```mojo
 # In `update`:
-context.window.set_cursor(Cursor.HAND if self.button.contains(pointer) else Cursor.ARROW)
+app.window.set_cursor(Cursor.HAND if self.button.contains(pointer) else Cursor.ARROW)
 ```
 
 A `UI` shows the hand over its buttons and the I-beam over its text fields by itself, over the

@@ -38,7 +38,7 @@ struct Beziers(Program):
     """How far along the curve the dot is."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Beziers:
+    def create(mut app: App, mut canvas: Canvas) raises -> Beziers:
         # Authored against the 1280x800 passed to run(): the origin is the
         # centre of the window and y grows upward.
         return Beziers(
@@ -52,18 +52,18 @@ struct Beziers(Program):
             travelled=0,
         )
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # No camera, so the mouse is already in the space the handles are in.
-        var mouse = context.input.mouse_position
+        var mouse = app.input.mouse_position
 
         # A press on a handle grabs it, and the mouse drags it until the button
         # is let go.
-        if context.input.just_pressed(Mouse.LEFT):
+        if app.input.just_pressed(Mouse.LEFT):
             for i in range(len(self.handles)):
                 if (mouse - self.handles[i]).magnitude() <= GRAB_RADIUS:
                     self.dragging = i
 
-        if context.input.just_released(Mouse.LEFT):
+        if app.input.just_released(Mouse.LEFT):
             self.dragging = -1
         if self.dragging >= 0:
             self.handles[self.dragging] = mouse
@@ -75,7 +75,7 @@ struct Beziers(Program):
         # `at` would bunch the dot up wherever the controls pull the curve
         # tight; `at_distance` moves it the same distance every second.
         var length = curve.length()
-        self.travelled += SPEED * context.time.delta
+        self.travelled += SPEED * app.time.delta
         if self.travelled > length:
             self.travelled = 0
         var dot = curve.at_distance(self.travelled)

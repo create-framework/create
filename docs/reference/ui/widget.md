@@ -15,7 +15,7 @@ it is in from the frame it gets there.
 
 ```mojo
 # In `update`, with a `play: Button` field:
-self.play.update(context, canvas)
+self.play.update(app, canvas)
 canvas.draw(self.play)
 if self.play.just_released():
     self.start()
@@ -28,7 +28,7 @@ Implements `Drawable`.
 ### `update`
 
 ```mojo
-def update(mut self, mut context: Context, mut canvas: Canvas) raises
+def update(mut self, mut app: App, mut canvas: Canvas) raises
 ```
 
 Read what the input did to it this frame, and keep it.

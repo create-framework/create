@@ -8,11 +8,11 @@ from create.drawing.canvas import _PersistentCanvasState
 
 def main() raises:
     var which = String(argv()[1])
-    var context = Context()
+    var app = App()
     var state = _PersistentCanvasState()
-    context.window.set_design_size(10, 10)
-    context.window._set_viewport(state, 10, 10)
-    var canvas = context._new_canvas(state^)
+    app.window.set_design_size(10, 10)
+    app.window._set_viewport(state, 10, 10)
+    var canvas = app._new_canvas(state^)
     if which == "canvas-width":
         _ = Canvas(0, 10)
     elif which == "canvas-height":

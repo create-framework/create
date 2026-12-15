@@ -12,10 +12,10 @@ struct MyApp(Program):
     var position: Point
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> MyApp:
+    def create(mut app: App, mut canvas: Canvas) raises -> MyApp:
         return MyApp("Hello, world!", (0, 0))
 
-    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.font_size(48)
         canvas.text(self.greeting, self.position)
 
