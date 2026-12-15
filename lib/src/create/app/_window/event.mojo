@@ -416,7 +416,7 @@ def translate_gamepad_device(
     nothing until it is opened, and its name is read from the open pad. A
     pad that could not be opened is never announced, since it will send
     nothing; its removal still arrives and is ignored downstream. Shared by
-    `Window` and `GLWindow`, which try it before `translate_event`.
+    `CPUWindow` and `GLWindow`, which try it before `translate_event`.
     """
     if kind == SDL_EVENT_GAMEPAD_ADDED:
         var id = gamepad_id(ptr)

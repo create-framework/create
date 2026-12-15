@@ -200,7 +200,7 @@ def _quits_on_escape(mut context: Context) -> Bool:
     """Read the actions and act on the built-ins, as `step` does around
     `update`, with Escape bound to quit; whether it quit."""
     context._apply_builtin_actions()
-    return context._quit
+    return context.window._closing
 
 
 def test_escape_leaving_a_text_field_in_a_tree_doesnt_quit() raises -> None:

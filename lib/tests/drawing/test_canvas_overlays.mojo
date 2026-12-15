@@ -51,7 +51,7 @@ struct RedBarsFromCreate(Program):
     def create(
         mut context: Context, mut canvas: Canvas
     ) raises -> RedBarsFromCreate:
-        canvas.set_letterbox_color(Color.RED)
+        context.window.set_letterbox_color(Color.RED)
         canvas.background(Color.GREEN)
         return RedBarsFromCreate(0)
 
@@ -87,8 +87,8 @@ struct BarsChangedLate(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.GREEN)
-        assert_equal(canvas.letterbox_color(), Color.BLACK)
-        canvas.set_letterbox_color(Color.BLUE)
+        assert_equal(context.window.letterbox_color(), Color.BLACK)
+        context.window.set_letterbox_color(Color.BLUE)
 
 
 def test_a_letterbox_colour_set_mid_frame_paints_that_frame() raises -> None:

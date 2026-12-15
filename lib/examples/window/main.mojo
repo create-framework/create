@@ -63,11 +63,9 @@ struct WindowDemo(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> WindowDemo:
-        # A canvas setting that outlives the frame: set once, kept.
-        canvas.set_letterbox_color(BARS)
-
-        # A window dial set in `create` shows from the first frame.
-        context.set_cursor(Cursor.CROSSHAIR)
+        # Window settings set in `create` show from the first frame.
+        context.window.set_letterbox_color(BARS)
+        context.window.set_cursor(Cursor.CROSSHAIR)
 
         return WindowDemo(x=100, dir=1, cap=0, cursor=1)
 
@@ -75,16 +73,16 @@ struct WindowDemo(Program):
         # Each key changes one of the window's settings. F11 needs no code:
         # it is the built-in `Action.FULLSCREEN`.
         if context.input.just_pressed(Key.SPACE):
-            var mode = context.autoscale()
+            var mode = context.window.autoscale()
             if mode == Autoscale.FIT:
-                context.set_autoscale(Autoscale.EXTEND)
+                context.window.set_autoscale(Autoscale.EXTEND)
             elif mode == Autoscale.EXTEND:
-                context.set_autoscale(Autoscale.OFF)
+                context.window.set_autoscale(Autoscale.OFF)
             else:
-                context.set_autoscale(Autoscale.FIT)
+                context.window.set_autoscale(Autoscale.FIT)
 
         if context.input.just_pressed(Key.R):
-            context.set_resizable(not context.is_resizable())
+            context.window.set_resizable(not context.window.is_resizable())
 
         if context.input.just_pressed(Key.F):
             self.cap = (self.cap + 1) % len(frame_caps())
@@ -92,7 +90,7 @@ struct WindowDemo(Program):
 
         if context.input.just_pressed(Key.C):
             self.cursor = (self.cursor + 1) % len(cursors())
-            context.set_cursor(cursors()[self.cursor])
+            context.window.set_cursor(cursors()[self.cursor])
 
         self.x += self.dir * 200 * context.time.delta
 
@@ -118,7 +116,9 @@ struct WindowDemo(Program):
         var cap = context.time.max_frame_rate()
         var lines: List[String] = [
             String(
-                context.autoscale(), "   Scale ", round(canvas.pixel_scale(), 2)
+                context.window.autoscale(),
+                "   Scale ",
+                round(canvas.pixel_scale(), 2),
             ),
             String(
                 "World ",
@@ -126,7 +126,7 @@ struct WindowDemo(Program):
                 " x ",
                 Int(canvas.height()),
                 "   Resizable ",
-                context.is_resizable(),
+                context.window.is_resizable(),
             ),
             String(
                 "Frame rate ",
@@ -134,7 +134,7 @@ struct WindowDemo(Program):
                 "   Cap ",
                 String(cap) if cap > 0 else "none",
             ),
-            String(context.cursor()),
+            String(context.window.cursor()),
         ]
 
         with canvas.style(text_color=TEXT, font_size=24):

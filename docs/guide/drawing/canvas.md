@@ -140,16 +140,13 @@ how long, is listed in [What lasts how long](../basics/programs.md#what-lasts-ho
 settings are:
 
 - `set_autoclear_enabled`, above.
-- `set_letterbox_color`, the bars outside the design under `FIT` (see
-  [Coordinates](../basics/coordinates.md#design-size-and-autoscale)), black by default.
 - `set_antialiasing`, below.
 - `set_color_scheme`, the colour scheme a style's colour roles are taken from, and widgets are drawn
   in (see [Style](style.md#colours-by-role)), `ColorScheme.light()` by default.
 
-Read these settings with `is_autoclear_enabled()`, `letterbox_color()`, `antialiasing()` and
-`color_scheme()`. The clear, letterbox colour and antialiasing apply to the whole frame they are set
-in. The colour scheme applies to styles set after the call. A role becomes a colour when its style
-is applied.
+Read these settings with `is_autoclear_enabled()`, `antialiasing()` and `color_scheme()`. The clear
+and antialiasing apply to the whole frame they are set in. The colour scheme applies to styles set
+after the call. A role becomes a colour when its style is applied.
 
 ## Transforms and guards
 

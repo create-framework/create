@@ -54,8 +54,8 @@ These look like Processing but behave differently, and each one catches people o
 | `frameCount` | `context.time.frame_count()` |
 | `frameRate(30)`, `frameRate` | `context.time.set_max_frame_rate(30)`, `context.time.frame_rate()` |
 | `millis()` | `context.time.elapsed`, in seconds |
-| `exit()` | `context.quit()` |
-| `cursor(CROSS)`, `noCursor()` | `context.set_cursor(Cursor.CROSSHAIR)`, `context.set_cursor(Cursor.HIDDEN)` |
+| `exit()` | `context.window.close()` |
+| `cursor(CROSS)`, `noCursor()` | `context.window.set_cursor(Cursor.CROSSHAIR)`, `context.window.set_cursor(Cursor.HIDDEN)` |
 
 ### Drawing and style
 

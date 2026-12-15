@@ -55,7 +55,7 @@ Run `P` without a window with `settings`, and return the last frame as an `Image
 
 The design size, the frame limit, the backend, the antialiasing and the
 autoscale are the settings'; `headless` and the window settings are
-ignored. A run whose `frames` is `None` lasts until `context.quit()`.
+ignored. A run whose `frames` is `None` lasts until `context.window.close()`.
 `window_size` is the pixel size of the window the run stands in for, as
 in the other form.
 

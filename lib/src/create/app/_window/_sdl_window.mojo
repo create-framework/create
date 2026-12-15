@@ -1,4 +1,4 @@
-"""`_SDLWindow`: what `Window` and `GLWindow` share: the native window, its
+"""`_SDLWindow`: what `CPUWindow` and `GLWindow` share: the native window, its
 event pump, the clock and the gamepads. Each owns one and adds only its
 surface: a pixel buffer, or a GL context."""
 

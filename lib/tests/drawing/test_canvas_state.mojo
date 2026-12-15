@@ -23,7 +23,7 @@ def _state(
     context: Context, pixel_w: Int, pixel_h: Int
 ) raises -> _PersistentCanvasState:
     var state = _PersistentCanvasState()
-    context._set_viewport(state, pixel_w, pixel_h)
+    context.window._set_viewport(state, pixel_w, pixel_h)
     return state^
 
 
@@ -45,10 +45,10 @@ def test_design_takes_effect_on_the_next_frame() raises -> None:
     var context = Context()
     var state = _state(context, 1600, 1200)
     var canvas = context._new_canvas(state^)
-    context.set_design_size(800, 600)
+    context.window.set_design_size(800, 600)
     assert_equal(canvas.width(), 1600)
     state = canvas^._release()
-    context._set_viewport(state, 1600, 1200)
+    context.window._set_viewport(state, 1600, 1200)
     var next = context._new_canvas(state^)
     assert_equal(next._view.autoscale, Autoscale.FIT)
     assert_equal(next.width(), 800)
@@ -59,10 +59,10 @@ def test_design_takes_effect_on_the_next_frame() raises -> None:
 def test_design_overrides_an_earlier_design() raises -> None:
     var context = Context()
     var state = _state(context, 2000, 1000)
-    context.set_design_size(800, 600)
-    context.set_design_size(1000, 500)
-    context.set_autoscale(Autoscale.EXTEND)
-    context._set_viewport(state, 2000, 1000)
+    context.window.set_design_size(800, 600)
+    context.window.set_design_size(1000, 500)
+    context.window.set_autoscale(Autoscale.EXTEND)
+    context.window._set_viewport(state, 2000, 1000)
     var next = context._new_canvas(state^)
     assert_equal(next._view.autoscale, Autoscale.EXTEND)
     assert_almost_equal(next.pixel_scale(), 2.0)
@@ -75,8 +75,8 @@ def test_extend_reports_a_fractional_size() raises -> None:
     # edges a half of it either side, and a whole-screen read rounds to
     # whole units.
     var context = Context()
-    context.set_design_size(800, 600)
-    context.set_autoscale(Autoscale.EXTEND)
+    context.window.set_design_size(800, 600)
+    context.window.set_autoscale(Autoscale.EXTEND)
     var canvas = context._new_canvas(_state(context, 1000, 700))
     assert_almost_equal(canvas.width(), 6000.0 / 7.0)
     assert_almost_equal(canvas.right() - canvas.left(), canvas.width())

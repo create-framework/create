@@ -31,7 +31,7 @@ struct Title(Movable):
 
         self.menu.update(context, canvas)
         if self.menu.second_clicked():
-            context.quit()
+            context.window.close()
         if self.menu.first_clicked():
             return Scene.PLAY
         return Scene.TITLE

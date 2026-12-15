@@ -1,4 +1,4 @@
-"""Public `Window` type: the Mojo-facing wrapper over an SDL3 window."""
+"""Public `CPUWindow` type: the Mojo-facing wrapper over an SDL3 window."""
 
 from ._sdl_window import NativeWindow, _SDLWindow
 from .event import Event
@@ -6,7 +6,7 @@ from .event import Event
 comptime _BYTES_PER_PIXEL = 4
 
 
-struct Window(NativeWindow):
+struct CPUWindow(NativeWindow):
     var _native: _SDLWindow
     var _width: Int
     """The pixel buffer's size, which the run loop sets with `resize`. At

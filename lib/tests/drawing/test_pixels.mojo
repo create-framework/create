@@ -21,8 +21,8 @@ def _canvas(
     mut context: Context, pixel_w: Int = 200, pixel_h: Int = 100
 ) raises -> Canvas:
     var state = _PersistentCanvasState()
-    context.set_design_size(200, 100)
-    context._set_viewport(state, pixel_w, pixel_h)
+    context.window.set_design_size(200, 100)
+    context.window._set_viewport(state, pixel_w, pixel_h)
     return context._new_canvas(state^)
 
 
@@ -32,7 +32,7 @@ def _present(
     """Finish the frame onto `mem` and start the next one."""
     var state = canvas^._release()
     state._backend[].present(mem.surface(), state._view.scale)
-    context._set_viewport(state, mem.width, mem.height)
+    context.window._set_viewport(state, mem.width, mem.height)
     return context._new_canvas(state^)
 
 

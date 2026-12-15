@@ -52,8 +52,8 @@ def _swapped_frames[
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     var context = Context()
-    context.set_design_size(64, 64)
-    context._set_viewport(state, 64, 64)
+    context.window.set_design_size(64, 64)
+    context.window._set_viewport(state, 64, 64)
     var host = Slot(_Host[P]())
     var program = _Driver.of[P](host.address())
     first_step(program, context, state)

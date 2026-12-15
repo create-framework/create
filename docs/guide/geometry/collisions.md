@@ -42,9 +42,9 @@ struct Collisions(Program):
         canvas.draw(player)
 
         if self.wall.contains(context.input.mouse_position):  # a point is inside a shape
-            context.set_cursor(Cursor.HAND)
+            context.window.set_cursor(Cursor.HAND)
         else:
-            context.set_cursor(Cursor.ARROW)
+            context.window.set_cursor(Cursor.ARROW)
 
 
 def main() raises:

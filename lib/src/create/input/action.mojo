@@ -30,7 +30,7 @@ struct Action(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     being typed or a `UI` used the key."""
 
     comptime QUIT = Action("quit")
-    """Quits the run, as `context.quit()` does. Bound to nothing until the
+    """Quits the run, as `context.window.close()` does. Bound to nothing until the
     program binds it, such as to Escape:
     `context.input.bind(Action.QUIT, Key.ESCAPE)`. The run acts on it
     from any player's actions after `update` returns, unless text is being

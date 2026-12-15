@@ -72,21 +72,21 @@ def _run_headless_gl(
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     var context = Context()
-    context.set_design_size(width, height)
-    context.set_autoscale(autoscale)
+    context.window.set_design_size(width, height)
+    context.window.set_autoscale(autoscale)
     # Before create(), from the arguments, as in the windowed loops.
-    context._set_viewport(state, pw, ph)
+    context.window._set_viewport(state, pw, ph)
     first_step(driver, context, state)
     state._backend[].present_gpu(gl, pw, ph, state._view.scale)
     var now = 0
     context.time._start(now)
     # Frame 1, `create` and its `update`, ran in `first_step`.
     var frames_run = 1
-    while not context._quit and _more(frames_run, frames):
+    while not context.window._closing and _more(frames_run, frames):
         frames_run += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in create() or a previous update() reaches this one.
-        context._set_viewport(state, pw, ph)
+        context.window._set_viewport(state, pw, ph)
         # This frame's presses, releases and typed text start empty, as
         # apply_events starts them in the windowed loops: there are no events
         # here, but a program may feed the context's devices itself.

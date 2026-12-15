@@ -18,7 +18,8 @@ the [user guide](../../../../docs/guide/README.md) covers using it,
 | `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a kept frame to the display's rate) |
 | `window_mode.mojo`, `cursor.mojo` | The settings' enums: `WindowMode`, `Cursor` |
 | `_events.mojo` | `apply_events`: the one `Event` fold, into `context.input`, through its per-event methods (`_key_down`, `_mouse_move`, …) and the gamepads' slots |
-| `context.mojo` | The run state the loop owns and the program reads: `Context`. Its `time` is `create.time`'s `Time`, and its `input`, which holds the devices and the input settings, is `create.input`'s `Input` |
+| `context.mojo` | The run state the loop owns and the program reads: `Context`. Its `window` is `Window`, its `time` is `create.time`'s `Time`, and its `input`, which holds the devices and the input settings, is `create.input`'s `Input` |
+| `window.mojo` | `Window`: the window's settings (design size, autoscale, pixel density, title, resizing, mode, cursor, letterbox colour), `close()`, the cursor request a `UI` makes, the display's measured density and the frame size it gives, and `_set_viewport`, which maps the design onto a frame |
 
 ## Rules
 
@@ -61,10 +62,11 @@ shows a cursor without holding it), freeing them before the window in `__deinit_
 cursors (dummy, offscreen) refuses them, which never raises. SDL's cursor belongs to the process,
 not to a window, but a run has one window, so the two are the same.
 
-**The cursor shown** is `context._shown_cursor()`: the one a `UI` asked for with `_request_cursor`
-this frame, unless the program's own is `HIDDEN` or the mouse is locked, and the program's own
-otherwise. A request is kept with the frame it was made in, so it lapses by itself when the frame
-ends, and `context.cursor()` always reads back the program's own.
+**The cursor shown** is `context._shown_cursor()`: the one a `UI` asked for with
+`context.window._request_cursor` this frame, unless the program's own is `HIDDEN` or the mouse is
+locked, and the program's own otherwise. A request is cleared when the next frame starts
+(`Window._start_frame`), so it lapses by itself, and `context.window.cursor()` always reads back the
+program's own.
 
 **Text input** works the same way: the window takes typed text when
 `context.input._takes_text_input()`, that is, when the program switched it on or a widget with focus
@@ -142,10 +144,10 @@ waiting. When `context.time._keeps_last_image(drew, recording)` holds (`ON_DEMAN
 no redraw needed, no recording), the loop calls `Backend._keep_last_frame()`, which drops the
 commands without replaying them, and skips presenting. The CPU loop's pixel buffer and the GL
 renderer's frame target outlive the frame, so when the window was exposed this frame
-(`context._exposed`, from an `Exposed` event), presenting the emptied frame shows the kept image
-again. `_ShownFrame` holds the viewport of the last frame presented; a frame whose viewport differs
-sets `context.time._redraw_needed`, which `is_redraw_needed()` reads in `ON_DEMAND`, and is never
-kept.
+(`context.window._exposed`, from an `Exposed` event), presenting the emptied frame shows the kept
+image again. `_ShownFrame` holds the viewport of the last frame presented; a frame whose viewport
+differs sets `context.time._redraw_needed`, which `is_redraw_needed()` reads in `ON_DEMAND`, and is
+never kept.
 
 **A kept frame is held to the display's rate.** Presenting waits for the display (vsync), which is
 what paces a frame, so a kept frame, which presents nothing, would otherwise end at once. A stream
@@ -159,16 +161,16 @@ windowed loops send the queue after presenting (`_finish_frame`), and `_advance_
 which is also how the headless loop drops it.
 
 **Size the frame from `drawable_size()`, never the logical size.** A window's `width()`/`height()`
-(`window_size()` on the CPU's `Window`) are logical, and differ from its pixels under HiDPI. Both
-loops measure the display's density from the two (`context._measure_display`), then size the frame
-from the drawable with `context._frame_size`: the drawable at the default `pixel_density`, smaller
-below it. The CPU loop resizes its pixel buffer to the frame (`Window.resize`), which SDL stretches
+(`window_size()` on `CPUWindow`) are logical, and differ from its pixels under HiDPI. Both loops
+measure the display's density from the two (`context._measure_display`), then size the frame from
+the drawable with `context._frame_size`: the drawable at the default `pixel_density`, smaller below
+it. The CPU loop resizes its pixel buffer to the frame (`CPUWindow.resize`), which SDL stretches
 over the window; the GL loop hands the drawable to `present_gpu`, which stretches the frame over it.
 Pointer positions are mapped by the frame's width over the logical width. Re-read after event
 processing, since a resize changes the drawable.
 
 **Take the CPU `Surface` after the buffer is resized**, sized from the window's buffer, never the
-viewport: `Window.resize` reallocates the buffer, and a stale extent defeats every raster loop's
+viewport: `CPUWindow.resize` reallocates the buffer, and a stale extent defeats every raster loop's
 clipping. The result is memory corruption, not a crooked frame.
 
 **The loops wait for the window's size before drawing.** A window manager applies a window's size

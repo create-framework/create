@@ -27,7 +27,7 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 ## Constants
 
 - `FULLSCREEN = Action("fullscreen")`: Switches between a window and the full screen: from `WINDOWED`, `MAXIMIZED` or `BORDERLESS` to `FULLSCREEN`, and back to the mode it was in. Bound to F11 and Alt+Enter in player 0's actions. The run acts on it from any player's actions after `update` returns, unless text is being typed or a `UI` used the key.
-- `QUIT = Action("quit")`: Quits the run, as `context.quit()` does. Bound to nothing until the program binds it, such as to Escape: `context.input.bind(Action.QUIT, Key.ESCAPE)`. The run acts on it from any player's actions after `update` returns, unless text is being typed or a `UI` used the key.
+- `QUIT = Action("quit")`: Quits the run, as `context.window.close()` does. Bound to nothing until the program binds it, such as to Escape: `context.input.bind(Action.QUIT, Key.ESCAPE)`. The run acts on it from any player's actions after `update` returns, unless text is being typed or a `UI` used the key.
 - `UI_UP = Action("ui_up")`: Moves a `UI`'s focus up, or steps the focused widget up, as a number field's value: the Up arrow, and the d-pad's up on every player's pad.
 - `UI_DOWN = Action("ui_down")`: Moves a `UI`'s focus down, or steps the focused widget down: the Down arrow, and the d-pad's down.
 - `UI_LEFT = Action("ui_left")`: Moves a `UI`'s focus left, or steps the focused widget left, as a slider's value: the Left arrow, and the d-pad's left.

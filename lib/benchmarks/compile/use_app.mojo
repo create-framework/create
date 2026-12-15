@@ -16,31 +16,44 @@ struct Settings(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Self:
-        context.set_title("Level 1")
-        context.set_design_size(800, 600)
-        context.set_autoscale(Autoscale.EXTEND)
-        context.set_window_mode(WindowMode.BORDERLESS)
-        context.disable_resizing()
-        context.set_resizable(True)
-        context.set_cursor(Cursor.HAND)
+        context.window.set_title("Level 1")
+        context.window.set_design_size(800, 600)
+        context.window.set_autoscale(Autoscale.EXTEND)
+        context.window.set_mode(WindowMode.BORDERLESS)
+        context.window.disable_resizing()
+        context.window.set_resizable(True)
+        context.window.set_cursor(Cursor.HAND)
+        context.window.set_letterbox_color(Color.BLACK)
         context.time.set_max_frame_rate(60)
         context.time.set_frame_mode(FrameMode.ON_DEMAND)
         context.time.set_scale(0.5)
         context.time.pause()
         context.time.resume()
-        context.set_pixel_density(1)
+        context.window.set_pixel_density(1)
         context.input.enable_text_input()
         context.input.disable_text_input()
         context.input.set_clipboard("copied")
-        print(context.title(), context.design_size()[0], context.autoscale())
-        print(context.window_mode(), context.is_resizable(), context.cursor())
+        print(
+            context.window.title(),
+            context.window.design_size()[0],
+            context.window.autoscale(),
+        )
+        print(
+            context.window.mode(),
+            context.window.is_resizable(),
+            context.window.cursor(),
+        )
+        print(context.window.letterbox_color())
         print(context.time.max_frame_rate(), context.time.frame_mode())
         print(
             context.time.scale(),
             context.time.is_paused(),
-            context.pixel_density(),
+            context.window.pixel_density(),
         )
-        print(context.display_density(), context.input.is_text_input_enabled())
+        print(
+            context.window.display_density(),
+            context.input.is_text_input_enabled(),
+        )
         print(
             context.time.frame_count(),
             context.time.frame_rate(),
@@ -62,7 +75,7 @@ struct Settings(Program):
         context.time.request_frame()
         context.input.rumble(0.2)
         if self.frames > 2:
-            context.quit()
+            context.window.close()
 
 
 def exercise() raises:

@@ -41,17 +41,17 @@ struct _AppliedWindow(Movable):
     def __init__(out self, context: Context):
         """Seeded from the dials as `run` set them, which the window was
         opened with."""
-        self.title = context._title
-        self.resizable = context._resizable
+        self.title = context.window._title
+        self.resizable = context.window._resizable
         # Seeded before `create` runs, from the default: the arrow a new
         # window shows.
-        self.cursor = context._cursor
+        self.cursor = context.window._cursor
         # A new window leaves the pointer free.
         self.mouse_locked = False
         # A new window leaves text input off.
         self.text_input = False
         self.clipboard_writes = context.input._clipboard_writes
-        self.mode = context._window_mode
+        self.mode = context.window._window_mode
 
 
 struct _FramePacer(Movable):
@@ -117,7 +117,7 @@ def _wait_if_idle[
     the clock leaves out of scaled time. `every_frame` never waits: a
     recording runs, or the run is limited to a number of frames, which a
     wait for an event could hold up for ever."""
-    var wake = context.time._wake_time(every_frame or context._quit)
+    var wake = context.time._wake_time(every_frame or context.window._closing)
     if not wake:
         return 0
     var start = win.ticks()
@@ -137,12 +137,12 @@ def _apply_window_dials[
     """Send the window the title, resizability, cursor, pointer lock, text
     input and clipboard the program set, if they changed. Called before
     presenting, so the change shows with the frame it was made in."""
-    if context._title != applied.title:
-        win.set_title(context._title)
-        applied.title = context._title
-    if context._resizable != applied.resizable:
-        win.set_resizable(context._resizable)
-        applied.resizable = context._resizable
+    if context.window._title != applied.title:
+        win.set_title(context.window._title)
+        applied.title = context.window._title
+    if context.window._resizable != applied.resizable:
+        win.set_resizable(context.window._resizable)
+        applied.resizable = context.window._resizable
     # the program's cursor, or the one a `UI` asked for this frame
     var cursor = context._shown_cursor()
     if cursor != applied.cursor:
@@ -203,7 +203,7 @@ def _apply_window_mode[
     land in its `delta`. Called after presenting: the frame just shown was
     drawn for the old size, and the loop reads the new one at the top of
     the next."""
-    var mode = context._window_mode
+    var mode = context.window._window_mode
     if mode == applied.mode:
         return 0
     win.set_mode(

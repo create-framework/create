@@ -36,7 +36,7 @@ rect.move_by(delta)`, `v.normalize()`, `line.split(t)`, `color.with(alpha=a)`. A
 point, colour or matrix is never changed in place by a method; assign a field to change one. The
 types that change in place are those that hold state over time, and their methods act on that state
 (`tween.play()`, `table.sort(...)`): `Tween`, `Animator`, `Audio`, `UI` and its widgets, `Random`,
-`Table` and its `TableRow`, `PixelBuffer`, `Canvas`, `Context` and its `Time` and `Input`.
+`Table` and its `TableRow`, `PixelBuffer`, `Canvas`, `Context` and its `Window`, `Time` and `Input`.
 
 **`x.with(...)` is a copy with some of its parts changed.** A value whose parts a program often
 changes one at a time has a `with` method, such as `color.with(alpha=128)`. Its keywords are the
@@ -52,10 +52,10 @@ A method's name says whether it reads, writes, switches or reports, so a program
 without reading the docs:
 
 - **A setting is read by its name and written with `set_`:** `camera.zoom()` and
-  `camera.set_zoom(2)`, `context.title()` and `context.set_title("Level 1")`, `tween.duration()` and
-  `tween.set_duration(0.5)`. The write never shares the read's name as an overload, whatever the
-  value's type, and however many arguments it takes: `ui.set_tooltip(handle, "Save")`. Every setting
-  is written this way but the canvas's style.
+  `camera.set_zoom(2)`, `context.window.title()` and `context.window.set_title("Level 1")`,
+  `tween.duration()` and `tween.set_duration(0.5)`. The write never shares the read's name as an
+  overload, whatever the value's type, and however many arguments it takes: `ui.set_tooltip(handle,
+  "Save")`. Every setting is written this way but the canvas's style.
 - **The canvas's style is set by calls named after their `Style` keyword, without `set_`:**
   `canvas.fill(Color.RED)`, `canvas.opacity(0.5)`, `canvas.stroke_cap(StrokeCap.ROUND)`. A call sets
   for the rest of the frame what `with canvas.style(opacity=0.5):` sets for a block and
@@ -67,7 +67,7 @@ without reading the docs:
   goes to the write, and there is no getter to share it. The camera isn't part of the style, so it
   keeps `canvas.set_camera`. The lint's `style-calls` rule checks the names and the types against
   `Style`.
-- **A yes-or-no state starts with `is_`:** `tween.is_playing()`, `context.is_resizable()`,
+- **A yes-or-no state starts with `is_`:** `tween.is_playing()`, `context.window.is_resizable()`,
   `canvas.is_recording()`. So does the read of a setting that is on or off, paired with its `set_`
   method: `context.time.is_paused()` and `context.time.set_paused(paused)`. The two share the
   setting's name, so a setting named by a noun takes `_enabled` in both, which makes the read a
@@ -94,8 +94,8 @@ without reading the docs:
   `ui.wants_keyboard(context)`. A relation between two values keeps its own verb: `contains`,
   `overlaps`.
 - **A command keeps its verb,** even beside a setting it changes: `tween.play()`,
-  `audio.stop_all()`, `context.quit()`. So does a conversion, such as `json.bool()`, and a `with`
-  guard, such as `canvas.transform(t)`.
+  `audio.stop_all()`, `context.window.close()`. So does a conversion, such as `json.bool()`, and a
+  `with` guard, such as `canvas.transform(t)`.
 - **An established term beats an English paraphrase.** Where maths, graphics or creative coding
   already has a name, use it, short as it may be: `lerp`, `atan2`, `smoothstep`. A reader who knows
   the term finds it at once, and the guide explains it to one who doesn't. Plain English is for the
@@ -154,12 +154,12 @@ A public value type implements `Writable` and prints as it would be written in s
 
 Resource handles (`Image`, `PixelBuffer`, `Sound`, `Audio`, `Playback`), shared assets (`Animation`)
 and a `Picture`, which holds an `Image`, are not printable. Neither are the run's state and its
-drawing (`Context`, its `Input`, `Canvas`, `Random`), nor a `UI` with its widgets and the layout
-pieces that hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where its
-widget is, `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font`
-prints as it is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON`
-prints as compact JSON text, its own source form; `Table` and `TableRow` are containers and not
-printable.
+drawing (`Context`, its `Window` and `Input`, `Canvas`, `Random`), nor a `UI` with its widgets and
+the layout pieces that hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints
+where its widget is, `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A
+`Font` prints as it is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one).
+`JSON` prints as compact JSON text, its own source form; `Table` and `TableRow` are containers and
+not printable.
 
 ## Failures and error messages
 

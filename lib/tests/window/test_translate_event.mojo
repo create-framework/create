@@ -1,5 +1,5 @@
 """Unit tests for `window.event.translate_event` -- the pure event-kind ->
-`Event` translation shared by `Window.events()` and `GLWindow.events()`.
+`Event` translation shared by `CPUWindow.events()` and `GLWindow.events()`.
 Builds synthetic buffers directly (same technique as
 `test_sdl_readers.mojo`), no live SDL window involved.
 """

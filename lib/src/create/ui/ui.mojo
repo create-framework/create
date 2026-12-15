@@ -895,7 +895,7 @@ struct UI(Drawable, Movable):
         """Whether the cursor changes over its widgets: the hand over one
         that can be clicked or dragged, and the I-beam over a text field,
         while it is hovered or held. Starts on. The cursor from
-        `context.cursor()` shows everywhere else and takes precedence while
+        `context.window.cursor()` shows everywhere else and takes precedence while
         it is `Cursor.HIDDEN` or the mouse is locked."""
         return self._cursors
 
@@ -913,7 +913,7 @@ struct UI(Drawable, Movable):
 
     def disable_cursors(mut self):
         """Leave the cursor alone over widgets, for a game that draws its
-        own cursor. `context.cursor()` then shows everywhere."""
+        own cursor. `context.window.cursor()` then shows everywhere."""
         self.set_cursors_enabled(False)
 
     def state_layers(self) -> StateLayers:
@@ -1218,7 +1218,7 @@ struct UI(Drawable, Movable):
             context.input.just_pressed(Key.ESCAPE)
             and not self.ui.wants_keyboard(context)
         ):
-            context.quit()
+            context.window.close()
         ```
         """
         if not self._updated_lately(context):
@@ -1259,7 +1259,7 @@ struct UI(Drawable, Movable):
             if cursor:
                 wanted = cursor
         if wanted:
-            context._request_cursor(wanted.value())
+            context.window._request_cursor(wanted.value())
 
     def _holds_mouse(self) -> Bool:
         """Whether one of its widgets is held."""

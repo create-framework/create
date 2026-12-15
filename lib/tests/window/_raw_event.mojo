@@ -2,7 +2,7 @@
 reading a window's events past the dummy driver's focus churn.
 
 Field offsets are imported from `create.app._window._sdl` rather than duplicated here,
-so these helpers stay pinned to the same ABI layout `Window.events()` reads.
+so these helpers stay pinned to the same ABI layout `CPUWindow.events()` reads.
 """
 
 from std.ffi import c_char
