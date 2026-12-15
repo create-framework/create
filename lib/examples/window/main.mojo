@@ -74,7 +74,7 @@ struct WindowDemo(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         # Each key changes one of the window's settings. F11 needs no code:
         # it is the built-in `Action.FULLSCREEN`.
-        if context.input.keyboard.just_pressed(Key.SPACE):
+        if context.input.just_pressed(Key.SPACE):
             var mode = context.autoscale()
             if mode == Autoscale.FIT:
                 context.set_autoscale(Autoscale.EXTEND)
@@ -83,14 +83,14 @@ struct WindowDemo(Program):
             else:
                 context.set_autoscale(Autoscale.FIT)
 
-        if context.input.keyboard.just_pressed(Key.R):
+        if context.input.just_pressed(Key.R):
             context.set_resizable(not context.is_resizable())
 
-        if context.input.keyboard.just_pressed(Key.F):
+        if context.input.just_pressed(Key.F):
             self.cap = (self.cap + 1) % len(frame_caps())
             context.time.set_max_frame_rate(frame_caps()[self.cap])
 
-        if context.input.keyboard.just_pressed(Key.C):
+        if context.input.just_pressed(Key.C):
             self.cursor = (self.cursor + 1) % len(cursors())
             context.set_cursor(cursors()[self.cursor])
 

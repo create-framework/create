@@ -7,7 +7,7 @@ struct Binding
 One key or button bound to an action: a `Key`, a `MouseButton` or a `GamepadButton`. Each converts to a `Binding`, so `bind` takes them as they are: `bind("jump", Key.SPACE, GamepadButton.SOUTH)`.
 
 A trigger is bound as its button, `GamepadButton.RIGHT_TRIGGER`, which
-is held while the trigger is pulled past `Gamepad.TRIGGER_PRESS`.
+is held while the trigger is pulled past `Input.GAMEPAD_TRIGGER_PRESS`.
 
 A key binding can need modifiers held with it, a shortcut such as
 Ctrl+S: `Binding(Key.S, ctrl=True)`. Each modifier is either side of

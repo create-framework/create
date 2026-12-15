@@ -75,7 +75,7 @@ def _to_frame(rect: Rectangle, point: Point) -> Point:
 def _pointer_in(rect: Rectangle, context: Context, canvas: Canvas) -> Point:
     """The pointer, where `canvas` draws, turned into the frame where `rect`
     is upright: what a widget measures it against."""
-    return _to_frame(rect, canvas.to_local(context.input.mouse.position))
+    return _to_frame(rect, canvas.to_local(context.input.mouse_position))
 
 
 def _from_frame(rect: Rectangle, point: Point) -> Point:

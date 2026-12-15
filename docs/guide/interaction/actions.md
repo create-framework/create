@@ -8,9 +8,9 @@ an action, how to read it, and how each player has actions of their own.
 
 ## Binding and reading
 
-`context.input.actions()` holds the actions. Bind keys and buttons to an action once, in `create`,
-with `bind`, and read the action in `update` with the same three questions every device answers (see
-[Input](input.md#held-pressed-and-released)): `is_pressed`, `just_pressed` and `just_released`.
+`context.input` holds the actions. Bind keys and buttons to an action once, in `create`, with
+`bind`, and read the action in `update` with the same three questions asked of a key or a button
+(see [Input](input.md#held-pressed-and-released)): `is_pressed`, `just_pressed` and `just_released`.
 
 ```mojo
 from create import *
@@ -23,20 +23,20 @@ struct Jumper(Program):
 
     @staticmethod
     def create(mut context: Context, mut canvas: Canvas) raises -> Jumper:
-        context.input.actions().bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
-        context.input.actions().bind("left", Key.A, Key.LEFT, GamepadButton.DPAD_LEFT)
-        context.input.actions().bind("right", Key.D, Key.RIGHT, GamepadButton.DPAD_RIGHT)
+        context.input.bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
+        context.input.bind("left", Key.A, Key.LEFT, GamepadButton.DPAD_LEFT)
+        context.input.bind("right", Key.D, Key.RIGHT, GamepadButton.DPAD_RIGHT)
         return Jumper((0, canvas.bottom() + 20), Vector.ZERO)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         var on_ground = self.position.y <= canvas.bottom() + 20
-        if on_ground and context.input.actions().just_pressed("jump"):
+        if on_ground and context.input.just_pressed("jump"):
             self.velocity.y = 500
         self.velocity.x = 0
-        if context.input.actions().is_pressed("left"):
+        if context.input.is_pressed("left"):
             self.velocity.x -= 300
-        if context.input.actions().is_pressed("right"):
+        if context.input.is_pressed("right"):
             self.velocity.x += 300
         self.velocity.y -= 1200 * context.time.delta  # gravity
         self.position = self.position + self.velocity * context.time.delta
@@ -61,10 +61,10 @@ def main() raises:
 - **Actions are read once a frame, before `update`.** An action bound or unbound in `update` reads
   its new bindings from the next frame.
 - **Reading needs no `mut`.** A function that takes the context without `mut`, such as a `draw(self,
-  context: Context, mut canvas: Canvas)` method, can read `context.input.actions()`; binding and
-  unbinding need `mut`.
+  context: Context, mut canvas: Canvas)` method, can read an action; binding and unbinding need
+  `mut`.
 - **A `UI` doesn't keep the keys from an action.** Typing a name with W in it into a text field
-  still holds an action bound to W, as `context.input.keyboard.is_pressed(Key.W)` would read. Check
+  still holds an action bound to W, as `context.input.is_pressed(Key.W)` would read. Check
   `ui.wants_keyboard(context)` or `ui.wants_mouse(context)` before acting on one (see [Keeping the
   game's input apart](../ui/focus.md#keeping-the-games-input-apart)).
 - `bind` adds to the bindings an action already has, and adds none twice. `bindings(action)` lists
@@ -78,15 +78,15 @@ read with `vector`, so a program moves by it the same way whichever the player u
 
 ```mojo
 # In `create`: WASD, the arrows or the left stick move.
-context.input.actions().bind_vector(
+context.input.bind_vector(
     "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
 )
-context.input.actions().bind_vector(
+context.input.bind_vector(
     "move", left=Key.LEFT, right=Key.RIGHT, down=Key.DOWN, up=Key.UP
 )
 
 # In `update`: move at up to 300 units a second.
-self.position = self.position + context.input.actions().vector("move") * 300 * context.time.delta
+self.position = self.position + context.input.vector("move") * 300 * context.time.delta
 ```
 
 - **Each key held pulls the vector its way, by 1,** and the stick adds where it points. Opposite
@@ -105,14 +105,14 @@ stick, such as `GamepadAxis.LEFT_X`, its sideways push, or a trigger, which read
 
 ```mojo
 # In `create`: Q and E, or the right stick pushed sideways, turn the ship.
-context.input.actions().bind_axis(
+context.input.bind_axis(
     "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
 )
 # The right trigger, or W, accelerates.
-context.input.actions().bind_axis("throttle", positive=Key.W, gamepad_axis=GamepadAxis.RIGHT_TRIGGER)
+context.input.bind_axis("throttle", positive=Key.W, gamepad_axis=GamepadAxis.RIGHT_TRIGGER)
 
 # In `update`:
-self.heading -= context.input.actions().axis("turn") * 3 * context.time.delta
+self.heading -= context.input.axis("turn") * 3 * context.time.delta
 ```
 
 **An action is one kind,** buttons, an axis or a vector, set by the first call that binds it.
@@ -128,9 +128,9 @@ PC, Command on a Mac). Each matches the key on either side of the keyboard, as `
 
 ```mojo
 # In `create`: Ctrl+S saves, S on its own walks down.
-context.input.actions().bind("save", Binding(Key.S, ctrl=True))
-context.input.actions().bind("down", Key.S, Key.DOWN)
-context.input.actions().bind("redo", Binding(Key.Z, ctrl=True, shift=True))
+context.input.bind("save", Binding(Key.S, ctrl=True))
+context.input.bind("down", Key.S, Key.DOWN)
+context.input.bind("redo", Binding(Key.Z, ctrl=True, shift=True))
 ```
 
 **The binding that needs the most modifiers wins.** When the player holds Ctrl and presses S, both
@@ -147,7 +147,7 @@ and lets go of Ctrl ends "save" and starts "down" in that frame, while S is stil
 the first time the line runs, rather than reading as a key that is never pressed:
 
 ```text
-ActionMap.just_pressed: no action is named "jupm"; bind it first with ActionMap.bind
+Input.just_pressed: no action is named "jupm"; bind it first with Input.bind
   at /home/me/game/main.mojo:31:42
 ```
 
@@ -160,10 +160,10 @@ the constant everywhere:
 comptime JUMP = Action("jump")
 
 # In `create`:
-context.input.actions().bind(JUMP, Key.SPACE, GamepadButton.SOUTH)
+context.input.bind(JUMP, Key.SPACE, GamepadButton.SOUTH)
 
 # In `update`:
-if context.input.actions().just_pressed(JUMP):
+if context.input.just_pressed(JUMP):
     self.jump()
 ```
 
@@ -176,35 +176,35 @@ this reads the controls from a settings file the player can edit:
 ```mojo
 # In `create`: the jump key, read from a settings file, Space if it isn't a key.
 var settings = JSON.load("settings.json")
-context.input.actions().unbind("jump")
-context.input.actions().bind("jump", Key.from_name(settings["jump"].string()).or_else(Key.SPACE))
+context.input.unbind("jump")
+context.input.bind("jump", Key.from_name(settings["jump"].string()).or_else(Key.SPACE))
 ```
 
 ## Players
 
-**Each player has actions of their own.** `context.input.actions(player)` is player `player`'s, and
-`context.input.actions()` is player 0's, as with [gamepads](gamepads.md#players-and-connecting). A
-gamepad binding reads that player's pad, so two players can bind "jump" to the same button and each
-jumps with their own pad:
+**Each player has actions of their own.** Every call that binds or reads an action takes the player
+as `player=`, and without it acts on player 0's, as with
+[gamepads](gamepads.md#players-and-connecting). A gamepad binding reads that player's pad, so two
+players can bind "jump" to the same button and each jumps with their own pad:
 
 ```mojo
 # In `create`: two players, each on their own pad, the first also on the keyboard.
-context.input.actions(0).bind("jump", Key.SPACE, GamepadButton.SOUTH)
-context.input.actions(1).bind("jump", GamepadButton.SOUTH)
+context.input.bind("jump", Key.SPACE, GamepadButton.SOUTH)
+context.input.bind("jump", GamepadButton.SOUTH, player=1)
 ```
 
 A key or mouse button binding reads the keyboard or the mouse, whichever player's actions hold it,
 so two players sharing a keyboard bind different keys. Every player starts with only the [built-in
-actions](#built-in-actions), and a negative `player` stops the program. A `mut` context makes a
-player's actions the first time they are asked for, but one without `mut` can't, so reading through
-it the actions of a player that nothing has bound yet stops the program too.
+actions](#built-in-actions), and a negative `player` stops the program. A player's actions are made
+when something is first bound for them, or when their pad connects, so reading the actions of a
+player with neither stops the program too.
 
 ## Built-in actions
 
 Some actions are built in. The run acts on two of them itself, once `update` returns, and a `UI`
 moves its focus by the others. They are ordinary actions, so a program reads, rebinds and unbinds
-them with the same calls as its own. Their keys are in player 0's `context.input.actions()`, and
-their gamepad buttons in every player's:
+them with the same calls as its own. Their keys are in player 0's actions, and their gamepad buttons
+in every player's:
 
 | Action | What it does | Bound to |
 |---|---|---|
@@ -217,9 +217,9 @@ their gamepad buttons in every player's:
 
 ```mojo
 # In `create`: Escape quits, and F12 switches full screen instead of F11 and Alt+Enter.
-context.input.actions().bind(Action.QUIT, Key.ESCAPE)
-context.input.actions().unbind(Action.FULLSCREEN)
-context.input.actions().bind(Action.FULLSCREEN, Key.F12)
+context.input.bind(Action.QUIT, Key.ESCAPE)
+context.input.unbind(Action.FULLSCREEN)
+context.input.bind(Action.FULLSCREEN, Key.F12)
 ```
 
 **`FULLSCREEN` and `QUIT` are quiet while the player types,** and for a key a `UI` acts on. While
@@ -230,6 +230,6 @@ cancels an edit rather than ending the program, and typing never switches full s
 The program still reads them as it reads any action.
 
 **The run acts on them from every player's map,** so binding `Action.QUIT` to player 2's Start
-button lets player 2 quit too: `context.input.actions(1).bind(Action.QUIT, GamepadButton.START)`.
+button lets player 2 quit too: `context.input.bind(Action.QUIT, GamepadButton.START, player=1)`.
 Every built-in action is bound as buttons, so binding one with `bind_axis` or `bind_vector` stops
 the program.

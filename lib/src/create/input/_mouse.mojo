@@ -1,0 +1,121 @@
+from create.math.point import Point
+from create.math.vector import Vector
+
+from ._claim import _Claim
+from .mouse_button import MouseButton
+from .mouse_event import MouseEvent
+from .mouse_event_kind import MouseEventKind
+
+
+struct _MouseState(Copyable, Movable):
+    """The mouse's buttons for `Input`: which are held, which went down or
+    came up this frame, and the frame's events in order. Held buttons
+    persist from frame to frame; the edges and the events clear. The
+    pointer's position, movement and wheel are `Input`'s own fields, which
+    `Input` updates as it hands each event on."""
+
+    var _held: Int
+    var _just_pressed: Int
+    var _just_released: Int
+    var _events: List[MouseEvent]
+    var _claim: _Claim
+    """Which of several readers, such as two `UI`s, has the mouse."""
+    # Buttons are a handful of small ints (1..5), not the sparse space keys
+    # need a set for, so a bitmask is enough.
+
+    def __init__(out self):
+        self._held = 0
+        self._just_pressed = 0
+        self._just_released = 0
+        self._events = []
+        self._claim = _Claim()
+
+    def is_pressed(self, button: MouseButton) -> Bool:
+        """Whether `button` is held right now."""
+        return (self._held & button._bit()) != 0
+
+    def just_pressed(self, button: MouseButton) -> Bool:
+        """Whether `button` went down this frame: true once per click."""
+        return (self._just_pressed & button._bit()) != 0
+
+    def just_released(self, button: MouseButton) -> Bool:
+        """Whether `button` came up this frame: true once."""
+        return (self._just_released & button._bit()) != 0
+
+    def events(self) -> ref[self._events] List[MouseEvent]:
+        """This frame's events, in the order they came: every move, press,
+        release and scroll, each with the pointer's position and its time.
+        Empty on a frame nothing happened.
+
+        The fields say where the frame ended; the events keep what they
+        lose. Three moves in a frame are three `MOVE`s, though `position`
+        holds only the last, and two clicks in one frame are two `PRESS`es,
+        each where it happened.
+        """
+        return self._events
+
+    def _new_frame(mut self):
+        """Clear the edges and the events, keeping what is held. Called once
+        a frame, before that frame's events."""
+        self._just_pressed = 0
+        self._just_released = 0
+        self._events.clear()  # keeps its storage for the next frame
+
+    def _move(
+        mut self,
+        position: Point,
+        movement: Vector = Vector.ZERO,
+        time: Float64 = 0.0,
+    ):
+        self._events.append(
+            MouseEvent(
+                MouseEventKind.MOVE, position, movement=movement, time=time
+            )
+        )
+
+    def _button_down(
+        mut self, button: MouseButton, position: Point, time: Float64 = 0.0
+    ):
+        self._held |= button._bit()
+        self._just_pressed |= button._bit()
+        self._events.append(
+            MouseEvent(MouseEventKind.PRESS, position, button=button, time=time)
+        )
+
+    def _button_up(
+        mut self, button: MouseButton, position: Point, time: Float64 = 0.0
+    ):
+        # Already up when focus loss let go of it, or held as the window
+        # gained focus: no press to pair a release with.
+        if not self.is_pressed(button):
+            return
+        self._held &= ~button._bit()
+        self._just_released |= button._bit()
+        self._events.append(
+            MouseEvent(
+                MouseEventKind.RELEASE, position, button=button, time=time
+            )
+        )
+
+    def _scroll(mut self, delta: Vector, position: Point, time: Float64 = 0.0):
+        self._events.append(
+            MouseEvent(MouseEventKind.WHEEL, position, wheel=delta, time=time)
+        )
+
+    def _release_all(mut self, position: Point, time: Float64 = 0.0):
+        """Let go of every held button, each with its released edge and a
+        `RELEASE` event at `position` and `time`, as
+        `_KeyboardState._release_all` does."""
+        for value in range(1, 64):
+            var button = MouseButton(value)
+            if self._held & button._bit():
+                self._events.append(
+                    MouseEvent(
+                        MouseEventKind.RELEASE,
+                        position,
+                        button=button,
+                        time=time,
+                    )
+                )
+        self._just_released |= self._held
+        self._held = 0

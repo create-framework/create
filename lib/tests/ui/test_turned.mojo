@@ -513,7 +513,7 @@ def test_the_arrow_along_a_turned_dropdown_marks_the_next_item() raises -> None:
         next_frame(context)
         press_key(context, key)
         ui.update(context, canvas)
-        context.input.keyboard._key_up(key)
+        context.input._key_up(key)
     assert_equal(ui[dropdown].selected, 1)
 
 
@@ -815,7 +815,7 @@ def test_the_wheel_scrolls_a_turned_scroll_area_along_it() raises -> None:
     scroller.ui.update(context, canvas)
     next_frame(context)
     point_at(context, _in_window(-6, 0))
-    context.input.mouse._scroll(Vector(0, -1))  # towards you: down the column
+    context.input._mouse_scroll(Vector(0, -1))  # towards you: down the column
     scroller.ui.update(context, canvas)
     assert_true(scroller.ui[scroller.window].offset > 0)
     # C moved up its own frame, towards the window, not across it.

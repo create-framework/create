@@ -8,45 +8,68 @@ from create import *
 
 def _read_missing_player(input: Input):
     """Read player 1's actions through an immutable `Input`."""
-    _ = input.actions(1).is_pressed("jump")
+    _ = input.is_pressed("jump", player=1)
 
 
 def main() raises:
     var which = String(argv()[1])
     var input = Input()
-    var actions = ActionMap()
-    actions.bind("jump", Key.SPACE)
-    actions.bind_vector("move", left=Key.A)
-    actions.bind_axis("turn", negative=Key.Q)
+    input.bind("jump", Key.SPACE)
+    input.bind_vector("move", left=Key.A)
+    input.bind_axis("turn", negative=Key.Q)
     if which == "is-down":
-        _ = actions.is_pressed("jupm")
+        _ = input.is_pressed("jupm")
     elif which == "just-pressed":
-        _ = actions.just_pressed("jupm")
+        _ = input.just_pressed("jupm")
     elif which == "just-released":
-        _ = actions.just_released("jupm")
+        _ = input.just_released("jupm")
     elif which == "is-down-vector":
-        _ = actions.is_pressed("move")
+        _ = input.is_pressed("move")
     elif which == "axis-of-buttons":
-        _ = actions.axis("jump")
+        _ = input.axis("jump")
     elif which == "vector-of-axis":
-        _ = actions.vector("turn")
+        _ = input.vector("turn")
     elif which == "bind-vector":
-        actions.bind("move", Key.SPACE)
+        input.bind("move", Key.SPACE)
     elif which == "bind-axis-buttons":
-        actions.bind_axis("jump", negative=Key.Q)
+        input.bind_axis("jump", negative=Key.Q)
     elif which == "bind-vector-axis":
-        actions.bind_vector("turn", left=Key.A)
+        input.bind_vector("turn", left=Key.A)
     elif which == "axis-unbound":
-        _ = actions.axis("nothing")
+        _ = input.axis("nothing")
     elif which == "vector-unbound":
-        _ = actions.vector("nothing")
+        _ = input.vector("nothing")
     elif which == "bind-vector-built-in":
-        actions.bind_vector(Action.QUIT, up=Key.Q)
+        input.bind_vector(Action.QUIT, up=Key.Q)
     elif which == "bind-axis-built-in":
-        actions.bind_axis(Action.FULLSCREEN, positive=Key.F11)
+        input.bind_axis(Action.FULLSCREEN, positive=Key.F11)
     elif which == "gamepad":
-        _ = input.gamepad(-1)
+        _ = input.gamepad_left_stick(player=-1)
     elif which == "actions":
-        _ = input.actions(-1).bindings("jump")
+        _ = input.bindings("jump", player=-1)
     elif which == "actions-missing":
         _read_missing_player(input)
+    elif which == "gamepad-events":
+        _ = len(input.gamepad_events(player=-1))
+    elif which == "is-gamepad-connected":
+        _ = input.is_gamepad_connected(player=-1)
+    elif which == "gamepad-just-connected":
+        _ = input.gamepad_just_connected(player=-1)
+    elif which == "gamepad-just-disconnected":
+        _ = input.gamepad_just_disconnected(player=-1)
+    elif which == "gamepad-name":
+        _ = input.gamepad_name(player=-1)
+    elif which == "gamepad-right-stick":
+        _ = input.gamepad_right_stick(player=-1)
+    elif which == "gamepad-left-trigger":
+        _ = input.gamepad_left_trigger(player=-1)
+    elif which == "gamepad-right-trigger":
+        _ = input.gamepad_right_trigger(player=-1)
+    elif which == "gamepad-button":
+        _ = input.gamepad_button(player=-1)
+    elif which == "rumble":
+        input.rumble(0.2, player=-1)
+    elif which == "unbind":
+        input.unbind("jump", player=-1)
+    elif which == "is-down-gamepad":
+        _ = input.is_pressed(GamepadButton.SOUTH, player=-1)

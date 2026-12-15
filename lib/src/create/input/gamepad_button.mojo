@@ -1,7 +1,7 @@
 struct GamepadButton(
     Copyable, Equatable, ImplicitlyCopyable, Movable, Writable
 ):
-    """A gamepad button, for `Gamepad.is_pressed`/`just_pressed`/`just_released`.
+    """A gamepad button, for `Input.is_pressed`/`just_pressed`/`just_released`.
 
     Matches SDL's own button numbering. The face buttons are named by
     position, not label, because the labels disagree: `SOUTH` is Xbox A,
@@ -12,7 +12,7 @@ struct GamepadButton(
     A wrapped button number rather than a bare `Int`, like `Key`, so a stray
     number cannot be passed where a button is expected.
 
-    `NONE` is no button, what `Gamepad.button` reads before any press (SDL's
+    `NONE` is no button, what `Input.gamepad_button` reads before any press (SDL's
     invalid button, since `SOUTH` is 0); it is never down.
     """
 
@@ -51,7 +51,7 @@ struct GamepadButton(
     comptime MISC_6 = GamepadButton(25)
     comptime LEFT_TRIGGER = GamepadButton(26)
     """The left trigger pulled past halfway, read as a button: not one SDL
-    sends, but worked out from `Gamepad.left_trigger` so a pull has edges."""
+    sends, but worked out from `Input.gamepad_left_trigger` so a pull has edges."""
     comptime RIGHT_TRIGGER = GamepadButton(27)
     """The right trigger pulled past halfway, like `LEFT_TRIGGER`."""
 
@@ -86,7 +86,7 @@ struct GamepadButton(
         return None
 
     def _bit(self) -> Int:
-        """This button's bit in `Gamepad`'s button masks; 0, never set, for
+        """This button's bit in a gamepad's button masks; 0, never set, for
         `NONE` and for a number no mask can hold."""
         if 0 <= self.value < 64:
             return 1 << self.value

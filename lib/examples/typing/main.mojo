@@ -79,7 +79,7 @@ struct Typing(Program):
         # Once the phrase is typed, Enter moves on to the next one.
         var target = characters(self.phrases[self.phrase])
         var finished = self.field.text() == self.phrases[self.phrase]
-        if finished and context.input.keyboard.just_pressed(Key.ENTER):
+        if finished and context.input.just_pressed(Key.ENTER):
             self.phrase = (self.phrase + 1) % len(self.phrases)
             self.field.set_text("")
             self.result = ""
@@ -139,7 +139,7 @@ struct Typing(Program):
     def count_keystrokes(mut self, context: Context, target: List[String]):
         """Count this frame's typed characters, and those that went in wrong
         for where the caret put them. The clock starts on the first."""
-        var typed = characters(context.input.keyboard.text)
+        var typed = characters(context.input.typed_text)
         if not typed:
             return
 

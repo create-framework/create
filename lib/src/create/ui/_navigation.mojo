@@ -55,7 +55,7 @@ def _keys(context: Context, action: Action) -> _Reading:
     for ref actions in context.input._actions:
         reading.merge(
             actions._keyboard_reading(
-                action, context.input.keyboard, context.input.mouse
+                action, context.input._keyboard, context.input._mouse
             )
         )
     return reading
@@ -85,7 +85,7 @@ def _pad(context: Context, player: Optional[Int], action: Action) -> _Reading:
         if pad.connected and slot < len(context.input._actions):
             reading.merge(
                 context.input._actions[slot]._gamepad_reading(
-                    action, context.input.keyboard, pad
+                    action, context.input._keyboard, pad
                 )
             )
     return reading^

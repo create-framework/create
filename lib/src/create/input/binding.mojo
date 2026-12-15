@@ -1,10 +1,10 @@
 from std.bit import pop_count
 
 from .key import Key
-from .keyboard import Keyboard
-from .mouse import Mouse
+from ._keyboard import _KeyboardState
+from ._mouse import _MouseState
 from .mouse_button import MouseButton
-from .gamepad import Gamepad
+from ._gamepad import _GamepadState
 from .gamepad_button import GamepadButton
 
 # What a binding reads.
@@ -25,7 +25,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     they are: `bind("jump", Key.SPACE, GamepadButton.SOUTH)`.
 
     A trigger is bound as its button, `GamepadButton.RIGHT_TRIGGER`, which
-    is held while the trigger is pulled past `Gamepad.TRIGGER_PRESS`.
+    is held while the trigger is pulled past `Input.GAMEPAD_TRIGGER_PRESS`.
 
     A key binding can need modifiers held with it, a shortcut such as
     Ctrl+S: `Binding(Key.S, ctrl=True)`. Each modifier is either side of
@@ -115,7 +115,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         specific than another."""
         return pop_count(self._modifiers)
 
-    def _modifiers_held(self, keyboard: Keyboard) -> Bool:
+    def _modifiers_held(self, keyboard: _KeyboardState) -> Bool:
         """Whether every modifier it needs is held."""
         return (
             (not (self._modifiers & _CTRL) or keyboard.is_pressed(Key.CTRL))
@@ -128,7 +128,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             )
         )
 
-    def _key_matches(self, keyboard: Keyboard) -> Bool:
+    def _key_matches(self, keyboard: _KeyboardState) -> Bool:
         """Whether its key is held or went down this frame, with its
         modifiers held; for a key binding."""
         var key = Key(self._code)
@@ -137,7 +137,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         ) and self._modifiers_held(keyboard)
 
     def _is_pressed(
-        self, keyboard: Keyboard, mouse: Mouse, pad: Gamepad
+        self, keyboard: _KeyboardState, mouse: _MouseState, pad: _GamepadState
     ) -> Bool:
         if self._kind == _KEY:
             return keyboard.is_pressed(
@@ -150,7 +150,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     def _is_gamepad(self) -> Bool:
         return self._kind == _GAMEPAD_BUTTON
 
-    def _just_typed(self, keyboard: Keyboard) -> Bool:
+    def _just_typed(self, keyboard: _KeyboardState) -> Bool:
         """Whether its key went down or auto-repeated this frame, with its
         modifiers held; never, for a button."""
         return (
@@ -160,7 +160,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         )
 
     def _just_released(
-        self, keyboard: Keyboard, mouse: Mouse, pad: Gamepad
+        self, keyboard: _KeyboardState, mouse: _MouseState, pad: _GamepadState
     ) -> Bool:
         """Whether its key or button came up this frame, whatever the
         modifiers."""
@@ -171,7 +171,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         return pad.just_released(GamepadButton(self._code))
 
     def _just_pressed(
-        self, keyboard: Keyboard, mouse: Mouse, pad: Gamepad
+        self, keyboard: _KeyboardState, mouse: _MouseState, pad: _GamepadState
     ) -> Bool:
         if self._kind == _KEY:
             return keyboard.just_pressed(

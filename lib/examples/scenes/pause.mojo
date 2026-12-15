@@ -26,7 +26,7 @@ struct Pause(Movable):
             canvas.text("Paused", (0, 80))
 
         var next = Scene.PAUSE
-        if context.input.keyboard.just_pressed(Key.ESCAPE):
+        if context.input.just_pressed(Key.ESCAPE):
             next = Scene.PLAY
 
         self.menu.update(context, canvas)

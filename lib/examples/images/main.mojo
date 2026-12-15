@@ -80,10 +80,10 @@ struct Images(Program):
         var corner = WHEEL_POSITION + Vector(-WHEEL_SIZE / 2, WHEEL_SIZE / 2)
         var scale = Float64(WHEEL_CELLS) / WHEEL_SIZE
         var column = Int(
-            floor((context.input.mouse.position.x - corner.x) * scale)
+            floor((context.input.mouse_position.x - corner.x) * scale)
         )
         var row = Int(
-            floor((corner.y - context.input.mouse.position.y) * scale)
+            floor((corner.y - context.input.mouse_position.y) * scale)
         )
 
         if 0 <= column < WHEEL_CELLS and 0 <= row < WHEEL_CELLS:

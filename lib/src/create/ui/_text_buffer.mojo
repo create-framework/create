@@ -71,7 +71,7 @@ struct _TextBuffer(Copyable, Movable):
         """Apply one frame's typing, in the order it was typed. Takes the
         whole `Context` for its clipboard, which copy, cut and paste use."""
         # Copied, since copy and cut write to the context it lives on.
-        var events = context.input.keyboard.events().copy()
+        var events = context.input.keyboard_events().copy()
         for event in events:
             if event.kind == KeyboardEventKind.TEXT:
                 self.insert(event.text)

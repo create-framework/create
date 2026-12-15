@@ -12,9 +12,9 @@ The run: the `Program` trait, `run` and `run_headless`, the run's state (`Contex
 
 ## [`create.input`](input/README.md)
 
-The run's input (`Input`), which `Context` holds, and the devices it gathers: `Keyboard`, `Mouse` and `Gamepad`, the `Key`, `MouseButton` and `GamepadButton` they are read with, and the events each keeps in the order they came (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`); and the actions read from them: `Action`, `Binding` and each player's `ActionMap`.
+The run's input, `Input`, which `Context` holds: every key, mouse button, gamepad button and action, read with one call whatever the device, the devices' readings, and the input settings. Beside it, the `Key`, `MouseButton` and `GamepadButton` presses are read with, the events each device keeps in the order they came (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`), and what actions are bound with: `Action`, `Binding`, `GamepadAxis` and `Stick`.
 
-- **Types:** [`Keyboard`](input/keyboard.md), [`KeyboardEvent`](input/keyboardevent.md), [`KeyboardEventKind`](input/keyboardeventkind.md), [`Key`](input/key.md), [`Mouse`](input/mouse.md), [`MouseEvent`](input/mouseevent.md), [`MouseEventKind`](input/mouseeventkind.md), [`MouseButton`](input/mousebutton.md), [`Gamepad`](input/gamepad.md), [`GamepadAxis`](input/gamepadaxis.md), [`GamepadEvent`](input/gamepadevent.md), [`GamepadEventKind`](input/gamepadeventkind.md), [`GamepadButton`](input/gamepadbutton.md), [`Action`](input/action.md), [`Binding`](input/binding.md), [`ActionMap`](input/actionmap.md), [`Stick`](input/stick.md), [`Input`](input/input.md)
+- **Types:** [`Input`](input/input.md), [`KeyboardEvent`](input/keyboardevent.md), [`KeyboardEventKind`](input/keyboardeventkind.md), [`Key`](input/key.md), [`MouseEvent`](input/mouseevent.md), [`MouseEventKind`](input/mouseeventkind.md), [`MouseButton`](input/mousebutton.md), [`GamepadAxis`](input/gamepadaxis.md), [`GamepadEvent`](input/gamepadevent.md), [`GamepadEventKind`](input/gamepadeventkind.md), [`GamepadButton`](input/gamepadbutton.md), [`Action`](input/action.md), [`Binding`](input/binding.md), [`Stick`](input/stick.md)
 
 ## [`create.math`](math/README.md)
 

@@ -47,14 +47,14 @@ struct _Driver:
 
     def type(mut self, text: String) raises:
         next_frame(self.context)
-        self.context.input.keyboard._type_text(text)
+        self.context.input._type_text(text)
         self.frame()
 
     def key(mut self, key: Key) raises:
         next_frame(self.context)
         press_key(self.context, key)
         self.frame()
-        self.context.input.keyboard._key_up(key)
+        self.context.input._key_up(key)
 
 
 def test_a_typed_number_counts_on_enter() raises -> None:
@@ -124,7 +124,7 @@ def test_the_arrows_and_a_gamepad_step_it_in_a_ui() raises -> None:
     next_frame(context)
     press_key(context, Key.UP)
     ui.update(context, canvas)
-    context.input.keyboard._key_up(Key.UP)
+    context.input._key_up(Key.UP)
     assert_equal(ui[players].value, 3.0)
     assert_true(ui.is_focused(players))  # the arrow didn't move focus
     next_frame(context)

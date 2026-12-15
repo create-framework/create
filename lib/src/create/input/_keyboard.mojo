@@ -4,34 +4,12 @@ from .keyboard_event import KeyboardEvent
 from .keyboard_event_kind import KeyboardEventKind
 
 
-struct Keyboard(Copyable, Movable, Writable):
-    """The keyboard's state for one frame, read as `context.input.keyboard`.
+struct _KeyboardState(Copyable, Movable):
+    """The keyboard's keys for `Input`: which are held, which went down,
+    came up or were typed this frame, and the frame's events in order.
+    Held keys persist from frame to frame; the edges and the events clear.
+    The most recent key and the typed text are `Input`'s own fields."""
 
-    `is_pressed` is true every frame a key is held. `just_pressed` and
-    `just_released` report the key going down or coming up in this frame.
-    `just_typed` also reports repeats while a key is held, so an editing
-    key like Backspace can keep acting at the system's repeat rate.
-
-    `text` is what those keys wrote, as characters rather than keys: shift,
-    the keyboard layout and any IME already applied. A text field appends
-    `text` and handles Backspace and the arrows through `just_typed`, as a
-    `text_field` does.
-
-    `events()` lists the frame's presses, repeats, releases and text in
-    the order they came, each with its time, for what the flags lose: a key
-    tapped twice in one frame, or which of two keys went down first.
-
-    It is the loop's own `Keyboard`, not a copy: held keys persist in it
-    from frame to frame, and only the edges, `text` and the events clear.
-    So read it and don't write it.
-    """
-
-    var key: Key
-    """The most recent key pressed (`Key.NONE` before any). Kept until the
-    next press; auto-repeat of a held key does not count as one."""
-    var text: String
-    """The text typed this frame, UTF-8: empty on most frames, several
-    characters when typing outpaces the frame rate."""
     var _held: _KeySet
     var _just_pressed: _KeySet
     var _just_released: _KeySet
@@ -43,8 +21,6 @@ struct Keyboard(Copyable, Movable, Writable):
     """Which of several readers, such as two `UI`s, has the keyboard."""
 
     def __init__(out self):
-        self.key = Key.NONE
-        self.text = ""
         self._held = _KeySet()
         self._just_pressed = _KeySet()
         self._just_released = _KeySet()
@@ -81,17 +57,13 @@ struct Keyboard(Copyable, Movable, Writable):
         """
         return self._events
 
-    def write_to[W: Writer](self, mut writer: W):
-        writer.write("Keyboard(key=", self.key, ", text=", repr(self.text), ")")
-
     def _new_frame(mut self):
-        """Clear the edges and the typed text, keeping what is held. Called
-        once a frame, before that frame's events."""
+        """Clear the edges and the events, keeping what is held. Called once
+        a frame, before that frame's events."""
         self._just_pressed.clear_all()
         self._just_released.clear_all()
         self._typed.clear_all()
         self._events.clear()  # keeps its storage for the next frame
-        self.text = ""
 
     def _key_down(mut self, key: Key, label: Int = 0, time: Float64 = 0.0):
         # A KeyDown for a key already held is SDL's auto-repeat: typed, but
@@ -100,7 +72,6 @@ struct Keyboard(Copyable, Movable, Writable):
         var kind = KeyboardEventKind.REPEAT
         if not self.is_pressed(key):
             kind = KeyboardEventKind.PRESS
-            self.key = key
             self._held.set(key)
             self._just_pressed.set(key)
         self._events.append(self._event(kind, key, label, "", time))
@@ -129,7 +100,6 @@ struct Keyboard(Copyable, Movable, Writable):
             )
 
     def _type_text(mut self, text: String, time: Float64 = 0.0):
-        self.text += text
         self._events.append(
             self._event(KeyboardEventKind.TEXT, Key.NONE, 0, text, time)
         )

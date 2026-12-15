@@ -68,19 +68,19 @@ def apply_events(
             context._exposed = True
         elif event.isa[KeyDown]():
             ref down = event[KeyDown]
-            context.input.keyboard._key_down(
+            context.input._key_down(
                 Key(down.scancode),
                 down.keycode,
                 context.time._seconds_at(down.timestamp),
             )
         elif event.isa[KeyUp]():
             ref up = event[KeyUp]
-            context.input.keyboard._key_up(
+            context.input._key_up(
                 Key(up.scancode), context.time._seconds_at(up.timestamp)
             )
         elif event.isa[TextInput]():
             ref typed = event[TextInput]
-            context.input.keyboard._type_text(
+            context.input._type_text(
                 typed.text, context.time._seconds_at(typed.timestamp)
             )
         elif event.isa[MouseMoved]():
@@ -93,28 +93,28 @@ def apply_events(
             var origin = _to_screen(
                 view, e.x - e.x_motion, e.y - e.y_motion, px_per_point
             )
-            context.input.mouse._move(
+            context.input._mouse_move(
                 position,
                 position - origin,
                 context.time._seconds_at(e.timestamp),
             )
         elif event.isa[MouseButtonDown]():
             var e = event[MouseButtonDown]
-            context.input.mouse._button_down(
+            context.input._mouse_button_down(
                 MouseButton(e.button),
                 _to_screen(view, e.x, e.y, px_per_point),
                 context.time._seconds_at(e.timestamp),
             )
         elif event.isa[MouseButtonUp]():
             var e = event[MouseButtonUp]
-            context.input.mouse._button_up(
+            context.input._mouse_button_up(
                 MouseButton(e.button),
                 _to_screen(view, e.x, e.y, px_per_point),
                 context.time._seconds_at(e.timestamp),
             )
         elif event.isa[MouseWheel]():
             var e = event[MouseWheel]
-            context.input.mouse._scroll(
+            context.input._mouse_scroll(
                 Vector(e.x, e.y), context.time._seconds_at(e.timestamp)
             )
         elif event.isa[GamepadAdded]():

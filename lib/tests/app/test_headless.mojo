@@ -244,12 +244,11 @@ struct PressesOnce(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         if context.time.frame_count() == 2:
-            context.input.keyboard._key_down(Key.A)
-            context.input.keyboard._type_text("a")
-        var held = context.input.keyboard.is_pressed(Key.A)
+            context.input._key_down(Key.A)
+            context.input._type_text("a")
+        var held = context.input.is_pressed(Key.A)
         var edge = (
-            context.input.keyboard.just_pressed(Key.A)
-            or context.input.keyboard.text != ""
+            context.input.just_pressed(Key.A) or context.input.typed_text != ""
         )
         canvas.background(Color.GREEN if held and not edge else Color.RED)
 
