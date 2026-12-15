@@ -8,19 +8,19 @@ how to change the pointer's look. What every device has in common (`is_pressed`,
 ## Buttons
 
 `context.input.is_pressed(button)`, `just_pressed(button)` and `just_released(button)` ask about a
-mouse button: `MouseButton.LEFT`, `RIGHT`, `MIDDLE` (pressing the wheel in), or `BACK` and
-`FORWARD`, the side buttons some mice have.
+mouse button: `Mouse.LEFT`, `RIGHT`, `MIDDLE` (pressing the wheel in), or `BACK` and `FORWARD`, the
+side buttons some mice have.
 
 ```mojo
 # In `update`:
-if context.input.just_pressed(MouseButton.LEFT):  # the left button went down this frame
+if context.input.just_pressed(Mouse.LEFT):  # the left button went down this frame
     self.selected = self.hovered
-if context.input.is_pressed(MouseButton.RIGHT):  # the right button is held
+if context.input.is_pressed(Mouse.RIGHT):  # the right button is held
     # Drag the world: `mouse_movement` is in screen units, so undo the zoom.
     self.camera.position = self.camera.position - context.input.mouse_movement / self.camera.zoom()
 ```
 
-`context.input.mouse_button` is the most recently pressed button, or `MouseButton.NONE` before any.
+`context.input.mouse_button` is the most recently pressed button, or `Mouse.NONE` before any.
 
 ## Position and movement
 
@@ -112,7 +112,7 @@ Then ask the shape whether it holds the point, with `contains`:
 ```mojo
 # In `update`, with a `camera: Camera` field and a `button: Rectangle` in the world:
 var pointer = self.camera.to_world(context.input.mouse_position)
-if self.button.contains(pointer) and context.input.just_pressed(MouseButton.LEFT):
+if self.button.contains(pointer) and context.input.just_pressed(Mouse.LEFT):
     self.start_game()
 ```
 

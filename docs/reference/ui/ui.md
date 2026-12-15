@@ -411,7 +411,7 @@ Whether the mouse is the tree's this frame: the pointer is over one of its widge
 
 ```mojo
 # In `update`, after the tree's `update`:
-if context.input.just_pressed(MouseButton.LEFT) and not self.ui.wants_mouse(context):
+if context.input.just_pressed(Mouse.LEFT) and not self.ui.wants_mouse(context):
     self.fire()
 ```
 

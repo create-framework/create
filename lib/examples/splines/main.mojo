@@ -70,20 +70,20 @@ struct Splines(Program):
 
         # A press on a point grabs it; a press anywhere else adds a point there
         # and grabs that.
-        if context.input.just_pressed(MouseButton.LEFT):
+        if context.input.just_pressed(Mouse.LEFT):
             self.dragging = self.point_under(mouse)
             if self.dragging < 0:
                 self.points.append(mouse)
                 self.dragging = len(self.points) - 1
 
-        if context.input.just_released(MouseButton.LEFT):
+        if context.input.just_released(Mouse.LEFT):
             self.dragging = -1
 
         if self.dragging >= 0:
             self.points[self.dragging] = mouse
 
         # Right-clicking a point removes it.
-        if context.input.just_pressed(MouseButton.RIGHT):
+        if context.input.just_pressed(Mouse.RIGHT):
             var i = self.point_under(mouse)
             if i >= 0:
                 _ = self.points.pop(i)

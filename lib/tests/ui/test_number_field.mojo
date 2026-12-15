@@ -128,7 +128,7 @@ def test_the_arrows_and_a_gamepad_step_it_in_a_ui() raises -> None:
     assert_equal(ui[players].value, 3.0)
     assert_true(ui.is_focused(players))  # the arrow didn't move focus
     next_frame(context)
-    press_pad(context, GamepadButton.DPAD_DOWN)
+    press_pad(context, Gamepad.DPAD_DOWN)
     ui.update(context, canvas)
     assert_equal(ui[players].value, 2.0)
     assert_true(ui.is_focused(players))

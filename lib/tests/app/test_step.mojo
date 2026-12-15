@@ -90,7 +90,7 @@ def test_geometry_comes_from_the_viewport() raises -> None:
 struct ClickPainter(Program):
     """Paints red the frame the mouse is pressed, blue otherwise.
 
-    Nothing here is fed by SDL — `Mouse` is a plain struct a test can fill in
+    Nothing here is fed by SDL — `Input` is a plain struct a test can fill in
     and hand straight to `step`, unlike the removed per-event callbacks,
     which only the run loop could ever fire. This is what makes click-driven
     behaviour assertable the same way the pixel tests already assert on
@@ -104,7 +104,7 @@ struct ClickPainter(Program):
         return ClickPainter(False)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        self.clicked = context.input.just_pressed(MouseButton.LEFT)
+        self.clicked = context.input.just_pressed(Mouse.LEFT)
 
         canvas.background(Color.RED if self.clicked else Color.BLUE)
 
@@ -291,10 +291,10 @@ def test_any_players_quit_quits() raises -> None:
     var context = _context()
     context.input._gamepads._connect(7, "Test pad")
     context.input._gamepads._connect(8, "Test pad")
-    context.input.bind(Action.QUIT, GamepadButton.START, player=1)
+    context.input.bind(Action.QUIT, Gamepad.START, player=1)
     context._new_input_frame()
     context._count_frame()
-    context.input._gamepads._button_down(8, GamepadButton.START)
+    context.input._gamepads._button_down(8, Gamepad.START)
     var start = _PersistentCanvasState()
     context._set_viewport(start, 32, 32)
     var state = _step(Idle(), context, start^)

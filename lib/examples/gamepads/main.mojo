@@ -70,12 +70,12 @@ struct Gamepads(Program):
                 self.positions[i] + stick * speed * context.time.delta
             )
 
-            if context.input.just_pressed(GamepadButton.SOUTH, player=i):
+            if context.input.just_pressed(Gamepad.SOUTH, player=i):
                 self.colors[i] = (self.colors[i] + 1) % len(palette)
                 context.input.rumble(
                     0.1, low_frequency=0, high_frequency=1, player=i
                 )
-            if context.input.just_pressed(GamepadButton.START, player=i):
+            if context.input.just_pressed(Gamepad.START, player=i):
                 self.positions[i] = Point(Float64(i) * 120 - 180, 0)
 
             var pull = context.input.gamepad_left_trigger(player=i)

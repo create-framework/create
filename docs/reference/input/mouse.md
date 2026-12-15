@@ -1,7 +1,7 @@
-# MouseButton
+# Mouse
 
 ```mojo
-struct MouseButton
+struct Mouse
 ```
 
 A mouse button, for `Input.is_pressed`/`just_pressed`/`just_released`.
@@ -13,7 +13,7 @@ their mouse and thinks "that's my X1 button."
 
 A wrapped button number rather than a bare `Int`, like `Key`, so a stray
 number cannot be passed where a button is expected: the numbering is not
-what anyone guesses (`RIGHT` is 3, not 2). `MouseButton(n)` names a
+what anyone guesses (`RIGHT` is 3, not 2). `Mouse(n)` names a
 button past `FORWARD` on a mouse that has one.
 
 `NONE` is no button, what `Input.mouse_button` reads before any press;
@@ -23,12 +23,12 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 
 ## Constants
 
-- `NONE = MouseButton(Int(0))`
-- `LEFT = MouseButton(Int(1))`
-- `MIDDLE = MouseButton(Int(2))`
-- `RIGHT = MouseButton(Int(3))`
-- `BACK = MouseButton(Int(4))`
-- `FORWARD = MouseButton(Int(5))`
+- `NONE = Mouse(Int(0))`
+- `LEFT = Mouse(Int(1))`
+- `MIDDLE = Mouse(Int(2))`
+- `RIGHT = Mouse(Int(3))`
+- `BACK = Mouse(Int(4))`
+- `FORWARD = Mouse(Int(5))`
 
 ## Fields
 

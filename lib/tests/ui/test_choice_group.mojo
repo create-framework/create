@@ -85,7 +85,7 @@ def test_a_gamepad_push_moves_the_choice() raises -> None:
     var group = _in_a_ui(ui, context)
     var canvas = Canvas(400, 300)
     next_frame(context)
-    press_pad(context, GamepadButton.DPAD_UP)
+    press_pad(context, Gamepad.DPAD_UP)
     ui.update(context, canvas)
     assert_equal(ui[group].selected, 0)
     assert_true(ui[group].just_changed())

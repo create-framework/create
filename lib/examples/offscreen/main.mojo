@@ -73,10 +73,10 @@ struct Offscreen(Program):
             self.layer.clear()
             self.strokes = self.layer.snapshot()
 
-        if context.input.just_pressed(MouseButton.LEFT):
+        if context.input.just_pressed(Mouse.LEFT):
             self.stamp(mouse, color)
             self.last_stamp = mouse
-        elif context.input.is_pressed(MouseButton.LEFT):
+        elif context.input.is_pressed(Mouse.LEFT):
             # Stamps evenly spaced from the last one towards the mouse, so a
             # fast drag paints a line rather than dots.
             var to_mouse = mouse - self.last_stamp
@@ -86,7 +86,7 @@ struct Offscreen(Program):
                 self.last_stamp = at
                 self.stamp(at, color)
 
-        if context.input.is_pressed(MouseButton.LEFT):
+        if context.input.is_pressed(Mouse.LEFT):
             # Read only while painting: a read copies the layer.
             self.strokes = self.layer.snapshot()
 
@@ -106,7 +106,7 @@ struct Offscreen(Program):
         canvas.image(self.strokes, (0, 0), canvas.width(), canvas.height())
 
         # The brush under the mouse, faint, in the colour it would paint.
-        if not context.input.is_pressed(MouseButton.LEFT):
+        if not context.input.is_pressed(Mouse.LEFT):
             with canvas.style(tint=color, opacity=PREVIEW_OPACITY):
                 canvas.image(self.brush, mouse, BRUSH_SIZE, BRUSH_SIZE)
 

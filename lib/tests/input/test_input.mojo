@@ -3,10 +3,10 @@
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create.input.input import Input
-from create.input.gamepad_button import GamepadButton
+from create.input.gamepad import Gamepad
 from create.input.key import Key
 from create.input.action import Action
-from create.input.mouse_button import MouseButton
+from create.input.mouse import Mouse
 from create.math.point import Point
 from create.math.vector import Vector
 
@@ -69,17 +69,17 @@ def test_each_press_reads_its_own_device_and_player() raises -> None:
     input._gamepads._connect(1, "One")
     input._gamepads._connect(2, "Two")
     input.bind("jump", Key.A)
-    input.bind("fire", GamepadButton.SOUTH, player=1)
+    input.bind("fire", Gamepad.SOUTH, player=1)
     input._key_down(Key.A)
-    input._mouse_button_down(MouseButton.RIGHT, Point(0, 0))
-    input._gamepads._button_down(2, GamepadButton.SOUTH)
+    input._mouse_button_down(Mouse.RIGHT, Point(0, 0))
+    input._gamepads._button_down(2, Gamepad.SOUTH)
     input._read_actions()
     assert_true(input.is_pressed(Key.A))
     assert_false(input.is_pressed(Key.B))
-    assert_true(input.just_pressed(MouseButton.RIGHT))
-    assert_false(input.is_pressed(MouseButton.LEFT))
-    assert_false(input.is_pressed(GamepadButton.SOUTH))
-    assert_true(input.just_pressed(GamepadButton.SOUTH, player=1))
+    assert_true(input.just_pressed(Mouse.RIGHT))
+    assert_false(input.is_pressed(Mouse.LEFT))
+    assert_false(input.is_pressed(Gamepad.SOUTH))
+    assert_true(input.just_pressed(Gamepad.SOUTH, player=1))
     assert_true(input.is_pressed("jump"))
     assert_true(input.just_pressed("fire", player=1))
 
@@ -87,7 +87,7 @@ def test_each_press_reads_its_own_device_and_player() raises -> None:
 def test_a_slot_no_pad_holds_reads_as_nothing() raises -> None:
     var input = Input()
     assert_false(input.is_gamepad_connected(player=3))
-    assert_false(input.is_pressed(GamepadButton.SOUTH, player=3))
+    assert_false(input.is_pressed(Gamepad.SOUTH, player=3))
     assert_equal(input.gamepad_left_stick(player=3), Vector.ZERO)
     assert_equal(input.gamepad_name(player=3), "")
     assert_equal(len(input.gamepad_events(player=3)), 0)
@@ -98,7 +98,7 @@ def test_a_connected_pads_player_reads_the_built_in_actions() raises -> None:
     input._gamepads._connect(1, "One")
     input._gamepads._connect(2, "Two")
     input._read_actions()
-    input._gamepads._button_down(2, GamepadButton.SOUTH)
+    input._gamepads._button_down(2, Gamepad.SOUTH)
     input._read_actions()
     assert_true(input.just_pressed(Action.UI_ACCEPT, player=1))
 

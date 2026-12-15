@@ -5,7 +5,7 @@ from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Line, Rectangle
-from create.input import Action, Key, MouseButton
+from create.input import Action, Key, Mouse
 from create.math import Point
 from create.drawing import Align, Canvas, Style, Text
 from create.drawing.style import _ResolvedStyle
@@ -232,7 +232,7 @@ struct TextField(
                 self._focused = False
             elif self._pointer.just_pressed:
                 self._focused = True
-            elif context.input.just_pressed(MouseButton.LEFT) and not inside:
+            elif context.input.just_pressed(Mouse.LEFT) and not inside:
                 self._focused = False
             elif self._focused and _keys(context, Action.UI_BACK).just_pressed:
                 self._focused = False

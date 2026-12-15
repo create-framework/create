@@ -79,13 +79,13 @@ struct Polygons(Program):
         # Held where it was grabbed, so the pentagram doesn't jump to put
         # its middle under the cursor.
         var first = self.pentagram.vertices[0]
-        if context.input.just_pressed(
-            MouseButton.LEFT
-        ) and self.pentagram.contains(mouse):
+        if context.input.just_pressed(Mouse.LEFT) and self.pentagram.contains(
+            mouse
+        ):
             self.dragging = True
             self.grab = first - mouse
 
-        if context.input.just_released(MouseButton.LEFT):
+        if context.input.just_released(Mouse.LEFT):
             self.dragging = False
         if self.dragging:
             self.pentagram = self.pentagram.move_by(mouse + self.grab - first)

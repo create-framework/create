@@ -9,7 +9,7 @@ from ._mouse import _MouseState
 from ._gamepad import _GamepadState
 from .gamepad_axis import GamepadAxis
 from .key import Key
-from .gamepad_button import GamepadButton
+from .gamepad import Gamepad
 from .stick import Stick
 from std.math import clamp
 from create.math import Vector
@@ -120,12 +120,12 @@ struct _ActionMapState(Copyable, Movable):
             map._default(Action.UI_BACK, Key.ESCAPE)
             map._default(Action.UI_NEXT, Key.TAB)
             map._default(Action.UI_PREVIOUS, Binding(Key.TAB, shift=True))
-        map._default(Action.UI_UP, GamepadButton.DPAD_UP)
-        map._default(Action.UI_DOWN, GamepadButton.DPAD_DOWN)
-        map._default(Action.UI_LEFT, GamepadButton.DPAD_LEFT)
-        map._default(Action.UI_RIGHT, GamepadButton.DPAD_RIGHT)
-        map._default(Action.UI_ACCEPT, GamepadButton.SOUTH)
-        map._default(Action.UI_BACK, GamepadButton.EAST)
+        map._default(Action.UI_UP, Gamepad.DPAD_UP)
+        map._default(Action.UI_DOWN, Gamepad.DPAD_DOWN)
+        map._default(Action.UI_LEFT, Gamepad.DPAD_LEFT)
+        map._default(Action.UI_RIGHT, Gamepad.DPAD_RIGHT)
+        map._default(Action.UI_ACCEPT, Gamepad.SOUTH)
+        map._default(Action.UI_BACK, Gamepad.EAST)
         _ = map._declare(Action.UI_NEXT)
         _ = map._declare(Action.UI_PREVIOUS)
         return map^
@@ -324,7 +324,12 @@ struct _ActionMapState(Copyable, Movable):
             )
         return state
 
-    def _read(mut self, keyboard: _KeyboardState, mouse: _MouseState, pad: _GamepadState):
+    def _read(
+        mut self,
+        keyboard: _KeyboardState,
+        mouse: _MouseState,
+        pad: _GamepadState,
+    ):
         """Read every action from the devices as they are this frame.
 
         An action starts when one of its bindings went down this frame, or
@@ -399,7 +404,9 @@ struct _ActionMapState(Copyable, Movable):
     ) -> _Reading:
         """What `action`'s gamepad bindings read from `pad` right now, as
         `_keyboard_reading` reads its keys."""
-        return self._live_reading(action, keyboard, _MouseState(), pad, gamepad=True)
+        return self._live_reading(
+            action, keyboard, _MouseState(), pad, gamepad=True
+        )
 
     def _live_reading(
         self,

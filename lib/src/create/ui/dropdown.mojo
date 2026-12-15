@@ -1,7 +1,7 @@
 """`Dropdown`: a field showing the chosen option, which opens a list of
 the options over everything else."""
 
-from create.input import MouseButton
+from create.input import Mouse
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
@@ -253,7 +253,7 @@ struct Dropdown(
         if self._open and focus.in_tree and not focus.focused:
             self._open = False
         if enabled and self._open:
-            if context.input.just_pressed(MouseButton.LEFT):
+            if context.input.just_pressed(Mouse.LEFT):
                 self._pressed_item = self._hovered_item
             if self._pointer.just_released:
                 if in_list and self._hovered_item == self._pressed_item:
@@ -263,7 +263,7 @@ struct Dropdown(
                 elif in_field:
                     self._open = False  # a click on the field closes it
             elif (
-                context.input.just_pressed(MouseButton.LEFT)
+                context.input.just_pressed(Mouse.LEFT)
                 and not in_field
                 and not in_list
             ):

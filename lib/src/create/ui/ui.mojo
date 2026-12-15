@@ -10,7 +10,7 @@ from std.reflection import SourceLocation, call_location
 
 from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
-from create.input import Action, Key, MouseButton
+from create.input import Action, Key, Mouse
 from create.math import Number, OptionalNumber, Point, Vector
 from create.drawing import Align, Canvas, Drawable, Style, Text
 from create._native import (
@@ -1194,7 +1194,7 @@ struct UI(Drawable, Movable):
 
         ```mojo
         # In `update`, after the tree's `update`:
-        if context.input.just_pressed(MouseButton.LEFT) and not self.ui.wants_mouse(context):
+        if context.input.just_pressed(Mouse.LEFT) and not self.ui.wants_mouse(context):
             self.fire()
         ```
         """
@@ -1461,7 +1461,7 @@ struct UI(Drawable, Movable):
             self._tip_node = pointed
             self._tip_since = now
             self._tip_dismissed = False
-        if context.input.just_pressed(MouseButton.LEFT):
+        if context.input.just_pressed(Mouse.LEFT):
             self._tip_dismissed = True
         var shown = Optional[Int](None)
         var due = self._tip_since + _TOOLTIP_DELAY
@@ -1844,7 +1844,7 @@ struct UI(Drawable, Movable):
                 self._back = True  # for the widget to back out of
             else:
                 self.clear_focus()
-        if context.input.just_pressed(MouseButton.LEFT) and not mouse_taken:
+        if context.input.just_pressed(Mouse.LEFT) and not mouse_taken:
             if topmost and self._can_focus(topmost.value()):
                 self._focus_on(
                     topmost.value(), visible=False, from_gamepad=False

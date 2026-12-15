@@ -12,9 +12,9 @@ The run: the `Program` trait, `run` and `run_headless`, the run's state (`Contex
 
 ## [`create.input`](input/README.md)
 
-The run's input, `Input`, which `Context` holds: every key, mouse button, gamepad button and action, read with one call whatever the device, the devices' readings, and the input settings. Beside it, the `Key`, `MouseButton` and `GamepadButton` presses are read with, the events each device keeps in the order they came (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`), and what actions are bound with: `Action`, `Binding`, `GamepadAxis` and `Stick`.
+The run's input, `Input`, which `Context` holds: every key, mouse button, gamepad button and action, read with one call whatever the device, the devices' readings, and the input settings. Beside it, the `Key`, `Mouse` and `Gamepad` presses are read with, the events each device keeps in the order they came (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`), and what actions are bound with: `Action`, `Binding`, `GamepadAxis` and `Stick`.
 
-- **Types:** [`Input`](input/input.md), [`KeyboardEvent`](input/keyboardevent.md), [`KeyboardEventKind`](input/keyboardeventkind.md), [`Key`](input/key.md), [`MouseEvent`](input/mouseevent.md), [`MouseEventKind`](input/mouseeventkind.md), [`MouseButton`](input/mousebutton.md), [`GamepadAxis`](input/gamepadaxis.md), [`GamepadEvent`](input/gamepadevent.md), [`GamepadEventKind`](input/gamepadeventkind.md), [`GamepadButton`](input/gamepadbutton.md), [`Action`](input/action.md), [`Binding`](input/binding.md), [`Stick`](input/stick.md)
+- **Types:** [`Input`](input/input.md), [`KeyboardEvent`](input/keyboardevent.md), [`KeyboardEventKind`](input/keyboardeventkind.md), [`Key`](input/key.md), [`MouseEvent`](input/mouseevent.md), [`MouseEventKind`](input/mouseeventkind.md), [`Mouse`](input/mouse.md), [`GamepadAxis`](input/gamepadaxis.md), [`GamepadEvent`](input/gamepadevent.md), [`GamepadEventKind`](input/gamepadeventkind.md), [`Gamepad`](input/gamepad.md), [`Action`](input/action.md), [`Binding`](input/binding.md), [`Stick`](input/stick.md)
 
 ## [`create.math`](math/README.md)
 

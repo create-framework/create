@@ -85,7 +85,7 @@ struct Game(Program):
             positive=Key.D,
             gamepad_axis=GamepadAxis.LEFT_X,
         )
-        context.input.bind("jump", Key.W, GamepadButton.SOUTH)
+        context.input.bind("jump", Key.W, Gamepad.SOUTH)
         return Game(
             player=Player(Point(0, GROUND_TOP + Player.HEIGHT / 2)),
             platforms=platforms(),

@@ -15,11 +15,11 @@ def point_at(mut context: Context, position: Point):
 
 
 def press(mut context: Context, position: Point):
-    context.input._mouse_button_down(MouseButton.LEFT, position)
+    context.input._mouse_button_down(Mouse.LEFT, position)
 
 
 def release(mut context: Context, position: Point):
-    context.input._mouse_button_up(MouseButton.LEFT, position)
+    context.input._mouse_button_up(Mouse.LEFT, position)
 
 
 def press_key(mut context: Context, key: Key):
@@ -34,7 +34,7 @@ def connect_pad(mut context: Context, id: Int = 1):
     context.input._gamepads._connect(id, "Test pad")
 
 
-def press_pad(mut context: Context, button: GamepadButton, id: Int = 1):
+def press_pad(mut context: Context, button: Gamepad, id: Int = 1):
     """Press and let go of `button` within the frame: its press reads this
     frame, and nothing stays held."""
     context.input._gamepads._button_down(id, button)

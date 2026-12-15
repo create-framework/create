@@ -11,10 +11,10 @@ every player's actions, so all of it is settled for the whole frame.
 
 **Presses.** `is_pressed` is true every frame a key or button is held.
 `just_pressed` and `just_released` report it going down or coming up
-in this frame. Each takes a `Key`, a `MouseButton`, a `GamepadButton`
+in this frame. Each takes a `Key`, a `Mouse`, a `Gamepad`
 or an `Action`, so one call reads any of them:
 `context.input.just_pressed(Key.SPACE)`,
-`context.input.is_pressed(MouseButton.LEFT)`. A gamepad button and an
+`context.input.is_pressed(Mouse.LEFT)`. A gamepad button and an
 action are read for player one unless `player=` says otherwise.
 
 **Readings.** What belongs to one device starts with its name: the
@@ -45,7 +45,7 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 - `keyboard_key: Key`: The most recent key pressed (`Key.NONE` before any). Kept until the next press; auto-repeat of a held key does not count as one.
 - `typed_text: String`: The text typed this frame, UTF-8, as characters rather than keys: the shift, the keyboard layout and any input method already applied. Empty on most frames, several characters when typing outpaces the frame rate. A windowed run takes typed text while `is_text_input_enabled()`, or while a `TextField` has focus.
 - `mouse_position: Point`: Where the pointer is, in screen space: origin at the centre, y up. It doesn't follow the camera, since the loop reads a frame's events before the `Canvas` exists. Convert it with `camera.to_world`, or `canvas.to_local` for the frame a shape is drawn in.
-- `mouse_button: MouseButton`: The most recent mouse button pressed (`MouseButton.NONE` before any). Kept until the next press.
+- `mouse_button: Mouse`: The most recent mouse button pressed (`Mouse.NONE` before any). Kept until the next press.
 - `mouse_movement: Vector`: How far the pointer moved this frame, in screen units, y up: zero on a frame it stayed still. It keeps counting where `mouse_position` stops (at the screen's edge, and while the pointer is locked with `lock_mouse()`), so it is what a first-person camera or an endless drag turns by.
 - `mouse_wheel: Vector`: This frame's scroll, zero on a frame without any.
 - `mouse_press_position: Point`: Where the most recent mouse press happened, in screen space. Captured from the press itself, so a move later in the same frame doesn't overwrite where a click started, and kept until the next press, so a drag is `mouse_position - mouse_press_position` for as long as the button is down.
@@ -68,13 +68,13 @@ def is_pressed(self, key: Key) -> Bool
 Whether `key` is held right now: true every frame it stays down.
 
 ```mojo
-def is_pressed(self, button: MouseButton) -> Bool
+def is_pressed(self, button: Mouse) -> Bool
 ```
 
 Whether the mouse's `button` is held right now.
 
 ```mojo
-def is_pressed(self, button: GamepadButton, *, player: Int = Int(0)) -> Bool
+def is_pressed(self, button: Gamepad, *, player: Int = Int(0)) -> Bool
 ```
 
 Whether player `player`'s gamepad holds `button` right now. A slot no pad holds reads as nothing down. A negative `player` stops the program.
@@ -94,13 +94,13 @@ def just_pressed(self, key: Key) -> Bool
 Whether `key` went down this frame: true once per press.
 
 ```mojo
-def just_pressed(self, button: MouseButton) -> Bool
+def just_pressed(self, button: Mouse) -> Bool
 ```
 
 Whether the mouse's `button` went down this frame: true once per click. `mouse_press_position` is where it happened.
 
 ```mojo
-def just_pressed(self, button: GamepadButton, *, player: Int = Int(0)) -> Bool
+def just_pressed(self, button: Gamepad, *, player: Int = Int(0)) -> Bool
 ```
 
 Whether `button` went down on player `player`'s gamepad this frame: true once per press. A negative `player` stops the program.
@@ -120,13 +120,13 @@ def just_released(self, key: Key) -> Bool
 Whether `key` came up this frame: true once per release.
 
 ```mojo
-def just_released(self, button: MouseButton) -> Bool
+def just_released(self, button: Mouse) -> Bool
 ```
 
 Whether the mouse's `button` came up this frame: true once.
 
 ```mojo
-def just_released(self, button: GamepadButton, *, player: Int = Int(0)) -> Bool
+def just_released(self, button: Gamepad, *, player: Int = Int(0)) -> Bool
 ```
 
 Whether `button` came up on player `player`'s gamepad this frame: true once per release. A negative `player` stops the program.
@@ -247,7 +247,7 @@ Where the right stick of player `player`'s gamepad points, as `gamepad_left_stic
 def gamepad_left_trigger(self, *, player: Int = Int(0)) -> Float64
 ```
 
-How far the left trigger of player `player`'s gamepad is pulled, from 0 (released) to 1. A trigger is also a button, `GamepadButton.LEFT_TRIGGER`, down from `GAMEPAD_TRIGGER_PRESS` and up again below `GAMEPAD_TRIGGER_RELEASE`. A negative `player` stops the program.
+How far the left trigger of player `player`'s gamepad is pulled, from 0 (released) to 1. A trigger is also a button, `Gamepad.LEFT_TRIGGER`, down from `GAMEPAD_TRIGGER_PRESS` and up again below `GAMEPAD_TRIGGER_RELEASE`. A negative `player` stops the program.
 
 ### `gamepad_right_trigger`
 
@@ -260,10 +260,10 @@ How far the right trigger of player `player`'s gamepad is pulled, from 0 (releas
 ### `gamepad_button`
 
 ```mojo
-def gamepad_button(self, *, player: Int = Int(0)) -> GamepadButton
+def gamepad_button(self, *, player: Int = Int(0)) -> Gamepad
 ```
 
-The most recent button pressed on player `player`'s gamepad (`GamepadButton.NONE` before any). Kept until the next press. A negative `player` stops the program.
+The most recent button pressed on player `player`'s gamepad (`Gamepad.NONE` before any). Kept until the next press. A negative `player` stops the program.
 
 ### `rumble`
 
@@ -298,7 +298,7 @@ Bind each of `bindings` to player `player`'s `action`, beside any it already has
 
 ```mojo
 # In `create`:
-context.input.bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
+context.input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
 
 # In `update`:
 if context.input.just_pressed("jump"):
