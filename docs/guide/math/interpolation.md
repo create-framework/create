@@ -85,7 +85,7 @@ spread proportionally. It is `inverse_lerp` and `lerp` in one step:
 ```mojo
 # In `update`: the mouse's x position, from the left edge to the right one, sets
 # the volume from 0 to 1.
-var volume = map(context.mouse.position.x, canvas.left(), canvas.right(), 0, 1)
+var volume = map(context.input.mouse.position.x, canvas.left(), canvas.right(), 0, 1)
 ```
 
 Like `lerp`, `map` doesn't stop at the ends of the range: a value beyond `in_high` maps beyond

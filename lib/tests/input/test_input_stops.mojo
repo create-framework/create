@@ -101,5 +101,32 @@ def test_binding_a_built_in_action_but_as_buttons_stops() raises:
     )
 
 
+def test_gamepad_player_must_not_be_negative() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "gamepad",
+        "Input.gamepad: player must be 0 or more, got -1",
+    )
+
+
+def test_actions_player_must_not_be_negative() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "actions",
+        "Input.actions: player must be 0 or more, got -1",
+    )
+
+
+def test_actions_of_a_missing_player_stop_through_an_immutable_input() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "actions-missing",
+        (
+            "Input.actions: player 1 has no actions yet; bind them first"
+            " with ActionMap.bind"
+        ),
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

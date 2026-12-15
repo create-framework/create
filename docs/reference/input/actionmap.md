@@ -4,7 +4,7 @@
 struct ActionMap
 ```
 
-One player's actions and the keys, buttons and sticks bound to them, read as `context.actions(player)`.
+One player's actions and the keys, buttons and sticks bound to them, read as `context.input.actions(player)`.
 
 An action bound with `bind` is read as a device is: `is_pressed` is true
 every frame one of its bindings is held, and `just_pressed` and
@@ -61,7 +61,7 @@ Bind each of `bindings` to `action`, beside any it already has. A binding it alr
 
 ```mojo
 # In `create`:
-context.actions().bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
+context.input.actions().bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
 ```
 
 ### `bind_axis`
@@ -81,7 +81,7 @@ Bind `action` as an axis, read with `axis` as a number from -1 to 1: `negative` 
 
 ```mojo
 # In `create`: Q and E, or the right stick's sideways push, turn.
-context.actions().bind_axis(
+context.input.actions().bind_axis(
     "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
 )
 ```
@@ -105,10 +105,10 @@ Bind `action` as a vector, read with `vector` as a `Vector` inside the unit circ
 
 ```mojo
 # In `create`: WASD, the arrows or the left stick move.
-context.actions().bind_vector(
+context.input.actions().bind_vector(
     "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
 )
-context.actions().bind_vector(
+context.input.actions().bind_vector(
     "move", left=Key.LEFT, right=Key.RIGHT, down=Key.DOWN, up=Key.UP
 )
 ```
@@ -123,8 +123,8 @@ Remove every binding from `action`, which then reads as never down, or as zero. 
 
 ```mojo
 # In `create`: the jump key, read from a settings file.
-context.actions().unbind("jump")
-context.actions().bind("jump", Key.from_name(name).or_else(Key.SPACE))
+context.input.actions().unbind("jump")
+context.input.actions().bind("jump", Key.from_name(name).or_else(Key.SPACE))
 ```
 
 ### `bindings`
@@ -173,4 +173,4 @@ The axis `action` reads this frame, from -1 to 1: the keys held and the gamepad 
 def vector(self, action: Action) -> Vector
 ```
 
-The vector `action` reads this frame: the keys held and the sticks added up, and shortened to a magnitude of 1 if longer, so two keys held on a diagonal move no faster than one. Use it as a velocity's direction: `position + context.actions().vector("move") * speed * delta`. An action never bound, or not bound as a vector, stops the program.
+The vector `action` reads this frame: the keys held and the sticks added up, and shortened to a magnitude of 1 if longer, so two keys held on a diagonal move no faster than one. Use it as a velocity's direction: `position + context.input.actions().vector("move") * speed * delta`. An action never bound, or not bound as a vector, stops the program.

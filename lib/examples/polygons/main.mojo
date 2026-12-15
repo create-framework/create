@@ -69,21 +69,23 @@ struct Polygons(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         # No camera, so the mouse is already in the space the shapes are in.
-        var mouse = context.mouse.position
+        var mouse = context.input.mouse.position
 
-        if context.keyboard.is_pressed(Key.UP):
+        if context.input.keyboard.is_pressed(Key.UP):
             self.inner_ratio = min(self.inner_ratio + context.time.delta, 1)
-        if context.keyboard.is_pressed(Key.DOWN):
+        if context.input.keyboard.is_pressed(Key.DOWN):
             self.inner_ratio = max(self.inner_ratio - context.time.delta, 0.1)
 
         # Held where it was grabbed, so the pentagram doesn't jump to put
         # its middle under the cursor.
         var first = self.pentagram.vertices[0]
-        if context.mouse.just_pressed() and self.pentagram.contains(mouse):
+        if context.input.mouse.just_pressed() and self.pentagram.contains(
+            mouse
+        ):
             self.dragging = True
             self.grab = first - mouse
 
-        if context.mouse.just_released():
+        if context.input.mouse.just_released():
             self.dragging = False
         if self.dragging:
             self.pentagram = self.pentagram.move_by(mouse + self.grab - first)

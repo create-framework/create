@@ -89,7 +89,7 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
         `shape`, given in the frame where the widget's rect, `frame`, is
         upright."""
         self.update(
-            context.mouse,
+            context.input.mouse,
             shape.contains(_pointer_in(frame, context, canvas)),
             free=free,
             enabled=enabled,

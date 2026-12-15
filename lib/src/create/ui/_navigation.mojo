@@ -52,9 +52,11 @@ def _keys(context: Context, action: Action) -> _Reading:
     """What the keyboard and the mouse read for the built-in `action`, by
     every player's bindings of them: the keyboard is everyone's."""
     var reading = _Reading()
-    for ref actions in context._actions:
+    for ref actions in context.input._actions:
         reading.merge(
-            actions._keyboard_reading(action, context.keyboard, context.mouse)
+            actions._keyboard_reading(
+                action, context.input.keyboard, context.input.mouse
+            )
         )
     return reading
 
@@ -64,7 +66,7 @@ def _players(context: Context, player: Optional[Int]) -> List[Int]:
     one. A player with no slot yet has no pad to drive it. The callers read
     the pads in place: a copy of a pad copies its list of events."""
     var players = List[Int]()
-    var slots = len(context._gamepads._slots)
+    var slots = len(context.input._gamepads._slots)
     if player:
         if player.value() < slots:
             players.append(player.value())
@@ -79,11 +81,11 @@ def _pad(context: Context, player: Optional[Int], action: Action) -> _Reading:
     by its own player's bindings."""
     var reading = _Reading()
     for slot in _players(context, player):
-        ref pad = context._gamepads._slots[slot]
-        if pad.connected and slot < len(context._actions):
+        ref pad = context.input._gamepads._slots[slot]
+        if pad.connected and slot < len(context.input._actions):
             reading.merge(
-                context._actions[slot]._gamepad_reading(
-                    action, context.keyboard, pad
+                context.input._actions[slot]._gamepad_reading(
+                    action, context.input.keyboard, pad
                 )
             )
     return reading^
@@ -135,7 +137,7 @@ def _pad_push(
         up=up.held, down=down.held, left=left.held, right=right.held
     )
     for slot in _players(context, player):
-        ref pad = context._gamepads._slots[slot]
+        ref pad = context.input._gamepads._slots[slot]
         if not pad.connected or held != Vector.ZERO:
             continue
         if pad.left_stick.magnitude() > 0.5:

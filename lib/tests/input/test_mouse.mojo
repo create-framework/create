@@ -157,29 +157,29 @@ def test_wheel_adds_up_a_frames_scrolls() raises -> None:
         MouseWheel(1.0, 0.0),
     ]
     _ = apply_events(events, Viewport(), context)
-    assert_equal(context.mouse.wheel, Vector(1.0, 0.75))
+    assert_equal(context.input.mouse.wheel, Vector(1.0, 0.75))
 
     _ = apply_events([], Viewport(), context)
-    assert_equal(context.mouse.wheel, Vector(0.0, 0.0))
+    assert_equal(context.input.mouse.wheel, Vector(0.0, 0.0))
 
 
 def test_position_keeps_its_fraction() raises -> None:
     var context = Context()
     var events: List[Event] = [MouseMoved(10.5, 20.25)]
     _ = apply_events(events, Viewport(), context)
-    assert_equal(context.mouse.position, Point(10.5, -20.25))
+    assert_equal(context.input.mouse.position, Point(10.5, -20.25))
 
 
 def test_focus_lost_releases_held_buttons() raises -> None:
     var context = Context()
     var events: List[Event] = [MouseButtonDown(MouseButton.LEFT.value, 0, 0)]
     _ = apply_events(events, Viewport(), context)
-    assert_true(context.mouse.is_pressed())
+    assert_true(context.input.mouse.is_pressed())
 
     events = [FocusLost()]
     _ = apply_events(events, Viewport(), context)
-    assert_false(context.mouse.is_pressed())
-    assert_true(context.mouse.just_released())
+    assert_false(context.input.mouse.is_pressed())
+    assert_true(context.input.mouse.just_released())
 
 
 def test_movement_adds_up_a_frames_motion_y_up() raises -> None:
@@ -189,10 +189,10 @@ def test_movement_adds_up_a_frames_motion_y_up() raises -> None:
         MouseMoved(14.0, 16.0, 1.0, 0.0),
     ]
     _ = apply_events(events, Viewport(), context)
-    assert_equal(context.mouse.movement, Vector(4.0, 4.0))
+    assert_equal(context.input.mouse.movement, Vector(4.0, 4.0))
 
     _ = apply_events([], Viewport(), context)
-    assert_equal(context.mouse.movement, Vector(0.0, 0.0))
+    assert_equal(context.input.mouse.movement, Vector(0.0, 0.0))
 
 
 def test_movement_counts_where_the_position_stops() raises -> None:
@@ -201,8 +201,8 @@ def test_movement_counts_where_the_position_stops() raises -> None:
     var context = Context()
     var events: List[Event] = [MouseMoved(0.0, 0.0, 5.0, 0.0)]
     _ = apply_events(events, Viewport(), context)
-    assert_equal(context.mouse.position, Point(0.0, 0.0))
-    assert_equal(context.mouse.movement, Vector(5.0, 0.0))
+    assert_equal(context.input.mouse.position, Point(0.0, 0.0))
+    assert_equal(context.input.mouse.movement, Vector(5.0, 0.0))
 
 
 def test_mouse_button_from_name() raises -> None:
@@ -234,13 +234,13 @@ def test_every_move_in_a_frame_is_an_event() raises -> None:
         MouseMoved(6.0, 5.0, 3.0, 0.0),
     ]
     _ = apply_events(events, Viewport(), context)
-    ref log = context.mouse.events()
+    ref log = context.input.mouse.events()
     assert_equal(len(log), 3)
     assert_equal(log[0].kind, MouseEventKind.MOVE)
     assert_equal(log[0].position, Point(1.0, -2.0))
     assert_equal(log[1].position, Point(3.0, -5.0))
     assert_equal(log[1].movement, Vector(2.0, -3.0))
-    assert_equal(log[2].position, context.mouse.position)
+    assert_equal(log[2].position, context.input.mouse.position)
 
 
 def test_two_clicks_in_one_frame_keep_where_each_happened() raises -> None:
@@ -251,7 +251,7 @@ def test_two_clicks_in_one_frame_keep_where_each_happened() raises -> None:
         MouseButtonDown(MouseButton.LEFT.value, 40.0, 30.0),
     ]
     _ = apply_events(events, Viewport(), context)
-    ref log = context.mouse.events()
+    ref log = context.input.mouse.events()
     assert_true(log[0].is_press())
     assert_equal(log[0].position, Point(10.0, -10.0))
     assert_true(log[1].is_release())
@@ -268,7 +268,7 @@ def test_a_scroll_is_a_wheel_event_where_the_pointer_is() raises -> None:
         MouseWheel(0.0, 0.5),
     ]
     _ = apply_events(events, Viewport(), context)
-    ref log = context.mouse.events()
+    ref log = context.input.mouse.events()
     assert_equal(log[1].kind, MouseEventKind.WHEEL)
     assert_equal(log[1].wheel, Vector(0.0, 0.5))
     assert_equal(log[1].position, Point(5.0, -5.0))
@@ -284,7 +284,7 @@ def test_focus_lost_releases_each_held_button_as_an_event() raises -> None:
     _ = apply_events(events, Viewport(), context)
     events = [FocusLost()]
     _ = apply_events(events, Viewport(), context)
-    ref log = context.mouse.events()
+    ref log = context.input.mouse.events()
     assert_equal(len(log), 2)
     assert_true(log[0].is_release(MouseButton.LEFT))
     assert_true(log[1].is_release(MouseButton.RIGHT))
@@ -298,8 +298,8 @@ def test_a_button_let_go_after_focus_lost_is_released_once() raises -> None:
     _ = apply_events(events, Viewport(), context)
     events = [MouseButtonUp(MouseButton.LEFT.value, 0, 0)]
     _ = apply_events(events, Viewport(), context)
-    assert_equal(len(context.mouse.events()), 0)
-    assert_false(context.mouse.just_released(MouseButton.LEFT))
+    assert_equal(len(context.input.mouse.events()), 0)
+    assert_false(context.input.mouse.just_released(MouseButton.LEFT))
 
 
 def test_mouse_events_clear_each_frame() raises -> None:
@@ -307,7 +307,7 @@ def test_mouse_events_clear_each_frame() raises -> None:
     var events: List[Event] = [MouseMoved(1.0, 1.0)]
     _ = apply_events(events, Viewport(), context)
     _ = apply_events([], Viewport(), context)
-    assert_equal(len(context.mouse.events()), 0)
+    assert_equal(len(context.input.mouse.events()), 0)
 
 
 def test_a_mouse_events_time_is_on_the_real_clock() raises -> None:
@@ -321,7 +321,7 @@ def test_a_mouse_events_time_is_on_the_real_clock() raises -> None:
         MouseWheel(0.0, 1.0, timestamp=1_300_000_000),
     ]
     _ = apply_events(events, Viewport(), context)
-    ref log = context.mouse.events()
+    ref log = context.input.mouse.events()
     assert_almost_equal(log[0].time, 0.1)
     assert_almost_equal(log[1].time, 0.2)
     assert_almost_equal(log[2].time, 0.3)

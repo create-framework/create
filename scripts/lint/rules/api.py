@@ -147,7 +147,7 @@ def number_params(api):
 STATEFUL = {
     "Tween", "Animator", "Audio", "UI", "Random", "Table", "TableRow",
     "ActionMap",
-    "PixelBuffer", "Canvas", "Context", "Time",
+    "PixelBuffer", "Canvas", "Context", "Time", "Input",
 }
 
 
@@ -255,7 +255,7 @@ NOT_PRINTABLE = {
     # Resource handles and shared assets, and a picture, which holds an image.
     "Image", "PixelBuffer", "Sound", "Audio", "Playback", "Animation", "Picture",
     # The run's state and its drawing.
-    "Context", "Canvas", "Random",
+    "Context", "Input", "Canvas", "Random",
     # A UI and the layout pieces that hold its widgets.
     "UI", "Column", "Row", "ScrollArea", "Space",
     # Containers.

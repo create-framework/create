@@ -307,10 +307,10 @@ rebinds `Action.UI_ACCEPT` or `Action.UI_UP` moves every widget's focus with its
 `_keys` reads an action's keys and mouse buttons from every player's map, since the keyboard is
 everyone's, and `_pad` reads its gamepad buttons from each pad that drives the tree, each by its own
 player's map. `_navigate` first grows the maps of players whose pads are connected
-(`context._grow_actions`), so a pad the program never named still drives a `UI`. The left stick
-pushes as the d-pad does, whatever the bindings. A key the tree acted on, such as Escape leaving a
-text field, is marked with `context._use_keys()`, so the run's own built-ins, full screen and quit,
-don't act on it too.
+(`context.input._grow_actions`), so a pad the program never named still drives a `UI`. The left
+stick pushes as the d-pad does, whatever the bindings. A key the tree acted on, such as Escape
+leaving a text field, is marked with `context.input._use_keys()`, so the run's own built-ins, full
+screen and quit, don't act on it too.
 
 **The arrows follow a turned widget.** A widget that steps with the arrows has its own forward
 direction, right for a slider or tabs and down for a choice group or a dropdown's open list;
@@ -320,7 +320,7 @@ the same axis, so the arrows across it still move focus. A text field's and a nu
 follow their text instead, since Left and Right move the caret.
 
 **Several `UI`s take turns at the keyboard and mouse** through an opaque claim on each device
-(`input`'s `_Claim`). A `UI` gets a claimant number from `Context._new_claimant()` on its first
+(`input`'s `_Claim`). A `UI` gets a claimant number from `Input._new_claimant()` on its first
 `update`, claims the keyboard while `_holds_keys()` and the mouse while a widget is held, and renews
 the claims every frame. A claim not renewed for a frame lapses, so a `UI` that stops updating can't
 hold a device. A `UI` that sees a device claimed by another ignores it.

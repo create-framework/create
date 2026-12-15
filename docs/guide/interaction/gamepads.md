@@ -7,15 +7,15 @@ one rumble. What every device has in common (`is_pressed`, `just_pressed` and `j
 
 ## Reading a pad
 
-`context.gamepad(player)` is a copy of player `player`'s pad, and `context.gamepad()` is player 0's
-(players are numbered from 0, and a negative `player` stops the program):
+`context.input.gamepad(player)` is a copy of player `player`'s pad, and `context.input.gamepad()` is
+player 0's (players are numbered from 0, and a negative `player` stops the program):
 
 ```mojo
 # In `update`:
-var pad = context.gamepad()
+var pad = context.input.gamepad()
 self.position = self.position + pad.left_stick * 300 * context.time.delta
 if pad.just_pressed(GamepadButton.SOUTH):  # Xbox A, PlayStation Cross
-    context.rumble(0.2)
+    context.input.rumble(0.2)
 ```
 
 The copy is a snapshot of the pad for this frame, so read it once at the start of `update` and use
@@ -92,7 +92,7 @@ true only once:
 
 ```mojo
 # In `update`: count every tap of the south button.
-for event in context.gamepad().events():
+for event in context.input.gamepad().events():
     if event.is_press(GamepadButton.SOUTH):
         self.taps += 1
 ```
@@ -105,11 +105,11 @@ past `Gamepad.TRIGGER_PRESS` gives its `AXIS` event, then a `PRESS` of its butto
 
 ## Rumble
 
-`context.rumble(seconds)` makes player 0's pad rumble for that long. Optional `low_frequency=` and
-`high_frequency=` set the strengths of the pad's heavy and light motors, from 0 to 1; both are full
-by default. `player=` picks another pad. A new rumble replaces one that is still running.
+`context.input.rumble(seconds)` makes player 0's pad rumble for that long. Optional `low_frequency=`
+and `high_frequency=` set the strengths of the pad's heavy and light motors, from 0 to 1; both are
+full by default. `player=` picks another pad. A new rumble replaces one that is still running.
 
 Rumbling is something the program does to a pad rather than something it reads from one, so it lives
-on the `Context`, not on the `Gamepad` copy. It takes effect when `update` returns.
+on `context.input`, not on the `Gamepad` copy. It takes effect when `update` returns.
 
 See [lib/examples/gamepads](../../../lib/examples/gamepads/main.mojo).

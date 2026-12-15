@@ -63,14 +63,6 @@ def test_the_switches_verbs_read_back_through_their_is_methods() raises -> None:
     assert_true(not context.is_resizable())
     context.enable_resizing()
     assert_true(context.is_resizable())
-    context.lock_mouse()
-    assert_true(context.is_mouse_locked())
-    context.unlock_mouse()
-    assert_true(not context.is_mouse_locked())
-    context.enable_text_input()
-    assert_true(context.is_text_input_enabled())
-    context.disable_text_input()
-    assert_true(not context.is_text_input_enabled())
 
 
 def test_quit_is_recorded_on_the_context() raises -> None:
@@ -187,15 +179,13 @@ def test_cursor_from_name() raises -> None:
     assert_false(Cursor.from_name("pointer"))
 
 
-def test_clipboard_reads_back_and_follows_the_system() raises -> None:
+def test_the_clipboard_follows_the_system() raises -> None:
     var context = Context()
-    assert_equal(context.clipboard(), "")
-    context.set_clipboard("mine")
-    assert_equal(context.clipboard(), "mine")
+    context.input.set_clipboard("mine")
     # Another program's copy arrives as an event.
     var events: List[Event] = [ClipboardChanged("theirs")]
     _ = apply_events(events, Viewport(), context)
-    assert_equal(context.clipboard(), "theirs")
+    assert_equal(context.input.clipboard(), "theirs")
 
 
 def test_exposure_lasts_the_frame_it_arrives_in() raises -> None:

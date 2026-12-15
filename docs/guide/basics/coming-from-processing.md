@@ -24,11 +24,11 @@ These look like Processing but behave differently, and each one catches people o
 - **There are no event callbacks** such as `keyPressed()` or `mousePressed()`. `update` asks the
   devices instead, every frame. See [Input](../interaction/input.md).
 - **`just_` means "this frame".** Processing's `mousePressed` variable, true while the button is
-  held, is `context.mouse.is_pressed()`. `context.mouse.just_pressed()` is true only in the frame
-  the button goes down, like the moment `mousePressed()` would be called.
+  held, is `context.input.mouse.is_pressed()`. `context.input.mouse.just_pressed()` is true only in
+  the frame the button goes down, like the moment `mousePressed()` would be called.
 - **Escape doesn't quit.** It is an ordinary key, free for a pause menu or for leaving a text field.
-  To quit on it, bind it to the built-in action: `context.actions().bind(Action.QUIT, Key.ESCAPE)`.
-  F11 switches full screen in every program. See [Built-in
+  To quit on it, bind it to the built-in action: `context.input.actions().bind(Action.QUIT,
+  Key.ESCAPE)`. F11 switches full screen in every program. See [Built-in
   actions](../interaction/actions.md#built-in-actions).
 - **Fading trails need the autoclear off.** Every frame starts cleared, so a translucent
   `background()` blends over a clean frame, not over the last one. Call `canvas.disable_autoclear()`
@@ -87,12 +87,12 @@ These look like Processing but behave differently, and each one catches people o
 
 | Processing | Create |
 |---|---|
-| `mouseX`, `mouseY` | `context.mouse.position`, measured from the centre, with y increasing upwards |
-| `pmouseX`, `pmouseY` | `context.mouse.position - context.mouse.movement`, where it was last frame |
-| `mousePressed` (variable) | `context.mouse.is_pressed()` |
-| `mousePressed()` (callback) | `if context.mouse.just_pressed():` in `update` |
-| `keyPressed()`, `keyCode` | `if context.keyboard.just_pressed(Key.UP):` in `update` |
-| `key` (the character typed) | `context.keyboard.text`, this frame's typed characters, with [text input enabled](../interaction/typing.md#enabling-text-input) |
+| `mouseX`, `mouseY` | `context.input.mouse.position`, measured from the centre, with y increasing upwards |
+| `pmouseX`, `pmouseY` | `context.input.mouse.position - context.input.mouse.movement`, where it was last frame |
+| `mousePressed` (variable) | `context.input.mouse.is_pressed()` |
+| `mousePressed()` (callback) | `if context.input.mouse.just_pressed():` in `update` |
+| `keyPressed()`, `keyCode` | `if context.input.keyboard.just_pressed(Key.UP):` in `update` |
+| `key` (the character typed) | `context.input.keyboard.text`, this frame's typed characters, with [text input enabled](../interaction/typing.md#enabling-text-input) |
 
 ### Maths, images and data
 

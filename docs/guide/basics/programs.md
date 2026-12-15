@@ -33,11 +33,11 @@ struct Example(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
-        if context.mouse.is_pressed():  # held this frame; the left button by default
+        if context.input.mouse.is_pressed():  # held this frame; the left button by default
             canvas.fill(Color.ORANGE)
         else:
             canvas.fill(Color.BLUE)
-        canvas.circle(context.mouse.position, 40)
+        canvas.circle(context.input.mouse.position, 40)
 
 
 def main() raises:
@@ -206,9 +206,10 @@ What the loop hands `create` and every `update` is a parameter:
 
 - **`Context`** is the run's state and outlives the frame. Its *readings*, the time and the input
   devices, are filled in by the loop before each `update`: it advances `context.time` and records
-  what happened to `context.keyboard`, `context.mouse` and the gamepads (`context.gamepad(player)`).
-  Read them, but don't change them: the loop works out the next frame's readings from them. Input
-  only arrives this way; there are no event callbacks. See [Input](../interaction/input.md).
+  what happened to `context.input.keyboard`, `context.input.mouse` and the gamepads
+  (`context.input.gamepad(player)`). Read them, but don't change them: the loop works out the next
+  frame's readings from them. Input only arrives this way; there are no event callbacks. See
+  [Input](../interaction/input.md).
 - **`Canvas`** is where this frame is drawn. The loop builds a fresh one every frame, so don't keep
   it in a field; draw on the one each call receives.
 
@@ -265,7 +266,7 @@ var resizable = context.is_resizable()  # False
 ```
 
 `Context`'s only fields are the readings: `time`, `keyboard` and `mouse`. The gamepads are read with
-`context.gamepad(player)` instead, since there can be several; it returns a copy.
+`context.input.gamepad(player)` instead, since there can be several; it returns a copy.
 
 You can change the settings passed to `run` from the program. Antialiasing is set through
 `canvas.set_antialiasing`, and the other settings are on `Context`. The backend is chosen at launch.
@@ -317,8 +318,8 @@ to another key, or unbind it:
 
 ```mojo
 # In `create`: full screen on F12 instead of F11 and Alt+Enter.
-context.actions().unbind(Action.FULLSCREEN)
-context.actions().bind(Action.FULLSCREEN, Key.F12)
+context.input.actions().unbind(Action.FULLSCREEN)
+context.input.actions().bind(Action.FULLSCREEN, Key.F12)
 ```
 
 `context.set_title(text)` changes the text in the window's title bar, such as to show the level
@@ -333,7 +334,7 @@ quits the run when pressed, and is bound to nothing until the program binds it:
 
 ```mojo
 # In `create`: Escape quits.
-context.actions().bind(Action.QUIT, Key.ESCAPE)
+context.input.actions().bind(Action.QUIT, Key.ESCAPE)
 ```
 
 Neither built-in acts while the player is typing, such as into a `TextField`, or on a key a `UI`
@@ -343,9 +344,9 @@ A game with a pause menu gives the player a way out from it, such as a Quit butt
 
 ```mojo
 # In `update`:
-if context.keyboard.just_pressed(Key.ESCAPE):
+if context.input.keyboard.just_pressed(Key.ESCAPE):
     self.paused = not self.paused
-if self.paused and self.quit_button.contains(context.mouse.position) and context.mouse.just_pressed():
+if self.paused and self.quit_button.contains(context.input.mouse.position) and context.input.mouse.just_pressed():
     context.quit()
 ```
 
@@ -378,7 +379,7 @@ you see can be pasted straight back into the program:
 
 ```mojo
 # In `update`:
-print(context.mouse.position)  # Point(-120.0, 45.5)
+print(context.input.mouse.position)  # Point(-120.0, 45.5)
 print(Rectangle((0, 0), 100, 50))  # Rectangle(position=Point(0.0, 0.0), width=100.0, height=50.0)
 print(Color.RED)  # Color(255, 0, 0, 255)
 ```

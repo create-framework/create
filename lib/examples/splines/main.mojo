@@ -66,37 +66,37 @@ struct Splines(Program):
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         # No camera, so the mouse is already in the space the points are in.
-        var mouse = context.mouse.position
+        var mouse = context.input.mouse.position
 
         # A press on a point grabs it; a press anywhere else adds a point there
         # and grabs that.
-        if context.mouse.just_pressed():
+        if context.input.mouse.just_pressed():
             self.dragging = self.point_under(mouse)
             if self.dragging < 0:
                 self.points.append(mouse)
                 self.dragging = len(self.points) - 1
 
-        if context.mouse.just_released():
+        if context.input.mouse.just_released():
             self.dragging = -1
 
         if self.dragging >= 0:
             self.points[self.dragging] = mouse
 
         # Right-clicking a point removes it.
-        if context.mouse.just_pressed(MouseButton.RIGHT):
+        if context.input.mouse.just_pressed(MouseButton.RIGHT):
             var i = self.point_under(mouse)
             if i >= 0:
                 _ = self.points.pop(i)
 
         # C opens or closes the curve, and 1, 2 and 3 pick how it bends through
         # the points.
-        if context.keyboard.just_pressed(Key.C):
+        if context.input.keyboard.just_pressed(Key.C):
             self.closed = not self.closed
-        if context.keyboard.just_pressed(Key.ONE):
+        if context.input.keyboard.just_pressed(Key.ONE):
             self.alpha = 0
-        if context.keyboard.just_pressed(Key.TWO):
+        if context.input.keyboard.just_pressed(Key.TWO):
             self.alpha = 0.5
-        if context.keyboard.just_pressed(Key.THREE):
+        if context.input.keyboard.just_pressed(Key.THREE):
             self.alpha = 1
 
         var spline = Spline(self.points.copy(), self.alpha, self.closed)

@@ -1,4 +1,4 @@
-"""The one translation from SDL events to the devices on `Context`.
+"""The one translation from SDL events to the devices in `context.input`.
 
 Both run loops pump events and both have to fold them into the same place,
 so the arms live here rather than once per loop: a key handled in
@@ -68,19 +68,19 @@ def apply_events(
             context._exposed = True
         elif event.isa[KeyDown]():
             ref down = event[KeyDown]
-            context.keyboard._key_down(
+            context.input.keyboard._key_down(
                 Key(down.scancode),
                 down.keycode,
                 context.time._seconds_at(down.timestamp),
             )
         elif event.isa[KeyUp]():
             ref up = event[KeyUp]
-            context.keyboard._key_up(
+            context.input.keyboard._key_up(
                 Key(up.scancode), context.time._seconds_at(up.timestamp)
             )
         elif event.isa[TextInput]():
             ref typed = event[TextInput]
-            context.keyboard._type_text(
+            context.input.keyboard._type_text(
                 typed.text, context.time._seconds_at(typed.timestamp)
             )
         elif event.isa[MouseMoved]():
@@ -93,61 +93,61 @@ def apply_events(
             var origin = _to_screen(
                 view, e.x - e.x_motion, e.y - e.y_motion, px_per_point
             )
-            context.mouse._move(
+            context.input.mouse._move(
                 position,
                 position - origin,
                 context.time._seconds_at(e.timestamp),
             )
         elif event.isa[MouseButtonDown]():
             var e = event[MouseButtonDown]
-            context.mouse._button_down(
+            context.input.mouse._button_down(
                 MouseButton(e.button),
                 _to_screen(view, e.x, e.y, px_per_point),
                 context.time._seconds_at(e.timestamp),
             )
         elif event.isa[MouseButtonUp]():
             var e = event[MouseButtonUp]
-            context.mouse._button_up(
+            context.input.mouse._button_up(
                 MouseButton(e.button),
                 _to_screen(view, e.x, e.y, px_per_point),
                 context.time._seconds_at(e.timestamp),
             )
         elif event.isa[MouseWheel]():
             var e = event[MouseWheel]
-            context.mouse._scroll(
+            context.input.mouse._scroll(
                 Vector(e.x, e.y), context.time._seconds_at(e.timestamp)
             )
         elif event.isa[GamepadAdded]():
             ref added = event[GamepadAdded]
-            context._gamepads._connect(added.id, added.name)
+            context.input._gamepads._connect(added.id, added.name)
         elif event.isa[GamepadRemoved]():
             ref removed = event[GamepadRemoved]
-            context._gamepads._disconnect(
+            context.input._gamepads._disconnect(
                 removed.id, context.time._seconds_at(removed.timestamp)
             )
         elif event.isa[GamepadAxisMoved]():
             var e = event[GamepadAxisMoved]
-            context._gamepads._axis_moved(
+            context.input._gamepads._axis_moved(
                 e.id, e.axis, e.value, context.time._seconds_at(e.timestamp)
             )
         elif event.isa[GamepadButtonDown]():
             var e = event[GamepadButtonDown]
-            context._gamepads._button_down(
+            context.input._gamepads._button_down(
                 e.id,
                 GamepadButton(e.button),
                 context.time._seconds_at(e.timestamp),
             )
         elif event.isa[GamepadButtonUp]():
             var e = event[GamepadButtonUp]
-            context._gamepads._button_up(
+            context.input._gamepads._button_up(
                 e.id,
                 GamepadButton(e.button),
                 context.time._seconds_at(e.timestamp),
             )
         elif event.isa[ClipboardChanged]():
-            context._clipboard = event[ClipboardChanged].text
+            context.input._clipboard = event[ClipboardChanged].text
         elif event.isa[FocusLost]():
-            context._release_held(
+            context.input._release_held(
                 context.time._seconds_at(event[FocusLost].timestamp)
             )
         elif event.isa[Resized]():

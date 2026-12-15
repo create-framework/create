@@ -89,7 +89,7 @@ struct _ActionState(Copyable, Movable):
 
 struct ActionMap(Copyable, Movable, Writable):
     """One player's actions and the keys, buttons and sticks bound to them,
-    read as `context.actions(player)`.
+    read as `context.input.actions(player)`.
 
     An action bound with `bind` is read as a device is: `is_pressed` is true
     every frame one of its bindings is held, and `just_pressed` and
@@ -182,7 +182,7 @@ struct ActionMap(Copyable, Movable, Writable):
 
         ```mojo
         # In `create`:
-        context.actions().bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
+        context.input.actions().bind("jump", Key.SPACE, Key.W, GamepadButton.SOUTH)
         ```
         """
         ref state = self._state_to_bind(
@@ -210,7 +210,7 @@ struct ActionMap(Copyable, Movable, Writable):
 
         ```mojo
         # In `create`: Q and E, or the right stick's sideways push, turn.
-        context.actions().bind_axis(
+        context.input.actions().bind_axis(
             "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
         )
         ```
@@ -244,10 +244,10 @@ struct ActionMap(Copyable, Movable, Writable):
 
         ```mojo
         # In `create`: WASD, the arrows or the left stick move.
-        context.actions().bind_vector(
+        context.input.actions().bind_vector(
             "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
         )
-        context.actions().bind_vector(
+        context.input.actions().bind_vector(
             "move", left=Key.LEFT, right=Key.RIGHT, down=Key.DOWN, up=Key.UP
         )
         ```
@@ -270,8 +270,8 @@ struct ActionMap(Copyable, Movable, Writable):
 
         ```mojo
         # In `create`: the jump key, read from a settings file.
-        context.actions().unbind("jump")
-        context.actions().bind("jump", Key.from_name(name).or_else(Key.SPACE))
+        context.input.actions().unbind("jump")
+        context.input.actions().bind("jump", Key.from_name(name).or_else(Key.SPACE))
         ```
         """
         var index = self._find(action)
@@ -339,7 +339,7 @@ struct ActionMap(Copyable, Movable, Writable):
         sticks added up, and shortened to a magnitude of 1 if longer, so
         two keys held on a diagonal move no faster than one. Use it as a
         velocity's direction:
-        `position + context.actions().vector("move") * speed * delta`. An
+        `position + context.input.actions().vector("move") * speed * delta`. An
         action never bound, or not bound as a vector, stops the program."""
         return self._state(
             action, _VECTOR, "ActionMap.vector", call_location()

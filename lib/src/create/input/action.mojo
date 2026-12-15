@@ -1,6 +1,6 @@
 struct Action(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """A name for something the player does, such as "jump", which keys and
-    buttons are bound to with `context.actions().bind`.
+    buttons are bound to with `context.input.actions().bind`.
 
     A string literal converts to an `Action`, so `bind("jump", Key.SPACE)`
     and `just_pressed("jump")` need no constructor. A name kept in a
@@ -32,7 +32,7 @@ struct Action(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime QUIT = Action("quit")
     """Quits the run, as `context.quit()` does. Bound to nothing until the
     program binds it, such as to Escape:
-    `context.actions().bind(Action.QUIT, Key.ESCAPE)`. The run acts on it
+    `context.input.actions().bind(Action.QUIT, Key.ESCAPE)`. The run acts on it
     from any player's actions after `update` returns, unless text is being
     typed or a `UI` used the key."""
 

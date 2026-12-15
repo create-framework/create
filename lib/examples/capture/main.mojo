@@ -56,22 +56,22 @@ struct Capture(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         self.angle += TURN_SPEED * context.time.delta
 
-        var transparent = context.keyboard.is_pressed(Key.SHIFT)
+        var transparent = context.input.keyboard.is_pressed(Key.SHIFT)
 
         # Filed the moment the key is read, and written at `present`: the
         # file holds the whole frame however early in `update` it was asked
         # for, so nothing has to be rendered before asking.
-        if context.keyboard.just_pressed(Key.S):
+        if context.input.keyboard.just_pressed(Key.S):
             canvas.save_screenshot("out/screenshot.png")
             self.saved = "screenshot.png: the window, bars included"
-        elif context.keyboard.just_pressed(Key.I):
+        elif context.input.keyboard.just_pressed(Key.I):
             if transparent:
                 canvas.save_image("out/image@2x.png", 2, transparent=True)
                 self.saved = "image@2x.png: 1600x1000, transparent"
             else:
                 canvas.save_image("out/image.png")
                 self.saved = "image.png: 800x500, no bars"
-        elif context.keyboard.just_pressed(Key.R):
+        elif context.input.keyboard.just_pressed(Key.R):
             # Recording runs on by itself, frame after frame, until its
             # limit or a stop; the file is complete once it ends.
             if canvas.is_recording():
@@ -84,7 +84,9 @@ struct Capture(Program):
                     transparent=transparent,
                 )
                 self.saved = ""
-        elif context.keyboard.just_pressed(Key.X) and canvas.is_recording():
+        elif (
+            context.input.keyboard.just_pressed(Key.X) and canvas.is_recording()
+        ):
             canvas.cancel_recording()
             self.saved = ""
 

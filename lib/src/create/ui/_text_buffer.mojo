@@ -71,7 +71,7 @@ struct _TextBuffer(Copyable, Movable):
         """Apply one frame's typing, in the order it was typed. Takes the
         whole `Context` for its clipboard, which copy, cut and paste use."""
         # Copied, since copy and cut write to the context it lives on.
-        var events = context.keyboard.events().copy()
+        var events = context.input.keyboard.events().copy()
         for event in events:
             if event.kind == KeyboardEventKind.TEXT:
                 self.insert(event.text)
@@ -245,7 +245,7 @@ struct _TextBuffer(Copyable, Movable):
         """Put the selection on the clipboard, if there is one."""
         var selected = self.selected_text()
         if selected:
-            context.set_clipboard(selected)
+            context.input.set_clipboard(selected)
 
     def cut(mut self, mut context: Context):
         """Put the selection on the clipboard and delete it."""
@@ -255,7 +255,7 @@ struct _TextBuffer(Copyable, Movable):
     def paste(mut self, context: Context):
         """Insert the clipboard's text, as if typed. A line field takes one
         line, so a newline pastes as a space."""
-        var pasted = context.clipboard().replace("\r\n", " ")
+        var pasted = context.input.clipboard().replace("\r\n", " ")
         self.insert(pasted.replace("\n", " ").replace("\r", " "))
 
     # ----------------------------------------------------------- internal

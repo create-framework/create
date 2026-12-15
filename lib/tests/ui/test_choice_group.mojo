@@ -74,7 +74,7 @@ def test_the_arrows_move_the_choice_and_stop_at_the_ends() raises -> None:
         var key = Key.DOWN if expected == 2 else Key.UP
         press_key(context, key)
         ui.update(context, canvas)
-        context.keyboard._key_up(key)
+        context.input.keyboard._key_up(key)
         assert_equal(ui[group].selected, expected)
         assert_true(ui.is_focused(group))  # the arrows don't move focus away
 
