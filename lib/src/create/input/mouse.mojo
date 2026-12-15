@@ -8,7 +8,7 @@ from .mouse_event_kind import MouseEventKind
 
 
 struct Mouse(Copyable, Movable, Writable):
-    """The mouse's state for one frame, read as `context.mouse`.
+    """The mouse's state for one frame, read as `context.input.mouse`.
 
     `is_pressed` is true every frame a button is held. `just_pressed` and
     `just_released` report the button going down or coming up in this
@@ -41,7 +41,7 @@ struct Mouse(Copyable, Movable, Writable):
     """How far the pointer moved this frame, in screen units, y up: zero on
     a frame it stayed still. It keeps counting where `position` stops (at
     the screen's edge, and while the pointer is locked with
-    `context.lock_mouse()`), so it is what a first-person camera or an endless drag
+    `context.input.lock_mouse()`), so it is what a first-person camera or an endless drag
     turns by."""
     var wheel: Vector
     """This frame's scroll, zero on a frame without any."""

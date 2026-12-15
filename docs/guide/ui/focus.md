@@ -93,10 +93,10 @@ on their keys. The keys are in player 0's actions and are read from the keyboard
 ```mojo
 # In `create`: Space is the game's jump, so only Enter presses a focused button,
 # and Escape opens the pause menu rather than taking focus away.
-context.actions().unbind(Action.UI_ACCEPT)
-context.actions().bind(Action.UI_ACCEPT, Key.ENTER, GamepadButton.SOUTH)
-context.actions().unbind(Action.UI_BACK)
-context.actions().bind(Action.UI_BACK, GamepadButton.EAST)
+context.input.actions().unbind(Action.UI_ACCEPT)
+context.input.actions().bind(Action.UI_ACCEPT, Key.ENTER, GamepadButton.SOUTH)
+context.input.actions().unbind(Action.UI_BACK)
+context.input.actions().bind(Action.UI_BACK, GamepadButton.EAST)
 ```
 
 **Keys act only on focus from the keyboard, a gamepad or `ui.focus`, not on focus from a click.** A
@@ -135,9 +135,9 @@ frame or last, such as a menu that has closed, wants neither:
 
 ```mojo
 # In `update`, with a `ui: UI` field, after `self.ui.update(context, canvas)`:
-if context.mouse.just_pressed() and not self.ui.wants_mouse(context):
+if context.input.mouse.just_pressed() and not self.ui.wants_mouse(context):
     self.fire()
-if context.keyboard.just_pressed(Key.ESCAPE) and not self.ui.wants_keyboard(context):
+if context.input.keyboard.just_pressed(Key.ESCAPE) and not self.ui.wants_keyboard(context):
     self.paused = not self.paused
 ```
 

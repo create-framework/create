@@ -97,10 +97,10 @@ mathematician Carl Friedrich Gauss.
 
 ```mojo
 # In `update`, with `random` and `sparks` fields: a burst of sparks around the mouse.
-if context.mouse.just_pressed():
+if context.input.mouse.just_pressed():
     for _ in range(50):
         var offset = Vector(self.random.gaussian(0, 20), self.random.gaussian(0, 20))
-        self.sparks.append(context.mouse.position + offset)  # most within 20 units, a few further
+        self.sparks.append(context.input.mouse.position + offset)  # most within 20 units, a few further
 ```
 
 The sparks gather thickly at the mouse and thin out towards the edges, where `float(-40, 40)` would

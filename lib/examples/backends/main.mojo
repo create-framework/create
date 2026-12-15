@@ -58,7 +58,7 @@ struct Backends(Program):
         self.angle += TURN_SPEED * context.time.delta
 
         # A steps through the antialiasing levels.
-        if context.keyboard.just_pressed(Key.A):
+        if context.input.keyboard.just_pressed(Key.A):
             # The level is the canvas's: it lasts until changed, and covers
             # this whole frame.
             canvas.set_antialiasing(

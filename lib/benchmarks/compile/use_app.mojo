@@ -29,9 +29,9 @@ struct Settings(Program):
         context.time.pause()
         context.time.resume()
         context.set_pixel_density(1)
-        context.enable_text_input()
-        context.disable_text_input()
-        context.set_clipboard("copied")
+        context.input.enable_text_input()
+        context.input.disable_text_input()
+        context.input.set_clipboard("copied")
         print(context.title(), context.design_size()[0], context.autoscale())
         print(context.window_mode(), context.is_resizable(), context.cursor())
         print(context.time.max_frame_rate(), context.time.frame_mode())
@@ -40,14 +40,14 @@ struct Settings(Program):
             context.time.is_paused(),
             context.pixel_density(),
         )
-        print(context.display_density(), context.is_text_input_enabled())
+        print(context.display_density(), context.input.is_text_input_enabled())
         print(
             context.time.frame_count(),
             context.time.frame_rate(),
-            context.clipboard(),
+            context.input.clipboard(),
         )
         print(
-            context.is_mouse_locked(),
+            context.input.is_mouse_locked(),
             context.time.is_redraw_needed(),
             context.time.delta,
         )
@@ -60,7 +60,7 @@ struct Settings(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         self.frames += 1
         context.time.request_frame()
-        context.rumble(0.2)
+        context.input.rumble(0.2)
         if self.frames > 2:
             context.quit()
 

@@ -207,16 +207,16 @@ def test_copy_cut_and_paste_go_through_the_clipboard() raises -> None:
     _type(field, _with(_COMMAND, Key.A), context)
     assert_equal(field.selected_text(), "hello world")
     _type(field, _with(_COMMAND, Key.C), context)
-    assert_equal(context.clipboard(), "hello world")
+    assert_equal(context.input.clipboard(), "hello world")
 
     field.move_to_end()
     field.move_word_left(select=True)
     _type(field, _with(_COMMAND, Key.X), context)
-    assert_equal(context.clipboard(), "world")
+    assert_equal(context.input.clipboard(), "world")
     assert_equal(field.text, "hello ")
     field.select_all()
 
-    context.set_clipboard("two\nlines")
+    context.input.set_clipboard("two\nlines")
     _type(field, _with(_COMMAND, Key.V), context)
     assert_equal(field.text, "two lines")
 
@@ -240,7 +240,7 @@ def test_max_length_cuts_typing_and_pasting_short() raises -> None:
     # Replacing a selection frees its room first.
     field.move_left(select=True)
     field.move_left(select=True)
-    context.set_clipboard("éèê")
+    context.input.set_clipboard("éèê")
     field.paste(context)
     assert_equal(field.text, "abéè")
 

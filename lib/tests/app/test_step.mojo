@@ -104,7 +104,7 @@ struct ClickPainter(Program):
         return ClickPainter(False)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        self.clicked = context.mouse.just_pressed()
+        self.clicked = context.input.mouse.just_pressed()
 
         canvas.background(Color.RED if self.clicked else Color.BLUE)
 
@@ -127,7 +127,7 @@ def test_scripted_click_drives_rendering() raises -> None:
     var clicked_start = _PersistentCanvasState()
     clicked_context._set_viewport(clicked_start, 32, 32)
     var clicked_program = ClickPainter(False)
-    clicked_context.mouse._just_pressed |= 1 << 1
+    clicked_context.input.mouse._just_pressed |= 1 << 1
     var clicked_state = _step(clicked_program^, clicked_context, clicked_start^)
     clicked_state._backend[].present(mem.surface(), clicked_state._view.scale)
     assert_equal(mem.pixel(16, 16), Color.RED)
@@ -141,7 +141,7 @@ struct JumpPainter(Program):
         return JumpPainter()
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        var jumped = context.actions().just_pressed("jump")
+        var jumped = context.input.actions().just_pressed("jump")
         canvas.background(Color.RED if jumped else Color.BLUE)
 
 
@@ -149,10 +149,10 @@ def test_step_reads_the_actions_before_update() raises -> None:
     var mem = MemorySurface(32, 32)
     var context = Context()
     context.set_design_size(32, 32)
-    context.actions().bind("jump", Key.SPACE)
+    context.input.actions().bind("jump", Key.SPACE)
     var start = _PersistentCanvasState()
     context._set_viewport(start, 32, 32)
-    context.keyboard._key_down(Key.SPACE)
+    context.input.keyboard._key_down(Key.SPACE)
     var state = _step(JumpPainter(), context, start^)
     state._backend[].present(mem.surface(), state._view.scale)
     assert_equal(mem.pixel(16, 16), Color.RED)
@@ -169,19 +169,31 @@ struct Idle(Program):
         pass
 
 
+@fieldwise_init
+struct UsesKeys(Program):
+    """Acts on the frame's keys, as a text field does with Escape."""
+
+    @staticmethod
+    def create(mut context: Context, mut canvas: Canvas) raises -> UsesKeys:
+        return UsesKeys()
+
+    def update(mut self, mut context: Context, mut canvas: Canvas) raises:
+        context.input._use_keys()
+
+
 def _frame_with(mut context: Context, *keys: Key) raises:
     """One frame of `Idle` with `keys` pressed in it, in order, as the loop
     runs it: new edges, the events, then `step`."""
     context._new_input_frame()
     context._count_frame()
     for key in keys:
-        context.keyboard._key_down(key)
+        context.input.keyboard._key_down(key)
     var start = _PersistentCanvasState()
     context._set_viewport(start, 32, 32)
     var state = _step(Idle(), context, start^)
     _ = state^
     for key in keys:
-        context.keyboard._key_up(key)
+        context.input.keyboard._key_up(key)
 
 
 def _context() -> Context:
@@ -214,10 +226,10 @@ def test_full_screen_returns_to_the_mode_it_was_in() raises -> None:
 
 def test_full_screen_can_be_unbound_or_rebound() raises -> None:
     var context = _context()
-    context.actions().unbind(Action.FULLSCREEN)
+    context.input.actions().unbind(Action.FULLSCREEN)
     _frame_with(context, Key.F11)
     assert_equal(context.window_mode(), WindowMode.WINDOWED)
-    context.actions().bind(Action.FULLSCREEN, Key.F12)
+    context.input.actions().bind(Action.FULLSCREEN, Key.F12)
     _frame_with(context, Key.F12)
     assert_equal(context.window_mode(), WindowMode.FULLSCREEN)
 
@@ -226,15 +238,15 @@ def test_quit_is_unbound_until_the_program_binds_it() raises -> None:
     var context = _context()
     _frame_with(context, Key.ESCAPE)
     assert_false(context._quit)
-    context.actions().bind(Action.QUIT, Key.ESCAPE)
+    context.input.actions().bind(Action.QUIT, Key.ESCAPE)
     _frame_with(context, Key.ESCAPE)
     assert_true(context._quit)
 
 
 def test_built_ins_are_quiet_while_text_is_typed() raises -> None:
     var context = _context()
-    context.actions().bind(Action.QUIT, Key.ESCAPE)
-    context.enable_text_input()
+    context.input.actions().bind(Action.QUIT, Key.ESCAPE)
+    context.input.enable_text_input()
     _frame_with(context, Key.F11)
     _frame_with(context, Key.ESCAPE)
     assert_equal(context.window_mode(), WindowMode.WINDOWED)
@@ -245,20 +257,25 @@ def test_built_ins_act_while_a_ui_holds_the_keyboard() raises -> None:
     # A button focused from the keyboard holds the claim, but uses neither
     # key, so both still act.
     var context = _context()
-    context.actions().bind(Action.QUIT, Key.ESCAPE)
-    context.keyboard._claim.claim(1, context.time.frame_count() + 1)
+    context.input.actions().bind(Action.QUIT, Key.ESCAPE)
+    context.input.keyboard._claim.claim(1, context.time.frame_count() + 1)
     _frame_with(context, Key.F11)
     assert_equal(context.window_mode(), WindowMode.FULLSCREEN)
-    context.keyboard._claim.claim(1, context.time.frame_count() + 1)
+    context.input.keyboard._claim.claim(1, context.time.frame_count() + 1)
     _frame_with(context, Key.ESCAPE)
     assert_true(context._quit)
 
 
 def test_built_ins_are_quiet_on_a_key_a_widget_used() raises -> None:
     var context = _context()
-    context.actions().bind(Action.QUIT, Key.ESCAPE)
-    context._keys_used_frame = context.time.frame_count() + 1
-    _frame_with(context, Key.ESCAPE)
+    context.input.actions().bind(Action.QUIT, Key.ESCAPE)
+    context._new_input_frame()
+    context._count_frame()
+    context.input.keyboard._key_down(Key.ESCAPE)
+    var start = _PersistentCanvasState()
+    context._set_viewport(start, 32, 32)
+    var state = _step(UsesKeys(), context, start^)
+    _ = state^
     assert_false(context._quit)
 
 
@@ -272,12 +289,12 @@ def test_full_screen_returns_to_the_mode_the_program_left() raises -> None:
 
 def test_any_players_quit_quits() raises -> None:
     var context = _context()
-    context._gamepads._connect(7, "Test pad")
-    context._gamepads._connect(8, "Test pad")
-    context.actions(1).bind(Action.QUIT, GamepadButton.START)
+    context.input._gamepads._connect(7, "Test pad")
+    context.input._gamepads._connect(8, "Test pad")
+    context.input.actions(1).bind(Action.QUIT, GamepadButton.START)
     context._new_input_frame()
     context._count_frame()
-    context._gamepads._button_down(8, GamepadButton.START)
+    context.input._gamepads._button_down(8, GamepadButton.START)
     var start = _PersistentCanvasState()
     context._set_viewport(start, 32, 32)
     var state = _step(Idle(), context, start^)

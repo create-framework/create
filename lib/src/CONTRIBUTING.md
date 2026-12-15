@@ -36,7 +36,8 @@ rect.move_by(delta)`, `v.normalize()`, `line.split(t)`, `color.with(alpha=a)`. A
 point, colour or matrix is never changed in place by a method; assign a field to change one. The
 types that change in place are those that hold state over time, and their methods act on that state
 (`tween.play()`, `table.sort(...)`): `Tween`, `Animator`, `Audio`, `UI` and its widgets, `Random`,
-`Table` and its `TableRow`, `ActionMap`, `PixelBuffer`, `Canvas`, `Context` and its `Time`.
+`Table` and its `TableRow`, `ActionMap`, `PixelBuffer`, `Canvas`, `Context` and its `Time` and
+`Input`.
 
 **`x.with(...)` is a copy with some of its parts changed.** A value whose parts a program often
 changes one at a time has a `with` method, such as `color.with(alpha=128)`. Its keywords are the
@@ -71,7 +72,8 @@ without reading the docs:
   `canvas.is_recording()`. So does the read of a setting that is on or off, paired with its `set_`
   method: `context.time.is_paused()` and `context.time.set_paused(paused)`. The two share the
   setting's name, so a setting named by a noun takes `_enabled` in both, which makes the read a
-  question: `context.is_text_input_enabled()` and `context.set_text_input_enabled(enabled)`.
+  question: `context.input.is_text_input_enabled()` and
+  `context.input.set_text_input_enabled(enabled)`.
 - **A switch is turned with a pair of verbs:** `canvas.disable_fill()` and `canvas.enable_fill()`,
   `context.time.pause()` and `context.time.resume()`, not a `Bool` argument. A pair is `enable_x`
   and `disable_x`, but for four natural pairs: `pause`/`resume`, `show`/`hide`,
@@ -153,11 +155,12 @@ A public value type implements `Writable` and prints as it would be written in s
 
 Resource handles (`Image`, `PixelBuffer`, `Sound`, `Audio`, `Playback`), shared assets (`Animation`)
 and a `Picture`, which holds an `Image`, are not printable. Neither are the run's state and its
-drawing (`Context`, `Canvas`, `Random`), nor a `UI` with its widgets and the layout pieces that hold
-them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where its widget is,
-`WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font` prints as it
-is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON` prints as
-compact JSON text, its own source form; `Table` and `TableRow` are containers and not printable.
+drawing (`Context`, its `Input`, `Canvas`, `Random`), nor a `UI` with its widgets and the layout
+pieces that hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where its
+widget is, `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font`
+prints as it is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON`
+prints as compact JSON text, its own source form; `Table` and `TableRow` are containers and not
+printable.
 
 ## Failures and error messages
 

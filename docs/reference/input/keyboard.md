@@ -4,7 +4,7 @@
 struct Keyboard
 ```
 
-The keyboard's state for one frame, read as `context.keyboard`.
+The keyboard's state for one frame, read as `context.input.keyboard`.
 
 `is_pressed` is true every frame a key is held. `just_pressed` and
 `just_released` report the key going down or coming up in this frame.

@@ -1,4 +1,4 @@
-from create.math import Number, OptionalNumber
+from create.math import OptionalNumber
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
 from create.drawing.autoscale import Autoscale
@@ -8,38 +8,24 @@ from create.time._run_clock import _set_run_clock
 from create.time.time import Time
 from .window_mode import WindowMode
 from .cursor import Cursor
-from create.input.keyboard import Keyboard
-from create.input.mouse import Mouse
-from create.input.gamepad import Gamepad, _Gamepads
-from create.input.action_map import ActionMap
+from create.input.input import Input
 from create.input.action import Action
-
-
-@fieldwise_init
-struct _Rumble(ImplicitlyCopyable, Movable):
-    """One `rumble` call, addressed to the pad by SDL's id rather than its
-    slot, so the slot it named when called is the one that rumbles."""
-
-    var id: Int
-    var low_frequency: Float64
-    var high_frequency: Float64
-    var seconds: Float64
 
 
 struct Context(Copyable, Movable):
     """The run's state: everything that outlives a frame.
 
-    Before each `update`, the loop fills in `time`, `keyboard`, `mouse`
-    and the gamepads, and reads every player's actions from them. The
-    program sets the run's settings with `set_`
+    Before each `update`, the loop ticks `time` and folds the frame's
+    events into `input`. The program sets the window's settings with `set_`
     methods such as `context.set_autoscale(Autoscale.EXTEND)`. Read them
     with methods such as `context.autoscale()` or, for Boolean settings,
     `context.is_resizable()`.
 
     The dials are the run's, not the drawing's: the autoscale mode and design
     size the next frame's mapping is derived from, and the ones the run loop
-    reads after a frame has been released, `quit` and `rumble`. The time
-    settings and frame pacing are on `time`. Drawing settings that outlive a frame, such as the font, the
+    reads after a frame has been released, such as `quit`. The time
+    settings and frame pacing are on `time`, and the input settings on
+    `input`. Drawing settings that outlive a frame, such as the font, the
     letterbox colour and the autoclear, are on the `Canvas`.
 
     Handed alongside the `Canvas` to `Program.create`, at the start of
@@ -50,8 +36,8 @@ struct Context(Copyable, Movable):
     part-way through `update` applies to the *next* frame: one frame cannot
     record under two mappings. Set them in `create` to have them hold from
     frame 2, or pass them to `run` to have them hold from frame 1.
-    `quit` and `rumble` are the exception, and only because the loop reads
-    them after the frame body returns. A dial read back after such a change
+    `quit` is the exception, and only because the loop reads it after the
+    frame body returns. A dial read back after such a change
     reports the new value, not the one the frame in hand was built with.
     """
 
@@ -60,22 +46,13 @@ struct Context(Copyable, Movable):
     `update`, its scale and pause, the frame count and rate, and the frame
     pacing. Read `delta` and `elapsed` here, and set the time's settings
     through it, such as `context.time.pause()`."""
-    var keyboard: Keyboard
-    """The keyboard: keys and typed text. The run loop folds each frame's
-    events into it before `update`, so it is settled for the whole frame.
-    Read it, don't write it: the loop carries it into the next frame."""
-    var mouse: Mouse
-    """The mouse: position, buttons and wheel, in screen space. Settled
-    before `update` and carried between frames, like `keyboard`."""
-    var _gamepads: _Gamepads
-    var _actions: List[ActionMap]
-    """Each player's actions, by player; grown by `actions`."""
+    var input: Input
+    """The run's input: the keyboard, the mouse, every player's gamepad and
+    actions, and the input settings, such as `context.input.lock_mouse()`.
+    The run loop folds each frame's events into it before `update`."""
     var _mode_before_fullscreen: WindowMode
     """The window mode before the last switch to `FULLSCREEN`, however it
     was made, which `Action.FULLSCREEN` returns to."""
-    var _keys_used_frame: Int
-    """The frame a widget last acted on a key, such as Escape leaving a
-    text field, so the built-in actions leave that key alone."""
     var _autoscale: Autoscale
     var _title: String
     var _resizable: Bool
@@ -84,15 +61,6 @@ struct Context(Copyable, Movable):
     """The cursor a `UI` asked for over its widgets, for the frame
     `_cursor_request_frame` only; see `_shown_cursor`."""
     var _cursor_request_frame: Int
-    var _lock_mouse: Bool
-    var _text_input: Bool
-    var _text_input_request_frame: Int
-    """The frame a widget with focus last asked for text input in; see
-    `_takes_text_input`."""
-    var _clipboard: String
-    # Counts `clipboard(text)` calls, so the windowed loops send each one
-    # once, without the dial-sending code needing to write to the context.
-    var _clipboard_writes: Int
     var _window_mode: WindowMode
     var _design_w: Int
     var _design_h: Int
@@ -103,43 +71,26 @@ struct Context(Copyable, Movable):
     """The window's pixels per logical pixel, measured by the windowed loops
     at the top of each frame; 1 headless."""
     var _quit: Bool
-    # This frame's `rumble` calls, sent by the windowed loops after `update`
-    # and dropped at the next frame's start either way.
-    var _rumbles: List[_Rumble]
-    # How many claimant numbers have been handed out: each reader that
-    # shares the devices, such as a `UI`, takes one.
-    var _claimants: Int
     # Whether the window was exposed this frame: uncovered, or its contents
     # otherwise lost, so the last frame has to be shown again.
     var _exposed: Bool
 
     def __init__(out self):
         self.time = Time()
-        self.keyboard = Keyboard()
-        self.mouse = Mouse()
-        self._gamepads = _Gamepads()
-        self._actions = [ActionMap._for_player(0)]
+        self.input = Input()
         self._mode_before_fullscreen = WindowMode.WINDOWED
-        self._keys_used_frame = -1
         self._autoscale = Autoscale.FIT
         self._title = ""
         self._resizable = True
         self._cursor = Cursor.ARROW
         self._cursor_request = Cursor.ARROW
         self._cursor_request_frame = -1
-        self._lock_mouse = False
-        self._text_input = False
-        self._text_input_request_frame = -1
-        self._clipboard = ""
-        self._clipboard_writes = 0
         self._window_mode = WindowMode.WINDOWED
         self._design_w = 0
         self._design_h = 0
         self._pixel_density = Float64.MAX
         self._display_density = 1.0
         self._quit = False
-        self._rumbles = []
-        self._claimants = 0
         self._exposed = False
         # A new run starts the playheads' clock at zero.
         self._publish_clock()
@@ -310,103 +261,10 @@ struct Context(Copyable, Movable):
         if (
             self._cursor_request_frame == self.time._frame_count
             and self._cursor != Cursor.HIDDEN
-            and not self._lock_mouse
+            and not self.input._lock_mouse
         ):
             return self._cursor_request
         return self._cursor
-
-    def is_mouse_locked(self) -> Bool:
-        """Whether the program has asked to lock the mouse pointer. Starts
-        off and reads back as soon as `set_mouse_locked` returns. The loop
-        applies the request to the window with the frame it was made in."""
-        return self._lock_mouse
-
-    def set_mouse_locked(mut self, enabled: Bool):
-        """Lock the pointer to the window, for a first-person camera or an
-        endless drag: it is hidden and held in place, and the mouse reports
-        only `context.mouse.movement`, which keeps counting where a free
-        pointer would stop at the screen's edge. `False` lets it go.
-
-        Applied with the frame it is set in, like `title`. Unlock it for a
-        pause menu, where the pointer is needed again. A headless run, and a
-        video driver without a pointer, ignore it. For a fixed choice,
-        `lock_mouse()` and `unlock_mouse()` read better.
-        """
-        self._lock_mouse = enabled
-
-    def lock_mouse(mut self):
-        """Lock the pointer to the window: it is hidden and held in place,
-        and the mouse reports only `context.mouse.movement`. Applied with the
-        frame it is set in, like `title`. See `set_mouse_locked`."""
-        self.set_mouse_locked(True)
-
-    def unlock_mouse(mut self):
-        """Let the pointer go again, as it is by default: shown, and free to
-        leave the window. Applied with the frame it is set in."""
-        self.set_mouse_locked(False)
-
-    def is_text_input_enabled(self) -> Bool:
-        """Whether the window is asked to take typed text. Starts off."""
-        return self._text_input
-
-    def set_text_input_enabled(mut self, enabled: Bool):
-        """Take typed text, or stop.
-
-        Off by default. Switch it on to read `context.keyboard.text` in a
-        windowed run. A `TextField` with focus takes typed text whatever
-        this says, and leaves it as the program set it when focus moves
-        away. While text input is on, the system may show an input
-        method's composition window or an on-screen keyboard.
-
-        Applied with the frame it is set in, like `title`. A headless run
-        ignores it: there, text is whatever the program feeds in. For a fixed
-        choice, `enable_text_input()` and `disable_text_input()` read better.
-        """
-        self._text_input = enabled
-
-    def enable_text_input(mut self):
-        """Take typed text, to read `context.keyboard.text` in a windowed
-        run. Applied with the frame it is set in, like `title`. See
-        `set_text_input_enabled`."""
-        self.set_text_input_enabled(True)
-
-    def disable_text_input(mut self):
-        """Stop taking typed text, as by default. A `TextField` with focus
-        still takes it. Applied with the frame it is set in."""
-        self.set_text_input_enabled(False)
-
-    def _request_text_input(mut self):
-        """Take typed text for this frame only, over the program's own
-        setting: a `TextField` with focus asks every frame. It lapses when
-        the frame ends, so text input goes back to the program's setting by
-        itself, and `is_text_input_enabled()` keeps reading the program's."""
-        self._text_input_request_frame = self.time._frame_count
-
-    def _takes_text_input(self) -> Bool:
-        """Whether the window takes typed text this frame: the program
-        switched it on, or a widget with focus asked for it."""
-        return (
-            self._text_input
-            or self._text_input_request_frame == self.time._frame_count
-        )
-
-    def clipboard(self) -> String:
-        """The system clipboard's text, empty when it holds none.
-
-        Read as it changes, so this costs nothing and is the same all frame:
-        another program's copy shows from the next frame. A headless run has
-        a clipboard of its own, empty to start.
-        """
-        return self._clipboard
-
-    def set_clipboard(mut self, text: String):
-        """Put `text` on the system clipboard, for pasting anywhere.
-
-        Reads back at once; the windowed loops hand it to the system with
-        the frame it is set in, like `title`.
-        """
-        self._clipboard = text
-        self._clipboard_writes += 1
 
     def window_mode(self) -> WindowMode:
         """How the window presents itself: `run`'s `mode` unless set."""
@@ -457,34 +315,18 @@ struct Context(Copyable, Movable):
         """Build this frame's `Canvas` from the carried-over state."""
         return Canvas(_state=state^)
 
-    def _new_claimant(mut self) -> Int:
-        """A number no other reader of these devices has, to claim the
-        keyboard and mouse with."""
-        self._claimants += 1
-        return self._claimants
-
     def _new_input_frame(mut self):
         """Clear every device's edges, keeping what is held, and the window's
         exposure, before a frame's events are folded in."""
         self._exposed = False
-        self.keyboard._new_frame()
-        self.mouse._new_frame()
-        self._gamepads._new_frame()
-
-    def _release_held(mut self, time: Float64 = 0.0):
-        """Let go of every key and button on every device, each with its
-        released edge and a release event at `time`: the window lost focus,
-        and what is released while it is away is never reported to it."""
-        self.keyboard._release_all(time)
-        self.mouse._release_all(time)
-        self._gamepads._release_all(time)
+        self.input._new_frame()
 
     def _advance_frame(mut self, now: Int, waited: Int = 0):
         """Count the frame and tick the clock, before each `update` but
-        frame 1's, and drop last frame's rumbles. `waited` is the
+        frame 1's, and drop last frame's input requests. `waited` is the
         nanoseconds since the last frame that the loop spent waiting for
         something to happen, which scaled time leaves out."""
-        self._rumbles.clear()
+        self.input._start_frame()
         self.time._advance(now, waited)
         self._publish_clock()
 
@@ -497,11 +339,10 @@ struct Context(Copyable, Movable):
         """Count a frame without ticking the clock: on its own, frame 1's,
         which runs before the clock has started.
 
-        Also drops last frame's rumbles, since the windowed loops sent them
-        already and the headless one has nowhere to send them, and its
+        Also drops last frame's input requests, such as its rumbles, and its
         requests for a frame, which the loop read before waiting.
         """
-        self._rumbles.clear()
+        self.input._start_frame()
         self.time._count_frame()
 
     def quit(mut self):
@@ -512,102 +353,6 @@ struct Context(Copyable, Movable):
         """
         self._quit = True
 
-    @always_inline
-    def gamepad(self, player: Int = 0) -> Gamepad:
-        """Player `player`'s gamepad, a copy of its state this frame:
-        player one is 0, the default, so a one-player program needs no
-        argument.
-
-        Each pad takes the lowest free slot as it connects and keeps it until
-        it disconnects. A slot no pad holds reads as a disconnected
-        `Gamepad()`, all zero and nothing down, so a program needs no check
-        first. A negative `player` stops the program.
-        """
-        if player < 0:
-            _stop(
-                "Context.gamepad",
-                String("player must be 0 or more, got ", player),
-                call_location(),
-            )
-        return self._gamepads.get(player)
-
-    @always_inline
-    def actions[
-        mut: Bool, origin: Origin[mut=mut], //
-    ](ref[origin] self, player: Int = 0) -> ref[self._actions[0]] ActionMap:
-        """Player `player`'s actions, to bind keys and buttons to and to
-        read: player one is 0, the default, so a one-player program needs
-        no argument.
-
-        ```mojo
-        # In `create`:
-        context.actions().bind("jump", Key.SPACE, GamepadButton.SOUTH)
-
-        # In `update`:
-        if context.actions().just_pressed("jump"):
-            self.jump()
-        ```
-
-        A gamepad binding reads this player's pad, `context.gamepad(player)`;
-        a key or mouse button reads the keyboard or the mouse. Every
-        player starts with the built-in actions (see `Action`): player 0's
-        with their keys, and every player's with their gamepad buttons.
-
-        It reads through any `Context`, so a function that takes the
-        context without `mut` can read actions too; binding needs `mut`.
-        A `mut` context makes a player's actions the first time they are
-        asked for. One without `mut` can't, so asking it for a player's
-        actions that nothing has made yet stops the program, as a
-        negative `player` does.
-        """
-        if player < 0:
-            _stop(
-                "Context.actions",
-                String("player must be 0 or more, got ", player),
-                call_location(),
-            )
-        comptime if mut:
-            # Only when `self` is mutable: the cast restores what `ref`
-            # hides from a method shared by both kinds of caller.
-            Pointer(to=self).unsafe_mut_cast[True]()[]._grow_actions(player + 1)
-        if player >= len(self._actions):
-            _stop(
-                "Context.actions",
-                String(
-                    "player ",
-                    player,
-                    " has no actions yet; bind them first with ActionMap.bind",
-                ),
-                call_location(),
-            )
-        return self._actions[player]
-
-    def _grow_actions(mut self, players: Int):
-        """Make sure the first `players` players have their actions, with
-        the built-ins' gamepad buttons, so a `UI` that every pad moves is
-        moved by a pad whose player the program never named."""
-        while len(self._actions) < players:
-            self._actions.append(ActionMap._for_player(len(self._actions)))
-
-    def _read_actions(mut self):
-        """Read every player's actions from the devices, once they hold this
-        frame's events, before `update`. The pads are read in place: a copy
-        of a pad copies its list of events."""
-        var no_pad = Gamepad()
-        ref slots = self._gamepads._slots
-        for player in range(len(self._actions)):
-            if player < len(slots):
-                self._actions[player]._read(
-                    self.keyboard, self.mouse, slots[player]
-                )
-            else:
-                self._actions[player]._read(self.keyboard, self.mouse, no_pad)
-
-    def _use_keys(mut self):
-        """Say a widget acted on this frame's keys, such as Escape leaving a
-        text field, so the built-in actions don't act on them too."""
-        self._keys_used_frame = self.time._frame_count
-
     def _apply_builtin_actions(mut self):
         """Act on the built-in actions pressed this frame, after `update`
         returns: `Action.FULLSCREEN` switches the window mode, `Action.QUIT`
@@ -615,14 +360,11 @@ struct Context(Copyable, Movable):
         typed, into the program's own text input or a widget's, or in a
         frame a widget acted on a key (`_use_keys`), so Escape leaving a
         text field doesn't also quit."""
-        if (
-            self._takes_text_input()
-            or self._keys_used_frame == self.time._frame_count
-        ):
+        if self.input._takes_text_input() or self.input._keys_used:
             return
         var fullscreen = False
         var quit = False
-        for ref actions in self._actions:
+        for ref actions in self.input._actions:
             fullscreen = fullscreen or actions._started(Action.FULLSCREEN)
             quit = quit or actions._started(Action.QUIT)
         if fullscreen:
@@ -632,34 +374,6 @@ struct Context(Copyable, Movable):
             self.set_window_mode(mode)
         if quit:
             self.quit()
-
-    def rumble(
-        mut self,
-        seconds: Number,
-        low_frequency: Number = 1.0,
-        high_frequency: Number = 1.0,
-        player: Int = 0,
-    ):
-        """Shake player `player`'s gamepad for `seconds`.
-
-        Most pads have two motors: `low_frequency` is the heavy one, a thud
-        or an engine, and `high_frequency` the light buzz; each is 0 (off) to
-        1 (full). Both at full by default, so `context.rumble(0.2)` is a
-        short jolt. A new rumble replaces the one running, so
-        `context.rumble(0, 0, 0)` stops it early. Sent after `update`
-        returns, like `quit`; a pad without motors, an empty slot and a
-        headless run ignore it.
-        """
-        var pad = self.gamepad(player)
-        if pad.connected:
-            self._rumbles.append(
-                _Rumble(
-                    pad._id,
-                    Float64(low_frequency),
-                    Float64(high_frequency),
-                    Float64(seconds),
-                )
-            )
 
 
 @always_inline

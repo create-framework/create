@@ -50,7 +50,7 @@ struct _AppliedWindow(Movable):
         self.mouse_locked = False
         # A new window leaves text input off.
         self.text_input = False
-        self.clipboard_writes = context._clipboard_writes
+        self.clipboard_writes = context.input._clipboard_writes
         self.mode = context._window_mode
 
 
@@ -153,17 +153,17 @@ def _apply_window_dials[
                 win.show_cursor(True)
             win.set_system_cursor(_system_cursor(cursor))
         applied.cursor = cursor
-    if context._lock_mouse != applied.mouse_locked:
-        win.lock_mouse(context._lock_mouse)
-        applied.mouse_locked = context._lock_mouse
+    if context.input._lock_mouse != applied.mouse_locked:
+        win.lock_mouse(context.input._lock_mouse)
+        applied.mouse_locked = context.input._lock_mouse
     # the program's setting, or a widget with focus asking this frame
-    var text_input = context._takes_text_input()
+    var text_input = context.input._takes_text_input()
     if text_input != applied.text_input:
         win.set_text_input(text_input)
         applied.text_input = text_input
-    if context._clipboard_writes != applied.clipboard_writes:
-        win.set_clipboard(context._clipboard)
-        applied.clipboard_writes = context._clipboard_writes
+    if context.input._clipboard_writes != applied.clipboard_writes:
+        win.set_clipboard(context.input._clipboard)
+        applied.clipboard_writes = context.input._clipboard_writes
 
 
 def _system_cursor(cursor: Cursor) -> Int:
@@ -231,10 +231,10 @@ def _frame_rate_cap(max_frame_rate: Int, kept: Bool, refresh_rate: Int) -> Int:
 def _finish_frame[
     W: NativeWindow
 ](mut win: W, context: Context, mut pacer: _FramePacer, kept: Bool) raises:
-    """Hand this frame's `context.rumble` calls to the pads, then sleep
+    """Hand this frame's `context.input.rumble` calls to the pads, then sleep
     until the frame's deadline under `_frame_rate_cap`, if it has one.
     `kept` when the frame kept the last image rather than presenting."""
-    for rumble in context._rumbles:
+    for rumble in context.input._rumbles:
         win.rumble_gamepad(
             rumble.id,
             rumble.low_frequency,

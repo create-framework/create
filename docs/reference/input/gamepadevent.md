@@ -4,7 +4,7 @@
 struct GamepadEvent
 ```
 
-One thing a gamepad did this frame: a button going down or coming up, or a stick or trigger moving. `context.gamepad(player).events()` lists that pad's events in the order they came.
+One thing a gamepad did this frame: a button going down or coming up, or a stick or trigger moving. `context.input.gamepad(player).events()` lists that pad's events in the order they came.
 
 The `Gamepad`'s fields say where the frame ended, and the events keep
 what they lose: a button tapped twice in one frame is two `PRESS`es,
@@ -13,7 +13,7 @@ comes first in the list.
 
 ```mojo
 # In `update`: count every tap of the south button.
-for event in context.gamepad().events():
+for event in context.input.gamepad().events():
     if event.is_press(GamepadButton.SOUTH):
         self.taps += 1
 ```

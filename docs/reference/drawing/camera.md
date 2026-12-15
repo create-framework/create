@@ -63,7 +63,7 @@ The camera as a `Transform` from world space to screen space: it moves `position
 def to_world(self, screen: Point) -> Point
 ```
 
-A screen-space point (`context.mouse.position`, say) into world space.
+A screen-space point (`context.input.mouse.position`, say) into world space.
 
 The inverse of `transform()`, done in arithmetic rather than through a
 general matrix inverse.

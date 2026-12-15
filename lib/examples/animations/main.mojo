@@ -66,7 +66,7 @@ struct Animations(Program):
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         var speed = 240 * context.time.delta
 
-        if context.keyboard.just_pressed(Key.SPACE) and not self.spinning:
+        if context.input.keyboard.just_pressed(Key.SPACE) and not self.spinning:
             # A one-shot: it holds its last frame and reports is_finished().
             self.animator.play(self.spin)
             self.spinning = True
@@ -76,13 +76,13 @@ struct Animations(Program):
                 self.spinning = False
         else:
             var dx = 0.0
-            if context.keyboard.is_pressed(
+            if context.input.keyboard.is_pressed(
                 Key.A
-            ) or context.keyboard.is_pressed(Key.LEFT):
+            ) or context.input.keyboard.is_pressed(Key.LEFT):
                 dx -= speed
-            if context.keyboard.is_pressed(
+            if context.input.keyboard.is_pressed(
                 Key.D
-            ) or context.keyboard.is_pressed(Key.RIGHT):
+            ) or context.input.keyboard.is_pressed(Key.RIGHT):
                 dx += speed
             self.x += dx
 
@@ -98,15 +98,15 @@ struct Animations(Program):
         # The run's time, not the animator's own: everything timed by
         # scaled time (the animator, and the movement by `delta` above)
         # slows and pauses together. Both apply from the next frame.
-        if context.keyboard.just_pressed(Key.P):
+        if context.input.keyboard.just_pressed(Key.P):
             context.time.set_paused(not context.time.is_paused())
 
-        if context.keyboard.just_pressed(Key.UP):
+        if context.input.keyboard.just_pressed(Key.UP):
             context.time.set_scale(
                 min(context.time.scale() + SCALE_STEP, MAX_SCALE)
             )
 
-        if context.keyboard.just_pressed(Key.DOWN):
+        if context.input.keyboard.just_pressed(Key.DOWN):
             context.time.set_scale(
                 max(context.time.scale() - SCALE_STEP, MIN_SCALE)
             )

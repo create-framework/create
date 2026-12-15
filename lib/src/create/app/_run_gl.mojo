@@ -220,7 +220,7 @@ def run_gl(
     context.set_window_mode(mode)
     # Before create(), from `run`'s arguments, as in the CPU loop.
     _wait_for_dimensions(win, state, context)
-    context._clipboard = win.clipboard()
+    context.input._clipboard = win.clipboard()
     var applied = _AppliedWindow(context)
     first_step(driver, context, state)
     _apply_window_dials(win, applied, context)

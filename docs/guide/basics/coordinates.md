@@ -57,8 +57,8 @@ The same numbers can mean different places, depending on which **space** they ar
 are three:
 
 - **Screen space** is the screen as described above: the origin at its centre, y increasing upwards,
-  and nothing moved by a camera. `canvas.left()` to `canvas.top()`, `context.mouse.position` and
-  `canvas.color_at` are all in screen space.
+  and nothing moved by a camera. `canvas.left()` to `canvas.top()`, `context.input.mouse.position`
+  and `canvas.color_at` are all in screen space.
 - **World space** is the space of a game's world, which a [camera](#the-camera) looks at. Once a
   `Camera` is set, drawing calls take world positions, and the camera decides which part of the
   world is on the screen. Without a camera, world space is the same as screen space.
@@ -104,7 +104,7 @@ var camera = Camera()  # looking at the origin, at zoom 1
 var follow = 1 - exp(-5 * context.time.delta)
 self.camera.position = self.camera.position.lerp(self.player.position, follow)
 var zoom = clamp(  # the mouse wheel zooms in and out
-    self.camera.zoom() * (1 + context.mouse.wheel.y * 0.1), 0.25, 4.0
+    self.camera.zoom() * (1 + context.input.mouse.wheel.y * 0.1), 0.25, 4.0
 )
 self.camera.set_zoom(zoom)
 canvas.set_camera(self.camera)
@@ -122,10 +122,10 @@ with canvas.overlay():
     canvas.text("Score: " + String(self.score), (0, canvas.top() - 20))  # screen space
 ```
 
-`context.mouse.position` is in screen space, so to find what is under the mouse, convert it into the
-space things were drawn in: `camera.to_world(context.mouse.position)` is the point in the world, and
-`canvas.to_local(context.mouse.position)` the point in the current transform block, camera included
-(see [Mouse](../interaction/mouse.md#what-is-under-the-pointer)).
+`context.input.mouse.position` is in screen space, so to find what is under the mouse, convert it
+into the space things were drawn in: `camera.to_world(context.input.mouse.position)` is the point in
+the world, and `canvas.to_local(context.input.mouse.position)` the point in the current transform
+block, camera included (see [Mouse](../interaction/mouse.md#what-is-under-the-pointer)).
 
 ## Design size and autoscale
 
@@ -173,8 +173,8 @@ context.set_pixel_density(1)
 ```
 
 - **The layout stays the same.** The density changes only how sharp the frame is, not where things
-  are: `canvas.width()`, `context.mouse.position` and every other number in units are the same at
-  any density. `canvas.pixel_scale()`, the frame's pixels to a unit, is the density times the
+  are: `canvas.width()`, `context.input.mouse.position` and every other number in units are the same
+  at any density. `canvas.pixel_scale()`, the frame's pixels to a unit, is the density times the
   design's scale.
 - **A change applies from the next frame,** which starts cleared, as after the window is resized.
   Set it in `create` to draw at it from the second frame.

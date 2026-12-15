@@ -62,21 +62,21 @@ struct Offscreen(Program):
             self.layer.image(self.brush, position, BRUSH_SIZE, BRUSH_SIZE)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
-        var mouse = context.mouse.position
+        var mouse = context.input.mouse.position
         var t = context.time.elapsed
 
         # The paint swings back and forth between two colours.
         var color = PAINT_FROM.lerp(PAINT_TO, 0.5 + 0.5 * sin(t * 2))
 
         # C wipes the layer clean.
-        if context.keyboard.just_pressed(Key.C):
+        if context.input.keyboard.just_pressed(Key.C):
             self.layer.clear()
             self.strokes = self.layer.snapshot()
 
-        if context.mouse.just_pressed():
+        if context.input.mouse.just_pressed():
             self.stamp(mouse, color)
             self.last_stamp = mouse
-        elif context.mouse.is_pressed():
+        elif context.input.mouse.is_pressed():
             # Stamps evenly spaced from the last one towards the mouse, so a
             # fast drag paints a line rather than dots.
             var to_mouse = mouse - self.last_stamp
@@ -86,7 +86,7 @@ struct Offscreen(Program):
                 self.last_stamp = at
                 self.stamp(at, color)
 
-        if context.mouse.is_pressed():
+        if context.input.mouse.is_pressed():
             # Read only while painting: a read copies the layer.
             self.strokes = self.layer.snapshot()
 
@@ -106,7 +106,7 @@ struct Offscreen(Program):
         canvas.image(self.strokes, (0, 0), canvas.width(), canvas.height())
 
         # The brush under the mouse, faint, in the colour it would paint.
-        if not context.mouse.is_pressed():
+        if not context.input.mouse.is_pressed():
             with canvas.style(tint=color, opacity=PREVIEW_OPACITY):
                 canvas.image(self.brush, mouse, BRUSH_SIZE, BRUSH_SIZE)
 

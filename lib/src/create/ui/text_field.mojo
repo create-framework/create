@@ -51,7 +51,7 @@ struct TextField(
     has focus, typing and the editing keys change its text, Enter submits
     it, and a click elsewhere or Escape (`Action.UI_BACK`) takes its focus
     away. While it has focus it takes typed text, whatever
-    `context.set_text_input_enabled` last set; when it loses focus, text
+    `context.input.set_text_input_enabled` last set; when it loses focus, text
     input goes back to that setting.
 
     ```mojo
@@ -220,7 +220,7 @@ struct TextField(
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
-        ref mouse = context.mouse
+        ref mouse = context.input.mouse
         var pointer = _pointer_in(self.rect, context, canvas)
         var inside = self._hit_shape().contains(pointer)
         self._pointer.update(mouse, inside, free=free, enabled=enabled)
@@ -237,9 +237,9 @@ struct TextField(
                 self._focused = False
             elif self._focused and _keys(context, Action.UI_BACK).just_pressed:
                 self._focused = False
-                context._use_keys()  # not for a built-in action too
+                context.input._use_keys()  # not for a built-in action too
             if self._focused:
-                context._request_text_input()
+                context.input._request_text_input()
 
         _replace_look(
             self._look,
@@ -279,7 +279,7 @@ struct TextField(
                 or self._buffer.before_caret() != caret
             ):
                 self._buffer.last_change = now
-            self._submitted = context.keyboard.just_pressed(Key.ENTER)
+            self._submitted = context.input.keyboard.just_pressed(Key.ENTER)
         self._changed = self._buffer.text != self._last_text
         self._last_text = self._buffer.text
 

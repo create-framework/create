@@ -148,8 +148,8 @@ var direction = cannon.apply(Vector.RIGHT)  # the way the barrel points
 `t.inverse()` is the transform that undoes `t`: it moves every point back to where it started. It
 answers the opposite question, such as where on the turning cannon the mouse is pointing. A
 transform that squashes everything flat, such as `scale=0`, can't be undone, and its inverse holds
-meaningless numbers. `canvas.to_local(context.mouse.position)` does this for you inside a transform,
-using the inverse of the current transform and the camera (see
+meaningless numbers. `canvas.to_local(context.input.mouse.position)` does this for you inside a
+transform, using the inverse of the current transform and the camera (see
 [Coordinates](../basics/coordinates.md#screen-world-and-local-space)).
 
 ## Inside a transform

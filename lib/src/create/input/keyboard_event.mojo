@@ -6,7 +6,7 @@ from .keyboard_event_kind import KeyboardEventKind
 
 struct KeyboardEvent(Copyable, Movable, Writable):
     """One thing the keyboard did this frame: a key going down, repeating or
-    coming up, or text typed. `context.keyboard.events()` lists them in the
+    coming up, or text typed. `context.input.keyboard.events()` lists them in the
     order they came.
 
     The `Keyboard`'s flags say where the frame ended, and the events keep
@@ -16,7 +16,7 @@ struct KeyboardEvent(Copyable, Movable, Writable):
 
     ```mojo
     # In `update`: count every tap of Space, however many came this frame.
-    for event in context.keyboard.events():
+    for event in context.input.keyboard.events():
         if event.is_press(Key.SPACE):
             self.taps += 1
     ```

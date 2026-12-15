@@ -174,7 +174,7 @@ animator and tween, slows and stops together, so slow motion and a pause screen 
 
 ```mojo
 # In `update`:
-if context.keyboard.just_pressed(Key.P):
+if context.input.keyboard.just_pressed(Key.P):
     context.time.set_paused(not context.time.is_paused())
 self.position = self.position + self.velocity * context.time.delta  # holds while paused
 ```

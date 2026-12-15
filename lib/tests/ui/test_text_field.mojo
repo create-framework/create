@@ -37,7 +37,7 @@ struct _Form:
 
     def type(mut self, text: String) raises:
         next_frame(self.context)
-        self.context.keyboard._type_text(text)
+        self.context.input.keyboard._type_text(text)
         self.frame()
 
     def key(mut self, key: Key) raises:
@@ -100,15 +100,15 @@ def test_a_click_places_the_caret() raises -> None:
 def test_text_input_follows_focus() raises -> None:
     var form = _Form()
     form.frame()
-    assert_false(form.context._takes_text_input())  # no field has focus
+    assert_false(form.context.input._takes_text_input())  # no field has focus
     form.click(_FIRST.position)
-    assert_true(form.context._takes_text_input())
+    assert_true(form.context.input._takes_text_input())
     form.click(_SECOND.position)  # focus moves from one field to the other
     next_frame(form.context)
     form.frame()
-    assert_true(form.context._takes_text_input())
+    assert_true(form.context.input._takes_text_input())
     form.click((0, 95))
-    assert_false(form.context._takes_text_input())
+    assert_false(form.context.input._takes_text_input())
 
 
 def test_a_disabled_field_ignores_typing() raises -> None:
@@ -209,15 +209,17 @@ def test_a_focused_field_takes_text_over_the_programs_setting() raises -> None:
     var canvas = Canvas(400, 200)
     field.focus()
     field.update(context, canvas)
-    assert_true(context._takes_text_input())
-    context.disable_text_input()  # a game switches typing off
+    assert_true(context.input._takes_text_input())
+    context.input.disable_text_input()  # a game switches typing off
     next_frame(context)
     field.update(context, canvas)
-    assert_true(context._takes_text_input())  # the focused field still types
+    assert_true(
+        context.input._takes_text_input()
+    )  # the focused field still types
     field.clear_focus()
     next_frame(context)
     field.update(context, canvas)
-    assert_false(context._takes_text_input())
+    assert_false(context.input._takes_text_input())
 
 
 def test_set_focused_gives_and_takes_focus() raises -> None:
@@ -233,12 +235,12 @@ def test_set_focused_gives_and_takes_focus() raises -> None:
 
 def test_a_field_leaves_the_programs_text_input_on() raises -> None:
     var form = _Form()
-    form.context.enable_text_input()  # the program reads typed text
+    form.context.input.enable_text_input()  # the program reads typed text
     form.frame()
     form.click(_FIRST.position)
     form.click((0, 95))  # focus goes nowhere
-    assert_true(form.context.is_text_input_enabled())
-    assert_true(form.context._takes_text_input())
+    assert_true(form.context.input.is_text_input_enabled())
+    assert_true(form.context.input._takes_text_input())
 
 
 def test_the_caret_blinks_while_the_game_is_paused() raises -> None:

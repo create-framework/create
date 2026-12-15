@@ -81,7 +81,7 @@ def _frame(
     """A frame's body, on a canvas already built: read the actions, call
     `update`, act on the built-in actions and record the letterbox. Return
     whether `update` drew anything, which `FrameMode.ON_DEMAND` reads."""
-    context._read_actions()
+    context.input._read_actions()
     program.update(context, canvas)
     context._apply_builtin_actions()
     # Read before the letterbox, which the loop records, not the program.

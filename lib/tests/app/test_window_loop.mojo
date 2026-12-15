@@ -287,17 +287,17 @@ def test_a_mouse_lock_is_sent_once_and_released() raises -> None:
     var context = Context()
     var applied = _AppliedWindow(context)
     var win = CountingWindow()
-    assert_equal(context.is_mouse_locked(), False)
+    assert_equal(context.input.is_mouse_locked(), False)
     _apply_window_dials(win, applied, context)
     assert_equal(win.locks, 0, "a new window's pointer is already free")
     for _ in range(3):
-        context.lock_mouse()
-        assert_equal(context.is_mouse_locked(), True)
+        context.input.lock_mouse()
+        assert_equal(context.input.is_mouse_locked(), True)
         _apply_window_dials(win, applied, context)
     assert_equal(win.locks, 1)
     assert_equal(win.mouse_locked, True)
-    context.unlock_mouse()
-    assert_equal(context.is_mouse_locked(), False)
+    context.input.unlock_mouse()
+    assert_equal(context.input.is_mouse_locked(), False)
     _apply_window_dials(win, applied, context)
     assert_equal(win.locks, 2)
     assert_equal(win.mouse_locked, False)
@@ -309,14 +309,14 @@ def test_text_input_is_switched_only_when_changed() raises -> None:
     var win = CountingWindow()
     _apply_window_dials(win, applied, context)
     assert_equal(win.text_input_changes, 0, "a new window leaves text off")
-    assert_equal(context.is_text_input_enabled(), False)
+    assert_equal(context.input.is_text_input_enabled(), False)
     assert_equal(win.text_input, False)
     for _ in range(3):
-        context.enable_text_input()
+        context.input.enable_text_input()
         _apply_window_dials(win, applied, context)
     assert_equal(win.text_input_changes, 1)
     assert_equal(win.text_input, True)
-    context.disable_text_input()
+    context.input.disable_text_input()
     _apply_window_dials(win, applied, context)
     assert_equal(win.text_input_changes, 2)
     assert_equal(win.text_input, False)
@@ -327,10 +327,12 @@ def test_a_widgets_text_input_request_lasts_its_frame() raises -> None:
     var applied = _AppliedWindow(context)
     var win = CountingWindow()
     context._count_frame()
-    context._request_text_input()  # a text field with focus
+    context.input._request_text_input()  # a text field with focus
     _apply_window_dials(win, applied, context)
     assert_equal(win.text_input, True)
-    assert_equal(context.is_text_input_enabled(), False)  # still the program's
+    assert_equal(
+        context.input.is_text_input_enabled(), False
+    )  # still the program's
     context._count_frame()  # the field lost focus, so asks no more
     _apply_window_dials(win, applied, context)
     assert_equal(win.text_input, False)
@@ -343,7 +345,7 @@ def test_each_clipboard_write_is_sent_once() raises -> None:
     var win = CountingWindow()
     _apply_window_dials(win, applied, context)
     assert_equal(win.clipboard_writes, 0)
-    context.set_clipboard("copied")
+    context.input.set_clipboard("copied")
     _apply_window_dials(win, applied, context)
     _apply_window_dials(win, applied, context)
     assert_equal(win.clipboard_writes, 1)

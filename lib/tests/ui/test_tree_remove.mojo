@@ -36,7 +36,7 @@ def _tab(mut ui: UI, mut context: Context) raises:
     var canvas = _canvas()
     ui.update(context, canvas)
     next_frame(context)
-    context.keyboard._key_up(Key.TAB)
+    context.input.keyboard._key_up(Key.TAB)
 
 
 def test_a_removed_widget_leaves_its_column_closed_up() raises -> None:
