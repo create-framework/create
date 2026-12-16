@@ -92,12 +92,12 @@ def _run_loop(
     var applied: _AppliedWindow,
     frames: Optional[Int],
 ) raises:
-    # Seeded here rather than in run() so the program's create() (which may
+    # Seeded here rather than in run() so the program's `__init__` (which may
     # load fonts or decode audio) does not land in the first frame's delta.
     app.time._start(win.ticks())
     var pacer = _FramePacer()
     var shown = _ShownFrame(state._view)
-    # Frame 1, `create` and its `update`, ran in `first_step`.
+    # Frame 1, `__init__` and its `update`, ran in `first_step`.
     var frames_run = 1
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
@@ -197,7 +197,7 @@ def run[
     display rather than against a fixed space. `app.window.set_autoscale(mode)`
     switches it later in the run.
 
-    `app.window.set_design_size(w, h)` pins the same space from inside `create`, which
+    `app.window.set_design_size(w, h)` pins the same space from inside `__init__`, which
     is where a program with an opinion of its own states it. The size here is
     the shorthand for the common case where the window and the design agree.
 
@@ -246,7 +246,7 @@ def run[
     when `settings.headless` is set.
 
     The settings mean what `run`'s keywords mean. A `frames` limit quits
-    after that many frames, frame 1 (`create` and the first `update`)
+    after that many frames, frame 1 (`__init__` and the first `update`)
     included, with a window or without one. A headless run draws as `run_headless` does, 16 ms a frame with no
     input, and lasts until `app.window.close()` or the frame limit; its title and
     window settings are ignored.
@@ -375,7 +375,7 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     app.window.set_resizable(resizable)
     app.window.set_mode(mode)
     # The mapping comes from `run`'s arguments and is in place before
-    # create(), so a dial create() turns applies from the next frame, as it
+    # `__init__`, so a dial `__init__` turns applies from the next frame, as it
     # does from `update`.
     _wait_for_dimensions(win, state, app)
     # Later changes arrive as events; this is what was copied before.

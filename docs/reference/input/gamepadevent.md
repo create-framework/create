@@ -30,7 +30,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 - `button: Gamepad`: The button that went down or came up, for `PRESS` and `RELEASE`. A trigger pulled past `Input.GAMEPAD_TRIGGER_PRESS` is `Gamepad.LEFT_TRIGGER` or `RIGHT_TRIGGER`.
 - `axis: GamepadAxis`: The axis that moved, for `AXIS`.
 - `value: Float64`: Where the axis moved to, for `AXIS`: -1 to 1 for a stick, y up, and 0 to 1 for a trigger. It is the reading as the pad sent it, before the stick's dead zone, so it shows every small move.
-- `time: Float64`: When it happened, in seconds on the `app.time.real_elapsed` clock: the moment the system saw it, not the moment the frame read it, so it is never later than the frame's `real_elapsed`. It is unaffected by the time scale or pause. One that came while `create` was running comes before the clock started, and is negative.
+- `time: Float64`: When it happened, in seconds on the `app.time.real_elapsed` clock: the moment the system saw it, not the moment the frame read it, so it is never later than the frame's `real_elapsed`. It is unaffected by the time scale or pause. One that came while `__init__` was running comes before the clock started, and is negative.
 
 ## Constructors
 

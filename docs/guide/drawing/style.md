@@ -51,17 +51,13 @@ There are four ways to change the style, and they can be mixed and nested:
 from create import *
 
 
-@fieldwise_init
 struct Styles(Program):
     var label: Style
     var ring: Style
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Styles:
-        return Styles(
-            Style(text_color=Color.BLUE, font_size=32),
-            Style(fill=Color.BLUE, stroke_thickness=6),
-        )
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.label = Style(text_color=Color.BLUE, font_size=32)
+        self.ring = Style(fill=Color.BLUE, stroke_thickness=6)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
@@ -102,7 +98,7 @@ fills.
 `Style`, and is how to make a variant of a look without repeating it:
 
 ```mojo
-# In `create`, building the `card` and `selected` fields:
+# In `__init__`, building the `card` and `selected` fields:
 var card = Style(fill=Color.WHITE, stroke=Color.GRAY, corner_radius=12)
 var selected = card.with(stroke=Color.BLUE, stroke_thickness=3)
 ```
@@ -142,7 +138,7 @@ colours. The roles, and the schemes, are the ones a `UI`'s widgets are drawn in 
 styling](../ui/themes.md#colours)):
 
 ```mojo
-# In `create`:
+# In `__init__`:
 canvas.set_color_scheme(ColorScheme.dark())
 
 # In `update`, with a `banner: Style` field built in `create` as

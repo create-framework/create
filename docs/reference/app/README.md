@@ -16,7 +16,7 @@ The run: the `Program` trait, `run` and `run_headless`, the run's state (`App` a
 
 | Trait | Description |
 |---|---|
-| [`Program`](program.md) | What `run` and `run_headless` drive: `create`, which builds the program at the start of frame 1, then `update` once per frame, frame 1's included. |
+| [`Program`](program.md) | What `run` and `run_headless` drive: `__init__`, which builds the program at the start of frame 1, then `update` once per frame, frame 1's included. |
 
 ## Functions
 

@@ -15,7 +15,7 @@ point in the walk, because each has an animator of its own. `canvas.image` draws
 current frame:
 
 ```mojo
-# In `create`, building the `idle`, `run` and `animator` fields:
+# In `__init__`, building the `idle`, `run` and `animator` fields:
 var sheet = Image.load("assets/character.png")
 var idle = Animation.from_sheet(sheet, 32, 32, start=0, count=4, fps=6.0)
 var run = Animation.from_sheet(sheet, 32, 32, start=4, count=4, fps=12.0)

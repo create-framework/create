@@ -20,16 +20,14 @@ def _path(scenario: Int) -> String:
     return "/tmp/create_test_record_" + String(scenario) + ".gif"
 
 
-@fieldwise_init
 struct Recorder[scenario: Int](Program):
-    """Red in `create`, covered in every `update`, frame 1's included, by a
+    """Red in `__init__`, covered in every `update`, frame 1's included, by a
     shade of grey-blue, with a corner square green while a recording is in
     progress and blue once none is."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
         if Self.scenario == 0:
             canvas.start_recording(_path(0), frames=5)
@@ -45,7 +43,7 @@ struct Recorder[scenario: Int](Program):
             canvas.start_recording(_path(Self.scenario))
         elif Self.scenario == 10:
             canvas.start_recording("/dev/null/capture.gif")
-        return Self(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         var frame = app.time.frame_count()
@@ -76,18 +74,16 @@ def _square(mut canvas: Canvas, index: Int):
         )
 
 
-@fieldwise_init
 struct Painter[scenario: Int](Program):
     """With the autoclear off: white once, then a square more each frame,
-    recorded at 50 fps: from `create` on in scenario 0, where a frame lasts
+    recorded at 50 fps: from `__init__` on in scenario 0, where a frame lasts
     16 ms, so the second frame shares the first's slot and is never
     captured itself; from the fourth frame on in scenario 1. Scenarios 2
     and 3 are 0 and 1 recorded with a transparent background."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.disable_autoclear()
         canvas.background(Color.WHITE)
         _square(canvas, 0)
@@ -98,7 +94,7 @@ struct Painter[scenario: Int](Program):
                 fps=50,
                 transparent=Self.scenario == 2,
             )
-        return Self(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if (
@@ -135,44 +131,39 @@ def _alpha(gif: DecodedGif, frame: Int, x: Int, y: Int) -> Int:
     return Int(gif.frames[frame].pixels[(y * gif.width + x) * 4 + 3])
 
 
-@fieldwise_init
 struct Mover(Program):
     """A square moving right a step each frame over a gray background,
     recorded with a transparent background and the autoclear on."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.GRAY)
         _square(canvas, 0)
         canvas.start_recording(_path(30), frames=3, transparent=True)
-        return Self(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.GRAY)
         _square(canvas, app.time.frame_count() - 1)
 
 
-@fieldwise_init
 struct Still(Program):
     """The same picture every frame, recorded for half a second."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         _square(canvas, 2)
         canvas.start_recording(_path(31), seconds=0.5)
-        return Self(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         _square(canvas, 2)
 
 
-@fieldwise_init
 struct GradientMover(Program):
     """A square moving over a picture of far more than 256 colours, so
     every frame is quantised by median cut, recorded until the run ends."""
@@ -186,15 +177,11 @@ struct GradientMover(Program):
             canvas.circle((0, 0), 30)
         _square(canvas, index)
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
-        var program = Self(
-            Gradient.linear(Color(20, 30, 80), Color(250, 150, 90)),
-            Gradient.radial(Color(255, 255, 200), Color(255, 0, 120, 0)),
-        )
-        program.draw(canvas, 0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.sky = Gradient.linear(Color(20, 30, 80), Color(250, 150, 90))
+        self.glow = Gradient.radial(Color(255, 255, 200), Color(255, 0, 120, 0))
+        self.draw(canvas, 0)
         canvas.start_recording(_path(32), fps=50)
-        return program^
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.draw(canvas, app.time.frame_count() - 1)

@@ -37,13 +37,11 @@ def _scene(mut canvas: Canvas):
     canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
 
-@fieldwise_init
 struct GPUScreenshot(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> GPUScreenshot:
-        return GPUScreenshot(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         _scene(canvas)
@@ -75,26 +73,22 @@ def test_gpu_screenshot_has_the_framebuffer_resolution_and_is_opaque() raises ->
     assert_equal(shot.pixel(320, 5).alpha, 255)
 
 
-@fieldwise_init
 struct CaptureImageCPU(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> CaptureImageCPU:
-        return CaptureImageCPU(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         _scene(canvas)
         canvas.save_image(_IMG_CPU)
 
 
-@fieldwise_init
 struct CaptureImageGPU(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> CaptureImageGPU:
-        return CaptureImageGPU(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         _scene(canvas)
@@ -129,19 +123,17 @@ def test_gpu_save_image_matches_cpu_save_image_byte_for_byte() raises -> None:
         assert_equal(Int(a[unsafe_offset=i]), Int(b[unsafe_offset=i]))
 
 
-@fieldwise_init
 struct RecordFrames[path: StaticString, transparent: Bool = False](Program):
     """Records three frames of the scene, moving the square each frame."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         _scene(canvas)
         canvas.start_recording(
             String(Self.path), frames=3, transparent=Self.transparent
         )
-        return Self(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         with canvas.transform(
@@ -199,7 +191,6 @@ def test_a_transparent_gpu_recording_matches_the_cpu_one() raises -> None:
 comptime _GIF_RESTART = "/tmp/mojo_create_test_gl_capture_restart.gif"
 
 
-@fieldwise_init
 struct PaintAcrossARestart(Program):
     """With the autoclear off, white and then a red square more each
     frame, recorded at 50 fps; the third frame changes the antialiasing,
@@ -207,13 +198,12 @@ struct PaintAcrossARestart(Program):
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.disable_autoclear()
         canvas.background(Color.WHITE)
         PaintAcrossARestart._square(canvas, 0)
         canvas.start_recording(_GIF_RESTART, frames=4, fps=50)
-        return Self(0)
+        self._unused = 0
 
     @staticmethod
     def _square(mut canvas: Canvas, index: Int):
@@ -264,19 +254,17 @@ def test_a_gpu_restart_starts_an_autoclear_off_recording_over() raises -> None:
 comptime _GIF_SEED = "/tmp/mojo_create_test_gl_capture_seed.gif"
 
 
-@fieldwise_init
 struct PaintThenRecord(Program):
     """With the autoclear off, white and then a red square more each frame,
     recording two frames from the fourth on."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.disable_autoclear()
         canvas.background(Color.WHITE)
         PaintAcrossARestart._square(canvas, 0)
-        return Self(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if app.time.frame_count() == 4:

@@ -33,14 +33,13 @@ menu:
 from create import *
 
 
-@fieldwise_init
 struct Mover(Program):
     var position: Point
     var size: Float64
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Mover:
-        return Mover((0, 0), 40)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.position = (0, 0)
+        self.size = 40
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)

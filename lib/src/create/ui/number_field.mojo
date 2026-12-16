@@ -38,7 +38,7 @@ struct NumberField(
     or a volume in whole percent.
 
     ```mojo
-    # In `create`, building the `players` field:
+    # In `__init__`, building the `players` field:
     var players = NumberField(2, 1, 8, Rectangle((0, 0), 220, 40))
 
     # In `update`:

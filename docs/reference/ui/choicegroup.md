@@ -7,7 +7,7 @@ struct ChoiceGroup
 A few options, one under the other, of which one is chosen: each a circle with its text, the chosen one's circle with a dot in it. Other toolkits call these radio buttons.
 
 ```mojo
-# In `create`, building the `difficulty` field:
+# In `__init__`, building the `difficulty` field:
 var difficulty = ChoiceGroup(
     ["Easy", "Normal", "Hard"], Rectangle((0, 0), 200, 120), selected=1
 )

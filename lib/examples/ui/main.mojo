@@ -44,7 +44,6 @@ comptime RAISED = Style(
 )
 
 
-@fieldwise_init
 struct Menu(Program):
     var ui: UI
     var panel: WidgetHandle[Panel]
@@ -58,54 +57,41 @@ struct Menu(Program):
     var message: WidgetHandle[Label]
     var hints_shown: Bool
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Menu:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         app.time.set_frame_mode(FrameMode.ON_DEMAND)
-        var ui = UI()
-        var panel = ui.add(Panel(PANEL, style=RAISED))
-        var title = ui.add(
+        self.ui = UI()
+        self.panel = self.ui.add(Panel(PANEL, style=RAISED))
+        self.title = self.ui.add(
             Label("Widgets", alignment=Align.CENTER, style=Style(font_size=22)),
-            panel,
+            self.panel,
         )
 
-        var tabs = ui.add(
-            Tabs(["Buttons", "Toggles", "Values", "Lists"]), panel
+        self.tabs = self.ui.add(
+            Tabs(["Buttons", "Toggles", "Values", "Lists"]), self.panel
         )
 
         # A column for each tab, all in the same place: only the selected one
         # shows.
-        var pages = List[WidgetHandle[Column]]()
+        self.pages = List[WidgetHandle[Column]]()
         for i in range(4):
-            pages.append(ui.add(Column(), panel))
-            ui.set_visible(pages[i], i == 0)
+            self.pages.append(self.ui.add(Column(), self.panel))
+            self.ui.set_visible(self.pages[i], i == 0)
 
-        var buttons = ButtonsPage(ui, pages[0])
-        var toggles = TogglesPage(ui, pages[1])
-        var values = ValuesPage(ui, pages[2])
-        var lists = ListsPage(ui, pages[3])
+        self.buttons = ButtonsPage(self.ui, self.pages[0])
+        self.toggles = TogglesPage(self.ui, self.pages[1])
+        self.values = ValuesPage(self.ui, self.pages[2])
+        self.lists = ListsPage(self.ui, self.pages[3])
 
         # What the pages report, at the foot of the panel whatever the page.
-        _ = ui.add(Space(), panel, grow=1)
-        var message = ui.add(
+        _ = self.ui.add(Space(), self.panel, grow=1)
+        self.message = self.ui.add(
             Label("", style=Style(text_color=ColorRole.ON_SURFACE_VARIANT)),
-            panel,
+            self.panel,
         )
 
-        var menu = Menu(
-            ui^,
-            panel,
-            title,
-            tabs,
-            pages^,
-            buttons^,
-            toggles^,
-            values^,
-            lists^,
-            message,
-            True,
-        )
-        menu.hints(True)
-        return menu^
+        # Every field is set, so `self` can be used: show the tooltips.
+        self.hints_shown = True
+        self.hints(True)
 
     def hints(mut self, shown: Bool):
         """Give every widget its tooltip while `shown`, and none otherwise."""

@@ -15,7 +15,7 @@ edge: the mouse wheel over the window scrolls it, and so does dragging
 the bar's thumb.
 
 ```mojo
-# In `create`: a list of levels, never taller than 240.
+# In `__init__`: a list of levels, never taller than 240.
 var window = ui.add(ScrollArea(max_height=240), column)
 for name in ["Forest", "Caves", "Castle", "Sky", "Moon"]:
     _ = ui.add(Button(name), window)

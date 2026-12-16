@@ -33,13 +33,11 @@ comptime _WEDGE = 7
 comptime _SCENES = 8
 
 
-@fieldwise_init
 struct Clipped[scene: Int](Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Clipped[Self.scene]:
-        return Clipped[Self.scene](0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.disable_stroke()
@@ -96,16 +94,14 @@ struct Clipped[scene: Int](Program):
         canvas.rectangle((90, 40), 10, 10)
 
 
-@fieldwise_init
 struct EdgeOf[clipped: Bool](Program):
     """A red disc off the pixel grid, as a clip over a red background or as
     a fill of the same circle."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> EdgeOf[Self.clipped]:
-        return EdgeOf[Self.clipped](0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         var disc = Circle((3.3, 1.7), 20.4)

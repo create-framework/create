@@ -35,7 +35,6 @@ def curves() -> List[Easing]:
     ]
 
 
-@fieldwise_init
 struct Tweens(Program):
     var clock: Tween
     """The hovered row's playhead. The rows differ only in which curve they
@@ -46,9 +45,10 @@ struct Tweens(Program):
     var hovered: Int
     """The row under the mouse, or -1 for none."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Tweens:
-        return Tweens(clock=Tween(1.6), curves=curves(), hovered=-1)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.clock = Tween(1.6)
+        self.curves = curves()
+        self.hovered = -1
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # A row newly under the mouse starts its curve from the beginning.

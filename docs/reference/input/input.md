@@ -297,7 +297,7 @@ def bind(mut self, action: Action, *bindings: Binding, *, player: Int = Int(0))
 Bind each of `bindings` to player `player`'s `action`, beside any it already has, to read it with `is_pressed`, `just_pressed` and `just_released`. A binding it already has is not added twice.
 
 ```mojo
-# In `create`:
+# In `__init__`:
 app.input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
 
 # In `update`:
@@ -346,7 +346,7 @@ def bind_axis(
 Bind player `player`'s `action` as an axis, read with `axis` as a number from -1 to 1: `negative` held reads -1, `positive` held reads 1, and `gamepad_axis` adds how far a stick is pushed or a trigger pulled. Each is optional, and a call adds to what `action` already has, so a second call binds more keys. An action bound as buttons or a vector stops the program: unbind it first. So does a built-in action, which is always bound as buttons.
 
 ```mojo
-# In `create`: Q and E, or the right stick's sideways push, turn.
+# In `__init__`: Q and E, or the right stick's sideways push, turn.
 app.input.bind_axis(
     "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
 )
@@ -371,7 +371,7 @@ def bind_vector(
 Bind player `player`'s `action` as a vector, read with `vector` as a `Vector` inside the unit circle: each of `left`, `right`, `down` and `up` held pulls it that way, and `stick` adds where that stick points. Each is optional, and a call adds to what `action` already has, so a second call binds the arrows beside WASD. An action bound as buttons or an axis stops the program: unbind it first. So does a built-in action, which is always bound as buttons.
 
 ```mojo
-# In `create`: WASD, the arrows or the left stick move.
+# In `__init__`: WASD, the arrows or the left stick move.
 app.input.bind_vector(
     "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
 )
@@ -389,7 +389,7 @@ def unbind(mut self, action: Action, *, player: Int = Int(0))
 Remove every binding from player `player`'s `action`, which then reads as never down, or as zero. Binding it again starts from none, in any way (a built-in action only as buttons), which is how a program changes an action's keys.
 
 ```mojo
-# In `create`: the jump key, read from a settings file.
+# In `__init__`: the jump key, read from a settings file.
 app.input.unbind("jump")
 app.input.bind("jump", Key.from_name(name).or_else(Key.SPACE))
 ```

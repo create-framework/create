@@ -91,7 +91,7 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
         make the buttons orange:
 
         ```mojo
-        # In `create`, building the `colors` field:
+        # In `__init__`, building the `colors` field:
         var colors = ColorScheme.light(primary=Color.ORANGE)
         ```
         """
@@ -236,7 +236,7 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
         The colours given replace those worked out, as in `light` and `dark`.
 
         ```mojo
-        # In `create`, building the `colors` field:
+        # In `__init__`, building the `colors` field:
         var colors = ColorScheme.from_seed(Color.hex(0xE07A2E))  # orange
         var warning = ColorScheme.from_seed(  # the same, with a yellow error
             Color.hex(0xE07A2E), error=Color.hex(0xE0B000)

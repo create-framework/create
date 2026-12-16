@@ -25,11 +25,9 @@ otherwise:
 from create import *
 
 
-@fieldwise_init
 struct Example(Program):
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Example:
-        return Example()
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
@@ -259,7 +257,7 @@ also has a pair of verbs, such as `app.window.disable_resizing()` for
 condition.
 
 ```mojo
-# In `create`:
+# In `__init__`:
 app.window.set_autoscale(Autoscale.EXTEND)
 app.window.set_title("Level 1")
 app.window.disable_resizing()
@@ -319,7 +317,7 @@ and pressing it again returns it to the mode it was in. It is a built-in
 to another key, or unbind it:
 
 ```mojo
-# In `create`: full screen on F12 instead of F11 and Alt+Enter.
+# In `__init__`: full screen on F12 instead of F11 and Alt+Enter.
 app.input.unbind(Action.FULLSCREEN)
 app.input.bind(Action.FULLSCREEN, Key.F12)
 ```
@@ -335,7 +333,7 @@ free for a pause menu, so a program that should quit on it says so. The built-in
 `Action.QUIT` quits the run when pressed, and is bound to nothing until the program binds it:
 
 ```mojo
-# In `create`: Escape quits.
+# In `__init__`: Escape quits.
 app.input.bind(Action.QUIT, Key.ESCAPE)
 ```
 

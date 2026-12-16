@@ -11,18 +11,14 @@ from create import *
 from create.app.headless import run_headless
 
 
-@fieldwise_init
 struct OffGrid[gradient: Bool](Program):
     """A red square whose left edge lies at device x 40.25: a quarter into
     column 40."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> OffGrid[Self.gradient]:
-        return OffGrid[Self.gradient](0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -54,7 +50,6 @@ def test_a_gradient_edge_is_partly_covered() raises -> None:
     assert_equal(m.pixel(45, 50), Color.RED)
 
 
-@fieldwise_init
 struct InsetOffGrid[triangle: Bool, shadowed: Bool = True](Program):
     """A black shape on black with a red inset shadow banding its inside,
     its left edge at device x 40.25, as `OffGrid`'s: a rectangle, whose
@@ -63,11 +58,8 @@ struct InsetOffGrid[triangle: Bool, shadowed: Bool = True](Program):
 
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> InsetOffGrid[Self.triangle, Self.shadowed]:
-        return InsetOffGrid[Self.triangle, Self.shadowed](0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -123,7 +115,6 @@ def test_an_inset_shadow_edge_is_partly_covered() raises -> None:
                 )
 
 
-@fieldwise_init
 struct WhollyShadowed[kind: Int](Program):
     """A cyan shape on black under an opaque black inset shadow thrown so
     far that it covers the whole of the shape's inside: a circle, whose
@@ -131,11 +122,8 @@ struct WhollyShadowed[kind: Int](Program):
 
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> WhollyShadowed[Self.kind]:
-        return WhollyShadowed[Self.kind](0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -176,15 +164,13 @@ def test_an_inset_shadow_lets_nothing_through_at_the_edge() raises -> None:
     _no_cyan(run_headless[WhollyShadowed[3]](100, 100), "text ")
 
 
-@fieldwise_init
 struct OnGrid(Program):
     """Shapes whose every edge lies on a pixel boundary."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> OnGrid:
-        return OnGrid(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -202,16 +188,14 @@ def test_an_edge_on_the_pixel_grid_is_unchanged() raises -> None:
             assert_equal(soft.pixel(x, y), hard.pixel(x, y), String(x, ", ", y))
 
 
-@fieldwise_init
 struct SameColorRing(Program):
     """An opaque red disc whose stroke is red too, at a radius off the
     pixel grid: inside its outer edge it must be solid red throughout."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> SameColorRing:
-        return SameColorRing(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -248,15 +232,13 @@ def test_antialiasing_writes_its_constant_name() raises -> None:
     assert_equal(String(Antialiasing(9)), "Antialiasing(9)")
 
 
-@fieldwise_init
 struct SwitchedOffLate[backend: Int](Program):
     """`OffGrid`'s square, then antialiasing switched off after drawing it."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
-        return Self(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -293,16 +275,14 @@ def test_switching_off_late_covers_the_whole_gpu_frame() raises -> None:
         )
 
 
-@fieldwise_init
-struct OffFromCreate(Program):
-    """Antialiasing switched off once, in `create`."""
+struct OffFromInit(Program):
+    """Antialiasing switched off once, in `__init__`."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.set_antialiasing(Antialiasing.OFF)
-        return Self(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -311,8 +291,8 @@ struct OffFromCreate(Program):
         canvas.rectangle((0.25, 0.0), 20.0, 20.0)
 
 
-def test_a_level_set_in_create_lasts() raises -> None:
-    var m = run_headless[OffFromCreate](100, 100, 3)
+def test_a_level_set_in_init_lasts() raises -> None:
+    var m = run_headless[OffFromInit](100, 100, 3)
     assert_equal(m.pixel(40, 50), Color.RED)
 
 

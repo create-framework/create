@@ -70,15 +70,13 @@ def platforms() -> List[Rectangle]:
     return level^
 
 
-@fieldwise_init
 struct Game(Program):
     var player: Player
     var platforms: List[Rectangle]
     """The ground first, then the platforms."""
     var camera: Camera
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Game:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         app.input.bind_axis(
             "run",
             negative=Key.A,
@@ -86,11 +84,9 @@ struct Game(Program):
             gamepad_axis=GamepadAxis.LEFT_X,
         )
         app.input.bind("jump", Key.W, Gamepad.SOUTH)
-        return Game(
-            player=Player(Point(0, GROUND_TOP + Player.HEIGHT / 2)),
-            platforms=platforms(),
-            camera=Camera(),
-        )
+        self.player = Player(Point(0, GROUND_TOP + Player.HEIGHT / 2))
+        self.platforms = platforms()
+        self.camera = Camera()
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.player.update(app, self.platforms)

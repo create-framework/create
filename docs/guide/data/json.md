@@ -12,7 +12,7 @@ a high-score list, are simpler as a [table](tables.md).
 `JSON` is one type for every JSON value, whether a number, a string, an array or an object:
 
 ```mojo
-# In `create`, with config.json as {"player": {"speed": 2.5}, "enemies": [{"hp": 3}, {"hp": 5}]}:
+# In `__init__`, with config.json as {"player": {"speed": 2.5}, "enemies": [{"hp": 3}, {"hp": 5}]}:
 var config = JSON.load("config.json")
 var speed = config["player"]["speed"].float()
 config["player"]["speed"] = 3.0  # edits the document
@@ -114,7 +114,7 @@ file it can't find. Catch the error, and start from an empty document instead (`
 are explained in [Errors](../basics/mojo.md#errors)):
 
 ```mojo
-# In `create`:
+# In `__init__`:
 var save: JSON
 try:
     save = JSON.load("save.json")

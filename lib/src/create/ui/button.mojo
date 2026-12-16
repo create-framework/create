@@ -56,7 +56,7 @@ struct Button(
     happened:
 
     ```mojo
-    # In `create`, building the `play` field:
+    # In `__init__`, building the `play` field:
     var play = Button("Play", Rectangle((0, 0), 160, 48))
 
     # In `update`:

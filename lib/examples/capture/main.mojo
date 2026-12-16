@@ -42,16 +42,15 @@ def circle_colors() -> List[Color]:
     return [Color.RED, Color.GREEN, Color.BLUE]
 
 
-@fieldwise_init
 struct Capture(Program):
     var angle: Float64
     var saved: String
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Capture:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         # Saving into a folder that isn't there fails, so make it first.
         make_folder("out")
-        return Capture(0, "")
+        self.angle = 0
+        self.saved = ""
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.angle += TURN_SPEED * app.time.delta

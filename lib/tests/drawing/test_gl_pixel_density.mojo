@@ -23,18 +23,16 @@ from create.drawing._surface import MemorySurface
 from create.drawing.canvas import _PersistentCanvasState
 
 
-@fieldwise_init
 struct Halves(Program):
     """Red on the left half, blue on the right."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Halves:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
         with canvas.style(fill=Color.BLUE, stroke_enabled=False):
             canvas.rectangle((8, 0), 16, 32)
-        return Halves(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         pass

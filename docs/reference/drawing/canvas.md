@@ -19,7 +19,7 @@ setting, the clock or input: everything that outlives a frame is in
 `App`, handed to `update` beside it. A `Canvas` that carried a dial would be offering to
 change something it is not around to see the effect of.
 
-The canvas the loop hands to `create` and `update` is built fresh each
+The canvas the loop hands to `__init__` and `update` is built fresh each
 frame and dropped before the frame is presented, so don't keep it in a
 field.
 
@@ -550,7 +550,7 @@ Paint the whole framebuffer: the usual first call in `update`.
 A translucent colour blends instead of clearing, which is how motion
 trails are rendered: `canvas.background(Color(0x11, 0x11, 0x11, 24))`
 fades the previous frame a little further each time. Trails need
-`canvas.disable_autoclear()` called in `create`, or the frame's own clear wipes
+`canvas.disable_autoclear()` called in `__init__`, or the frame's own clear wipes
 what they were fading.
 
 An opaque colour replaces the autoclear rather than
@@ -1299,7 +1299,7 @@ A frame-wide setting: both backends rasterise the frame when it is
 presented, so the level covers every shape in this frame, including
 those drawn before the call, and lasts until changed. `run`'s
 `antialiasing` argument is the starting level; set it here, in
-`create` or any frame, to change it. See `Antialiasing`.
+`__init__` or any frame, to change it. See `Antialiasing`.
 
 ### `is_autoclear_enabled`
 
@@ -1323,7 +1323,7 @@ accumulate across frames, on either backend.
 
 A frame-wide setting: it applies to this whole frame, wherever in it
 it is called (off takes this frame's opening clear back out, on puts
-it back), and lasts until changed, so set it once in `create`. An
+it back), and lasts until changed, so set it once in `__init__`. An
 opaque `background()` already drawn this frame stays either way.
 
 No effect on an offscreen canvas, which has no frames to open and
@@ -1344,7 +1344,7 @@ Open every frame cleared to grey 200 again, as by default. A frame-wide setting,
 def disable_autoclear(mut self)
 ```
 
-Stop clearing each frame, so what was drawn stays and new ink accumulates over it. A frame-wide setting that lasts until changed, so call it once in `create`; see `set_autoclear_enabled`.
+Stop clearing each frame, so what was drawn stays and new ink accumulates over it. A frame-wide setting that lasts until changed, so call it once in `__init__`; see `set_autoclear_enabled`.
 
 ### `color_scheme`
 
@@ -1364,10 +1364,10 @@ Take a style's colour roles, such as `ColorRole.PRIMARY`, from `scheme` from now
 
 A role is turned into a colour when a style naming it is applied, so
 what was drawn before this call keeps its colours. It lasts until
-changed, so set it once in `create`:
+changed, so set it once in `__init__`:
 
 ```mojo
-# In `create`:
+# In `__init__`:
 canvas.set_color_scheme(ColorScheme.dark())
 
 # In `update`:

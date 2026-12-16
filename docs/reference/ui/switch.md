@@ -7,7 +7,7 @@ struct Switch
 A setting that is on or off and applies at once, such as music or full screen: a track against the left edge of a rectangle, its handle at the right end while `on`, with text beside it. A click anywhere in the rectangle turns it over.
 
 ```mojo
-# In `create`, building the `music` field:
+# In `__init__`, building the `music` field:
 var music = Switch("Music", Rectangle((0, 0), 200, 32), on=True)
 
 # In `update`:

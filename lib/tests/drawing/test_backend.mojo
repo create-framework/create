@@ -667,9 +667,8 @@ struct RotatedRect(Program):
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> RotatedRect:
-        return RotatedRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def __init__(out self, unused: Int):
         self._unused = unused

@@ -213,15 +213,13 @@ def test_clear_inside_a_clip_keeps_the_clip() raises -> None:
     assert_equal(canvas.color_at((20, 0)), Color.TRANSPARENT, "still clipped")
 
 
-@fieldwise_init
 struct DrawsABadge(Program):
     var badge: Image
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> DrawsABadge:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var badge = Canvas(40, 40, antialiasing=Antialiasing.OFF)
         _square(badge, (0, 0), Color.BLUE)
-        return DrawsABadge(badge.snapshot())
+        self.badge = badge.snapshot()
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.RED)

@@ -8,12 +8,10 @@ See lib/scripts/benchmark_compile.py.
 from create import *
 
 
-@fieldwise_init
 struct Controls(Program):
     var position: Point
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         ref input = app.input
         input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
         input.bind("fire", Mouse.LEFT)
@@ -37,7 +35,7 @@ struct Controls(Program):
         input.unbind(Action.FULLSCREEN)
         app.input.bind("jump", Gamepad.SOUTH, player=1)
         app.input.unbind("jump", player=1)
-        return Self((0, 0))
+        self.position = (0, 0)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         ref input = app.input

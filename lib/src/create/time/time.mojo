@@ -151,7 +151,7 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._paused = False
 
     def frame_count(self) -> Int:
-        """Frames rendered so far: 1 in `create` and in the first `update`,
+        """Frames rendered so far: 1 in `__init__` and in the first `update`,
         which share frame 1."""
         return self._frame_count
 
@@ -214,7 +214,7 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
     def request_frame(mut self):
         """Ask for another frame after this one, without waiting for an
         event: call it every frame while something moves, such as while a
-        `Tween` plays. Works in `create` too. No effect in
+        `Tween` plays. Works in `__init__` too. No effect in
         `FrameMode.CONTINUOUS`, which runs every frame anyway."""
         self._frame_requested = True
 

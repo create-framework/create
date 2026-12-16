@@ -33,7 +33,7 @@ struct ProgressBar(
     nothing.
 
     ```mojo
-    # In `create`, building the `loading` field:
+    # In `__init__`, building the `loading` field:
     var loading = ProgressBar(0, Rectangle((0, -100), 300, 20))
 
     # In `update`: fill it as the level loads.

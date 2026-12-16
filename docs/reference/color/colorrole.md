@@ -10,7 +10,7 @@ A `Style` takes a role wherever it takes a colour, so a look can be
 written once and follow the scheme:
 
 ```mojo
-# In `create`, building the `banner` field: a strip in the scheme's
+# In `__init__`, building the `banner` field: a strip in the scheme's
 # primary colour, whichever scheme is in use.
 var banner = Style(
     fill=ColorRole.PRIMARY, text_color=ColorRole.ON_PRIMARY

@@ -5,11 +5,9 @@ from std.testing import TestSuite, assert_equal
 from create import *
 
 
-@fieldwise_init
 struct Sizes[extent: Int](Program):
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
-        return Self()
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         var size = Self.extent

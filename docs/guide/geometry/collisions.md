@@ -13,16 +13,13 @@ orange on the laser:
 from create import *
 
 
-@fieldwise_init
 struct Collisions(Program):
     var wall: Rectangle
     var laser: Line
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Collisions:
-        return Collisions(
-            Rectangle((200, 0), 40, 300), Line((-400, 100), (400, 100))
-        )
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.wall = Rectangle((200, 0), 40, 300)
+        self.laser = Line((-400, 100), (400, 100))
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)

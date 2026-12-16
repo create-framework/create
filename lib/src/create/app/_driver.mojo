@@ -5,12 +5,12 @@ compiled with.
 compiled into every program, and they reach everything: the window, both
 replays, the captures. They live in the compiled library instead (see
 `create/_native.mojo`), which knows no `P`. So `run[P]` hands the library a
-`_Driver`: the program's `create` and `update` as two C functions,
-`_create_frame[P]` and `_update_frame[P]`, compiled into the program, and the
+`_Driver`: the program's `__init__` and `update` as two C functions,
+`_build_frame[P]` and `_update_frame[P]`, compiled into the program, and the
 address of the `_Host[P]` that keeps the program between frames. The loops
 call the driver where they called `P`.
 
-An error raised by `create` or `update` can't unwind through C, so a
+An error raised by `__init__` or `update` can't unwind through C, so a
 callback catches it and passes its message back, and the driver raises it
 again on the library's side, from where it ends the run as before.
 """
@@ -29,7 +29,7 @@ from .app import App
 from .program import Program
 
 comptime _FrameCallback = def(Int, Int, Int, Int) thin abi("C") -> Bool
-"""`create` or `update`, given the host's, the app's, the canvas's and an
+"""`__init__` or `update`, given the host's, the app's, the canvas's and an
 error `String`'s addresses; `False`, with the error written, if it raised."""
 
 
@@ -42,11 +42,11 @@ struct _Host[P: Program](Movable):
         self.program = None
 
 
-def _create_frame[
+def _build_frame[
     P: Program
 ](host: Int, app: Int, canvas: Int, error: Int) abi("C") -> Bool:
     try:
-        at[_Host[P]](host).program = P.create(at[App](app), at[Canvas](canvas))
+        at[_Host[P]](host).program = P(at[App](app), at[Canvas](canvas))
         return True
     except e:
         at[String](error) = String(e)
@@ -68,26 +68,26 @@ def _update_frame[
 
 @fieldwise_init
 struct _Driver(Movable):
-    """A program's `create` and `update`, as the library's loops call them."""
+    """A program's `__init__` and `update`, as the library's loops call them."""
 
     var host: Int
-    var create_frame: _FrameCallback
+    var build_frame: _FrameCallback
     var update_frame: _FrameCallback
 
     @staticmethod
     def of[P: Program](host: Int) -> _Driver:
-        """Call `P`'s `create` and `update`, keeping the program in the
+        """Call `P`'s `__init__` and `update`, keeping the program in the
         `_Host[P]` at `host`: in a `Slot`, since the callbacks write it."""
         return _Driver(
             host=host,
-            create_frame=_create_frame[P],
+            build_frame=_build_frame[P],
             update_frame=_update_frame[P],
         )
 
-    def create(mut self, mut app: App, mut canvas: Canvas) raises:
+    def build(mut self, mut app: App, mut canvas: Canvas) raises:
         """Build the program, which draws frame 1."""
         var error = Slot(String())
-        var ok = self.create_frame(
+        var ok = self.build_frame(
             self.host, address(app), address(canvas), error.address()
         )
         check(ok, error^)
