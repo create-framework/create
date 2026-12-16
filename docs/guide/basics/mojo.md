@@ -73,11 +73,11 @@ struct Game(Program):
     var player: Point
     var score: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.player = Point(0, 0)
         self.score = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         self.score += 1
 ```
 
@@ -163,6 +163,11 @@ to report the problem and returns control to its caller. A function that can rai
 with `raises` in its definition. A caller can catch the error or use `raises` to pass it on. An
 uncaught error passes out through `__init__` or `update` and ends the run (see [When something goes
 wrong](programs.md#when-something-goes-wrong)).
+
+**Write `raises` on `__init__` or `update` only when it calls something that raises,** such as
+`Image.load`. The compiler says so when one does and `raises` is missing: "cannot call function that
+may raise in a context that cannot raise". `main` always needs it, since `run` raises an error from
+the program, from a flag on the command line it can't read or from opening the window.
 
 A call with an invalid argument such as a negative canvas width stops the program immediately, even
 inside a `try` block.

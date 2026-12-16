@@ -19,7 +19,7 @@ from create import *
 struct Picker(Program):
     var spectrum: Gradient
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         var spectrum = Gradient.linear(
             Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE,
             direction=Vector.RIGHT,

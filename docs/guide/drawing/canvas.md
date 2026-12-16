@@ -19,10 +19,10 @@ from create import *
 struct Shapes(Program):
     var sun: Circle
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.sun = Circle((150, 120), 40)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(Color(200, 230, 255))
         canvas.fill(Color.YELLOW)
         canvas.draw(self.sun)  # a shape value

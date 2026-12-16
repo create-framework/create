@@ -37,11 +37,11 @@ struct Mover(Program):
     var position: Point
     var size: Float64
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.position = (0, 0)
         self.size = 40
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(Color.WHITE)
         var step = 200 * app.time.delta
         if app.input.is_pressed(Key.RIGHT):  # held: moves every frame

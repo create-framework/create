@@ -25,7 +25,7 @@ struct Counter(Program):
     var button: Button
     var clicks: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.button = Button("Click me", Rectangle((0, 0), 160, 48))
         self.clicks = 0
 
@@ -147,7 +147,7 @@ struct Settings(Program):
     var volume: WidgetHandle[Slider]
     var done: WidgetHandle[Button]
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         var ui = UI()
         var card = ui.add(Panel())  # fits round what is inside it
         _ = ui.add(Label("Volume"), card)
