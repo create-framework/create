@@ -15,6 +15,7 @@ from std.subprocess import run as run_command
 
 from _stops import _built
 from create import *
+from create.app.run import _title_of
 
 
 def _parse(arguments: List[String]) raises -> RunSettings:
@@ -234,6 +235,17 @@ def test_a_headless_run_with_no_limit_runs_until_quit() raises -> None:
     run[QuitsOnFive](
         "Headless", RunSettings(width=16, height=16, headless=True)
     )
+
+
+def test_a_run_without_a_title_is_titled_with_the_struct_s_name() raises -> (
+    None
+):
+    assert_equal(_title_of[QuitsOnFive](None), "QuitsOnFive")
+    assert_equal(_title_of[QuitsOnFive]("Headless"), "Headless")
+
+
+def test_run_takes_settings_without_a_title() raises -> None:
+    run[QuitsOnFive](RunSettings(headless=True, frames=2))
 
 
 def _run_flags_program(arguments: String) raises -> String:

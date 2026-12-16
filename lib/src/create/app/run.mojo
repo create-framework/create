@@ -153,7 +153,7 @@ def _run_loop(
 def run[
     P: Program
 ](
-    title: String,
+    title: Optional[String] = None,
     mode: WindowMode = WindowMode.WINDOWED,
     width: Int = 1280,
     height: Int = 720,
@@ -165,6 +165,10 @@ def run[
     command_line: Bool = True,
 ) raises:
     """Open a window and run `P` in it until it quits.
+
+    `title` is the text in the window's title bar. Left out, it is the name
+    of the program's struct, so `run[Asteroids]()` opens a window titled
+    "Asteroids".
 
     `width`/`height` are the design size: the space the program is
     **authored** in, and the one `canvas.width()`/`height()`, the canvas edges and
@@ -216,7 +220,7 @@ def run[
     """
     _check_size("run", width, height, call_location())
     _start[P](
-        title,
+        _title_of[P](title),
         RunSettings(
             mode=mode,
             width=width,
@@ -267,6 +271,27 @@ def run[
     _check_size("run", settings.width, settings.height, call_location())
     _check_frames("run", settings.frames, call_location())
     _start[P](title, settings, command_line)
+
+
+@always_inline
+def run[P: Program](settings: RunSettings, *, command_line: Bool = True) raises:
+    """Run `P` with `settings` until it quits, in a window titled with the
+    name of the program's struct: `run[Game](settings)` is
+    `run[Game]("Game", settings)`.
+
+    A `width` or `height` that isn't more than 0, or a negative `frames`,
+    stops the program.
+    """
+    _check_size("run", settings.width, settings.height, call_location())
+    _check_frames("run", settings.frames, call_location())
+    _start[P](_title_of[P](None), settings, command_line)
+
+
+def _title_of[P: Program](title: Optional[String]) -> String:
+    """`title`, or the name of `P`'s struct when it is `None`."""
+    if title:
+        return title.value()
+    return reflect[P].base_name()
 
 
 def _start[

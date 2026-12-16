@@ -2,7 +2,7 @@
 
 ```mojo
 def run[P: Program](
-    title: String,
+    title: Optional[String] = None,
     mode: WindowMode = WindowMode.WINDOWED,
     width: Int = Int(1280),
     height: Int = Int(720),
@@ -16,6 +16,10 @@ def run[P: Program](
 ```
 
 Open a window and run `P` in it until it quits.
+
+`title` is the text in the window's title bar. Left out, it is the name
+of the program's struct, so `run[Asteroids]()` opens a window titled
+"Asteroids".
 
 `width`/`height` are the design size: the space the program is
 **authored** in, and the one `canvas.width()`/`height()`, the canvas edges and
@@ -99,6 +103,15 @@ run[Game](
     command_line=False,
 )
 ```
+
+A `width` or `height` that isn't more than 0, or a negative `frames`,
+stops the program.
+
+```mojo
+def run[P: Program](settings: RunSettings, *, command_line: Bool = True) raises
+```
+
+Run `P` with `settings` until it quits, in a window titled with the name of the program's struct: `run[Game](settings)` is `run[Game]("Game", settings)`.
 
 A `width` or `height` that isn't more than 0, or a negative `frames`,
 stops the program.

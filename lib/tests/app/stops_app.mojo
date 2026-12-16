@@ -46,6 +46,10 @@ def main() raises:
         run[Blank]("Blank", RunSettings(height=-1, headless=True))
     elif which == "run-frames":
         run[Blank]("Blank", RunSettings(headless=True, frames=-2))
+    elif which == "run-untitled-size":
+        run[Blank](RunSettings(height=-1, headless=True))
+    elif which == "run-untitled-frames":
+        run[Blank](RunSettings(headless=True, frames=-2))
     elif which == "headless-settings-frames":
         _ = run_headless[Blank](RunSettings(width=64, height=64, frames=-1))
     elif which == "headless-size":
