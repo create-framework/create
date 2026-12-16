@@ -1,25 +1,25 @@
 # Contributing to Create
 
-**Create** is a creative coding library for Mojo, inspired by Processing. It combines the simplicity
-and immediacy of creative coding with a structured, modular API, so it works not only for quick
-sketches but also for small- to medium-sized projects such as 2D games, simulations and
-visualisations.
+**Create** is a creative coding framework for Mojo. It combines the simplicity and immediacy of
+creative coding with a structured, modular API, so it works not only for quick sketches but also for
+small- to medium-sized projects such as 2D games, simulations and visualisations.
 
-This guide is for anyone working on Create itself, and covers what applies to the whole repository:
-what the project values, what the repository holds, the checks every change passes, how changes
-land, and how to write. Each project in the repository has a guide of its own for building, testing
-and changing it, listed under [Read next](#read-next); start with the library's,
-[lib/CONTRIBUTING.md](lib/CONTRIBUTING.md). Using Create is covered in the [user
-guide](docs/guide/README.md), and how the repository is laid out in
-[ARCHITECTURE.md](ARCHITECTURE.md).
+This guide is for anyone who wants to contribute to Create itself, and covers what applies to the
+whole repository: what the project values, what the repository holds, the checks every change
+passes, how changes land, and the repository's writing style guidelines.
+
+This repository is a monorepo containing all the projects that make up Create. The repo's layout is
+described in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+Each project has its own contribution guide, listed under [Read next](#read-next).
 
 ## What Create values
 
 ### Early development
 
 Create is in early development and makes no promise of API stability yet. At this stage breaking
-changes are fine. Doc churn and rewriting examples or tests are not reasons to reject an idea; judge
-a change on whether it makes the library better.
+changes are fine. Churn in docs, examples or tests does not provide a basis for rejecting an idea.
+Changes are judged solely on whether they make the library better.
 
 ### Design ethos
 
@@ -41,7 +41,7 @@ The API should embody the following principles:
   work around. Common operations should be efficient by default, without requiring knowledge of
   internals or specialised APIs to achieve good performance.
 
-## The repository's tasks
+## The repository's pixi tasks
 
 Everything Create needs, Mojo included, comes from [pixi](https://pixi.sh), in one workspace at the
 root, and every task runs from the root. These tasks are the whole repository's; each project's
@@ -155,15 +155,20 @@ Releases are cut by a maintainer, as [RELEASING.md](RELEASING.md) describes.
 ### Commit messages
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
-`<type>(<package>): <Summary>`, the summary in the imperative and capitalised.
+`<type>(<scope>): <Summary>`:
 
-- The scope is the library's subpackage the change is confined to (`render`, `geometry`, `app`, …,
-  as in the [module table](lib/ARCHITECTURE.md#module-layout)), or `cli` for a change confined to
-  the command line tool in `cli/`; leave it out when a change spans several packages or touches
-  none, such as the root docs or CI.
-- The types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build` (pixi, the recipe,
+- The types are: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build` (pixi, the recipe,
   dependencies), `ci`, `chore`.
+- The scope is the project or subpackage of the repo a change is confined to. The allowed scopes
+  are:
+  - `render`, `geometry`, `app`, etc., for changes confined to a subpackage of the library, as in
+    the [module table](lib/ARCHITECTURE.md#module-layout)
+  - `lib`, for a change confined to the library but spanning several subpackages
+  - `cli`, for a change confined to the command line tool
+  - None: leave it out when a change spans several packages or touches files at the repo's root.
 - A breaking change of the public API adds `!` before the colon.
+- The summary is in the imperative and uses sentence case (first letter capitalised), without a full
+  stop.
 
 The `commit-msg` hook checks each message as you commit, and CI checks every commit of a pull
 request the same way. A `fixup!` commit passes the hook, so you can tidy a branch with `git commit

@@ -8,16 +8,16 @@
 
 ---
 
-**Create** is a creative coding library for [Mojo](https://mojolang.org/), inspired by
+**Create** is a creative coding framework for [Mojo](https://mojolang.org/), inspired by
 [Processing](https://processing.org/). It combines the simplicity and immediacy of creative coding
-with a structured, modular API, so it works not only for quick sketches but also for small- to
-medium-sized projects such as 2D games, simulations and visualisations.
+with a structured, modular API, so it works not only for quick sketches but also for real projects
+such as 2D games, simulations and visualisations.
 
 With **Create**, you can draw shapes, text and images and style them with fills, strokes, gradients
 and shadows. You can animate objects, play sounds, load CSV and JSON data, and read input from
 keyboards, mice and gamepads. **Create** also provides mathematical helpers for working with
-geometry as well as scalars, vectors and matrices. It renders on the CPU by default but can also use
-the GPU through [OpenGL](https://www.opengl.org/).
+geometry as well as scalars, vectors and matrices. Rendering runs on the CPU by default but can also
+run on the GPU through [OpenGL](https://www.opengl.org/).
 
 ## Example programs
 
@@ -110,13 +110,6 @@ contributors:
 - [Architecture](ARCHITECTURE.md): how the repository is laid out.
 - [The library's architecture](lib/ARCHITECTURE.md): how its source is organised, and which package
   may import which.
-
-## Repository layout
-
-The repository holds Create's projects side by side. The library, with its source, tests, examples
-and package recipe, is in [lib/](lib/), the command line tool in [cli/](cli/), and the documentation
-site in [docs/](docs/). What they share, such as the brand assets, the lint, the hooks and CI, sits
-at the root. [Contributing](CONTRIBUTING.md) says how to work on each.
 
 ## Supported platforms
 
