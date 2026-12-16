@@ -44,7 +44,7 @@ page:
 
 | Read | When the task involves |
 |---|---|
-| [mojo](../docs/guide/basics/mojo.md) | the Mojo a program needs, explained for newcomers: numbers, `mut`, structs, `Optional`, `raises`/`try`, `^`, `ref` |
+| [mojo](../docs/guide/basics/mojo.md) | the Mojo a program needs, explained for newcomers: numbers, `mut`, structs and their `__init__` (`out self`, setting every field), `@fieldwise_init`, `Optional`, `raises`/`try`, `^`, `ref` |
 | [coming from processing](../docs/guide/basics/coming-from-processing.md) | how Create differs from Processing, or a Processing call's equivalent |
 | [the canvas](../docs/guide/drawing/canvas.md) | `canvas.draw` and the shape calls, `Drawable`, the background and autoclear, `clear`, transforms and guards, antialiasing, clipping |
 | [style](../docs/guide/drawing/style.md) | `Style` as a set of changes and `over`, the defaults, fill and stroke switches, `canvas.style(...)`, corner radius as style, colours by role (`ColorRole`, `canvas.set_color_scheme`), tint, opacity, blend modes |

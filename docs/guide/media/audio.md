@@ -72,9 +72,9 @@ var chime = Sound.load("assets/chime.wav")
 
 ## Playing
 
-An `Audio` is the program's connection to the computer's speakers: build one in `create` and keep it
-as a field. On a computer with no sound output, such as a test server, it plays silently rather than
-raising an error, so the program still runs.
+An `Audio` is the program's connection to the computer's speakers: build one in `__init__` and keep
+it as a field. On a computer with no sound output, such as a test server, it plays silently rather
+than raising an error, so the program still runs.
 
 `audio.play(sound)` plays a sound once, and `audio.loop(sound)` plays it over and over until
 stopped. Each returns a `Playback`, which stands for that one playing of the sound, so the program

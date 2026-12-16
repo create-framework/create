@@ -121,7 +121,7 @@ before anything else you draw:
   the autoclear off (below). An opaque one costs nothing extra: it replaces the clear.
 - `canvas.disable_autoclear()` switches the clear off, so ink accumulates from frame to frame, as in
   a painting program. It applies to the whole frame it is called in, wherever in `update` it is
-  called, and lasts until changed, so set it once in `create`. Resizing the window starts the
+  called, and lasts until changed, so set it once in `__init__`. Resizing the window starts the
   drawing over from transparent, and on the GPU backend so does changing `canvas.set_antialiasing`.
 
 **Starting over.** `canvas.clear()` discards everything drawn so far, back to how the canvas
@@ -133,7 +133,7 @@ use `background()`.
 ## Settings that outlive the frame
 
 Style, transform, camera and clip reset every frame. A few canvas settings are carried from frame to
-frame instead and last until changed, so set them once in `create`. Everything that lasts, and for
+frame instead and last until changed, so set them once in `__init__`. Everything that lasts, and for
 how long, is listed in [What lasts how long](../basics/programs.md#what-lasts-how-long). The canvas
 settings are:
 

@@ -8,7 +8,7 @@ shapes, text and gradients into an image of your own. Building an image one pixe
 
 ## Drawing an image
 
-An `Image` is loaded once, in `create`, kept as a field and drawn with `canvas.image`:
+An `Image` is loaded once, in `__init__`, kept as a field and drawn with `canvas.image`:
 
 ```mojo
 from create import *
@@ -87,7 +87,7 @@ badge.text("1", (0, 0))
 var icon = badge.snapshot()  # an Image, drawn later with canvas.image(icon, position)
 ```
 
-Build one anywhere, `create` included, and keep it as a field to draw into across frames. See
+Build one anywhere, `__init__` included, and keep it as a field to draw into across frames. See
 [lib/examples/offscreen](../../../lib/examples/offscreen/main.mojo).
 
 - **It starts transparent**, and is never cleared automatically. Its coordinates are the usual ones:
@@ -101,7 +101,7 @@ Build one anywhere, `create` included, and keep it as a field to draw into acros
 - **`pixel_scale` fixes its sharpness:** it is how many pixels the canvas has per unit.
   `snapshot(pixel_scale=canvas.pixel_scale())` reads its pixels as they are, and any other scale
   resizes them, taking each new pixel from the nearest old one. Choose a fixed `pixel_scale` rather
-  than taking it from the frame's canvas in `create`, since the window's size can change while the
+  than taking it from the frame's canvas in `__init__`, since the window's size can change while the
   program runs (see [The window's size](../basics/programs.md#the-windows-size)).
 - **[`save_image` and `save_screenshot`](capture.md#saving-images) write at once**, since an
   offscreen canvas has no frame to wait for. `save_screenshot` writes the canvas's pixels at its own

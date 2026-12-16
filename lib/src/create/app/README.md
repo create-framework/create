@@ -41,20 +41,20 @@ pixels go.
 
 1. Seed `App` from `run`'s arguments.
 2. Derive the viewport (`_wait_for_dimensions`, or `_set_viewport` headless).
-3. Run `first_step`: `create`, then frame 1's `update` on the same canvas, under that mapping, with
-   `app._count_frame()` and no clock tick, so the first `update`'s `delta` is 0.
+3. Run `first_step`: `__init__`, then frame 1's `update` on the same canvas, under that mapping,
+   with `app._count_frame()` and no clock tick, so the first `update`'s `delta` is 0.
 4. Present frame 1, start the clock, and enter the loop.
 
 Headless loops re-derive the viewport at the top of every frame, as the windowed ones do.
 
 **Window dials** such as the title, resizability, cursor, mouse lock, text input and window mode are
 sent only when they changed. `_AppliedWindow` remembers what the window was last told. It is seeded
-before `create` runs, from `run`'s arguments and from the state `_SDLWindow` opens a window in: the
-default arrow cursor, the pointer free and text input off. So a dial that `create` sets is sent with
-frame 1. Title, resizability, cursor, pointer lock and text input go before presenting, so they show
-with their frame; the mode goes after, since the frame just presented was laid out for the old size.
-`set_mode` in `_window` leaves the current mode before entering the next; restore and maximize are
-requests a window manager may refuse, so they never raise.
+before `__init__` runs, from `run`'s arguments and from the state `_SDLWindow` opens a window in:
+the default arrow cursor, the pointer free and text input off. So a dial that `__init__` sets is
+sent with frame 1. Title, resizability, cursor, pointer lock and text input go before presenting, so
+they show with their frame; the mode goes after, since the frame just presented was laid out for the
+old size. `set_mode` in `_window` leaves the current mode before entering the next; restore and
+maximize are requests a window manager may refuse, so they never raise.
 
 **Cursors** map from `Cursor` to `_window`'s `SYSTEM_CURSOR_*` ids in `_system_cursor`, so no SDL
 name reaches `app`. `HIDDEN` is `show_cursor(False)` and sets no shape; leaving it shows the cursor
@@ -110,7 +110,7 @@ announced. `apply_events` only assigns slots by SDL's id. The gamepad subsystem 
 gamepad events.
 
 **The clipboard is mirrored, not queried.** `Input` keeps the clipboard's text so a program reads it
-with no window in reach: the windowed loops seed it from `win.clipboard()` before `create`, and
+with no window in reach: the windowed loops seed it from `win.clipboard()` before `__init__`, and
 `_SDLWindow.events()` reads the new text on `SDL_EVENT_CLIPBOARD_UPDATE` into a `ClipboardChanged`
 event. `app.input.set_clipboard(text)` counts its writes, and `_apply_window_dials` sends each one
 once, by comparing the count against `_AppliedWindow`'s, as it compares a dial's value. A headless

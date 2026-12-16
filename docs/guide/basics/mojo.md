@@ -69,7 +69,6 @@ A **struct** is a type of your own, made of named **fields** and the methods tha
 Every Create program is one:
 
 ```mojo
-@fieldwise_init
 struct Game(Program):
     var player: Point
     var score: Int
@@ -82,15 +81,33 @@ struct Game(Program):
         self.score += 1
 ```
 
-- **`@fieldwise_init`** writes the struct's constructor for you, taking one value for each field, in
-  the order the fields are listed: `Game(Point(0, 0), 0)`.
+- **`__init__`** is the struct's **constructor**, the method that builds a new value of it. Mojo
+  calls it whenever one is made: `Game(app, canvas)` would call this one, and `run` makes the
+  program that way, so a program never calls its own `__init__`.
+- **`out self`** says that `__init__` starts with no value at all and must set every field before it
+  returns. Each field is set by name, `self.score = 0`, and until the last one is set, `self` can't
+  be used in any other way: a method of the program can't be called on it yet, since it would read a
+  field that isn't there.
 - **`(Program)`** after the name says that the struct conforms to the `Program` **trait**, a promise
-  that it has the methods `Program` asks for, `create` and `update`. `run` accepts only a type that
-  keeps that promise. Create has a few other traits, such as `Drawable` for a type that
+  that it has the methods `Program` asks for, `__init__` and `update`. `run` accepts only a type
+  that keeps that promise. Create has a few other traits, such as `Drawable` for a type that
   [`canvas.draw`](../drawing/canvas.md#your-own-types) can draw.
-- **`@staticmethod`** marks a method that is called on the type itself rather than on a value of it.
-  `create` is one because its job is to build the program, so there is no program yet to call it on.
-- **`Self`**, inside a struct, is the struct's own type, so `Self(...)` above is `Game(...)`.
+- **`Self`**, inside a struct, is the struct's own type: inside `Game`, `Self` is `Game`.
+
+**`@fieldwise_init` writes a constructor for you**, for a struct of your own that isn't a program,
+taking one value for each field in the order the fields are listed:
+
+```mojo
+@fieldwise_init
+struct Enemy(Copyable):
+    var position: Point
+    var health: Int
+```
+
+```mojo
+# In `update`:
+var enemy = Enemy(Point(100, 0), 3)
+```
 
 A struct can also hold constants, and so can a file outside any struct. `comptime` introduces one: a
 value fixed when the program is compiled, such as `comptime FALL_SPEED = 320.0`, which gives a
@@ -144,7 +161,7 @@ value if there is one and the fallback otherwise, as in `Key.from_name(setting).
 A file to load may be missing, or a JSON document may lack a field. A function **raises an error**
 to report the problem and returns control to its caller. A function that can raise identifies it
 with `raises` in its definition. A caller can catch the error or use `raises` to pass it on. An
-uncaught error passes out through `create` or `update` and ends the run (see [When something goes
+uncaught error passes out through `__init__` or `update` and ends the run (see [When something goes
 wrong](programs.md#when-something-goes-wrong)).
 
 A call with an invalid argument such as a negative canvas width stops the program immediately, even

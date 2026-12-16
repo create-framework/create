@@ -80,9 +80,9 @@ such as `fill=` for what `canvas.fill(...)` sets. It holds only the parts it is 
 `Style(text_color=Color.BLUE, font_size=32)` says nothing about the fill or the stroke, so a shape
 drawn inside its block keeps the ones set before it. So the two `with` forms do the same thing, and
 `with canvas.style(self.label):` is `with canvas.style(text_color=..., font_size=...):` written once
-and kept. A style you reuse is a field built in `create`, like `label` above. Building a style takes
-a small allocation, while copying one costs almost nothing, since copies share its parts. So in a
-loop that draws thousands of shapes, build the style once, before the loop, rather than writing
+and kept. A style you reuse is a field built in `__init__`, like `label` above. Building a style
+takes a small allocation, while copying one costs almost nothing, since copies share its parts. So
+in a loop that draws thousands of shapes, build the style once, before the loop, rather than writing
 `Style(...)` out in each call.
 
 **Give `canvas.draw` a style you have named**, `canvas.draw(button, style=ghost)`: it is applied
@@ -141,7 +141,7 @@ styling](../ui/themes.md#colours)):
 # In `__init__`:
 canvas.set_color_scheme(ColorScheme.dark())
 
-# In `update`, with a `banner: Style` field built in `create` as
+# In `update`, with a `banner: Style` field built in `__init__` as
 # `Style(fill=ColorRole.PRIMARY, text_color=ColorRole.ON_PRIMARY)`:
 canvas.background(canvas.color_scheme().background)
 with canvas.style(self.banner):

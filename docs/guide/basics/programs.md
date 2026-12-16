@@ -7,14 +7,18 @@ each one lasts, the window it runs in, and what to do when something goes wrong.
 Processing, [Coming from Processing](coming-from-processing.md) lists what works differently, and if
 Mojo is new to you, [Mojo](mojo.md) explains the parts of it the examples use.
 
-## `create` and `update`
+## `__init__` and `update`
 
 `Program` asks for two methods:
 
-- `create(mut app, mut canvas)`, a static method called once, at the start of the first frame. It
-  returns the program's initial state.
+- `__init__(out self, mut app, mut canvas)`, the program's constructor, called once, at the start of
+  the first frame. It builds the program: it gives each of the program's fields its starting value.
 - `update(mut self, mut app, mut canvas)`, called once for every frame, the first included. It reads
   input, changes the program's state and draws the frame.
+
+Both are handed the same two things: `app`, the run's state, with the window, the time and the input
+in it (`app.window`, `app.time` and `app.input`), and `canvas`, the frame to draw on. [Parameters
+and fields](#parameters-and-fields) says more about each.
 
 ## Example program
 
@@ -31,7 +35,7 @@ struct Example(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
-        if app.input.is_pressed(Mouse.LEFT):  # held this frame; the left button by default
+        if app.input.is_pressed(Mouse.LEFT):  # held this frame
             canvas.fill(Color.ORANGE)
         else:
             canvas.fill(Color.BLUE)
@@ -39,13 +43,13 @@ struct Example(Program):
 
 
 def main() raises:
-    run[Example]("Example")
+    run[Example]()
 ```
 
-`@fieldwise_init` writes the struct's constructor from its fields, so use it on program structs.
-Every frame starts cleared to light grey, so a program needs no background call to get a clean
-frame. `canvas.background(...)` paints the frame another colour, and paints over everything drawn
-before it, so call it before anything else you draw (see [The
+This program keeps nothing from frame to frame, so it has no fields, and its `__init__` has nothing
+to do: `pass` says so. Every frame starts cleared to light grey, so a program needs no background
+call to get a clean frame. `canvas.background(...)` paints the frame another colour, and paints over
+everything drawn before it, so call it before anything else you draw (see [The
 canvas](../drawing/canvas.md#the-background)). See
 [lib/examples/platformer](../../../lib/examples/platformer/main.mojo) for a complete bigger program.
 
@@ -74,7 +78,7 @@ OpenGL 3.3, instead. The two draw the same frame, apart from tiny differences al
 
 ```mojo
 # In `main`:
-run[Example]("Example", backend=RenderBackend.GPU)
+run[Example](backend=RenderBackend.GPU)
 ```
 
 The person running a program can choose the backend too, with `--gpu` or `--cpu` on the command line
@@ -177,19 +181,19 @@ run[Game](
 
 ## The first frame
 
-**The first frame is `create` followed by the first `update`.** `create` runs once, at the start of
-frame 1, like Processing's `setup`, and the first `update` draws frame 1 straight after it, on the
-same canvas. The frame is shown once both have run. In both, `app.time.frame_count()` is 1,
+**The first frame is `__init__` followed by the first `update`.** `__init__` runs once, at the start
+of frame 1, like Processing's `setup`, and the first `update` draws frame 1 straight after it, on
+the same canvas. The frame is shown once both have run. In both, `app.time.frame_count()` is 1,
 `app.time.delta` is 0 and no key or button is down. (Read the window's size every frame rather than
-keeping it from `create`; see [The window's size](#the-windows-size).)
+keeping it from `__init__`; see [The window's size](#the-windows-size).)
 
 - **Draw in `update`.** It runs in the first frame too, so a program draws everything there, fields
-  included, and `create` only sets the program up.
-- **What `create` draws stays under the first `update`'s drawing,** such as paper painted once for a
-  sketch that keeps its drawing with the autoclear off (see [The canvas](../drawing/canvas.md)). The
-  first `update` still starts from the default style, as every frame does: a fill or font set in
-  `create` doesn't last into it.
-- **Settings that decide the frame's geometry apply from frame 2** when `create` sets them: the
+  included, and `__init__` only sets the program up.
+- **What `__init__` draws stays under the first `update`'s drawing,** such as paper painted once for
+  a sketch that keeps its drawing with the autoclear off (see [The canvas](../drawing/canvas.md)).
+  The first `update` still starts from the default style, as every frame does: a fill or font set in
+  `__init__` doesn't last into it.
+- **Settings that decide the frame's geometry apply from frame 2** when `__init__` sets them: the
   design size, the autoscale and the pixel density, which the loop reads before the frame starts.
   Pass them to `run` to have them from frame 1.
 
@@ -200,7 +204,7 @@ instead.
 
 ## Parameters and fields
 
-What the loop hands `create` and every `update` is a parameter:
+What the loop hands `__init__` and every `update` is a parameter:
 
 - **`App`** is the run's state and outlives the frame. It holds three groups: `app.window`, the
   window's settings; `app.time`, the clock; and `app.input`, the input devices. Its *readings*, the
@@ -211,10 +215,38 @@ What the loop hands `create` and every `update` is a parameter:
 - **`Canvas`** is where this frame is drawn. The loop builds a fresh one every frame, so don't keep
   it in a field; draw on the one each call receives.
 
-Everything else the program keeps from frame to frame is a field, built in `create`: an `Image`,
-`Font`, `Sound`, `Audio`, `Animator`, `Camera`, `Tween`, `Noise`, a `Table` or `JSON`, or an
-offscreen `Canvas(width, height)`, which, unlike the frame's canvas, is the program's own to keep
-(see [Drawing into an image](../media/images.md#drawing-into-an-image)).
+Everything else the program keeps from frame to frame is a field: an `Image`, `Font`, `Sound`,
+`Audio`, `Animator`, `Camera`, `Tween`, `Noise`, a `Table` or `JSON`, or an offscreen `Canvas(width,
+height)`, which, unlike the frame's canvas, is the program's own to keep (see [Drawing into an
+image](../media/images.md#drawing-into-an-image)).
+
+**`__init__` sets every field, by name.** Each field is given its starting value with `self.name =
+value`, and the program can't be used until all of them are set: a method of the program, such as
+one that lays out its menu, can only be called once the last field is set.
+
+```mojo
+from create import *
+
+
+struct Ball(Program):
+    var position: Point
+    var velocity: Vector
+    var color: Color
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.position = Point(0, 0)
+        self.velocity = Vector(240, 180)
+        self.color = Color.ORANGE
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        self.position = self.position + self.velocity * app.time.delta
+        canvas.fill(self.color)
+        canvas.circle(self.position, 20)
+
+
+def main() raises:
+    run[Ball]()
+```
 
 ## Assets and playheads
 
@@ -244,7 +276,7 @@ Some things reset every frame, some last until a `with` block ends, and some las
 | A recording | Until it stops, or the run ends | [Recording](../media/capture.md#recording) |
 | The program's own fields | The whole run | [Parameters and fields](#parameters-and-fields) |
 
-So set the frame's style in `update`, every frame, and the lasting settings once, in `create`.
+So set the frame's style in `update`, every frame, and the lasting settings once, in `__init__`.
 
 ## The run's settings
 
@@ -274,8 +306,8 @@ Set the [pixel density](coordinates.md#pixel-density), [cursor](../interaction/m
 [mouse lock](../interaction/mouse.md#locking-the-mouse), [text
 input](../interaction/typing.md#enabling-text-input), [frame-rate cap](../motion/time.md#frames),
 [frame mode](../motion/time.md#waiting-for-something-to-happen), [time scale and
-pause](../motion/time.md#slowing-and-pausing-time) from the program. Use `create` for a setting that
-should hold from the start.
+pause](../motion/time.md#slowing-and-pausing-time) from the program. Use `__init__` for a setting
+that should hold from the start.
 
 ## When a change applies
 
@@ -368,7 +400,7 @@ Canvas: width and height must be more than 0, got width=-1.0, height=60.0
 be corrupt or a JSON field may be absent. Use `try` and `except` to handle a raised error and keep
 running (see [Errors](mojo.md#errors)). A stop ends the process even inside a `try` block.
 
-An uncaught error passes out through `create` or `update`, `run` and `main`. The window closes and
+An uncaught error passes out through `__init__` or `update`, `run` and `main`. The window closes and
 Mojo prints the error in the terminal. The message names the failed call and includes the path for a
 file error. An interrupted recording leaves its `.partial` file (see
 [Recording](../media/capture.md#recording)).
@@ -447,8 +479,8 @@ is compiled. See [lib/examples/scenes](../../../lib/examples/scenes/main.mojo).
 
 **Read the screen's size every frame rather than keeping it.** Before the first frame, and after
 every `app.window.set_mode`, Create waits a short time for the window to take the size its mode
-gives it, so `create`'s frame is usually drawn at the window's full screen or maximized size. A slow
-window manager can still take longer, and the size then changes a frame or more later. The size also
-changes while the program runs: the user can resize the window, and under `EXTEND` the canvas grows
-and shrinks with it. So read `canvas.width()`, `canvas.right()` and the like every frame instead of
-storing them.
+gives it, so `__init__`'s frame is usually drawn at the window's full screen or maximized size. A
+slow window manager can still take longer, and the size then changes a frame or more later. The size
+also changes while the program runs: the user can resize the window, and under `EXTEND` the canvas
+grows and shrinks with it. So read `canvas.width()`, `canvas.right()` and the like every frame
+instead of storing them.
