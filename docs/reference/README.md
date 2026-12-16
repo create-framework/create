@@ -49,12 +49,12 @@ Colours: `Color` and `BlendMode`, and the colour schemes that name colours by wh
 
 - **Types:** [`Color`](color/color.md), [`BlendMode`](color/blendmode.md), [`ColorScheme`](color/colorscheme.md), [`ColorRole`](color/colorrole.md), [`OptionalColor`](color/optionalcolor.md)
 
-## [`create.render`](render/README.md)
+## [`create.drawing`](drawing/README.md)
 
 Drawing: `Canvas`, `Drawable`, `Text`, `Picture`, `Style` and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `Align`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
 
-- **Types:** [`RenderBackend`](render/renderbackend.md), [`Antialiasing`](render/antialiasing.md), [`Align`](render/align.md), [`StrokeAlign`](render/strokealign.md), [`StrokeCap`](render/strokecap.md), [`StrokeJoin`](render/strokejoin.md), [`StrokeDash`](render/strokedash.md), [`FileNaming`](render/filenaming.md), [`Autoscale`](render/autoscale.md), [`Gradient`](render/gradient.md), [`GradientStop`](render/gradientstop.md), [`Style`](render/style.md), [`OptionalFill`](render/optionalfill.md), [`Camera`](render/camera.md), [`Canvas`](render/canvas.md), [`Text`](render/text.md), [`Picture`](render/picture.md)
-- **Traits:** [`Drawable`](render/drawable.md)
+- **Types:** [`RenderBackend`](drawing/renderbackend.md), [`Antialiasing`](drawing/antialiasing.md), [`Align`](drawing/align.md), [`StrokeAlign`](drawing/strokealign.md), [`StrokeCap`](drawing/strokecap.md), [`StrokeJoin`](drawing/strokejoin.md), [`StrokeDash`](drawing/strokedash.md), [`FileNaming`](drawing/filenaming.md), [`Autoscale`](drawing/autoscale.md), [`Gradient`](drawing/gradient.md), [`GradientStop`](drawing/gradientstop.md), [`Style`](drawing/style.md), [`OptionalFill`](drawing/optionalfill.md), [`Camera`](drawing/camera.md), [`Canvas`](drawing/canvas.md), [`Text`](drawing/text.md), [`Picture`](drawing/picture.md)
+- **Traits:** [`Drawable`](drawing/drawable.md)
 
 ## [`create.image`](image/README.md)
 

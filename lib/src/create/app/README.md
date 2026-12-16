@@ -4,7 +4,7 @@
 program reads, and how window events become input readings. This page is for working on the package:
 the [user guide](../../../../docs/guide/README.md) covers using it,
 [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layering rules, and
-[../render/README.md](../render/README.md) the render side.
+[../drawing/README.md](../drawing/README.md) the drawing package.
 
 ## Files
 
@@ -187,4 +187,4 @@ own, passed to `Backend.present_gpu`; the persistent canvas state holds no GPU r
 **Antialiasing is a `Backend` field** (`state._backend[].antialiasing`). The loops seed it from
 `run`'s argument, and `canvas.set_antialiasing` changes it. The CPU replay, every pixel read and the
 GL renderer read it at present. GL windows open single-sampled: the renderer multisamples offscreen
-(see [../render/README.md](../render/README.md)), headless included.
+(see [../drawing/README.md](../drawing/README.md)), headless included.

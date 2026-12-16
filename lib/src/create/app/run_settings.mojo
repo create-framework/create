@@ -3,9 +3,9 @@ from std.sys import argv
 
 from create._stop import _stop
 
-from create.render.antialiasing import Antialiasing
-from create.render.autoscale import Autoscale
-from create.render.render_backend import RenderBackend
+from create.drawing.antialiasing import Antialiasing
+from create.drawing.autoscale import Autoscale
+from create.drawing.render_backend import RenderBackend
 from .window_mode import WindowMode
 
 

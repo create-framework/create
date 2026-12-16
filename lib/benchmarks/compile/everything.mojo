@@ -16,7 +16,7 @@ from use_geometry import exercise as use_geometry
 from use_image import exercise as use_image
 from use_input import exercise as use_input
 from use_math import exercise as use_math
-from use_render import exercise as use_render
+from use_drawing import exercise as use_drawing
 from use_text import exercise as use_text
 from use_time import exercise as use_time
 from use_ui import exercise as use_ui
@@ -78,7 +78,7 @@ def main() raises:
     use_animation()
     use_data()
     use_files()
-    use_render()
+    use_drawing()
     use_app()
     use_input()
     use_ui()

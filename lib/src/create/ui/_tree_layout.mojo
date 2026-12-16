@@ -5,7 +5,7 @@ inwards. The sums each column, row, panel and scroll area does are in
 
 from create.geometry import Rectangle
 from create.math import Point
-from create.render import Align, Canvas
+from create.drawing import Align, Canvas
 from ._frame import _from_local, _to_local, _turned, _upright
 from ._layout import _Placement, _sized, _stack, _stack_size
 from ._node import (

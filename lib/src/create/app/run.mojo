@@ -1,8 +1,8 @@
 from create.app._window.window import Window
-from create.render.antialiasing import Antialiasing
-from create.render.autoscale import Autoscale
-from create.render.render_backend import RenderBackend
-from create.render.canvas import _PersistentCanvasState
+from create.drawing.antialiasing import Antialiasing
+from create.drawing.autoscale import Autoscale
+from create.drawing.render_backend import RenderBackend
+from create.drawing.canvas import _PersistentCanvasState
 from create.app.context import Context, _check_size
 from std.reflection import call_location
 from ._events import apply_events
@@ -16,7 +16,7 @@ from ._window_loop import (
     _ShownFrame,
     _wait_if_idle,
 )
-from create.render._surface import Surface
+from create.drawing._surface import Surface
 from .program import Program
 from .window_mode import WindowMode
 from ._run_gl import run_gl

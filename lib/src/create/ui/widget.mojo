@@ -1,7 +1,7 @@
 """`Widget`: what a widget is."""
 
 from create.app import Context
-from create.render import Canvas, Drawable
+from create.drawing import Canvas, Drawable
 
 
 trait Widget(Drawable):

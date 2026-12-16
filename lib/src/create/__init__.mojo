@@ -10,7 +10,7 @@ from create.time import *
 from create.files import *
 from create.geometry import *
 from create.color import *
-from create.render import *
+from create.drawing import *
 from create.image import *
 from create.animation import *
 from create.text import *

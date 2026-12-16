@@ -14,7 +14,7 @@ internals](#package-internals).
 | root | `lib/src/create/__init__.mojo` | The preamble: star-imports all fourteen subpackages below |
 | `app` | `lib/src/create/app/` | `Program`, `RunSettings` (`run`'s settings as a value, which `run` also reads from the command line), the run state (`Context`), the run loops (windowed, GPU, headless), `step`, folding events into the devices, waiting for one in `FrameMode.ON_DEMAND`, `WindowMode`, `FrameMode`, `Cursor` |
 | `input` | `lib/src/create/input/` | The devices `Context` holds: `Keyboard` (keys, typed text), `Mouse`, `Gamepad`; `Key`, `MouseButton`, `GamepadButton`; the events each device keeps in order (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`, their kinds, `GamepadAxis`); the actions read from them: `Action`, `Binding` and each player's `ActionMap`, with `Stick` and `GamepadAxis` for an axis or a vector |
-| `render` | `lib/src/create/render/` | `Canvas` and its `with`-block guards, `Drawable` (a program's own type drawn by `canvas.draw`), how every shape and curve is drawn, `Style` (a set of style changes, layered with `over`) and `OptionalFill` (the type of its `fill=` keyword, a colour or a gradient), `Camera`, `Antialiasing`, `Autoscale`, `Align` (text anchoring), `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `FileNaming` (how a capture's file is named), `Gradient` (with the ramp and dither both backends share) and its `GradientStop`, `RenderBackend` (`run`'s CPU/GPU choice), text layout, the command buffer, both backends (CPU rasteriser, GL 3.3) |
+| `drawing` | `lib/src/create/drawing/` | `Canvas` and its `with`-block guards, `Drawable` (a program's own type drawn by `canvas.draw`), how every shape and curve is drawn, `Style` (a set of style changes, layered with `over`) and `OptionalFill` (the type of its `fill=` keyword, a colour or a gradient), `Camera`, `Antialiasing`, `Autoscale`, `Align` (text anchoring), `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `FileNaming` (how a capture's file is named), `Gradient` (with the ramp and dither both backends share) and its `GradientStop`, `RenderBackend` (`run`'s CPU/GPU choice), text layout, the command buffer, both backends (CPU rasteriser, GL 3.3) |
 | `color` | `lib/src/create/color/` | `Color`, `BlendMode`, `ColorScheme` (the colours of a scheme, light, dark or from a seed), `ColorRole` (a colour named by what it is for) and `OptionalColor` (the type of a style's colour keywords, a colour or a role) |
 | `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Matrix` and its functions, `Number` (the type of number parameters, an `Int` or a `Float64`), `OptionalNumber` (the type of number keywords such as `blur=12`), `Random`, `Noise`, `Easing`/`ease`, `PI`/`TAU`, `lerp`, `map` and the other scalar helpers, and the maths functions (`sin`, `sqrt`, `log`, `clamp`, …), which take a `Number` |
 | `time` | `lib/src/create/time/` | `Time` (the frame clock `Context` ticks), `Clock` and the run clock that playheads read (`_run_clock`), `DateTime` (the wall clock) |
@@ -72,7 +72,7 @@ flowchart LR
 
 Every loop runs frame 1 through `first_step` and every later one through `step`, so the loops can
 differ only in how a frame starts and where its pixels go. The details are in the
-[`app`](src/create/app/README.md) and [`render`](src/create/render/README.md) READMEs.
+[`app`](src/create/app/README.md) and [`drawing`](src/create/drawing/README.md) READMEs.
 
 ## Layering
 
@@ -82,9 +82,9 @@ further in and from the leaves; within a layer, `app` imports `input` and `anima
 
 | Layer | Packages | Import from `create` |
 |---|---|---|
-| UI | `ui` | `app`, `render`, `input`, `geometry`, `color`, `text`, `math`, `_native`, `_stop` |
-| Application | `app`, `input` | `app`: `input`, `render`, `image`, `math`, `time`, `_native`, `_stop`; `input`: `math`, `_stop` |
-| Rendering | `render` | `geometry`, `color`, `image`, `animation`, `text`, `math`, `_bytes`, `_library`, `_path`, `_native`, `_stop` |
+| UI | `ui` | `app`, `drawing`, `input`, `geometry`, `color`, `text`, `math`, `_native`, `_stop` |
+| Application | `app`, `input` | `app`: `input`, `drawing`, `image`, `math`, `time`, `_native`, `_stop`; `input`: `math`, `_stop` |
+| Rendering | `drawing` | `geometry`, `color`, `image`, `animation`, `text`, `math`, `_bytes`, `_library`, `_path`, `_native`, `_stop` |
 | Media and data | `image`, `text`, `audio`, `animation`, `data`, `files` | `animation`: `image`, `math`, `time`, `_native`, `_path`, `_stop`; `image`: `color`, `_bytes`, `_library`, `_native`, `_path`, `_stop`; `audio`: `math`, `_bytes`, `_library`, `_native`, `_path`, `_stop`; `text`: `_bytes`, `_library`, `_native`, `_path`; `data` and `files`: `_native`, `_path`, `_stop` |
 | Core | `math`, `color`, `time`, `geometry` | `math`: `_stop`; `time`: nothing; `color`: `math`; `geometry`: `math`, `_stop` |
 | Leaves | `_bytes`, `_library`, `_path`, `_native`, `_stop` | Nothing |
@@ -111,7 +111,7 @@ flowchart TB
 
             subgraph drawingRing["Layer 3: Rendering"]
                 direction TB
-                render["render"]
+                drawing["drawing"]
 
                 subgraph assetRing["Layer 2: Media and data"]
                     direction TB
@@ -128,7 +128,7 @@ flowchart TB
                     assetRow ~~~ centre
                 end
 
-                render ~~~ assetRing
+                drawing ~~~ assetRing
             end
 
             appRow ~~~ drawingRing
@@ -155,19 +155,19 @@ leaves and which no package here imports:
 flowchart TD
     image --> color
     ui --> math
-    render --> color
-    app --> render
+    drawing --> color
+    app --> drawing
     ui --> color
-    render --> geometry
-    ui --> render
-    render --> math
+    drawing --> geometry
+    ui --> drawing
+    drawing --> math
     app --> input
     animation --> time
     animation --> image
     geometry --> math
-    render --> animation
-    render --> image
-    render --> text
+    drawing --> animation
+    drawing --> image
+    drawing --> text
     ui --> geometry
     app --> time
     ui --> input
@@ -290,7 +290,7 @@ recording calls, is compiled into the program itself and inlined there.
   run. Its workers run only the replay's drawing, never a program's code: `create` and `update` run
   on the thread that called `run`, and a frame's commands are recorded before any worker draws them.
   `CREATE_THREADS` sets how many threads the pool has (see the [`render`
-  README](src/create/render/README.md#tiles-and-threads)).
+  README](src/create/drawing/README.md#tiles-and-threads)).
 - **Where it is found:** at `CREATE_LIBRARY`, which the pixi activation and the test scripts set;
   then in `$CONDA_PREFIX/lib`, where the conda package installs it; then, on macOS, as
   `@rpath/libcreate.dylib`; then by its bare name.
@@ -350,7 +350,7 @@ types its own functions take.
 
 Where a package's internals need explaining, its README does so:
 
-- [`lib/src/create/render/README.md`](src/create/render/README.md): the command buffer, both
+- [`lib/src/create/drawing/README.md`](src/create/drawing/README.md): the command buffer, both
   backends, and how each feature (gradients, curves, clips, shadows, text, …) reaches them.
 - [`lib/src/create/app/README.md`](src/create/app/README.md): the run loops, their order at startup,
   and how events, the window's settings and the clipboard flow.

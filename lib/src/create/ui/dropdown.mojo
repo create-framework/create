@@ -7,8 +7,8 @@ from create.app import Context
 from create.geometry import Line, Rectangle
 from std.math import clamp
 from create.math import Point, Vector
-from create.render.style import _ResolvedStyle
-from create.render import Canvas, Style, Text
+from create.drawing.style import _ResolvedStyle
+from create.drawing import Canvas, Style, Text
 from ._frame import (
     _frame_transform,
     _sticks_out,

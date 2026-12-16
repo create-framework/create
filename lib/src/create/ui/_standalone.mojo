@@ -1,7 +1,7 @@
 """Internal: a widget used on its own, outside a `UI`, updated and drawn
 by the compiled library.
 
-A widget's update and drawing reach much of `render` and the theme, which
+A widget's update and drawing reach much of `drawing` and the theme, which
 would make every program that uses a widget compile them. So a widget's
 public `update` and `draw_to` hand the widget to the library by address,
 with its kind's number (`_Kind`), and the library updates or draws it as
@@ -22,7 +22,7 @@ from create._native import (
     take,
 )
 from create.app import Context
-from create.render import Canvas
+from create.drawing import Canvas
 from ._kind import _Kind
 from ._theme import _LOOKS_LAYOUT
 
@@ -141,7 +141,7 @@ trait _Looked(_Kind):
 @always_inline
 def _look_through_library[W: _Looked](mut widget: W):
     """Have the library work out `widget`'s look, `_settle_look`: the end of
-    a widget's constructor. Resolving a look's styles is much of `render`'s
+    a widget's constructor. Resolving a look's styles is much of `drawing`'s
     style code, which a program would otherwise compile with every widget
     it builds."""
     var settled: Bool

@@ -16,22 +16,22 @@ def failures(path: str, text: str) -> list:
 class LayeringTest(unittest.TestCase):
     def test_an_allowed_import_passes(self):
         self.assertEqual(
-            failures("lib/src/create/render/canvas.mojo", "from create.geometry import Circle\n"),
+            failures("lib/src/create/drawing/canvas.mojo", "from create.geometry import Circle\n"),
             [],
         )
 
     def test_an_import_from_an_outer_layer_fails(self):
         found = failures(
-            "lib/src/create/render/canvas.mojo", "x = 1\nfrom create.app import Context\n"
+            "lib/src/create/drawing/canvas.mojo", "x = 1\nfrom create.app import Context\n"
         )
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0][0], 2)
-        self.assertIn("render may not import app", found[0][1])
+        self.assertIn("drawing may not import app", found[0][1])
 
     def test_a_plain_import_and_a_parenthesised_one_are_checked(self):
-        self.assertEqual(len(failures("lib/src/create/math/point.mojo", "import create.render\n")), 1)
+        self.assertEqual(len(failures("lib/src/create/math/point.mojo", "import create.drawing\n")), 1)
         self.assertEqual(
-            len(failures("lib/src/create/math/point.mojo", "from create.render import (\n    Canvas,\n)\n")),
+            len(failures("lib/src/create/math/point.mojo", "from create.drawing import (\n    Canvas,\n)\n")),
             1,
         )
 
@@ -45,7 +45,7 @@ class LayeringTest(unittest.TestCase):
         )
 
     def test_a_relative_import_from_a_leaf_resolves_to_its_package(self):
-        self.assertEqual(len(failures("lib/src/create/_stop.mojo", "from .render import Canvas\n")), 1)
+        self.assertEqual(len(failures("lib/src/create/_stop.mojo", "from .drawing import Canvas\n")), 1)
 
     def test_an_import_in_a_docstring_is_not_checked(self):
         self.assertEqual(
@@ -91,18 +91,18 @@ class LayeringDocTest(unittest.TestCase):
 
     def test_a_package_left_out_of_a_row_fails(self):
         text = self.architecture().replace(
-            "| Rendering | `render` | `geometry`, ", "| Rendering | `render` | "
+            "| Rendering | `drawing` | `geometry`, ", "| Rendering | `drawing` | "
         )
         found = self.doc_failures(text)
         self.assertEqual(len(found), 1)
-        self.assertIn("the row for render leaves out geometry", found[0])
+        self.assertIn("the row for drawing leaves out geometry", found[0])
 
     def test_an_import_listed_that_is_not_allowed_fails(self):
         text = self.architecture().replace(
-            "`input`: `math`, `_stop` |", "`input`: `math`, `_stop`, `render` |"
+            "`input`: `math`, `_stop` |", "`input`: `math`, `_stop`, `drawing` |"
         )
         found = self.doc_failures(text)
-        self.assertIn("lists render, which it may not import", found[0])
+        self.assertIn("lists drawing, which it may not import", found[0])
 
 
     def test_an_arrow_left_out_of_the_graph_fails(self):
@@ -113,11 +113,11 @@ class LayeringDocTest(unittest.TestCase):
 
     def test_an_arrow_the_layering_does_not_allow_fails(self):
         text = self.architecture().replace(
-            "    input --> math\n", "    input --> math\n    math --> render\n", 1
+            "    input --> math\n", "    input --> math\n    math --> drawing\n", 1
         )
         found = self.doc_failures(text)
         self.assertEqual(len(found), 1)
-        self.assertIn("draws math --> render", found[0])
+        self.assertIn("draws math --> drawing", found[0])
 
 if __name__ == "__main__":
     unittest.main()

@@ -23,7 +23,7 @@ from create.app._window import (
 from create.app.context import Context
 from create.app.cursor import Cursor
 from create.app.window_mode import WindowMode
-from create.render._viewport import Viewport
+from create.drawing._viewport import Viewport
 
 
 struct _AppliedWindow(Movable):

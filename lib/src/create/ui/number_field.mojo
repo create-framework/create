@@ -6,7 +6,7 @@ from create.app import Context, Cursor
 from create.geometry import Rectangle
 from create.input import Action
 from create.math import Number, OptionalNumber, Point
-from create.render import Canvas, Style
+from create.drawing import Canvas, Style
 from .button import Button
 from create.color.color_scheme import ColorScheme
 from ._frame import _turned, _upright

@@ -22,7 +22,7 @@ for each passing file, with any `SKIP` lines that file printed indented beneath 
 own process; namespace any scratch path under `/tmp` per file.
 
 The runner sets `CREATE_THREADS=2`, so a CPU replay that draws in tiles uses at most two threads
-(see [Tiles and threads](../src/create/render/README.md#tiles-and-threads)): it runs up to 8 files
+(see [Tiles and threads](../src/create/drawing/README.md#tiles-and-threads)): it runs up to 8 files
 at once, and a pool of every core in each would crowd the machine. Only a large or busy frame draws
 in tiles, so most tests, with their small canvases, still replay on one thread; the tiled replay is
 tested directly by `render/test_tiled_replay.mojo` and `render/test_pool.mojo`. A tiled replay must

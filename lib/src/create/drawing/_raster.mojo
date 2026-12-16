@@ -1,0 +1,1463 @@
+from std.collections import Optional
+from std.memory import ArcPointer
+from std.math import max, min, abs, ceil, floor, sqrt
+from std.sys import size_of
+
+from create.color.blend_mode import BlendMode
+from create.color.color import Color, _multiplied
+from create.text.font import _GlyphInfo
+from create.drawing.gradient import (
+    Gradient,
+    _DeviceMapping,
+    _FRACTION_BITS,
+    _RAMP_SIZE,
+    _dithered,
+    _ramp_position,
+    _threshold,
+)
+from ._blur import PlacedMask
+from ._surface import Surface
+from ._image_mapping import ImageMapping
+from create.math.point import Point
+
+
+def _blend_lanes[
+    w: Int
+](
+    src: SIMD[DType.uint32, w],
+    dst: SIMD[DType.uint32, w],
+    a: SIMD[DType.uint32, w],
+    mode: BlendMode,
+) -> SIMD[DType.uint32, w]:
+    """`w // 4` RGBA pixels of `dst` with `src` composited by `mode`.
+
+    Lanes are widened bytes, 0 to 255. `src` carries `255` in its alpha lanes
+    rather than the colour's alpha, as in `fill_span`, and `a` holds each
+    pixel's alpha in all four of its lanes. Every mode is the lerp from
+    `dst` towards its blend result by `a`, except `ADD` and `SUBTRACT`,
+    which add or take away `src * a` outright; the alpha lanes composite
+    source-over in every mode. The one formula for all modes but `NORMAL`,
+    so `blend` and `fill_span` cannot disagree about one.
+
+    Those formulas hold over an opaque `dst`. Over a translucent one, the
+    mode applies only as far as `dst` is there: as `Color.over` does, the
+    source counts by its alpha times what of it `dst` doesn't cover, and the
+    mode's result by `dst`'s alpha. So over a transparent pixel every mode
+    leaves the source as it is, rather than blending it with black.
+    """
+    var av = a
+    var iav = SIMD[DType.uint32, w](255) - a
+    var over = (src * av + dst * iav) // 255
+    var blended = over
+    if mode == BlendMode.ADD:
+        blended = min(dst + src * av // 255, SIMD[DType.uint32, w](255))
+    elif mode == BlendMode.SUBTRACT:
+        blended = dst - min(dst, src * av // 255)
+    elif mode == BlendMode.MULTIPLY:
+        blended = ((src * dst // 255) * av + dst * iav) // 255
+    elif mode == BlendMode.SCREEN:
+        blended = ((src + dst - src * dst // 255) * av + dst * iav) // 255
+    var alpha_lane = SIMD[DType.bool, w](fill=False)
+    comptime for i in range(3, w, 4):
+        alpha_lane[i] = True
+    var full = SIMD[DType.uint32, w](255)
+    if alpha_lane.select(dst, full).reduce_min() == 255:
+        return alpha_lane.select(over, blended)
+    # Each pixel's own alpha, in every one of its lanes.
+    var b = SIMD[DType.uint32, w](0)
+    comptime for i in range(w):
+        b[i] = dst[i - i % 4 + 3]
+    var top = av * (full - b)
+    var under = b * 255
+    var total = max(top + under, SIMD[DType.uint32, w](1))
+    var mixed = (src * top + blended * under + total // 2) // total
+    return alpha_lane.select(over, mixed)
+
+
+def _blend_pixel[
+    o: Origin[mut=True]
+](s: Surface[o], off: Int, c: Color, mode: BlendMode):
+    """Composite one pixel by a non-`NORMAL` mode, through `_blend_lanes`."""
+    var px = s.px
+    var src = SIMD[DType.uint8, 4](c.red, c.green, c.blue, 255).cast[
+        DType.uint32
+    ]()
+    var dst = px.unsafe_load[width=4](offset=off).cast[DType.uint32]()
+    var out = _blend_lanes[4](
+        src, dst, SIMD[DType.uint32, 4](UInt32(c.alpha)), mode
+    )
+    px.unsafe_store[width=4](offset=off, val=out.cast[DType.uint8]())
+
+
+def blend[
+    o: Origin[mut=True], //, clipped: Bool = True, windowed: Bool = True
+](s: Surface[o], off: Int, c: Color):
+    """Composite one colour into the framebuffer at `off`, by the surface's
+    blend mode, as much as the surface's clip keeps of it.
+
+    Under `NORMAL`, fully opaque and fully transparent colours skip the
+    read-back, so the common case costs no more than a raw store;
+    `Color.over` owns the mixing. Any other mode goes through `_blend_lanes`.
+
+    `clipped=False` skips the clip test, for a per-pixel loop that has
+    checked once that `s` has no clip: the test alone cost an image blit
+    ~15%.
+
+    A pixel outside the surface's window of rows (`Surface._within_rows`)
+    is left as it is. `windowed=False` skips that test, for a per-pixel
+    loop that has clamped its rows to the window once: the test alone
+    doubled the cost of an image blit.
+    """
+    if c.alpha == 0:
+        return
+    comptime if windowed:
+        if off < s._row_lo * s.width * 4 or off >= s._row_hi * s.width * 4:
+            return
+    comptime if clipped:
+        if s._clip:
+            _blend_clipped(s, off, c)
+            return
+    if s._blend_mode != BlendMode.NORMAL:
+        _blend_pixel(s, off, c, s._blend_mode)
+        return
+    var px = s.px
+    if c.alpha == 255:
+        px[unsafe_offset=off] = c.red
+        px[unsafe_offset=off + 1] = c.green
+        px[unsafe_offset=off + 2] = c.blue
+        px[unsafe_offset=off + 3] = 255
+        return
+    var out = c.over(
+        Color(
+            px[unsafe_offset=off],
+            px[unsafe_offset=off + 1],
+            px[unsafe_offset=off + 2],
+            px[unsafe_offset=off + 3],
+        )
+    )
+    px[unsafe_offset=off] = out.red
+    px[unsafe_offset=off + 1] = out.green
+    px[unsafe_offset=off + 2] = out.blue
+    px[unsafe_offset=off + 3] = out.alpha
+
+
+@no_inline
+def _blend_clipped[o: Origin[mut=True]](s: Surface[o], off: Int, c: Color):
+    """`blend` on a clipped surface: `c` faded by how much of the pixel at
+    byte offset `off` the clip keeps."""
+    var index = off // 4
+    var row = index // s.width
+    var x = index - row * s.width
+    ref rows = s._clip.value()[]
+    for k in range(rows.starts[row], rows.starts[row + 1]):
+        if x < rows.spans[2 * k]:
+            return
+        if x < rows.spans[2 * k + 1]:
+            blend[clipped=False, windowed=False](
+                s, off, _kept(c, rows.covers[k])
+            )
+            return
+
+
+@always_inline
+def _kept(c: Color, cover: Int) -> Color:
+    """`c` with its alpha scaled by a clip's `cover`, 255 keeping it all."""
+    if cover >= 255:
+        return c
+    return Color(c.red, c.green, c.blue, UInt8(Int(c.alpha) * cover // 255))
+
+
+@always_inline
+def fill_span[
+    o: Origin[mut=True]
+](s: Surface[o], off: Int, count: Int, c: Color):
+    """Composite `count` consecutive pixels starting at byte offset `off`.
+
+    The caller has already clipped to the surface and worked out the covered
+    run; this does no bounds checking of its own. The alpha test is hoisted
+    out of the loop rather than left to `blend`, and both branches process
+    four pixels (16 bytes) at a time through `SIMD`: the opaque path stores
+    the colour four times over without reading the pixels back, and the
+    alpha path widens both source and destination to `uint32`
+    lanes, computes `(src*a + dst*ia) // 255` across all sixteen bytes at
+    once, and narrows back. The source vector's alpha lane carries `255`
+    rather than `c.alpha`, which is what makes one blend formula correct for
+    both the colour lanes and the alpha lane: see
+    `test_fill_span_alpha_matches_over_exhaustively`. That formula holds
+    only over opaque pixels, so a group of four that isn't wholly opaque
+    goes through `Color.over` one pixel at a time, and a tail of fewer than
+    four pixels through `blend`. The four-pixel step is `_composite_lanes`,
+    which a gradient's runs share. Every rasteriser that produces a
+    horizontal run of pixels goes through this one loop; none of this may
+    be re-open-coded at a call site.
+
+    A surface blend mode other than `NORMAL` has no opaque shortcut, and
+    runs the same four-pixel `SIMD` loop through `_blend_lanes`.
+
+    A recording surface paints nothing and notes the run instead; see
+    `Surface._recording`. Otherwise the run is cut to the surface's window
+    of rows (`Surface._within_rows`) by its byte range, so a run of several
+    whole rows, such as `fill_all`'s, is cut correctly too, and a clipped
+    surface then cuts it into its pieces inside the clip; see
+    `Surface._clip`. On a clipped or recording surface, the run must lie
+    within one row.
+    """
+    if c.alpha == 0:
+        return
+    if s._recording:
+        _fill_span_clipped(s, off, count, c)
+        return
+    var run = _within_window(s, off, count)
+    if run[1] <= 0:
+        return
+    if s._clip:
+        _fill_span_clipped(s, run[0], run[1], c)
+        return
+    _fill_run(s, run[0], run[1], c)
+
+
+@always_inline
+def _within_window[
+    o: Origin[mut=True]
+](s: Surface[o], off: Int, count: Int) -> Tuple[Int, Int]:
+    """The run of `count` pixels from byte offset `off`, cut to the
+    surface's window of rows, as its offset and count: a count of 0 or less
+    when nothing of it is left. The window's rows are contiguous, so its
+    byte range cuts a run of any length."""
+    var row_bytes = s.width * 4
+    var lo = max(off, s._row_lo * row_bytes)
+    var hi = min(off + count * 4, s._row_hi * row_bytes)
+    return (lo, (hi - lo) // 4)
+
+
+@no_inline
+def _fill_span_clipped[
+    o: Origin[mut=True]
+](s: Surface[o], off: Int, count: Int, c: Color):
+    """`fill_span` on a clipped or recording surface. Out of line and
+    calling `_fill_run` rather than `fill_span`, so the unclipped path stays
+    small and non-recursive enough to inline into every raster loop."""
+    var index = off // 4
+    var row = index // s.width
+    var x0 = index - row * s.width
+    if s._recording:
+        _record_run(s, row, x0, count, _color_key(c))
+        return
+    ref rows = s._clip.value()[]
+    for k in range(rows.starts[row], rows.starts[row + 1]):
+        var lo = max(x0, rows.spans[2 * k])
+        var hi = min(x0 + count, rows.spans[2 * k + 1])
+        var kept = _kept(c, rows.covers[k])
+        if hi > lo and kept.alpha > 0:
+            _fill_run(s, (row * s.width + lo) * 4, hi - lo, kept)
+
+
+comptime GRADIENT_KEY = -1
+"""The paint key a recording surface notes for a gradient fill's runs; a
+solid colour's is `_color_key` of it, never negative."""
+
+
+def _color_key(c: Color) -> Int:
+    """`c` as a recorded run's paint key, which `_key_color` reverses."""
+    return (
+        (Int(c.red) << 24)
+        | (Int(c.green) << 16)
+        | (Int(c.blue) << 8)
+        | Int(c.alpha)
+    )
+
+
+def _key_color(key: Int) -> Color:
+    return Color(
+        UInt8((key >> 24) & 255),
+        UInt8((key >> 16) & 255),
+        UInt8((key >> 8) & 255),
+        UInt8(key & 255),
+    )
+
+
+def _record_run[
+    o: Origin[mut=True]
+](s: Surface[o], row: Int, x0: Int, count: Int, key: Int):
+    """Note the run on a recording surface as `(row, lo, hi, key)`."""
+    if count > 0:
+        ref runs = s._recording.value()[]
+        runs.append(row)
+        runs.append(x0)
+        runs.append(x0 + count)
+        runs.append(key)
+
+
+def _fill_run[
+    o: Origin[mut=True]
+](s: Surface[o], off: Int, count: Int, c: Color):
+    """`fill_span`'s loops, for a run already inside the clip."""
+    var px = s.px
+    var mode = s._blend_mode
+    var one = SIMD[DType.uint8, 4](c.red, c.green, c.blue, 255)
+    var two = one.join(one)
+    var src = two.join(two).cast[DType.uint32]()
+    var i = 0
+    if c.alpha == 255 and mode == BlendMode.NORMAL:
+        # Opaque: stored outright, with nothing to read back.
+        var bytes = src.cast[DType.uint8]()
+        while i + 4 <= count:
+            px.unsafe_store[width=16](offset=off + i * 4, val=bytes)
+            i += 4
+    else:
+        var a = SIMD[DType.uint32, 16](UInt32(c.alpha))
+        while i + 4 <= count:
+            _composite_lanes(px, off + i * 4, src, a, mode)
+            i += 4
+    while i < count:
+        blend[clipped=False, windowed=False](s, off + i * 4, c)
+        i += 1
+
+
+@always_inline
+def _composite_lanes[
+    o: Origin[mut=True]
+](
+    px: Pointer[UInt8, o],
+    off: Int,
+    src: SIMD[DType.uint32, 16],
+    a: SIMD[DType.uint32, 16],
+    mode: BlendMode,
+):
+    """Composite four pixels at byte offset `off`, each as `blend` would.
+
+    Lanes are as `_blend_lanes` takes them: `src` widened bytes with `255`
+    in its alpha lanes, and `a` each pixel's alpha in all four of its lanes.
+    Under `NORMAL`, the lerp `(src * a + dst * (255 - a)) // 255` is
+    `Color.over` exactly over an opaque pixel, its alpha lane included:
+    see `test_fill_span_alpha_matches_over_exhaustively`. It holds only
+    over opaque pixels, so four that aren't all opaque go through
+    `Color.over` one at a time. Any other mode goes through `_blend_lanes`.
+    A pixel whose alpha is 0 is left as it is, as `blend` leaves it.
+    `fill_span` and `_shade_span` both composite through this, so neither
+    open-codes it.
+    """
+    var bytes = px.unsafe_load[width=16](offset=off)
+    if mode != BlendMode.NORMAL:
+        var dst = bytes.cast[DType.uint32]()
+        var out = a.eq(0).select(dst, _blend_lanes[16](src, dst, a, mode))
+        px.unsafe_store[width=16](offset=off, val=out.cast[DType.uint8]())
+        return
+    # Every byte but the alphas set, so OR-ing it into four pixels leaves
+    # all 255 only if all four are opaque.
+    var colors_set = SIMD[DType.uint8, 16](255)
+    comptime for k in range(3, 16, 4):
+        colors_set[k] = 0
+    if (bytes | colors_set).reduce_and() == 255:
+        var dst = bytes.cast[DType.uint32]()
+        var ia = SIMD[DType.uint32, 16](255) - a
+        var out = ((src * a + dst * ia) // 255).cast[DType.uint8]()
+        px.unsafe_store[width=16](offset=off, val=out)
+        return
+    comptime for k in range(4):
+        if a[4 * k] == 0:
+            continue
+        var c = Color(
+            UInt8(src[4 * k]),
+            UInt8(src[4 * k + 1]),
+            UInt8(src[4 * k + 2]),
+            UInt8(a[4 * k]),
+        )
+        _over_pixel(px, off + k * 4, c)
+
+
+@always_inline
+def _over_pixel[o: Origin[mut=True]](px: Pointer[UInt8, o], off: Int, c: Color):
+    """`c` composited over the pixel at byte offset `off`, by `Color.over`."""
+    var out = c.over(
+        Color(
+            px[unsafe_offset=off],
+            px[unsafe_offset=off + 1],
+            px[unsafe_offset=off + 2],
+            px[unsafe_offset=off + 3],
+        )
+    )
+    px[unsafe_offset=off] = out.red
+    px[unsafe_offset=off + 1] = out.green
+    px[unsafe_offset=off + 2] = out.blue
+    px[unsafe_offset=off + 3] = out.alpha
+
+
+@fieldwise_init
+struct _Shader(Copyable, ImplicitlyCopyable, Movable):
+    """A gradient placed in device pixels: what a gradient fill samples."""
+
+    var gradient: Gradient
+    var mapping: _DeviceMapping
+
+
+@fieldwise_init
+struct _InsetShade(Copyable, ImplicitlyCopyable, Movable):
+    """An inset shadow mixed into a paint: `color` over the paint, by as much
+    as the silhouette leaves `uncovered` at each pixel (255 off the mask)."""
+
+    var color: Color
+    var uncovered: ArcPointer[PlacedMask]
+
+    def at(self, x: Int, y: Int) -> Color:
+        """The shadow's colour at device pixel `(x, y)`, its alpha scaled by
+        how much of the pixel the silhouette leaves uncovered."""
+        ref placed = self.uncovered[]
+        ref mask = placed.mask
+        var mx = x - placed.x
+        var my = y - placed.y
+        var uncovered = 255
+        if mx >= 0 and my >= 0 and mx < mask.width and my < mask.height:
+            uncovered = Int(mask.pixels[my * mask.width + mx])
+        var a = (Int(self.color.alpha) * uncovered + 127) // 255
+        return Color(
+            self.color.red, self.color.green, self.color.blue, UInt8(a)
+        )
+
+
+struct FillPaint(Copyable, ImplicitlyCopyable, Movable):
+    """What a fill's runs paint: one colour, or a gradient sampled per pixel,
+    with an inset shadow mixed over it per pixel or not.
+
+    `fill_span`, `fill_pixels`, `fill_quad` and `fill_triangle` take one, and
+    a `Color` converts implicitly, so a caller painting a stroke or a
+    shadow passes its colour as before; only the fill-colour call sites build
+    a gradient one. The choice is made once per run, never per pixel of a
+    solid fill, and a solid one is no more than its colour and a flag.
+
+    An inset shadow is mixed in here, rather than painted over the shape
+    afterwards, so that it composites in the same pass as the shape: an
+    antialiased edge pixel then takes the shadowed fill for its share, and
+    no fill shows through the shadow there.
+    """
+
+    var color: Color
+    var shader: Optional[_Shader]
+    var inset: Optional[_InsetShade]
+
+    @implicit
+    @always_inline
+    def __init__(out self, color: Color):
+        self.color = color
+        self.shader = None
+        self.inset = None
+
+    def __init__(out self, gradient: Gradient, mapping: _DeviceMapping):
+        self.color = Color.TRANSPARENT
+        self.shader = _Shader(gradient, mapping)
+        self.inset = None
+
+    def __init__(out self, base: FillPaint, inset: _InsetShade):
+        """`base` with the inset shadow `inset` over it."""
+        self.color = base.color
+        self.shader = base.shader
+        self.inset = inset
+
+    def _per_pixel(self) -> Bool:
+        """Whether the colour changes from pixel to pixel: a gradient, or an
+        inset shadow mixed in."""
+        return Bool(self.shader) or Bool(self.inset)
+
+    def _at(self, x: Int, y: Int) -> Color:
+        """The colour this paints pixel `(x, y)`, sampled at its centre."""
+        var base = self.color
+        if self.shader:
+            ref shader = self.shader.value()
+            ref m = shader.mapping
+            var xc = Float64(x) + 0.5
+            var yc = Float64(y) + 0.5
+            var u = m.u[0] * xc + m.u[1] * yc + m.u[2]
+            var v = m.v[0] * xc + m.v[1] * yc + m.v[2]
+            var t = sqrt(u * u + v * v) if m.radial else u
+            base = shader.gradient._sample(t, x, y)
+        if self.inset:
+            return self.inset.value().at(x, y).over(base)
+        return base
+
+    def _paints_nothing(self) -> Bool:
+        if self.inset:
+            return False
+        if self.shader:
+            return not self.shader.value().gradient._visible()
+        return self.color.alpha == 0
+
+
+def _shade_span[
+    o: Origin[mut=True]
+](s: Surface[o], off: Int, count: Int, paint: FillPaint, cover: Int = 255):
+    """`fill_span` for a paint whose colour changes per pixel, each pixel's
+    colour from its centre, its alpha scaled by a clip's `cover`. A gradient
+    alone is shaded four pixels at a time (`_shade_gradient`); an inset
+    shadow mixed in is shaded and composited one pixel at a time through
+    `blend`."""
+    if not paint.inset:
+        _shade_gradient(s, off, count, paint.shader.value(), cover)
+        return
+    var index = off // 4
+    var y = index // s.width
+    var x0 = index - y * s.width
+    for i in range(count):
+        blend(s, off + i * 4, _kept(paint._at(x0 + i, y), cover))
+
+
+@always_inline
+def _spread[dtype: DType](four: SIMD[dtype, 4]) -> SIMD[dtype, 16]:
+    """Each of four pixels' values in all four of that pixel's lanes."""
+    var lanes = SIMD[dtype, 16]()
+    comptime for k in range(16):
+        lanes[k] = four[k // 4]
+    return lanes
+
+
+def _shade_gradient[
+    o: Origin[mut=True]
+](s: Surface[o], off: Int, count: Int, shader: _Shader, cover: Int):
+    """`_shade_span` for a gradient alone: four pixels at a time, each the
+    colour `Gradient._sample` gives it, composited as `blend` would.
+
+    Each group of four works out its parameters at once, through the same
+    `_DeviceMapping.t` that works out one, and only a radial gradient pays
+    a `sqrt`, four lanes at once. Every group starts a multiple of four
+    columns past the run's first pixel, so the dither thresholds are read
+    once for the run, in its first group's column order. The ramp is read,
+    interpolated and dithered with the same fixed-point arithmetic as
+    `_sample`, so each pixel gets the colour `_sample` gives it, bit for
+    bit. A tail of fewer than four pixels goes
+    through `_sample` and `blend` one pixel at a time.
+    """
+    ref gradient = shader.gradient
+    ref m = shader.mapping
+    var index = off // 4
+    var y = index // s.width
+    var x0 = index - y * s.width
+    var xc = Float64(x0) + 0.5
+    var yc = Float64(y) + 0.5
+    var px = s.px
+    var mode = s._blend_mode
+    # The ramp's colours as bytes, four to an entry, in `Color`'s field
+    # order, r, g, b, a.
+    comptime assert size_of[Color]() == 4, "Color must be four bytes"
+    var ramp = gradient._ramp[].unsafe_ptr().unsafe_bitcast[UInt8]()
+    var d = SIMD[DType.int32, 4]()
+    comptime for k in range(4):
+        d[k] = _threshold(x0 + k, y)
+    var thresholds = _spread(d)
+    var steps = SIMD[DType.float64, 4](0.0, 1.0, 2.0, 3.0)
+    # The alpha lanes, which carry 255 in the source `_composite_lanes`
+    # takes, each pixel's alpha going in `a` instead.
+    var alpha_lane = SIMD[DType.bool, 16](fill=False)
+    comptime for k in range(3, 16, 4):
+        alpha_lane[k] = True
+    var full = SIMD[DType.uint32, 16](255)
+    var i = 0
+    while i + 4 <= count:
+        # The four centres' parameters, by the code that works out one.
+        var t = m.t[4](xc + (steps + Float64(i)), yc)
+        var position = _ramp_position[4](t)
+        var entry = min(
+            position >> _FRACTION_BITS, SIMD[DType.int32, 4](_RAMP_SIZE - 2)
+        )
+        var fraction = _spread(position - (entry << _FRACTION_BITS))
+        var e0 = Int(entry[0]) * 4
+        var e1 = Int(entry[1]) * 4
+        var e2 = Int(entry[2]) * 4
+        var e3 = Int(entry[3]) * 4
+        var lo = (
+            ramp.unsafe_load[width=4](offset=e0)
+            .join(ramp.unsafe_load[width=4](offset=e1))
+            .join(
+                ramp.unsafe_load[width=4](offset=e2).join(
+                    ramp.unsafe_load[width=4](offset=e3)
+                )
+            )
+            .cast[DType.int32]()
+        )
+        var hi = (
+            ramp.unsafe_load[width=4](offset=e0 + 4)
+            .join(ramp.unsafe_load[width=4](offset=e1 + 4))
+            .join(
+                ramp.unsafe_load[width=4](offset=e2 + 4).join(
+                    ramp.unsafe_load[width=4](offset=e3 + 4)
+                )
+            )
+            .cast[DType.int32]()
+        )
+        var bytes = _dithered[16](lo, hi, fraction, thresholds).cast[
+            DType.uint32
+        ]()
+        var a = _spread(
+            SIMD[DType.uint32, 4](bytes[3], bytes[7], bytes[11], bytes[15])
+        )
+        if cover < 255:
+            a = a * UInt32(cover) // 255
+        var o2 = off + i * 4
+        if mode == BlendMode.NORMAL and a.reduce_min() == 255:
+            px.unsafe_store[width=16](offset=o2, val=bytes.cast[DType.uint8]())
+        else:
+            _composite_lanes(px, o2, alpha_lane.select(full, bytes), a, mode)
+        i += 4
+    while i < count:
+        var c = gradient._sample(m.t(xc + Float64(i), yc), x0 + i, y)
+        blend(s, off + i * 4, _kept(c, cover))
+        i += 1
+
+
+@always_inline
+def fill_span[
+    o: Origin[mut=True]
+](s: Surface[o], off: Int, count: Int, paint: FillPaint):
+    """`fill_span` for a `FillPaint`: the colour's own loop, or the
+    per-pixel one of a gradient or an inset shadow, recorded or cut to the
+    surface's window of rows as the colour's is."""
+    if paint._per_pixel() and s._recording:
+        if not paint._paints_nothing():
+            var index = off // 4
+            var row = index // s.width
+            _record_run(s, row, index - row * s.width, count, GRADIENT_KEY)
+        return
+    var run = _within_window(s, off, count)
+    var at = run[0]
+    var n = run[1]
+    if n <= 0:
+        return
+    if paint._per_pixel() and s._clip:
+        _shade_span_clipped(s, at, n, paint)
+        return
+    if paint._per_pixel():
+        _shade_span(s, at, n, paint)
+    else:
+        fill_span(s, at, n, paint.color)
+
+
+@no_inline
+def _shade_span_clipped[
+    o: Origin[mut=True]
+](s: Surface[o], off: Int, count: Int, paint: FillPaint):
+    """A per-pixel `fill_span` on a clipped surface, cut once here so
+    `_shade_span` need not test the clip per pixel."""
+    var u = s._with_clip(None)
+    var index = off // 4
+    var row = index // s.width
+    var x0 = index - row * s.width
+    ref rows = s._clip.value()[]
+    for k in range(rows.starts[row], rows.starts[row + 1]):
+        var lo = max(x0, rows.spans[2 * k])
+        var hi = min(x0 + count, rows.spans[2 * k + 1])
+        if hi > lo:
+            _shade_span(
+                u,
+                (row * s.width + lo) * 4,
+                hi - lo,
+                paint,
+                rows.covers[k],
+            )
+
+
+def fill_all[o: Origin[mut=True]](s: Surface[o], c: Color):
+    """Composite `c` over every pixel the surface's clip keeps, in its
+    window of rows."""
+    if s._clip:
+        for row in range(s._row_lo, s._row_hi):
+            fill_span(s, row * s.width * 4, s.width, c)
+        return
+    fill_span(s, s._row_lo * s.width * 4, (s._row_hi - s._row_lo) * s.width, c)
+
+
+def fill_pixels[
+    o: Origin[mut=True]
+](s: Surface[o], x0: Int, y0: Int, x1: Int, y1: Int, c: FillPaint):
+    """Fill the half-open device-space rect `[x0, x1) x [y0, y1)`, clipped.
+
+    Clipped once for the whole rect, then one `fill_span` per row.
+    """
+    if c._paints_nothing():
+        return
+    var W = s.width
+    var r0 = max(y0, s._row_lo)
+    var r1 = min(y1, s._row_hi)
+    var c0 = max(x0, 0)
+    var c1 = min(x1, W)
+    if c1 <= c0:
+        return
+    if not c._per_pixel():
+        # Solid, decided once for the whole rect rather than per row.
+        var color = c.color
+        for row in range(r0, r1):
+            fill_span(s, (row * W + c0) * 4, c1 - c0, color)
+        return
+    for row in range(r0, r1):
+        fill_span(s, (row * W + c0) * 4, c1 - c0, c)
+
+
+def fill_quad[
+    o: Origin[mut=True]
+](s: Surface[o], qx: Array[Float64, 4], qy: Array[Float64, 4], c: FillPaint):
+    """Fill the convex device quad with corners `(qx[i], qy[i])`, in order
+    around its edge, by pixel centre.
+
+    Each row's covered run is the quad's span at the row's centre line,
+    filled once through `fill_span`. Ties follow a half-open rule (a centre
+    on the left or top edge is in, on the right or bottom edge out), so two
+    quads sharing an edge never both paint a pixel on it, which is what
+    lets a strip of them composite once under alpha. Each edge is
+    interpolated from its lower end whichever way the quad walks it, so two
+    quads sharing it compute bit-identical crossings.
+    """
+    var y_lo = min(min(qy[0], qy[1]), min(qy[2], qy[3]))
+    var y_hi = max(max(qy[0], qy[1]), max(qy[2], qy[3]))
+    var W = s.width
+    # Rows whose centre `row + 0.5` lies in `[y_lo, y_hi)`.
+    var r0 = max(Int(ceil(y_lo - 0.5)), s._row_lo)
+    var r1 = min(Int(ceil(y_hi - 0.5)), s._row_hi)
+    # Each edge from its lower end, with its slope worked out once rather
+    # than divided out per row; `fill_convex` does exactly the same, so the
+    # two agree to the bit on an edge they share.
+    var ex = Array[Float64, 4](fill=0.0)
+    var ey0 = Array[Float64, 4](fill=0.0)
+    var ey1 = Array[Float64, 4](fill=0.0)
+    var slope = Array[Float64, 4](fill=0.0)
+    for i in range(4):
+        var e = _edge(qx[i], qy[i], qx[(i + 1) % 4], qy[(i + 1) % 4])
+        ex[i] = e[0]
+        ey0[i] = e[1]
+        ey1[i] = e[2]
+        slope[i] = e[3]
+    for row in range(r0, r1):
+        var yc = Float64(row) + 0.5
+        var lo = Float64.MAX
+        var hi = -Float64.MAX
+        for i in range(4):
+            # Half-open in y, so a vertex on the centre line counts once
+            # and a level edge not at all.
+            if ey0[i] <= yc and yc < ey1[i]:
+                var x = ex[i] + slope[i] * (yc - ey0[i])
+                lo = min(lo, x)
+                hi = max(hi, x)
+        # Columns whose centre `col + 0.5` lies in `[lo, hi)`.
+        var c0 = max(Int(ceil(lo - 0.5)), 0)
+        var c1 = min(Int(ceil(hi - 0.5)), W)
+        if c1 > c0:
+            fill_span(s, (row * W + c0) * 4, c1 - c0, c)
+
+
+@always_inline
+def _edge(
+    ax: Float64, ay: Float64, bx: Float64, by: Float64
+) -> Tuple[Float64, Float64, Float64, Float64]:
+    """An edge as `fill_quad` and `fill_convex` walk it: its lower end's
+    x, the lower and upper y, and x per unit y (0 for a level edge, which no
+    row centre crosses)."""
+    if by < ay:
+        return (bx, by, ay, (ax - bx) / (ay - by))
+    if by == ay:
+        return (ax, ay, by, 0.0)
+    return (ax, ay, by, (bx - ax) / (by - ay))
+
+
+def fill_convex[
+    o: Origin[mut=True]
+](s: Surface[o], corners: List[Point], c: FillPaint):
+    """Fill the convex device polygon `corners`, in order around its edge,
+    by pixel centre: `fill_quad` for any number of corners, with the same
+    rules (each row's span at its centre line, half-open in x and y, each
+    edge interpolated from its lower end), so a polygon and a quad sharing
+    an edge compute the same crossings and composite it once.
+    """
+    var n = len(corners)
+    if n < 3:
+        return
+    var y_lo = Float64.MAX
+    var y_hi = -Float64.MAX
+    for p in corners:
+        y_lo = min(y_lo, p.y)
+        y_hi = max(y_hi, p.y)
+    var W = s.width
+    var r0 = max(Int(ceil(y_lo - 0.5)), s._row_lo)
+    var r1 = min(Int(ceil(y_hi - 0.5)), s._row_hi)
+    var edges = List[Tuple[Float64, Float64, Float64, Float64]](capacity=n)
+    for i in range(n):
+        var a = corners[i]
+        var b = corners[(i + 1) % n]
+        edges.append(_edge(a.x, a.y, b.x, b.y))
+    for row in range(r0, r1):
+        var yc = Float64(row) + 0.5
+        var lo = Float64.MAX
+        var hi = -Float64.MAX
+        for ref e in edges:
+            if e[1] <= yc and yc < e[2]:
+                var x = e[0] + e[3] * (yc - e[1])
+                lo = min(lo, x)
+                hi = max(hi, x)
+        var c0 = max(Int(ceil(lo - 0.5)), 0)
+        var c1 = min(Int(ceil(hi - 0.5)), W)
+        if c1 > c0:
+            fill_span(s, (row * W + c0) * 4, c1 - c0, c)
+
+
+def fill_triangle[
+    o: Origin[mut=True]
+](
+    s: Surface[o],
+    x1: Float64,
+    y1: Float64,
+    x2: Float64,
+    y2: Float64,
+    x3: Float64,
+    y3: Float64,
+    c: FillPaint,
+):
+    """Fill a device-space triangle by scanline span.
+
+    Vertices are sorted by y into a top-to-bottom chain; each integer row
+    between them intersects the long edge (top to bottom vertex) and
+    whichever short edge is active for that row (top-to-mid, then
+    mid-to-bottom), giving one `fill_span` per row instead of a per-pixel
+    three-edge sign test. The split at the mid vertex is exact (each row
+    is produced by exactly one of the two sub-loops), so a horizontal top
+    or bottom edge (mid vertex level with an end) degenerates cleanly by
+    skipping the sub-loop whose edge has zero height, rather than dividing
+    by zero. This is not bit-exact with the old per-pixel test: an edge
+    pixel may land in a different column, which is why the gate for this
+    change is `test_gl_parity.mojo` and a dilation-bound comparison against
+    the retired algorithm, not byte equality.
+    """
+    var W = s.width
+
+    var ax = x1
+    var ay = y1
+    var bx = x2
+    var by = y2
+    var cx = x3
+    var cy = y3
+    if ay > by:
+        var tx = ax
+        var ty = ay
+        ax = bx
+        ay = by
+        bx = tx
+        by = ty
+    if by > cy:
+        var tx = bx
+        var ty = by
+        bx = cx
+        by = cy
+        cx = tx
+        cy = ty
+    if ay > by:
+        var tx = ax
+        var ty = ay
+        ax = bx
+        ay = by
+        bx = tx
+        by = ty
+
+    if cy == ay:
+        return  # Zero-height triangle: nothing to paint.
+
+    var long_dy = cy - ay
+
+    if by > ay:
+        var r0 = max(Int(ceil(ay)), s._row_lo)
+        var r1 = min(Int(floor(by)), s._row_hi - 1)
+        var short_dy = by - ay
+        for row in range(r0, r1 + 1):
+            var t_long = (Float64(row) - ay) / long_dy
+            var x_long = ax + (cx - ax) * t_long
+            var t_short = (Float64(row) - ay) / short_dy
+            var x_short = ax + (bx - ax) * t_short
+            var lo_x = min(x_long, x_short)
+            var hi_x = max(x_long, x_short)
+            var col_lo = max(Int(ceil(lo_x)), 0)
+            var col_hi = min(Int(floor(hi_x)), W - 1)
+            if col_hi >= col_lo:
+                fill_span(s, (row * W + col_lo) * 4, col_hi - col_lo + 1, c)
+
+    if cy > by:
+        var r0 = max(
+            Int(floor(by)) + 1 if by > ay else Int(ceil(ay)), s._row_lo
+        )
+        var r1 = min(Int(floor(cy)), s._row_hi - 1)
+        var short_dy = cy - by
+        for row in range(r0, r1 + 1):
+            var t_long = (Float64(row) - ay) / long_dy
+            var x_long = ax + (cx - ax) * t_long
+            var t_short = (Float64(row) - by) / short_dy
+            var x_short = bx + (cx - bx) * t_short
+            var lo_x = min(x_long, x_short)
+            var hi_x = max(x_long, x_short)
+            var col_lo = max(Int(ceil(lo_x)), 0)
+            var col_hi = min(Int(floor(hi_x)), W - 1)
+            if col_hi >= col_lo:
+                fill_span(s, (row * W + col_lo) * 4, col_hi - col_lo + 1, c)
+
+
+def _silhouette(tint: Color, alpha: UInt8) -> Color:
+    """`tint` with its alpha scaled by a texel's, rounded like `blend`."""
+    var a = (UInt32(tint.alpha) * UInt32(alpha) + 127) // 255
+    return Color(tint.red, tint.green, tint.blue, UInt8(a))
+
+
+@always_inline
+def _faded(texel: UInt8, alpha: UInt8) -> UInt8:
+    """A texel's alpha under an image's opacity `alpha`."""
+    if alpha == 255:
+        return texel
+    return UInt8(Int(texel) * Int(alpha) // 255)
+
+
+@always_inline
+def _texel[
+    so: Origin
+](src: Pointer[UInt8, so], off: Int, tint: Color, recolored: Bool) -> Color:
+    """The texel at `off`, multiplied by `tint`: its colour channels only if
+    `recolored`, its alpha always."""
+    return _tinted(
+        Color(
+            src[unsafe_offset=off],
+            src[unsafe_offset=off + 1],
+            src[unsafe_offset=off + 2],
+            src[unsafe_offset=off + 3],
+        ),
+        tint,
+        recolored,
+    )
+
+
+@always_inline
+def _tinted(c: Color, tint: Color, recolored: Bool) -> Color:
+    """`c` multiplied by `tint`: its colour channels only if `recolored`, its
+    alpha always."""
+    var r = c.red
+    var g = c.green
+    var b = c.blue
+    if recolored:
+        r = _multiplied(r, tint.red)
+        g = _multiplied(g, tint.green)
+        b = _multiplied(b, tint.blue)
+    return Color(r, g, b, _faded(c.alpha, tint.alpha))
+
+
+def _averaged[
+    so: Origin
+](
+    src: Pointer[UInt8, so],
+    sw: Int,
+    x_lo: Int,
+    x_hi: Int,
+    y_lo: Int,
+    y_hi: Int,
+) -> Color:
+    """The average of the texels in columns `x_lo..<x_hi` and rows
+    `y_lo..<y_hi` of the `sw`-wide RGBA buffer at `src`: what a device pixel
+    covering them all shows. Each texel's colour counts by its alpha, so a
+    transparent texel's colour, often black, never darkens an opaque
+    neighbour; the alpha is the plain average."""
+    var r = 0
+    var g = 0
+    var b = 0
+    var a = 0
+    for y in range(y_lo, y_hi):
+        var off = (y * sw + x_lo) * 4
+        for _ in range(x_lo, x_hi):
+            var ta = Int(src[unsafe_offset=off + 3])
+            r += Int(src[unsafe_offset=off]) * ta
+            g += Int(src[unsafe_offset=off + 1]) * ta
+            b += Int(src[unsafe_offset=off + 2]) * ta
+            a += ta
+            off += 4
+    if a == 0:
+        return Color(0, 0, 0, 0)
+    var n = (x_hi - x_lo) * (y_hi - y_lo)
+    var half = a // 2
+    return Color(
+        UInt8((r + half) // a),
+        UInt8((g + half) // a),
+        UInt8((b + half) // a),
+        UInt8((a + n // 2) // n),
+    )
+
+
+def _footprints(source: Int, device: Int) -> List[Int]:
+    """For each of `device` pixels along one axis of an image `source`
+    texels long, the texels it shows, as `lo, hi` pairs (`hi` exclusive).
+
+    Drawn smaller than its size, a pixel covers the texels whose centres
+    fall inside its footprint, `[i, i + 1) * source / device`: at least one,
+    since the footprint is a texel or more long. Drawn at its size or
+    larger, it shows the one texel its left edge lands on, as the
+    nearest-neighbour walk does."""
+    var spans = List[Int](capacity=device * 2)
+    for i in range(device):
+        if source > device:
+            # ceil((2 * i * source - device) / (2 * device)), the first
+            # texel whose centre, `t + 0.5`, is at or past the footprint's
+            # start; the next pixel's first is this one's end.
+            spans.append(-((device - 2 * i * source) // (2 * device)))
+            spans.append(-((device - 2 * (i + 1) * source) // (2 * device)))
+        else:
+            var t = i * source // device
+            spans.append(t)
+            spans.append(t + 1)
+    return spans^
+
+
+def blit_image[
+    o: Origin[mut=True], so: Origin
+](
+    s: Surface[o],
+    src: Pointer[UInt8, so],
+    sw: Int,
+    sh: Int,
+    x0: Int,
+    y0: Int,
+    dw: Int,
+    dh: Int,
+    silhouette: Optional[Color] = None,
+    tint: Color = Color.WHITE,
+):
+    """Blit the `sw` x `sh` RGBA buffer at `src` into the device rect at
+    `(x0, y0)` sized `dw` x `dh`; see `_blit_image`."""
+    if s._clip:
+        _blit_image[clipped=True](
+            s, src, sw, sh, x0, y0, dw, dh, silhouette, tint
+        )
+    else:
+        _blit_image[clipped=False](
+            s, src, sw, sh, x0, y0, dw, dh, silhouette, tint
+        )
+
+
+def _blit_image[
+    o: Origin[mut=True], so: Origin, //, clipped: Bool
+](
+    s: Surface[o],
+    src: Pointer[UInt8, so],
+    sw: Int,
+    sh: Int,
+    x0: Int,
+    y0: Int,
+    dw: Int,
+    dh: Int,
+    silhouette: Optional[Color],
+    tint: Color,
+):
+    """Blit the `sw` x `sh` RGBA buffer at `src` into the device rect at
+    `(x0, y0)` sized `dw` x `dh`, every texel multiplied by `tint` (the
+    image's tint and opacity). A white tint leaves the colour channels
+    untouched without multiplying them.
+
+    With `silhouette`, paint the image's silhouette instead: that colour
+    wherever the image is opaque, its alpha scaled by each texel's. That is
+    an image's shadow; its colour already carries any tint and opacity, so
+    `tint` is ignored.
+
+    Takes a bare pixel view rather than an image type, for the same reason
+    `Surface` is a plain value: nothing here needs to know where the pixels
+    came from.
+
+    Into an upright destination: a rotated, sheared or mirrored one goes
+    through `blit_image_mapped` instead. A 1:1 blit skips the source-index
+    division rather than relying on it cancelling. Drawn larger than its
+    size on both axes, each pixel takes one texel, nearest-neighbour. Drawn
+    smaller on either, each pixel averages the texels it covers
+    (`_footprints`, `_averaged`), so detail finer than a pixel blends rather
+    than shimmering in and out as the image moves or scales.
+
+    Destination rows and columns are clipped once against the surface up
+    front, the way `fill_pixels` already clips, instead of testing `dx`/`dy`
+    against the bounds on every pixel. The resampled path (`dw != sw` or
+    `dh != sh`) also drops the per-column `col * sw // dw` division: `src_col`
+    and `err` are a fixed-point walk of that same division (`err` holds
+    `(col * sw) mod dw` and advances by `sw` each column, folding a `dw` back
+    out (and bumping `src_col`) whenever it would overflow), so `src_col`
+    equals `col * sw // dw` at every step without dividing there. One
+    division seeds `src_col`/`err` at `col_lo`, since the clipped loop may not
+    start at column 0.
+    """
+    var W = s.width
+    var sp = src
+    var one_to_one = dw == sw and dh == sh
+    var silhouetted = Bool(silhouette)
+    var t = silhouette.value() if silhouette else Color.WHITE
+    var recolored = tint.red != 255 or tint.green != 255 or tint.blue != 255
+
+    var row_lo = max(0, s._row_lo - y0)
+    var row_hi = min(dh, s._row_hi - y0)
+    var col_lo = max(0, -x0)
+    var col_hi = min(dw, W - x0)
+    if row_lo >= row_hi or col_lo >= col_hi:
+        return
+
+    # Drawn smaller than its size on either axis, a pixel averages the
+    # texels it covers, rather than showing one and skipping the rest.
+    var minified = dw < sw or dh < sh
+    var columns = _footprints(sw, dw) if minified else List[Int]()
+    var rows = _footprints(sh, dh) if minified else List[Int]()
+
+    for row in range(row_lo, row_hi):
+        var dst_row_off = (y0 + row) * W * 4
+        if one_to_one:
+            var src_row_off = row * sw * 4
+            for col in range(col_lo, col_hi):
+                var src_off = src_row_off + col * 4
+                var sa = sp[unsafe_offset=src_off + 3]
+                if sa == 0:
+                    continue
+                blend[clipped=clipped, windowed=False](
+                    s,
+                    dst_row_off + (x0 + col) * 4,
+                    _silhouette(t, sa) if silhouetted else _texel(
+                        sp, src_off, tint, recolored
+                    ),
+                )
+        elif minified:
+            var y_lo = rows[row * 2]
+            var y_hi = rows[row * 2 + 1]
+            for col in range(col_lo, col_hi):
+                var texel = _averaged(
+                    sp, sw, columns[col * 2], columns[col * 2 + 1], y_lo, y_hi
+                )
+                if texel.alpha != 0:
+                    blend[clipped=clipped, windowed=False](
+                        s,
+                        dst_row_off + (x0 + col) * 4,
+                        _silhouette(t, texel.alpha) if silhouetted else _tinted(
+                            texel, tint, recolored
+                        ),
+                    )
+        else:
+            var src_row_off = (row * sh // dh) * sw * 4
+            var src_col = col_lo * sw // dw
+            var err = (col_lo * sw) % dw
+            for col in range(col_lo, col_hi):
+                var src_off = src_row_off + src_col * 4
+                var sa = sp[unsafe_offset=src_off + 3]
+                if sa != 0:
+                    blend[clipped=clipped, windowed=False](
+                        s,
+                        dst_row_off + (x0 + col) * 4,
+                        _silhouette(t, sa) if silhouetted else _texel(
+                            sp, src_off, tint, recolored
+                        ),
+                    )
+                err += sw
+                while err >= dw:
+                    err -= dw
+                    src_col += 1
+
+
+@always_inline
+def _footprint(at: Float64, reach: Float64, size: Int) -> Tuple[Int, Int]:
+    """The texels, `lo` to `hi` exclusive, along one axis of an image `size`
+    texels long whose centres fall within `reach` of `at`: the one under
+    `at` when none do, as when the image is drawn larger than its size."""
+    var lo = min(max(Int(ceil(at - reach - 0.5)), 0), size - 1)
+    var hi = min(Int(ceil(at + reach - 0.5)), size)
+    if hi <= lo:
+        lo = min(max(Int(floor(at)), 0), size - 1)
+        hi = lo + 1
+    return (lo, hi)
+
+
+def blit_image_mapped[
+    o: Origin[mut=True], so: Origin
+](
+    s: Surface[o],
+    src: Pointer[UInt8, so],
+    sw: Int,
+    sh: Int,
+    mapping: ImageMapping,
+    silhouette: Optional[Color] = None,
+    tint: Color = Color.WHITE,
+    grid: Int = 1,
+):
+    """Blit the `sw` x `sh` RGBA buffer at `src` through `mapping`, rotated,
+    sheared or mirrored as it says, its edges antialiased on a `grid` x
+    `grid` sample grid per pixel; see `_blit_image_mapped`."""
+    if s._clip:
+        _blit_image_mapped[clipped=True](
+            s, src, sw, sh, mapping, silhouette, tint, grid
+        )
+    else:
+        _blit_image_mapped[clipped=False](
+            s, src, sw, sh, mapping, silhouette, tint, grid
+        )
+
+
+def _blit_image_mapped[
+    o: Origin[mut=True], so: Origin, //, clipped: Bool
+](
+    s: Surface[o],
+    src: Pointer[UInt8, so],
+    sw: Int,
+    sh: Int,
+    mapping: ImageMapping,
+    silhouette: Optional[Color],
+    tint: Color,
+    grid: Int,
+):
+    """`_blit_image` for a destination that is not an upright rect: every
+    device pixel in `mapping`'s bounds takes the texel its centre lands on,
+    nearest-neighbour, or, where the image is drawn smaller than its size,
+    the average of the texels its footprint covers, as the upright blit
+    samples. The footprint averaged is the box `reach_u` by `reach_v` around
+    the centre, the parallelogram's bounds. Tint and silhouette as there.
+
+    A pixel whose footprint lies wholly inside the image is painted whole.
+    One straddling the image's edge is covered by the share of its
+    `grid` x `grid` sample centres that land inside, as a shape's edge is
+    (`composite_coverage`), and takes the texel nearest its centre with its
+    alpha scaled by that share. A grid of 1 is the centre alone: covered or
+    not.
+
+    The texel coordinate is affine in the device pixel, so it is evaluated
+    once per row and stepped by a constant per column. So is the footprint:
+    a pixel's square maps to a parallelogram reaching `reach_u` texels
+    either side of its centre along `u`, `reach_v` along `v`.
+    """
+    var W = s.width
+    var silhouetted = Bool(silhouette)
+    var t = silhouette.value() if silhouette else Color.WHITE
+    var recolored = tint.red != 255 or tint.green != 255 or tint.blue != 255
+    var fw = Float64(sw)
+    var fh = Float64(sh)
+    var reach_u = (abs(mapping.u_dx) + abs(mapping.u_dy)) / 2.0
+    var reach_v = (abs(mapping.v_dx) + abs(mapping.v_dy)) / 2.0
+    # Drawn smaller than its size along either device axis, a pixel moves
+    # more than a texel per step, and averages the texels in its footprint.
+    # A turn alone keeps the step a texel long, so it keeps one texel.
+    var minified = (
+        mapping.u_dx * mapping.u_dx + mapping.v_dx * mapping.v_dx > 1.0 + 1e-9
+        or mapping.u_dy * mapping.u_dy + mapping.v_dy * mapping.v_dy
+        > 1.0 + 1e-9
+    )
+    var samples = grid * grid
+    var step = 1.0 / Float64(grid)
+    var first = step / 2.0 - 0.5
+
+    var row_lo = max(mapping.y0, s._row_lo)
+    var row_hi = min(mapping.y1, s._row_hi)
+    var col_lo = max(mapping.x0, 0)
+    var col_hi = min(mapping.x1, W)
+    for row in range(row_lo, row_hi):
+        var py = Float64(row) + 0.5
+        var px = Float64(col_lo) + 0.5
+        var u = mapping.u + mapping.u_dx * px + mapping.u_dy * py
+        var v = mapping.v + mapping.v_dx * px + mapping.v_dy * py
+        var dst_row_off = row * W * 4
+        for col in range(col_lo, col_hi):
+            var cover = 255
+            if grid == 1 or not (
+                u - reach_u >= 0.0
+                and u + reach_u < fw
+                and v - reach_v >= 0.0
+                and v + reach_v < fh
+            ):
+                # On or outside the edge: count the samples inside.
+                var inside = 0
+                for j in range(grid):
+                    var oy = first + Float64(j) * step
+                    for i in range(grid):
+                        var ox = first + Float64(i) * step
+                        var su = u + mapping.u_dx * ox + mapping.u_dy * oy
+                        var sv = v + mapping.v_dx * ox + mapping.v_dy * oy
+                        if su >= 0.0 and su < fw and sv >= 0.0 and sv < fh:
+                            inside += 1
+                cover = inside * 255 // samples
+            if cover != 0:
+                var texel: Color
+                if minified:
+                    var span_u = _footprint(u, reach_u, sw)
+                    var span_v = _footprint(v, reach_v, sh)
+                    texel = _averaged(
+                        src, sw, span_u[0], span_u[1], span_v[0], span_v[1]
+                    )
+                else:
+                    var tu = min(max(Int(u), 0), sw - 1)
+                    var tv = min(max(Int(v), 0), sh - 1)
+                    var src_off = (tv * sw + tu) * 4
+                    texel = Color(
+                        src[unsafe_offset=src_off],
+                        src[unsafe_offset=src_off + 1],
+                        src[unsafe_offset=src_off + 2],
+                        src[unsafe_offset=src_off + 3],
+                    )
+                if texel.alpha != 0:
+                    var shade: Color
+                    if silhouetted:
+                        shade = _silhouette(
+                            t, _faded(texel.alpha, UInt8(cover))
+                        )
+                    else:
+                        var faded = tint
+                        faded.alpha = _faded(tint.alpha, UInt8(cover))
+                        shade = _tinted(texel, faded, recolored)
+                    blend[clipped=clipped, windowed=False](
+                        s, dst_row_off + col * 4, shade
+                    )
+            u += mapping.u_dx
+            v += mapping.v_dx
+
+
+def blit_alpha_mapped[
+    o: Origin[mut=True], so: Origin
+](
+    s: Surface[o],
+    src: Pointer[UInt8, so],
+    width: Int,
+    height: Int,
+    mapping: ImageMapping,
+    c: Color,
+):
+    """Composite the `width` x `height` 8-bit coverage mask at `src` through
+    `mapping` in `c`: a glyph turned with its text; see
+    `_blit_alpha_mapped`."""
+    if s._clip:
+        _blit_alpha_mapped[clipped=True](s, src, width, height, mapping, c)
+    else:
+        _blit_alpha_mapped[clipped=False](s, src, width, height, mapping, c)
+
+
+@always_inline
+def _mask_at[
+    so: Origin
+](src: Pointer[UInt8, so], width: Int, height: Int, x: Int, y: Int) -> Float64:
+    """The mask's coverage at texel `(x, y)`, zero off it."""
+    if x < 0 or y < 0 or x >= width or y >= height:
+        return 0.0
+    return Float64(src[unsafe_offset=y * width + x])
+
+
+def _blit_alpha_mapped[
+    o: Origin[mut=True], so: Origin, //, clipped: Bool
+](
+    s: Surface[o],
+    src: Pointer[UInt8, so],
+    width: Int,
+    height: Int,
+    mapping: ImageMapping,
+    c: Color,
+):
+    """`_blit_alpha` for a mask that is not upright on the device: each
+    pixel in `mapping`'s bounds reads the mask bilinearly at the texel
+    coordinate of its centre, zero outside the mask, as the GL atlas's
+    linear filter does, so a turned glyph stays as smooth as an upright
+    one, and its edge needs no antialiasing of its own.
+
+    Texel `i`'s centre is at `i + 0.5`, hence the half texel taken off
+    before interpolating.
+    """
+    var W = s.width
+    var ca = Float64(c.alpha)
+    var fw = Float64(width)
+    var fh = Float64(height)
+
+    var row_lo = max(mapping.y0, s._row_lo)
+    var row_hi = min(mapping.y1, s._row_hi)
+    var col_lo = max(mapping.x0, 0)
+    var col_hi = min(mapping.x1, W)
+    for row in range(row_lo, row_hi):
+        var py = Float64(row) + 0.5
+        var px = Float64(col_lo) + 0.5
+        var u = mapping.u + mapping.u_dx * px + mapping.u_dy * py - 0.5
+        var v = mapping.v + mapping.v_dx * px + mapping.v_dy * py - 0.5
+        var dst_row_off = row * W * 4
+        for col in range(col_lo, col_hi):
+            if u > -1.0 and u < fw and v > -1.0 and v < fh:
+                var fu = floor(u)
+                var fv = floor(v)
+                var tx = Int(fu)
+                var ty = Int(fv)
+                var ax = u - fu
+                var ay = v - fv
+                var top = (
+                    _mask_at(src, width, height, tx, ty) * (1.0 - ax)
+                    + _mask_at(src, width, height, tx + 1, ty) * ax
+                )
+                var bottom = (
+                    _mask_at(src, width, height, tx, ty + 1) * (1.0 - ax)
+                    + _mask_at(src, width, height, tx + 1, ty + 1) * ax
+                )
+                var cov = top * (1.0 - ay) + bottom * ay
+                var a = Int(cov * ca / 255.0 + 0.5)
+                if a > 0:
+                    blend[clipped=clipped, windowed=False](
+                        s,
+                        dst_row_off + col * 4,
+                        Color(c.red, c.green, c.blue, UInt8(min(a, 255))),
+                    )
+            u += mapping.u_dx
+            v += mapping.v_dx
+
+
+def blit_glyph[
+    o: Origin[mut=True]
+](s: Surface[o], g: _GlyphInfo, x0: Int, y0: Int, c: Color):
+    """Composite a glyph's coverage mask at `(x0, y0)` in `c`."""
+    blit_alpha(s, g.pixels.unsafe_ptr(), g.width, g.height, x0, y0, c)
+
+
+def blit_alpha[
+    o: Origin[mut=True], so: Origin
+](
+    s: Surface[o],
+    src: Pointer[UInt8, so],
+    width: Int,
+    height: Int,
+    x0: Int,
+    y0: Int,
+    c: Color,
+):
+    """Composite the `width` x `height` 8-bit coverage mask at `src` at
+    `(x0, y0)` in `c`; see `_blit_alpha`."""
+    if s._clip:
+        _blit_alpha[clipped=True](s, src, width, height, x0, y0, c)
+    else:
+        _blit_alpha[clipped=False](s, src, width, height, x0, y0, c)
+
+
+def _blit_alpha[
+    o: Origin[mut=True], so: Origin, //, clipped: Bool
+](
+    s: Surface[o],
+    src: Pointer[UInt8, so],
+    width: Int,
+    height: Int,
+    x0: Int,
+    y0: Int,
+    c: Color,
+):
+    """Composite the `width` x `height` 8-bit coverage mask at `src` at
+    `(x0, y0)` in `c`: a glyph, or a blurred silhouette.
+
+    Coverage scales the colour's alpha, so antialiasing and a translucent
+    colour compose rather than one overriding the other.
+
+    Rows and columns are clipped once against the surface up front, as
+    `blit_image` does, instead of testing each pixel against the bounds.
+    Coverage is still tested per pixel (a mask is genuinely scattered, not a
+    run), so it keeps `blend` rather than moving to `fill_span`.
+    """
+    var W = s.width
+    var ca = Int(c.alpha)
+    var gp = src
+
+    var row_lo = max(0, s._row_lo - y0)
+    var row_hi = min(height, s._row_hi - y0)
+    var col_lo = max(0, -x0)
+    var col_hi = min(width, W - x0)
+    if row_lo >= row_hi or col_lo >= col_hi:
+        return
+
+    for row in range(row_lo, row_hi):
+        var dst_row_off = (y0 + row) * W * 4
+        var src_row_off = row * width
+        for col in range(col_lo, col_hi):
+            var cov = Int(gp[unsafe_offset=src_row_off + col])
+            if cov == 0:
+                continue
+            blend[clipped=clipped, windowed=False](
+                s,
+                dst_row_off + (x0 + col) * 4,
+                Color(c.red, c.green, c.blue, UInt8(cov * ca // 255)),
+            )

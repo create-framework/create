@@ -10,11 +10,11 @@
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
-from create.render._surface import MemorySurface
+from create.drawing._surface import MemorySurface
 from create._native import Slot, at
 from create.app._driver import _Driver, _Host
 from create.app._step import step
-from create.render.canvas import _PersistentCanvasState
+from create.drawing.canvas import _PersistentCanvasState
 
 
 @fieldwise_init

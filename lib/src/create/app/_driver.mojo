@@ -23,7 +23,7 @@ from create._native import (
     check,
     layout_of,
 )
-from create.render.canvas import Canvas
+from create.drawing.canvas import Canvas
 from .run_settings import RunSettings
 from .context import Context
 from .program import Program

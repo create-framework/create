@@ -1,17 +1,17 @@
-from create.render.canvas import _PersistentCanvasState
+from create.drawing.canvas import _PersistentCanvasState
 from create.app.context import Context, _check_size
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
-from create.render.antialiasing import Antialiasing
-from create.render.autoscale import Autoscale
-from create.render.render_backend import RenderBackend
+from create.drawing.antialiasing import Antialiasing
+from create.drawing.autoscale import Autoscale
+from create.drawing.render_backend import RenderBackend
 from ._step import first_step, step
 from ._headless_gl import _run_headless_gl
 from .program import Program
 from ._driver import _Driver, _Host, _RunHeadless, _RunSettings
 from .run_settings import RunSettings, _check_frames, _more
 from create._native import Slot, address, check, entry
-from create.render._surface import MemorySurface
+from create.drawing._surface import MemorySurface
 from create.image.image import Image
 from create.image.pixel_buffer import PixelBuffer
 
