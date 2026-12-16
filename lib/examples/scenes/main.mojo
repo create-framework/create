@@ -29,7 +29,7 @@ struct Scenes(Program):
     var pause: Pause
     var over: Over
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.scene = Scene.TITLE
         self.best = 0
         self.title = Title()

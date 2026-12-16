@@ -69,7 +69,7 @@ struct Images(Program):
         self.pictures = pictures^
         self.wheel = color_wheel()
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         # The colour under the mouse on the wheel tints the pictures; off
         # the wheel, white leaves them as they are.
         var tint = Color.WHITE

@@ -7,8 +7,8 @@
 #   pixi run run-examples --shard 2/3      -> every 3rd from the 2nd; CI runs 2
 #
 # A run passes `--headless --frames 30 --cpu`, which `run` reads from the
-# command line (see RunSettings.from_arguments), so it draws `create`'s frame
-# and 30 updates on the CPU, with no window and no input, then quits. `--cpu`
+# command line (see RunSettings.from_arguments), so it runs 30 frames, the
+# first included, on the CPU, with no window and no input, then quits. `--cpu`
 # keeps a program that picks the GPU, such as lib/benchmarks/frame, off it: the
 # runner has no GL. A stop or a
 # raised error in that time fails it, such as a bad argument or a missing

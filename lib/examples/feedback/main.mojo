@@ -26,7 +26,7 @@ struct Feedback(Program):
     var last: Optional[Image]
     """The last frame, read back at its end."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.last = None
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:

@@ -21,7 +21,7 @@ struct Gamepads(Program):
     var message: String
     var message_until: Float64
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         var positions = List[Point]()
         var colors = List[Int]()
         for i in range(PLAYERS):
@@ -33,7 +33,7 @@ struct Gamepads(Program):
         self.message = ""
         self.message_until = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(BACKGROUND)
 
         var palette = [

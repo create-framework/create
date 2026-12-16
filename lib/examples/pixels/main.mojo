@@ -24,7 +24,7 @@ struct Pixels(Program):
     """Laid over the hues: paler towards the top, darker towards the
     bottom."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         var hues = Gradient.linear(
             Color.RED,
             Color.YELLOW,

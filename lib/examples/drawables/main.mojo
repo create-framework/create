@@ -50,10 +50,10 @@ struct Rocket(Copyable, Drawable, Movable):
 struct Drawables(Program):
     var rocket: Rocket
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.rocket = Rocket()
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(BACKGROUND)
 
         for i in range(3):

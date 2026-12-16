@@ -67,7 +67,7 @@ struct Animations(Program):
         self.spinning = False
         self.pulse = pulse
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         var speed = 240 * app.time.delta
 
         if app.input.just_pressed(Key.SPACE) and not self.spinning:

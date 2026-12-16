@@ -72,10 +72,10 @@ struct Shapes(Program):
     var fill_rule: FillRule
     """How every shape is filled; F switches it."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.fill_rule = FillRule.EVEN_ODD
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         if app.input.just_pressed(Key.F):
             if self.fill_rule == FillRule.EVEN_ODD:
                 self.fill_rule = FillRule.NONZERO

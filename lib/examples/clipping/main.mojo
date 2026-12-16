@@ -21,11 +21,11 @@ struct Clipping(Program):
     var panel: Rectangle
     var window: Polygon
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.panel = Rectangle((-200, 0), 260, 360)
         self.window = Polygon.star((200, 0), 170, 75, 5)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(BACKGROUND)
         var t = app.time.elapsed
 

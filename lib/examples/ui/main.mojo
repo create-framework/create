@@ -57,7 +57,7 @@ struct Menu(Program):
     var message: WidgetHandle[Label]
     var hints_shown: Bool
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         app.time.set_frame_mode(FrameMode.ON_DEMAND)
         self.ui = UI()
         self.panel = self.ui.add(Panel(PANEL, style=RAISED))

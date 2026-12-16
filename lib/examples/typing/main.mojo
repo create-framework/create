@@ -39,7 +39,7 @@ struct Typing(Program):
     var mistakes: Int
     var result: String
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         # It draws only its caret and selection: no container, and its
         # text transparent. Wide enough that it never scrolls.
         self.field = TextField(
