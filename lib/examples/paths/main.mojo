@@ -54,7 +54,6 @@ def join_name(join: StrokeJoin) -> String:
     return "bevel"
 
 
-@fieldwise_init
 struct Paths(Program):
     var path: Path
     var cap: StrokeCap
@@ -65,16 +64,13 @@ struct Paths(Program):
     var travelled: Float64
     """How far along the path the dot is."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Paths:
-        return Paths(
-            path=road(),
-            cap=StrokeCap.ROUND,
-            join=StrokeJoin.MITER,
-            dashed=False,
-            closed=False,
-            travelled=0,
-        )
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.path = road()
+        self.cap = StrokeCap.ROUND
+        self.join = StrokeJoin.MITER
+        self.dashed = False
+        self.closed = False
+        self.travelled = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if app.input.just_pressed(Key.C):

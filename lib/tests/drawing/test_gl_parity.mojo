@@ -695,7 +695,6 @@ def _spline(mut canvas: Canvas, closed: Bool):
     )
 
 
-@fieldwise_init
 struct _Parity(Program):
     """One command kind the GL backend implements, picked by `shape`."""
 
@@ -706,18 +705,14 @@ struct _Parity(Program):
     resamples the image itself."""
     var shape: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> _Parity:
-        return _Parity.create(app, _SHAPE_RECT)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self = Self(app, _SHAPE_RECT)
 
-    @staticmethod
-    def create(mut app: App, shape: Int) raises -> _Parity:
+    def __init__(out self, mut app: App, shape: Int) raises:
         app.window.set_design_size(_DESIGN_W, _DESIGN_H)
-        return _Parity(
-            Image.load("../fixtures/test_2x2.png"),
-            Image.solid(30, 30, Color(0xE0, 0x90, 0x40)),
-            shape,
-        )
+        self.image = Image.load("../fixtures/test_2x2.png")
+        self.block = Image.solid(30, 30, Color(0xE0, 0x90, 0x40))
+        self.shape = shape
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(_BACKGROUND)
@@ -1607,17 +1602,17 @@ def _flat(pixels: List[UInt8], x: Int, y: Int) -> Bool:
     return True
 
 
-def _create(
+def _build(
     mut app: App, mut state: _PersistentCanvasState, shape: Int
 ) raises -> _Parity:
-    """`_Parity.create` with the extra `shape` argument, then the mapping.
+    """`_Parity` built with the extra `shape` argument, then the mapping.
 
-    Hand-rolled rather than the trait's own `create` because this one needs
-    `shape` to pick which command it records. The viewport is derived after
-    it returns, exactly as the loops do it — `create` is where the design
-    size is pinned.
+    Hand-rolled rather than the trait's own `__init__` because this one
+    needs `shape` to pick which command it records. The viewport is derived
+    after it returns, exactly as the loops do it — `__init__` is where the
+    design size is pinned.
     """
-    var program = _Parity.create(app, shape)
+    var program = _Parity(app, shape)
     app.window._set_viewport(state, _PIXEL_W, _PIXEL_H)
     return program^
 
@@ -1641,14 +1636,14 @@ def _step(
 def _cpu_frame(shape: Int, antialiasing: Antialiasing) raises -> MemorySurface:
     """One shape's frame through the CPU backend, onto an owned buffer.
 
-    Not `run_headless`: that drives `Program.create`'s trait method, and `_Parity` needs the extra `shape` argument to pick
+    Not `run_headless`: that builds the program with its `__init__`, and `_Parity` needs the extra `shape` argument to pick
     which command it records this frame. Otherwise identical to it.
     """
     var mem = MemorySurface(_PIXEL_W, _PIXEL_H)
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     var app = App()
-    var program = _create(app, state, shape)
+    var program = _build(app, state, shape)
     app.time._start(0)
     app.time._tick(16_000_000)
     state = _step(program^, app, state^)
@@ -1675,7 +1670,7 @@ def _gpu_frame(
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     var app = App()
-    var program = _create(app, state, shape)
+    var program = _build(app, state, shape)
     app.time._start(0)
     app.time._tick(16_000_000)
     state = _step(program^, app, state^)

@@ -45,7 +45,6 @@ def slice_color(i: Int) -> Color:
     return colors[i % len(colors)]
 
 
-@fieldwise_init
 struct Sectors(Program):
     var ball: Circle
     """Dragged over the pac-man to test the overlap."""
@@ -58,14 +57,11 @@ struct Sectors(Program):
     var bites: Int
     """How many times the mouth has shut."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Sectors:
-        return Sectors(
-            ball=Circle(BALL_HOME, 40),
-            respawn_in=0,
-            dragging=False,
-            bites=0,
-        )
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.ball = Circle(BALL_HOME, 40)
+        self.respawn_in = 0
+        self.dragging = False
+        self.bites = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # No camera, so the mouse is already in the space the shapes are in.

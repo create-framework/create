@@ -55,7 +55,7 @@ struct Switch(
     the rectangle turns it over.
 
     ```mojo
-    # In `create`, building the `music` field:
+    # In `__init__`, building the `music` field:
     var music = Switch("Music", Rectangle((0, 0), 200, 32), on=True)
 
     # In `update`:

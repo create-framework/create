@@ -53,7 +53,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
     reached. `False` by default."""
     var frames: Optional[Int]
     """How many frames to run before quitting, with a window or without one,
-    frame 1 (`create` and the first `update`) included, or `None` to run
+    frame 1 (`__init__` and the first `update`) included, or `None` to run
     until the program quits or the window is closed. `None` by default."""
 
     def __init__(

@@ -21,9 +21,8 @@ from create.drawing.canvas import _PersistentCanvasState
 struct Painter(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Painter:
-        return Painter(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLUE)
@@ -99,9 +98,8 @@ struct ClickPainter(Program):
 
     var clicked: Bool
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ClickPainter:
-        return ClickPainter(False)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.clicked = False
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.clicked = app.input.just_pressed(Mouse.LEFT)
@@ -136,9 +134,8 @@ def test_scripted_click_drives_rendering() raises -> None:
 
 @fieldwise_init
 struct JumpPainter(Program):
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> JumpPainter:
-        return JumpPainter()
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         var jumped = app.input.just_pressed("jump")
@@ -161,9 +158,8 @@ def test_step_reads_the_actions_before_update() raises -> None:
 
 @fieldwise_init
 struct Idle(Program):
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Idle:
-        return Idle()
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         pass
@@ -173,9 +169,8 @@ struct Idle(Program):
 struct UsesKeys(Program):
     """Acts on the frame's keys, as a text field does with Escape."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> UsesKeys:
-        return UsesKeys()
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         app.input._use_keys()
@@ -314,9 +309,8 @@ struct Quiet(Program):
 
     var kind: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Quiet:
-        return Quiet(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.kind = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if self.kind == 1:

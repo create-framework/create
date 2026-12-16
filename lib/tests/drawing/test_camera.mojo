@@ -8,13 +8,11 @@ from create.app.headless import run_headless
 from create.math.point import Point
 
 
-@fieldwise_init
 struct IdentityCameraRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> IdentityCameraRect:
-        return IdentityCameraRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -34,13 +32,11 @@ def test_identity_camera_matches_no_camera() raises -> None:
     assert_equal(m.pixel(38, 38), Color.BLACK)
 
 
-@fieldwise_init
 struct PannedCameraRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> PannedCameraRect:
-        return PannedCameraRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -58,13 +54,11 @@ def test_camera_position_pans_world_content() raises -> None:
     assert_equal(m.pixel(50, 50), Color.BLACK)
 
 
-@fieldwise_init
 struct ZoomedCameraRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ZoomedCameraRect:
-        return ZoomedCameraRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -82,13 +76,11 @@ def test_camera_zoom_scales_world_content() raises -> None:
     assert_equal(m.pixel(65, 50), Color.RED)
 
 
-@fieldwise_init
 struct OverlayIgnoresCamera(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> OverlayIgnoresCamera:
-        return OverlayIgnoresCamera(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -107,15 +99,11 @@ def test_overlay_ignores_the_active_camera() raises -> None:
     assert_equal(m.pixel(0, 50), Color.BLACK)
 
 
-@fieldwise_init
 struct OverlayRestoresCamera(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> OverlayRestoresCamera:
-        return OverlayRestoresCamera(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)

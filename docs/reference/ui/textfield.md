@@ -14,7 +14,7 @@ away. While it has focus it takes typed text, whatever
 input goes back to that setting.
 
 ```mojo
-# In `create`, building the `name` field:
+# In `__init__`, building the `name` field:
 var name = TextField(
     rect=Rectangle((0, 0), 320, 40), placeholder="Your name"
 )

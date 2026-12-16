@@ -22,19 +22,18 @@ comptime TABS = Rectangle((0, 350), 640, 48)
 """Where the tabs sit, across the top."""
 
 
-@fieldwise_init
 struct Strokes(Program):
     var ui: UI
     var tabs: WidgetHandle[Tabs]
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Strokes:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         # The tabs take their colours from the canvas's scheme, which lasts
         # until it is changed.
         canvas.set_color_scheme(COLORS)
         var ui = UI()
         var tabs = ui.add(Tabs(["Caps", "Joins", "Alignment", "Dashes"], TABS))
-        return Strokes(ui^, tabs)
+        self.ui = ui^
+        self.tabs = tabs
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)

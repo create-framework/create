@@ -7,7 +7,7 @@ def save_path(game: String, file: String) raises -> String
 Where to keep a save file or settings: `file`, in a folder of the player's own that is named after `game`.
 
 ```mojo
-# In `create`:
+# In `__init__`:
 var save_file = save_path("my-game", "save.json")
 if path_exists(save_file):
     var save = JSON.load(save_file)

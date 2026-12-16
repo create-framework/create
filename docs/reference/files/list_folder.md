@@ -7,7 +7,7 @@ def list_folder(path: String) raises -> List[String]
 The full paths of everything in a folder, in natural order.
 
 ```mojo
-# In `create`, building the `levels` field:
+# In `__init__`, building the `levels` field:
 var levels = List[Table]()
 for path in list_folder("levels"):
     if path.endswith(".csv"):

@@ -12,7 +12,7 @@ numbers.
 an easing curve. A tween does nothing until it is played, and `tween.value()` is where it is now:
 
 ```mojo
-# In `create`, building the `slide` field:
+# In `__init__`, building the `slide` field:
 var slide = Tween(-300, 0, 0.5, Easing.OUT_BACK)  # from -300 to 0 over half a second
 
 # In `update`:
@@ -62,7 +62,7 @@ A duration that isn't more than 0 stops the program: a run has to take some time
 methods take, so one tween can move a position, a colour or anything else that can be mixed:
 
 ```mojo
-# In `create`:
+# In `__init__`:
 var slide = Tween(0.3, Easing.OUT_CUBIC)
 
 # In `update`: move from one point to another, and fade between two colours.

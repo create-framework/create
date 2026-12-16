@@ -81,7 +81,7 @@ usual, so a program that draws its whole scene in every `update` keeps working a
 frame:
 
 ```mojo
-# In `create`:
+# In `__init__`:
 app.time.set_frame_mode(FrameMode.ON_DEMAND)
 ```
 
@@ -187,7 +187,7 @@ An animator or tween keeps time by scaled time unless it is built on real time, 
 own animations must be to keep moving while the game behind them is paused:
 
 ```mojo
-# In `create`:
+# In `__init__`:
 var blink = Tween(0.6, Easing.IN_OUT_SINE, clock=Clock.REAL)
 var cursor = Animator(cursor_animation, clock=Clock.REAL)
 ```

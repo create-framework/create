@@ -20,25 +20,21 @@ comptime _DROPPED = "/tmp/create_test_native_dropped"
 """Written by `Counter`'s destructor, which a test can't observe otherwise."""
 
 
-@fieldwise_init
 struct FailsInUpdate(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
-        return Self(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         raise Error("update failed on frame ", app.time.frame_count())
 
 
-@fieldwise_init
-struct FailsInCreate(Program):
+struct FailsInInit(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
-        raise Error("create failed")
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        raise Error("__init__ failed")
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         pass
@@ -50,12 +46,8 @@ struct Counter(Program):
 
     var updates: Int
 
-    def __init__(out self):
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         self.updates = 0
-
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
-        return Self()
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.updates += 1
@@ -83,15 +75,13 @@ def test_an_error_in_update_reaches_the_caller_with_its_message() raises -> (
     assert_equal(message, "update failed on frame 1")
 
 
-def test_an_error_in_create_reaches_the_caller_with_its_message() raises -> (
-    None
-):
+def test_an_error_in_init_reaches_the_caller_with_its_message() raises -> None:
     var message = String()
     try:
-        _ = run_headless[FailsInCreate](40, 40, frames=3)
+        _ = run_headless[FailsInInit](40, 40, frames=3)
     except e:
         message = String(e)
-    assert_equal(message, "create failed")
+    assert_equal(message, "__init__ failed")
 
 
 def test_a_png_write_failure_reaches_the_caller() raises:

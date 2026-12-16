@@ -29,7 +29,6 @@ def reach[S: Geometry](mut canvas: Canvas, shape: S, mouse: Point):
         canvas.circle(nearest, 5)
 
 
-@fieldwise_init
 struct Collisions(Program):
     var probe: Circle
     """The circle that follows the mouse."""
@@ -42,22 +41,19 @@ struct Collisions(Program):
     var line: Line
     var arc: Arc
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Collisions:
-        return Collisions(
-            probe=Circle((0, 0), 45),
-            rectangle=Rectangle(
-                (-420, 110), 200, 140, corner_radius=16, rotation=0.2
-            ),
-            circle=Circle((-140, 110), 80),
-            triangle=Triangle((80, 40), (240, 40), (160, 190)),
-            star=Polygon.star((440, 110), 95, 42, 5),
-            # The bottom row on the top row's columns, each about as big.
-            ellipse=Ellipse((-420, -170), 200, 130),
-            capsule=Capsule((-205, -205), (-75, -135), 35),
-            line=Line((80, -240), (240, -100)),
-            arc=Arc((440, -170), 75, 0.6, 5),
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.probe = Circle((0, 0), 45)
+        self.rectangle = Rectangle(
+            (-420, 110), 200, 140, corner_radius=16, rotation=0.2
         )
+        self.circle = Circle((-140, 110), 80)
+        self.triangle = Triangle((80, 40), (240, 40), (160, 190))
+        self.star = Polygon.star((440, 110), 95, 42, 5)
+        # The bottom row on the top row's columns, each about as big.
+        self.ellipse = Ellipse((-420, -170), 200, 130)
+        self.capsule = Capsule((-205, -205), (-75, -135), 35)
+        self.line = Line((80, -240), (240, -100))
+        self.arc = Arc((440, -170), 75, 0.6, 5)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         var mouse = app.input.mouse_position

@@ -66,16 +66,15 @@ starts and ends each line exactly where the button went down and came up:
 from create import *
 
 
-@fieldwise_init
 struct Sketchbook(Program):
     var last: Point  # where the pointer was at the last event
     var drawing: Bool  # whether the left button is down, event by event
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Sketchbook:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.disable_autoclear()  # keep what is drawn from frame to frame
         canvas.background(Color.WHITE)
-        return Sketchbook(app.input.mouse_position, False)
+        self.last = app.input.mouse_position
+        self.drawing = False
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.stroke(Color.BLACK, thickness=3)

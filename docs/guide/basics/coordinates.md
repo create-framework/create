@@ -24,11 +24,9 @@ the right, and y from `-h/2` at the bottom to `h/2` at the top. A few things fol
 from create import *
 
 
-@fieldwise_init
 struct Corners(Program):
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Corners:
-        return Corners()
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
@@ -97,7 +95,7 @@ and gently as it closes in. The fraction is worked out from the time that passed
 follows at the same pace at any frame rate (see [Interpolation](../math/interpolation.md#lerp)):
 
 ```mojo
-# In `create`, building the `camera` field:
+# In `__init__`, building the `camera` field:
 var camera = Camera()  # looking at the origin, at zoom 1
 
 # In `update`, with a `player` field that has a `position`:
@@ -170,7 +168,7 @@ backend's work grows with the number of pixels: at 200% it draws four times as m
 on a display that isn't scaled:
 
 ```mojo
-# In `create`: draw a quarter of the pixels on a display scaled to 200%.
+# In `__init__`: draw a quarter of the pixels on a display scaled to 200%.
 app.window.set_pixel_density(1)
 ```
 

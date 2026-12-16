@@ -43,7 +43,7 @@ struct _AppliedWindow(Movable):
         opened with."""
         self.title = app.window._title
         self.resizable = app.window._resizable
-        # Seeded before `create` runs, from the default: the arrow a new
+        # Seeded before `__init__` runs, from the default: the arrow a new
         # window shows.
         self.cursor = app.window._cursor
         # A new window leaves the pointer free.

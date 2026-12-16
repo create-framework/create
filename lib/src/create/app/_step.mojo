@@ -8,16 +8,16 @@ def first_step(
     mut app: App,
     mut state: _PersistentCanvasState,
 ) raises:
-    """Build the program with `create`, then run frame 1's `update` on the
+    """Build the program with `__init__`, then run frame 1's `update` on the
     same canvas, and hand the frame's recorded state back through `state`.
 
-    Frame 1 is a frame like any other, with `create` run at its start: what
-    `create` draws lands under what `update` draws, and the caller presents
-    the two together, once. The style and transforms `create` set are reset
+    Frame 1 is a frame like any other, with `__init__` run at its start: what
+    `__init__` draws lands under what `update` draws, and the caller presents
+    the two together, once. The style and transforms `__init__` set are reset
     before `update`, which starts from the defaults as in every later frame.
     The clock is not ticked: frame 1 runs at time
     zero, with a `delta` of 0, and the loop starts the clock once this frame
-    is presented, so a slow `create` (loading fonts, decoding audio) does not
+    is presented, so a slow `__init__` (loading fonts, decoding audio) does not
     land in the next frame's delta.
     """
     app._count_frame()
@@ -26,14 +26,14 @@ def first_step(
     state._backend[].captures.clock = app.time.real_elapsed
     var canvas = app._new_canvas(state^)
     try:
-        driver.create(app, canvas)
+        driver.build(app, canvas)
         # `update` starts from the default style, as in every later frame.
         canvas._reset_style_and_transform()
         var drew = _frame(driver, app, canvas)
         state = canvas^._release()
         state.drew = drew
     except e:
-        # `state` was moved into the canvas; a raising `create` or `update`
+        # `state` was moved into the canvas; a raising `__init__` or `update`
         # must still hand it back, as the caller's `state` outlives this call.
         state = canvas^._release()
         raise e^

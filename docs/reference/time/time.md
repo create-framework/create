@@ -107,7 +107,7 @@ Let the program's time run on after `pause()`, at the scale that was set. Applie
 def frame_count(self) -> Int
 ```
 
-Frames rendered so far: 1 in `create` and in the first `update`, which share frame 1.
+Frames rendered so far: 1 in `__init__` and in the first `update`, which share frame 1.
 
 ### `frame_rate`
 
@@ -178,7 +178,7 @@ program.
 def request_frame(mut self)
 ```
 
-Ask for another frame after this one, without waiting for an event: call it every frame while something moves, such as while a `Tween` plays. Works in `create` too. No effect in `FrameMode.CONTINUOUS`, which runs every frame anyway.
+Ask for another frame after this one, without waiting for an event: call it every frame while something moves, such as while a `Tween` plays. Works in `__init__` too. No effect in `FrameMode.CONTINUOUS`, which runs every frame anyway.
 
 ### `is_redraw_needed`
 

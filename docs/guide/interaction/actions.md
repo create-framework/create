@@ -16,17 +16,16 @@ and read the action in `update` with the same three questions asked of a key or 
 from create import *
 
 
-@fieldwise_init
 struct Jumper(Program):
     var position: Point
     var velocity: Vector
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Jumper:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         app.input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
         app.input.bind("left", Key.A, Key.LEFT, Gamepad.DPAD_LEFT)
         app.input.bind("right", Key.D, Key.RIGHT, Gamepad.DPAD_RIGHT)
-        return Jumper((0, canvas.bottom() + 20), Vector.ZERO)
+        self.position = (0, canvas.bottom() + 20)
+        self.velocity = Vector.ZERO
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
@@ -76,7 +75,7 @@ keyboard moves with four keys. An action bound with `bind_vector` merges both in
 read with `vector`, so a program moves by it the same way whichever the player uses:
 
 ```mojo
-# In `create`: WASD, the arrows or the left stick move.
+# In `__init__`: WASD, the arrows or the left stick move.
 app.input.bind_vector(
     "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
 )
@@ -103,7 +102,7 @@ self.position = self.position + app.input.vector("move") * 300 * app.time.delta
 stick, such as `GamepadAxis.LEFT_X`, its sideways push, or a trigger, which reads from 0 to 1:
 
 ```mojo
-# In `create`: Q and E, or the right stick pushed sideways, turn the ship.
+# In `__init__`: Q and E, or the right stick pushed sideways, turn the ship.
 app.input.bind_axis(
     "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
 )
@@ -126,7 +125,7 @@ PC, Command on a Mac). Each matches the key on either side of the keyboard, as `
 [Keyboard](keyboard.md#modifier-keys)).
 
 ```mojo
-# In `create`: Ctrl+S saves, S on its own walks down.
+# In `__init__`: Ctrl+S saves, S on its own walks down.
 app.input.bind("save", Binding(Key.S, ctrl=True))
 app.input.bind("down", Key.S, Key.DOWN)
 app.input.bind("redo", Binding(Key.Z, ctrl=True, shift=True))
@@ -158,7 +157,7 @@ the constant everywhere:
 # At the top of the program's file:
 comptime JUMP = Action("jump")
 
-# In `create`:
+# In `__init__`:
 app.input.bind(JUMP, Key.SPACE, Gamepad.SOUTH)
 
 # In `update`:
@@ -173,7 +172,7 @@ again sets its new keys. Together with `Key.from_name` (see [Keyboard](keyboard.
 this reads the controls from a settings file the player can edit:
 
 ```mojo
-# In `create`: the jump key, read from a settings file, Space if it isn't a key.
+# In `__init__`: the jump key, read from a settings file, Space if it isn't a key.
 var settings = JSON.load("settings.json")
 app.input.unbind("jump")
 app.input.bind("jump", Key.from_name(settings["jump"].string()).or_else(Key.SPACE))
@@ -187,7 +186,7 @@ as `player=`, and without it acts on player 0's, as with
 players can bind "jump" to the same button and each jumps with their own pad:
 
 ```mojo
-# In `create`: two players, each on their own pad, the first also on the keyboard.
+# In `__init__`: two players, each on their own pad, the first also on the keyboard.
 app.input.bind("jump", Key.SPACE, Gamepad.SOUTH)
 app.input.bind("jump", Gamepad.SOUTH, player=1)
 ```
@@ -215,7 +214,7 @@ in every player's:
 | `Action.UI_NEXT`, `UI_PREVIOUS` | Move a `UI`'s focus to the next or previous widget | Tab, Shift+Tab |
 
 ```mojo
-# In `create`: Escape quits, and F12 switches full screen instead of F11 and Alt+Enter.
+# In `__init__`: Escape quits, and F12 switches full screen instead of F11 and Alt+Enter.
 app.input.bind(Action.QUIT, Key.ESCAPE)
 app.input.unbind(Action.FULLSCREEN)
 app.input.bind(Action.FULLSCREEN, Key.F12)

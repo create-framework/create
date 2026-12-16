@@ -15,17 +15,16 @@ everything matches:
 from create import *
 
 
-@fieldwise_init
 struct Menu(Program):
     var ui: UI
     var play: WidgetHandle[Button]
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Menu:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.set_color_scheme(ColorScheme.dark())
         var ui = UI()
         var play = ui.add(Button("Play", Rectangle((0, 0), 160, 40)))
-        return Menu(ui^, play)
+        self.ui = ui^
+        self.play = play
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(canvas.color_scheme().background)
@@ -55,7 +54,7 @@ remixes every colour's `_container` with it too, keeping the colour itself. So m
 orange is one word:
 
 ```mojo
-# In `create`, building the `ui` field:
+# In `__init__`, building the `ui` field:
 ui.set_color_scheme(ColorScheme.light(primary=Color.ORANGE))
 ```
 
@@ -83,7 +82,7 @@ taken from the colours the widget is drawn in; drawn on the canvas, from the can
 [Style](../drawing/style.md#colours-by-role)):
 
 ```mojo
-# In `create`, building the `ui` field: a label in the quieter text colour, light or dark.
+# In `__init__`, building the `ui` field: a label in the quieter text colour, light or dark.
 _ = ui.add(Label("Saved", style=Style(text_color=ColorRole.ON_SURFACE_VARIANT)))
 ```
 
@@ -92,7 +91,7 @@ _ = ui.add(Label("Saved", style=Style(text_color=ColorRole.ON_SURFACE_VARIANT)))
 **`ColorScheme.from_seed(color)` works out every colour from one,** such as a game's own:
 
 ```mojo
-# In `create`, building the colours a `UI` is given:
+# In `__init__`, building the colours a `UI` is given:
 var colors = ColorScheme.from_seed(Color.hex(0xE07A2E))  # orange
 var night = ColorScheme.from_seed(Color.hex(0xE07A2E), dark=True)  # the same, dark
 ```
@@ -121,7 +120,7 @@ and read it by name, such as `ui.set_spacing(12)` and `ui.spacing()`.
 | `focus_ring` | | The ring round a widget focused from the keyboard or a gamepad (see [Focus rings](focus.md#focus-rings)) |
 
 ```mojo
-# In `create`, building the `ui` field:
+# In `__init__`, building the `ui` field:
 var ui = UI()
 ui.set_corner_radius(8)  # rounder widgets
 ui.set_spacing(12)  # roomier columns and rows
@@ -138,7 +137,7 @@ the colour of text on it. Anything a `Style` can do, a widget's style can do too
 fill or a dashed outline:
 
 ```mojo
-# In `create`, building the `ui` field:
+# In `__init__`, building the `ui` field:
 var stop = ui.add(Button("Stop", Rectangle((0, 0), 120, 40), style=Style(corner_radius=0)))
 var sunset = Gradient.linear(Color.ORANGE, Color.RED)
 var go = ui.add(Button("Go", Rectangle((0, 50), 120, 40), style=Style(fill=sunset)))
@@ -156,7 +155,7 @@ in, and `with` builds on one. Keep a look you use more than once as a constant:
 # At the top of the file: a quiet, square button for a toolbar.
 comptime TOOL = Button.TONAL.with(corner_radius=0, font_size=14)
 
-# In `create`, building the `ui` field:
+# In `__init__`, building the `ui` field:
 var undo = ui.add(Button("Undo", style=TOOL))
 ```
 
@@ -170,7 +169,7 @@ handle's: `handle_size=` for a square, or `handle_width=` and `handle_height=` t
 rectangle, such as a thin upright handle. Half the `control_height` square unless given:
 
 ```mojo
-# In `create`, building the `volume` field: a round white handle with a grey rim.
+# In `__init__`, building the `volume` field: a round white handle with a grey rim.
 var volume = Slider(
     0.5,
     0,
@@ -247,7 +246,7 @@ that kind, and a kind left out keeps its style, so the styles can be set a few a
 kind `Style()` to clear its style:
 
 ```mojo
-# In `create`, building the `ui` field: square buttons throughout.
+# In `__init__`, building the `ui` field: square buttons throughout.
 ui.set_style(button=Style(corner_radius=0))
 ui.set_style(slider_handle=Style(stroke=Color.ORANGE))  # the buttons stay square
 ```
@@ -271,7 +270,7 @@ label added inside a panel filled with `primary` turns light without being told.
 gives the colour as `panel.content_color()`, for text drawn on it.
 
 ```mojo
-# In `create`, building the `ui` field: a raised card of widgets.
+# In `__init__`, building the `ui` field: a raised card of widgets.
 var lifted = Style(
     fill=ColorRole.SURFACE_RAISED,
     shadow=Color(0, 0, 0, 60),

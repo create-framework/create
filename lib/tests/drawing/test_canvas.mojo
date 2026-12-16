@@ -29,13 +29,11 @@ from create.math.vector import Vector
 from create.drawing.canvas import _PersistentCanvasState
 
 
-@fieldwise_init
 struct Background(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Background:
-        return Background(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color(10, 20, 30))
@@ -51,13 +49,11 @@ def test_background_fills_every_pixel() raises -> None:
             )
 
 
-@fieldwise_init
 struct CentredRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> CentredRect:
-        return CentredRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -79,13 +75,11 @@ def test_rect_is_centre_positioned() raises -> None:
     assert_equal(m.pixel(5, 5), Color.BLACK)
 
 
-@fieldwise_init
 struct HighRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> HighRect:
-        return HighRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -103,13 +97,11 @@ def test_positive_y_renders_above_centre() raises -> None:
     assert_equal(m.pixel(50, 80), Color.BLACK)
 
 
-@fieldwise_init
 struct CentredCircle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> CentredCircle:
-        return CentredCircle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -132,13 +124,11 @@ def test_circle_is_centred_and_radial() raises -> None:
     assert_equal(m.pixel(5, 5), Color.BLACK)
 
 
-@fieldwise_init
 struct UprightTriangle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> UprightTriangle:
-        return UprightTriangle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -160,13 +150,11 @@ def test_triangle_fills_its_interior_only() raises -> None:
     assert_equal(m.pixel(50, 85), Color.BLACK)
 
 
-@fieldwise_init
 struct AlphaOverRed(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> AlphaOverRed:
-        return AlphaOverRed(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
@@ -181,13 +169,11 @@ def test_alpha_composites_source_over() raises -> None:
     assert_equal(m.pixel(2, 2), Color.RED)
 
 
-@fieldwise_init
 struct ThickLine(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ThickLine:
-        return ThickLine(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -205,25 +191,21 @@ def test_stroke_thickness_scales_to_pixels() raises -> None:
     assert_equal(m.pixel(50, 53), Color.BLACK)
 
 
-@fieldwise_init
 struct FitBars(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> FitBars:
-        return FitBars(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLUE)
 
 
-@fieldwise_init
 struct ExtendNoBars(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ExtendNoBars:
-        return ExtendNoBars(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLUE)
@@ -247,13 +229,11 @@ def test_extend_has_no_letterbox_bars() raises -> None:
     assert_equal(m.pixel(50, 95), Color.BLUE)
 
 
-@fieldwise_init
 struct RotatedRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> RotatedRect:
-        return RotatedRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -274,13 +254,11 @@ def test_rotation_takes_the_inverse_mapped_path() raises -> None:
     assert_equal(m.pixel(41, 41), Color.BLACK)
 
 
-@fieldwise_init
 struct SharpRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> SharpRect:
-        return SharpRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -297,13 +275,11 @@ def test_corner_radius_zero_matches_sharp_rect() raises -> None:
     assert_equal(m.pixel(68, 68), Color.RED)
 
 
-@fieldwise_init
 struct RoundedRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> RoundedRect:
-        return RoundedRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -322,13 +298,11 @@ def test_rect_corner_radius_rounds_the_corner() raises -> None:
     assert_equal(m.pixel(39, 39), Color.RED)
 
 
-@fieldwise_init
 struct RoundedRectStroked(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> RoundedRectStroked:
-        return RoundedRectStroked(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -360,13 +334,11 @@ def test_rect_corner_radius_keeps_the_flat_edge() raises -> None:
     assert_equal(m.pixel(50, 29), Color.BLACK)
 
 
-@fieldwise_init
 struct ScaledRoundedRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ScaledRoundedRect:
-        return ScaledRoundedRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -384,13 +356,11 @@ def test_corner_radius_scales_to_pixels() raises -> None:
     assert_equal(m.pixel(39, 39), Color.RED)
 
 
-@fieldwise_init
 struct RotatedRoundedRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> RotatedRoundedRect:
-        return RotatedRoundedRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -412,13 +382,11 @@ def test_rect_corner_radius_under_rotation() raises -> None:
     assert_equal(m.pixel(46, 46), Color.YELLOW)
 
 
-@fieldwise_init
 struct SharpTriangle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> SharpTriangle:
-        return SharpTriangle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -438,13 +406,11 @@ def test_corner_radius_zero_matches_sharp_triangle() raises -> None:
     assert_equal(m.pixel(37, 63), Color.RED)
 
 
-@fieldwise_init
 struct RoundedTriangle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> RoundedTriangle:
-        return RoundedTriangle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -474,15 +440,11 @@ def test_triangle_corner_radius_rounds_the_corner() raises -> None:
     assert_equal(m.pixel(35, 62), Color.RED)
 
 
-@fieldwise_init
 struct RoundedTriangleStroked(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> RoundedTriangleStroked:
-        return RoundedTriangleStroked(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -514,13 +476,11 @@ def test_triangle_corner_radius_stroke_is_centred() raises -> None:
     assert_equal(m.pixel(35, 65), Color.RED)
 
 
-@fieldwise_init
 struct ThinRoundedTriangle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ThinRoundedTriangle:
-        return ThinRoundedTriangle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -545,15 +505,11 @@ def test_triangle_corner_radius_clamps_to_incircle() raises -> None:
     assert_equal(m.pixel(80, 60), Color.BLACK)
 
 
-@fieldwise_init
 struct RotatedRoundedTriangle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> RotatedRoundedTriangle:
-        return RotatedRoundedTriangle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -585,9 +541,8 @@ struct ImageBlit(Program):
     def __init__(out self, var image: Image):
         self.image = image^
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ImageBlit:
-        return ImageBlit(Image.load("../fixtures/test_2x2.bmp"))
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.image = Image.load("../fixtures/test_2x2.bmp")
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -611,9 +566,8 @@ struct PngImageBlit(Program):
     def __init__(out self, var image: Image):
         self.image = image^
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> PngImageBlit:
-        return PngImageBlit(Image.load("../fixtures/test_2x2.png"))
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.image = Image.load("../fixtures/test_2x2.png")
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -636,16 +590,14 @@ comptime _MIRRORED = 1
 comptime _STRETCHED = 2
 
 
-@fieldwise_init
 struct TransformedImageBlit[transform: Int](Program):
     """The 2x2 PNG fixture drawn 20 units square under the transform `transform`
     names."""
 
     var image: Image
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
-        return Self(Image.load("../fixtures/test_2x2.png"))
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.image = Image.load("../fixtures/test_2x2.png")
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -691,15 +643,13 @@ def test_image_stretches_with_a_non_uniform_scale() raises -> None:
     assert_equal(m.pixel(50, 55), Color.BLACK)
 
 
-@fieldwise_init
 struct StyleAcrossFrames(Program):
     # Frame 1 sets a style and renders nothing; frame 2 renders without setting
     # one. Style is per-frame, so frame 2 must get the defaults back.
     var frame: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> StyleAcrossFrames:
-        return StyleAcrossFrames(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.frame = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.frame = app.time.frame_count()
@@ -720,13 +670,11 @@ def test_style_does_not_survive_the_frame_boundary() raises -> None:
     assert_equal(m.pixel(50, 50), Color.BLACK)
 
 
-@fieldwise_init
 struct GuardedStyle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> GuardedStyle:
-        return GuardedStyle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -744,13 +692,11 @@ def test_style_guard_restores_on_scope_exit() raises -> None:
     assert_equal(m.pixel(75, 50), Color.RED)
 
 
-@fieldwise_init
 struct KeywordStyle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> KeywordStyle:
-        return KeywordStyle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -770,13 +716,11 @@ def test_style_keywords_change_only_what_they_name() raises -> None:
     assert_equal(m.pixel(66, 50), Color.GREEN)
 
 
-@fieldwise_init
 struct KeywordSwitches(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> KeywordSwitches:
-        return KeywordSwitches(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -797,13 +741,11 @@ def test_style_keywords_switch_fill_and_stroke() raises -> None:
     assert_equal(m.pixel(73, 50), Color.GREEN)  # stroke untouched
 
 
-@fieldwise_init
 struct AppliedStyle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> AppliedStyle:
-        return AppliedStyle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -823,13 +765,11 @@ def test_style_object_changes_only_what_it_sets() raises -> None:
     assert_equal(m.pixel(66, 50), Color.GREEN)
 
 
-@fieldwise_init
 struct NestedStyles(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> NestedStyles:
-        return NestedStyles(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -850,13 +790,11 @@ def test_style_objects_nest() raises -> None:
     assert_equal(m.pixel(80, 50), Color.BLACK)
 
 
-@fieldwise_init
 struct BareStyleCall(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> BareStyleCall:
-        return BareStyleCall(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -876,13 +814,11 @@ def _red_square(mut canvas: Canvas, position: Point):
     canvas.rectangle(position, 20, 20)
 
 
-@fieldwise_init
 struct ShadowSetters(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ShadowSetters:
-        return ShadowSetters(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -904,13 +840,11 @@ def test_the_shadow_setter_switches_shadows_on_and_off() raises -> None:
     assert_equal(m.pixel(175, 65), Color.BLUE)  # on again
 
 
-@fieldwise_init
 struct ShadowParts(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ShadowParts:
-        return ShadowParts(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -927,13 +861,11 @@ def test_a_shadow_part_alone_keeps_the_colour() raises -> None:
     assert_equal(m.pixel(65, 65), Color.BLACK)
 
 
-@fieldwise_init
 struct ShadowKeywords(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ShadowKeywords:
-        return ShadowKeywords(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -964,15 +896,11 @@ def test_shadow_keywords_go_through_the_setter_and_restore() raises -> None:
     assert_equal(m.pixel(190, 65), Color.BLACK)  # enabled=False wins
 
 
-@fieldwise_init
 struct ShadowFollowsTransform(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> ShadowFollowsTransform:
-        return ShadowFollowsTransform(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -998,13 +926,11 @@ def test_a_shadow_can_follow_the_transform() raises -> None:
     assert_equal(m.pixel(145, 65), Color.BLACK)
 
 
-@fieldwise_init
 struct InsetKeyword(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> InsetKeyword:
-        return InsetKeyword(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1024,13 +950,11 @@ def test_the_inset_keyword_paints_inside() raises -> None:
     assert_equal(m.pixel(65, 65), Color.BLACK)  # nothing outside
 
 
-@fieldwise_init
 struct StrokedRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> StrokedRect:
-        return StrokedRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1050,13 +974,11 @@ def test_rect_stroke_renders_all_four_bands() raises -> None:
     assert_equal(m.pixel(50, 50), Color.RED)  # well inside the border
 
 
-@fieldwise_init
 struct StrokedCircle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> StrokedCircle:
-        return StrokedCircle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1073,13 +995,11 @@ def test_circle_stroke_renders_the_ring() raises -> None:
     assert_equal(m.pixel(75, 50), Color.BLACK)  # outside the outer radius
 
 
-@fieldwise_init
 struct StrokedTriangle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> StrokedTriangle:
-        return StrokedTriangle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1095,16 +1015,14 @@ def test_triangle_stroke_renders_the_edges() raises -> None:
     assert_equal(m.pixel(50, 50), Color.ORANGE)  # well inside the fill
 
 
-@fieldwise_init
 struct BezierBothWays(Program):
     """One curve through each `bezier` overload: an arch above, a bowl
     below."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> BezierBothWays:
-        return BezierBothWays(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1129,15 +1047,13 @@ def _zoomed_curve() -> Bezier:
     return Bezier((-5.0, -4.0), (-5.0, 8.0), (5.0, -8.0), (5.0, 4.0))
 
 
-@fieldwise_init
 struct ZoomedBezier(Program):
     """A small curve magnified 8 times by the camera."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ZoomedBezier:
-        return ZoomedBezier(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1179,13 +1095,11 @@ def test_bezier_stays_smooth_under_camera_zoom() raises -> None:
     assert_true(checked > 500)
 
 
-@fieldwise_init
 struct UnstrokedBezier(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> UnstrokedBezier:
-        return UnstrokedBezier(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1205,16 +1119,14 @@ def _square_corners() -> List[Point]:
     return [(-30.0, -30.0), (30.0, -30.0), (30.0, 30.0), (-30.0, 30.0)]
 
 
-@fieldwise_init
 struct ClosedSpline(Program):
     """A closed spline through a square's corners, by its points, with a
     hard red shadow."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ClosedSpline:
-        return ClosedSpline(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1223,15 +1135,13 @@ struct ClosedSpline(Program):
         canvas.spline(_square_corners(), closed=True)
 
 
-@fieldwise_init
 struct OpenSpline(Program):
     """The same points as an open `Spline` value."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> OpenSpline:
-        return OpenSpline(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1263,13 +1173,11 @@ def test_a_closed_spline_strokes_its_closing_curve() raises -> None:
     assert_equal(closed.pixel(17, 54), Color.RED)
 
 
-@fieldwise_init
 struct UnrecordedSpline(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> UnrecordedSpline:
-        return UnrecordedSpline(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1287,15 +1195,13 @@ def test_a_spline_that_draws_nothing_records_nothing() raises -> None:
     assert_equal(m.pixel(80, 20), Color.BLACK)
 
 
-@fieldwise_init
 struct ArcEveryWay(Program):
     """An arc through each overload, running both ways round."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ArcEveryWay:
-        return ArcEveryWay(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1321,15 +1227,13 @@ def test_arc_strokes_through_every_overload() raises -> None:
     assert_equal(m.pixel(50, 50), Color.BLACK)
 
 
-@fieldwise_init
 struct ArcRing(Program):
     """A whole turn, or just short of one, with a hard red shadow."""
 
     var sweep: Float64
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ArcRing:
-        return ArcRing(TAU)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.sweep = TAU
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1338,13 +1242,11 @@ struct ArcRing(Program):
         canvas.arc((0.0, 0.0), 30.0, 0.0, self.sweep)
 
 
-@fieldwise_init
 struct ArcGap(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ArcGap:
-        return ArcGap(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1362,13 +1264,11 @@ def test_a_whole_turn_arc_closes() raises -> None:
     assert_equal(ring.pixel(54, 24), Color.RED)
 
 
-@fieldwise_init
 struct UnrecordedArc(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> UnrecordedArc:
-        return UnrecordedArc(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1386,15 +1286,13 @@ def test_an_arc_that_draws_nothing_records_nothing() raises -> None:
     assert_equal(m.pixel(50, 20), Color.BLACK)
 
 
-@fieldwise_init
 struct SectorEveryWay(Program):
     """A quarter through each overload, running both ways round."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> SectorEveryWay:
-        return SectorEveryWay(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1427,25 +1325,21 @@ def _stroked_quarter(mut canvas: Canvas, filled: Bool):
     canvas.sector((0.0, 0.0), 40.0, 0.0, PI / 2.0)
 
 
-@fieldwise_init
 struct StrokedSector(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> StrokedSector:
-        return StrokedSector(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         _stroked_quarter(canvas, filled=True)
 
 
-@fieldwise_init
 struct StrokeOnlySector(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> StrokeOnlySector:
-        return StrokeOnlySector(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         _stroked_quarter(canvas, filled=False)
@@ -1468,16 +1362,14 @@ def test_sector_stroke_is_inset() raises -> None:
     assert_equal(hollow.pixel(70, 30), Color.BLACK)
 
 
-@fieldwise_init
 struct TranslucentPacMan(Program):
     """Past a half turn, so its tip is round, fill and stroke the same
     translucent colour."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> TranslucentPacMan:
-        return TranslucentPacMan(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1503,15 +1395,13 @@ def test_a_translucent_sector_composites_once() raises -> None:
     assert_equal(m.pixel(80, 50), Color.BLACK)
 
 
-@fieldwise_init
 struct PolygonEveryWay(Program):
     """An L through the value overload, a triangle through the variadic one."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> PolygonEveryWay:
-        return PolygonEveryWay(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1542,15 +1432,13 @@ def test_polygon_fills_through_every_overload() raises -> None:
     assert_equal(m.pixel(65, 20), Color.BLACK)
 
 
-@fieldwise_init
 struct StrokedSquare(Program):
     """A 60-wide square, red with an 8-unit white stroke."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> StrokedSquare:
-        return StrokedSquare(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1571,15 +1459,13 @@ def test_polygon_stroke_is_inset() raises -> None:
     assert_equal(m.pixel(79, 79), Color.WHITE)
 
 
-@fieldwise_init
 struct TranslucentStar(Program):
     """Fill and stroke the same translucent colour, turned and squashed."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> TranslucentStar:
-        return TranslucentStar(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1611,15 +1497,11 @@ def test_a_translucent_polygon_composites_once() raises -> None:
                 )
 
 
-@fieldwise_init
 struct RotatedSectorUnderCamera(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> RotatedSectorUnderCamera:
-        return RotatedSectorUnderCamera(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1639,13 +1521,11 @@ def test_a_sector_follows_the_transform_and_camera() raises -> None:
     assert_equal(m.pixel(20, 60), Color.BLACK)
 
 
-@fieldwise_init
 struct NoFillRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> NoFillRect:
-        return NoFillRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1660,13 +1540,11 @@ def test_no_fill_leaves_the_rect_interior_untouched() raises -> None:
     assert_equal(m.pixel(50, 31), Color.WHITE)  # border still strokes
 
 
-@fieldwise_init
 struct NoFillCircle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> NoFillCircle:
-        return NoFillCircle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1681,13 +1559,11 @@ def test_no_fill_leaves_the_circle_interior_untouched() raises -> None:
     assert_equal(m.pixel(69, 50), Color.WHITE)  # ring still strokes
 
 
-@fieldwise_init
 struct FillSwitching(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> FillSwitching:
-        return FillSwitching(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1709,13 +1585,11 @@ def test_fill_enabled_switches_fill_and_keeps_its_color() raises -> None:
     assert_equal(m.pixel(80, 50), Color.BLUE)
 
 
-@fieldwise_init
 struct DefaultFill(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> DefaultFill:
-        return DefaultFill(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1731,13 +1605,11 @@ def test_enable_fill_switches_on_the_default_white() raises -> None:
     assert_equal(m.pixel(70, 50), Color.WHITE)
 
 
-@fieldwise_init
 struct StrokeSwitching(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> StrokeSwitching:
-        return StrokeSwitching(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1759,13 +1631,11 @@ def test_stroke_enabled_switches_stroke_and_keeps_its_color() raises -> None:
     assert_equal(m.pixel(73, 50), Color.BLUE)
 
 
-@fieldwise_init
 struct RotatedCircle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> RotatedCircle:
-        return RotatedCircle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1790,13 +1660,11 @@ def test_circle_under_rotation_matches_the_axis_aligned_result() raises -> None:
     assert_equal(m.pixel(5, 5), Color.BLACK)
 
 
-@fieldwise_init
 struct QuarterTurnRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> QuarterTurnRect:
-        return QuarterTurnRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1806,13 +1674,11 @@ struct QuarterTurnRect(Program):
             canvas.rectangle((0.0, 0.0), 20.0, 40.0)
 
 
-@fieldwise_init
 struct SwappedRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> SwappedRect:
-        return SwappedRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1836,13 +1702,11 @@ def test_quarter_turn_matches_dimension_swapped_rect() raises -> None:
     _assert_quarter_turn_pixels(run_headless[SwappedRect](100, 100))
 
 
-@fieldwise_init
 struct GeometryOverloads(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> GeometryOverloads:
-        return GeometryOverloads(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1893,13 +1757,11 @@ def test_geometry_overloads_dispatch_correctly() raises -> None:
     assert_equal(m.pixel(5, 5), Color.BLACK)
 
 
-@fieldwise_init
 struct ToWorldRoundTrip(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ToWorldRoundTrip:
-        return ToWorldRoundTrip(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1949,14 +1811,12 @@ def test_to_local_and_to_screen_round_trip_through_camera_and_transform() raises
     _ = run_headless[ToWorldRoundTrip](100, 100)
 
 
-@fieldwise_init
 struct ScaledToNothing(Program):
     """Everything drawn under `scale=0`, which can't be undone: a gradient
     fill, an inset shadow and a turned rectangle among them."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
-        return Self()
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -1996,7 +1856,6 @@ def test_nothing_drawn_under_a_transform_that_cant_be_undone_shows() raises -> (
     assert_true(_is_black(gpu))
 
 
-@fieldwise_init
 struct StrokesSquashedFlat(Program):
     """Lines and a curve under transforms that can't be undone, each with a
     blurred shadow 10 units below: a stroke keeps its thickness in pixels,
@@ -2005,9 +1864,8 @@ struct StrokesSquashedFlat(Program):
     thinnest stroke, so drawn with antialiasing off, where a pixel is the
     sample."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
-        return Self()
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -2053,15 +1911,11 @@ def test_strokes_under_a_transform_that_cant_be_undone_still_show() raises:
     _assert_strokes_squashed_flat(gpu)
 
 
-@fieldwise_init
 struct ThickLineUnderNonUniformScale(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> ThickLineUnderNonUniformScale:
-        return ThickLineUnderNonUniformScale(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -2110,13 +1964,11 @@ def _non_background_box(m: Image, bg: Color) -> Tuple[Int, Int, Int, Int]:
     return (x0, y0, x1, y1)
 
 
-@fieldwise_init
 struct TextThroughCanvas(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> TextThroughCanvas:
-        return TextThroughCanvas(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -2143,16 +1995,14 @@ comptime _TURNED_TEXT = 1
 comptime _STRETCHED_TEXT = 2
 
 
-@fieldwise_init
 struct TransformedText[transform: Int](Program):
     """ "Hi" anchored top-left at the centre, under the transform `transform`
     names."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
-        return Self(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -2202,13 +2052,11 @@ def test_text_stretches_with_a_non_uniform_scale() raises -> None:
     assert_true(abs((stretched[3] - stretched[1]) - h) <= 3, "wrong height")
 
 
-@fieldwise_init
 struct MeasuredText(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> MeasuredText:
-        return MeasuredText(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -2249,13 +2097,11 @@ def test_text_width_matches_the_rendered_ink() raises -> None:
     assert_true(abs(ink_right - red_x) <= 3, "ink ends away from the width")
 
 
-@fieldwise_init
 struct TransparentText(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> TransparentText:
-        return TransparentText(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -2268,13 +2114,11 @@ def test_a_transparent_text_color_suppresses_text() raises -> None:
     assert_equal(_non_background_box(m, Color.BLACK)[2], -1)
 
 
-@fieldwise_init
 struct TextBesideShape(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> TextBesideShape:
-        return TextBesideShape(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -2303,13 +2147,11 @@ def test_text_color_is_independent_of_fill() raises -> None:
     assert_true(ink_is_green, "no glyph ink was rendered")
 
 
-@fieldwise_init
 struct SmallText(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> SmallText:
-        return SmallText(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -2319,13 +2161,11 @@ struct SmallText(Program):
         canvas.text("Hi", (0.0, 0.0))
 
 
-@fieldwise_init
 struct BigText(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> BigText:
-        return BigText(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -2349,12 +2189,8 @@ def test_font_size_grows_the_text_extent() raises -> None:
 struct QuitOnFrameTwo(Program):
     var frame: Int
 
-    def __init__(out self):
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         self.frame = 0
-
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> QuitOnFrameTwo:
-        return QuitOnFrameTwo()
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.frame = app.time.frame_count()
@@ -2401,14 +2237,13 @@ struct AnimatorBlit(Program):
     def __init__(out self, var animator: Animator):
         self.animator = animator^
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> AnimatorBlit:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var frames = List[Image]()
         for i in range(8):
             frames.append(Image.solid(2, 2, Color(UInt8(i * 20), 0, 0)))
         var a = Animator(Animation(frames^, 100.0))
         a.play()
-        return AnimatorBlit(a^)
+        self.animator = a^
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -2438,11 +2273,10 @@ struct AnimatorSized(Program):
     def __init__(out self, var animator: Animator):
         self.animator = animator^
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> AnimatorSized:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var frames = List[Image]()
         frames.append(Image.solid(2, 2, Color(255, 0, 0)))
-        return AnimatorSized(Animator(Animation(frames^)))
+        self.animator = Animator(Animation(frames^))
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -2473,13 +2307,10 @@ struct AnimatorEveryOverload(Program):
     def __init__(out self, var animator: Animator):
         self.animator = animator^
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> AnimatorEveryOverload:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var frames = List[Image]()
         frames.append(Image.solid(2, 2, Color(255, 0, 0)))
-        return AnimatorEveryOverload(Animator(Animation(frames^)))
+        self.animator = Animator(Animation(frames^))
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -2527,16 +2358,11 @@ struct ShadowedImageEveryOverload(Program):
         self.image = image^
         self.animator = animator^
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> ShadowedImageEveryOverload:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var frames = List[Image]()
         frames.append(_half_opaque())
-        return ShadowedImageEveryOverload(
-            _half_opaque(),
-            Animator(Animation(frames^)),
-        )
+        self.image = _half_opaque()
+        self.animator = Animator(Animation(frames^))
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -2600,39 +2426,33 @@ def _scene(mut canvas: Canvas):
     canvas.rectangle((0.0, 0.0), 20.0, 20.0)
 
 
-@fieldwise_init
 struct SaveImage(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> SaveImage:
-        return SaveImage(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         _scene(canvas)
         canvas.save_image(_IMG_1X)
 
 
-@fieldwise_init
 struct SaveImage2x(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> SaveImage2x:
-        return SaveImage2x(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         _scene(canvas)
         canvas.save_image(_IMG_2X, pixel_scale=2.0)
 
 
-@fieldwise_init
 struct SaveImageTransparent(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> SaveImageTransparent:
-        return SaveImageTransparent(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         _scene(canvas)
@@ -2695,26 +2515,22 @@ comptime _BOTH_SHOT = "/tmp/mojo_create_test_save_both_shot.png"
 comptime _BOTH_IMG = "/tmp/mojo_create_test_save_both_image.png"
 
 
-@fieldwise_init
 struct SaveScreenshot(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> SaveScreenshot:
-        return SaveScreenshot(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         _scene(canvas)
         canvas.save_screenshot(_SHOT)
 
 
-@fieldwise_init
 struct SaveBoth(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> SaveBoth:
-        return SaveBoth(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         _scene(canvas)
@@ -2914,13 +2730,11 @@ def test_fill_keyword_paints_a_gradient() raises -> None:
         assert_false(canvas._style.fill_enabled)
 
 
-@fieldwise_init
 struct GradientFills(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> GradientFills:
-        return GradientFills(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -3084,15 +2898,11 @@ def test_image_still_takes_whole_unit_sizes() raises -> None:
 
 # A turned `Rectangle` draws as the upright one under `canvas.transform`
 # turning about its centre: rounding and stroke turn with it.
-@fieldwise_init
 struct TurnedRectangle[how: Int](Program):
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> TurnedRectangle[Self.how]:
-        return TurnedRectangle[Self.how](0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -3129,13 +2939,11 @@ def test_turned_rectangle_draws_as_the_upright_one_turned() raises -> None:
     assert_equal(expected.pixel(60, 55), Color.YELLOW)
 
 
-@fieldwise_init
 struct TurnedClip(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> TurnedClip:
-        return TurnedClip(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -3163,13 +2971,11 @@ def _assert_screen(canvas: Canvas, local: Point, x: Float64, y: Float64) raises:
     assert_almost_equal(back.y, local.y, atol=1e-9)
 
 
-@fieldwise_init
 struct TransformCalls(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> TransformCalls:
-        return TransformCalls(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # A plain call holds for what is drawn after it.
@@ -3207,15 +3013,11 @@ comptime _BY_MATRIX = 1
 comptime _BY_TRANSFORM = 2
 
 
-@fieldwise_init
 struct TurnedSquare[way: Int](Program):
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> TurnedSquare[Self.way]:
-        return TurnedSquare[Self.way](0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)

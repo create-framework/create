@@ -12,7 +12,7 @@ to. For values that vary randomly but smoothly, such as the height of rolling hi
 Make a `Random` once, keep it as a field, and ask it for numbers whenever you need them:
 
 ```mojo
-# In `create`, building the `random` field:
+# In `__init__`, building the `random` field:
 var random = Random()
 
 # In `update`:
@@ -62,7 +62,7 @@ choose. `shuffle` changes the list it is given rather than returning a new one, 
 once and deal from the top:
 
 ```mojo
-# In `create`, building the `deck` field: the numbers 1 to 10 in a random order.
+# In `__init__`, building the `deck` field: the numbers 1 to 10 in a random order.
 var deck = List[Int]()
 for card in range(1, 11):
     deck.append(card)
@@ -114,7 +114,7 @@ starting number called the **seed**. The same seed always gives the same numbers
 `Random(seed)` takes one you choose, so the numbers come out the same every run:
 
 ```mojo
-# In `create`: the same 60 stars, in the same places, every time the program runs.
+# In `__init__`: the same 60 stars, in the same places, every time the program runs.
 var random = Random(7)
 var stars = List[Point]()
 for _ in range(60):

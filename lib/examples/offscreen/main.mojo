@@ -2,7 +2,7 @@
 back as an `Image` with `snapshot`.
 
 Two offscreen canvases make a small paint program. The brush, a soft round
-tip, is drawn once in `create` and kept as an image. The paint layer is a
+tip, is drawn once in `__init__` and kept as an image. The paint layer is a
 canvas kept as a field: dragging stamps the brush into it, and the strokes
 stay while the frame under them is redrawn every frame. C clears the layer.
 """
@@ -38,7 +38,6 @@ def brush() raises -> Image:
     return canvas.snapshot(pixel_scale=canvas.pixel_scale())
 
 
-@fieldwise_init
 struct Offscreen(Program):
     var brush: Image
     var layer: Canvas
@@ -50,12 +49,14 @@ struct Offscreen(Program):
     """Where the brush was last stamped, so the next stamp keeps its
     distance."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Offscreen:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var layer = Canvas(canvas.width(), canvas.height())
         var strokes = layer.snapshot()
 
-        return Offscreen(brush(), layer^, strokes^, Point(0, 0))
+        self.brush = brush()
+        self.layer = layer^
+        self.strokes = strokes^
+        self.last_stamp = Point(0, 0)
 
     def stamp(mut self, position: Point, color: Color):
         with self.layer.style(tint=color):

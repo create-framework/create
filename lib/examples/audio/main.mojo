@@ -42,7 +42,6 @@ def volume_bar(mut canvas: Canvas, label: String, level: Float64, y: Float64):
         canvas.text(String(Int(level * 100 + 0.5), "%"), (-left + 20, y))
 
 
-@fieldwise_init
 struct AudioDemo(Program):
     var audio: Audio
     var chime: Sound
@@ -54,16 +53,13 @@ struct AudioDemo(Program):
     var chimed_at: Float64
     """When the chime last played, to flash the circle."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> AudioDemo:
-        return AudioDemo(
-            audio=Audio(),
-            chime=Sound.load("assets/chime.wav"),
-            ambience=Sound.load("assets/ambience.wav"),
-            ambience_playback=Playback.NONE,
-            ambience_volume=0.8,
-            chimed_at=-10,
-        )
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.audio = Audio()
+        self.chime = Sound.load("assets/chime.wav")
+        self.ambience = Sound.load("assets/ambience.wav")
+        self.ambience_playback = Playback.NONE
+        self.ambience_volume = 0.8
+        self.chimed_at = -10
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         var step = VOLUME_STEP * app.time.delta

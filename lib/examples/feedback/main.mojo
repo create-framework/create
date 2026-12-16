@@ -22,14 +22,12 @@ def dot_colors() -> List[Color]:
     return [Color.RED, Color.GREEN, Color.BLUE]
 
 
-@fieldwise_init
 struct Feedback(Program):
     var last: Optional[Image]
     """The last frame, read back at its end."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Feedback:
-        return Feedback(None)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.last = None
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)

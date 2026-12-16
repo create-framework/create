@@ -668,7 +668,7 @@ struct GLRenderer(Movable):
     one; more only on a hash collision, told apart by `ramp_gradients`."""
     var ramp_gradients: List[Gradient]
     """The gradient whose ramp each row holds, in row order. Kept across
-    frames, so a gradient built once in `create` uploads once."""
+    frames, so a gradient built once in `__init__` uploads once."""
     var bound: UInt32
     """What is on texture unit 1 (the image unit) right now. Kept across
     frames, since nothing else in the library binds there. A batch is one

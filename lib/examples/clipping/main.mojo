@@ -17,17 +17,13 @@ comptime OTHER_STRIPE = Color.MAGENTA
 comptime FOG = COLORS.background.with(alpha=140)
 
 
-@fieldwise_init
 struct Clipping(Program):
     var panel: Rectangle
     var window: Polygon
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Clipping:
-        return Clipping(
-            Rectangle((-200, 0), 260, 360),
-            Polygon.star((200, 0), 170, 75, 5),
-        )
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.panel = Rectangle((-200, 0), 260, 360)
+        self.window = Polygon.star((200, 0), 170, 75, 5)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)

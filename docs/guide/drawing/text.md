@@ -50,7 +50,7 @@ canvas.style(font=f):`. Its size (`font_size`), weight (`font_weight`) and slant
 the same way:
 
 ```mojo
-# In `create`, loading the `title_font` field:
+# In `__init__`, loading the `title_font` field:
 var title_font = Font.load("fonts/Title.ttf")
 
 # In `update`:

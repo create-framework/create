@@ -19,11 +19,9 @@ comptime COOL = Color.CYAN
 comptime WARM = Color.MAGENTA
 
 
-@fieldwise_init
 struct Transforms(Program):
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Transforms:
-        return Transforms()
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         var elapsed = app.time.elapsed

@@ -15,17 +15,15 @@ comptime RING_RADIUS = 140.0
 comptime RING_THICKNESS = 18
 
 
-@fieldwise_init
 struct Arcs(Program):
     var progress: Tween
     """Walks both rings from empty to full."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Arcs:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var progress = Tween(3, Easing.IN_OUT_CUBIC)
         progress.loop()
 
-        return Arcs(progress=progress)
+        self.progress = progress
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)

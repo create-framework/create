@@ -220,13 +220,11 @@ def test_an_image_drawn_every_frame_is_interned_once() raises -> None:
     assert_equal(len(canvas._state._backend[].resources.images), 1)
 
 
-@fieldwise_init
 struct DrawsASnapshotBack(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> DrawsASnapshotBack:
-        return DrawsASnapshotBack(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.RED)

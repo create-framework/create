@@ -7,7 +7,6 @@ run, so the files it names needn't exist."""
 from create import *
 
 
-@fieldwise_init
 struct Loaders(Program):
     var image: Image
     var walk: Animation
@@ -17,17 +16,14 @@ struct Loaders(Program):
     var scores: Table
     var words: String
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Loaders:
-        return Loaders(
-            Image.load("hero.png"),
-            Animation.from_folder("walk"),
-            Font.load("title.ttf"),
-            Sound.load("jump.wav"),
-            JSON.load("settings.json"),
-            Table.load("scores.csv"),
-            load_text("words.txt"),
-        )
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.image = Image.load("hero.png")
+        self.walk = Animation.from_folder("walk")
+        self.font = Font.load("title.ttf")
+        self.sound = Sound.load("jump.wav")
+        self.settings = JSON.load("settings.json")
+        self.scores = Table.load("scores.csv")
+        self.words = load_text("words.txt")
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.image(self.image, (0, 0))

@@ -14,56 +14,48 @@ from create.drawing._command import ClearPayload
 from create.drawing.canvas import Canvas, _PersistentCanvasState
 
 
-@fieldwise_init
 struct RendersNothing(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> RendersNothing:
-        return RendersNothing(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         pass
 
 
-@fieldwise_init
 struct NoAutoclear(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> NoAutoclear:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         assert_true(canvas.is_autoclear_enabled())
         canvas.disable_autoclear()
         assert_equal(canvas.is_autoclear_enabled(), False)
-        return NoAutoclear(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         pass
 
 
-@fieldwise_init
 struct InkOnFirstFrameOnly(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> InkOnFirstFrameOnly:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.disable_autoclear()
         canvas.disable_stroke()
         canvas.fill(Color.RED)
         canvas.rectangle((0, 0), 40, 40)
-        return InkOnFirstFrameOnly(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         pass
 
 
-@fieldwise_init
 struct OwnBackground(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> OwnBackground:
-        return OwnBackground(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLUE)
@@ -75,13 +67,13 @@ def test_a_frame_starts_cleared_to_the_default_gray() raises -> None:
 
 
 def test_autoclear_off_leaves_the_buffer_untouched() raises -> None:
-    # Off from `create` on, so not even frame 1 clears.
+    # Off from `__init__` on, so not even frame 1 clears.
     var m = run_headless[NoAutoclear](200, 100)
     assert_equal(m.pixel(100, 50), Color.TRANSPARENT)
 
 
 def test_autoclear_off_lets_ink_survive_later_frames() raises -> None:
-    # Rendered by `create` only; with no clear it is still there five frames
+    # Rendered by `__init__` only; with no clear it is still there five frames
     # on.
     var m = run_headless[InkOnFirstFrameOnly](200, 100, frames=5)
     assert_equal(m.pixel(100, 50), Color.RED)
@@ -212,17 +204,16 @@ def test_a_translucent_gradient_background_keeps_both() raises -> None:
     )
 
 
-@fieldwise_init
 struct Dots(Program):
-    """Autoclear off from `create`; one dot per `update`, each further right."""
+    """Autoclear off from `__init__`; one dot per `update`, each further right.
+    """
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Dots:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.disable_autoclear()
         canvas.background(Color.BLACK)
-        return Dots(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         with canvas.style(fill=Color.RED, stroke_enabled=False):
@@ -238,17 +229,15 @@ def test_ink_from_every_frame_accumulates() raises -> None:
     assert_equal(m.pixel(150, 50), Color.BLACK)
 
 
-@fieldwise_init
 struct OffPartway(Program):
-    """Red in `create`; frame 2's `update` switches the clear off after
+    """Red in `__init__`; frame 2's `update` switches the clear off after
     reading."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> OffPartway:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
-        return OffPartway(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if app.time.frame_count() != 2:

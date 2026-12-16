@@ -7,7 +7,7 @@ struct NumberField
 A number between `minimum` and `maximum`, typed into a field or stepped with the − and + buttons beside it, such as a count of players or a volume in whole percent.
 
 ```mojo
-# In `create`, building the `players` field:
+# In `__init__`, building the `players` field:
 var players = NumberField(2, 1, 8, Rectangle((0, 0), 220, 40))
 
 # In `update`:

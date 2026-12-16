@@ -20,9 +20,8 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     real time instead, as a pause menu's own animation must.
 
     ```mojo
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
-        return Self(Tween(0.0, 1.0, 0.4, Easing.OUT_CUBIC))
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.fade = Tween(0.0, 1.0, 0.4, Easing.OUT_CUBIC)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if app.input.just_pressed(Key.SPACE):

@@ -65,18 +65,17 @@ def accents() -> List[Color]:
     ]
 
 
-@fieldwise_init
 struct Poster(Program):
     var mono: Font
     var seed: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Poster:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var mono = Font.load(
             "assets/fonts/JetBrainsMono.ttf",
             italic_path="assets/fonts/JetBrainsMono-Italic.ttf",
         )
-        return Poster(mono=mono, seed=1)
+        self.mono = mono
+        self.seed = 1
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if app.input.just_pressed(Key.SPACE):

@@ -1,7 +1,7 @@
 """A program `test_run_settings.mojo` builds and runs with flags, to check
 that `run` reads the command line, and ignores it with `command_line=False`.
 
-It prints each frame's number. Run with `off` first, it runs only `create`'s
+It prints each frame's number. Run with `off` first, it runs only `__init__`'s
 frame, headless, and ignores the flags after it.
 """
 
@@ -10,14 +10,12 @@ from std.sys import argv
 from create import *
 
 
-@fieldwise_init
 struct Frames(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Frames:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         print("frame", app.time.frame_count())
-        return Frames(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         print("frame", app.time.frame_count())

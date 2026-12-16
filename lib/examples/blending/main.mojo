@@ -30,13 +30,11 @@ def next_mode(mode: BlendMode) -> BlendMode:
     return BlendMode.NORMAL
 
 
-@fieldwise_init
 struct Blending(Program):
     var mode: BlendMode
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Blending:
-        return Blending(BlendMode.NORMAL)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.mode = BlendMode.NORMAL
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if app.input.just_pressed(Key.SPACE):

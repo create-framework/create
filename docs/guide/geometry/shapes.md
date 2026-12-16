@@ -253,7 +253,7 @@ piece at a time: `Path(start)` begins it at a point, and each call after it adds
 from where the last one ended. `close()` then gives the `Shape` the path outlines:
 
 ```mojo
-# In `create`, building the `tab` field: a rectangle whose top bulges up into a curve.
+# In `__init__`, building the `tab` field: a rectangle whose top bulges up into a curve.
 var tab = (
     Path((-50, 0))
     .line_to((50, 0))
@@ -284,7 +284,7 @@ inside:
   when it runs the other way round; running the same way, it is filled.
 
 ```mojo
-# In `create`: a ring, a circle with a smaller one inside it.
+# In `__init__`: a ring, a circle with a smaller one inside it.
 var ring = Shape(Circle((0, 0), 80)).add(Circle((0, 0), 40))
 var disc = ring.with(fill_rule=FillRule.NONZERO)  # both run the same way, so no hole
 ```

@@ -91,7 +91,7 @@ on their keys. The keys are in player 0's actions and are read from the keyboard
 [Several UIs](#several-uis)). The left stick moves focus as the d-pad does, and isn't an action.
 
 ```mojo
-# In `create`: Space is the game's jump, so only Enter presses a focused button,
+# In `__init__`: Space is the game's jump, so only Enter presses a focused button,
 # and Escape opens the pause menu rather than taking focus away.
 app.input.unbind(Action.UI_ACCEPT)
 app.input.bind(Action.UI_ACCEPT, Key.ENTER, Gamepad.SOUTH)
@@ -159,7 +159,7 @@ menu in a split-screen game. They take turns at the devices:
   menu follows its own pad. Without `player`, any pad drives the `UI`.
 
 ```mojo
-# In `create`, building two players' menus, each in its own colours:
+# In `__init__`, building two players' menus, each in its own colours:
 var left = UI(player=0)
 left.set_color_scheme(ColorScheme.from_seed(Color.hex(0xD04040)))
 var right = UI(player=1)

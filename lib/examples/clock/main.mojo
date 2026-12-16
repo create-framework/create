@@ -74,11 +74,9 @@ def two_digits(value: Int) -> String:
     return String("0", value) if value < 10 else String(value)
 
 
-@fieldwise_init
 struct Clock(Program):
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Clock:
-        return Clock()
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         var now = DateTime.now()

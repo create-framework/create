@@ -25,7 +25,6 @@ comptime RING = 4.0
 """The background-coloured ring around the dot and the handles."""
 
 
-@fieldwise_init
 struct Beziers(Program):
     var handles: List[Point]
     """`start`, `control1`, `control2`, `end`, in the order `Bezier`
@@ -37,20 +36,17 @@ struct Beziers(Program):
     var travelled: Float64
     """How far along the curve the dot is."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Beziers:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         # Authored against the 1280x800 passed to run(): the origin is the
         # centre of the window and y grows upward.
-        return Beziers(
-            handles=[
-                (-420, -180),
-                (-260, 260),
-                (260, -260),
-                (420, 180),
-            ],
-            dragging=-1,
-            travelled=0,
-        )
+        self.handles = [
+            (-420, -180),
+            (-260, 260),
+            (260, -260),
+            (420, 180),
+        ]
+        self.dragging = -1
+        self.travelled = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # No camera, so the mouse is already in the space the handles are in.

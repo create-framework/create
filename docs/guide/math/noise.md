@@ -13,18 +13,17 @@ Stars scattered by a `Random`, and hills drawn from `Noise`, scrolling by:
 from create import *
 
 
-@fieldwise_init
 struct Hills(Program):
     var stars: List[Point]
     var noise: Noise
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Hills:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var random = Random(7)
         var stars = List[Point]()
         for _ in range(60):
             stars.append(Point(random.float(-640, 640), random.float(0, 360)))
-        return Hills(stars^, Noise(7, feature_size=300))
+        self.stars = stars^
+        self.noise = Noise(7, feature_size=300)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color(20, 24, 48))
@@ -97,7 +96,7 @@ then coves within the bays, then rocks within the coves.
 Fewer than one octave, or a `falloff` or `feature_size` that isn't more than 0, stops the program.
 
 ```mojo
-# In `create`:
+# In `__init__`:
 var smooth = Noise(7, octaves=1, feature_size=200)  # gentle, rounded hills
 var rocky = Noise(7, octaves=6, falloff=0.6, feature_size=200)  # craggy, detailed hills
 ```

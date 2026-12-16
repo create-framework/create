@@ -3,7 +3,7 @@ from create.app.app import App
 
 
 trait Program(Deinitable, Movable):
-    """What `run` and `run_headless` drive: `create`, which builds the
+    """What `run` and `run_headless` drive: `__init__`, which builds the
     program at the start of frame 1, then `update` once per frame, frame 1's
     included.
 
@@ -20,26 +20,28 @@ trait Program(Deinitable, Movable):
     frame body.
     """
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         """Build the program at the start of frame 1, as Processing's `setup`
         does.
 
         Where resources the program drives on its own schedule are
         constructed (images, fonts, sounds, an `Audio` device), and where
-        canvas settings that outlive the frame, such as `canvas.set_autoclear_enabled`,
-        are set once.
+        canvas settings that outlive the frame, such as
+        `canvas.set_autoclear_enabled`, are set once.
+
+        Set every field, by name, before using `self`: a method of the
+        program can be called once all of them are set, and not before.
 
         `canvas` is frame 1's, which the first `update` draws on next and
         which is presented once both have run: what is drawn here shows,
-        under what that `update` draws. Create first waits a short time for the window to
-        take the size its mode gives it, but the size can still change
-        later, so read it every frame rather than keeping it from here (see
-        "The window's size" in docs/guide/basics/programs.md). The design
-        size and autoscale mode are `run`'s arguments, already in place;
-        `app.window.set_design_size` or `app.window.set_autoscale` called here
-        applies from the next frame, like any dial. `app.time` is zero
-        and no key or button is down; `app.time.frame_count()` is 1.
+        under what that `update` draws. Create first waits a short time for
+        the window to take the size its mode gives it, but the size can
+        still change later, so read it every frame rather than keeping it
+        from here (see "The window's size" in docs/guide/basics/programs.md).
+        The design size and autoscale mode are `run`'s arguments, already in
+        place; `app.window.set_design_size` or `app.window.set_autoscale`
+        called here applies from the next frame, like any dial. `app.time`
+        is zero and no key or button is down; `app.time.frame_count()` is 1.
         """
         ...
 
@@ -49,10 +51,10 @@ trait Program(Deinitable, Movable):
         Two parameters, two lifetimes. `app` is the run's state: it
         outlives the frame, carries what the loop measured for this one
         (`app.time` and the devices), and takes the dials for the *next*
-        one: the autoscale mode, the clear, `quit()`. `canvas` is where this
+        one: the autoscale mode, the clear, `app.window.close()`. `canvas` is where this
         frame is drawn: it is built fresh, rendered on, and dropped before
         presentation, so it must not be stored anywhere. The first `update`
-        draws frame 1, on the canvas `create` was given, with
-        `app.time.frame_count()` 1 and a `app.time.delta` of 0.
+        draws frame 1, on the canvas `__init__` was given, with
+        `app.time.frame_count()` 1 and an `app.time.delta` of 0.
         """
         ...

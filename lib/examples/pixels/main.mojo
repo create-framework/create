@@ -17,7 +17,6 @@ comptime SPECTRUM = Rectangle((-180, 20), 400, 320)
 comptime SWATCH = Rectangle((240, 90), 180, 180)
 
 
-@fieldwise_init
 struct Pixels(Program):
     var hues: Gradient
     """Every hue, left to right."""
@@ -25,8 +24,7 @@ struct Pixels(Program):
     """Laid over the hues: paler towards the top, darker towards the
     bottom."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Pixels:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var hues = Gradient.linear(
             Color.RED,
             Color.YELLOW,
@@ -45,7 +43,8 @@ struct Pixels(Program):
             Color.BLACK,
         )
 
-        return Pixels(hues^, shade^)
+        self.hues = hues^
+        self.shade = shade^
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)

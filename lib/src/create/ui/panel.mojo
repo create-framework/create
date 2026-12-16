@@ -29,7 +29,7 @@ struct Panel(Copyable, Movable, Widget, _Framed, _Kind, _Looked):
     otherwise. It reacts to nothing.
 
     ```mojo
-    # In `create`, building the `card` field:
+    # In `__init__`, building the `card` field:
     var card = Panel(Rectangle((0, 0), 320, 200))
 
     # In `update`: the card, then what sits on it.

@@ -12,7 +12,7 @@ with a structure of its own is easier to work with as a [table](tables.md) or as
 a file, replacing anything that was there:
 
 ```mojo
-# In `create`: a word list beside the program, one word a line.
+# In `__init__`: a word list beside the program, one word a line.
 var words = load_text("words.txt").split("\n")
 
 # In `update`, with a `notes: String` field:
@@ -41,7 +41,7 @@ something goes wrong](../basics/programs.md#when-something-goes-wrong)).
 - **`path_exists(path)`** says whether there is a file or a folder at `path`.
 
 ```mojo
-# In `create`, building the `levels` field: every level in the levels folder, in order.
+# In `__init__`, building the `levels` field: every level in the levels folder, in order.
 var levels = List[Table]()
 for path in list_folder("levels"):
     if path.endswith(".csv"):
@@ -64,7 +64,7 @@ instead, and `save_path(game, file)` gives a path inside it:
 | macOS | `~/Library/Application Support/<game>` |
 
 ```mojo
-# In `create`: load the save from an earlier run, if there is one.
+# In `__init__`: load the save from an earlier run, if there is one.
 var save_file = save_path("my-game", "save.json")
 if path_exists(save_file):
     var save = JSON.load(save_file)
@@ -106,7 +106,7 @@ working directory. So an asset beside the program is named as it sits on disk, a
 the program is run from:
 
 ```mojo
-# In `create`, in game/main.mojo: opens game/assets/player.png.
+# In `__init__`, in game/main.mojo: opens game/assets/player.png.
 var player = Image.load("assets/player.png")
 ```
 

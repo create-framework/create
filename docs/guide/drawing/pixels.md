@@ -16,17 +16,15 @@ of the screen, and `snapshot(region)` an image of part of it; both snapshots tak
 from create import *
 
 
-@fieldwise_init
 struct Picker(Program):
     var spectrum: Gradient
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Picker:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var spectrum = Gradient.linear(
             Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE,
             direction=Vector.RIGHT,
         )
-        return Picker(spectrum)
+        self.spectrum = spectrum
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
@@ -76,7 +74,7 @@ y)`). Then turn it into an image with `Image(buffer^)`, which takes the pixels o
 them. The buffer's width and height must each be 0 or more. A negative size stops the program.
 
 ```mojo
-# In `create`: an 8 by 8 chessboard.
+# In `__init__`: an 8 by 8 chessboard.
 var buffer = PixelBuffer(8, 8)
 for y in range(8):
     for x in range(8):

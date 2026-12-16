@@ -14,7 +14,7 @@ def run_headless[P: Program](
 
 Run `P` without a window for `frames` frames, and return the last one as an `Image`, read back with `pixel(x, y)` in image coordinates (top-left origin, y down).
 
-The same sequence as `run`, minus the window: frame 1 is `create`
+The same sequence as `run`, minus the window: frame 1 is `__init__`
 followed by the first `update`, and each later frame is one `update`,
 with the letterbox painted after each. `frames=1` returns frame 1. `width`
 and `height` are the design size; `window_size` is the pixel size of

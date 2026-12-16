@@ -14,13 +14,11 @@ An `Image` is loaded once, in `create`, kept as a field and drawn with `canvas.i
 from create import *
 
 
-@fieldwise_init
 struct Sprites(Program):
     var player: Image
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Sprites:
-        return Sprites(Image.load("assets/player.png"))
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.player = Image.load("assets/player.png")
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
@@ -81,7 +79,7 @@ screen](../drawing/pixels.md#reading-the-screen)). It is the way to draw shapes,
 into an image, such as a badge, a label or a texture made once and drawn many times:
 
 ```mojo
-# In `create`, or anywhere else:
+# In `__init__`, or anywhere else:
 var badge = Canvas(64, 64)
 badge.fill(Color.YELLOW)
 badge.circle((0, 0), 30)

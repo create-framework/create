@@ -30,7 +30,7 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
     `Align.CENTER`, and so on. It reacts to nothing.
 
     ```mojo
-    # In `create`, building the `title` field:
+    # In `__init__`, building the `title` field:
     var title = Label("Settings", Rectangle((0, 200), 300, 40), Align.CENTER)
 
     # In `update`:

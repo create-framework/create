@@ -50,7 +50,6 @@ def add_setting(
     return ui.add(Slider(value, minimum, maximum, step=1), line)
 
 
-@fieldwise_init
 struct Shadows(Program):
     var ui: UI
     var panel: WidgetHandle[Panel]
@@ -66,8 +65,7 @@ struct Shadows(Program):
     var logo: Image
     var angle: Float64
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Shadows:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         # The panel of widgets on the left, each setting one part of the
         # shadow. `update` places the panel, which stacks them.
         var ui = UI()
@@ -89,20 +87,18 @@ struct Shadows(Program):
         _ = ui.add(Space(), panel)
         var reset = ui.add(Button("Reset", style=Button.TONAL), panel)
 
-        return Shadows(
-            ui=ui^,
-            panel=panel,
-            blur=blur,
-            spread=spread,
-            offset_x=offset_x,
-            offset_y=offset_y,
-            darkness=darkness,
-            inset=inset,
-            follows_transform=follows,
-            reset=reset,
-            logo=Image.load("../../../assets/logo/png/logo-light-cutout.png"),
-            angle=0,
-        )
+        self.ui = ui^
+        self.panel = panel
+        self.blur = blur
+        self.spread = spread
+        self.offset_x = offset_x
+        self.offset_y = offset_y
+        self.darkness = darkness
+        self.inset = inset
+        self.follows_transform = follows
+        self.reset = reset
+        self.logo = Image.load("../../../assets/logo/png/logo-light-cutout.png")
+        self.angle = 0
 
     def put_back(mut self):
         """Put every control back as it starts."""

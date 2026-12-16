@@ -19,19 +19,18 @@ A program that builds a short beep from samples and plays it when Space is press
 from create import *
 
 
-@fieldwise_init
 struct Beep(Program):
     var audio: Audio
     var beep: Sound
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Beep:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var samples = List[Float64](capacity=22050)  # half a second
         for i in range(22050):
             var fade = 1.0 - Float64(i) / 22050.0
             var wave = sin(TAU * 440.0 * Float64(i) / 44100.0)  # 440 Hz
             samples.append(0.5 * fade * wave)
-        return Beep(Audio(), Sound.from_samples(samples))
+        self.audio = Audio()
+        self.beep = Sound.from_samples(samples)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
@@ -54,7 +53,7 @@ playheads](../basics/programs.md#assets-and-playheads)): it never changes, and i
 since copies share their samples.
 
 ```mojo
-# In `create`:
+# In `__init__`:
 var chime = Sound.load("assets/chime.wav")
 ```
 

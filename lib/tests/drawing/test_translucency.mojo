@@ -263,15 +263,11 @@ def _draw(mut canvas: Canvas, kind: Int) raises:
         canvas.image(Image.solid(30, 30, Color(255, 0, 0)), (0, 0))
 
 
-@fieldwise_init
 struct HalfRed[kind: Int, tinted: Bool = False](Program):
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> HalfRed[Self.kind, Self.tinted]:
-        return HalfRed[Self.kind, Self.tinted](0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -368,13 +364,11 @@ def test_overlapping_strokes_composite_once_without_antialiasing() raises -> (
         )
 
 
-@fieldwise_init
 struct WideRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> WideRect:
-        return WideRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -397,13 +391,11 @@ def test_a_transformed_rectangle_covers_its_pixels_by_their_centres() raises -> 
     assert_equal(m.pixel(120, 50), Color.BLACK)
 
 
-@fieldwise_init
 struct FadedImageShadow(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> FadedImageShadow:
-        return FadedImageShadow(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -418,13 +410,11 @@ def test_opacity_fades_a_image_and_its_shadow_once_each() raises -> None:
     assert_equal(m.pixel(140, 50), Color(0, 127, 0), "its shadow")
 
 
-@fieldwise_init
 struct TintedImageShadow(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> TintedImageShadow:
-        return TintedImageShadow(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
