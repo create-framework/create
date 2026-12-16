@@ -58,4 +58,4 @@ struct Feedback(Program):
 
 
 def main() raises:
-    run[Feedback]("Feedback", width=800, height=600)
+    run[Feedback](width=800, height=600)

@@ -8,7 +8,7 @@ from create import *
 
 
 @fieldwise_init
-struct Chart(Program):
+struct Data(Program):
     var scores: Table
     var title: String
     var background: Color
@@ -18,14 +18,14 @@ struct Chart(Program):
     var show_level: Bool
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Chart:
+    def create(mut context: Context, mut canvas: Canvas) raises -> Data:
         var scores = Table.load("assets/scores.csv")
         scores.sort("score", descending=True)
 
         var style = JSON.load("assets/style.json")
         var colors = style["colors"]
 
-        return Chart(
+        return Data(
             scores^,
             style["title"].string(),
             Color.hex(colors["background"].string()),
@@ -79,4 +79,4 @@ struct Chart(Program):
 
 
 def main() raises:
-    run[Chart]("Data", width=960, height=540)
+    run[Data](width=960, height=540)

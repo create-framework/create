@@ -124,4 +124,4 @@ struct Capture(Program):
 
 
 def main() raises:
-    run[Capture]("Capture", width=DESIGN_W, height=DESIGN_H)
+    run[Capture](width=DESIGN_W, height=DESIGN_H)

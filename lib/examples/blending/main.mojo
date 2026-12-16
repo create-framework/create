@@ -31,12 +31,12 @@ def next_mode(mode: BlendMode) -> BlendMode:
 
 
 @fieldwise_init
-struct App(Program):
+struct Blending(Program):
     var mode: BlendMode
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> App:
-        return App(BlendMode.NORMAL)
+    def create(mut context: Context, mut canvas: Canvas) raises -> Blending:
+        return Blending(BlendMode.NORMAL)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         if context.keyboard.just_pressed(Key.SPACE):
@@ -98,4 +98,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App]("Blending", width=800, height=600)
+    run[Blending](width=800, height=600)

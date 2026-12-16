@@ -45,7 +45,7 @@ def pentagram(position: Point, r: Float64) -> Polygon:
 
 
 @fieldwise_init
-struct App(Program):
+struct Polygons(Program):
     var inner_ratio: Float64
     """The stars' inner radius as a fraction of the outer; Up and Down
     change it."""
@@ -59,8 +59,8 @@ struct App(Program):
     """From the mouse to the pentagram's first vertex, while dragging."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> App:
-        return App(
+    def create(mut context: Context, mut canvas: Canvas) raises -> Polygons:
+        return Polygons(
             inner_ratio=0.45,
             pentagram=pentagram(PENTAGRAM_HOME, 55),
             dragging=False,
@@ -177,4 +177,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App]("Polygons", width=1280, height=800)
+    run[Polygons](width=1280, height=800)

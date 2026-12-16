@@ -89,4 +89,4 @@ struct Pixels(Program):
 
 
 def main() raises:
-    run[Pixels]("Pixels", width=900, height=600)
+    run[Pixels](width=900, height=600)

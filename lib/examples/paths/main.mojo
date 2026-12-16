@@ -55,7 +55,7 @@ def join_name(join: StrokeJoin) -> String:
 
 
 @fieldwise_init
-struct App(Program):
+struct Paths(Program):
     var path: Path
     var cap: StrokeCap
     var join: StrokeJoin
@@ -66,8 +66,8 @@ struct App(Program):
     """How far along the path the dot is."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> App:
-        return App(
+    def create(mut context: Context, mut canvas: Canvas) raises -> Paths:
+        return Paths(
             path=road(),
             cap=StrokeCap.ROUND,
             join=StrokeJoin.MITER,
@@ -156,4 +156,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App]("Paths")
+    run[Paths]()

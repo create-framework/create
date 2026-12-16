@@ -121,4 +121,4 @@ struct Offscreen(Program):
 
 
 def main() raises:
-    run[Offscreen]("Offscreen", width=800, height=600)
+    run[Offscreen](width=800, height=600)

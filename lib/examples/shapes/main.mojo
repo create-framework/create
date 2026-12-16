@@ -69,13 +69,13 @@ def star(position: Point) -> Shape:
 
 
 @fieldwise_init
-struct App(Program):
+struct Shapes(Program):
     var fill_rule: FillRule
     """How every shape is filled; F switches it."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> App:
-        return App(FillRule.EVEN_ODD)
+    def create(mut context: Context, mut canvas: Canvas) raises -> Shapes:
+        return Shapes(FillRule.EVEN_ODD)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         if context.keyboard.just_pressed(Key.F):
@@ -140,4 +140,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App]("Shapes")
+    run[Shapes]()

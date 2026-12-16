@@ -187,4 +187,4 @@ struct Clock(Program):
 
 
 def main() raises:
-    run[Clock]("Clock", width=1000, height=600)
+    run[Clock](width=1000, height=600)

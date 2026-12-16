@@ -98,4 +98,4 @@ struct Transforms(Program):
 
 
 def main() raises:
-    run[Transforms]("Transforms", width=800, height=600)
+    run[Transforms](width=800, height=600)

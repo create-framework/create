@@ -48,12 +48,12 @@ struct Rocket(Copyable, Drawable, Movable):
 
 
 @fieldwise_init
-struct App(Program):
+struct Drawables(Program):
     var rocket: Rocket
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> App:
-        return App(Rocket())
+    def create(mut context: Context, mut canvas: Canvas) raises -> Drawables:
+        return Drawables(Rocket())
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
@@ -103,4 +103,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App]("Drawables", width=900, height=500)
+    run[Drawables](width=900, height=500)

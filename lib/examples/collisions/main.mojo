@@ -117,4 +117,4 @@ struct Collisions(Program):
 
 
 def main() raises:
-    run[Collisions]("Collisions", width=1280, height=800)
+    run[Collisions](width=1280, height=800)
