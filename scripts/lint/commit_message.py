@@ -1,7 +1,7 @@
 """Checks commit messages against CONTRIBUTING.md#commit-messages:
 `<type>(<scope>)!: <Summary>`, the scope one of the library's subpackages under
-lib/src/create/ or a project such as `cli`, and the summary capitalised,
-without a full stop.
+lib/src/create/ or a project such as `lib` or `cli`, and the summary
+capitalised, without a full stop.
 
     python -m scripts.lint.commit_message FILE         -> the commit-msg hook
     python -m scripts.lint.commit_message --range A..B -> every commit in a range
@@ -30,14 +30,14 @@ _REVERT = re.compile(r'^Revert "(?P<reverted>.*)"$')
 _MERGE = "Merge "
 
 
-# The projects besides the library, named by their folder, which a change
-# confined to one of them takes as its scope.
-PROJECTS = ("cli",)
+# The projects, named by their folder, which a change confined to one of
+# them takes as its scope.
+PROJECTS = ("lib", "cli")
 
 
 def scopes() -> set:
     """The scopes a commit may name: the library's subpackages under
-    lib/src/create/, and the other projects."""
+    lib/src/create/, and the projects."""
     packages = {
         path.name
         for path in (ROOT / "lib" / "src" / "create").iterdir()

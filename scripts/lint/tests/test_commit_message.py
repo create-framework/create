@@ -62,6 +62,7 @@ class CommitMessageTest(unittest.TestCase):
         allowed = scopes()
         self.assertIn("ui", allowed)
         self.assertIn("geometry", allowed)
+        self.assertIn("lib", allowed)
         self.assertIn("cli", allowed)
         self.assertNotIn("_window", allowed)
 
