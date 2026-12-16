@@ -31,8 +31,9 @@ duration and a rumble's length alike. To show one in milliseconds, multiply it b
 
 ## The run's clock
 
-The loop advances `app.time` before each `update`. It is zero in `create`, and headless runs advance
-it a fixed 16 ms a frame, so a test sees the same times every run. It has two clocks side by side:
+The loop advances `app.time` before each `update`. It is zero in `__init__`, and headless runs
+advance it a fixed 16 ms a frame, so a test sees the same times every run. It has two clocks side by
+side:
 
 | Field | What it is |
 |---|---|
@@ -45,7 +46,7 @@ is asked.
 
 ## Frames
 
-- `app.time.frame_count()` is the number of the frame being drawn: 1 in `create` and in the first
+- `app.time.frame_count()` is the number of the frame being drawn: 1 in `__init__` and in the first
   `update`, which share the first frame.
 - `app.time.frame_rate()` is the average frames per second, refreshed about every half second of
   real time. It starts at 0 and shows the first measurable rate while the first sample fills. For an
@@ -65,7 +66,7 @@ such as a tool built with [widgets](../ui/widgets.md), a still picture or a char
 computer's CPU or graphics card for nothing between those moments, which drains a laptop's battery
 and spins up its fan. Two things save that work, and the second builds on the first:
 
-1. **Waiting for something to happen**, with one call in `create`: the loop runs no frames while
+1. **Waiting for something to happen**, with one call in `__init__`: the loop runs no frames while
    nothing happens. This is all most programs need.
 2. **Drawing only on a change**, a way of writing `update`: the program also skips drawing the
    frames where something happened but nothing it shows changed, such as a move of the mouse over
@@ -94,7 +95,7 @@ if self.tween.is_playing():
     app.time.request_frame()
 ```
 
-`request_frame` works in `create` too, and has no effect in `CONTINUOUS`, which runs every frame
+`request_frame` works in `__init__` too, and has no effect in `CONTINUOUS`, which runs every frame
 anyway. Widgets ask for the frames they need by themselves, such as a text field's caret blinking
 (see [Widgets](../ui/widgets.md#running-on-demand)).
 

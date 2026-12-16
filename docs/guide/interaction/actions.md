@@ -8,7 +8,7 @@ an action, how to read it, and how each player has actions of their own.
 
 ## Binding and reading
 
-`app.input` holds the actions. Bind keys and buttons to an action once, in `create`, with `bind`,
+`app.input` holds the actions. Bind keys and buttons to an action once, in `__init__`, with `bind`,
 and read the action in `update` with the same three questions asked of a key or a button (see
 [Input](input.md#held-pressed-and-released)): `is_pressed`, `just_pressed` and `just_released`.
 
@@ -59,8 +59,8 @@ def main() raises:
   Space while W already holds "jump" is not a second jump.
 - **Actions are read once a frame, before `update`.** An action bound or unbound in `update` reads
   its new bindings from the next frame.
-- **Reading needs no `mut`.** A function that takes the app without `mut`, such as a `draw(self,
-  app: App, mut canvas: Canvas)` method, can read an action; binding and unbinding need `mut`.
+- **Reading needs no `mut`.** A function that takes `app` without `mut`, such as a `draw(self, app:
+  App, mut canvas: Canvas)` method, can read an action; binding and unbinding need `mut`.
 - **A `UI` doesn't keep the keys from an action.** Typing a name with W in it into a text field
   still holds an action bound to W, as `app.input.is_pressed(Key.W)` would read. Check
   `ui.wants_keyboard(app)` or `ui.wants_mouse(app)` before acting on one (see [Keeping the game's
