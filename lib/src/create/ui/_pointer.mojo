@@ -4,7 +4,7 @@
 from create.app import Context
 from create.geometry import Rectangle, Region
 from create.input import Mouse
-from create.render import Canvas
+from create.drawing import Canvas
 from ._frame import _pointer_in
 from .clickable import Clickable
 

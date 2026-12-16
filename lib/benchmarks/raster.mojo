@@ -25,11 +25,11 @@ Times are ms a frame, the mean over the repetitions.
 from std.time import perf_counter_ns
 
 from create import *
-from create.render._cpu_replay import _TILE_ROWS, _Scratch
-from create.render._pool import _Pool, thread_count
-from create.render._raster import blit_image, fill_all, fill_pixels, fill_quad
-from create.render._curve import stroke_segment
-from create.render._surface import MemorySurface
+from create.drawing._cpu_replay import _TILE_ROWS, _Scratch
+from create.drawing._pool import _Pool, thread_count
+from create.drawing._raster import blit_image, fill_all, fill_pixels, fill_quad
+from create.drawing._curve import stroke_segment
+from create.drawing._surface import MemorySurface
 
 comptime W = 1920
 comptime H = 1080

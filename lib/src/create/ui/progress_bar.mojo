@@ -6,8 +6,8 @@ from create.app import Context
 from create.geometry import Line, Rectangle
 from std.math import clamp
 from create.math import Number, OptionalNumber, Point
-from create.render.style import _ResolvedStyle
-from create.render import Canvas, Style
+from create.drawing.style import _ResolvedStyle
+from create.drawing import Canvas, Style
 from create.color.color_scheme import ColorScheme
 from ._theme import _ProgressBarLook, _Theme, _replace_look
 from ._frame import _Framed

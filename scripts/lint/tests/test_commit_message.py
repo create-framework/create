@@ -4,7 +4,7 @@ import unittest
 
 from scripts.lint.commit_message import problems, scopes, subject_of
 
-SCOPES = {"app", "geometry", "render", "ui"}
+SCOPES = {"app", "geometry", "drawing", "ui"}
 
 
 def check(subject: str, in_hook: bool = False) -> list:
@@ -15,7 +15,7 @@ class CommitMessageTest(unittest.TestCase):
     def test_the_guides_examples_pass(self):
         for subject in (
             "feat(geometry): Add Capsule",
-            "fix(render): Clip a rotated image's edge to the frame",
+            "fix(drawing): Clip a rotated image's edge to the frame",
             "refactor(app)!: Rename Context.window_size to Context.design_size",
             "docs: Move the release process to RELEASING.md",
         ):

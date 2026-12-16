@@ -16,7 +16,7 @@ from create.app._window_loop import (
     _ShownFrame,
     _wait_if_idle,
 )
-from create.render._viewport import Viewport
+from create.drawing._viewport import Viewport
 from create.app._window import SYSTEM_CURSOR_ARROW, SYSTEM_CURSOR_CROSSHAIR
 
 

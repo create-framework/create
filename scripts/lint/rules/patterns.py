@@ -9,7 +9,7 @@ from scripts.lint.rules import rule
 
 SOURCE = "lib/src/"
 LIBRARY_LEAF = "lib/src/create/_library.mojo"
-GUARDS = "lib/src/create/render/canvas.mojo"
+GUARDS = "lib/src/create/drawing/canvas.mojo"
 _CANVAS_POINTER = re.compile(r"\bPointer\[\s*(?:mut\s*=\s*\w+\s*,\s*)?Canvas\b")
 _PATH_PARAMETER = re.compile(r"^(?:path|[a-z]\w*_path)$")
 

@@ -14,11 +14,11 @@ from create.app.context import Context
 from create.time._run_clock import _scaled_now, _real_now, _set_run_clock
 from create.app.cursor import Cursor
 from create.app._events import apply_events
-from create.render._viewport import Viewport
+from create.drawing._viewport import Viewport
 from create.app._window.event import ClipboardChanged, Event, Exposed
 from create.app.window_mode import WindowMode
 from create.app.frame_mode import FrameMode
-from create.render import Autoscale
+from create.drawing import Autoscale
 
 
 def test_frame_count_is_zero_before_the_first_frame() raises -> None:

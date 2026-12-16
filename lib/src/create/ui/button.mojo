@@ -4,8 +4,8 @@ from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Rectangle
-from create.render import Canvas, Style, Text
-from create.render.style import _ResolvedStyle
+from create.drawing import Canvas, Style, Text
+from create.drawing.style import _ResolvedStyle
 from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import (

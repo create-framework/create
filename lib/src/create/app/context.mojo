@@ -1,8 +1,8 @@
 from create.math import Number, OptionalNumber
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
-from create.render.autoscale import Autoscale
-from create.render.canvas import Canvas, _PersistentCanvasState
+from create.drawing.autoscale import Autoscale
+from create.drawing.canvas import Canvas, _PersistentCanvasState
 
 from create.time._run_clock import _set_run_clock
 from create.time.time import Time

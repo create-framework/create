@@ -13,14 +13,14 @@ window manager to disagree with it. That stays a windowed-only concern.
 
 from create.app._window import GLWindow
 
-from create.render._gl import GL
-from create.render._gl_target import _GLTarget
-from create.render.antialiasing import Antialiasing
-from create.render.autoscale import Autoscale
-from create.render._gl_backend import GLRenderer
-from create.render.canvas import _PersistentCanvasState
+from create.drawing._gl import GL
+from create.drawing._gl_target import _GLTarget
+from create.drawing.antialiasing import Antialiasing
+from create.drawing.autoscale import Autoscale
+from create.drawing._gl_backend import GLRenderer
+from create.drawing.canvas import _PersistentCanvasState
 from create.app.context import Context
-from create.render._surface import MemorySurface
+from create.drawing._surface import MemorySurface
 
 from ._step import first_step, step
 from .headless import _FRAME_NANOSECONDS

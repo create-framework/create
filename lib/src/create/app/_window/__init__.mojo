@@ -3,7 +3,7 @@ rendering surfaces, over SDL3.
 
 Internal, like `_bytes`: the root preamble does not import it, since no
 program opens a window itself; `run` does. `app` is its only consumer, and
-`render` never imports it (see `_gl.mojo`), so the rendering stack stays
+`drawing` never imports it (see `_gl.mojo`), so the rendering stack stays
 usable with no window at all.
 
 `Window` presents a CPU-side RGBA8 buffer; `GLWindow` owns a current OpenGL

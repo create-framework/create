@@ -3,7 +3,7 @@
 from std.reflection import SourceLocation
 from create.app import Context
 from create.geometry import Rectangle
-from create.render import Canvas
+from create.drawing import Canvas
 from ._navigation import _Focus
 from ._theme import _Theme
 

@@ -219,7 +219,7 @@ Instead of the star, a program can import each name it uses from the subpackage 
 
 ```mojo
 from create.app import Program, Context, run
-from create.render import Canvas
+from create.drawing import Canvas
 from create.color import Color
 from create.math import Point, sin
 ```
@@ -234,6 +234,6 @@ neither builds faster.
 - **Named imports** show where every name comes from and bring in only the ones specified. But the
   list has to be kept up to date, and each new name used is an error until it is added.
 
-A subpackage star, such as `from create.render import *`, is not a middle way. Each subpackage
-exports only the names it defines, so `from create.render import *` brings in `Canvas` but not the
+A subpackage star, such as `from create.drawing import *`, is not a middle way. Each subpackage
+exports only the names it defines, so `from create.drawing import *` brings in `Canvas` but not the
 `Color` and `Point` that its methods take.

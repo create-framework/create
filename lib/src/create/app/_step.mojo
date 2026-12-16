@@ -1,4 +1,4 @@
-from create.render.canvas import Canvas, _PersistentCanvasState
+from create.drawing.canvas import Canvas, _PersistentCanvasState
 from create.app.context import Context
 from ._driver import _Driver
 
