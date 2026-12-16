@@ -70,13 +70,13 @@ struct Sketchbook(Program):
     var last: Point  # where the pointer was at the last event
     var drawing: Bool  # whether the left button is down, event by event
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         canvas.disable_autoclear()  # keep what is drawn from frame to frame
         canvas.background(Color.WHITE)
         self.last = app.input.mouse_position
         self.drawing = False
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.stroke(Color.BLACK, thickness=3)
         for event in app.input.mouse_events():
             if event.is_press():

@@ -19,7 +19,7 @@ struct Menu(Program):
     var ui: UI
     var play: WidgetHandle[Button]
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         canvas.set_color_scheme(ColorScheme.dark())
         var ui = UI()
         var play = ui.add(Button("Play", Rectangle((0, 0), 160, 40)))

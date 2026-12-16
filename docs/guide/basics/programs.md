@@ -30,10 +30,10 @@ from create import *
 
 
 struct Example(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(Color.WHITE)
         if app.input.is_pressed(Mouse.LEFT):  # held this frame
             canvas.fill(Color.ORANGE)
@@ -233,12 +233,12 @@ struct Ball(Program):
     var velocity: Vector
     var color: Color
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.position = Point(0, 0)
         self.velocity = Vector(240, 180)
         self.color = Color.ORANGE
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         self.position = self.position + self.velocity * app.time.delta
         canvas.fill(self.color)
         canvas.circle(self.position, 20)

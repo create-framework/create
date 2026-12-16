@@ -20,14 +20,14 @@ struct Jumper(Program):
     var position: Point
     var velocity: Vector
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         app.input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
         app.input.bind("left", Key.A, Key.LEFT, Gamepad.DPAD_LEFT)
         app.input.bind("right", Key.D, Key.RIGHT, Gamepad.DPAD_RIGHT)
         self.position = (0, canvas.bottom() + 20)
         self.velocity = Vector.ZERO
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(Color.WHITE)
         var on_ground = self.position.y <= canvas.bottom() + 20
         if on_ground and app.input.just_pressed("jump"):
