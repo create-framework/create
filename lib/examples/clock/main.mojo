@@ -75,7 +75,7 @@ def two_digits(value: Int) -> String:
 
 
 struct Clock(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         pass
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:

@@ -33,10 +33,10 @@ def next_mode(mode: BlendMode) -> BlendMode:
 struct Blending(Program):
     var mode: BlendMode
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.mode = BlendMode.NORMAL
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         if app.input.just_pressed(Key.SPACE):
             self.mode = next_mode(self.mode)
 

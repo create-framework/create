@@ -57,13 +57,13 @@ struct Sectors(Program):
     var bites: Int
     """How many times the mouth has shut."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.ball = Circle(BALL_HOME, 40)
         self.respawn_in = 0
         self.dragging = False
         self.bites = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         # No camera, so the mouse is already in the space the shapes are in.
         var mouse = app.input.mouse_position
 

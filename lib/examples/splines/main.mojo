@@ -39,7 +39,7 @@ struct Splines(Program):
     var travelled: Float64
     """How far along the curve the dot is."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         # Authored against the 1280x800 passed to run(): the origin is the
         # centre of the window and y grows upward.
         self.points = [
@@ -60,7 +60,7 @@ struct Splines(Program):
                 return i
         return -1
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         # No camera, so the mouse is already in the space the points are in.
         var mouse = app.input.mouse_position
 
