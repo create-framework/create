@@ -48,11 +48,11 @@ struct Hello(Program):
     var greeting: String
     var position: Point
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.greeting = "Hello, world!"
         self.position = (0, 0)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.font_size(48)
         canvas.text(self.greeting, self.position)
 
