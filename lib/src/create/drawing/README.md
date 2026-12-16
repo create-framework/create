@@ -1,10 +1,10 @@
 # `create.drawing` internals
 
-`create.drawing` turns drawing into pixels. A `Canvas` render call records a command and touches no
-pixels. When the frame is presented, a `Backend` replays the frame's commands, on the CPU rasteriser
-or through OpenGL 3.3. Pixel reads and captures replay on the CPU either way. This page is for
-working on the package: the [user guide](../../../../docs/guide/README.md) covers using it, and
-[ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layering rules.
+`create.drawing` turns what a program draws into pixels. A `Canvas` render call records a command
+and touches no pixels. When the frame is presented, a `Backend` replays the frame's commands, on the
+CPU rasteriser or through OpenGL 3.3. Pixel reads and captures replay on the CPU either way. This
+page is for working on the package: the [user guide](../../../../docs/guide/README.md) covers using
+it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layering rules.
 
 ## Files
 
@@ -79,7 +79,7 @@ shadows blur analytically, unless their stroke is dashed (see Dashes). A plain t
 no rounding and no visible stroke (`is_plain_triangle`), isn't lowered either: it is one
 `fill_triangle` pass on the CPU, or one triangle on the GPU.
 
-**`render` decides how every shape is drawn; a shape knows nothing of drawing.**
+**`drawing` decides how every shape is drawn; a shape knows nothing of drawing.**
 `canvas.draw(shape)` calls `draw_geometry` (`_geometry_target.mojo`), which matches the shape's type
 to its kind when the program is compiled and calls the target's primitive for it (`_rectangle`,
 `_circle`, `_ellipse`, `_capsule`, `_triangle`, `_sector`, `_polygon`, `_line`, `_curves`); on
@@ -901,7 +901,7 @@ Before optimising: `pixi run benchmark frame` measures ~6 ms/frame at 1920x1080 
 vertex list stops reallocating after frame 1; orphan-then-`glBufferSubData` measured identical to
 the current single `glBufferData`. `pixi run benchmark raster` measures CPU rasterisation headless.
 
-**`render` reaches GL without `_window`:** `_gl.mojo` `dlopen`s SDL itself and resolves through
+**`drawing` reaches GL without `_window`:** `_gl.mojo` `dlopen`s SDL itself and resolves through
 `SDL_GL_GetProcAddress`. A GL context must be current before `GL()` is constructed.
 
 **FFI rules for `_gl.mojo`** (calls go through bitcast `thin abi("C")` pointers; this works):

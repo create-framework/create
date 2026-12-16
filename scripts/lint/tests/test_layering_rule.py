@@ -91,7 +91,7 @@ class LayeringDocTest(unittest.TestCase):
 
     def test_a_package_left_out_of_a_row_fails(self):
         text = self.architecture().replace(
-            "| Rendering | `drawing` | `geometry`, ", "| Rendering | `drawing` | "
+            "| Drawing | `drawing` | `geometry`, ", "| Drawing | `drawing` | "
         )
         found = self.doc_failures(text)
         self.assertEqual(len(found), 1)

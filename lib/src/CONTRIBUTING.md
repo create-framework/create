@@ -17,7 +17,7 @@ type. Free functions and constants that belong to a type live in its file.
 Internal types are exempt. One that serves a single public type lives in that type's file, such as
 `JSON`'s `_Parser` in `json.mojo`, unless it belongs to a part of that type's internals moved into a
 file of its own, as described below; one shared by several lives in an `_`-prefixed file, such as
-the render commands in `render/_command.mojo`.
+the render commands in `drawing/_command.mojo`.
 
 **A type whose internals grow large moves whole parts of them into files beside it.** Its public
 methods stay in its own file. A part that can be understood apart from the rest moves into an

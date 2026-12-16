@@ -326,7 +326,7 @@ hold a device. A `UI` that sees a device claimed by another ignores it.
 
 ## Styling
 
-**Every part of a widget is a shape drawn in a `Style`,** `render`'s own. A button, a label and a
+**Every part of a widget is a shape drawn in a `Style`,** `drawing`'s own. A button, a label and a
 panel have one part; a slider, a checkbox and a text field have several, each a field of the widget
 (`handle`) and a keyword of `ui.set_style` (`slider_handle=`). What a part's style means follows
 from the shape it is drawn as: a slider's track is a `Line`, so its stroke is the track; its handle

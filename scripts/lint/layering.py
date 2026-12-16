@@ -11,7 +11,7 @@ together.
 LAYERS = [
     ("UI", ["ui"]),
     ("Application", ["app", "input"]),
-    ("Rendering", ["drawing"]),
+    ("Drawing", ["drawing"]),
     ("Media and data", ["image", "text", "audio", "animation", "data", "files"]),
     ("Core", ["math", "color", "time", "geometry"]),
     ("Leaves", ["_bytes", "_library", "_path", "_native", "_stop"]),
