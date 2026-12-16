@@ -30,7 +30,7 @@ repository's root, not from this folder.
    the package's README if it has one, and the guide for the part you are changing (see [Read
    next](#read-next)).
 
-4. **Test what the change can reach**: `pixi run test render` runs one subpackage's tests (see
+4. **Test what the change can reach**: `pixi run test drawing` runs one subpackage's tests (see
    [Building and testing](#building-and-testing)), `pixi run run-examples` builds every example and
    runs it headless for a few frames, which catches a change of the public API and a failure at
    startup, and `pixi run lint` checks the conventions (see [Lint](../CONTRIBUTING.md#lint)). New
@@ -51,7 +51,7 @@ pixi run example hello                    # by name; no argument lists them
 pixi run benchmark frame                  # lib/benchmarks/, same form; frame --cpu for the CPU backend
 pixi run benchmark-compile                # how long each program in lib/benchmarks/compile takes to compile; --against main compares
 pixi run test                             # whole suite, concurrent; a warning in a test fails it
-pixi run test render                      # subpackage, file name sans test_, or path; several allowed
+pixi run test drawing                     # subpackage, file name sans test_, or path; several allowed
 pixi run test -j 4 canvas tween           # pin worker count (default nproc, max 8)
 pixi run test --shard 2/4                 # every 4th file from the 2nd; CI runs 4 shards
 pixi run precompile                       # type-check the library into build/lib/create.mojoc; a warning fails it
@@ -144,7 +144,7 @@ those two. A program is named by its file's name in `lib/benchmarks/compile` wit
 passes (from `mojo build --mlir-timing`), which say which stage is slow, such as loading the
 declarations a program reaches (`Import Mojo`) or LLVM, and the program's IR functions counted by
 package. A function counts for the package its name is in and for every Create package its name
-mentions, so `List[Command]` counts for `render` as well as `std`. The pass list doesn't name the
+mentions, so `List[Command]` counts for `drawing` as well as `std`. The pass list doesn't name the
 code, so to find what is slow, compare the packages' programs, then take calls out of the slow one.
 
 **`--against main` checks that a change helps.** It builds `main`'s package in a temporary worktree

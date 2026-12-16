@@ -25,8 +25,8 @@ The runner sets `CREATE_THREADS=2`, so a CPU replay that draws in tiles uses at 
 (see [Tiles and threads](../src/create/drawing/README.md#tiles-and-threads)): it runs up to 8 files
 at once, and a pool of every core in each would crowd the machine. Only a large or busy frame draws
 in tiles, so most tests, with their small canvases, still replay on one thread; the tiled replay is
-tested directly by `render/test_tiled_replay.mojo` and `render/test_pool.mojo`. A tiled replay must
-give exactly the pixels one thread gives. `render/test_tiled_replay.mojo` checks that for each
+tested directly by `drawing/test_tiled_replay.mojo` and `drawing/test_pool.mojo`. A tiled replay
+must give exactly the pixels one thread gives. `drawing/test_tiled_replay.mojo` checks that for each
 drawing feature, drawn in windows of rows and on pools of 1, 2 and 8 threads, and checks that every
 kind of command writes only the rows it is binned to. A new kind of command, or a new feature of
 one, adds its case there.
@@ -66,16 +66,16 @@ how a test in any package imports `_stops`.
 directly for input-driven behaviour.
 
 **GPU coverage, three tiers:**
-- `render/test_gl_parity.mojo` renders one shape kind per frame through both backends, with
+- `drawing/test_gl_parity.mojo` renders one shape kind per frame through both backends, with
   antialiasing off and again at `MEDIUM`, and compares structurally (bounding box, centroid, ink
   coverage within tolerance, interior colour), not pixel by pixel. The rasterisers may legitimately
   differ at edges, and demanding exactness would rule out GPU antialiasing.
 - `run_headless(..., backend=RenderBackend.GPU)` for what parity can't see across several commands
   in one frame: batch breaks, buffer growth and per-frame texture cleanup
-  (`render/test_gl_batching.mojo`), and the GPU capture paths (`render/test_gl_capture.mojo`).
+  (`drawing/test_gl_batching.mojo`), and the GPU capture paths (`drawing/test_gl_capture.mojo`).
 - Per pixel, where both backends are meant to compute the same colour:
-  `render/test_gradient_fill.mojo` renders each gradient scene through both and compares every pixel
-  at least two pixels from an edge, within one level per channel.
+  `drawing/test_gradient_fill.mojo` renders each gradient scene through both and compares every
+  pixel at least two pixels from an edge, within one level per channel.
 
 GL tests skip without a context. Their windows are `GLWindow(..., offscreen=True)` (as is
 `run_headless`'s GPU path). They use SDL's offscreen driver, which is never shown and needs no

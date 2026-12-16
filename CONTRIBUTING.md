@@ -101,7 +101,7 @@ guide's navigation and the words the prose style rules out. Each failure names t
 and the section of the guide that states it, so the message is enough to fix it:
 
 ```text
-lib/src/create/drawing/camera.mojo:1: layering: render may not import app; it may import: _bytes, _library, _native, _path, _stop, animation, color, geometry, image, math, text (see lib/ARCHITECTURE.md#layering)
+lib/src/create/drawing/camera.mojo:1: layering: drawing may not import app; it may import: _bytes, _library, _native, _path, _stop, animation, color, geometry, image, math, text (see lib/ARCHITECTURE.md#layering)
 ```
 
 - **`pixi run lint --list`** lists every rule, what it checks and where the convention is written.
@@ -161,7 +161,7 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
   dependencies), `ci`, `chore`.
 - The scope is the project or subpackage of the repo a change is confined to. The allowed scopes
   are:
-  - `render`, `geometry`, `app`, etc., for changes confined to a subpackage of the library, as in
+  - `drawing`, `geometry`, `app`, etc., for changes confined to a subpackage of the library, as in
     the [module table](lib/ARCHITECTURE.md#module-layout)
   - `lib`, for a change confined to the library but spanning several subpackages
   - `cli`, for a change confined to the command line tool
@@ -179,7 +179,7 @@ it quotes does.
 
 ```text
 feat(geometry): Add Capsule
-fix(render): Clip a rotated image's edge to the frame
+fix(drawing): Clip a rotated image's edge to the frame
 refactor(app)!: Rename Context.window_size to Context.design_size
 docs: Move the release process to RELEASING.md
 ```

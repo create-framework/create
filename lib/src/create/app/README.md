@@ -78,7 +78,7 @@ loop, and `step` takes only `(program, context, state)`. Each tick, and a new `C
 `time.elapsed` and `real_elapsed` to `time`'s process-wide run clock (`_run_clock`), which
 `Animator` and `Tween` read instead of being ticked. Every frame's `Canvas` comes from
 `context._new_canvas(state^)` and every remap from `context._set_viewport`, so the settings that map
-the design onto the window reach `render` in one place.
+the design onto the window reach `drawing` in one place.
 
 `apply_events` keeps only what needs the loop: mapping pointer positions into screen space. Every
 write to a device goes through one of its `_`-prefixed methods (`keyboard._key_down`,

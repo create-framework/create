@@ -19,7 +19,7 @@ internals](#package-internals).
 | `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Matrix` and its functions, `Number` (the type of number parameters, an `Int` or a `Float64`), `OptionalNumber` (the type of number keywords such as `blur=12`), `Random`, `Noise`, `Easing`/`ease`, `PI`/`TAU`, `lerp`, `map` and the other scalar helpers, and the maths functions (`sin`, `sqrt`, `log`, `clamp`, …), which take a `Number` |
 | `time` | `lib/src/create/time/` | `Time` (the frame clock `Context` ticks), `Clock` and the run clock that playheads read (`_run_clock`), `DateTime` (the wall clock) |
 | `files` | `lib/src/create/files/` | A program's own files: `load_text`/`save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` (a per-user folder for saves and settings), and `source_path`, which resolves a path against the calling source file as every loader does |
-| `geometry` | `lib/src/create/geometry/` | The shapes (`Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, `Shape`, `Line`, `Arc`), `FillRule`, `Bezier`, `Spline`, `Path` (an open line of pieces, which `close()` makes a `Shape`), the `Geometry`/`Region`/`Curve` traits, `overlaps`/`contains`/`intersects`, corner rounding's maths. Values and tests only: how a shape is drawn is `render`'s. One file per shape; `_collider.mojo` decides every test between a `Circle`, `Capsule`, `Rectangle`, `Triangle` or `Line` as a convex core grown by a radius, and `_rings.mojo` every test of a region of straight edges, a `Polygon` or a `Shape`'s outlines flattened. `_outline.mojo` holds the outline a `Path` and a `Shape` both keep, and `_chain.mojo` the maths a `Spline` and a `Path` share as chains of Béziers |
+| `geometry` | `lib/src/create/geometry/` | The shapes (`Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, `Shape`, `Line`, `Arc`), `FillRule`, `Bezier`, `Spline`, `Path` (an open line of pieces, which `close()` makes a `Shape`), the `Geometry`/`Region`/`Curve` traits, `overlaps`/`contains`/`intersects`, corner rounding's maths. Values and tests only: how a shape is drawn is `drawing`'s. One file per shape; `_collider.mojo` decides every test between a `Circle`, `Capsule`, `Rectangle`, `Triangle` or `Line` as a convex core grown by a radius, and `_rings.mojo` every test of a region of straight edges, a `Polygon` or a `Shape`'s outlines flattened. `_outline.mojo` holds the outline a `Path` and a `Shape` both keep, and `_chain.mojo` the maths a `Spline` and a `Path` share as chains of Béziers |
 | `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG), `PixelBuffer` |
 | `animation` | `lib/src/create/animation/` | The playheads: `Tween`, and `Animation` (a sprite's frames) with its `Animator`. Each keeps time off the run clock |
 | `text` | `lib/src/create/text/` | `Font` (FreeType faces, glyph rasterisation), `FontWeight`, the packaged Noto faces (compiled in: `_noto.mojo`, generated from `fonts/`) |
@@ -36,7 +36,7 @@ internals](#package-internals).
 ## How a frame runs
 
 A program's frame passes through three packages: `app` runs the loop, `input` holds what the user
-did, and `render` turns drawing into pixels.
+did, and `drawing` turns what the program draws into pixels.
 
 1. **`run[P]` starts the run** (`app`). It seeds the `Context` from its arguments, and branches once
    on `backend` into the CPU loop or the GL one; `run_headless`, and `run` with `headless` set, run
@@ -48,7 +48,7 @@ did, and `render` turns drawing into pixels.
    every player's actions from the devices (`context._read_actions`), builds a fresh `Canvas`
    (`context._new_canvas`) and calls `update`. Once `update` returns, it acts on the built-in
    actions the run handles itself, full screen and quit (`context._apply_builtin_actions`).
-4. **A render call records, never paints** (`render`). Each `Canvas` call appends a command to the
+4. **A render call records, never paints** (`drawing`). Each `Canvas` call appends a command to the
    frame's `Backend`, carrying the style and transform as they were when the call was made.
 5. **Presenting replays the frame**: on the CPU, the commands are rasterised onto the window's
    pixels; on the GPU, they are tessellated into one vertex buffer and drawn through OpenGL 3.3.
@@ -84,7 +84,7 @@ further in and from the leaves; within a layer, `app` imports `input` and `anima
 |---|---|---|
 | UI | `ui` | `app`, `drawing`, `input`, `geometry`, `color`, `text`, `math`, `_native`, `_stop` |
 | Application | `app`, `input` | `app`: `input`, `drawing`, `image`, `math`, `time`, `_native`, `_stop`; `input`: `math`, `_stop` |
-| Rendering | `drawing` | `geometry`, `color`, `image`, `animation`, `text`, `math`, `_bytes`, `_library`, `_path`, `_native`, `_stop` |
+| Drawing | `drawing` | `geometry`, `color`, `image`, `animation`, `text`, `math`, `_bytes`, `_library`, `_path`, `_native`, `_stop` |
 | Media and data | `image`, `text`, `audio`, `animation`, `data`, `files` | `animation`: `image`, `math`, `time`, `_native`, `_path`, `_stop`; `image`: `color`, `_bytes`, `_library`, `_native`, `_path`, `_stop`; `audio`: `math`, `_bytes`, `_library`, `_native`, `_path`, `_stop`; `text`: `_bytes`, `_library`, `_native`, `_path`; `data` and `files`: `_native`, `_path`, `_stop` |
 | Core | `math`, `color`, `time`, `geometry` | `math`: `_stop`; `time`: nothing; `color`: `math`; `geometry`: `math`, `_stop` |
 | Leaves | `_bytes`, `_library`, `_path`, `_native`, `_stop` | Nothing |
@@ -109,7 +109,7 @@ flowchart TB
                 app["app"] ~~~ input["input"]
             end
 
-            subgraph drawingRing["Layer 3: Rendering"]
+            subgraph drawingRing["Layer 3: Drawing"]
                 direction TB
                 drawing["drawing"]
 
@@ -183,24 +183,24 @@ flowchart TD
 
 The rules behind it, and what each one buys:
 
-- **`ui`** is the top layer's only package, and nothing imports it. An image in a `UI` is `render`'s
-  `Picture`, so `ui` doesn't name `image`.
+- **`ui`** is the top layer's only package, and nothing imports it. An image in a `UI` is
+  `drawing`'s `Picture`, so `ui` doesn't name `image`.
 - **`_window`** is `app`'s platform layer, inside it as `app/_window`. It imports nothing from
   `create` but `_library`, nothing outside `app` uses it, and nothing re-exports it.
 - **`input`** sits in the application layer beside `app`, the code that fills it, and only `app` and
-  `ui` import it, so nothing in rendering, media and data or Core can depend on what the user did.
-  Its devices are plain state: `app`'s `apply_events` folds each window event in through one
+  `ui` import it, so nothing in drawing, media and data or Core can depend on what the user did. Its
+  devices are plain state: `app`'s `apply_events` folds each window event in through one
   `_`-prefixed method per kind (`keyboard._key_down`, `mouse._button_down`, …), so `input` never
   sees an `Event` and `_window` stays `app`'s alone.
-- **`render` never imports `app`** (it would be a cycle), so it works without a run loop. The
-  settings that map the design onto the window therefore reach `render` as plain values: in `app`,
+- **`drawing` never imports `app`** (it would be a cycle), so it works without a run loop. The
+  settings that map the design onto the window therefore reach `drawing` as plain values: in `app`,
   `context._set_viewport(state, …)` passes the design size and autoscale in, and
   `context._new_canvas(state^)` builds the frame's canvas. Frame-wide drawing settings live on
   `_PersistentCanvasState` itself.
-- **`render` uses `image`, `animation` and `text` only by name.** Only `canvas.image`'s overloads,
+- **`drawing` uses `image`, `animation` and `text` only by name.** Only `canvas.image`'s overloads,
   `canvas.snapshot` and `Picture`, which holds the `Image` it draws, name `Image`, and
   `canvas.image(animator, …)` names `Animator`. `Style`, `canvas.font` and text layout refer to the
-  `Font` type, and `_raster.blit_glyph` takes a `_GlyphInfo` by its internal path. A `render`
+  `Font` type, and `_raster.blit_glyph` takes a `_GlyphInfo` by its internal path. A `drawing`
   function that needs pixels takes a pointer plus width/height, not an image type.
 - **`animation`** holds the playheads: `Tween`, and `Animator` with the asset it plays, `Animation`.
   This mirrors `audio`, which holds `Playback` beside the `Sound` it plays. It is the only package
@@ -213,12 +213,12 @@ The rules behind it, and what each one buys:
 - **Core** is what every other layer builds on. It loads no libraries (`time`'s `DateTime` calls
   libc directly), holds no platform code and knows nothing about drawing.
   - **`geometry`** holds values and their tests, so collision code (`overlaps`, `contains`) never
-    sees `render`: `render` decides how each shape and curve is drawn.
+    sees `drawing`: `drawing` decides how each shape and curve is drawn.
   - **`color`** sits below `image` so that `Image.pixel` can return a `Color` without a
-    `render`↔`image` cycle. It holds `ColorScheme` and `ColorRole` too, so a `render` `Style` can
-    name a colour by role and the canvas can resolve it, with `ui` drawing in the same schemes.
-    `Gradient` is `render`'s, not `color`'s: it has points, and a transform that fits it to a shape,
-    so it is drawing paint, like `StrokeDash`, rather than a colour value.
+    `drawing`↔`image` cycle. It holds `ColorScheme` and `ColorRole` too, so a `Style` in `drawing`
+    can name a colour by role and the canvas can resolve it, with `ui` drawing in the same schemes.
+    `Gradient` is `drawing`'s, not `color`'s: it has points, and a transform that fits it to a
+    shape, so it is drawing paint, like `StrokeDash`, rather than a colour value.
   - **`time`** holds the layer's only shared state, the run clock `_run_clock`. It is process-wide,
     and `app` copies `Context.time` into it once a frame, so a playhead can read the time without
     the clock being passed to it as an argument.
@@ -229,7 +229,7 @@ The rules behind it, and what each one buys:
   - **`_library`** is imported by every package with FFI bindings, `_window` included. How a binding
     uses it is in [lib/src/CONTRIBUTING.md](src/CONTRIBUTING.md#shared-libraries).
   - **`_native`** is how a package reaches the compiled library, which holds its machinery:
-    `render`, `app` and `ui`, and the loaders in `image`, `animation`, `text`, `audio`, `data` and
+    `drawing`, `app` and `ui`, and the loaders in `image`, `animation`, `text`, `audio`, `data` and
     `files`. See [The compiled library](#the-compiled-library).
   - **`_stop`** is imported by every package with a public function that stops the program over a
     mistake in it. How such a function uses it is in
@@ -286,10 +286,10 @@ recording calls, is compiled into the program itself and inlined there.
   drops, and calls into it for the reads, captures, text measurement and image interning; the
   recording calls write the command buffer through `handle[]`.
 - **The CPU replay's threads are the library's.** The CPU replay draws a large frame in tiles of
-  rows on a pool of threads (`render/_pool.mojo`), which the library starts once and keeps for the
+  rows on a pool of threads (`drawing/_pool.mojo`), which the library starts once and keeps for the
   run. Its workers run only the replay's drawing, never a program's code: `create` and `update` run
   on the thread that called `run`, and a frame's commands are recorded before any worker draws them.
-  `CREATE_THREADS` sets how many threads the pool has (see the [`render`
+  `CREATE_THREADS` sets how many threads the pool has (see the [`drawing`
   README](src/create/drawing/README.md#tiles-and-threads)).
 - **Where it is found:** at `CREATE_LIBRARY`, which the pixi activation and the test scripts set;
   then in `$CONDA_PREFIX/lib`, where the conda package installs it; then, on macOS, as
@@ -315,7 +315,7 @@ compiler seconds:
 - **A large value kept in a field** costs the optimiser time on every move of the program's struct,
   growing faster than its fields. So a widget keeps its look, several resolved styles, behind an
   `ArcPointer` (`ui/_standalone.mojo`, `_Looked`). A `Style` keeps its 26 optional parts behind one
-  too (`render/style.mojo`, `_StyleParts`), so copying or dropping a style, which every widget's
+  too (`drawing/style.mojo`, `_StyleParts`), so copying or dropping a style, which every widget's
   constructor does several times, costs a reference count rather than a branch for each part.
 - **A value built and dropped costs nothing** once optimised, since the optimiser deletes it: to
   measure what a call costs, keep its result.
