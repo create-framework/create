@@ -53,11 +53,11 @@ canvas](../drawing/canvas.md#the-background)). See
 
 ## Running a program
 
-`run[P](title)` opens a window and runs `P` in it until it quits. Its other arguments are keywords
-with defaults:
+`run[P]()` opens a window and runs `P` in it until it quits. Each of its arguments has a default:
 
 | Argument | Default | What it sets |
 |---|---|---|
+| `title` | The name of the program's struct, such as `"Example"` | The text in the window's title bar |
 | `mode` | `WindowMode.WINDOWED` | `WINDOWED`, `MAXIMIZED`, `FULLSCREEN` or `BORDERLESS` |
 | `width`, `height` | `1280`, `720` | The design size, see [Coordinates](coordinates.md#design-size-and-autoscale) |
 | `backend` | `RenderBackend.CPU` | Which renderer draws the frames, below |
@@ -111,6 +111,8 @@ var development = RunSettings(width=800, height=600, backend=RenderBackend.GPU)
 var release = development.with(mode=WindowMode.FULLSCREEN)
 run[Game]("Game", development)
 ```
+
+The title can be left out here too, so `run[Game](development)` opens a window titled "Game".
 
 `RunSettings` has two settings `run`'s keywords don't:
 
