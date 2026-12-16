@@ -82,11 +82,11 @@ A camera controls the view in two ways:
   of the world fits across the screen; at 0.5, everything appears half as big, and twice as much
   fits. Set it with `camera.set_zoom(value)`. A zoom that is not more than 0 stops the program.
 
-The camera is the program's own: build it in `create`, keep it as a field, and move it whenever you
-like. Then, every frame, hand it to the canvas with `canvas.set_camera(camera)`, before drawing the
-world. From that call on, every render call, and every transform block, draws through it. Like the
-style, the camera is reset at the end of each frame, which is why it is set every frame rather than
-once.
+The camera is the program's own: build it in `__init__`, keep it as a field, and move it whenever
+you like. Then, every frame, hand it to the canvas with `canvas.set_camera(camera)`, before drawing
+the world. From that call on, every render call, and every transform block, draws through it. Like
+the style, the camera is reset at the end of each frame, which is why it is set every frame rather
+than once.
 
 A camera that follows the player is the commonest kind. Setting its position to the player's each
 frame works, but the view then jerks with every sudden move. Moving it a fraction of the way towards
@@ -142,10 +142,10 @@ later with `app.window.set_autoscale(mode)`:
 
 The bars `FIT` leaves are black unless you colour them with `app.window.set_letterbox_color(color)`.
 
-The design size and autoscale mode set from `create` take effect from the second frame, so to affect
-the very first frame, pass them to `run` instead. A width or height that isn't more than 0 stops the
-program. Everything scales with the design, including font sizes, stroke thicknesses and images: one
-unit is `canvas.pixel_scale()` of the window's pixels. See
+The design size and autoscale mode set from `__init__` take effect from the second frame, so to
+affect the very first frame, pass them to `run` instead. A width or height that isn't more than 0
+stops the program. Everything scales with the design, including font sizes, stroke thicknesses and
+images: one unit is `canvas.pixel_scale()` of the window's pixels. See
 [lib/examples/window](../../../lib/examples/window/main.mojo).
 
 ## Pixel density
@@ -177,7 +177,7 @@ app.window.set_pixel_density(1)
   any density. `canvas.pixel_scale()`, the frame's pixels to a unit, is the density times the
   design's scale.
 - **A change applies from the next frame,** which starts cleared, as after the window is resized.
-  Set it in `create` to draw at it from the second frame.
+  Set it in `__init__` to draw at it from the second frame.
 - **It is never more than the display's.** A higher density is drawn at the display's, and
   `app.window.pixel_density()` reads back the density asked for, capped at the display's. The
   frame's size is rounded to whole pixels, so at a density such as 1.1 the frame's own density can

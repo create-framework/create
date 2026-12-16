@@ -41,14 +41,14 @@ did, and `drawing` turns what the program draws into pixels.
 1. **`run[P]` starts the run** (`app`). It seeds the `App` from its arguments, and branches once on
    `backend` into the CPU loop or the GL one; `run_headless`, and `run` with `headless` set, run a
    loop of each kind too.
-2. **Frame 1 starts with `create`.** The loop derives the viewport (the design size mapped onto the
-   window), then `first_step` calls `create` and frame 1's `update` on the same canvas, presents
-   what they drew, and starts the clock.
+2. **Frame 1 starts with `__init__`.** The loop derives the viewport (the design size mapped onto
+   the window), then `first_step` builds the program with its `__init__` and runs frame 1's `update`
+   on the same canvas, presents what they drew, and starts the clock.
 3. **Every later frame**, the loop pumps the window's events (from `_window`) and folds them into
-   the `App`'s devices with `apply_events`, ticks `app.time`, then calls `step`, which reads every
-   player's actions from the devices (`app.input._read_actions`), builds a fresh `Canvas`
-   (`app._new_canvas`) and calls `update`. Once `update` returns, it acts on the built-in actions
-   the run handles itself, full screen and quit (`app._apply_builtin_actions`).
+   `app.input` with `apply_events`, ticks `app.time`, then calls `step`, which reads every player's
+   actions from the devices (`app.input._read_actions`), builds a fresh `Canvas` (`app._new_canvas`)
+   and calls `update`. Once `update` returns, it acts on the built-in actions the run handles
+   itself, full screen and quit (`app._apply_builtin_actions`).
 4. **A render call records, never paints** (`drawing`). Each `Canvas` call appends a command to the
    frame's `Backend`, carrying the style and transform as they were when the call was made.
 5. **Presenting replays the frame**: on the CPU, the commands are rasterised onto the window's
@@ -58,14 +58,14 @@ did, and `drawing` turns what the program draws into pixels.
 ```mermaid
 flowchart LR
     run["run[P]: seed the App, pick the backend"] --> viewport["Derive the viewport"]
-    viewport --> first["first_step: create, then frame 1's update"]
+    viewport --> first["first_step: __init__, then frame 1's update"]
     first --> record["Render calls record commands<br/>into the frame's Backend"]
     record --> present{"Present"}
     present -->|CPU| raster["Rasterise onto the window's pixels"]
     present -->|GPU| gl["Tessellate, draw through OpenGL 3.3"]
     raster --> pump["Pump the window's events"]
     gl --> pump
-    pump --> apply["apply_events: fold them into<br/>keyboard, mouse, gamepads"]
+    pump --> apply["apply_events: fold them<br/>into app.input"]
     apply --> tick["Tick app.time"]
     tick --> step["step: read the actions, fresh Canvas,<br/>call update, act on the built-ins"]
     step --> record
@@ -191,10 +191,10 @@ The rules behind it, and what each one buys:
 - **`_window`** is `app`'s platform layer, inside it as `app/_window`. It imports nothing from
   `create` but `_library`, nothing outside `app` uses it, and nothing re-exports it.
 - **`input`** sits in the application layer beside `app`, the code that fills it, and only `app` and
-  `ui` import it, so nothing in drawing, media and data or Core can depend on what the user did. Its
-  devices are plain state: `app`'s `apply_events` folds each window event in through one
-  `_`-prefixed method per kind (`keyboard._key_down`, `mouse._button_down`, …), so `input` never
-  sees an `Event` and `_window` stays `app`'s alone.
+  `ui` import it, so nothing in drawing, media and data or Core can depend on what the user did.
+  `Input` is plain state: `app`'s `apply_events` folds each window event in through one `_`-prefixed
+  method per kind (`input._key_down`, `input._mouse_button_down`, …), so `input` never sees an
+  `Event` and `_window` stays `app`'s alone.
 - **`drawing` never imports `app`** (it would be a cycle), so it works without a run loop. The
   settings that map the design onto the window therefore reach `drawing` as plain values: in `app`,
   `app.window._set_viewport(state, …)` passes the design size and autoscale in, and
@@ -284,15 +284,15 @@ recording calls, is compiled into the program itself and inlined there.
   the handle's origin, never an untracked one, or the handle could be dropped while the reference is
   in use.
 - **What crosses:** `run` and `run_headless` hand the library a `_Driver` (`app/_driver.mojo`), the
-  program's `create` and `update` as two C callbacks, and the loops call it wherever they need the
+  program's `__init__` and `update` as two C callbacks, and the loops call it wherever they need the
   program. `Canvas` keeps its `Backend` behind a `BackendHandle`, which the library builds and
   drops, and calls into it for the reads, captures, text measurement and image interning; the
   recording calls write the command buffer through `handle[]`.
 - **The CPU replay's threads are the library's.** The CPU replay draws a large frame in tiles of
   rows on a pool of threads (`drawing/_pool.mojo`), which the library starts once and keeps for the
-  run. Its workers run only the replay's drawing, never a program's code: `create` and `update` run
-  on the thread that called `run`, and a frame's commands are recorded before any worker draws them.
-  `CREATE_THREADS` sets how many threads the pool has (see the [`drawing`
+  run. Its workers run only the replay's drawing, never a program's code: `__init__` and `update`
+  run on the thread that called `run`, and a frame's commands are recorded before any worker draws
+  them. `CREATE_THREADS` sets how many threads the pool has (see the [`drawing`
   README](src/create/drawing/README.md#tiles-and-threads)).
 - **Where it is found:** at `CREATE_LIBRARY`, which the pixi activation and the test scripts set;
   then in `$CONDA_PREFIX/lib`, where the conda package installs it; then, on macOS, as

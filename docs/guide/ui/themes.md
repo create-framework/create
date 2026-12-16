@@ -8,7 +8,7 @@ every widget of a kind, or the surface they sit on.
 ## Colours
 
 **Widgets are drawn in a `ColorScheme`: the canvas's, set with `canvas.set_color_scheme(scheme)`.**
-It lasts until changed, so set it once in `create`, and draw your own things in it too, so
+It lasts until changed, so set it once in `__init__`, and draw your own things in it too, so
 everything matches:
 
 ```mojo

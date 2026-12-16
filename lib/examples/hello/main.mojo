@@ -6,7 +6,7 @@ The program from the "How a Program Works" section of the README.
 from create import *
 
 
-struct MyApp(Program):
+struct Hello(Program):
     var greeting: String
     var position: Point
 
@@ -20,4 +20,4 @@ struct MyApp(Program):
 
 
 def main() raises:
-    run[MyApp]("Hello")
+    run[Hello]()

@@ -85,7 +85,7 @@ without reading the docs:
   - **A part of the style is switched on by its own call,** whatever it is given:
     `canvas.fill(...)`, `canvas.stroke(...)` and `canvas.shadow(...)`. A call for one detail of a
     part, such as `canvas.stroke_cap(...)`, leaves the switch as it was.
-- **Something that happened starts with `just_`:** `keyboard.just_pressed(Key.SPACE)`,
+- **Something that happened starts with `just_`:** `input.just_pressed(Key.SPACE)`,
   `button.just_released()`, `slider.just_changed()`. It is true in the frame it happened in, or
   after the widget's `update` that saw it, and false after that. `is_pressed` is the held state
   beside it.

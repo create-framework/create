@@ -32,13 +32,19 @@ These look like Processing but behave differently, and each one catches people o
   actions](../interaction/actions.md#built-in-actions).
 - **Fading trails need the autoclear off.** Every frame starts cleared, so a translucent
   `background()` blends over a clean frame, not over the last one. Call `canvas.disable_autoclear()`
-  in `create` to keep the previous frame's drawing. See [The
+  in `__init__` to keep the previous frame's drawing. See [The
   background](../drawing/canvas.md#the-background).
 - **Time is in seconds.** Move things by `app.time.delta`, the seconds since the last frame, rather
   than by a fixed step per frame, so they move at the same speed at any frame rate. See
   [Time](../motion/time.md).
 - **State lives in fields.** A program is a struct; what Processing keeps in global variables is a
-  field of it, built in `create`. See [Programs](programs.md#parameters-and-fields).
+  field of it, given its starting value in `__init__`, which is the struct's constructor and does
+  `setup()`'s job. See [Programs](programs.md#parameters-and-fields).
+- **The sketch's globals are on `app`.** What Processing makes global in every sketch, such as
+  `frameCount`, `mouseX` and `keyPressed`, is on the `app` that `__init__` and `update` are handed,
+  in three groups: `app.time`, `app.input` and `app.window`. So `frameCount` is
+  `app.time.frame_count()`, and `keyPressed()` with `keyCode == UP` is
+  `app.input.just_pressed(Key.UP)`. Drawing is on the `canvas` beside it.
 
 ## Where things are
 
@@ -46,7 +52,7 @@ These look like Processing but behave differently, and each one catches people o
 
 | Processing | Create |
 |---|---|
-| `setup()` | `create(...)` |
+| `setup()` | `__init__(...)` |
 | `draw()` | `update(...)` |
 | `size(w, h)` | `run[P]("Title", width=w, height=h)`, the [design size](coordinates.md#design-size-and-autoscale) |
 | `fullScreen()` | `run[P](..., mode=WindowMode.FULLSCREEN)` |
