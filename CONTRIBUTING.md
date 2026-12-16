@@ -210,7 +210,7 @@ contributor docs, commit messages and pull requests.
 - **Headings in sentence case, without a full stop:** "Hue, saturation and value".
 - **Examples build.** A complete program starts with `from create import *` and runs as it is. A
   fragment opens with a comment saying where it goes, ``# In `update`:``, and what it assumes, ``#
-  In `create`, building the `random` field:``. A comment beside a line says what the line does, in
+  In `__init__`, building the `random` field:``. A comment beside a line says what the line does, in
   lowercase and without a full stop: `# red, mostly transparent`. A comment on a line of its own is
   written in sentences, capitalised and ending in a full stop: `# Follow the player sideways.`
 - **Links** are relative and written for GitHub (see [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)).

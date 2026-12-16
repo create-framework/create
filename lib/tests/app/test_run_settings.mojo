@@ -177,17 +177,15 @@ def test_from_arguments_without_flags_is_the_base() raises -> None:
     assert_equal(settings.width, 320)
 
 
-@fieldwise_init
 struct Counts(Program):
     """Paints each frame's number into the red channel, and quits on frame
     5."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Counts:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color(UInt8(app.time.frame_count()), 0, 0))
-        return Counts(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color(UInt8(app.time.frame_count()), 0, 0))
@@ -195,15 +193,13 @@ struct Counts(Program):
             app.window.close()
 
 
-@fieldwise_init
 struct QuitsOnFive(Program):
     """Quits on frame 5."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> QuitsOnFive:
-        return QuitsOnFive(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if app.time.frame_count() == 5:

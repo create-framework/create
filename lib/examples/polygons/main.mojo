@@ -44,7 +44,6 @@ def pentagram(position: Point, r: Float64) -> Polygon:
     return Polygon(tips[0], tips[2], tips[4], tips[1], tips[3])
 
 
-@fieldwise_init
 struct Polygons(Program):
     var inner_ratio: Float64
     """The stars' inner radius as a fraction of the outer; Up and Down
@@ -58,14 +57,11 @@ struct Polygons(Program):
     var grab: Vector
     """From the mouse to the pentagram's first vertex, while dragging."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Polygons:
-        return Polygons(
-            inner_ratio=0.45,
-            pentagram=pentagram(PENTAGRAM_HOME, 55),
-            dragging=False,
-            grab=Vector(0, 0),
-        )
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.inner_ratio = 0.45
+        self.pentagram = pentagram(PENTAGRAM_HOME, 55)
+        self.dragging = False
+        self.grab = Vector(0, 0)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # No camera, so the mouse is already in the space the shapes are in.

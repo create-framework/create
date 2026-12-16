@@ -22,7 +22,7 @@ struct Autoscale(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     `run` starts programs in `FIT`, because `OFF` punishes the obvious way to
     write a program: coordinates laid out against the size the author had,
-    silently rearranged on any other display. `create` can pass either other
+    silently rearranged on any other display. `__init__` can pass either other
     mode to `app.window.set_autoscale`.
 
     `FIT` pins `canvas.width()`/`height()` to the design size, so a rectangle at a

@@ -17,7 +17,7 @@ the frame as a window's do.
 derives the mapping from the design size, the autoscale mode and the
 pixel density before `update` runs, so a change to one of them applies
 from the next frame: one frame can't be drawn under two mappings. Set
-them in `create` to have them hold from frame 2, or pass them to `run`
+them in `__init__` to have them hold from frame 2, or pass them to `run`
 to have them hold from frame 1. A reading after such a change reports
 the new value, not the one the frame in hand was built with. The title,
 resizing, the cursor and the letterbox colour show with the frame they
@@ -212,7 +212,7 @@ changed, so setting it every frame from a hover test costs nothing.
 A `UI` shows the hand or the I-beam over its widgets in its place,
 frame by frame, unless it is `HIDDEN` or the mouse is locked; this
 still reads back the program's own.
-Set it in `create` to have it from the first frame. A headless run
+Set it in `__init__` to have it from the first frame. A headless run
 ignores it, and so does a video driver without cursors.
 
 ### `letterbox_color`
@@ -233,7 +233,7 @@ Colour the bars outside the design area under `Autoscale.FIT`.
 
 The bars are painted after `update` returns, so this frame's bars
 take the colour wherever in the frame it is set, and it lasts until
-changed: set it once in `create`. A headless run paints them too.
+changed: set it once in `__init__`. A headless run paints them too.
 
 ### `close`
 

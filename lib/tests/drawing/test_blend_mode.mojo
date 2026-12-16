@@ -153,16 +153,14 @@ def test_a_span_over_translucent_pixels_matches_one_pixel_at_a_time() raises -> 
                 )
 
 
-@fieldwise_init
 struct BlendModes(Program):
     """One square per mode on a `_DST` background, left to right: `ADD`,
     `SUBTRACT`, `MULTIPLY`, `SCREEN`, then `NORMAL` once the guard exits."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> BlendModes:
-        return BlendModes(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(_DST)
@@ -190,13 +188,11 @@ def test_the_canvas_records_the_mode_and_the_guard_restores_it() raises -> None:
     assert_equal(m.pixel(50, 5), _DST, "background under a mode")
 
 
-@fieldwise_init
 struct BackgroundUnderAdd(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> BackgroundUnderAdd:
-        return BackgroundUnderAdd(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(_DST)

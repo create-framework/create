@@ -13,7 +13,7 @@ Resize the window in each autoscale mode:
 Space cycles the modes, F11 (or Alt+Enter) toggles fullscreen, which every
 program does without asking, R lets the window be resized
 or not, F cycles the frame-rate cap, C cycles the cursor over the window
-(starting on the crosshair `create` sets, and hidden at the end).
+(starting on the crosshair `__init__` sets, and hidden at the end).
 """
 
 from create import *
@@ -52,7 +52,6 @@ def cursors() -> List[Cursor]:
     ]
 
 
-@fieldwise_init
 struct WindowDemo(Program):
     var x: Float64
     var dir: Float64
@@ -61,13 +60,15 @@ struct WindowDemo(Program):
     var cursor: Int
     """Which of `cursors()` is set."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> WindowDemo:
-        # Window settings set in `create` show from the first frame.
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        # Window settings set in `__init__` show from the first frame.
         app.window.set_letterbox_color(BARS)
         app.window.set_cursor(Cursor.CROSSHAIR)
 
-        return WindowDemo(x=100, dir=1, cap=0, cursor=1)
+        self.x = 100
+        self.dir = 1
+        self.cap = 0
+        self.cursor = 1
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # Each key changes one of the window's settings. F11 needs no code:

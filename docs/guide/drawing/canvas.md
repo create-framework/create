@@ -16,13 +16,11 @@ width, height)` is `canvas.draw(Rectangle(position, width, height))`:
 from create import *
 
 
-@fieldwise_init
 struct Shapes(Program):
     var sun: Circle
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Shapes:
-        return Shapes(Circle((150, 120), 40))
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.sun = Circle((150, 120), 40)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color(200, 230, 255))

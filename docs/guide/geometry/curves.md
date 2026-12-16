@@ -138,7 +138,7 @@ piece running on from where the last one ended. Each call returns a new path wit
 so the calls chain:
 
 ```mojo
-# In `create`, building the `road` field: a straight, a bend and a curve.
+# In `__init__`, building the `road` field: a straight, a bend and a curve.
 var road = (
     Path((-300, 0))
     .line_to((0, 0))

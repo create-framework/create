@@ -15,15 +15,13 @@ A `Table` holds the rows of a CSV or TSV file, each made of cells of text, like 
 from create import *
 
 
-@fieldwise_init
 struct Scores(Program):
     var table: Table
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Scores:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var table = Table.parse("name,score\nAda,120\nGrace,95\nAlan,140")
         table.sort("score", descending=True)
-        return Scores(table^)
+        self.table = table^
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
@@ -42,7 +40,7 @@ def main() raises:
 A file is loaded, changed and saved again like this:
 
 ```mojo
-# In `create`, with scores.csv's header line "name,score":
+# In `__init__`, with scores.csv's header line "name,score":
 var table = Table.load("scores.csv")
 for ref row in table.rows():
     print(row.string("name"), row.int("score"))

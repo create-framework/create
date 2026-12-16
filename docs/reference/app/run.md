@@ -44,7 +44,7 @@ the window's own pixels, which is how a program authors against the
 display rather than against a fixed space. `app.window.set_autoscale(mode)`
 switches it later in the run.
 
-`app.window.set_design_size(w, h)` pins the same space from inside `create`, which
+`app.window.set_design_size(w, h)` pins the same space from inside `__init__`, which
 is where a program with an opinion of its own states it. The size here is
 the shorthand for the common case where the window and the design agree.
 
@@ -81,7 +81,7 @@ def run[P: Program](
 Run `P` with `settings` until it quits: in a window, or without one when `settings.headless` is set.
 
 The settings mean what `run`'s keywords mean. A `frames` limit quits
-after that many frames, frame 1 (`create` and the first `update`)
+after that many frames, frame 1 (`__init__` and the first `update`)
 included, with a window or without one. A headless run draws as `run_headless` does, 16 ms a frame with no
 input, and lasts until `app.window.close()` or the frame limit; its title and
 window settings are ignored.

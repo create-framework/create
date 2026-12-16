@@ -15,14 +15,12 @@ comptime OUTLINE = COLORS.on_surface
 comptime SHADOW = Color(0, 0, 0, 90)
 
 
-@fieldwise_init
 struct Gradients(Program):
     var sky: Gradient
     var card: Style
     var angle: Float64
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Gradients:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         # Built once: a gradient keeps its stops and ramp for as long as it
         # lives, so the GPU uploads it once.
         var sky = Gradient.linear(
@@ -42,7 +40,9 @@ struct Gradients(Program):
             shadow_blur=16,
         )
 
-        return Gradients(sky, card, 0)
+        self.sky = sky
+        self.card = card
+        self.angle = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(self.sky)

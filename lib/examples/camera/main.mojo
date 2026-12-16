@@ -27,15 +27,14 @@ def post_color(i: Int) -> Color:
     return colors[i % len(colors)]
 
 
-@fieldwise_init
 struct CameraDemo(Program):
     var camera: Camera
     var markers: List[Point]
     """Where the clicks landed, in world space."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> CameraDemo:
-        return CameraDemo(Camera(), [])
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.camera = Camera()
+        self.markers = []
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         var pan = PAN_SPEED * app.time.delta / self.camera.zoom()

@@ -14,8 +14,8 @@ folds the frame's events into before each `update`, and the input
 settings. So `app.window.set_title("Level 2")`,
 `app.time.pause()` and `app.input.just_pressed(Key.SPACE)`.
 
-Handed alongside the `Canvas` to `Program.create`, at the start of
-frame 1, and to every `Program.update`, frame 1's included. The
+Handed alongside the `Canvas` to the program's `__init__`, at the
+start of frame 1, and to every `Program.update`, frame 1's included. The
 drawing's own settings that outlive a frame, such as the autoclear and
 the colour scheme, are on the `Canvas`.
 

@@ -24,18 +24,16 @@ comptime _SWAPPED = Color.BLUE
 """What the drawable holds after each simulated swap."""
 
 
-@fieldwise_init
 struct InkOnce(Program):
-    """A red square in `create`, the autoclear off, and nothing after."""
+    """A red square in `__init__`, the autoclear off, and nothing after."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> InkOnce:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.disable_autoclear()
         with canvas.style(fill=Color.RED, stroke_enabled=False):
             canvas.rectangle((0, 0), 20, 20)
-        return InkOnce(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         pass
@@ -92,19 +90,17 @@ def test_a_frame_with_the_autoclear_off_survives_the_swap() raises -> None:
     _ = win^
 
 
-@fieldwise_init
 struct ReadsOnTop(Program):
-    """Red in `create`, read once to keep frames; nothing more in frame 1; a
+    """Red in `__init__`, read once to keep frames; nothing more in frame 1; a
     blue square in frame 2; frame 3 reads both back."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ReadsOnTop:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.disable_autoclear()
         canvas.background(Color.RED)
         _ = canvas.color_at((0, 0))
-        return ReadsOnTop(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if app.time.frame_count() == 1:

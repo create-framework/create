@@ -117,22 +117,20 @@ def test_with_no_path_each_is_numbered_beside_the_caller() raises -> None:
     assert_true(screenshot)
 
 
-@fieldwise_init
 struct Saver(Program):
     """Saves its frame, numbered, on frames 1 and 3, and records two frames
     from frame 1."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.save_image(
             _ROOT + "frames/frame.png", naming=FileNaming.NUMBERED
         )
         canvas.start_recording(
             _ROOT + "frames/clip.gif", naming=FileNaming.NUMBERED, frames=2
         )
-        return Self(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if app.time.frame_count() == 3:
@@ -150,16 +148,14 @@ def test_a_run_numbers_its_frames_and_recordings() raises -> None:
     assert_false(exists(folder + "frame-0003.png"))
 
 
-@fieldwise_init
 struct TwiceAFrame[gpu: Bool](Program):
     """Saves its second frame twice over: two images at two sizes, two
     numbered images and two screenshots."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
-        return Self(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLUE)

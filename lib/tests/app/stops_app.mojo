@@ -6,11 +6,9 @@ from std.sys import argv
 from create import *
 
 
-@fieldwise_init
 struct Blank(Program):
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Blank:
-        return Blank()
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         pass

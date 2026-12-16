@@ -3,13 +3,11 @@
 from create import *
 
 
-@fieldwise_init
 struct MyApp(Program):
     var logo: Image
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> MyApp:
-        return MyApp(Image.load("assets/logo.png"))
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.logo = Image.load("assets/logo.png")
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.image(self.logo, (0, 50))

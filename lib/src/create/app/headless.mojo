@@ -38,7 +38,7 @@ def run_headless[
     one as an `Image`, read back with `pixel(x, y)` in image coordinates
     (top-left origin, y down).
 
-    The same sequence as `run`, minus the window: frame 1 is `create`
+    The same sequence as `run`, minus the window: frame 1 is `__init__`
     followed by the first `update`, and each later frame is one `update`,
     with the letterbox painted after each. `frames=1` returns frame 1. `width`
     and `height` are the design size; `window_size` is the pixel size of
@@ -190,18 +190,18 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
     var app = App()
     app.window.set_design_size(width, height)
     app.window.set_autoscale(autoscale)
-    # Before create(), from the arguments, as in the windowed loops.
+    # Before `__init__`, from the arguments, as in the windowed loops.
     app.window._set_viewport(state, pw, ph)
     first_step(driver, app, state)
     state._backend[].present(mem.surface(), state._view.scale)
     var now = 0
     app.time._start(now)
-    # Frame 1, `create` and its `update`, ran in `first_step`.
+    # Frame 1, `__init__` and its `update`, ran in `first_step`.
     var frames_run = 1
     while not app.window._closing and _more(frames_run, frames):
         frames_run += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
-        # in create() or a previous update() reaches this one.
+        # in `__init__` or a previous `update` reaches this one.
         app.window._set_viewport(state, pw, ph)
         # This frame's presses, releases and typed text start empty, as
         # apply_events starts them in the windowed loops: there are no events

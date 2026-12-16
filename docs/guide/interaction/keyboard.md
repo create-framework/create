@@ -75,7 +75,7 @@ a settings file the player can edit. A name that isn't a key gives `None`, so a 
 fall back to a default:
 
 ```mojo
-# In `create`: the jump key, read from a settings file, Space if it isn't a key.
+# In `__init__`: the jump key, read from a settings file, Space if it isn't a key.
 var settings = JSON.load("settings.json")
 var jump_key = Key.from_name(settings["jump"].string()).or_else(Key.SPACE)
 ```

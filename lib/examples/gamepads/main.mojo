@@ -15,22 +15,23 @@ comptime BACKGROUND = COLORS.background
 comptime TEXT = COLORS.on_surface
 
 
-@fieldwise_init
 struct Gamepads(Program):
     var positions: List[Point]
     var colors: List[Int]
     var message: String
     var message_until: Float64
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Gamepads:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var positions = List[Point]()
         var colors = List[Int]()
         for i in range(PLAYERS):
             positions.append(Point(Float64(i) * 120 - 180, 0))
             colors.append(i)
 
-        return Gamepads(positions^, colors^, "", 0)
+        self.positions = positions^
+        self.colors = colors^
+        self.message = ""
+        self.message_until = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)

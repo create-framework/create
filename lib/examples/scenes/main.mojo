@@ -21,7 +21,6 @@ from pause import Pause
 from over import Over
 
 
-@fieldwise_init
 struct Scenes(Program):
     var scene: Scene
     var best: Int
@@ -30,16 +29,13 @@ struct Scenes(Program):
     var pause: Pause
     var over: Over
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Scenes:
-        return Scenes(
-            scene=Scene.TITLE,
-            best=0,
-            title=Title(),
-            play=Play(),
-            pause=Pause(),
-            over=Over(),
-        )
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.scene = Scene.TITLE
+        self.best = 0
+        self.title = Title()
+        self.play = Play()
+        self.pause = Pause()
+        self.over = Over()
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         var next: Scene

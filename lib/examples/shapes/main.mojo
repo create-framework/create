@@ -68,14 +68,12 @@ def star(position: Point) -> Shape:
     return Path(start).lines_to(points).close()
 
 
-@fieldwise_init
 struct Shapes(Program):
     var fill_rule: FillRule
     """How every shape is filled; F switches it."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Shapes:
-        return Shapes(FillRule.EVEN_ODD)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.fill_rule = FillRule.EVEN_ODD
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if app.input.just_pressed(Key.F):

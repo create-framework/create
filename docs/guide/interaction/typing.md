@@ -28,7 +28,7 @@ it loses focus, text input goes back to what the program set. If you read `app.i
 directly without a text field, switch text input on yourself:
 
 ```mojo
-# In `create`, to read typed text throughout the run:
+# In `__init__`, to read typed text throughout the run:
 app.input.enable_text_input()
 ```
 
@@ -45,7 +45,7 @@ clipboard. Like every widget, it is a value the program keeps, updates and draws
 [Widgets](../ui/widgets.md)), and it holds the text typed into it:
 
 ```mojo
-# In `create`, building the `name` field:
+# In `__init__`, building the `name` field:
 var name = TextField(rect=Rectangle((0, 0), 320, 40), placeholder="Your name")
 
 # In `update`:

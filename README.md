@@ -44,14 +44,13 @@ example hello`:
 ```mojo
 from create import *
 
-@fieldwise_init
 struct MyApp(Program):
     var greeting: String
     var position: Point
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> MyApp:
-        return MyApp("Hello, world!", (0, 0))
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.greeting = "Hello, world!"
+        self.position = (0, 0)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.font_size(48)

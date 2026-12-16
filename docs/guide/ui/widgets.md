@@ -21,14 +21,13 @@ its value. Each frame, the program does three things with it:
 from create import *
 
 
-@fieldwise_init
 struct Counter(Program):
     var button: Button
     var clicks: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Counter:
-        return Counter(Button("Click me", Rectangle((0, 0), 160, 48)), 0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.button = Button("Click me", Rectangle((0, 0), 160, 48))
+        self.clicks = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.button.update(app, canvas)
@@ -143,20 +142,20 @@ navigation](focus.md)).
 from create import *
 
 
-@fieldwise_init
 struct Settings(Program):
     var ui: UI
     var volume: WidgetHandle[Slider]
     var done: WidgetHandle[Button]
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Settings:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var ui = UI()
         var card = ui.add(Panel())  # fits round what is inside it
         _ = ui.add(Label("Volume"), card)
         var volume = ui.add(Slider(0.8, 0, 1), card)
         var done = ui.add(Button("Done"), card)
-        return Settings(ui^, volume, done)
+        self.ui = ui^
+        self.volume = volume
+        self.done = done
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.ui.update(app, canvas)
@@ -267,7 +266,7 @@ on `ui.add`:
   `height` in a row, is centred unless it is aligned.
 
 ```mojo
-# In `create`, building the `ui` field: a card of settings.
+# In `__init__`, building the `ui` field: a card of settings.
 var card = ui.add(Panel())
 _ = ui.add(Label("Settings", style=Style(font_size=22)), card)
 var line = ui.add(Row(), card)
@@ -295,7 +294,7 @@ like a column's, as tall as its widgets, and is a window onto the stack. What fa
 window is neither drawn nor clicked.
 
 ```mojo
-# In `create`: a list of levels, never taller than 240.
+# In `__init__`: a list of levels, never taller than 240.
 var window = ui.add(ScrollArea(max_height=240), column)
 for name in ["Forest", "Caves", "Castle", "Sky", "Moon"]:
     _ = ui.add(Button(name), window)
@@ -327,7 +326,7 @@ tab's page and hide the others. A hidden page takes no room, so each page is lai
 first one was:
 
 ```mojo
-# In `create`, building the `ui` field and keeping the handles:
+# In `__init__`, building the `ui` field and keeping the handles:
 var tabs = ui.add(Tabs(["General", "Audio"]), column)
 var general = ui.add(Column(), column)
 _ = ui.add(TextField(placeholder="Your name"), general)
@@ -350,7 +349,7 @@ were turned with it, its text included. It works where it is drawn: it is clicke
 into there.
 
 ```mojo
-# In `create`: a shop sign in the world, leaning a little, with a button on it.
+# In `__init__`: a shop sign in the world, leaning a little, with a button on it.
 var sign = ui.add(Panel(Rectangle((300, 120), 240, 140, rotation=0.1)))
 _ = ui.add(Label("Shop", alignment=Align.CENTER), sign)
 var buy = ui.add(Button("Buy"), sign)
@@ -383,7 +382,7 @@ the keyboard or a gamepad, so it can be read without a mouse. `ui.set_tooltip(ha
 it away, and `ui.tooltip(handle)` reads it back.
 
 ```mojo
-# In `create`, after adding the `difficulty` choice group:
+# In `__init__`, after adding the `difficulty` choice group:
 ui.set_tooltip(difficulty, "How hard the enemies hit")
 ```
 
@@ -491,7 +490,7 @@ pointer has rested long enough for it to show, and a held gamepad direction each
 None of these is an event the program sees, so update and draw a `UI` on every `update`, as usual:
 
 ```mojo
-# In `create`:
+# In `__init__`:
 app.time.set_frame_mode(FrameMode.ON_DEMAND)
 
 # In `update`, with a `ui: UI` field:

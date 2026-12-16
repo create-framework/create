@@ -50,7 +50,7 @@ struct Slider(
     `maximum`.
 
     ```mojo
-    # In `create`, building the `volume` field:
+    # In `__init__`, building the `volume` field:
     var volume = Slider(0.8, 0, 1, Rectangle((0, 0), 240, 32))
 
     # In `update`:

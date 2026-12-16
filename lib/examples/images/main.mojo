@@ -56,19 +56,18 @@ def color_wheel() raises -> Image:
     return Image(buffer^)
 
 
-@fieldwise_init
 struct Images(Program):
     var pictures: List[Image]
     """The same picture from each format in `formats()`."""
     var wheel: Image
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Images:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var pictures = List[Image]()
         for format in formats():
             pictures.append(Image.load("assets/sprite." + format))
 
-        return Images(pictures=pictures^, wheel=color_wheel())
+        self.pictures = pictures^
+        self.wheel = color_wheel()
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # The colour under the mouse on the wheel tints the pictures; off

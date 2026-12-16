@@ -17,7 +17,7 @@ struct Column(Copyable, Movable, _Kind):
     comes after it to the bottom.
 
     ```mojo
-    # In `create`, building the `ui` field: a menu down the left.
+    # In `__init__`, building the `ui` field: a menu down the left.
     var menu = ui.add(Column(Rectangle((-500, 0), 200, 300)))
     _ = ui.add(Label("Paused"), menu)
     var resume = ui.add(Button("Resume"), menu)

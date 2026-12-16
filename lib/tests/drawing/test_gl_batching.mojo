@@ -38,13 +38,11 @@ def _has_ink(
     return False
 
 
-@fieldwise_init
 struct ClearMidFrame(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ClearMidFrame:
-        return ClearMidFrame(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -58,13 +56,11 @@ struct ClearMidFrame(Program):
         canvas.rectangle((10.0, 10.0), 16.0, 16.0)
 
 
-@fieldwise_init
 struct TwoImages(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> TwoImages:
-        return TwoImages(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -74,13 +70,11 @@ struct TwoImages(Program):
         canvas.image(b, (20, 0), 16, 16)
 
 
-@fieldwise_init
 struct TextAndImage(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> TextAndImage:
-        return TextAndImage(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -92,13 +86,11 @@ struct TextAndImage(Program):
         canvas.text("Hi", (0.0, 20.0))
 
 
-@fieldwise_init
 struct ManyShapes(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ManyShapes:
-        return ManyShapes(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -116,17 +108,13 @@ struct ManyShapes(Program):
                 canvas.rectangle((wx, wy), _CELL - 2.0, _CELL - 2.0)
 
 
-@fieldwise_init
 struct RectsAround[bezier: Bool](Program):
     """Two rects, with a Bézier between them when `bezier` is set."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> RectsAround[Self.bezier]:
-        return RectsAround[Self.bezier](0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -137,18 +125,14 @@ struct RectsAround[bezier: Bool](Program):
         canvas.rectangle((30.0, 0.0), 20.0, 20.0)
 
 
-@fieldwise_init
 struct GradientsAmongSolids[gradients: Bool](Program):
     """A row of rects, every other one with its own gradient fill when
     `gradients` is set and solid otherwise."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> GradientsAmongSolids[Self.gradients]:
-        return GradientsAmongSolids[Self.gradients](0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -174,16 +158,14 @@ def _ramp_cell_color(index: Int) -> Color:
     return Color(UInt8(index % 256), UInt8(index // 256 * 200), 50)
 
 
-@fieldwise_init
 struct ManyGradients(Program):
     """More distinct gradients than the ramp texture has rows, each one a
     single colour so its pixels are known exactly."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ManyGradients:
-        return ManyGradients(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -199,16 +181,14 @@ struct ManyGradients(Program):
                 )
 
 
-@fieldwise_init
 struct BlendModes(Program):
     """`test_blend_mode.mojo`'s program of the same name: one square per mode
     on one background, then a `NORMAL` one after the guard exits."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> BlendModes:
-        return BlendModes(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color(100, 150, 200))
@@ -235,17 +215,13 @@ def _near(a: Color, b: Color) -> Bool:
     )
 
 
-@fieldwise_init
 struct BlurredShapes[shadows: Bool](Program):
     """One of each analytically blurred kind, with or without its shadow."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> BlurredShapes[Self.shadows]:
-        return BlurredShapes[Self.shadows](0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -258,17 +234,13 @@ struct BlurredShapes[shadows: Bool](Program):
             canvas.line((10.0, -30.0), (30.0, -10.0))
 
 
-@fieldwise_init
 struct BlurredText[shadows: Bool](Program):
     """A line of text, with or without a blurred shadow."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> BlurredText[Self.shadows]:
-        return BlurredText[Self.shadows](0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -278,17 +250,13 @@ struct BlurredText[shadows: Bool](Program):
             canvas.text("shadow", (0.0, 0.0))
 
 
-@fieldwise_init
 struct BlurredImage[shadows: Bool](Program):
     """One image, with or without a blurred shadow."""
 
     var image: Image
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> BlurredImage[Self.shadows]:
-        return BlurredImage[Self.shadows](Image.solid(20, 20, Color(255, 0, 0)))
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.image = Image.solid(20, 20, Color(255, 0, 0))
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -298,17 +266,13 @@ struct BlurredImage[shadows: Bool](Program):
             canvas.image(self.image, (0.0, 0.0), 20, 20)
 
 
-@fieldwise_init
 struct BlurredBezier[shadows: Bool](Program):
     """A Bézier between two rects, with or without a blurred shadow."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(
-        mut app: App, mut canvas: Canvas
-    ) raises -> BlurredBezier[Self.shadows]:
-        return BlurredBezier[Self.shadows](0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -433,7 +397,6 @@ def _gpu_draw_calls[P: Program](mut win: GLWindow) raises -> Int:
     return calls
 
 
-@fieldwise_init
 struct SweptTextBlur(Program):
     """Text with a drop shadow blurred one pixel more every frame, as a
     blur slider dragged across: every frame packs every glyph's mask at a
@@ -441,9 +404,8 @@ struct SweptTextBlur(Program):
 
     var blur: Float64
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> SweptTextBlur:
-        return SweptTextBlur(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.blur = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.blur += 1.0

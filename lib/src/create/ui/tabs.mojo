@@ -46,7 +46,7 @@ struct Tabs(
     beneath it.
 
     ```mojo
-    # In `create`, building the `ui` field: a page for each tab.
+    # In `__init__`, building the `ui` field: a page for each tab.
     var tabs = ui.add(Tabs(["General", "Audio"]), column)
     var general = ui.add(Column(), column)
     var audio = ui.add(Column(), column)

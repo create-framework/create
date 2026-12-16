@@ -46,7 +46,6 @@ def two_decimals(v: Float64) -> String:
     return String(Float64(Int(v * 100.0 + 0.5)) / 100.0)
 
 
-@fieldwise_init
 struct Bench(Program):
     var t: Float64
     var logo: Image
@@ -54,15 +53,12 @@ struct Bench(Program):
     var elapsed: Float64
     var worst: Float64
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Bench:
-        return Bench(
-            0.0,
-            Image.load("../../assets/logo/png/logo-cutout.png"),
-            0,
-            0.0,
-            0.0,
-        )
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.t = 0.0
+        self.logo = Image.load("../../assets/logo/png/logo-cutout.png")
+        self.frames = 0
+        self.elapsed = 0.0
+        self.worst = 0.0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.t += app.time.delta

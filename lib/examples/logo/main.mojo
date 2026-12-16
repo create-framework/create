@@ -53,7 +53,6 @@ struct Piece(Copyable):
     """Seconds after the start before it starts to grow."""
 
 
-@fieldwise_init
 struct Logo(Program):
     var pieces: List[Piece]
     var random: Random
@@ -69,8 +68,7 @@ struct Logo(Program):
     var shown: Float64
     """Seconds the finished logo has been on screen."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Logo:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         # Each triangle grows on an easing curve of its own, taken in turn, and
         # the pointing-down ones take the logo's colours in turn.
         var curves: List[Easing] = [
@@ -151,16 +149,14 @@ struct Logo(Program):
         make_folder("out")
         canvas.start_recording("out/logo.gif")
 
-        return Logo(
-            pieces=pieces^,
-            random=Random(),
-            point=corner(0, 0),
-            layer=layer^,
-            picture=picture^,
-            count=0,
-            elapsed=0,
-            shown=0,
-        )
+        self.pieces = pieces^
+        self.random = Random()
+        self.point = corner(0, 0)
+        self.layer = layer^
+        self.picture = picture^
+        self.count = 0
+        self.elapsed = 0
+        self.shown = 0
 
     @staticmethod
     def points_by(seconds: Float64) -> Int:

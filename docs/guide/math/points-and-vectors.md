@@ -35,7 +35,7 @@ The sums that make sense between points and vectors are the ones that make sense
 | vector × number | vector | A movement made longer or shorter: ten paces is twice five paces |
 
 ```mojo
-# In `create`, building the `position` and `velocity` fields:
+# In `__init__`, building the `position` and `velocity` fields:
 var position = Point(0, 0)
 var velocity = Vector.from_angle(PI / 4, 100)  # 100 units a second, up and to the right
 

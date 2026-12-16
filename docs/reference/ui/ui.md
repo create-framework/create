@@ -7,7 +7,7 @@ struct UI
 Widgets kept together: added once, then updated and drawn each frame in one call each.
 
 ```mojo
-# In `create`, building the `ui` field and keeping a handle:
+# In `__init__`, building the `ui` field and keeping a handle:
 var ui = UI()
 var card = ui.add(Panel())  # fitted round what is in it
 _ = ui.add(Label("Ready?"), card)
@@ -86,7 +86,7 @@ is. Move it with `place`, measured from `parent`, or by setting its
 `rect`, on the canvas.
 
 ```mojo
-# In `create`: a close button in the sign's top-right corner,
+# In `__init__`: a close button in the sign's top-right corner,
 # wherever the sign is or turns.
 var sign = ui.add(Panel(Rectangle((300, 120), 240, 140)))
 var close = ui.add(Button("x", Rectangle((105, 55), 24, 24)), sign)
@@ -97,7 +97,7 @@ from, in place of the one it prefers, so two buttons given the same
 `width` are as wide as each other:
 
 ```mojo
-# In `create`: two buttons of one width, side by side.
+# In `__init__`: two buttons of one width, side by side.
 var buttons = ui.add(Row(), column)
 var ok = ui.add(Button("OK"), buttons, width=120)
 var cancel = ui.add(Button("Cancel"), buttons, width=120)
@@ -387,7 +387,7 @@ and a kind left out keeps it, so the styles can be set a few at a
 time. `Style()` clears a kind's style:
 
 ```mojo
-# In `create`, building the `ui` field:
+# In `__init__`, building the `ui` field:
 ui.set_style(button=Style(corner_radius=0))  # square buttons
 ui.set_style(slider_handle=Style(stroke=Color.ORANGE))  # buttons kept
 ui.set_style(button=Style())  # the buttons' defaults again
@@ -479,7 +479,7 @@ def set_tooltip[W: Copyable](mut self, handle: WidgetHandle[W], text: Optional[S
 Show `text` near the widget `handle` names while the pointer rests on it for half a second, or at once while it has focus from the keyboard or a gamepad; `None` takes its tooltip away. Any widget can have one, a label or a progress bar included.
 
 ```mojo
-# In `create`, after adding the `difficulty` choice group:
+# In `__init__`, after adding the `difficulty` choice group:
 ui.set_tooltip(difficulty, "How hard the enemies hit")
 ```
 

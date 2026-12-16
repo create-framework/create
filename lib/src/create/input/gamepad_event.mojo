@@ -43,7 +43,7 @@ struct GamepadEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     """When it happened, in seconds on the `app.time.real_elapsed`
     clock: the moment the system saw it, not the moment the frame read it,
     so it is never later than the frame's `real_elapsed`. It is unaffected
-    by the time scale or pause. One that came while `create` was running
+    by the time scale or pause. One that came while `__init__` was running
     comes before the clock started, and is negative."""
 
     def __init__(

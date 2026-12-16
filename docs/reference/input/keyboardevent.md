@@ -32,7 +32,7 @@ Implements `Copyable`, `Deinitable`, `Movable`, `Writable`.
 - `shift: Bool`: Whether either Shift key was held at the time.
 - `alt: Bool`: Whether either Alt key was held at the time.
 - `super_key: Bool`: Whether either Super key (Command on a Mac, the Windows key on a PC) was held at the time.
-- `time: Float64`: When it happened, in seconds on the `app.time.real_elapsed` clock: the moment the system saw it, not the moment the frame read it, so it is never later than the frame's `real_elapsed`. It is unaffected by the time scale or pause. One typed while `create` was running comes before the clock started, and is negative.
+- `time: Float64`: When it happened, in seconds on the `app.time.real_elapsed` clock: the moment the system saw it, not the moment the frame read it, so it is never later than the frame's `real_elapsed`. It is unaffected by the time scale or pause. One typed while `__init__` was running comes before the clock started, and is negative.
 
 ## Constructors
 

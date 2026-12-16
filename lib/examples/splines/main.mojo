@@ -24,7 +24,6 @@ comptime RING = 4.0
 """The background-coloured ring around the dot and the points."""
 
 
-@fieldwise_init
 struct Splines(Program):
     var points: List[Point]
     """What the curve passes through, in order."""
@@ -40,23 +39,20 @@ struct Splines(Program):
     var travelled: Float64
     """How far along the curve the dot is."""
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Splines:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         # Authored against the 1280x800 passed to run(): the origin is the
         # centre of the window and y grows upward.
-        return Splines(
-            points=[
-                (-480, -120),
-                (-300, 160),
-                (-80, -40),
-                (180, 200),
-                (440, -160),
-            ],
-            alpha=0.5,
-            closed=False,
-            dragging=-1,
-            travelled=0,
-        )
+        self.points = [
+            (-480, -120),
+            (-300, 160),
+            (-80, -40),
+            (180, 200),
+            (440, -160),
+        ]
+        self.alpha = 0.5
+        self.closed = False
+        self.dragging = -1
+        self.travelled = 0
 
     def point_under(self, position: Point) -> Int:
         for i in range(len(self.points)):

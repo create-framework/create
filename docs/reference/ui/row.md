@@ -10,7 +10,7 @@ A `gap` is left between each widget and the next. The room left over
 goes to the widgets added with a `grow`, shared in proportion to it:
 
 ```mojo
-# In `create`: a label and a slider for it, on one line of a column.
+# In `__init__`: a label and a slider for it, on one line of a column.
 var line = ui.add(Row(), list)
 _ = ui.add(Label("Volume", alignment=Align.LEFT), line)
 var volume = ui.add(Slider(0.8, 0, 1), line, grow=1)  # the rest

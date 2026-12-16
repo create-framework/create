@@ -10,13 +10,11 @@ from create.app.headless import run_headless
 from create.drawing.render_backend import RenderBackend
 
 
-@fieldwise_init
 struct GPURect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> GPURect:
-        return GPURect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color(10, 20, 30))
@@ -37,13 +35,11 @@ def test_the_gpu_backend_paints_a_filled_rectangle() raises -> None:
     assert_equal(m.pixel(1, 1), Color(10, 20, 30), "corner")
 
 
-@fieldwise_init
 struct GPUMover(Program):
     var x: Float64
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> GPUMover:
-        return GPUMover(-20.0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.x = -20.0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.x += 20.0
@@ -91,13 +87,11 @@ def test_the_gpu_backend_paints_letterbox_bars() raises -> None:
     assert_equal(m.pixel(122, 32), Color.BLACK, "right bar")
 
 
-@fieldwise_init
 struct GPURoundedRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> GPURoundedRect:
-        return GPURoundedRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color(10, 20, 30))
@@ -127,13 +121,11 @@ def test_the_gpu_backend_rounds_rectangle_corners() raises -> None:
     assert_equal(m.pixel(50, 50), Color.RED, "interior")
 
 
-@fieldwise_init
 struct GPURoundedTriangle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> GPURoundedTriangle:
-        return GPURoundedTriangle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color(10, 20, 30))
@@ -165,13 +157,11 @@ def test_the_gpu_backend_rounds_triangle_corners() raises -> None:
     assert_equal(m.pixel(45, 55), Color.RED, "interior")
 
 
-@fieldwise_init
 struct GPUTextWithoutFill(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> GPUTextWithoutFill:
-        return GPUTextWithoutFill(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -199,13 +189,11 @@ def test_the_gpu_backend_renders_text_with_fill_disabled() raises -> None:
     assert_true(inked > 0, "no glyph pixels")
 
 
-@fieldwise_init
 struct GPUCircle(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> GPUCircle:
-        return GPUCircle(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)

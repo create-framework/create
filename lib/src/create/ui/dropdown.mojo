@@ -65,7 +65,7 @@ struct Dropdown(
     would take too much room.
 
     ```mojo
-    # In `create`, building the `resolution` field:
+    # In `__init__`, building the `resolution` field:
     var resolution = Dropdown(
         ["1280 × 720", "1920 × 1080", "2560 × 1440"],
         Rectangle((0, 0), 220, 40),

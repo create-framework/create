@@ -7,7 +7,7 @@ struct Checkbox
 A box against the left edge of a rectangle, ticked while `checked`, with text beside it. A click anywhere in the rectangle ticks or unticks it.
 
 ```mojo
-# In `create`, building the `music` field:
+# In `__init__`, building the `music` field:
 var music = Checkbox("Music", Rectangle((0, 0), 200, 32), checked=True)
 
 # In `update`:

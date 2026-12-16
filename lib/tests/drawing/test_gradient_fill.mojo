@@ -30,13 +30,11 @@ comptime TRANSLUCENT_BACKGROUND = 15
 comptime CAMERA_BACKGROUND = 16
 
 
-@fieldwise_init
 struct Scene[n: Int](Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
-        return Self(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -100,17 +98,15 @@ struct Scene[n: Int](Program):
             canvas.background(_RED_TO_BLUE)
 
 
-@fieldwise_init
 struct LaidOut[extend: Bool](Program):
     """A gradient background on a window twice as wide as the design."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         comptime if Self.extend:
             app.window.set_autoscale(Autoscale.EXTEND)
-        return Self(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(
@@ -121,13 +117,11 @@ struct LaidOut[extend: Bool](Program):
 comptime _IMG_TRANSPARENT = "/tmp/mojo_create_test_gradient_fill_alpha.png"
 
 
-@fieldwise_init
 struct TransparentCapture(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> TransparentCapture:
-        return TransparentCapture(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(_RED_TO_BLUE)
@@ -272,7 +266,7 @@ def test_fit_spans_the_design_and_bars_cover_the_rest() raises -> None:
 
 
 def test_extend_spans_the_whole_window() raises -> None:
-    # The autoscale `create` sets applies from frame 2.
+    # The autoscale `__init__` sets applies from frame 2.
     var m = run_headless[LaidOut[True]](100, 100, 2, window_size=(200, 100))
     _near(m.pixel(0, 50), Color(254, 0, 1))
     _near(m.pixel(199, 50), Color(1, 0, 254))

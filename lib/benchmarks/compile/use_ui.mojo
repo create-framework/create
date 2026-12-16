@@ -10,7 +10,6 @@ no sense.
 from create import *
 
 
-@fieldwise_init
 struct Menu(Program):
     var ui: UI
     var button: Button
@@ -21,8 +20,7 @@ struct Menu(Program):
     var general: WidgetHandle[Column]
     var audio: WidgetHandle[Column]
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var ui = UI()
         ui.set_color_scheme(ColorScheme.dark())
         ui.set_corner_radius(6)
@@ -67,7 +65,14 @@ struct Menu(Program):
         var button = Button(
             "Click me", Rectangle((0, -200), 160, 48), style=Button.TONAL
         )
-        return Self(ui^, button^, volume, done, name, tabs, general, audio)
+        self.ui = ui^
+        self.button = button^
+        self.volume = volume
+        self.done = done
+        self.name = name
+        self.tabs = tabs
+        self.general = general
+        self.audio = audio
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.ui.update(app, canvas)

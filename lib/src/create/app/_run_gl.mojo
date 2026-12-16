@@ -46,7 +46,7 @@ def _open_window(
     """A GL window, single-sampled: antialiasing is the renderer's, drawn
     into an offscreen multisampled framebuffer and resolved into this one,
     so it can change at runtime without recreating the window and its
-    app."""
+    GL context."""
     return GLWindow(
         title,
         width,
@@ -118,7 +118,7 @@ def _run_loop(
     app.time._start(win.ticks())
     var pacer = _FramePacer()
     var shown = _ShownFrame(state._view)
-    # Frame 1, `create` and its `update`, ran in `first_step`.
+    # Frame 1, `__init__` and its `update`, ran in `first_step`.
     var frames_run = 1
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
@@ -220,7 +220,7 @@ def run_gl(
     app.window.set_title(title)
     app.window.set_resizable(resizable)
     app.window.set_mode(mode)
-    # Before create(), from `run`'s arguments, as in the CPU loop.
+    # Before `__init__`, from `run`'s arguments, as in the CPU loop.
     _wait_for_dimensions(win, state, app)
     app.input._clipboard = win.clipboard()
     var applied = _AppliedWindow(app)

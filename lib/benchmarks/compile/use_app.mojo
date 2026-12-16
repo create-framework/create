@@ -1,6 +1,6 @@
 """Compile benchmark: the `app` package, used as programs use it.
 
-A `Program` run headless for a few frames, whose `create` reads and changes
+A `Program` run headless for a few frames, whose `__init__` reads and changes
 the run's settings. See lib/scripts/benchmark_compile.py. Calls only need to
 compile, so the values make no sense.
 """
@@ -10,12 +10,10 @@ from std.sys import argv
 from create import *
 
 
-@fieldwise_init
 struct Settings(Program):
     var frames: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         app.window.set_title("Level 1")
         app.window.set_design_size(800, 600)
         app.window.set_autoscale(Autoscale.EXTEND)
@@ -68,7 +66,7 @@ struct Settings(Program):
             Cursor.from_name("crosshair").or_else(Cursor.ARROW),
             WindowMode.FULLSCREEN,
         )
-        return Self(0)
+        self.frames = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.frames += 1

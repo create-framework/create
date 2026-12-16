@@ -47,13 +47,11 @@ struct Rocket(Copyable, Drawable, Movable):
         canvas.draw(self.body)
 
 
-@fieldwise_init
 struct Drawables(Program):
     var rocket: Rocket
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Drawables:
-        return Drawables(Rocket())
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.rocket = Rocket()
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)

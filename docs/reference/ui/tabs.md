@@ -7,7 +7,7 @@ struct Tabs
 A row of tabs, one of them selected, for switching between pages of a menu: the selected one's text in the accent colour, with a line beneath it.
 
 ```mojo
-# In `create`, building the `ui` field: a page for each tab.
+# In `__init__`, building the `ui` field: a page for each tab.
 var tabs = ui.add(Tabs(["General", "Audio"]), column)
 var general = ui.add(Column(), column)
 var audio = ui.add(Column(), column)

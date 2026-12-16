@@ -5,16 +5,15 @@ through the compiled library, so the program compiles little of it."""
 from create import *
 
 
-@fieldwise_init
 struct Menu(Program):
     var ui: UI
     var play: WidgetHandle[Button]
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Menu:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var ui = UI()
         var play = ui.add(Button("Play"))
-        return Menu(ui^, play)
+        self.ui = ui^
+        self.play = play
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.ui.update(app, canvas)

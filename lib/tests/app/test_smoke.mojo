@@ -12,11 +12,9 @@ from std.testing import TestSuite, assert_equal, assert_true
 from create import *
 
 
-@fieldwise_init
 struct Smoke(Program):
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Smoke:
-        return Smoke()
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.text("Smoke Test", (0, 0))

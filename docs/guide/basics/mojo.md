@@ -74,9 +74,9 @@ struct Game(Program):
     var player: Point
     var score: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Self:
-        return Self(Point(0, 0), 0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.player = Point(0, 0)
+        self.score = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.score += 1
@@ -126,7 +126,7 @@ Some questions have no answer. `Key.from_name("jmup")` is given a name that isn'
 what is inside, check that there is something:
 
 ```mojo
-# In `create`, with a key's name, `setting`, read from a settings file:
+# In `__init__`, with a key's name, `setting`, read from a settings file:
 var jump_key = Key.SPACE
 var key = Key.from_name(setting)
 if key:  # true when the box holds a key
@@ -154,7 +154,7 @@ To deal with an error yourself, put the call that may raise inside `try`, and wh
 inside `except`:
 
 ```mojo
-# In `create`: load the saved game, or start a new one the first time.
+# In `__init__`: load the saved game, or start a new one the first time.
 var save: JSON
 try:
     save = JSON.load("save.json")
@@ -181,7 +181,7 @@ points into the same document, so a change made through it changes the original:
 writing `^` after its name:
 
 ```mojo
-# In `create`:
+# In `__init__`:
 var table = Table.load("scores.csv")
 table.sort("score", descending=True)
 return Scores(table^)  # the table moves into the program

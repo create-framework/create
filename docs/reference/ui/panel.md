@@ -7,7 +7,7 @@ struct Panel
 A surface filling a rectangle, for widgets to sit on: a rounded card in its colours' `surface_container`, unless its `style` says otherwise. It reacts to nothing.
 
 ```mojo
-# In `create`, building the `card` field:
+# In `__init__`, building the `card` field:
 var card = Panel(Rectangle((0, 0), 320, 200))
 
 # In `update`: the card, then what sits on it.

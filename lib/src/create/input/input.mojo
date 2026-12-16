@@ -427,7 +427,7 @@ struct Input(Copyable, Movable):
         `just_released`. A binding it already has is not added twice.
 
         ```mojo
-        # In `create`:
+        # In `__init__`:
         app.input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
 
         # In `update`:
@@ -485,7 +485,7 @@ struct Input(Copyable, Movable):
         action, which is always bound as buttons.
 
         ```mojo
-        # In `create`: Q and E, or the right stick's sideways push, turn.
+        # In `__init__`: Q and E, or the right stick's sideways push, turn.
         app.input.bind_axis(
             "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
         )
@@ -518,7 +518,7 @@ struct Input(Copyable, Movable):
         first. So does a built-in action, which is always bound as buttons.
 
         ```mojo
-        # In `create`: WASD, the arrows or the left stick move.
+        # In `__init__`: WASD, the arrows or the left stick move.
         app.input.bind_vector(
             "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
         )
@@ -541,7 +541,7 @@ struct Input(Copyable, Movable):
         program changes an action's keys.
 
         ```mojo
-        # In `create`: the jump key, read from a settings file.
+        # In `__init__`: the jump key, read from a settings file.
         app.input.unbind("jump")
         app.input.bind("jump", Key.from_name(name).or_else(Key.SPACE))
         ```

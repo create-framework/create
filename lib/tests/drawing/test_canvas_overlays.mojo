@@ -10,13 +10,11 @@ from create.drawing._surface import MemorySurface
 from create.image.image import Image
 
 
-@fieldwise_init
 struct OverflowingRect(Program):
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> OverflowingRect:
-        return OverflowingRect(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -39,45 +37,41 @@ def test_letterbox_clips_a_shape_rendered_past_the_design_edge() raises -> None:
     assert_equal(m.pixel(50, 50), Color.GREEN)
 
 
-@fieldwise_init
-struct RedBarsFromCreate(Program):
-    """Sets red bars once in `create`; never touches them again."""
+struct RedBarsFromInit(Program):
+    """Sets red bars once in `__init__`; never touches them again."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> RedBarsFromCreate:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         app.window.set_letterbox_color(Color.RED)
         canvas.background(Color.GREEN)
-        return RedBarsFromCreate(0)
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.GREEN)
 
 
-def test_a_letterbox_colour_set_in_create_lasts() raises -> None:
+def test_a_letterbox_colour_set_in_init_lasts() raises -> None:
     # 100x50 design in a 100x100 buffer: 25-row bars top and bottom.
-    var first = run_headless[RedBarsFromCreate](
+    var first = run_headless[RedBarsFromInit](
         100, 50, 1, window_size=(100, 100)
     )
     assert_equal(first.pixel(50, 5), Color.RED)
     assert_equal(first.pixel(50, 50), Color.GREEN)
-    var later = run_headless[RedBarsFromCreate](
+    var later = run_headless[RedBarsFromInit](
         100, 50, 3, window_size=(100, 100)
     )
     assert_equal(later.pixel(50, 5), Color.RED)
     assert_equal(later.pixel(50, 95), Color.RED)
 
 
-@fieldwise_init
 struct BarsChangedLate(Program):
     """Turns the bars blue at the end of `update`, after drawing."""
 
     var _unused: Int
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> BarsChangedLate:
-        return BarsChangedLate(0)
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.GREEN)
@@ -96,9 +90,8 @@ struct ScaledImage(Program):
     def __init__(out self, var image: Image):
         self.image = image^
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> ScaledImage:
-        return ScaledImage(Image.load("../fixtures/test_2x2.bmp"))
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.image = Image.load("../fixtures/test_2x2.bmp")
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)

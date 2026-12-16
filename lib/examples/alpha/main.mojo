@@ -16,13 +16,11 @@ comptime HINT = COLORS.on_surface_variant
 comptime CARD = Point(200, 20)
 
 
-@fieldwise_init
 struct Alpha(Program):
     var logo: Image
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Alpha:
-        return Alpha(Image.load("../../../assets/logo/png/logo-cutout.png"))
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.logo = Image.load("../../../assets/logo/png/logo-cutout.png")
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)

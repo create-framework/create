@@ -9,7 +9,7 @@ struct ColorRole(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     written once and follow the scheme:
 
     ```mojo
-    # In `create`, building the `banner` field: a strip in the scheme's
+    # In `__init__`, building the `banner` field: a strip in the scheme's
     # primary colour, whichever scheme is in use.
     var banner = Style(
         fill=ColorRole.PRIMARY, text_color=ColorRole.ON_PRIMARY

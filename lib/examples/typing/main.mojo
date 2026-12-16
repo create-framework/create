@@ -26,7 +26,6 @@ def characters(text: String) -> List[String]:
     return result^
 
 
-@fieldwise_init
 struct Typing(Program):
     var field: TextField
     """Does the editing; the test reads what it holds."""
@@ -40,30 +39,27 @@ struct Typing(Program):
     var mistakes: Int
     var result: String
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Typing:
-        return Typing(
-            # It draws only its caret and selection: no container, and its
-            # text transparent. Wide enough that it never scrolls.
-            field=TextField(
-                container=Style(fill_enabled=False, stroke_enabled=False),
-                text_style=Style(text_color=Color.TRANSPARENT, font_size=SIZE),
-                caret=Style(stroke=TYPED),
-                selection=Style(fill=SELECTION),
-                padding=0,
-            ),
-            phrases=[
-                "the quick brown fox jumps over the lazy dog",
-                "a café naïve enough to serve crème brûlée",
-                "sphinx of black quartz, judge my vow",
-            ],
-            phrase=0,
-            selection_start=0,
-            started_at=0,
-            keystrokes=0,
-            mistakes=0,
-            result="",
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        # It draws only its caret and selection: no container, and its
+        # text transparent. Wide enough that it never scrolls.
+        self.field = TextField(
+            container=Style(fill_enabled=False, stroke_enabled=False),
+            text_style=Style(text_color=Color.TRANSPARENT, font_size=SIZE),
+            caret=Style(stroke=TYPED),
+            selection=Style(fill=SELECTION),
+            padding=0,
         )
+        self.phrases = [
+            "the quick brown fox jumps over the lazy dog",
+            "a café naïve enough to serve crème brûlée",
+            "sphinx of black quartz, judge my vow",
+        ]
+        self.phrase = 0
+        self.selection_start = 0
+        self.started_at = 0
+        self.keystrokes = 0
+        self.mistakes = 0
+        self.result = ""
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # Set every frame; the window is only told when it changes.

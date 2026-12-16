@@ -55,17 +55,15 @@ def test_each_image_has_its_own_identity() raises -> None:
     assert_true(a._id != b._id)
 
 
-@fieldwise_init
 struct DrawsABuiltImage(Program):
     var image: Image
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> DrawsABuiltImage:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var buffer = PixelBuffer(20, 20)
         for y in range(20):
             for x in range(10):
                 buffer.set(x, y, Color.BLUE)
-        return DrawsABuiltImage(Image(buffer^))
+        self.image = Image(buffer^)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.RED)

@@ -46,7 +46,7 @@ struct KeyboardEvent(Copyable, Movable, Writable):
     """When it happened, in seconds on the `app.time.real_elapsed`
     clock: the moment the system saw it, not the moment the frame read it,
     so it is never later than the frame's `real_elapsed`. It is unaffected
-    by the time scale or pause. One typed while `create` was running comes
+    by the time scale or pause. One typed while `__init__` was running comes
     before the clock started, and is negative."""
     var _label: Int
     """The layout's keycode for `key` (what is printed on it, lowercase for

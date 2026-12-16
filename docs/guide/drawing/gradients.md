@@ -11,7 +11,7 @@ work like their colour versions. Build a gradient once in `create` and keep it a
 `Style`): building one does some work up front, and every drawing of it then reuses that work:
 
 ```mojo
-# In `create`, building the `sky` and `glow` fields:
+# In `__init__`, building the `sky` and `glow` fields:
 var sky = Gradient.linear(Color(20, 30, 80), Color(250, 150, 90))  # top to bottom
 var glow = Gradient.radial(Color.WHITE, Color.TRANSPARENT)
 
@@ -33,7 +33,7 @@ A gradient is a list of **stops**: colours placed at positions from 0, where the
 above, the stops are spread evenly; to place them yourself, give each a position:
 
 ```mojo
-# In `create`, building the `sunset` field:
+# In `__init__`, building the `sunset` field:
 var sunset = Gradient.linear(
     [(0, Color.BLUE), (0.7, Color.PURPLE), (1, Color.ORANGE)]
 )

@@ -1,13 +1,12 @@
 """A bar chart drawn from a CSV file, styled from a JSON one.
 
-Both are loaded once in `create`: the table is kept and read every frame,
+Both are loaded once in `__init__`: the table is kept and read every frame,
 the style is read into plain fields. Edit either file and run it again.
 """
 
 from create import *
 
 
-@fieldwise_init
 struct Data(Program):
     var scores: Table
     var title: String
@@ -17,23 +16,20 @@ struct Data(Program):
     var text: Color
     var show_level: Bool
 
-    @staticmethod
-    def create(mut app: App, mut canvas: Canvas) raises -> Data:
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var scores = Table.load("assets/scores.csv")
         scores.sort("score", descending=True)
 
         var style = JSON.load("assets/style.json")
         var colors = style["colors"]
 
-        return Data(
-            scores^,
-            style["title"].string(),
-            Color.hex(colors["background"].string()),
-            Color.hex(colors["bar"].string()),
-            Color.hex(colors["best"].string()),
-            Color.hex(colors["text"].string()),
-            style.get("show_level", False).bool(),
-        )
+        self.scores = scores^
+        self.title = style["title"].string()
+        self.background = Color.hex(colors["background"].string())
+        self.bar = Color.hex(colors["bar"].string())
+        self.best = Color.hex(colors["best"].string())
+        self.text = Color.hex(colors["text"].string())
+        self.show_level = style.get("show_level", False).bool()
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(self.background)
