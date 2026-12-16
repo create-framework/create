@@ -157,4 +157,4 @@ struct Poster(Program):
 
 
 def main() raises:
-    run[Poster]("Poster", width=WIDTH, height=HEIGHT)
+    run[Poster](width=WIDTH, height=HEIGHT)

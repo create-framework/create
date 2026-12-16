@@ -53,7 +53,7 @@ def cursors() -> List[Cursor]:
 
 
 @fieldwise_init
-struct App(Program):
+struct WindowDemo(Program):
     var x: Float64
     var dir: Float64
     var cap: Int
@@ -62,14 +62,14 @@ struct App(Program):
     """Which of `cursors()` is set."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> App:
+    def create(mut context: Context, mut canvas: Canvas) raises -> WindowDemo:
         # A canvas setting that outlives the frame: set once, kept.
         canvas.set_letterbox_color(BARS)
 
         # A window dial set in `create` shows from the first frame.
         context.set_cursor(Cursor.CROSSHAIR)
 
-        return App(x=100, dir=1, cap=0, cursor=1)
+        return WindowDemo(x=100, dir=1, cap=0, cursor=1)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         # Each key changes one of the window's settings. F11 needs no code:
@@ -152,4 +152,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App]("Window", width=800, height=600)
+    run[WindowDemo]("Window", width=800, height=600)

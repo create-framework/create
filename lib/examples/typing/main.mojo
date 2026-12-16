@@ -27,7 +27,7 @@ def characters(text: String) -> List[String]:
 
 
 @fieldwise_init
-struct TypingTest(Program):
+struct Typing(Program):
     var field: TextField
     """Does the editing; the test reads what it holds."""
     var phrases: List[String]
@@ -41,8 +41,8 @@ struct TypingTest(Program):
     var result: String
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> TypingTest:
-        return TypingTest(
+    def create(mut context: Context, mut canvas: Canvas) raises -> Typing:
+        return Typing(
             # It draws only its caret and selection: no container, and its
             # text transparent. Wide enough that it never scrolls.
             field=TextField(
@@ -171,4 +171,4 @@ struct TypingTest(Program):
 
 
 def main() raises:
-    run[TypingTest]("Typing", width=900, height=600)
+    run[Typing](width=900, height=600)

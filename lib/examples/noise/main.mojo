@@ -15,7 +15,7 @@ comptime GRASS = Color.GREEN
 
 
 @fieldwise_init
-struct App(Program):
+struct NoiseDemo(Program):
     var terrain: Noise
     """The animated field behind everything, one sample per grid cell.
 
@@ -25,8 +25,8 @@ struct App(Program):
     """
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> App:
-        return App(Noise(7, feature_size=150))
+    def create(mut context: Context, mut canvas: Canvas) raises -> NoiseDemo:
+        return NoiseDemo(Noise(7, feature_size=150))
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
@@ -52,4 +52,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App]("Noise", width=800, height=600)
+    run[NoiseDemo]("Noise", width=800, height=600)

@@ -31,7 +31,7 @@ comptime HINT = COLORS.on_surface_variant
 
 
 @fieldwise_init
-struct Game(Program):
+struct Animations(Program):
     var idle: Animation
     var run: Animation
     var spin: Animation
@@ -41,7 +41,7 @@ struct Game(Program):
     var pulse: Tween
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> Game:
+    def create(mut context: Context, mut canvas: Canvas) raises -> Animations:
         var sheet = Image.load("assets/character.png")
 
         # Row-major: the first four cells are the idle cycle, the next four
@@ -61,7 +61,7 @@ struct Game(Program):
         var pulse = Tween(0.8, Easing.IN_OUT_SINE, clock=Clock.REAL)
         pulse.ping_pong()
 
-        return Game(idle^, run^, spin^, animator^, 0, False, pulse)
+        return Animations(idle^, run^, spin^, animator^, 0, False, pulse)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         var speed = 240 * context.time.delta
@@ -155,4 +155,4 @@ struct Game(Program):
 
 
 def main() raises:
-    run[Game]("Animation", width=800, height=600)
+    run[Animations](width=800, height=600)

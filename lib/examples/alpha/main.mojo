@@ -17,12 +17,12 @@ comptime CARD = Point(200, 20)
 
 
 @fieldwise_init
-struct App(Program):
+struct Alpha(Program):
     var logo: Image
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> App:
-        return App(Image.load("../../../assets/logo/png/logo-cutout.png"))
+    def create(mut context: Context, mut canvas: Canvas) raises -> Alpha:
+        return Alpha(Image.load("../../../assets/logo/png/logo-cutout.png"))
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         canvas.background(BACKGROUND)
@@ -33,7 +33,7 @@ struct App(Program):
         canvas.rectangle((-185, 20), 300, 240, corner_radius=16)
         canvas.rectangle(CARD, 300, 240, corner_radius=16)
 
-        # Overlapping translucent colours mix where they cross.
+        # OverlAlphaing translucent colours mix where they cross.
         canvas.fill(Color.RED.with(alpha=128))
         canvas.circle((-225, -5), 60)
         canvas.fill(Color.GREEN.with(alpha=128))
@@ -67,4 +67,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App]("Alpha", width=800, height=600)
+    run[Alpha](width=800, height=600)

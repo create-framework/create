@@ -253,4 +253,4 @@ struct Logo(Program):
 
 
 def main() raises:
-    run[Logo]("Logo", width=1280, height=640)
+    run[Logo](width=1280, height=640)
