@@ -62,25 +62,27 @@ struct Bench(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.t += app.time.delta
-        self.frames += 1
-        self.elapsed += app.time.delta
-        self.worst = max(self.worst, app.time.delta)
-        if self.frames == WINDOW:
-            var mean_ms = self.elapsed / Float64(WINDOW) * 1000.0
-            print(
-                two_decimals(mean_ms)
-                + " ms mean, "
-                + two_decimals(self.worst * 1000.0)
-                + " ms worst, "
-                + two_decimals(1000.0 / mean_ms)
-                + " fps, "
-                + String(canvas.width())
-                + "x"
-                + String(canvas.height())
-            )
-            self.frames = 0
-            self.elapsed = 0.0
-            self.worst = 0.0
+        # Frame 1 has no time before it, so counting it would skew the mean.
+        if app.time.delta > 0.0:
+            self.frames += 1
+            self.elapsed += app.time.delta
+            self.worst = max(self.worst, app.time.delta)
+            if self.frames == WINDOW:
+                var mean_ms = self.elapsed / Float64(WINDOW) * 1000.0
+                print(
+                    two_decimals(mean_ms)
+                    + " ms mean, "
+                    + two_decimals(self.worst * 1000.0)
+                    + " ms worst, "
+                    + two_decimals(1000.0 / mean_ms)
+                    + " fps, "
+                    + String(canvas.width())
+                    + "x"
+                    + String(canvas.height())
+                )
+                self.frames = 0
+                self.elapsed = 0.0
+                self.worst = 0.0
 
         canvas.background(Color.WHITE)
 
