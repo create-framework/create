@@ -26,7 +26,7 @@ struct Strokes(Program):
     var ui: UI
     var tabs: WidgetHandle[Tabs]
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         # The tabs take their colours from the canvas's scheme, which lasts
         # until it is changed.
         canvas.set_color_scheme(COLORS)

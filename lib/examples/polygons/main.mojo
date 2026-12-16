@@ -57,13 +57,13 @@ struct Polygons(Program):
     var grab: Vector
     """From the mouse to the pentagram's first vertex, while dragging."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.inner_ratio = 0.45
         self.pentagram = pentagram(PENTAGRAM_HOME, 55)
         self.dragging = False
         self.grab = Vector(0, 0)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         # No camera, so the mouse is already in the space the shapes are in.
         var mouse = app.input.mouse_position
 

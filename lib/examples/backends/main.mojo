@@ -54,7 +54,7 @@ struct Backends(Program):
         self.logo = logo^
         self.angle = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         self.angle += TURN_SPEED * app.time.delta
 
         # A steps through the antialiasing levels.

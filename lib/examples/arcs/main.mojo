@@ -19,13 +19,13 @@ struct Arcs(Program):
     var progress: Tween
     """Walks both rings from empty to full."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         var progress = Tween(3, Easing.IN_OUT_CUBIC)
         progress.loop()
 
         self.progress = progress
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(BACKGROUND)
         canvas.disable_fill()
 

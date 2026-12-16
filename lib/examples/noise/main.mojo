@@ -23,10 +23,10 @@ struct NoiseDemo(Program):
     call instead, which sets how fast the field evolves.
     """
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.terrain = Noise(7, feature_size=150)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(BACKGROUND)
         var t = app.time.elapsed
 

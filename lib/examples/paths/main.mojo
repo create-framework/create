@@ -64,7 +64,7 @@ struct Paths(Program):
     var travelled: Float64
     """How far along the path the dot is."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.path = road()
         self.cap = StrokeCap.ROUND
         self.join = StrokeJoin.MITER
@@ -72,7 +72,7 @@ struct Paths(Program):
         self.closed = False
         self.travelled = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         if app.input.just_pressed(Key.C):
             if self.cap == StrokeCap.BUTT:
                 self.cap = StrokeCap.ROUND

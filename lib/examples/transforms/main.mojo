@@ -20,10 +20,10 @@ comptime WARM = Color.MAGENTA
 
 
 struct Transforms(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         var elapsed = app.time.elapsed
 
         canvas.background(BACKGROUND)

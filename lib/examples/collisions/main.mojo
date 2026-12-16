@@ -41,7 +41,7 @@ struct Collisions(Program):
     var line: Line
     var arc: Arc
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.probe = Circle((0, 0), 45)
         self.rectangle = Rectangle(
             (-420, 110), 200, 140, corner_radius=16, rotation=0.2
@@ -55,7 +55,7 @@ struct Collisions(Program):
         self.line = Line((80, -240), (240, -100))
         self.arc = Arc((440, -170), 75, 0.6, 5)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         var mouse = app.input.mouse_position
         self.probe = self.probe.move_to(mouse)
 

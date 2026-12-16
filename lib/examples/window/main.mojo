@@ -60,7 +60,7 @@ struct WindowDemo(Program):
     var cursor: Int
     """Which of `cursors()` is set."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         # Window settings set in `__init__` show from the first frame.
         app.window.set_letterbox_color(BARS)
         app.window.set_cursor(Cursor.CROSSHAIR)
@@ -70,7 +70,7 @@ struct WindowDemo(Program):
         self.cap = 0
         self.cursor = 1
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         # Each key changes one of the window's settings. F11 needs no code:
         # it is the built-in `Action.FULLSCREEN`.
         if app.input.just_pressed(Key.SPACE):

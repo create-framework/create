@@ -32,11 +32,11 @@ struct CameraDemo(Program):
     var markers: List[Point]
     """Where the clicks landed, in world space."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.camera = Camera()
         self.markers = []
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         var pan = PAN_SPEED * app.time.delta / self.camera.zoom()
 
         # The arrow keys pan, by less when zoomed in, so the world slides past

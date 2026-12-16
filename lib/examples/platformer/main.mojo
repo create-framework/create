@@ -76,7 +76,7 @@ struct Game(Program):
     """The ground first, then the platforms."""
     var camera: Camera
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         app.input.bind_axis(
             "run",
             negative=Key.A,
@@ -88,7 +88,7 @@ struct Game(Program):
         self.platforms = platforms()
         self.camera = Camera()
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         self.player.update(app, self.platforms)
 
         # The world's edges are the game's to enforce, not the player's.
