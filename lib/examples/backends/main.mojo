@@ -42,7 +42,7 @@ def captions() -> List[String]:
 
 
 @fieldwise_init
-struct App(Program):
+struct Backends(Program):
     var backend: RenderBackend
     """The backend `run` was given: `from_arguments` reads the same command
     line here as `run` does."""
@@ -50,9 +50,9 @@ struct App(Program):
     var angle: Float64
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> App:
+    def create(mut context: Context, mut canvas: Canvas) raises -> Backends:
         var logo = Image.load("../../../assets/logo/png/logo-cutout.png")
-        return App(RunSettings.from_arguments().backend, logo^, 0)
+        return Backends(RunSettings.from_arguments().backend, logo^, 0)
 
     def update(mut self, mut context: Context, mut canvas: Canvas) raises:
         self.angle += TURN_SPEED * context.time.delta
@@ -156,4 +156,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App]("Backends", width=800, height=600)
+    run[Backends](width=800, height=600)

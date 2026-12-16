@@ -1,11 +1,11 @@
 """A small game in four scenes: a title, the game, a pause menu drawn over
 the game, and a game-over screen.
 
-Each scene is a plain struct, not a `Program`, kept as a field of `App`.
-`App.scene` says which one is showing. Each scene's `update` returns the
-scene to show next, and `App.switch` is the one place that acts on a
+Each scene is a plain struct, not a `Program`, kept as a field of `Scenes`.
+`Scenes.scene` says which one is showing. Each scene's `update` returns the
+scene to show next, and `Scenes.switch` is the one place that acts on a
 change: it starts a new round, or passes the score on. State that outlasts
-a scene, such as the best score, stays on `App` and goes to the scenes that
+a scene, such as the best score, stays on `Scenes` and goes to the scenes that
 need it as an argument. "Multiple scenes" in the user guide's Programs page
 says why there is no scene trait.
 
@@ -22,7 +22,7 @@ from over import Over
 
 
 @fieldwise_init
-struct App(Program):
+struct Scenes(Program):
     var scene: Scene
     var best: Int
     var title: Title
@@ -31,8 +31,8 @@ struct App(Program):
     var over: Over
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> App:
-        return App(
+    def create(mut context: Context, mut canvas: Canvas) raises -> Scenes:
+        return Scenes(
             scene=Scene.TITLE,
             best=0,
             title=Title(),
@@ -70,4 +70,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App]("Scenes", width=800, height=600)
+    run[Scenes](width=800, height=600)

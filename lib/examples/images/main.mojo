@@ -111,4 +111,4 @@ struct Images(Program):
 
 
 def main() raises:
-    run[Images]("Image", width=1280, height=720)
+    run[Images](width=1280, height=720)

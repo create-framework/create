@@ -62,4 +62,4 @@ struct Clipping(Program):
 
 
 def main() raises:
-    run[Clipping]("Clipping", width=800, height=600)
+    run[Clipping](width=800, height=600)

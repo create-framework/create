@@ -25,7 +25,7 @@ comptime RING = 4.0
 
 
 @fieldwise_init
-struct App(Program):
+struct Splines(Program):
     var points: List[Point]
     """What the curve passes through, in order."""
 
@@ -41,10 +41,10 @@ struct App(Program):
     """How far along the curve the dot is."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> App:
+    def create(mut context: Context, mut canvas: Canvas) raises -> Splines:
         # Authored against the 1280x800 passed to run(): the origin is the
         # centre of the window and y grows upward.
-        return App(
+        return Splines(
             points=[
                 (-480, -120),
                 (-300, 160),
@@ -171,4 +171,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App]("Spline", width=1280, height=800)
+    run[Splines](width=1280, height=800)

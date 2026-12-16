@@ -213,4 +213,4 @@ struct Shadows(Program):
 
 
 def main() raises:
-    run[Shadows]("Shadows")
+    run[Shadows]()

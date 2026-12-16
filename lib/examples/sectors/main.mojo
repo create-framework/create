@@ -46,7 +46,7 @@ def slice_color(i: Int) -> Color:
 
 
 @fieldwise_init
-struct App(Program):
+struct Sectors(Program):
     var ball: Circle
     """Dragged over the pac-man to test the overlap."""
 
@@ -59,8 +59,8 @@ struct App(Program):
     """How many times the mouth has shut."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> App:
-        return App(
+    def create(mut context: Context, mut canvas: Canvas) raises -> Sectors:
+        return Sectors(
             ball=Circle(BALL_HOME, 40),
             respawn_in=0,
             dragging=False,
@@ -159,4 +159,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App]("Sectors", width=1280, height=800)
+    run[Sectors](width=1280, height=800)

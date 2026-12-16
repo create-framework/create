@@ -26,7 +26,7 @@ comptime RING = 4.0
 
 
 @fieldwise_init
-struct App(Program):
+struct Beziers(Program):
     var handles: List[Point]
     """`start`, `control1`, `control2`, `end`, in the order `Bezier`
     takes them."""
@@ -38,10 +38,10 @@ struct App(Program):
     """How far along the curve the dot is."""
 
     @staticmethod
-    def create(mut context: Context, mut canvas: Canvas) raises -> App:
+    def create(mut context: Context, mut canvas: Canvas) raises -> Beziers:
         # Authored against the 1280x800 passed to run(): the origin is the
         # centre of the window and y grows upward.
-        return App(
+        return Beziers(
             handles=[
                 (-420, -180),
                 (-260, 260),
@@ -127,4 +127,4 @@ struct App(Program):
 
 
 def main() raises:
-    run[App]("Cubic Bézier", width=1280, height=800)
+    run[Beziers]("Cubic Bézier", width=1280, height=800)

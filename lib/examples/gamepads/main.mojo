@@ -104,4 +104,4 @@ struct Gamepads(Program):
 
 
 def main() raises:
-    run[Gamepads]("Gamepads", width=800, height=600)
+    run[Gamepads](width=800, height=600)

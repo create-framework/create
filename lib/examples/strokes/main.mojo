@@ -53,4 +53,4 @@ struct Strokes(Program):
 
 
 def main() raises:
-    run[Strokes]("Strokes", width=WIDTH, height=HEIGHT)
+    run[Strokes](width=WIDTH, height=HEIGHT)
