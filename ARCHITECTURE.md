@@ -1,9 +1,9 @@
 # Architecture
 
-This page describes how the repository is laid out: which folder holds which project, what the
-projects share at the root, and where each project's own architecture is described. How the library
-is organised inside, its packages and which may import which, is in
-[lib/ARCHITECTURE.md](lib/ARCHITECTURE.md).
+Create uses a single monorepo containing all its projects. This page describes how it is laid out:
+which folder holds which project, what the projects share at the root, and where each project's own
+architecture is described. How the library is organised inside, its packages and which may import
+which, is in [lib/ARCHITECTURE.md](lib/ARCHITECTURE.md).
 
 ## The folders
 
