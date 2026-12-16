@@ -25,10 +25,10 @@ from create import *
 
 
 struct Corners(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(Color.WHITE)
         canvas.fill(Color.BLUE)
         canvas.circle((canvas.left() + 30, canvas.top() - 30), 20)  # top left

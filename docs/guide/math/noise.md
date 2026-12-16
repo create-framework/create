@@ -17,7 +17,7 @@ struct Hills(Program):
     var stars: List[Point]
     var noise: Noise
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         var random = Random(7)
         var stars = List[Point]()
         for _ in range(60):
@@ -25,7 +25,7 @@ struct Hills(Program):
         self.stars = stars^
         self.noise = Noise(7, feature_size=300)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(Color(20, 24, 48))
         canvas.disable_stroke()
         canvas.fill(Color.WHITE)

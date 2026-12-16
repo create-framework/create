@@ -20,7 +20,7 @@ struct Sprites(Program):
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         self.player = Image.load("assets/player.png")
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(Color.WHITE)
         canvas.image(self.player, (-200, 0))  # at its own size
         canvas.image(self.player, (0, 0), 128, 128)  # stretched to 128 by 128

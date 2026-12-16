@@ -17,11 +17,11 @@ struct Collisions(Program):
     var wall: Rectangle
     var laser: Line
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut app: App, mut canvas: Canvas):
         self.wall = Rectangle((200, 0), 40, 300)
         self.laser = Line((-400, 100), (400, 100))
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(Color.WHITE)
         canvas.fill(Color.GRAY)
         canvas.draw(self.wall)
