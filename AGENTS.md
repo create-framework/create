@@ -36,7 +36,7 @@ The release procedure is described in [RELEASING.md](RELEASING.md).
   [.github/pull_request_template.md](.github/pull_request_template.md), with the checklist items
   that don't apply deleted. `gh pr create --fill` skips the template, so pass the body with
   `--body`.
-- Run only the tests a change can reach (`pixi run test render`); CI runs the whole suite.
+- Run only the tests a change can reach (`pixi run test drawing`); CI runs the whole suite.
 - **Run `pixi run lint` before committing**, and fix what it finds rather than working around it.
   Never add a `lint: allow` escape without the user's agreement: an escape says a convention doesn't
   fit, which is the user's call. The lint covers only what can be checked mechanically, so a change
