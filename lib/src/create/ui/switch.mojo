@@ -6,8 +6,8 @@ from std.reflection import SourceLocation, call_location
 from create.app import Context
 from create.geometry import Rectangle
 from create.math import Point
-from create.render.style import _ResolvedStyle
-from create.render import Canvas, Style, Text
+from create.drawing.style import _ResolvedStyle
+from create.drawing import Canvas, Style, Text
 from ._frame import _Framed, _upright
 from ._pointer import _Clickable, _Pointer
 from .checkbox import _TEXT_GAP

@@ -21,7 +21,7 @@ Create costs. A program is named by its file's stem in lib/benchmarks/compile, o
 `--breakdown FILE` shows where one program's time goes: the compiler's largest
 passes (from `--mlir-timing`), and its IR functions counted by package. A
 function counts for the package its own name is in and for every Create
-package its name mentions, such as `List[Command]` for `render` as well as
+package its name mentions, such as `List[Command]` for `drawing` as well as
 `std`, so the counts overlap.
 
 `--against REF` measures whether a change makes compiling faster. It checks

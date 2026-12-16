@@ -2,12 +2,12 @@
 # Runs lib/tests/**/test_*.mojo files, several at a time.
 #
 #   pixi run test                  -> every test file
-#   pixi run test render           -> lib/tests/render/
-#   pixi run test render audio     -> both
+#   pixi run test drawing          -> lib/tests/drawing/
+#   pixi run test drawing audio    -> both
 #   pixi run test canvas           -> lib/tests/**/test_canvas.mojo
 #   pixi run test lib/tests/math/test_tween.mojo
-#   pixi run test --jobs 4 render  -> pin the worker count (default nproc, max 8)
-#   pixi run test -j 4 render      -> the same
+#   pixi run test --jobs 4 drawing -> pin the worker count (default nproc, max 8)
+#   pixi run test -j 4 drawing     -> the same
 #   pixi run test --shard 2/4      -> the second quarter of the files
 #
 # A target is resolved as a path that exists as given, then as a subpackage

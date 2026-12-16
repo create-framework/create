@@ -7,7 +7,7 @@ the `SDL_WINDOW_OPENGL` flag under it (verified empirically, not assumed)
 therefore always fails cleanly here, which is exactly the teardown path this
 file exercises. The success path -- construction, `get_proc_address()`,
 `swap_buffers()` -- runs under the offscreen driver in the GL tests in
-`lib/tests/render/`, which build a real context through `GLWindow`. The shared
+`lib/tests/drawing/`, which build a real context through `GLWindow`. The shared
 event-translation logic `GLWindow.events()` relies on is covered in
 `test_translate_event.mojo`, since that part needs no live window at all.
 """

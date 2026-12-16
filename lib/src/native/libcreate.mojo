@@ -29,16 +29,16 @@ from create.geometry import Rectangle
 from create.image.image import Image
 from create.math.point import Point
 from create.color.color import Color
-from create.render._backend import Backend
-from create.render._backend_handle import free_backend, new_backend
-from create.render.antialiasing import Antialiasing
-from create.render.canvas import (
+from create.drawing._backend import Backend
+from create.drawing._backend_handle import free_backend, new_backend
+from create.drawing.antialiasing import Antialiasing
+from create.drawing.canvas import (
     Canvas,
     _check_pixel_scale,
     _RecordingRequest,
     intern_image,
 )
-from create.render.file_naming import (
+from create.drawing.file_naming import (
     FileNaming,
     _capture_path_here,
     _numbered_path_here,

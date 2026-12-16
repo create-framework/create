@@ -38,7 +38,7 @@ from create.app.context import Context
 from create.input.gamepad_button import GamepadButton
 from create.input.key import Key
 from create.input.mouse_button import MouseButton
-from create.render._viewport import Viewport
+from create.drawing._viewport import Viewport
 
 
 def apply_events(

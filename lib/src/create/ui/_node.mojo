@@ -8,7 +8,7 @@ from create._native import at, hand_over, layout_of, take
 from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
 from create.math import OptionalNumber, Point
-from create.render import Align, Canvas, Drawable, Picture, Style
+from create.drawing import Align, Canvas, Drawable, Picture, Style
 from .clickable import Clickable
 from .button import Button
 from .checkbox import Checkbox
@@ -66,7 +66,7 @@ def _kind_of[W: AnyType]() -> Int:
     every kind.
 
     Each of `ui`'s widgets carries its number (`_Kind`); `Picture` is
-    `render`'s, so it is compared by type, which costs only `Picture`'s
+    `drawing`'s, so it is compared by type, which costs only `Picture`'s
     elaboration. `_check_kinds` holds the numbers to `_Widget`'s order."""
     comptime if conforms_to(W, _Kind):
         return W._KIND

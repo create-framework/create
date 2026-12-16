@@ -13,7 +13,7 @@ from create.math.point import Point
 from create.math.vector import Vector
 from create.app.context import Context
 from create.app._events import apply_events
-from create.render._viewport import Viewport
+from create.drawing._viewport import Viewport
 from create.app._window.event import (
     Event,
     FocusLost,

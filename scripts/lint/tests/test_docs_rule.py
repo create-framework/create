@@ -83,12 +83,12 @@ class BannedWordsTest(unittest.TestCase):
             'def f():\n    """Draw it simply.\n\n    ```\n    A ——— B\n    ```\n    """\n'
             "    # we simply — a comment\n    pass\n"
         )
-        found = self.check("lib/src/create/render/canvas.mojo", text)
+        found = self.check("lib/src/create/drawing/canvas.mojo", text)
         self.assertEqual(len(found), 1)
         self.assertIn("simply", found[0])
 
     def test_the_reference_and_dot_folders_are_left_out(self):
-        self.assertEqual(self.check("docs/reference/render/canvas.md", "we\n"), [])
+        self.assertEqual(self.check("docs/reference/drawing/canvas.md", "we\n"), [])
         self.assertEqual(self.check(".agents/skills/x/SKILL.md", "we\n"), [])
 
 

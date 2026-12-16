@@ -17,8 +17,8 @@ from create.color import Color
 from std.math import clamp
 from create.math import Vector
 from create.text import FontWeight
-from create.render import Align, StrokeAlign, StrokeCap, StrokeDash, Style
-from create.render.style import _ResolvedStyle
+from create.drawing import Align, StrokeAlign, StrokeCap, StrokeDash, Style
+from create.drawing.style import _ResolvedStyle
 from create.color.color_scheme import ColorScheme, _readable_on
 from create.color.color_role import ColorRole
 from .focus_ring import FocusRing

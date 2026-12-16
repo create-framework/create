@@ -12,7 +12,7 @@ with it."""
 from create.app import Context
 from create.geometry import Rectangle
 from create.math import Point, Transform, Vector
-from create.render import Canvas, Drawable
+from create.drawing import Canvas, Drawable
 from ._kind import _Kind
 from ._standalone import _draw_through_library
 

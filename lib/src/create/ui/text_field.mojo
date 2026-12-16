@@ -7,8 +7,8 @@ from create.app import Context
 from create.geometry import Line, Rectangle
 from create.input import Action, Key
 from create.math import Point
-from create.render import Align, Canvas, Style, Text
-from create.render.style import _ResolvedStyle
+from create.drawing import Align, Canvas, Style, Text
+from create.drawing.style import _ResolvedStyle
 from create.math import OptionalNumber
 from ._frame import _Framed, _pointer_in, _upright
 from ._pointer import _Clickable, _Pointer

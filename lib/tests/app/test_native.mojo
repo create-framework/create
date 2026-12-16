@@ -140,10 +140,10 @@ def _write(path: String) raises:
 def _checkout(root: String) raises -> Tuple[String, String]:
     """A checkout's layout under `root`, with a library built after its
     source: the paths of its `_native.mojo` and of the library."""
-    makedirs(root + "/src/create/render", exist_ok=True)
+    makedirs(root + "/src/create/drawing", exist_ok=True)
     makedirs(root + "/src/native", exist_ok=True)
     _write(root + "/src/create/_native.mojo")
-    _write(root + "/src/create/render/canvas.mojo")
+    _write(root + "/src/create/drawing/canvas.mojo")
     _write(root + "/src/native/libcreate.mojo")
     sleep(0.02)
     _write(root + "/libcreate.so")
@@ -159,9 +159,9 @@ def test_a_library_older_than_the_source_is_refused() raises -> None:
     var root = "/tmp/create_test_native_stale"
     var paths = _checkout(root)
     sleep(0.02)
-    _write(root + "/src/create/render/canvas.mojo")
+    _write(root + "/src/create/drawing/canvas.mojo")
     var why = stale_source(paths[1], paths[0])
-    assert_true(root + "/src/create/render/canvas.mojo" in why)
+    assert_true(root + "/src/create/drawing/canvas.mojo" in why)
     assert_true("pixi run native" in why)
 
 

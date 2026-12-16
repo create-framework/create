@@ -1,4 +1,4 @@
-from create.render.canvas import Canvas
+from create.drawing.canvas import Canvas
 from create.app.context import Context
 
 

@@ -18,9 +18,9 @@ from scripts.lint.rules import rule
 DOC = "lib/src/CONTRIBUTING.md#writing-the-message"
 DIAGNOSTICS = (
     "lib/src/create/app/_window/",  # SDL
-    "lib/src/create/render/_gl.mojo",  # OpenGL
-    "lib/src/create/render/_gl_backend.mojo",
-    "lib/src/create/render/_gif.mojo",  # raises while recording, after the call
+    "lib/src/create/drawing/_gl.mojo",  # OpenGL
+    "lib/src/create/drawing/_gl_backend.mojo",
+    "lib/src/create/drawing/_gif.mojo",  # raises while recording, after the call
     "lib/src/create/_native.mojo",  # the compiled library, naming Create
     "lib/src/create/app/_driver.mojo",
 )

@@ -10,8 +10,8 @@ from create.geometry import Line, Rectangle
 from create.input import Key
 from std.math import ceil, clamp, floor
 from create.math import Number, Point, Vector
-from create.render.style import _ResolvedStyle
-from create.render import Canvas, Style, StrokeCap
+from create.drawing.style import _ResolvedStyle
+from create.drawing import Canvas, Style, StrokeCap
 from create.math import OptionalNumber
 from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme

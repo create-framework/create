@@ -12,7 +12,7 @@ from create.app import Context, Cursor
 from create.geometry import Circle, Rectangle
 from create.input import Action, Key
 from create.math import Number, OptionalNumber, Point, Vector
-from create.render import Align, Canvas, Drawable, Style, Text
+from create.drawing import Align, Canvas, Drawable, Style, Text
 from create._native import (
     DIFFERENT_VERSION,
     Slot,
