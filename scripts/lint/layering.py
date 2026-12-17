@@ -1,13 +1,16 @@
-"""Which package may import which: the layering lib/ARCHITECTURE.md#layering
-describes, as data. The `layering` rule checks the imports against it, and
-`layering-doc` checks that lib/ARCHITECTURE.md's table and import graph say the
-same.
+"""The layering lib/ARCHITECTURE.md#layering describes, as data: the layers in
+order, and the few imports the order allows but the design doesn't. The
+`layering` rule checks the imports against it, and `layering-doc` checks that
+lib/ARCHITECTURE.md's table says the same and that its import graph shows the
+imports the source makes.
 
-To change the layering, change it here, in the table and in the graph
-together.
+A package may import a package in its own layer or in a layer further in, as
+long as the imports form no cycle. To change the layering, change it here and
+in the table together.
 """
 
-# Each layer, from the outside in, and its packages.
+# Each layer, from the outside in, and its packages. The leaves are the
+# innermost layer, so every layer may import them.
 LAYERS = [
     ("UI", ["ui"]),
     ("Application", ["app", "input"]),
@@ -17,39 +20,35 @@ LAYERS = [
     ("Leaves", ["_bytes", "_library", "_path", "_native", "_stop"]),
 ]
 
-# What each package may import from `create`, besides itself.
-ALLOWED = {
-    "ui": {
-        "app", "drawing", "input", "geometry", "color", "text", "math",
-        "_native", "_stop",
-    },
-    "app": {
-        "input", "drawing", "image", "color", "math", "time", "_native",
-        "_stop",
-    },
-    "input": {"math", "_stop"},
-    "drawing": {
-        "geometry", "color", "image", "animation", "text", "math",
-        "_bytes", "_library", "_path", "_native", "_stop",
-    },
-    "animation": {"image", "math", "time", "_native", "_path", "_stop"},
-    "image": {"color", "_bytes", "_library", "_native", "_path", "_stop"},
-    "audio": {"math", "_bytes", "_library", "_native", "_path", "_stop"},
-    "text": {"_bytes", "_library", "_native", "_path"},
-    "data": {"_native", "_path", "_stop"},
-    "files": {"_native", "_path", "_stop"},
-    "math": {"_stop"},
-    "time": {"math", "_stop"},
-    "color": {"math"},
-    "geometry": {"math", "_stop"},
-    "_bytes": set(),
-    "_library": set(),
-    "_path": set(),
-    "_native": set(),
-    "_stop": set(),
-}
+# Imports the layers' order allows but the design rules out: each entry is
+# the importers, what they may not import, and why.
+FORBIDDEN = [
+    (
+        {"math", "color", "time", "geometry"},
+        {"_library", "_native"},
+        "Core loads no libraries and holds no platform code",
+    ),
+]
 
 # `app`'s platform layer, app/_window: it imports only `_library`, and only
 # `app` imports it.
 WINDOW = "_window"
 WINDOW_ALLOWED = {"_library"}
+
+
+def layer_of(package: str) -> int | None:
+    """The place of `package`'s layer, counted from the outside in, or None
+    when it is in no layer."""
+    for place, (_, packages) in enumerate(LAYERS):
+        if package in packages:
+            return place
+    return None
+
+
+def forbidden(importer: str, imported: str) -> str | None:
+    """Why `importer` may not import `imported` though the layers allow it,
+    or None when nothing rules it out."""
+    for importers, banned, reason in FORBIDDEN:
+        if importer in importers and imported in banned:
+            return reason
+    return None
