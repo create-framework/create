@@ -7,13 +7,25 @@ your own in [Images](images.md).
 
 ## Saving images
 
-Two calls save the frame as a PNG. Each writes its file when the frame is shown, so it holds the
-whole frame wherever in `update` it is called:
+Two calls save the frame as a PNG. **Each saves what has been drawn before it**, at the moment it is
+called, as the code reads from top to bottom. So save at the end of `update` to have the whole
+frame:
 
 ```mojo
-# In `update`: S saves the frame at twice the design size, as image-0001.png, image-0002.png, …
+# At the end of `update`: S saves the frame at twice the design size, as image-0001.png, …
 if app.input.just_pressed(Key.S):
     canvas.save_image(pixel_scale=2.0)
+```
+
+Saving earlier leaves out what is drawn after it, which is a way to choose what goes in the file,
+such as the scene without the score drawn over it:
+
+```mojo
+# In `update`, with a `draw_scene` method and a `score` field: P saves the scene without the score.
+self.draw_scene(canvas)
+if app.input.just_pressed(Key.P):
+    canvas.save_image("scene.png")
+canvas.text("Score: " + String(self.score), (0, canvas.top() - 20))
 ```
 
 - **`canvas.save_image(path, pixel_scale=1.0, transparent=False)`** saves what the program drew: the
@@ -24,9 +36,30 @@ if app.input.just_pressed(Key.S):
   included, at the window's [pixel density](../basics/coordinates.md#pixel-density). It depends on
   the window's size and the machine, so it is the one for a bug report or sharing a running sketch.
 
+- **Both are drawn on the CPU**, from what the program drew, whichever backend draws the window. So
+  a screenshot on the GPU backend matches the screen apart from the smoothed edges of shapes.
+- **With the autoclear off**, a save starts from the picture earlier frames left on the screen, as
+  the frame itself does (see [The canvas](../drawing/canvas.md#the-background)).
+
 Every call saves a file, so a frame can be saved more than once, such as a preview and a print at a
-larger `pixel_scale`. On an offscreen canvas both write at once (see [Drawing into an
-image](images.md#drawing-into-an-image)).
+larger `pixel_scale`. On an offscreen canvas both save what it has drawn so far too (see [Drawing
+into an image](images.md#drawing-into-an-image)).
+
+### When a save fails
+
+**Saving can fail**, such as when the folder has been deleted, the disk is full or the program may
+not write there. The call then raises an error. Catch it with `try` to tell the player and carry on,
+rather than end the program (see [Errors](../basics/mojo.md#errors)):
+
+```mojo
+# At the end of `update`, with a `message: String` field drawn on the screen:
+if app.input.just_pressed(Key.S):
+    try:
+        canvas.save_image("out/picture.png")
+        self.message = "Saved"
+    except e:
+        self.message = String("Not saved: ", e)
+```
 
 ## Naming the files
 
@@ -113,6 +146,27 @@ See [lib/examples/capture](../../../lib/examples/capture/main.mojo).
 - **It is written to a separate file first**, the file's name with `.partial` added, which replaces
   the file only when the recording finishes. So a file already there survives a cancelled recording,
   and a crash leaves a `.partial` file rather than a broken GIF.
+- **A recording that fails to write stops.** Its frames are written as the frames are shown, after
+  `update` has returned, so a failure there, such as a full disk, can't raise from a call of the
+  program's. The recording ends instead, its `.partial` file is deleted, and `canvas.is_recording()`
+  is false. The next `start_recording`, `stop_recording` or `cancel_recording` raises the error
+  rather than doing anything else, so a `try` around it reports it. If none is called, the error is
+  raised when the run ends.
+
+  A recording can also end by itself, at its `seconds` or `frames`. To know whether it was saved,
+  call `stop_recording` once `is_recording` turns false: with nothing to stop, it only raises the
+  failure, if there was one:
+
+  ```mojo
+  # At the end of `update`, with a `was_recording: Bool` field and a `message: String` one:
+  if self.was_recording and not canvas.is_recording():
+      try:
+          canvas.stop_recording()
+          self.message = "Recording saved"
+      except e:
+          self.message = String("Recording not saved: ", e)
+  self.was_recording = canvas.is_recording()
+  ```
 - **It keeps to the run's clock:** it captures a frame `fps` times a second of the run's time (at
   most 50). On a display faster than that, some frames are skipped, and a frame that took long to
   draw is shown for longer in the GIF, so the GIF plays at the speed the program ran.
@@ -131,7 +185,7 @@ See [lib/examples/capture](../../../lib/examples/capture/main.mojo).
   the bands that reduction leaves in smooth gradients by scattering pixels of nearby colours, at the
   cost of a grainy look. The recording is made as each frame is shown, so recording a scene that is
   slow to draw slows it down further.
-- `start_recording` raises if it can't open the output file. Recording on an offscreen canvas,
-  giving a path without the `.gif` ending, or giving both `seconds` and `frames` stops the program.
-  Each of `seconds`, `frames`, `fps` and `pixel_scale` must be more than 0, and `fps` must be at
-  most 50.
+- `start_recording` raises if it can't open the output file, and `stop_recording` if it can't finish
+  it, which deletes the unfinished file. Recording on an offscreen canvas, giving a path without the
+  `.gif` ending, or giving both `seconds` and `frames` stops the program. Each of `seconds`,
+  `frames`, `fps` and `pixel_scale` must be more than 0, and `fps` must be at most 50.

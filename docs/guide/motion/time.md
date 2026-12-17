@@ -139,7 +139,7 @@ if self.changed or app.time.is_redraw_needed():
 ```
 
 Anything drawn counts, `canvas.background` included, and so do the canvas settings that change the
-frame, such as `canvas.set_antialiasing`, and a `canvas.save_screenshot` asked for in the frame.
+frame, such as `canvas.set_antialiasing`.
 
 **A frame that keeps the last image is paced like one that draws.** The loop runs no more of them a
 second than the display shows images, or than `set_max_frame_rate` allows, if that is fewer. So a

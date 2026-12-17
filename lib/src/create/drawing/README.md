@@ -16,11 +16,11 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `drawable.mojo` | `Drawable`, a program's own type that draws its parts onto a canvas |
 | `_geometry_target.mojo` | `_GeometryTarget`, what takes one primitive per kind of shape, and `draw_geometry`, the one place a generic `Geometry` is matched to its kind |
 | `_shape_command.mojo` | `shape_command` (one overload per kind) and `curves_command`: a shape as the command that records it, ellipses, capsules and rounded polygons and sectors flattened; `RegionCapture`, the geometry target a clip draws its region into |
-| `_backend.mojo` | `Backend`: the command buffer, reads and captures; replays commands via `present` (CPU) or `present_gpu` (through the GL loop's `GLRenderer`) |
+| `_backend.mojo` | `Backend`: the command buffer, reads and captures, and the window's last frame the loop lends it during `update`; replays commands via `present` (CPU) or `present_gpu` (through the GL loop's `GLRenderer`) |
 | `_backend_handle.mojo` | `BackendHandle`: how `_PersistentCanvasState` holds its `Backend`: on the heap, built and dropped by the compiled library, reached through `handle[]` |
 | `_resources.mojo` | `Resources`: the text renderer and the interned images, which every replay draws from |
 | `_command_buffer.mojo` | `CommandBuffer`: the frame being recorded: its commands, its `canvas.clip` levels, the record count reads are cached against, and the opening clear `autoclear` switches |
-| `_captures.mojo` | `Captures`: the `save_image`, `save_screenshot` and recording requests and the recording's state (GIF writer, slot timing); the backend does their replays |
+| `_captures.mojo` | `Captures`: the recording's state (GIF writer, slot timing) and a failure that stopped it; the backend does its replays |
 | `_cpu_replay.mojo` | `CpuReplay`: commands rasterised onto a `Surface`: the CPU backend's presents and every capture and read; shadows, clips and antialiasing around the rasterisers. Handed the images, clips and antialiasing by `Backend.replay`, as `GLRenderer.render` is |
 | `_raster.mojo` | CPU rasteriser over a `Surface`; called only from `_cpu_replay.mojo` |
 | `_rows.mojo` | `shape_rows`, the device rows a shape or an image can write, for skipping the commands a tile of rows doesn't reach |
@@ -185,11 +185,11 @@ opens with a clear while `autoclear_head` holds, before taking it out.
 last image (see the [`app` README](../app/README.md)). The frame canvas's constructor sets
 `CommandBuffer.opened_at` to `recorded` once the autoclear is in, so anything recorded after it is
 the program's: a draw, a `background()`, `set_autoclear` and `set_antialiasing` all bump `recorded`.
-The loop's `_frame` counts a change of the window's letterbox colour as drawing too. A `save_image`
-or `save_screenshot` waiting in `Captures` counts too. `step` reads it before `_render_letterbox`,
-which is the loop's own. A frame that drew nothing is dropped with `Backend._keep_last_frame()`,
-which clears the commands and clips as a present does, without replaying them and without expiring
-images, so the window's pixels, or the GL renderer's frame target, keep the last frame.
+The loop's `_frame` counts a change of the window's letterbox colour as drawing too. `step` reads it
+before `_render_letterbox`, which is the loop's own. A frame that drew nothing is dropped with
+`Backend._keep_last_frame()`, which clears the commands and clips as a present does, without
+replaying them and without expiring images, so the window's pixels, or the GL renderer's frame
+target, keep the last frame.
 
 ## Gradients
 
@@ -580,18 +580,34 @@ unused for `IMAGE_KEEP_FRAMES` frames and returns their ids, which `present_gpu`
 
 ## Captures
 
-Captures are requests filed on `Backend.captures` (`Captures`, `_captures.mojo`) and serviced inside
-`present`/`present_gpu`, the only place that holds both the finished framebuffer and the unconsumed
-command buffer. A failed write raises from there.
-- `canvas.save_image(path, scale, transparent)`: what the program drew: design size × `scale`, no
-  letterbox, CPU-replayed from the commands under **both** backends (glyph cache and images live on
-  `Backend`, not `GLRenderer`). Reproducible across machines.
-- `canvas.save_screenshot(path)`: what the user saw: drawable resolution, bars included. On GPU this
-  is a `glReadPixels` stall: fine on a keypress, not per frame.
+A save is written when it is called, holding the frame drawn so far, as a read is; a recording lasts
+across frames and is captured as each frame is presented. Both replay on the CPU under **both**
+backends, since the glyph cache and the images live on `Backend`, not `GLRenderer`, so a GPU frame
+needs no readback and both backends capture the same pixels.
+- `canvas.save_image(path, scale, transparent)`: what the program drew so far: design size ×
+  `scale`, no letterbox. `Backend.capture` replays the commands recorded up to the call onto a
+  buffer of the capture's size (`skip_clear` when transparent), and the canvas writes it there, so a
+  failure to write raises from the call. Reproducible across machines.
+- `canvas.save_screenshot(path)`: what the window shows so far: the frame's pixel size, through the
+  frame's own mapping, with the bars. The letterbox is only recorded once `update` returns, so
+  `capture` appends the bars the canvas builds (`Canvas._letterbox`) in the window's letterbox
+  colour as the frame began (`_PersistentCanvasState.letterbox_color`, set by `App._new_canvas`).
+- **With the autoclear off**, an opaque save starts from the last presented frame, as the frame
+  does. The loops lend the `Backend` the window's last frame for the length of `step`
+  (`lend_window`, the CPU window's or headless buffer's pixels; `lend_renderer`, the GL renderer,
+  whose frame target holds it, read back by `GLRenderer.read_kept_frame` only when a save needs it),
+  and `capture` samples it through `_seed`. A present or `_keep_last_frame` takes the lend back. The
+  lend is untracked, so nothing may read it once the frame is over.
 - `canvas.start_recording(path, …)`: a `_Recording` on `Captures` that lasts across frames. Both
-  presents service it through `Backend._record_frame`, as they service `_flush_image`, by the CPU
-  replay. `Captures.frame_due` says whether this frame's slot is due, the backend replays the frame
-  onto the recording's own pixels (`_Recording.canvas`), and `Captures.add_frame` encodes them.
+  presents service it through `Backend._record_frame`, by the CPU replay. `Captures.frame_due` says
+  whether this frame's slot is due, the backend replays the frame onto the recording's own pixels
+  (`_Recording.canvas`), and `Captures.add_frame` encodes them.
+  - **A failure to write while presenting** can't reach the program, so `_record_frame` catches it:
+    `Captures.fail` ends the recording, `GifWriter.discard` deletes the `.partial` file, and the
+    message waits in `Captures.failure`. The next `start_recording`, `stop_recording` or
+    `cancel_recording` raises it first (`raise_failure`, in their entry points), and every loop
+    raises one still waiting once the run ends. Every way a recording finishes goes through
+    `_finish`, which discards the file on a failure before raising it.
   - **With the autoclear on**, a due frame is replayed onto those pixels cleared. **With it off**
     (`CommandBuffer.autoclear`), every frame is replayed onto them, due or not, so they hold what
     the screen holds. A change of the window's pixel size or of the GPU's sample count starts the
