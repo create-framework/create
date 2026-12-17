@@ -214,6 +214,9 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
         state = step(driver, app, state^)
         state._backend[].present(mem.surface(), state._view.scale)
     state._backend[].captures.finish_recording()
+    # A recording that failed to write while the run went on, and that no
+    # recording call reported since: raised now rather than lost.
+    state._backend[].captures.raise_failure()
     return _image_of(mem^)
 
 

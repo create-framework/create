@@ -170,6 +170,9 @@ def _run_loop(
         settling = _apply_window_mode(win, applied, app)
         _finish_frame(win, app, pacer, kept)
     state._backend[].captures.finish_recording()
+    # A recording that failed to write while the run went on, and that no
+    # recording call reported since: raised now rather than lost.
+    state._backend[].captures.raise_failure()
     # Rule 3 from `_gl.mojo`: the context owner must outlive the last GL call,
     # and the renderer makes them when it is destroyed.
     _ = gl^

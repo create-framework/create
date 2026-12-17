@@ -1619,6 +1619,14 @@ struct Canvas(Movable, _GeometryTarget):
         Capturing and encoding run as each frame is presented, so a long
         recording of a heavy scene slows it down.
 
+        Since they run then, a failure to write while recording, such as a
+        full disk or a folder deleted while it runs, can't raise here. It
+        ends the recording and removes its `.partial` file instead, and
+        `is_recording` reads false. The next `start_recording`,
+        `stop_recording` or `cancel_recording` raises it rather than doing
+        its own work, so a `try` around that call reports it. A failure no
+        call has reported by the time the run ends is raised as it ends.
+
         With the autoclear off, the recording keeps what earlier frames
         left, as the screen does: every frame is replayed into it, captured
         or not, so ink drawn between two captured frames is kept, at the
@@ -1776,13 +1784,22 @@ struct Canvas(Movable, _GeometryTarget):
         """Finish the recording in progress now and save it: the file is
         complete when this returns, and the frame it is called in is not in
         it. `cancel_recording` ends one without saving. Nothing happens when
-        nothing is being recorded."""
+        nothing is being recorded.
+
+        A failure to finish the file raises here and removes it. So does a
+        failure that ended the last recording while it ran (see
+        `start_recording`), which is raised instead of stopping anything.
+        So calling this once `is_recording` turns false by itself, at the
+        recording's limit, tells whether the file was saved."""
         self._recording_call["create_canvas_stop_recording"]()
 
     def cancel_recording(mut self) raises:
         """End the recording in progress without saving it: no file appears
         at its path, and a file already there is left as it was. Nothing
-        happens when nothing is being recorded."""
+        happens when nothing is being recorded.
+
+        A failure that ended the last recording while it ran (see
+        `start_recording`) is raised here instead of cancelling anything."""
         self._recording_call["create_canvas_cancel_recording"]()
 
     def _recording_call[name: StaticString](mut self) raises:
@@ -1792,7 +1809,8 @@ struct Canvas(Movable, _GeometryTarget):
         check(ok, error^)
 
     def is_recording(self) -> Bool:
-        """Whether a recording started by `start_recording` is in progress."""
+        """Whether a recording started by `start_recording` is in progress:
+        false once it has finished, been cancelled or failed to write."""
         return Bool(self._state._backend[].captures.recording)
 
     def rectangle(

@@ -279,6 +279,21 @@ struct Backend(Movable):
         cmds: List[RenderCommand],
         window: Tuple[Int, Int, Int],
         var seed: Optional[MemorySurface] = None,
+    ):
+        """Capture the presented frame into the recording, if its slot is
+        due, as `_capture_frame` does. A failure to write ends the recording
+        and is kept on `captures` rather than raised: the run loop is the
+        only caller here, and nothing of the program's could catch it."""
+        try:
+            self._capture_frame(cmds, window, seed^)
+        except e:
+            self.captures.fail(e)
+
+    def _capture_frame(
+        mut self,
+        cmds: List[RenderCommand],
+        window: Tuple[Int, Int, Int],
+        var seed: Optional[MemorySurface] = None,
     ) raises:
         """Capture the presented frame into the recording, if its slot is due.
 

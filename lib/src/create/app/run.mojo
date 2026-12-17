@@ -154,6 +154,9 @@ def _run_loop(
     # A recording still running when the window closes gets its last frame
     # and its trailer, so the file is complete.
     state._backend[].captures.finish_recording()
+    # A recording that failed to write while the run went on, and that no
+    # recording call reported since: raised now rather than lost.
+    state._backend[].captures.raise_failure()
 
 
 @always_inline
