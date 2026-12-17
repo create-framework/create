@@ -600,14 +600,19 @@ nothing was rendered. `pixel_scale` multiplies the output resolution.
 A scale that is not more than 0 stops the program.
 `pixel_scale=2.0` gives a 2x export of the identical layout.
 
-Deferred, not immediate: the file is written when the frame is
-presented, so it holds the whole frame however early in `update` this
-was called. A failure to write raises there, from `present`, rather
-than here. Every call writes a file, so one frame can be saved
-several times, at different sizes or to different paths.
+The file is written when this is called, and holds what the frame
+has drawn so far, as `color_at` and `snapshot` read it: a shape drawn
+after the call is not in it. So save at the end of `update` for the
+whole frame, or earlier to leave out what is drawn after, such as a
+HUD. With the autoclear off, it starts from the last frame's pixels,
+as the frame did: those are the window's, sampled to the image's
+size, so that part depends on the window and the backend. A failure to write, such as a folder that doesn't
+exist or a full disk, raises here, so a `try` around the call can
+report it and carry on. Every call writes a file, so one frame can be
+saved several times, at different sizes or to different paths.
 
-An offscreen canvas has no frame to present, so it writes at once,
-what it has drawn so far. Its pixels are already rasterised, so a
+An offscreen canvas writes what it has drawn so far too. Its
+pixels are already rasterised, so a
 `pixel_scale` other than its own resamples them, and `transparent` keeps
 their alpha rather than dropping a `background` it has painted.
 
@@ -698,8 +703,9 @@ driver antialiasing are all in it, and two machines will not produce
 the same file. Right for a bug report or for sharing a running sketch;
 use `save_image` for anything that has to be reproducible.
 
-Deferred and raising in the same way as `save_image`: the file is
-written when the frame is presented, and a failure raises from there.
+Deferred, not immediate: the file is written when the frame is
+presented, so it holds the whole frame however early in `update` this
+was called, and a failure to write raises from there.
 
 An offscreen canvas writes at once: its own pixels, at its own
 density, alpha kept: it has no window to have been seen in.

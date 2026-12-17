@@ -148,6 +148,11 @@ def _run_loop(
         var frame_start = win.ticks()
         app._advance_frame(frame_start, waited)
         app.time._redraw_needed = not shown.fits(state._view)
+        # A capture made with the autoclear off starts from the last frame,
+        # which the renderer's frame target still holds.
+        state._backend[].lend_renderer(
+            gl, state._view.pixel_w, state._view.pixel_h
+        )
         state = step(driver, app, state^)
         _apply_window_dials(win, applied, app)
         var recording = Bool(state._backend[].captures.recording)
