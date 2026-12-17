@@ -1,5 +1,5 @@
 """The user interface: widgets, such as `Button`, `Checkbox`, `Switch`,
-`ChoiceGroup`, `Tabs`, `Label`, `Panel`, `Slider`, `ProgressBar`,
+`ChoiceGroup`, `Tabs`, `Label`, `Picture`, `Panel`, `Slider`, `ProgressBar`,
 `TextField`, `NumberField` and `Dropdown`, which are values a program keeps,
 updates and draws with `canvas.draw`, and the traits they share (`Widget`,
 `Hoverable`, `Clickable`); `UI`, which keeps widgets together, lays them
@@ -17,6 +17,7 @@ from .switch import Switch
 from .choice_group import ChoiceGroup
 from .tabs import Tabs
 from .label import Label
+from .picture import Picture
 from .column import Column
 from .row import Row
 from .space import Space

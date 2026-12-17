@@ -525,7 +525,10 @@ def test_a_turned_picture_in_a_ui_is_drawn_and_tipped_turned() raises -> None:
     # tooltip shows where it is drawn, not where the upright one would be.
     var ui = UI()
     var picture = ui.add(
-        Picture(Image.solid(4, 4, Color.RED), (0, 0), 200, 40, rotation=PI / 2)
+        Picture(
+            Image.solid(4, 4, Color.RED),
+            Rectangle((0, 0), 200, 40, rotation=PI / 2),
+        )
     )
     ui.set_tooltip(picture, String("Picture"))
     var app = _away()
@@ -624,7 +627,7 @@ struct _Board(Movable):
         ]
         # with no size of its own, so the row places it
         self.picture = self.ui.add(
-            Picture(Image.solid(4, 4, Color.RED), (0, 0), 0, 0),
+            Picture(Image.solid(4, 4, Color.RED)),
             row,
             width=0,
             grow=1,
@@ -650,8 +653,8 @@ def test_everything_in_a_turned_panel_is_placed_turned_with_it() raises -> None:
             _turned_by(turned_panel, upright.ui[upright.buttons[i]].rect),
         )
     _assert_near(
-        turned.ui[turned.picture].bounds(),
-        _turned_by(turned_panel, upright.ui[upright.picture].bounds()),
+        turned.ui[turned.picture].rect,
+        _turned_by(turned_panel, upright.ui[upright.picture].rect),
     )
 
 
@@ -1036,6 +1039,8 @@ def test_every_widget_turns_whole() raises -> None:
     _assert_turns_whole(Label("Text", _FLAT), Label("Text", _UP), at)
     _assert_turns_whole(Panel(_FLAT), Panel(_UP), at)
     _assert_turns_whole(ProgressBar(0.5, _FLAT), ProgressBar(0.5, _UP), at)
+    var image = Image.load("../fixtures/test_2x2.png")
+    _assert_turns_whole(Picture(image, _FLAT), Picture(image, _UP), at)
 
 
 def main() raises:

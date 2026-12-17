@@ -990,6 +990,7 @@ struct UI(Drawable, Movable):
         dropdown_list: Optional[Style] = None,
         dropdown_item: Optional[Style] = None,
         tooltip: Optional[Style] = None,
+        picture: Optional[Style] = None,
     ):
         """Style every widget of a kind in it: each widget's own style sits
         over these, and these over the widget's defaults, field by field.
@@ -1100,6 +1101,8 @@ struct UI(Drawable, Movable):
             styles[_Styles.DROPDOWN_ITEM] = dropdown_item.value()
         if tooltip:
             styles[_Styles.TOOLTIP] = tooltip.value()
+        if picture:
+            styles[_Styles.PICTURE] = picture.value()
         self._styles = ArcPointer(styles^)
 
     def _theme(self) -> _Theme:
@@ -1625,10 +1628,8 @@ struct UI(Drawable, Movable):
         abort(message)
 
     def _draw_here(self, mut canvas: Canvas):
-        # built once for the whole tree, not for each disabled picture
-        var disabled_style = Style(opacity=self._state_layers.disabled_content)
         for root in self._roots:
-            self._draw_from(root, canvas, disabled_style)
+            self._draw_from(root, canvas)
         # what widgets draw over everything, such as an open dropdown's
         # list, outside any scroll area's window
         for index in self._drawing_order():
@@ -1654,40 +1655,21 @@ struct UI(Drawable, Movable):
                 with canvas.transform(_frame_transform(tip.rect)):
                     canvas.draw(Text(tip.text, tip.rect.position))
 
-    def _draw_from(
-        self,
-        index: Int,
-        mut canvas: Canvas,
-        disabled_style: Style,
-        *,
-        in_disabled: Bool = False,
-    ):
+    def _draw_from(self, index: Int, mut canvas: Canvas):
         """Draw the node at `index`, then what is inside it, in drawing
         order; what is inside a scroll area only in its window. A hidden
-        node is left out, with what is inside it. `in_disabled` when what
-        it is inside is disabled; a disabled picture is drawn with
-        `disabled_style`."""
+        node is left out, with what is inside it."""
         if not self._nodes[index].visible:
             return
-        var disabled = in_disabled or not self._nodes[index].enabled
-        _draw_widget(
-            self._widgets[index],
-            canvas,
-            disabled=disabled,
-            disabled_style=disabled_style,
-        )
+        _draw_widget(self._widgets[index], canvas)
         var node = self._describe(index)
         if node.kind == _SCROLL_AREA:
             with canvas.clip(node.rect):
                 for child in self._nodes[index].children:
-                    self._draw_from(
-                        child, canvas, disabled_style, in_disabled=disabled
-                    )
+                    self._draw_from(child, canvas)
         else:
             for child in self._nodes[index].children:
-                self._draw_from(
-                    child, canvas, disabled_style, in_disabled=disabled
-                )
+                self._draw_from(child, canvas)
 
     def _draw_ring_in(
         self, clips: List[Rectangle], at: Int, mut canvas: Canvas

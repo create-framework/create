@@ -36,6 +36,7 @@ struct Menu(Program):
         var column = ui.add(Column())
         var card = ui.add(Panel(padding=12, gap=6, align=Align.LEFT), column)
         _ = ui.add(Label("Settings", style=Style(font_size=22)), card)
+        _ = ui.add(Picture(Image.solid(16, 16, Color.WHITE)), card)
         var line = ui.add(Row(), card)
         _ = ui.add(Label("Volume"), line, width=80)
         var volume = ui.add(Slider(0.8, 0, 1, step=0.1), line, grow=1)

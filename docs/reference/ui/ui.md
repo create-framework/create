@@ -377,6 +377,7 @@ def set_style(
     dropdown_list: Optional[Style] = None,
     dropdown_item: Optional[Style] = None,
     tooltip: Optional[Style] = None,
+    picture: Optional[Style] = None,
 )
 ```
 

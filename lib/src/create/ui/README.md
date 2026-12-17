@@ -34,6 +34,7 @@ rules.
 | `number_field.mojo` | `NumberField`, a widget value built from a `TextField` and two `Button`s of its own: what was typed becomes its value on Enter or as focus leaves, and the buttons, arrows and push step it |
 | `dropdown.mojo` | `Dropdown`, a widget value that owns its chosen option and whether its list is open; where the list opens, its scrolling, and its field and list drawn apart, so a `UI` can draw the list last |
 | `label.mojo` | `Label`, a widget value: text placed in a rectangle; `_anchor`, the point of a rectangle text is anchored to |
+| `picture.mojo` | `Picture`, a widget value: an image stretched to fill a rectangle, measured at the image's own size |
 | `panel.mojo` | `Panel`, a widget value: a surface for widgets, with the colour for text on it |
 | `slider.mojo` | `Slider`, a widget value that owns its value; the track's ends, the handle's place, and the value a drag or a key gives |
 | `progress_bar.mojo` | `ProgressBar`, a widget value that shows a fraction and reacts to nothing |
@@ -218,8 +219,7 @@ the same frame.
 
 **A turned column, row, panel or scroll area lays out as if upright.** Placing shares out and aligns
 against `_upright(rect)`, as for an upright one, then turns each child's slot with `_turned`, so
-nested containers turn together and measuring never sees a turn. A `Picture` placed this way takes
-the slot's rotation as its own.
+nested containers turn together and measuring never sees a turn.
 
 **A `ScrollArea` stacks its children as a column does (`_place_stack`), at the stack's full height,
 moved up by its `offset`, inset all round by the focus ring's reach (`_Theme.ring_reach`), so a ring
