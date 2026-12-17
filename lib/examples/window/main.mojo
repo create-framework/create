@@ -28,30 +28,6 @@ comptime TEXT = COLORS.on_surface
 comptime HINT = COLORS.on_surface_variant
 
 
-def frame_caps() -> List[Int]:
-    """The caps F cycles through; 0 is uncapped."""
-    return [0, 60, 30, 10]
-
-
-def cursors() -> List[Cursor]:
-    """The cursors C cycles through, every one there is."""
-    return [
-        Cursor.ARROW,
-        Cursor.CROSSHAIR,
-        Cursor.HAND,
-        Cursor.TEXT,
-        Cursor.WAIT,
-        Cursor.PROGRESS,
-        Cursor.MOVE,
-        Cursor.NOT_ALLOWED,
-        Cursor.RESIZE_HORIZONTAL,
-        Cursor.RESIZE_VERTICAL,
-        Cursor.RESIZE_DIAGONAL_RISING,
-        Cursor.RESIZE_DIAGONAL_FALLING,
-        Cursor.HIDDEN,
-    ]
-
-
 struct WindowDemo(Program):
     var x: Float64
     var dir: Float64
@@ -150,6 +126,30 @@ struct WindowDemo(Program):
                 ),
                 (0, -250),
             )
+
+
+def frame_caps() -> List[Int]:
+    """The caps F cycles through; 0 is uncapped."""
+    return [0, 60, 30, 10]
+
+
+def cursors() -> List[Cursor]:
+    """The cursors C cycles through, every one there is."""
+    return [
+        Cursor.ARROW,
+        Cursor.CROSSHAIR,
+        Cursor.HAND,
+        Cursor.TEXT,
+        Cursor.WAIT,
+        Cursor.PROGRESS,
+        Cursor.MOVE,
+        Cursor.NOT_ALLOWED,
+        Cursor.RESIZE_HORIZONTAL,
+        Cursor.RESIZE_VERTICAL,
+        Cursor.RESIZE_DIAGONAL_RISING,
+        Cursor.RESIZE_DIAGONAL_FALLING,
+        Cursor.HIDDEN,
+    ]
 
 
 def main() raises:

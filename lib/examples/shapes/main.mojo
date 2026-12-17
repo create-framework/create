@@ -25,49 +25,6 @@ comptime STAR_RADIUS = 150.0
 comptime STAR_POINTS = 7
 
 
-def tab(position: Point) -> Shape:
-    """A rectangle whose top bulges up into a curve: one outline of three
-    straight edges and a Bézier, closed back to its start."""
-    return (
-        Path(position + Vector(-120, -110))
-        .line_to(position + Vector(120, -110))
-        .line_to(position + Vector(120, 20))
-        .bezier_to(
-            position + Vector(120, 170),
-            position + Vector(-120, 170),
-            position + Vector(-120, 20),
-        )
-        .close()
-    )
-
-
-def ring(position: Point) -> Shape:
-    """A circle with a square added inside it. Under either rule the square
-    is a hole, since it runs the other way round."""
-    var hole = Path(position + Vector(-55, 55)).lines_to(
-        [
-            position + Vector(55, 55),
-            position + Vector(55, -55),
-            position + Vector(-55, -55),
-        ]
-    )
-    return Shape(Circle(position, 150)).add(hole)
-
-
-def star(position: Point) -> Shape:
-    """A star drawn as one outline, joining every third of seven points, so
-    its edges cross. The outline winds once round its tips, twice round the
-    band inside them and three times round its middle. The even-odd rule
-    fills only what it winds round an odd number of times, so the band is
-    hollow; the nonzero rule fills all of it."""
-    var start = position + Vector.from_angle(TAU / 4, STAR_RADIUS)
-    var points = List[Point]()
-    for i in range(1, STAR_POINTS):
-        var angle = TAU / 4 + TAU * Float64(3 * i) / Float64(STAR_POINTS)
-        points.append(position + Vector.from_angle(angle, STAR_RADIUS))
-    return Path(start).lines_to(points).close()
-
-
 struct Shapes(Program):
     var fill_rule: FillRule
     """How every shape is filled; F switches it."""
@@ -135,6 +92,49 @@ struct Shapes(Program):
             ),
             (0, canvas.top() - 78),
         )
+
+
+def tab(position: Point) -> Shape:
+    """A rectangle whose top bulges up into a curve: one outline of three
+    straight edges and a Bézier, closed back to its start."""
+    return (
+        Path(position + Vector(-120, -110))
+        .line_to(position + Vector(120, -110))
+        .line_to(position + Vector(120, 20))
+        .bezier_to(
+            position + Vector(120, 170),
+            position + Vector(-120, 170),
+            position + Vector(-120, 20),
+        )
+        .close()
+    )
+
+
+def ring(position: Point) -> Shape:
+    """A circle with a square added inside it. Under either rule the square
+    is a hole, since it runs the other way round."""
+    var hole = Path(position + Vector(-55, 55)).lines_to(
+        [
+            position + Vector(55, 55),
+            position + Vector(55, -55),
+            position + Vector(-55, -55),
+        ]
+    )
+    return Shape(Circle(position, 150)).add(hole)
+
+
+def star(position: Point) -> Shape:
+    """A star drawn as one outline, joining every third of seven points, so
+    its edges cross. The outline winds once round its tips, twice round the
+    band inside them and three times round its middle. The even-odd rule
+    fills only what it winds round an odd number of times, so the band is
+    hollow; the nonzero rule fills all of it."""
+    var start = position + Vector.from_angle(TAU / 4, STAR_RADIUS)
+    var points = List[Point]()
+    for i in range(1, STAR_POINTS):
+        var angle = TAU / 4 + TAU * Float64(3 * i) / Float64(STAR_POINTS)
+        points.append(position + Vector.from_angle(angle, STAR_RADIUS))
+    return Path(start).lines_to(points).close()
 
 
 def main() raises:

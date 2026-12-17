@@ -30,17 +30,6 @@ comptime TURN_SPEED = 0.6
 """How fast the square turns and the arc sweeps, in radians per second."""
 
 
-def captions() -> List[String]:
-    return [
-        "Fill and stroke",
-        "Translucency",
-        "Rotation",
-        "Thin lines",
-        "Gradient and arc",
-        "Image",
-    ]
-
-
 struct Backends(Program):
     var backend: RenderBackend
     """The backend `run` was given: `from_arguments` reads the same command
@@ -73,7 +62,14 @@ struct Backends(Program):
             for card in row.columns(3, gap=GAP):
                 cards.append(card)
 
-        var names = captions()
+        var names: List[String] = [
+            "Fill and stroke",
+            "Translucency",
+            "Rotation",
+            "Thin lines",
+            "Gradient and arc",
+            "Image",
+        ]
         with canvas.style(fill=CARD, stroke_enabled=False):
             for card in cards:
                 canvas.rectangle(

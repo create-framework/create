@@ -38,10 +38,6 @@ comptime TURN_SPEED = 0.6
 """How fast the circles turn, in radians per second."""
 
 
-def circle_colors() -> List[Color]:
-    return [Color.RED, Color.GREEN, Color.BLUE]
-
-
 struct Capture(Program):
     var angle: Float64
     var saved: String
@@ -93,7 +89,7 @@ struct Capture(Program):
 
         # Three circles turning about the centre, with gaps between them
         # where a transparent capture shows through.
-        var colors = circle_colors()
+        var colors: List[Color] = [Color.RED, Color.GREEN, Color.BLUE]
         with canvas.style(stroke_enabled=False):
             for i in range(len(colors)):
                 var turn = self.angle + Float64(i) * TAU / 3

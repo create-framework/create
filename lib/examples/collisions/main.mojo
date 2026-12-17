@@ -17,18 +17,6 @@ comptime GUIDE = COLORS.on_surface_variant
 comptime TEXT = COLORS.on_surface
 
 
-def reach[S: Geometry](mut canvas: Canvas, shape: S, mouse: Point):
-    """A line from the mouse to the nearest point of `shape`, and a dot
-    there. Any shape or curve answers `closest_point`, so one function serves all.
-    """
-    var nearest = shape.closest_point(mouse)
-
-    with canvas.style(stroke=GUIDE, stroke_thickness=2):
-        canvas.line(mouse, nearest)
-    with canvas.style(fill=GUIDE, stroke_enabled=False):
-        canvas.circle(nearest, 5)
-
-
 struct Collisions(Program):
     var probe: Circle
     """The circle that follows the mouse."""
@@ -110,6 +98,18 @@ struct Collisions(Program):
                 + " cross it; lines run to each shape's closest point",
                 (0, canvas.top() - 78),
             )
+
+
+def reach[S: Geometry](mut canvas: Canvas, shape: S, mouse: Point):
+    """A line from the mouse to the nearest point of `shape`, and a dot
+    there. Any shape or curve answers `closest_point`, so one function serves all.
+    """
+    var nearest = shape.closest_point(mouse)
+
+    with canvas.style(stroke=GUIDE, stroke_thickness=2):
+        canvas.line(mouse, nearest)
+    with canvas.style(fill=GUIDE, stroke_enabled=False):
+        canvas.circle(nearest, 5)
 
 
 def main() raises:

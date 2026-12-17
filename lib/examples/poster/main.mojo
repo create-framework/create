@@ -25,46 +25,6 @@ comptime MEASURE_SIZE = 100.0
 """The size words are measured at before they are scaled to fit."""
 
 
-def words() -> List[String]:
-    return [
-        "CREATE",
-        "SKETCH",
-        "MOJO",
-        "DRAW",
-        "PLAY",
-        "SHAPE",
-        "COLOUR",
-        "MOTION",
-        "PIXEL",
-        "CODE",
-        "FORM",
-        "make",
-        "type",
-        "grid",
-    ]
-
-
-def weights() -> List[FontWeight]:
-    return [
-        FontWeight.THIN,
-        FontWeight.LIGHT,
-        FontWeight.REGULAR,
-        FontWeight.BOLD,
-        FontWeight.EXTRA_BOLD,
-    ]
-
-
-def accents() -> List[Color]:
-    return [
-        Color.RED,
-        Color.YELLOW,
-        Color.GREEN,
-        Color.CYAN,
-        Color.BLUE,
-        Color.MAGENTA,
-    ]
-
-
 struct Poster(Program):
     var mono: Font
     var seed: Int
@@ -84,8 +44,15 @@ struct Poster(Program):
         # The same seed makes the same choices, so the poster holds still until
         # Space changes it.
         var random = Random(UInt64(self.seed))
-        var all_accents = accents()
-        var accent = random.choice(all_accents)
+        var accents: List[Color] = [
+            Color.RED,
+            Color.YELLOW,
+            Color.GREEN,
+            Color.CYAN,
+            Color.BLUE,
+            Color.MAGENTA,
+        ]
+        var accent = random.choice(accents)
 
         canvas.background(PAPER)
 
@@ -100,8 +67,29 @@ struct Poster(Program):
             )
 
         # Each row is a word sized to fill a random share of the width.
-        var all_words = words()
-        var all_weights = weights()
+        var words: List[String] = [
+            "CREATE",
+            "SKETCH",
+            "MOJO",
+            "DRAW",
+            "PLAY",
+            "SHAPE",
+            "COLOUR",
+            "MOTION",
+            "PIXEL",
+            "CODE",
+            "FORM",
+            "make",
+            "type",
+            "grid",
+        ]
+        var weights: List[FontWeight] = [
+            FontWeight.THIN,
+            FontWeight.LIGHT,
+            FontWeight.REGULAR,
+            FontWeight.BOLD,
+            FontWeight.EXTRA_BOLD,
+        ]
         var rows = random.int(4, 8)
         var footer = 50.0
         var row_height = (canvas.height() - 2 * MARGIN - footer) / Float64(rows)
@@ -109,7 +97,7 @@ struct Poster(Program):
 
         for row in range(rows):
             var y = canvas.top() - MARGIN - (Float64(row) + 0.5) * row_height
-            var word = random.choice(all_words)
+            var word = random.choice(words)
             var share = random.float(0.45, 1)
             var align = random.int(0, 3)
 
@@ -117,7 +105,7 @@ struct Poster(Program):
             with canvas.style():
                 if random.bool():
                     canvas.font(self.mono)
-                canvas.font_weight(random.choice(all_weights))
+                canvas.font_weight(random.choice(weights))
                 if random.bool(0.3):
                     canvas.enable_italic()
                 canvas.text_color(accent if random.bool(0.25) else INK)

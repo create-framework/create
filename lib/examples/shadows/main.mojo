@@ -35,21 +35,6 @@ comptime OFFSET = Vector(6, -6)
 comptime DARKNESS = 140.0
 
 
-def add_setting(
-    mut ui: UI,
-    panel: WidgetHandle[Panel],
-    name: String,
-    value: Float64,
-    minimum: Float64,
-    maximum: Float64,
-) -> WidgetHandle[Slider]:
-    """A line of the panel: `name`, and a slider beside it setting one part
-    of the shadow, in whole steps."""
-    var line = ui.add(Row(), panel)
-    _ = ui.add(Label(name), line, width=LABEL_WIDTH)
-    return ui.add(Slider(value, minimum, maximum, step=1), line)
-
-
 struct Shadows(Program):
     var ui: UI
     var panel: WidgetHandle[Panel]
@@ -206,6 +191,21 @@ struct Shadows(Program):
                 Transform(translation=Vector(centers[5]), rotation=self.angle)
             ):
                 canvas.draw(triangle)
+
+
+def add_setting(
+    mut ui: UI,
+    panel: WidgetHandle[Panel],
+    name: String,
+    value: Float64,
+    minimum: Float64,
+    maximum: Float64,
+) -> WidgetHandle[Slider]:
+    """A line of the panel: `name`, and a slider beside it setting one part
+    of the shadow, in whole steps."""
+    var line = ui.add(Row(), panel)
+    _ = ui.add(Label(name), line, width=LABEL_WIDTH)
+    return ui.add(Slider(value, minimum, maximum, step=1), line)
 
 
 def main() raises:

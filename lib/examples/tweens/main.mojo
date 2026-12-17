@@ -20,21 +20,6 @@ comptime TRACK_START = -360.0
 comptime TRACK_END = 580.0
 
 
-def curves() -> List[Easing]:
-    # LINEAR first so every other row reads as a departure from it.
-    return [
-        Easing.LINEAR,
-        Easing.IN_OUT_QUAD,
-        Easing.OUT_CUBIC,
-        Easing.IN_OUT_CUBIC,
-        Easing.OUT_SINE,
-        Easing.OUT_EXPO,
-        Easing.OUT_BACK,
-        Easing.OUT_ELASTIC,
-        Easing.OUT_BOUNCE,
-    ]
-
-
 struct Tweens(Program):
     var clock: Tween
     """The hovered row's playhead. The rows differ only in which curve they
@@ -98,6 +83,21 @@ struct Tweens(Program):
 
 def row_y(i: Int) -> Float64:
     return TOP_ROW - Float64(i) * ROW_SPACING
+
+
+def curves() -> List[Easing]:
+    # LINEAR first so every other row reads as a departure from it.
+    return [
+        Easing.LINEAR,
+        Easing.IN_OUT_QUAD,
+        Easing.OUT_CUBIC,
+        Easing.IN_OUT_CUBIC,
+        Easing.OUT_SINE,
+        Easing.OUT_EXPO,
+        Easing.OUT_BACK,
+        Easing.OUT_ELASTIC,
+        Easing.OUT_BOUNCE,
+    ]
 
 
 def main() raises:

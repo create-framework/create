@@ -22,11 +22,6 @@ comptime ZOOM_STEP = 1.15
 """How much one notch of the wheel zooms in or out."""
 
 
-def post_color(i: Int) -> Color:
-    var colors: List[Color] = [Color.RED, Color.GREEN, Color.BLUE]
-    return colors[i % len(colors)]
-
-
 struct CameraDemo(Program):
     var camera: Camera
     var markers: List[Point]
@@ -75,9 +70,10 @@ struct CameraDemo(Program):
 
         # World content: a strip of posts stretching far past what any single
         # screen shows, and a marker at the world origin.
+        var colors: List[Color] = [Color.RED, Color.GREEN, Color.BLUE]
         for i in range(-20, 20):
             var x = Float64(i) * 120
-            canvas.fill(post_color(i))
+            canvas.fill(colors[i % len(colors)])
             canvas.rectangle((x, 0), 40, 200)
 
         canvas.fill(ORIGIN)
