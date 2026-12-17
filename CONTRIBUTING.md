@@ -101,7 +101,7 @@ guide's navigation and the words the prose style rules out. Each failure names t
 and the section of the guide that states it, so the message is enough to fix it:
 
 ```text
-lib/src/create/drawing/camera.mojo:1: layering: drawing may not import app; it may import: _bytes, _library, _native, _path, _stop, animation, color, geometry, image, math, text (see lib/ARCHITECTURE.md#layering)
+lib/src/create/drawing/camera.mojo:1: layering: drawing may not import app: app is in Application, a layer further out than drawing's (Drawing); a package imports only its own layer and those further in (see lib/ARCHITECTURE.md#layering)
 ```
 
 - **`pixi run lint --list`** lists every rule, what it checks and where the convention is written.

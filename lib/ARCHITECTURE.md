@@ -77,25 +77,29 @@ differ only in how a frame starts and where its pixels go. The details are in th
 
 ## Layering
 
-The packages form five layers, named after what they hold. A package imports only from the layers
-further in and from the leaves; within a layer, `app` imports `input` and `animation` imports
-`image`:
+The packages form six layers, named after what they hold; the innermost holds the leaves, which
+every layer uses. **A package imports only from its own layer and the layers further in, and the
+imports form no cycle**: within a layer, `color` may import `math`, but then `math` may not import
+`color`. One import the order allows is ruled out: **Core imports neither `_library` nor
+`_native`**, since it loads no libraries and holds no platform code. `_window`, `app`'s platform
+layer, has a rule of its own (below).
 
-| Layer | Packages | Import from `create` |
-|---|---|---|
-| UI | `ui` | `app`, `drawing`, `input`, `geometry`, `color`, `text`, `math`, `_native`, `_stop` |
-| Application | `app`, `input` | `app`: `input`, `drawing`, `image`, `color`, `math`, `time`, `_native`, `_stop`; `input`: `math`, `_stop` |
-| Drawing | `drawing` | `geometry`, `color`, `image`, `animation`, `text`, `math`, `_bytes`, `_library`, `_path`, `_native`, `_stop` |
-| Media and data | `image`, `text`, `audio`, `animation`, `data`, `files` | `animation`: `image`, `math`, `time`, `_native`, `_path`, `_stop`; `image`: `color`, `_bytes`, `_library`, `_native`, `_path`, `_stop`; `audio`: `math`, `_bytes`, `_library`, `_native`, `_path`, `_stop`; `text`: `_bytes`, `_library`, `_native`, `_path`; `data` and `files`: `_native`, `_path`, `_stop` |
-| Core | `math`, `color`, `time`, `geometry` | `math`: `_stop`; `time`: `math`, `_stop`; `color`: `math`; `geometry`: `math`, `_stop` |
-| Leaves | `_bytes`, `_library`, `_path`, `_native`, `_stop` | Nothing |
+| Layer | Packages |
+|---|---|
+| UI | `ui` |
+| Application | `app`, `input` |
+| Drawing | `drawing` |
+| Media and data | `image`, `text`, `audio`, `animation`, `data`, `files` |
+| Core | `math`, `color`, `time`, `geometry` |
+| Leaves | `_bytes`, `_library`, `_path`, `_native`, `_stop` |
 
-`scripts/lint/layering.py` holds the same table as data, and `pixi run lint` checks every import
-against it. Its `layering-doc` rule fails when the table or the import graph below disagrees with
-it, so change all three together.
+`scripts/lint/layering.py` holds the layers and the rule Core keeps as data, and `pixi run lint`
+checks every import against them. Its `layering-doc` rule fails when the table disagrees with it, so
+change the two together.
 
-Core is a layer's name, not a package: its five packages sit at the top level like the others. Each
-layer encloses the layers it may import from; the leaves sit outside, and every layer may use them:
+Core is a layer's name, not a package: its four packages sit at the top level like the others. Each
+layer encloses the layers it may import from. The leaves are the innermost layer, but the diagram
+draws them outside, since every layer may use them:
 
 ```mermaid
 flowchart TB
@@ -148,9 +152,10 @@ flowchart TB
     style appRow fill:transparent,stroke:transparent
 ```
 
-Each package's imports, as a graph; every arrow points inwards. The leaves `_bytes`, `_library`,
-`_path`, `_native` and `_stop` are left out, and so are `data` and `files`, which import only those
-leaves and which no package here imports:
+Each package's imports, as a graph of what the source imports today; every arrow points inwards or
+stays within a layer. The leaves `_bytes`, `_library`, `_path`, `_native` and `_stop` are left out,
+and so are `data` and `files`, which import only those leaves and which no package here imports. The
+`layering-doc` rule fails when the graph and the source's imports disagree:
 
 ```mermaid
 flowchart TD
@@ -214,7 +219,8 @@ The rules behind it, and what each one buys:
   importing `files`. It holds platform code, the folder `save_path` picks on each system, which is
   why it sits here rather than in Core.
 - **Core** is what every other layer builds on. It loads no libraries (`time`'s `DateTime` calls
-  libc directly), holds no platform code and knows nothing about drawing.
+  libc directly), holds no platform code and knows nothing about drawing, so the lint refuses an
+  import of `_library` or `_native` there.
   - **`geometry`** holds values and their tests, so collision code (`overlaps`, `contains`) never
     sees `drawing`: `drawing` decides how each shape and curve is drawn.
   - **`color`** sits below `image` so that `Image.pixel` can return a `Color` without a
@@ -225,7 +231,8 @@ The rules behind it, and what each one buys:
   - **`time`** holds the layer's only shared state, the run clock `_run_clock`. It is process-wide,
     and `app` copies `App.time` into it once a frame, so a playhead can read the time without the
     clock being passed to it as an argument.
-- **The leaves** are re-exported by nothing.
+- **The leaves** are the innermost layer, so every package may import them, and they are re-exported
+  by nothing.
   - **`_path`** is imported by every package that has a public function taking a file path;
     `files`'s `source_path` is its public face. How such a function uses it is in
     [lib/src/CONTRIBUTING.md](src/CONTRIBUTING.md#file-paths).
