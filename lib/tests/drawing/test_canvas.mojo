@@ -2568,7 +2568,7 @@ def test_save_image_with_the_autoclear_off_keeps_earlier_frames() raises -> (
     assert_equal(img.pixel(100, 50), Color.BLACK)
 
 
-struct SaveImageFails(Program):
+struct SaveImageFails[screenshot: Bool](Program):
     """Saves into a path that can't be written every frame, catching each
     failure, and paints green while every frame's was caught."""
 
@@ -2578,10 +2578,14 @@ struct SaveImageFails(Program):
         self.failures = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        comptime path = "/dev/null/capture.png"
         try:
-            canvas.save_image("/dev/null/capture.png")
+            comptime if Self.screenshot:
+                canvas.save_screenshot(path)
+            else:
+                canvas.save_image(path)
         except e:
-            if "Canvas.save_image: cannot write the PNG" in String(e):
+            if "cannot write the PNG (not a directory)" in String(e):
                 self.failures += 1
         var caught = self.failures == app.time.frame_count()
         canvas.background(Color.GREEN if caught else Color.RED)
@@ -2589,7 +2593,12 @@ struct SaveImageFails(Program):
 
 def test_save_image_raises_where_it_is_called() raises -> None:
     # The run reaches its last frame: the failures never reach present.
-    var m = run_headless[SaveImageFails](40, 40, 3)
+    var m = run_headless[SaveImageFails[False]](40, 40, 3)
+    assert_equal(m.pixel(20, 20), Color.GREEN)
+
+
+def test_save_screenshot_raises_where_it_is_called() raises -> None:
+    var m = run_headless[SaveImageFails[True]](40, 40, 3)
     assert_equal(m.pixel(20, 20), Color.GREEN)
 
 
@@ -2639,7 +2648,57 @@ def test_save_screenshot_keeps_the_letterbox_bars() raises -> None:
     assert_equal(shot.pixel(320, 240), Color.RED)
 
 
-def test_both_captures_can_be_pending_in_one_frame() raises -> None:
+comptime _SHOT_BEFORE = "/tmp/mojo_create_test_save_screenshot_before.png"
+comptime _SHOT_BARS = "/tmp/mojo_create_test_save_screenshot_bars.png"
+
+
+struct SaveScreenshotMidFrame(Program):
+    """Takes a screenshot before the red square is drawn."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        canvas.save_screenshot(_SHOT_BEFORE)
+        _scene(canvas)
+
+
+def test_save_screenshot_holds_what_was_drawn_before_it() raises -> None:
+    _ = run_headless[SaveScreenshotMidFrame](
+        200, 100, 1, window_size=(640, 480)
+    )
+    assert_equal(_saved(_SHOT_BEFORE).pixel(320, 240), Color.BLACK)
+
+
+struct SaveScreenshotBlueBars(Program):
+    """Colours the letterbox blue, and takes a screenshot on frame 2."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        app.window.set_letterbox_color(Color.BLUE)
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        _scene(canvas)
+        if app.time.frame_count() == 2:
+            canvas.save_screenshot(_SHOT_BARS)
+
+
+def test_save_screenshot_paints_the_bars_in_the_letterbox_colour() raises:
+    _ = run_headless[SaveScreenshotBlueBars](
+        200, 100, 2, window_size=(640, 480)
+    )
+    var shot = _saved(_SHOT_BARS)
+    assert_equal(shot.pixel(320, 5), Color.BLUE)
+    assert_equal(shot.pixel(320, 474), Color.BLUE)
+    assert_equal(shot.pixel(320, 100), Color.BLACK)  # the background
+
+
+def test_both_captures_can_be_saved_in_one_frame() raises -> None:
     _ = run_headless[SaveBoth](200, 100, 1, window_size=(640, 480))
     var shot = _saved(_BOTH_SHOT)
     var img = _saved(_BOTH_IMG)

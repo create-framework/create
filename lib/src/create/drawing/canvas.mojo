@@ -155,6 +155,10 @@ struct _PersistentCanvasState(Movable):
     """Whether the last frame's program drew anything, as `Canvas._drew`
     says, set by the loop's `step`. A windowed loop in
     `FrameMode.ON_DEMAND` keeps the last image when it didn't."""
+    var letterbox_color: Color
+    """The window's letterbox colour as the frame began, handed over by
+    `App._new_canvas`: what a `save_screenshot` paints the bars in, since
+    the bars themselves are only recorded once `update` returns."""
 
     def __init__(out self) raises:
         self._backend = BackendHandle()
@@ -162,6 +166,7 @@ struct _PersistentCanvasState(Movable):
         self.autoclear = True
         self.color_scheme = ColorScheme.light()
         self.drew = True
+        self.letterbox_color = Color.BLACK
 
     def _set_viewport(
         mut self,
@@ -605,16 +610,12 @@ struct Canvas(Movable, _GeometryTarget):
         return self._view.top()
 
     def _drew(self) -> Bool:
-        """Whether anything was recorded since the frame opened, or a
-        screenshot asked for. A draw, `background`, a frame-wide setting such
-        as the antialiasing, or a `save_screenshot` all count; the frame's
-        own autoclear doesn't. Read before `_render_letterbox`, which is the
-        loop's, not the program's."""
+        """Whether anything was recorded since the frame opened. A draw,
+        `background` or a frame-wide setting such as the antialiasing
+        counts; the frame's own autoclear doesn't. Read before
+        `_render_letterbox`, which is the loop's, not the program's."""
         ref backend = self._state._backend[]
-        return (
-            backend.buffer.recorded != backend.buffer.opened_at
-            or len(backend.captures.pending_screenshots) > 0
-        )
+        return backend.buffer.recorded != backend.buffer.opened_at
 
     def _render_letterbox(mut self, color: Color):
         """Record the window area outside the design bounds, in `color`.
@@ -624,13 +625,21 @@ struct Canvas(Movable, _GeometryTarget):
         the design covers the whole frame, so there is neither a bar to paint
         nor an out-of-bounds region to clip, and rounding the extended size
         could otherwise leave a one-pixel seam along an edge.
+        """
+        var bars = self._letterbox(color)
+        if bars:
+            self._state._backend[].buffer.record(bars.take())
+
+    def _letterbox(self, color: Color) -> Optional[RenderCommand]:
+        """The bars `_render_letterbox` records, in `color`, or `None` when
+        the frame has none.
 
         The one command whose geometry is already in device pixels: it is the
         frame's clip rather than something the program drew, so no transform
         applies to it.
         """
         if not self._view.scaled() or self._view.autoscale == Autoscale.EXTEND:
-            return
+            return None
         var cx0 = Float64(Int(self._view.offset_x))
         var cy0 = Float64(Int(self._view.offset_y))
         var cx1 = Float64(
@@ -639,9 +648,7 @@ struct Canvas(Movable, _GeometryTarget):
         var cy1 = Float64(
             Int(self._view.offset_y + self._height * self._scale + 0.5)
         )
-        self._state._backend[].buffer.record(
-            letterbox_command(color, cx0, cy0, cx1, cy1)
-        )
+        return letterbox_command(color, cx0, cy0, cx1, cy1)
 
     # `_uniform`, `_pixel_scale`, `_device_bounds` and `_stroke_thickness_px`
     # are properties of a matrix, not of a frame, and only the replay needs
@@ -1477,17 +1484,21 @@ struct Canvas(Movable, _GeometryTarget):
     ) raises:
         """Save this frame as a PNG at the framebuffer's own resolution.
 
-        The complement of `save_image`: this answers what the user *saw*, so
-        it is the size of the drawable, letterbox bars included, rendered by
-        whichever rasteriser actually drew the frame. That makes it
-        deliberately machine-dependent: window size, HiDPI scaling and any
-        driver antialiasing are all in it, and two machines will not produce
-        the same file. Right for a bug report or for sharing a running sketch;
-        use `save_image` for anything that has to be reproducible.
+        The complement of `save_image`: this answers what the user *sees*, so
+        it is the size of the frame's pixels, letterbox bars included, in
+        the window's letterbox colour as the frame began. That makes it
+        deliberately machine-dependent: the window's size and pixel density
+        are in it, and two machines will not produce the same file. Right for
+        a bug report or for sharing a running sketch; use `save_image` for
+        anything that has to be reproducible.
 
-        Deferred, not immediate: the file is written when the frame is
-        presented, so it holds the whole frame however early in `update` this
-        was called, and a failure to write raises from there.
+        It is rendered on the CPU from what has been recorded, under either
+        backend, so a GPU frame differs from it only along antialiased
+        edges.
+
+        As `save_image` does, it writes when it is called, holding what the
+        frame has drawn so far, and starting from the last frame's pixels
+        with the autoclear off. A failure to write raises here.
 
         An offscreen canvas writes at once: its own pixels, at its own
         density, alpha kept: it has no window to have been seen in.
@@ -1522,7 +1533,17 @@ struct Canvas(Movable, _GeometryTarget):
                 path, opaque=False, subject="Canvas.save_screenshot"
             )
             return
-        self._state._backend[].captures.request_screenshot(path)
+        # The window's pixels: commands carry the window's mapping already,
+        # so the replay's own is the identity, `_base` after `screen_inv`.
+        var mem = self._state._backend[].capture(
+            self._view.pixel_w,
+            self._view.pixel_h,
+            self._view.scale,
+            self._base,
+            transparent=False,
+            letterbox=self._letterbox(self._state.letterbox_color),
+        )
+        mem.save(path, subject="Canvas.save_screenshot")
 
     @always_inline
     def start_recording(

@@ -1676,8 +1676,9 @@ def _gpu_frame(
     state = _step(program^, app, state^)
     state._backend[].present_gpu(gl, _PIXEL_W, _PIXEL_H, state._view.scale)
 
-    # The same readback `save_screenshot` uses, so the parity test and the
-    # library cannot drift in how a GL frame is read or which way up it is.
+    # The same readback the headless GPU loop returns its frame with, so the
+    # parity test and the library cannot drift in how a GL frame is read or
+    # which way up it is.
     var out = gl.read_frame(_PIXEL_W, _PIXEL_H)
 
     # Rule 3: both renderers' GL objects are freed while the context — still

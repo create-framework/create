@@ -694,17 +694,21 @@ def save_screenshot(
 
 Save this frame as a PNG at the framebuffer's own resolution.
 
-The complement of `save_image`: this answers what the user *saw*, so
-it is the size of the drawable, letterbox bars included, rendered by
-whichever rasteriser actually drew the frame. That makes it
-deliberately machine-dependent: window size, HiDPI scaling and any
-driver antialiasing are all in it, and two machines will not produce
-the same file. Right for a bug report or for sharing a running sketch;
-use `save_image` for anything that has to be reproducible.
+The complement of `save_image`: this answers what the user *sees*, so
+it is the size of the frame's pixels, letterbox bars included, in
+the window's letterbox colour as the frame began. That makes it
+deliberately machine-dependent: the window's size and pixel density
+are in it, and two machines will not produce the same file. Right for
+a bug report or for sharing a running sketch; use `save_image` for
+anything that has to be reproducible.
 
-Deferred, not immediate: the file is written when the frame is
-presented, so it holds the whole frame however early in `update` this
-was called, and a failure to write raises from there.
+It is rendered on the CPU from what has been recorded, under either
+backend, so a GPU frame differs from it only along antialiased
+edges.
+
+As `save_image` does, it writes when it is called, holding what the
+frame has drawn so far, and starting from the last frame's pixels
+with the autoclear off. A failure to write raises here.
 
 An offscreen canvas writes at once: its own pixels, at its own
 density, alpha kept: it has no window to have been seen in.
