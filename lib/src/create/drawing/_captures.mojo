@@ -1,12 +1,13 @@
 """The captures a canvas files while it records, serviced when the frame
-is presented: `save_image`, `save_screenshot` and `start_recording`.
+is presented: `save_screenshot` and `start_recording`.
 
 Present is the only place holding both the finished frame and its unconsumed
-commands, so a capture is a request until then. `Captures` keeps the
+commands, so such a capture is a request until then. `Captures` keeps the
 requests and the recording's state (its GIF writer and its timing, the
 run's clock cut into `1 / fps` slots), and `Backend` does the part that
-needs a replay: it replays the commands for a `save_image` or a recording's
-frame on the CPU, then hands the pixels back here.
+needs a replay: it replays the commands for a recording's frame on the CPU,
+then hands the pixels back here. `save_image` needs no request: it is
+written when it is called, by `Backend.capture`.
 """
 
 from std.math import floor
@@ -24,27 +25,6 @@ from ._gl_backend import GLRenderer
 from ._png import write_png
 from ._surface import MemorySurface, Surface, _force_opaque
 from std.memory import unsafe_memcpy
-
-
-@fieldwise_init
-struct _ImageRequest(Copyable, Movable):
-    """A `canvas.save_image` that has not been serviced yet.
-
-    Filed while recording and flushed at present, because present is the only
-    place holding both the finished command buffer and a target to replay it
-    onto. Deferring also makes the contract honest: the file gets the *whole*
-    frame no matter where in `update` the call was made.
-    """
-
-    var path: String
-    var width: Int
-    var height: Int
-    var scale: Float64
-    """The capture's pixel scale: the fallback for commands whose transform
-    is not uniform, exactly as the live frame's autoscale factor is."""
-    var rebase: Transform
-    """`capture_base @ window_base_inv`: see `replay`'s `pre`."""
-    var transparent: Bool
 
 
 def _centiseconds(slot: Int, fps: Float64) -> Int:
@@ -137,7 +117,8 @@ struct _Recording(Movable):
     var width: Int
     var height: Int
     var scale: Float64
-    """The capture's pixel scale, as `_ImageRequest.scale`."""
+    """The capture's pixel scale: the fallback for commands whose transform
+    is not uniform, exactly as the live frame's autoscale factor is."""
     var capture_base: Transform
     """Design space to the capture's pixels; composed with each frame's own
     `screen_inv` at present, so a resized window records the same."""
@@ -237,25 +218,15 @@ struct Captures(Movable):
     """The `save_screenshot`s filed by this frame, serviced at present, in
     the order they were called.
 
-    Just paths: a screenshot has no geometry to decide, which is the whole
-    difference from `_ImageRequest`: it is whatever the framebuffer holds
-    once the frame has been rendered, so every one is the same pixels.
+    Just paths: a screenshot has no geometry to decide: it is whatever the
+    framebuffer holds once the frame has been rendered, so every one is the
+    same pixels.
     """
-    var pending_images: List[_ImageRequest]
-    """The `save_image`s filed by this frame, serviced at present, in the
-    order they were called. Each is kept, since two saves of one frame are a
-    real use, such as a preview and a print at another `pixel_scale`, and a
-    numbered save has already taken its number."""
 
     def __init__(out self):
         self.recording = None
         self.clock = 0.0
         self.pending_screenshots = List[String]()
-        self.pending_images = List[_ImageRequest]()
-
-    def request_image(mut self, var request: _ImageRequest):
-        """File a design-size capture of the frame being recorded."""
-        self.pending_images.append(request^)
 
     def request_screenshot(mut self, path: String):
         """File a framebuffer-resolution capture of the frame being recorded."""
@@ -266,12 +237,6 @@ struct Captures(Movable):
         var paths = self.pending_screenshots.copy()
         self.pending_screenshots.clear()
         return paths^
-
-    def take_images(mut self) -> List[_ImageRequest]:
-        """The image captures filed this frame, leaving none pending."""
-        var requests = self.pending_images.copy()
-        self.pending_images.clear()
-        return requests^
 
     def flush_screenshot[o: Origin[mut=True]](mut self, s: Surface[o]) raises:
         """Service the pending `save_screenshot`s by copying the finished

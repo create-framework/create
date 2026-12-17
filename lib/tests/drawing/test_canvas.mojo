@@ -2510,6 +2510,89 @@ def test_save_image_can_keep_the_background_clear() raises -> None:
     assert_equal(img.pixel(10, 10), Color(0, 0, 0, 0))
 
 
+comptime _IMG_BEFORE = "/tmp/mojo_create_test_save_image_before.png"
+comptime _IMG_AFTER = "/tmp/mojo_create_test_save_image_after.png"
+comptime _IMG_KEPT = "/tmp/mojo_create_test_save_image_kept.png"
+
+
+struct SaveImageMidFrame(Program):
+    """Saves its frame before the red square is drawn, and again after."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        canvas.save_image(_IMG_BEFORE)
+        _scene(canvas)
+        canvas.save_image(_IMG_AFTER)
+
+
+def test_save_image_holds_what_was_drawn_before_it() raises -> None:
+    _ = run_headless[SaveImageMidFrame](200, 100, 1, window_size=(640, 480))
+    assert_equal(_saved(_IMG_BEFORE).pixel(100, 50), Color.BLACK)
+    assert_equal(_saved(_IMG_AFTER).pixel(100, 50), Color.RED)
+
+
+struct SaveImageAutoclearOff(Program):
+    """With the autoclear off, draws a red square on frame 1 only, then a
+    green one on frame 3, which it saves."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.disable_stroke()
+        if app.time.frame_count() == 1:
+            canvas.disable_autoclear()
+            canvas.background(Color.BLACK)
+            canvas.fill(Color.RED)
+            canvas.rectangle((-50.0, 0.0), 20.0, 20.0)
+        elif app.time.frame_count() == 3:
+            canvas.fill(Color.GREEN)
+            canvas.rectangle((50.0, 0.0), 20.0, 20.0)
+            canvas.save_image(_IMG_KEPT)
+
+
+def test_save_image_with_the_autoclear_off_keeps_earlier_frames() raises -> (
+    None
+):
+    _ = run_headless[SaveImageAutoclearOff](200, 100, 3, window_size=(640, 480))
+    var img = _saved(_IMG_KEPT)
+    assert_equal(img.pixel(50, 50), Color.RED)  # frame 1's, from the window
+    assert_equal(img.pixel(150, 50), Color.GREEN)  # this frame's
+    assert_equal(img.pixel(100, 50), Color.BLACK)
+
+
+struct SaveImageFails(Program):
+    """Saves into a path that can't be written every frame, catching each
+    failure, and paints green while every frame's was caught."""
+
+    var failures: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.failures = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        try:
+            canvas.save_image("/dev/null/capture.png")
+        except e:
+            if "Canvas.save_image: cannot write the PNG" in String(e):
+                self.failures += 1
+        var caught = self.failures == app.time.frame_count()
+        canvas.background(Color.GREEN if caught else Color.RED)
+
+
+def test_save_image_raises_where_it_is_called() raises -> None:
+    # The run reaches its last frame: the failures never reach present.
+    var m = run_headless[SaveImageFails](40, 40, 3)
+    assert_equal(m.pixel(20, 20), Color.GREEN)
+
+
 comptime _SHOT = "/tmp/mojo_create_test_save_screenshot.png"
 comptime _BOTH_SHOT = "/tmp/mojo_create_test_save_both_shot.png"
 comptime _BOTH_IMG = "/tmp/mojo_create_test_save_both_image.png"

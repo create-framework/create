@@ -133,6 +133,9 @@ def _run_loop(
         # resized: one taken before could point at freed memory. Its extent
         # comes from the window's buffer rather than the viewport for the
         # same reason: a stale width would run the raster loops off it.
+        # A capture made with the autoclear off starts from the last frame,
+        # which the window's pixels still hold until this one is presented.
+        state._backend[].lend_window(win.pixels(), win.width(), win.height())
         state = step(driver, app, state^)
         _apply_window_dials(win, applied, app)
         var recording = Bool(state._backend[].captures.recording)

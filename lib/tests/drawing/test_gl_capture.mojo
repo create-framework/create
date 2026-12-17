@@ -1,8 +1,8 @@
 # Coverage the CPU-vs-GPU parity test and the GL batching tests are both
 # blind to: `_flush_screenshot_gpu` is a real driver readback, not the CPU
 # path's memcpy, and `save_image`'s CPU-replay-under-both-backends contract
-# — documented but never checked — is what lets a GPU frame be captured at a
-# resolution the window never had. Skips with no GL context, same as the
+# is what lets a GPU frame be captured at a resolution the window never had,
+# with the autoclear off starting from the frame target read back. Skips with no GL context, same as the
 # other GL tests.
 
 from std.os import remove
@@ -121,6 +121,47 @@ def test_gpu_save_image_matches_cpu_save_image_byte_for_byte() raises -> None:
     var b = gpu._pixels[].unsafe_ptr()
     for i in range(cpu.width() * cpu.height() * 4):
         assert_equal(Int(a[unsafe_offset=i]), Int(b[unsafe_offset=i]))
+
+
+comptime _IMG_KEPT = "/tmp/mojo_create_test_gl_capture_image_kept.png"
+
+
+struct CaptureAutoclearOffGPU(Program):
+    """With the autoclear off, draws a red square on frame 1 only, then a
+    green one on frame 3, which it saves."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.disable_stroke()
+        if app.time.frame_count() == 1:
+            canvas.disable_autoclear()
+            canvas.background(Color.BLACK)
+            canvas.fill(Color.RED)
+            canvas.rectangle((-50.0, 0.0), 20.0, 20.0)
+        elif app.time.frame_count() == 3:
+            canvas.fill(Color.GREEN)
+            canvas.rectangle((50.0, 0.0), 20.0, 20.0)
+            canvas.save_image(_IMG_KEPT)
+
+
+def test_gpu_save_image_with_the_autoclear_off_reads_the_kept_frame() raises:
+    # The earlier frames' ink is only in the renderer's frame target, so the
+    # save reads it back, multisampled at the default antialiasing.
+    try:
+        _ = run_headless[CaptureAutoclearOffGPU](
+            200, 100, 3, window_size=(640, 480), backend=RenderBackend.GPU
+        )
+    except e:
+        print("SKIP — no GL context:", e)
+        return
+    var img = _saved(_IMG_KEPT)
+    assert_equal(img.pixel(50, 50), Color.RED)
+    assert_equal(img.pixel(150, 50), Color.GREEN)
+    assert_equal(img.pixel(100, 50), Color.BLACK)
 
 
 struct RecordFrames[path: StaticString, transparent: Bool = False](Program):

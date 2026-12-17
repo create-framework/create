@@ -210,6 +210,7 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
         now += _FRAME_NANOSECONDS
         app._advance_frame(now)
         # every frame drawn, whatever the frame mode: nothing to wait for
+        state._backend[].lend_window(mem.data.unsafe_ptr(), pw, ph)
         state = step(driver, app, state^)
         state._backend[].present(mem.surface(), state._view.scale)
     state._backend[].captures.finish_recording()

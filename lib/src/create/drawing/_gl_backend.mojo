@@ -1218,6 +1218,40 @@ struct GLRenderer(Movable):
         self.gl.bind_framebuffer(GL_READ_FRAMEBUFFER, bound)
         return out^
 
+    def read_kept_frame(
+        mut self, width: Int, height: Int
+    ) raises -> Optional[List[UInt8]]:
+        """The pixels the next `width` x `height` frame starts from with the
+        autoclear off, as top-down RGBA bytes: the frame target's, resolved
+        when it is multisampled. `None` when the target has another size or
+        there is none yet, since the next frame then starts transparent.
+
+        Read between frames, while a program's `update` runs: the window's
+        back buffer holds nothing defined after a swap, so `read_frame`'s
+        framebuffer may not be the frame any more, but the target is.
+        """
+        if not self.frame:
+            return None
+        ref target = self.frame.value()
+        if target.width != width or target.height != height:
+            return None
+        var read = UInt32(self.gl.read_int(GL_READ_FRAMEBUFFER_BINDING))
+        var draw = UInt32(self.gl.read_int(GL_DRAW_FRAMEBUFFER_BINDING))
+        var resolved = Optional[_FrameTarget]()
+        var source = target.fbo
+        if target.samples > 0:
+            # A multisampled framebuffer can't be read, only resolved.
+            resolved = _FrameTarget(self.gl, width, height, 0)
+            source = resolved.value().fbo
+            self._copy(target.fbo, source, width, height, width, height)
+        self.gl.bind_framebuffer(GL_READ_FRAMEBUFFER, source)
+        var out = self.read_bound(width, height)
+        self.gl.bind_framebuffer(GL_READ_FRAMEBUFFER, read)
+        self.gl.bind_framebuffer(GL_DRAW_FRAMEBUFFER, draw)
+        if resolved:
+            resolved.value().delete(self.gl)
+        return out^
+
     def read_bound(self, width: Int, height: Int) raises -> List[UInt8]:
         """Read the bound read framebuffer back as `width` x `height` RGBA
         bytes, top-down, whatever `render` last drew into."""
