@@ -128,7 +128,7 @@ ui.set_spacing(12)  # roomier columns and rows
 
 ## Styling one widget
 
-**A button, a label and a panel take a `Style`,** the same one the canvas draws with (see
+**A button, a label, a picture and a panel take a `Style`,** the same one the canvas draws with (see
 [Style](../drawing/style.md)). Each part it leaves unset comes from the widget's defaults, so a
 style only says what differs: `Style(corner_radius=0)` gives a button square corners and keeps its
 colours. For a button, `fill` is the colour behind the text, `stroke` its outline and `text_color`
@@ -196,6 +196,9 @@ A text field's `container` is the field, a rectangle, an outline unless styled w
 `primary` and twice as thick. `text_style` is the typed text, `placeholder_style` the placeholder
 (taking what it leaves unset from `text_style`), `caret` a line and `selection` the rectangle behind
 selected text. `padding`, a number, is the gap between the field's sides and its text.
+
+A picture has one part, its image: its style's `tint` and `opacity` tint and fade it, as they do an
+image drawn with `canvas.image`, and `ui.set_style(picture=...)` styles every picture in a `UI`.
 
 A tooltip has one part, `ui.set_style(tooltip=...)`: its box, a rectangle, whose text parts set its
 text, such as `Style(fill=Color.BLACK, text_color=Color.WHITE)`.
