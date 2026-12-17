@@ -50,12 +50,15 @@ struct Capture(Program):
     var angle: Float64
     var message: String
     """What the last capture did: the file it wrote, or why it failed."""
+    var recording: Bool
+    """Whether a recording was running at the end of the last frame."""
 
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         # Saving into a folder that isn't there fails, so make it first.
         make_folder("out")
         self.angle = 0
         self.message = ""
+        self.recording = False
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.angle += TURN_SPEED * app.time.delta
@@ -94,16 +97,49 @@ struct Capture(Program):
                     canvas.circle((dot, canvas.bottom() + 50), 8)
                 canvas.text(label, (0, canvas.bottom() + 50))
             elif self.message:
-                canvas.text(self.message, (0, canvas.bottom() + 50))
+                self.draw_message(canvas)
 
         # Saved last, once everything is drawn: a capture holds what the
         # frame has drawn before it, so one made earlier would leave the rest
         # out. Writing can fail, such as when the `out` folder is deleted
         # while this runs, so the error is shown rather than ending the run.
         try:
+            self.check_recording(canvas)
             self.save(app, canvas, transparent)
         except e:
             self.message = String("Not saved: ", e)
+        self.recording = canvas.is_recording()
+
+    def draw_message(self, mut canvas: Canvas) raises:
+        """Draw the last capture's message along the bottom. A failure ends
+        with the file's whole path, so it goes on a line of its own, and
+        the text shrinks until the longer line fits across the window."""
+        var text = self.message
+        var path = self.message.rfind(": /")
+        if path >= 0:
+            text = String(
+                self.message[byte = : path + 1],
+                "\n",
+                self.message[byte = path + 2 :],
+            )
+        var room = canvas.width() - 80
+        var size = 20.0
+        with canvas.style(font_size=size):
+            var wide = canvas.text_width(text)
+            if wide > room:
+                size *= room / wide
+        # Anchored by its bottom, so a second line grows upwards.
+        with canvas.style(font_size=size, text_alignment=Align.BOTTOM):
+            canvas.text(text, (0, canvas.bottom() + 40))
+
+    def check_recording(mut self, mut canvas: Canvas) raises:
+        """Report a recording that ended by itself since the last frame."""
+        # A recording also ends at its time limit, or when it fails to
+        # write. Stopping it then saves nothing more, but raises the failure
+        # if there was one, so it is how to find out.
+        if self.recording and not canvas.is_recording():
+            canvas.stop_recording()
+            self.message = "Wrote recording.gif"
 
     def save(
         mut self, mut app: App, mut canvas: Canvas, transparent: Bool
