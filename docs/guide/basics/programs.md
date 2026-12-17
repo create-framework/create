@@ -404,7 +404,7 @@ running (see [Errors](mojo.md#errors)). A stop ends the process even inside a `t
 
 An uncaught error passes out through `__init__` or `update`, `run` and `main`. The window closes and
 Mojo prints the error in the terminal. The message names the failed call and includes the path for a
-file error. An interrupted recording leaves its `.partial` file (see
+file error. A recording running when the program crashes leaves its `.partial` file (see
 [Recording](../media/capture.md#recording)).
 
 **Printing values.** `print(...)` writes to the terminal, and is the simplest way to see what a

@@ -83,6 +83,14 @@ instead of being ticked. Every frame's `Canvas` comes from `app._new_canvas(stat
 from `app.window._set_viewport`, so the settings that map the design onto the window reach `drawing`
 in one place.
 
+**Every loop lends the backend the window's last frame before `step`**, so a save made with the
+autoclear off starts from it: the CPU loops with `Backend.lend_window` (the window's or the headless
+buffer's pixels, which hold the last frame until it is presented), the GL loops with
+`Backend.lend_renderer` (the renderer, whose frame target holds it). Presenting takes it back. Frame
+1 lends nothing, since no frame came before it. After its last frame, every loop finishes a
+recording still running and raises a recording's failure no call reported (see
+[../drawing/README.md](../drawing/README.md#captures)).
+
 `apply_events` keeps only what needs the loop: mapping pointer positions into screen space. Every
 write to a device goes through one of `Input`'s `_`-prefixed methods (`_key_down`,
 `_mouse_button_down`, `_gamepads._axis_moved`, …), which own the bookkeeping: auto-repeat, edges and
@@ -139,14 +147,14 @@ clock. The requests are cleared by `_count_frame`, as each frame starts, so a `U
 frame it needs one.
 
 **A frame that drew nothing keeps the last image.** `step` sets `state.drew` from `Canvas._drew()`:
-whether `recorded` moved since the canvas opened (`CommandBuffer.opened_at`), or a capture is
-waiting. When `app.time._keeps_last_image(drew, recording)` holds (`ON_DEMAND`, nothing drawn, no
-redraw needed, no recording), the loop calls `Backend._keep_last_frame()`, which drops the commands
-without replaying them, and skips presenting. The CPU loop's pixel buffer and the GL renderer's
-frame target outlive the frame, so when the window was exposed this frame (`app.window._exposed`,
-from an `Exposed` event), presenting the emptied frame shows the kept image again. `_ShownFrame`
-holds the viewport of the last frame presented; a frame whose viewport differs sets
-`app.time._redraw_needed`, which `is_redraw_needed()` reads in `ON_DEMAND`, and is never kept.
+whether `recorded` moved since the canvas opened (`CommandBuffer.opened_at`). When
+`app.time._keeps_last_image(drew, recording)` holds (`ON_DEMAND`, nothing drawn, no redraw needed,
+no recording), the loop calls `Backend._keep_last_frame()`, which drops the commands without
+replaying them, and skips presenting. The CPU loop's pixel buffer and the GL renderer's frame target
+outlive the frame, so when the window was exposed this frame (`app.window._exposed`, from an
+`Exposed` event), presenting the emptied frame shows the kept image again. `_ShownFrame` holds the
+viewport of the last frame presented; a frame whose viewport differs sets `app.time._redraw_needed`,
+which `is_redraw_needed()` reads in `ON_DEMAND`, and is never kept.
 
 **A kept frame is held to the display's rate.** Presenting waits for the display (vsync), which is
 what paces a frame, so a kept frame, which presents nothing, would otherwise end at once. A stream
