@@ -1,16 +1,16 @@
 # Typing
 
 Reading keys tells a program which keys are held; typing is something else. A player typing their
-name expects capitals when they hold Shift, accents on a French keyboard and characters composed
+name expects capitals when they hold Shift, accents on a French keyboard, and characters composed
 with an input method when they write Japanese. This page explains how to take typed text and how a
-`TextField` turns it into a working text field with a caret, a selection and the clipboard.
+`TextField` turns it into a working text field with a caret, a selection, and the clipboard.
 
 ## Typed text
 
 The keyboard has two readings for typing, and both are fresh every frame:
 
 - **`app.input.typed_text`** is the characters typed this frame, as a UTF-8 string, with Shift, the
-  keyboard's layout and any input method already applied. Add it to your text as it is, and don't
+  keyboard's layout, and any input method already applied. Add it to your text as it is, and don't
   try to work characters out from key presses: a `Key` names a place on the keyboard, not the
   character it types (see [Keyboard](keyboard.md#keys-by-position)).
 - **`app.input.just_typed(key)`** is true when a key is pressed, and again each time it repeats
@@ -36,12 +36,12 @@ For a text box that opens and closes, switch text input on when it opens and off
 `app.input.disable_text_input()` when it closes. While text input is on, the system may open an
 input method's window or a handheld's on-screen keyboard. In a windowed run, `typed_text` stays
 empty while text input is off. You can still read keys with `is_pressed`, `just_pressed`,
-`just_released` and `just_typed`.
+`just_released`, and `just_typed`.
 
 ## Text fields
 
-**A `TextField`** is a complete text field: a box to type in, with a caret, a selection and the
-clipboard. Like every widget, it is a value the program keeps, updates and draws (see
+**A `TextField`** is a complete text field: a box to type in, with a caret, a selection, and the
+clipboard. Like every widget, it is a value the program keeps, updates, and draws (see
 [Widgets](../ui/widgets.md)), and it holds the text typed into it:
 
 ```mojo
@@ -63,10 +63,10 @@ the order they came, so text and keys typed within one frame land where they wer
 always moves and deletes whole characters, so an accented letter is never split in half, and it
 handles the keys people expect:
 
-- Backspace and Delete delete, and the arrows, Home and End move the caret. Holding Shift while
+- Backspace and Delete delete, and the arrows, Home, and End move the caret. Holding Shift while
   moving extends the selection.
 - A word modifier (Option on macOS, Ctrl elsewhere) moves and deletes a word at a time.
-- The command shortcuts (Cmd on macOS, Ctrl elsewhere) select all, copy, cut and paste. They go by
+- The command shortcuts (Cmd on macOS, Ctrl elsewhere) select all, copy, cut, and paste. They go by
   the letter printed on the key, not its position, so they work on every layout.
 - Enter submits the field: `just_submitted()` is true in that frame, and what it means is the
   program's to decide. Escape leaves the field.
@@ -96,6 +96,6 @@ the selection, so the program can draw the letters its own way. See
 whether it is right.
 
 **Editing from the program.** The field's editing methods are the ones typing uses: `insert`,
-`delete_backward`, `delete_forward`, the moves, `select_all`, `copy`, `cut` and `paste`. So the
+`delete_backward`, `delete_forward`, the moves, `select_all`, `copy`, `cut`, and `paste`. So the
 program's own keys or buttons can drive the field. `just_changed()` reports their edits at the next
 `update`, as it does typing.

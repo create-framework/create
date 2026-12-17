@@ -24,7 +24,7 @@ DIAGNOSTICS = (
     "lib/src/create/_native.mojo",  # the compiled library, naming Create
     "lib/src/create/app/_driver.mojo",
 )
-# `Type.method: `, `Type: ` or `function: ` at the start of a message.
+# `Type.method: `, `Type: `, or `function: ` at the start of a message.
 _SUBJECT = re.compile(r"^(?:[A-Z]\w*(?:\.\w+)?|[a-z_]\w*): ")
 _SUBJECT_ARGUMENT = re.compile(r"^(?:[A-Z]\w*(?:\.\w+)?|[a-z_]\w*)$")
 _LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"' + r"|'((?:[^'\\]|\\.)*)'")

@@ -3,7 +3,7 @@
 Everything the GPU path decides about *where* a triangle goes is decided in
 `_tessellate.mojo`, which is pure arithmetic — so it is asserted here against
 plain numbers rather than against a framebuffer. That is the whole reason
-tessellation is its own module: a GL context, a window and a GPU would
+tessellation is its own module: a GL context, a window, and a GPU would
 otherwise be prerequisites for testing a coordinate flip.
 """
 from create.math import PI

@@ -47,7 +47,7 @@ A path begun at `start`, with no pieces yet, for the calls after it to add to.
 def __init__[C: Curve](out self, curve: C)
 ```
 
-`curve`, any curve, as a path: a `Line` as one straight piece, and an `Arc`, `Bezier` or `Spline` as the Béziers its `beziers` gives. A curve with none, such as an empty `Spline`, is a path of its one point, and an `Arc` with a negative radius, which draws nothing, the path of its centre.
+`curve`, any curve, as a path: a `Line` as one straight piece, and an `Arc`, `Bezier`, or `Spline` as the Béziers its `beziers` gives. A curve with none, such as an empty `Spline`, is a path of its one point, and an `Arc` with a negative radius, which draws nothing, the path of its centre.
 
 ## Methods
 

@@ -4,19 +4,19 @@ A position on the screen, and a movement across it, are both written as two numb
 measured in Create's [coordinates](../basics/coordinates.md). But they are different things: a
 position says *where*, and a movement says *which way and how far*. Create gives each its own type,
 `Point` for positions and `Vector` for movements. This page explains what points and vectors are,
-why the two types are kept apart and how to calculate with them. It assumes no prior knowledge of
+why the two types are kept apart, and how to calculate with them. It assumes no prior knowledge of
 vectors.
 
-## Locations, displacements and extents
+## Locations, displacements, and extents
 
-Positions, movements and sizes each have their own kind of value:
+Positions, movements, and sizes each have their own kind of value:
 
 - A **location** is a `Point`: where something is. `canvas.circle(position, radius)` takes one, and
   `app.input.mouse_position` is one.
 - A **displacement** is a `Vector`: a movement, with a direction and a size, but no particular
   starting place. "Three units right and four up" is a vector; so is a velocity, such as "100 units
   a second towards the top-right".
-- An **extent** is a plain number: a `width`, a `height` or a `radius`.
+- An **extent** is a plain number: a `width`, a `height`, or a `radius`.
 
 Think of a treasure map. "The old oak tree" is a point: a place. "Ten paces north" is a vector: an
 instruction that can be followed from anywhere. Following it from the oak tree takes you to a new
@@ -64,7 +64,7 @@ pair can only be a point. So it gives the vector from `(1, 2)` to `p`. To move `
 Vector(1, 2)`.
 
 Common vectors have names: `Vector.ZERO` (no movement), `ONE` (`(1, 1)`), and the four directions
-`UP`, `DOWN`, `LEFT` and `RIGHT`, each of magnitude 1 (below). Since y increases upwards, `UP` is
+`UP`, `DOWN`, `LEFT`, and `RIGHT`, each of magnitude 1 (below). Since y increases upwards, `UP` is
 `(0, 1)` and `DOWN` is `(0, -1)`.
 
 ## Magnitude and direction
@@ -135,7 +135,7 @@ if facing.dot(to_enemy) > 0.7:  # within about 45° either side of straight ahea
 ## Between two values
 
 `a.lerp(b, t)` is the point, or the vector, a fraction `t` of the way from `a` to `b`: 0 is `a`, 1
-is `b` and 0.5 halfway between them. It is the way to move something smoothly from one place to
+is `b`, and 0.5 halfway between them. It is the way to move something smoothly from one place to
 another, and is explained in [Interpolation](interpolation.md).
 
 ## Every method returns a new value

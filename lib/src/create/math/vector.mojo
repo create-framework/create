@@ -7,7 +7,7 @@ from .point import Point
 
 struct Vector(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """A 2D displacement or direction: arithmetic operators, `magnitude`, `normalize`,
-    `dot`, `distance`, `lerp`, the angle helpers `from_angle`, `angle` and
+    `dot`, `distance`, `lerp`, the angle helpers `from_angle`, `angle`, and
     `rotate`, the magnitude helpers `with_magnitude` and `limit`, and an explicit
     constructor from a `Point`.
 
@@ -113,8 +113,8 @@ struct Vector(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     def dot(self, other: Vector) -> Float64:
         """The dot product: how much the two point the same way. For two
-        vectors of magnitude 1, 1 when they point the same way, 0 at right angles
-        and -1 when opposite."""
+        vectors of magnitude 1, 1 when they point the same way, 0 at right
+        angles, and -1 when opposite."""
         return self.x * other.x + self.y * other.y
 
     def distance(self, other: Vector) -> Float64:

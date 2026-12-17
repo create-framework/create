@@ -1,9 +1,9 @@
 """Internal: a chain of Béziers, each starting where the last ends, as a
 curve: a point and a direction at `t`, its length, a point at a distance,
-its bounds, its flattening, its nearest point and its centre. `Spline` and
+its bounds, its flattening, its nearest point, and its centre. `Spline` and
 `Path` are each such a chain, and share these.
 
-Each function but `_chain_length`, `_chain_flatten` and `_chain_center`
+Each function but `_chain_length`, `_chain_flatten`, and `_chain_center`
 needs at least one curve: the caller decides what a chain of none is.
 """
 

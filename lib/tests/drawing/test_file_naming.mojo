@@ -1,4 +1,4 @@
-# How save_image, save_screenshot and start_recording name their files. The
+# How save_image, save_screenshot, and start_recording name their files. The
 # numbers a run hands out are kept for the whole process, so each test uses a
 # folder or a name of its own.
 
@@ -150,7 +150,7 @@ def test_a_run_numbers_its_frames_and_recordings() raises -> None:
 
 struct TwiceAFrame[gpu: Bool](Program):
     """Saves its second frame twice over: two images at two sizes, two
-    numbered images and two screenshots."""
+    numbered images, and two screenshots."""
 
     var _unused: Int
 

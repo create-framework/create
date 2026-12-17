@@ -1,9 +1,9 @@
 # Gamepads
 
 Create reads game controllers, such as Xbox and PlayStation pads, for one player or several. This
-page explains how pads are numbered, how to read their sticks, triggers and buttons, and how to make
-one rumble. What every device has in common (`is_pressed`, `just_pressed` and `just_released`) is in
-[Input](input.md#held-pressed-and-released).
+page explains how pads are numbered, how to read their sticks, triggers, and buttons, and how to
+make one rumble. What every device has in common (`is_pressed`, `just_pressed`, and `just_released`)
+is in [Input](input.md#held-pressed-and-released).
 
 ## Reading a pad
 
@@ -27,7 +27,7 @@ A pad takes the lowest free player number when it connects, and keeps it until i
 the first pad plugged in is player 0, the second player 1, and if player 0's pad is unplugged, the
 next pad to connect takes its place.
 
-A player with no pad reads `is_gamepad_connected(player=…)` as `False`, with every stick, trigger
+A player with no pad reads `is_gamepad_connected(player=…)` as `False`, with every stick, trigger,
 and button at zero, so a program can read any player without checking first: an empty slot does
 nothing. `gamepad_just_connected` and `gamepad_just_disconnected` are true only in the frame the pad
 connects or disconnects, as `just_pressed` and `just_released` are for a button. Use them for a
@@ -63,15 +63,15 @@ trigger held near halfway from flickering between down and up, so
 
 The face buttons are named by **position**, because their labels differ from one brand of pad to the
 next: `SOUTH` is the bottom button (A on an Xbox pad, Cross on a PlayStation pad), and `EAST`,
-`WEST` and `NORTH` are the others. So the same code works on every pad, as `Key` does on every
+`WEST`, and `NORTH` are the others. So the same code works on every pad, as `Key` does on every
 keyboard.
 
 The other buttons are named for what they are:
 
-- the d-pad: `DPAD_UP`, `DPAD_DOWN`, `DPAD_LEFT` and `DPAD_RIGHT`;
+- the d-pad: `DPAD_UP`, `DPAD_DOWN`, `DPAD_LEFT`, and `DPAD_RIGHT`;
 - the shoulder buttons above the triggers: `LEFT_SHOULDER` and `RIGHT_SHOULDER`;
 - the sticks, which click when pressed in: `LEFT_STICK` and `RIGHT_STICK`;
-- the buttons in the middle: `START`, `BACK` and `GUIDE` (the button with the brand's logo).
+- the buttons in the middle: `START`, `BACK`, and `GUIDE` (the button with the brand's logo).
 
 `app.input.gamepad_button()` is the most recently pressed button, or `Gamepad.NONE` before any.
 
@@ -98,7 +98,7 @@ for event in app.input.gamepad_events():
         self.taps += 1
 ```
 
-An `AXIS` event's `axis` says which axis moved, a `GamepadAxis`: `LEFT_X`, `LEFT_Y`, `RIGHT_X` and
+An `AXIS` event's `axis` says which axis moved, a `GamepadAxis`: `LEFT_X`, `LEFT_Y`, `RIGHT_X`, and
 `RIGHT_Y` for the sticks, and `LEFT_TRIGGER` and `RIGHT_TRIGGER`. Its `value` is where that axis
 moved to: from -1 to 1 for a stick, with y increasing upwards, and from 0 to 1 for a trigger. It is
 the reading as the pad sent it, without the dead zone, so even a slight move shows. A trigger pulled

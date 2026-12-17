@@ -1,4 +1,4 @@
-"""The Caps page: one column each for `BUTT`, `ROUND` and `SQUARE`, on a
+"""The Caps page: one column each for `BUTT`, `ROUND`, and `SQUARE`, on a
 thick line and arc, then on a dashed line, whose every dash takes the cap,
 and a line of no length. A thin guide marks the true end points."""
 
@@ -38,7 +38,7 @@ def draw_caps(mut canvas: Canvas) raises:
             canvas.line(start, end)
             canvas.arc(arc_center, 110, 1.25 * PI, 0.5 * PI)
 
-        # A dashed line, and a line of no length: a round dot, a square
+        # A dashed line, and a line of no length: a round dot, a square,
         # or nothing.
         y = row(1)
         start = Point(x - HALF_LENGTH, y + 20)

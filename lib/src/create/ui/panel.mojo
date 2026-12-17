@@ -64,7 +64,7 @@ struct Panel(Copyable, Movable, Widget, _Framed, _Kind, _Looked):
     `UI`'s `spacing` when `None`."""
     var align: Optional[Align]
     """Where a `UI` sets the widgets in it across it, each as wide as it
-    prefers: at the left, centre or right. Each stretches across it when
+    prefers: at the left, centre, or right. Each stretches across it when
     `None`."""
     comptime _Look = _PanelLook
     var _look: ArcPointer[Self._Look]

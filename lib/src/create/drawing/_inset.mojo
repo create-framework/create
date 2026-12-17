@@ -2,8 +2,8 @@
 
 An inset shadow lies over its command, inside it: the shadow colour wherever
 the **silhouette** (the interior moved by the shadow's offset, shrunk by its
-spread and blurred) leaves the **interior** uncovered. The interior is a
-region's fill inside its stroke, a line's or a curve's stroke, text's letters
+spread, and blurred) leaves the **interior** uncovered. The interior is a
+region's fill inside its stroke, a line's or a curve's stroke, text's letters,
 or an image's opaque pixels.
 
 **The shadow composites with its command, not after it.** An antialiased
@@ -208,7 +208,7 @@ def inset_layer(
     images: Dict[Int, _InternedImage],
 ) raises -> PlacedSurface:
     """The text or image command `c` drawn on its own with its inset shadow
-    mixed in, to composite in its place: `m`, `sm`, `scale` and `grid` as
+    mixed in, to composite in its place: `m`, `sm`, `scale`, and `grid` as
     for `inset_uncovered`. `text` lays out a text command's glyphs, and
     `images` holds an image command's pixels. Neither has a spread to
     shrink it by, as for its drop shadow."""

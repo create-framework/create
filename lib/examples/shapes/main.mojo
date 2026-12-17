@@ -126,7 +126,7 @@ def ring(position: Point) -> Shape:
 def star(position: Point) -> Shape:
     """A star drawn as one outline, joining every third of seven points, so
     its edges cross. The outline winds once round its tips, twice round the
-    band inside them and three times round its middle. The even-odd rule
+    band inside them, and three times round its middle. The even-odd rule
     fills only what it winds round an odd number of times, so the band is
     hollow; the nonzero rule fills all of it."""
     var start = position + Vector.from_angle(TAU / 4, STAR_RADIUS)

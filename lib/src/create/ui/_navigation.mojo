@@ -28,7 +28,7 @@ struct _Focus(Copyable, ImplicitlyCopyable, Movable):
     while it has focus shown: a press, as a click is."""
     var push: Vector
     """Which way a gamepad pushed on it this frame, while it has focus
-    shown: up, down, left or right, for a widget to step along the axis it
+    shown: up, down, left, or right, for a widget to step along the axis it
     takes, as a slider does left and right; `Vector.ZERO` otherwise, and in
     the frame a push moved focus onto it."""
     var back: Bool
@@ -113,7 +113,7 @@ struct _PadRepeat(Copyable, ImplicitlyCopyable, Movable):
 def _pad_push(
     app: App, player: Optional[Int], mut repeat: _PadRepeat
 ) -> Vector:
-    """This frame's push on a pad's `UI_UP`, `UI_DOWN`, `UI_LEFT` or
+    """This frame's push on a pad's `UI_UP`, `UI_DOWN`, `UI_LEFT`, or
     `UI_RIGHT` buttons (the d-pad by default), or the left stick tipped past
     halfway. A push comes once when a direction is pressed, and again every
     `_REPEAT_INTERVAL` once it has been held for `_REPEAT_DELAY`, by the
@@ -174,7 +174,7 @@ def _direction(*, up: Bool, down: Bool, left: Bool, right: Bool) -> Vector:
 
 def _arrow_push(app: App) -> Vector:
     """The direction typed this frame on the keys of `UI_UP`, `UI_DOWN`,
-    `UI_LEFT` and `UI_RIGHT` (the arrows by default): typed, so a held key
+    `UI_LEFT`, and `UI_RIGHT` (the arrows by default): typed, so a held key
     repeats as the system's key repeat does."""
     return _direction(
         up=_keys(app, Action.UI_UP).typed,
@@ -185,7 +185,7 @@ def _arrow_push(app: App) -> Vector:
 
 
 def _arrow_axis(rect: Rectangle, forward: Vector) -> Vector:
-    """The arrow, `Vector.RIGHT`, `LEFT`, `UP` or `DOWN`, that steps a widget
+    """The arrow, `Vector.RIGHT`, `LEFT`, `UP`, or `DOWN`, that steps a widget
     forward: its own `forward` direction, as if `rect` were upright, turned
     with `rect`, and rounded to the nearest arrow. So an arrow steps a
     turned widget the way it points on the screen."""

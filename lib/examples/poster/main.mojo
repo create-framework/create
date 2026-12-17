@@ -1,4 +1,4 @@
-"""A generative type poster: words in random faces, weights and sizes, each
+"""A generative type poster: words in random faces, weights, and sizes, each
 fitted to its row.
 
 Every choice comes from a `Random` seeded with the poster's number, made
@@ -8,7 +8,7 @@ picture holds still, and a good one can be had again from its number.
 The words mix the packaged Noto Sans with JetBrains Mono, a variable font
 loaded from this example's assets with `Font.load`, its italic from a
 second file. Each word is measured with `text_width` at one size and scaled
-to fill its share of the width, then aligned left, centre or right.
+to fill its share of the width, then aligned left, centre, or right.
 
 Space deals a new poster.
 """

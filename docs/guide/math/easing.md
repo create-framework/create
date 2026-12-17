@@ -3,7 +3,7 @@
 Things in the real world rarely start or stop moving all at once. A car pulls away slowly and
 gathers speed; a ball dropped on the floor bounces before it settles; a drawer slides out quickly
 and slows as it reaches the end. **Easing** gives a movement that kind of character. This page
-explains what an easing curve is, how to read the names of Create's curves and how to use one.
+explains what an easing curve is, how to read the names of Create's curves, and how to use one.
 
 ## What an easing curve does
 
@@ -42,7 +42,7 @@ Each curve's name is made of two parts: *where* the easing happens, and *what ki
   things leaving, such as a menu sliding off the screen.
 - **`OUT_`** eases at the end: the movement starts quickly and slows down as it arrives. It suits
   things arriving, such as a menu sliding in, and is the most generally useful.
-- **`IN_OUT_`** eases at both ends: it starts slowly, speeds up through the middle and slows down
+- **`IN_OUT_`** eases at both ends: it starts slowly, speeds up through the middle, and slows down
   again to arrive. It suits things moving from one place on the screen to another.
 
 **What kind**, from the gentlest to the strongest:
@@ -57,12 +57,12 @@ Each curve's name is made of two parts: *where* the easing happens, and *what ki
 | `ELASTIC` | Wobbles past the end like a spring before settling |
 | `BOUNCE` | Bounces against the end, like a dropped ball |
 
-So `OUT_BACK` arrives quickly, overshoots slightly and settles into place, which is a lively choice
+So `OUT_BACK` arrives quickly, overshoots slightly, and settles into place, which is a lively choice
 for a button popping up. `OUT_BOUNCE` drops something into place with a bounce. `LINEAR`, with no
 easing at all, is the constant speed you started with.
 
-All 22 curves: `LINEAR`, then `IN_`, `OUT_` and `IN_OUT_` versions of `QUAD`, `CUBIC`, `SINE`,
-`EXPO`, `BACK`, `ELASTIC` and `BOUNCE`, such as `Easing.IN_OUT_SINE`.
+All 22 curves: `LINEAR`, then `IN_`, `OUT_`, and `IN_OUT_` versions of `QUAD`, `CUBIC`, `SINE`,
+`EXPO`, `BACK`, `ELASTIC`, and `BOUNCE`, such as `Easing.IN_OUT_SINE`.
 
 ## Values outside 0 to 1
 
@@ -71,5 +71,5 @@ the movement fly off.
 
 The `BACK` and `ELASTIC` curves, however, leave the range from 0 to 1 *in the middle* of their run,
 on purpose: that is the overshoot. Mostly that is what you want, but take care where a value outside
-0 to 1 means nothing, such as a colour's alpha, an opacity or a position in a list: clamp the eased
+0 to 1 means nothing, such as a colour's alpha, an opacity, or a position in a list: clamp the eased
 value first (see [`clamp`](interpolation.md#clamp)).

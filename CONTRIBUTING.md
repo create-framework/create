@@ -2,11 +2,11 @@
 
 **Create** is a creative coding framework for Mojo. It combines the simplicity and immediacy of
 creative coding with a structured, modular API, so it works not only for quick sketches but also for
-small- to medium-sized projects such as 2D games, simulations and visualisations.
+small- to medium-sized projects such as 2D games, simulations, and visualisations.
 
 This guide is for anyone who wants to contribute to Create itself. It covers what applies to the
 whole repository: what the project values, its tasks, the checks every change passes, the lint, how
-a change lands and the prose style. The repository holds all of Create's projects, laid out as
+a change lands, and the prose style. The repository holds all of Create's projects, laid out as
 [ARCHITECTURE.md](ARCHITECTURE.md) describes, and each project has a contributing guide of its own,
 listed under [Read next](#read-next).
 
@@ -15,7 +15,7 @@ listed under [Read next](#read-next).
 ### Early development
 
 Create is in early development and makes no promise of API stability yet. At this stage breaking
-changes are fine. Churn in docs, examples or tests does not provide a basis for rejecting an idea.
+changes are fine. Churn in docs, examples, or tests does not provide a basis for rejecting an idea.
 Changes are judged solely on whether they make the library better.
 
 ### Design ethos
@@ -23,7 +23,7 @@ Changes are judged solely on whether they make the library better.
 The API should embody the following principles:
 
 - **Intuitive:** The API should have a quality of obviousness: a call should read clearly, and as
-  plain English where it can, such as `canvas.disable_fill()`, `ui.hide(panel)` or
+  plain English where it can, such as `canvas.disable_fill()`, `ui.hide(panel)`, or
   `app.time.pause()`. Names and behaviours should be easy to understand. Avoid abbreviations; prefer
   clarity over brevity.
 - **Ergonomic:** Optimise for the experience of using the library, not for minimising its API
@@ -65,10 +65,10 @@ hand:
 |---|---|
 | `pre-commit` hook (after `pixi run setup`) | Wraps staged Markdown at 100 columns and restages it, and lints the staged files (`pixi run lint --staged`). When a staged path reaches the library, it also checks the formatting of staged `.mojo` files and builds `lib/tests/app/test_smoke.mojo`. When one reaches the command line tool, it runs `pixi run cli-lint` and `pixi run cli-test`. Constant cost |
 | `commit-msg` hook (after `pixi run setup`) | Checks the commit message (see [Commit messages](#commit-messages)) |
-| `pre-push` hook (after `pixi run setup`) | When the pushed commits change `lib/src/create`, `docs/reference`, `scripts/docs.py` or `pixi.lock`, regenerates the API reference from each pushed commit and stops the push if the committed `docs/reference` differs, as CI's `linux-x86-64-docs` would. About 15 s, once per push |
+| `pre-push` hook (after `pixi run setup`) | When the pushed commits change `lib/src/create`, `docs/reference`, `scripts/docs.py`, or `pixi.lock`, regenerates the API reference from each pushed commit and stops the push if the committed `docs/reference` differs, as CI's `linux-x86-64-docs` would. About 15 s, once per push |
 | CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every pull request and push to `main` | The checks listed below the table, on x86-64 Linux, and the package on ARM Linux and macOS too |
 | CI, for a change that reaches the command line tool, and weekly | `linux-x86-64-cli`: shellcheck (`pixi run cli-lint`), the offline tests (`cli-test`), the end-to-end test against the real pixi and the newest Create (`cli-e2e`) and the package (`cli-package`). `macos-cli` runs the same on Apple silicon without the lint, and `ci` doesn't require it, as it doesn't require `macos-package`. The weekly run tests the tool against new pixi and Create releases while it is unchanged |
-| macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples in two shards, the standalone build and the test suite in four shards on Apple silicon (`macos-examples-1`, `macos-examples-2`, `macos-tests-1`…`macos-tests-4`). Run it before relying on a change that could behave differently there (windowing, GL, library search), and before a release |
+| macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples in two shards, the standalone build, and the test suite in four shards on Apple silicon (`macos-examples-1`, `macos-examples-2`, `macos-tests-1`…`macos-tests-4`). Run it before relying on a change that could behave differently there (windowing, GL, library search), and before a release |
 | Linux aarch64 ([.github/workflows/linux-aarch64.yml](.github/workflows/linux-aarch64.yml)), by hand: Actions → Linux aarch64 → Run workflow, on any branch | The same on 64-bit ARM Linux (`linux-aarch64-examples-1`, `linux-aarch64-examples-2`, `linux-aarch64-tests-1`…`linux-aarch64-tests-4`). Run it before relying on a change that could behave differently there (atomics and threads, SIMD widths, GL, library search), and before a release |
 
 Both by-hand workflows call [.github/workflows/platform.yml](.github/workflows/platform.yml), which
@@ -81,16 +81,16 @@ holds their steps.
 - **`linux-x86-64-examples-1` and `-2`:** every example and benchmark built, and each example run
   headless for 30 frames (`pixi run run-examples`). The first shard also runs a `mojo build` program
   outside the environment (`pixi run check-standalone`) and counts the functions three programs
-  compile: hello, a program with a `UI` and one calling every loader (`pixi run
+  compile: hello, a program with a `UI`, and one calling every loader (`pixi run
   check-program-size`).
 - **`linux-x86-64-tests-1`…`-4`:** the test suite in four shards, where a GL test that skips fails
   the job.
-- **`linux-x86-64-package`, `linux-aarch64-package` and `macos-package`:** the conda package (`pixi
+- **`linux-x86-64-package`, `linux-aarch64-package`, and `macos-package`:** the conda package (`pixi
   run check-package`).
 - **`linux-x86-64-lint`:** the lint (`pixi run lint`), its self-tests (`pixi run lint-tests`) and
   every commit message of a pull request.
 - **`linux-x86-64-docs`:** the documentation site (`pixi run docs`), which fails when the committed
-  `docs/reference` is out of date, Markdown isn't wrapped or the public API breaks a convention
+  `docs/reference` is out of date, Markdown isn't wrapped, or the public API breaks a convention
   (`pixi run lint --api build/docs/api.json`, from the JSON the site is built from).
 
 The smoke build and `mojo precompile` catch different mistakes, so neither replaces the other.
@@ -100,9 +100,9 @@ every function in the library, but not how a program uses them, such as `run[T]`
 own type.
 
 The hook and CI run a project's checks only when a changed path can reach them, and skip them all
-when every changed path is inert: `*.md`, `LICENSE`, the issue forms and the agent and editor
+when every changed path is inert: `*.md`, `LICENSE`, the issue forms, and the agent and editor
 config. A change confined to `cli/` skips the library's checks, and one that touches neither `cli/`
-nor the workspace, the hooks or `ci.yml` skips the command line tool's. Both lists are in
+nor the workspace, the hooks, or `ci.yml` skips the command line tool's. Both lists are in
 `.githooks/_inert.sh`, which the hook and the workflow both read. Two checks run for every change
 anyway, because Markdown alone can break them: CI builds the documentation site, and the hook wraps
 staged Markdown, which CI checks along with the site. The hook and CI lint every change too, since
@@ -113,19 +113,19 @@ the lint takes only a second.
 `pixi run lint` checks the conventions in these guides that can be decided from the source as it is
 written: which package imports which, what each package exports, how a call stops and words its
 error, that every stop has a test, how files and tests are named, what the examples may use, the
-guide's navigation and the words the prose style rules out. Each failure names the line, the rule
+guide's navigation, and the words the prose style rules out. Each failure names the line, the rule,
 and the section of the guide that states it, so the message is enough to fix it:
 
 ```text
 lib/src/create/drawing/camera.mojo:1: layering: drawing may not import app: app is in Application, a layer further out than drawing's (Drawing); a package imports only its own layer and those further in (see lib/ARCHITECTURE.md#layering)
 ```
 
-- **`pixi run lint --list`** lists every rule, what it checks and where the convention is written.
+- **`pixi run lint --list`** lists every rule, what it checks, and where the convention is written.
 - **`pixi run lint --staged`**, which the pre-commit hook runs, checks the tree as it is staged, so
   it reports what CI's lint would report for the commit, in staged files or not.
 - **`pixi run lint --api build/docs/api.json`** runs the rules that need the public API's types and
   signatures, read from the JSON `pixi run docs` writes: `-> Self` on a factory, `Point`s rather
-  than `x, y`, `Number` parameters, verbs on values, printing and the canvas's style calls matching
+  than `x, y`, `Number` parameters, verbs on values, printing, and the canvas's style calls matching
   `Style`'s keywords. CI runs it after building the site.
 - **An escape allows one failure on purpose.** Write `# lint: allow <rule>: <reason>` on the line or
   the line above it (`<!-- lint: allow <rule>: <reason> -->` in Markdown). Use one only where the
@@ -174,7 +174,7 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
   dependencies), `ci`, `chore`.
 - The scope is the project or subpackage of the repository a change is confined to. The allowed
   scopes are:
-  - a subpackage of the library, such as `drawing`, `geometry` or `app`, for a change confined to
+  - a subpackage of the library, such as `drawing`, `geometry`, or `app`, for a change confined to
     it, as in the [module table](lib/ARCHITECTURE.md#module-layout)
   - `lib`, for a change confined to the library but spanning several subpackages
   - `cli`, for a change confined to the command line tool
@@ -201,9 +201,9 @@ docs: Move the release process to RELEASING.md
 ## Prose style
 
 The user guide is written for someone new to creative coding as much as for someone who knows
-Processing: [Colours](docs/guide/drawing/colours.md) starts from what red, green and blue are.
+Processing: [Colours](docs/guide/drawing/colours.md) starts from what red, green, and blue are.
 Everything else written for Create follows the same style: docstrings, comments, READMEs, the
-contributor docs, commit messages and pull requests.
+contributor docs, commit messages, and pull requests.
 
 - **Say what it does, plainly.** Present tense, active voice, and the reader as "you", never "we".
   Prefer the plain word, and leave out "simply", "easily" and "obviously": what is easy for the
@@ -217,16 +217,16 @@ contributor docs, commit messages and pull requests.
   drawn with no style is…".
 - **British spelling in prose, the API's in code:** "Every colour in Create is a `Color`." So
   colour, centre, grey, maths, behaviour, organise.
-- **Punctuation:** no Oxford comma ("red, green and blue"); "such as" or "for example", not "e.g."
-  or "i.e."; a colon, semicolon or parentheses rather than a dash.
-- **Code font for every name from the code:** types, functions, arguments, constants, files and
+- **Punctuation:** an Oxford comma in a list of three or more ("red, green, and blue"); "such as" or
+  "for example", not "e.g." or "i.e."; a colon, semicolon, or parentheses rather than a dash.
+- **Code font for every name from the code:** types, functions, arguments, constants, files, and
   commands. Write a call as a program would, `canvas.fill(Color.RED)`, rather than describing it.
-- **Headings in sentence case, without a full stop:** "Hue, saturation and value".
+- **Headings in sentence case, without a full stop:** "Hue, saturation, and value".
 - **Examples build.** A complete program starts with `from create import *` and runs as it is. A
   fragment opens with a comment saying where it goes, ``# In `update`:``, and what it assumes, ``#
   In `__init__`, building the `random` field:``. A comment beside a line says what the line does, in
   lowercase and without a full stop: `# red, mostly transparent`. A comment on a line of its own is
-  written in sentences, capitalised and ending in a full stop: `# Follow the player sideways.`
+  written in sentences, capitalised, and ending in a full stop: `# Follow the player sideways.`
 - **Links** are relative and written for GitHub (see [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)).
   Link a page by its title, and a section by its heading.
 - **A section's index page** lists each of its pages as `[Title](page.md): what it covers.`
@@ -235,8 +235,8 @@ contributor docs, commit messages and pull requests.
 
 The rest is specific to one part of the repository. Read the guide for the part a change touches:
 
-- [lib/CONTRIBUTING.md](lib/CONTRIBUTING.md): the library: a first change, building, testing and
-  measuring compile time, and from there the guides to its code, examples and tests.
+- [lib/CONTRIBUTING.md](lib/CONTRIBUTING.md): the library: a first change, building, testing, and
+  measuring compile time, and from there the guides to its code, examples, and tests.
 - [cli/CONTRIBUTING.md](cli/CONTRIBUTING.md): the command line tool: what it values, a first change,
   building and testing, and its code's conventions and output style.
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): the documentation site, the user guide, and how the

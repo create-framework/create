@@ -19,7 +19,7 @@ stroke is dashed (`StrokeDash`): then each dash has two. A line of no
 length draws a dot under `ROUND`, a square lined up with the local axes
 under `SQUARE`, and nothing under `BUTT`.
 
-Set with `canvas.stroke_cap(cap)`, `Style(stroke_cap=)` or
+Set with `canvas.stroke_cap(cap)`, `Style(stroke_cap=)`, or
 `canvas.style(stroke_cap=)`; like all style, it lasts for every frame when
 set in `__init__`, and until the end of the frame when set in `update`. A
 type of its own, so a bare number never passes for one.

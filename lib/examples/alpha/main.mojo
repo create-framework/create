@@ -2,7 +2,7 @@
 
 On the left, three circles whose colours are half transparent mix where
 they cross: alpha belongs to each colour. On the right, a card of fill,
-stroke, text and image fades in and out by one `opacity`, which reaches
+stroke, text, and image fades in and out by one `opacity`, which reaches
 every part of a render call at once.
 """
 
@@ -41,7 +41,7 @@ struct Alpha(Program):
         canvas.fill(Color.BLUE.with(alpha=128))
         canvas.circle((-185, 65), 60)
 
-        # One value fades fill, stroke, text and image alike. Each shape
+        # One value fades fill, stroke, text, and image alike. Each shape
         # still composites once, so the stroke never shows through the fill.
         var opacity = 0.5 + 0.5 * sin(app.time.elapsed * 1.5)
 

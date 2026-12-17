@@ -1,12 +1,12 @@
 # Colours
 
-Every colour in Create is a `Color`: the fill, the stroke, text, shadows, the background and the
-stops of a gradient. This page explains how a colour is made up, the ways to write one and how to
+Every colour in Create is a `Color`: the fill, the stroke, text, shadows, the background, and the
+stops of a gradient. This page explains how a colour is made up, the ways to write one, and how to
 mix and fade colours.
 
-## Red, green, blue and alpha
+## Red, green, blue, and alpha
 
-A screen makes every colour it shows by mixing red, green and blue light, so a `Color` is three
+A screen makes every colour it shows by mixing red, green, and blue light, so a `Color` is three
 numbers, one for each, from 0 (none of that light) to 255 (as much as possible). All three at 0 is
 black, all three at 255 is white, and equal amounts of each make a grey. A fourth number, the
 **alpha**, is how opaque the colour is, from 0 (invisible) to 255 (fully opaque). It is 255 when you
@@ -21,7 +21,7 @@ canvas.fill(Color(200))  # one number is a grey: Color(200, 200, 200)
 
 A translucent colour lets what is behind it show through, blended with it by its alpha.
 
-The four numbers are the colour's fields, `red`, `green`, `blue` and `alpha`, so you can read each
+The four numbers are the colour's fields, `red`, `green`, `blue`, and `alpha`, so you can read each
 one, such as to check whether a pixel is transparent:
 
 ```mojo
@@ -35,7 +35,7 @@ if color.alpha == 0:
 
 The common colours have names, so you don't need to remember their numbers: `BLACK`, `WHITE`,
 `DARK_GRAY`, `GRAY`, `LIGHT_GRAY`, `RED`, `GREEN`, `BLUE`, `CYAN`, `MAGENTA`, `YELLOW`, `ORANGE`,
-`PINK`, `PURPLE`, `BROWN` and `TRANSPARENT`, which is invisible.
+`PINK`, `PURPLE`, `BROWN`, and `TRANSPARENT`, which is invisible.
 
 ```mojo
 # In `update`:
@@ -43,7 +43,7 @@ canvas.fill(Color.RED)
 canvas.fill(Color.RED.with(alpha=64))  # red, mostly transparent
 ```
 
-`with(alpha=...)` gives the same colour at another opacity. It takes `red=`, `green=` and `blue=`
+`with(alpha=...)` gives the same colour at another opacity. It takes `red=`, `green=`, and `blue=`
 too, and changes only the channels you name, so `base.with(red=200)` is `base` with more red. A
 channel is rounded to a whole number and kept from 0 to 255, so `color.with(alpha=opacity * 255)`
 works for an `opacity` from 0 to 1. Like every method of a value in Create, `with` returns a new
@@ -51,8 +51,8 @@ colour and leaves the one it was called on as it was.
 
 ## Hex codes
 
-Design tools, colour pickers and web pages write colours as **hex codes**, such as `#336699`: a `#`
-and then two hexadecimal digits each for red, green and blue. `Color.hex` reads them, so a colour
+Design tools, colour pickers, and web pages write colours as **hex codes**, such as `#336699`: a `#`
+and then two hexadecimal digits each for red, green, and blue. `Color.hex` reads them, so a colour
 can be copied straight from one of those tools:
 
 ```mojo
@@ -63,14 +63,14 @@ canvas.fill(Color.hex("#369"))  # the short form: the same as #336699
 canvas.fill(Color.hex(0x336699))  # a number written in hexadecimal works too
 ```
 
-The string forms are `#rgb`, `#rgba`, `#rrggbb` and `#rrggbbaa`, with or without the `#`, and
+The string forms are `#rgb`, `#rgba`, `#rrggbb`, and `#rrggbbaa`, with or without the `#`, and
 `Color.hex` raises an error for a string that isn't one of them.
 
-## Hue, saturation and value
+## Hue, saturation, and value
 
-Red, green and blue are how a screen thinks about colour, but not how people usually do. "A slightly
-darker, less intense blue" is hard to turn into three numbers. **HSV** describes a colour the way
-people tend to:
+Red, green, and blue are how a screen thinks about colour, but not how people usually do. "A
+slightly darker, less intense blue" is hard to turn into three numbers. **HSV** describes a colour
+the way people tend to:
 
 - The **hue** is which colour it is, as an angle in degrees round a colour wheel: 0 is red, 60
   yellow, 120 green, 180 cyan, 240 blue, 300 magenta; 360 is back to red.
@@ -93,8 +93,8 @@ to make a colour that keeps changing:
 canvas.fill(Color.hsv(app.time.elapsed * 60, 1.0, 1.0))
 ```
 
-`color.to_hsv()` goes the other way, returning a colour's hue, saturation and value, so you can take
-an existing colour and change only its brightness, for example.
+`color.to_hsv()` goes the other way, returning a colour's hue, saturation, and value, so you can
+take an existing colour and change only its brightness, for example.
 
 ## Lightness that looks even
 

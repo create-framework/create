@@ -47,7 +47,7 @@ def _pentagram() -> Polygon:
 
 
 def _polygons() -> List[Polygon]:
-    """Convex, clockwise, concave, a star and a self-crossing one."""
+    """Convex, clockwise, concave, a star, and a self-crossing one."""
     return [
         Polygon.regular((0.0, 0.0), 24.0, 6),
         Polygon((-18.0, 12.0), (18.0, 12.0), (18.0, -12.0), (-18.0, -12.0)),

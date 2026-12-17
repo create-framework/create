@@ -19,7 +19,7 @@ comptime _RANDOM_COUNT = _Global["create_random_count", _new_random_count]
 
 struct Random(Movable):
     """A seeded pseudo-random generator: `.float()`, `.int()`, `.bool()`,
-    `.gaussian()`, `.direction()`, `.choice()` and `.shuffle()`.
+    `.gaussian()`, `.direction()`, `.choice()`, and `.shuffle()`.
 
     `Random()` seeds itself from the clock and `Random(seed)` takes one, which
     is the difference that matters: a seeded generator replays the same

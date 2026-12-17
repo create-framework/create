@@ -12,7 +12,7 @@ thread takes more tiles than a slow one, and a tile that costs more holds up
 only the thread drawing it.
 
 A job is a plain Mojo function, given to `run` as a parameter. It can't
-raise through C, so a C-ABI trampoline calls it, catches what it raises and
+raise through C, so a C-ABI trampoline calls it, catches what it raises, and
 keeps the first error, which `run` raises once every tile is done.
 """
 
@@ -28,14 +28,14 @@ from std.sys.info import CompilationTarget
 from create._bytes import cstr
 
 comptime _Trampoline = def(Int, Int, Int) thin abi("C") -> None
-"""A job as the pool calls it: its shared state's address, a tile and the
+"""A job as the pool calls it: its shared state's address, a tile, and the
 calling thread's index."""
 
 comptime _Entry = def(Int) thin abi("C") -> Int
 """`pthread_create`'s start routine, `void *(*)(void *)`."""
 
 comptime _SYNC_BYTES = 128
-"""Room for a `pthread_mutex_t`, `pthread_cond_t` or `pthread_attr_t` on
+"""Room for a `pthread_mutex_t`, `pthread_cond_t`, or `pthread_attr_t` on
 Linux and macOS, which need at most 64."""
 
 comptime _STACK_BYTES = 8 * 1024 * 1024

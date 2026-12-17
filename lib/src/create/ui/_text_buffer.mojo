@@ -10,7 +10,7 @@ from create.app import App
 
 
 struct _TextBuffer(Copyable, Movable):
-    """The editing behind a text field: the text, a caret and a selection,
+    """The editing behind a text field: the text, a caret, and a selection,
     and what each key does to them. A `TextField` keeps one.
 
     `update` replays the frame's typing in the order it came, so text and
@@ -69,7 +69,7 @@ struct _TextBuffer(Copyable, Movable):
 
     def update(mut self, mut app: App):
         """Apply one frame's typing, in the order it was typed. Takes the
-        whole `App` for its clipboard, which copy, cut and paste use."""
+        whole `App` for its clipboard, which copy, cut, and paste use."""
         # Copied, since copy and cut write to the app it lives on.
         var events = app.input.keyboard_events().copy()
         for event in events:
@@ -120,7 +120,7 @@ struct _TextBuffer(Copyable, Movable):
             self.move_to_end(select=select)
 
     def _shortcut(mut self, event: KeyboardEvent, mut app: App) -> Bool:
-        """Select all, copy, cut or paste, if `event` is one; whether it
+        """Select all, copy, cut, or paste, if `event` is one; whether it
         was. By the key's label, falling back to its position where no label
         came with it."""
         if _is_letter(event, "a", Key.A):
@@ -324,7 +324,7 @@ struct _TextBuffer(Copyable, Movable):
 
     def _in_word(self, start: Int) -> Bool:
         """Whether the character starting at `start` belongs to a word: a
-        letter, digit or underscore. Every non-ASCII character counts as a
+        letter, digit, or underscore. Every non-ASCII character counts as a
         letter, so accented and non-Latin words move as one."""
         var byte = Int(self.text.as_bytes()[start])
         if byte >= 0x80:

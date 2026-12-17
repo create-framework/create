@@ -1,7 +1,7 @@
 """Compile benchmark: the `ui` package, used as programs use it.
 
-A `UI` holding every kind of widget in columns, rows, a panel and a scroll
-area, with a theme, a tooltip and styles, updated and drawn for a few frames
+A `UI` holding every kind of widget in columns, rows, a panel, and a scroll
+area, with a theme, a tooltip, and styles, updated and drawn for a few frames
 headless; and a lone `Button` updated and drawn by hand. See
 lib/scripts/benchmark_compile.py. Calls only need to compile, so the layout makes
 no sense.

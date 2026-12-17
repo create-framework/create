@@ -9,13 +9,13 @@ struct StrokeAlign(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     The fill always meets the stroke's inner edge, so `OUTSIDE` leaves the
     fill the whole shape and `INSIDE` erodes it by the thickness. The
-    default keeps what is drawn within what `contains`, `overlaps` and
+    default keeps what is drawn within what `contains`, `overlaps`, and
     `clip` see. Only regions have an inside: a rectangle, circle, triangle,
-    sector or polygon. Lines and curves are always stroked centred, and a
+    sector, or polygon. Lines and curves are always stroked centred, and a
     self-crossing polygon's seams (edges running through its inside) stay
     centred too.
 
-    Set with `canvas.stroke_alignment(alignment)`, `Style(stroke_alignment=)`
+    Set with `canvas.stroke_alignment(alignment)`, `Style(stroke_alignment=)`,
     or `canvas.style(stroke_alignment=)`; like all style, it lasts for every
     frame when set in `__init__`, and until the end of the frame when set in
     `update`. A type of its own, so a bare number never passes for one.

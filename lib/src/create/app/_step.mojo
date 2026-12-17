@@ -81,7 +81,7 @@ def _frame(
     mut program: _Driver, mut app: App, mut canvas: Canvas
 ) raises -> Bool:
     """A frame's body, on a canvas already built: read the actions, call
-    `update`, act on the built-in actions and record the letterbox. Return
+    `update`, act on the built-in actions, and record the letterbox. Return
     whether `update` drew anything, which `FrameMode.ON_DEMAND` reads."""
     app.input._read_actions()
     var bars = app.window.letterbox_color()

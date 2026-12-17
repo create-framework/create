@@ -1,5 +1,5 @@
 """A program with a `UI`, for `pixi run check-program-size`: a button added,
-updated, drawn and read back. Every call reaches the `UI` tree's machinery
+updated, drawn, and read back. Every call reaches the `UI` tree's machinery
 through the compiled library, so the program compiles little of it."""
 
 from create import *

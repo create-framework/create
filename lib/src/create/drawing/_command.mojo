@@ -98,7 +98,7 @@ struct TextPayload(Copyable, Movable):
     var position: Point
     var text: String
     var style: ArcPointer[TextStyle]
-    """Its face, size, weight, slant, alignment and colour, the colour
+    """Its face, size, weight, slant, alignment, and colour, the colour
     tinted by `RenderCommand.__init__`. Shared rather than inline: a
     `Font` is 80 bytes, and a `Variant` is as large as its largest arm, so
     inline it would make every command's payload text-sized. Copying a
@@ -151,7 +151,7 @@ struct SectorPayload(Copyable, Movable):
     """A pie slice: its tip at `center`, radius `r`, and a signed sweep from
     `start_angle` in radians, counter-clockwise positive. `grow` offsets it
     by that many local units, outwards if positive: zero for a render call,
-    a shadow's spread or a stroke alignment otherwise."""
+    a shadow's spread, or a stroke alignment otherwise."""
 
     var center: Point
     var r: Float64
@@ -252,7 +252,7 @@ struct RenderCommand(Copyable, Movable):
     var payload: RenderPayload
     var transform: Transform
     var paint: Paint
-    """The style's fill, stroke, shadow and blend mode, resolved at record
+    """The style's fill, stroke, shadow, and blend mode, resolved at record
     time with its tint and opacity folded in. A later `canvas.fill(...)` cannot
     reach back and change what an already-recorded command paints."""
     var clip: Int
@@ -301,7 +301,7 @@ struct RenderCommand(Copyable, Movable):
 
     def is_region(self) -> Bool:
         """Whether this draws a shape with an inside: a rectangle, circle,
-        triangle, sector or polygon."""
+        triangle, sector, or polygon."""
         return (
             self.payload.isa[RectPayload]()
             or self.payload.isa[CirclePayload]()
@@ -311,7 +311,7 @@ struct RenderCommand(Copyable, Movable):
         )
 
     def is_shape(self) -> Bool:
-        """Whether this draws a shape or a curve: a region, a line or a
+        """Whether this draws a shape or a curve: a region, a line, or a
         chain of Béziers, what the antialiased shape replay takes."""
         return (
             self.is_region()
@@ -362,7 +362,7 @@ def _grow_triangle(mut g: Array[Float64, _GEOM_SLOTS], d: Float64):
 def covers_pixels(c: RenderCommand) -> Bool:
     """Whether `c` can cover any pixels. A transform that can't be undone,
     such as `canvas.scale(0)`, squashes everything onto a line or a point,
-    so a region, text or an image under it covers nothing, and has no
+    so a region, text, or an image under it covers nothing, and has no
     inverse to sample through: the replays skip it. A line's or a curve's
     stroke is still as thick in device pixels as `stroke_thickness_px`
     makes it, and is lowered in device space, so it is drawn."""
@@ -734,7 +734,7 @@ def text_command(
     """Text anchored at `(x, y)` in local units, its lines wrapped at `wrap`
     local units.
 
-    Deferred whole: the alignment, advances, line breaks and baseline all come
+    Deferred whole: the alignment, advances, line breaks, and baseline all come
     out of `style` and the backend's font at replay time, so nothing about the
     layout is decided here.
     """

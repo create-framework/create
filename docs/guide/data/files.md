@@ -2,9 +2,10 @@
 
 A program often needs files of its own: a word list, a level written as text, a folder of images, or
 a save file that keeps the player's progress between runs. This page explains how to load and save
-plain text, how to list, create and check folders, where to keep save files and settings, why a save
-never leaves a half-written file behind, and how Create finds a file from the path you give it. Text
-with a structure of its own is easier to work with as a [table](tables.md) or as [JSON](json.md).
+plain text, how to list, create, and check folders, where to keep save files and settings, why a
+save never leaves a half-written file behind, and how Create finds a file from the path you give it.
+Text with a structure of its own is easier to work with as a [table](tables.md) or as
+[JSON](json.md).
 
 ## Loading and saving text
 
@@ -74,19 +75,19 @@ save_text(save_path("my-game", "settings.txt"), self.settings)
 ```
 
 - **The path is absolute**, so it goes straight into any loader or saver: `JSON.load`, `Table.save`,
-  `save_text` and the rest.
+  `save_text`, and the rest.
 - **The folder is created the first time it is asked for,** along with any folders `file` names,
   such as `saves/` in `save_path("my-game", "saves/slot1.json")`. A folder that can't be created
   raises.
 - **Pass the same `game` every time,** a fixed name such as `"my-game"`. The window's title would
   move the saves whenever the title changed, as it might to show the level being played.
-- **The names must stay inside the folder.** A `game` that is empty, `.` or `..`, or contains `/`,
+- **The names must stay inside the folder.** A `game` that is empty, `.`, or `..`, or contains `/`,
   stops the program. So does a `file` that doesn't name a file inside the folder: one that is empty,
-  absolute or ends in `/`, or has a part that is empty, `.` or `..`.
+  absolute, or ends in `/`, or has a part that is empty, `.`, or `..`.
 
 ## Saves happen whole
 
-**A save never leaves a half-written file.** `save_text`, `JSON.save` and `Table.save` first write
+**A save never leaves a half-written file.** `save_text`, `JSON.save`, and `Table.save` first write
 to a temporary file beside the one they save, named after it with `.partial` on the end, and wait
 until the disk holds it. Then they rename it over the old file, which the system does in one step.
 So if the program crashes or the power goes out during a save, the old file is still there, whole,
@@ -113,7 +114,7 @@ var player = Image.load("assets/player.png")
 - **Every loader and saver works this way:** `Image.load`, `Animation.from_folder`, `Font.load`
   (both paths), `Sound.load`, `Table.load` and `save`, `JSON.load` and `save`, `load_text`,
   `save_text`, `list_folder`, `make_folder`, `path_exists`, and the canvas's `save_image`,
-  `save_screenshot` and `start_recording`. An absolute path is used as it is.
+  `save_screenshot`, and `start_recording`. An absolute path is used as it is.
 - **A call in another file** resolves against that file, as Python's `__file__` does: a helper in
   `game/enemies/spawn.mojo` loading `"sprites/bat.png"` opens `game/enemies/sprites/bat.png`.
 - **Built programs:** the caller's path is baked in at compile time, so a `mojo build` binary finds

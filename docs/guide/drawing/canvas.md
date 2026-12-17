@@ -2,13 +2,13 @@
 
 Everything a program shows, it draws on the canvas it is handed each frame. This page explains how
 shapes reach the screen: drawing them, drawing your own types, the background each frame starts
-from, moving and turning what you draw with transforms, smoothing edges and clipping. How shapes
-look (their colours, strokes, gradients, shadows and text) is explained in [Style](style.md).
+from, moving and turning what you draw with transforms, smoothing edges, and clipping. How shapes
+look (their colours, strokes, gradients, shadows, and text) is explained in [Style](style.md).
 
 ## Shapes
 
 `canvas.draw(shape)` draws any shape or curve (`Rectangle`, `Circle`, `Ellipse`, `Capsule`,
-`Triangle`, `Sector`, `Polygon`, `Line`, `Arc`, `Bezier` or `Spline`) in the current style and
+`Triangle`, `Sector`, `Polygon`, `Line`, `Arc`, `Bezier`, or `Spline`) in the current style and
 transform. The named methods build a shape from numbers and draw it, so `canvas.rectangle(position,
 width, height)` is `canvas.draw(Rectangle(position, width, height))`:
 
@@ -35,12 +35,12 @@ def main() raises:
     run[Shapes]("Shapes")
 ```
 
-A width, height, radius, corner radius or stroke thickness below 0 draws as 0. For example, if a
+A width, height, radius, corner radius, or stroke thickness below 0 draws as 0. For example, if a
 tween takes a circle's radius below 0, the circle disappears until its radius grows again. A stroke
 whose thickness falls to 0 disappears while the shape's fill stays visible.
 
 A shape value is drawn with `draw`; there is no `canvas.rectangle(r)`. Every call that draws
-something, such as `canvas.circle`, `canvas.draw` or `canvas.text`, is a **render call**: it uses
+something, such as `canvas.circle`, `canvas.draw`, or `canvas.text`, is a **render call**: it uses
 the style and transform current when it is made, and later changes don't reach back to it. The
 shapes themselves are described in [Shapes](../geometry/shapes.md) and
 [Curves](../geometry/curves.md), and the tests for whether they touch in
@@ -104,7 +104,7 @@ in the call reads better as a `with canvas.style(...)` block around it (see
 [Style](style.md#four-ways-to-style)).
 
 `canvas.draw` takes any shape or curve, which the canvas knows how to draw, or any type that is
-`Drawable`: a program's own, and Create's `Text`, widgets and `UI`. A shape knows nothing about
+`Drawable`: a program's own, and Create's `Text`, widgets, and `UI`. A shape knows nothing about
 drawing: it is a value and its tests, and the canvas decides how each kind is drawn. So a `Geometry`
 type of a program's own can't be passed to `canvas.draw`; draw the library's shapes it is made of
 instead. To keep drawables of different types in one list, use `Variant` (see [Multiple
@@ -127,12 +127,12 @@ before anything else you draw:
 **Starting over.** `canvas.clear()` discards everything drawn so far, back to how the canvas
 started: an [offscreen canvas](../media/images.md#drawing-into-an-image) becomes transparent again,
 and the frame's canvas returns to the clear it started from (or, with the autoclear off, to the last
-frame's pixels). Style, transform and settings are untouched. To paint over what is there instead,
+frame's pixels). Style, transform, and settings are untouched. To paint over what is there instead,
 use `background()`.
 
 ## Settings that outlive the frame
 
-Transform, camera and clip reset every frame, and the style returns to the one `__init__` left (see
+Transform, camera, and clip reset every frame, and the style returns to the one `__init__` left (see
 [How long a style lasts](style.md#how-long-a-style-lasts)). A few canvas settings are carried from
 frame to frame instead and last until changed, so set them once in `__init__`. Everything that
 lasts, and for how long, is listed in [What lasts how
@@ -143,18 +143,18 @@ long](../basics/programs.md#what-lasts-how-long). The canvas settings are:
 - `set_color_scheme`, the colour scheme a style's colour roles are taken from, and widgets are drawn
   in (see [Style](style.md#colours-by-role)), `ColorScheme.light()` by default.
 
-Read these settings with `is_autoclear_enabled()`, `antialiasing()` and `color_scheme()`. The clear
+Read these settings with `is_autoclear_enabled()`, `antialiasing()`, and `color_scheme()`. The clear
 and antialiasing apply to the whole frame they are set in. The colour scheme applies to what is
 drawn after the call, in every colour the style takes from a role, whenever the role was set.
 
 ## Transforms and guards
 
-`canvas.translate(delta)`, `canvas.rotate(angle)` and `canvas.scale(s)` move, turn and scale
+`canvas.translate(delta)`, `canvas.rotate(angle)`, and `canvas.scale(s)` move, turn, and scale
 everything drawn after them, each applying inside the ones before it, as in Processing. What they
 set lasts until the end of the frame, even in `__init__`: each `translate` builds on the one before,
 so carried over, they would pile up from frame to frame. `with canvas.transform():` keeps the
 transform as it is for a block, and puts it back when the block ends, so a transform set inside it
-applies only to the block. `canvas.style(...)`, `canvas.overlay()` and `canvas.clip(...)` work the
+applies only to the block. `canvas.style(...)`, `canvas.overlay()`, and `canvas.clip(...)` work the
 same way; each returns a **guard**, the object the `with` block holds:
 
 ```mojo
@@ -167,7 +167,7 @@ canvas.rectangle((0, 0), 60, 60)  # upright again
 ```
 
 `with canvas.transform(t):` does the same, and also applies the `Transform` `t` for the block. What
-a transform is, the order the calls apply in and how transforms combine are explained in
+a transform is, the order the calls apply in, and how transforms combine are explained in
 [Transforms](../math/transforms.md). Blocks nest, each one's transform applying inside the one
 around it.
 
@@ -182,8 +182,8 @@ guard around them ends, or for as long as the canvas is kept.
 A screen is a grid of square pixels, so a slanted or curved edge drawn with whole pixels looks like
 a staircase. **Antialiasing** smooths the staircase away, by colouring the pixels along an edge
 partway between the shape and what is behind it. `run(..., antialiasing=Antialiasing.MEDIUM)` is the
-starting level; `OFF`, `LOW` and `HIGH` are the others. `canvas.set_antialiasing(level)` changes it,
-starting with the whole of the frame it is called in.
+starting level; `OFF`, `LOW`, and `HIGH` are the others. `canvas.set_antialiasing(level)` changes
+it, starting with the whole of the frame it is called in.
 
 It is one setting for both backends. A pixel along an edge is coloured by how much of it the shape
 covers, which is found by testing several points inside the pixel. The CPU tests a grid of them
@@ -211,7 +211,7 @@ with canvas.clip(Circle(app.input.mouse_position, 120), invert=True):
     canvas.background(Color(0, 0, 0, 220))
 ```
 
-`shape` can be any `Region`: a `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector` or
+`shape` can be any `Region`: a `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, or
 `Polygon`, the same types `contains` and `overlaps` take. It is rounded by its own `corner_radius`,
 as when it is drawn. Lines and curves can't be clips (that doesn't compile). A clip only works as a
 `with` block, so it can't accidentally stay on. See
@@ -221,7 +221,7 @@ as when it is drawn. Lines and curves can't be clips (that doesn't compile). A c
   current then. A `transform` or `overlay` inside the block moves what is drawn, not the clip.
 - **A clip inside another** draws only where both allow. When the inner block ends, the outer clip
   applies again.
-- **Everything is clipped**: shapes, images, text, shadows and `background()`, which then paints
+- **Everything is clipped**: shapes, images, text, shadows, and `background()`, which then paints
   only the clipped area. The letterbox is not.
 - **Edges** are smoothed at the frame's antialiasing level, like a shape's, so the two backends
   agree inside a clip and may differ slightly along its rim. With `Antialiasing.OFF` a clip is

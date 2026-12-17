@@ -47,7 +47,7 @@ def apply_events(
     mut app: App,
     px_per_point: Float64 = 1.0,
 ) -> Bool:
-    """Fold a frame's events into `app`'s keyboard, mouse and gamepads;
+    """Fold a frame's events into `app`'s keyboard, mouse, and gamepads;
     True means quit.
 
     Takes the viewport and the app rather than a `Canvas` because this

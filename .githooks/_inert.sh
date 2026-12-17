@@ -2,7 +2,7 @@
 #
 # is_inert: the paths a change may touch and still skip every check, since
 # nothing here can reach a build or a test. It is an allowlist on purpose —
-# pixi.toml, scripts/, fixtures and assets look inert and are not, so any path
+# pixi.toml, scripts/, fixtures, and assets look inert and are not, so any path
 # not named here means the full run.
 is_inert() {
     case "$1" in
@@ -14,7 +14,7 @@ is_inert() {
 }
 
 # reaches_library: a path the library's checks (the build, the tests, the
-# examples and the package) can depend on. Everything that isn't inert, apart
+# examples, and the package) can depend on. Everything that isn't inert, apart
 # from the command line tool's own folder, which the library never reads.
 reaches_library() {
     is_inert "$1" && return 1

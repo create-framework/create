@@ -133,7 +133,7 @@ comptime _OFF_BUTTON_Y = 32
 comptime _OFF_WHEEL_X = 24
 comptime _OFF_WHEEL_Y = 28
 
-# SDL_GamepadDeviceEvent, SDL_GamepadAxisEvent and SDL_GamepadButtonEvent all
+# SDL_GamepadDeviceEvent, SDL_GamepadAxisEvent, and SDL_GamepadButtonEvent all
 # start with the joystick instance id; axis and button share the next byte.
 comptime _OFF_GAMEPAD_ID = 16
 comptime _OFF_GAMEPAD_AXIS = 20
@@ -337,7 +337,7 @@ struct SDL:
 
     def sync_window(self, window: Int) -> Bool:
         """Block until the window manager has applied the window's pending
-        size, position and mode; False if SDL gave up waiting."""
+        size, position, and mode; False if SDL gave up waiting."""
         return self.lib.call["SDL_SyncWindow", Bool](window)
 
     def pump_events(self):
@@ -401,7 +401,7 @@ struct SDL:
         if mode == 0:
             return 0.0
         # `SDL_DisplayMode.refresh_rate`, a float after two 32-bit ids, `w`,
-        # `h` and `pixel_density`.
+        # `h`, and `pixel_density`.
         return Float64(
             Pointer[Float32, MutUntrackedOrigin](
                 unsafe_from_address=mode + 20

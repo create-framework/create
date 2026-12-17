@@ -1,7 +1,7 @@
 """`BackendHandle`, the `Backend` a canvas records into, owned on the heap
 by the compiled library.
 
-A `Backend` holds both replays, the text renderer and the capture encoders,
+A `Backend` holds both replays, the text renderer, and the capture encoders,
 so building or dropping one in a program would compile all of that into it.
 The handle keeps the `Backend` behind an address instead: the library builds
 it and drops it (`new_backend`, `free_backend`), and a program reaches its

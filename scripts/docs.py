@@ -12,8 +12,8 @@ Nothing here is written by hand twice: the pages are this repo's own.
   committed, so it reads on GitHub too; CI fails when it differs from a fresh
   one. Each subpackage is a folder whose README.md lists exactly what its
   __init__.mojo imports, since that is the public surface (lib/ARCHITECTURE.md):
-  grouped into types, traits, functions and constants, each in the order it
-  is imported. A type, trait or function has a page of its own, linked from
+  grouped into types, traits, functions, and constants, each in the order it
+  is imported. A type, trait, or function has a page of its own, linked from
   the list; a constant is documented on the package's page. A type's members
   are grouped in turn: constants, fields, constructors (`__init__` and the
   static methods returning `Self`), methods, and special methods (the other
@@ -50,7 +50,7 @@ GITHUB = "https://github.com/create-framework/create"
 IMAGES = {".png", ".gif", ".jpg", ".jpeg", ".svg", ".webp"}
 
 # Methods every value type has, which say nothing about this one: its
-# traits list says it is copyable, movable and printable.
+# traits list says it is copyable, movable, and printable.
 BOILERPLATE = {
     "__copyinit__",
     "__moveinit__",
@@ -295,7 +295,7 @@ class Package:
 
     def render(self) -> dict:
         """The package's pages by path, relative to the reference: its own
-        page first, then one per type, trait and function, in the order
+        page first, then one per type, trait, and function, in the order
         __init__.mojo lists them."""
         out = [f"# create.{self.name}\n", summary_and_description(self.decl)]
         pages = {}
@@ -369,7 +369,7 @@ def render_constant(item: dict) -> str:
 
 
 def render_declaration(item: dict, traits: dict) -> str:
-    """A type's, trait's or function's own page."""
+    """A type's, trait's, or function's own page."""
     if item["kind"] == "struct":
         item = dict(item, functions=item.get("functions", []) + inherited(item, traits))
     kind = item["kind"]

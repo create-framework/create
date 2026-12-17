@@ -34,7 +34,7 @@ struct MouseEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     """
 
     var kind: MouseEventKind
-    """What happened: `PRESS`, `RELEASE`, `MOVE` or `WHEEL`."""
+    """What happened: `PRESS`, `RELEASE`, `MOVE`, or `WHEEL`."""
     var position: Point
     """Where the pointer was, in screen space, as `app.input.mouse_position`
     is."""

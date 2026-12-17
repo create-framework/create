@@ -86,7 +86,7 @@ struct Typing(Program):
         canvas.text(self.phrases[self.phrase], (left, 60))
 
         # The field does the editing: typed text, Backspace, Delete, the
-        # arrows, Shift to select, word moves and copy/paste. It starts at
+        # arrows, Shift to select, word moves, and copy/paste. It starts at
         # the same left edge and measures in the same font, so its caret and
         # selection fall between the letters drawn below. Given focus every
         # frame, typing keeps going to it, even after a click elsewhere.

@@ -3,7 +3,7 @@
 A tween moves a number from one value to another over a set time: a menu sliding in from the edge of
 the screen, a coin fading out once collected, a button growing slightly when the pointer is over it.
 The name comes from animation, where the frames *in between* two key poses are called in-betweens.
-This page explains how to build a tween, play it and use it to move things that aren't plain
+This page explains how to build a tween, play it, and use it to move things that aren't plain
 numbers.
 
 ## Building and playing a tween
@@ -37,7 +37,7 @@ are explained in [Easing](../math/easing.md).
 | `resume()` | Continues from where it was paused |
 | `stop()` | Stops and rewinds, so `value()` is the start value again |
 
-`play`, `loop` and `ping_pong` always start from the beginning, so call them once, when the tween
+`play`, `loop`, and `ping_pong` always start from the beginning, so call them once, when the tween
 should start, such as on a key press. Called every frame, they would keep it stuck at its start.
 
 `loop` jumps back to the start each time round. The jump shows, unless the value wraps round
@@ -59,7 +59,7 @@ A duration that isn't more than 0 stops the program: a run has to take some time
 ## Tweening other things
 
 `Tween(duration, curve)`, given only a duration, runs from 0 to 1. That is the fraction the `lerp`
-methods take, so one tween can move a position, a colour or anything else that can be mixed:
+methods take, so one tween can move a position, a colour, or anything else that can be mixed:
 
 ```mojo
 # In `__init__`:

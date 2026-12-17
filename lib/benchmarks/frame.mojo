@@ -10,7 +10,7 @@ It reads the rest of `RunSettings.from_arguments`'s flags too, such as
 The sketch is deliberately more than a display is worth: a few thousand
 animated shapes, a few thousand more each drawn with a `Style` of its own,
 two images and a block of text, all of it re-recorded every
-frame so the measurement covers recording, tessellation and rasterisation
+frame so the measurement covers recording, tessellation, and rasterisation
 rather than a static buffer being re-shown. Frame times are printed as a
 rolling mean over `WINDOW` frames, so a single hitch does not read as a
 regression.

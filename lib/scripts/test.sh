@@ -55,7 +55,7 @@ export SDL_AUDIO_DRIVER=dummy
 # draws in tiles; render/test_tiled_replay.mojo and render/test_pool.mojo
 # test the tiled replay directly.
 export CREATE_THREADS=2
-# Every debug_assert on, in the test files, the package and the compiled
+# Every debug_assert on, in the test files, the package, and the compiled
 # library alike: they check Create's own invariants, which only the tests
 # exercise this thoroughly.
 export ASSERTS="-D ASSERT=all"

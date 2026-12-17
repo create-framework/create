@@ -16,7 +16,7 @@ from .pixel_buffer import PixelBuffer, _check_dimensions, _fits_rgba
 comptime _LoadImage = def(Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_image_load`: the address of the resolved path, of the
 `Optional[Image]` to load the image into, the program's
-`layout_of[Image]()` and the address of the error `String`; `False`,
+`layout_of[Image]()`, and the address of the error `String`; `False`,
 having written the error, if the file can't be read or decoded or the
 layouts differ."""
 
@@ -98,7 +98,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
     """An RGBA image, row-major, 8 bits per channel: an asset, never
     changed once made.
 
-    Decoded once at load (`Image.load` picks a BMP, PNG or JPEG decoder by
+    Decoded once at load (`Image.load` picks a BMP, PNG, or JPEG decoder by
     file extension), and blitted many times afterwards. `Image(buffer^)`
     takes over the pixels of a `PixelBuffer`, the way to build one pixel by
     pixel; `Image.solid` and `Image.from_rgba` build one without a file, and
@@ -509,7 +509,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         ):
             alpha = _BmpChannel(0)
 
-        # The usual layout, blue, green, red and perhaps alpha a byte each,
+        # The usual layout, blue, green, red, and perhaps alpha a byte each,
         # copies bytes; any other goes through the masks.
         var bytewise = (
             red.mask == 0x00FF0000

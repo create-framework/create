@@ -4,11 +4,11 @@ from create._path import _caller_relative
 
 comptime _LoadText = def(Int, Int, Int) thin abi("C") -> Bool
 """`create_load_text`: the address of the resolved path, of the `String`
-to read the file into and of the error `String`; `False`, having written
+to read the file into, and of the error `String`; `False`, having written
 the error, if the file can't be read."""
 
 comptime _SaveText = def(Int, Int, Int) thin abi("C") -> Bool
-"""`create_save_text`: the address of the resolved path, of the text and
+"""`create_save_text`: the address of the resolved path, of the text, and
 of the error `String`; `False`, having written the error, if the file
 can't be written."""
 

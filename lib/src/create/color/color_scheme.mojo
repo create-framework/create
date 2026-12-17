@@ -87,7 +87,7 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
         with the surface, and a colour given without its `on_` partner gets
         black or white, whichever reads better on it. A `surface` given
         remixes every container, and a `surface` or `on_surface` changes
-        the quieter text, the outlines and the surface containers too. So this is enough to
+        the quieter text, the outlines, and the surface containers too. So this is enough to
         make the buttons orange:
 
         ```mojo
@@ -481,7 +481,7 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
             self.on_error = on_error.value()
 
     def _surfaces(mut self, surface: Color, on_surface: Optional[Color]):
-        """Every surface, background and outline role, worked out from
+        """Every surface, background, and outline role, worked out from
         `surface`. The containers step from it towards the text colour, so
         each stands out a little more from the surface, and `lowest` steps
         the other way, a little further from the text."""
@@ -539,7 +539,7 @@ def _partner(
 def _family(
     color: Color, on_color: Optional[Color], surface: Color
 ) -> Tuple[Color, Color, Color, Color]:
-    """A role, its `on_` partner, its container and the container's `on_`
+    """A role, its `on_` partner, its container, and the container's `on_`
     partner, worked out from one colour on `surface`."""
     var container = color.lerp(surface, 0.7)
     return (

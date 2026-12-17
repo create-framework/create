@@ -19,11 +19,11 @@ score = score + 10  # no `var`: the variable already exists
 
 There are two kinds of number you will meet everywhere:
 
-- **`Int`** is a whole number, such as a score, a count or a position in a list.
-- **`Float64`** is a number with a decimal point, such as a position, a size, an angle or a time.
+- **`Int`** is a whole number, such as a score, a count, or a position in a list.
+- **`Float64`** is a number with a decimal point, such as a position, a size, an angle, or a time.
   Create measures almost everything in `Float64`.
 
-**Create takes either kind.** Every number you hand to Create, such as a radius, a thickness or
+**Create takes either kind.** Every number you hand to Create, such as a radius, a thickness, or
 `lerp`'s `t`, can be an `Int` or a `Float64`, whether written straight into the code (`40`, `0.5`)
 or held in a variable. So `canvas.circle((0, 0), 40)` and `canvas.circle((0, 0), i * 5)` both work
 as they are. What Create gives back, such as `canvas.width()`, is a `Float64`.
@@ -60,7 +60,7 @@ def distance_to_mouse(position: Point, app: App) -> Float64:
 **A function can't change its arguments, unless they are marked `mut`.** By default, an argument is
 only lent to the function to read. `mut` lends it for changing, and the changes reach the caller's
 value. That is why `update` is written `update(mut self, mut app: App, mut canvas: Canvas)`: it
-changes the program's own fields through `self`, draws on the `canvas` and may change the run's
+changes the program's own fields through `self`, draws on the `canvas`, and may change the run's
 settings through the `app`. A helper that only reads its arguments leaves `mut` out.
 
 ## Structs
@@ -167,7 +167,7 @@ wrong](programs.md#when-something-goes-wrong)).
 **Write `raises` on `__init__` or `update` only when it calls something that raises,** such as
 `Image.load`. The compiler says so when one does and `raises` is missing: "cannot call function that
 may raise in a context that cannot raise". `main` always needs it, since `run` raises an error from
-the program, from a flag on the command line it can't read or from opening the window.
+the program, from a flag on the command line it can't read, or from opening the window.
 
 A call with an invalid argument such as a negative canvas width stops the program immediately, even
 inside a `try` block.
@@ -191,9 +191,9 @@ value in one of the two branches.
 
 ## Moving and copying values
 
-Most of Create's values are copied freely: assigning a point, a colour, a shape or an image to a new
-variable gives a copy, and copying an asset such as an image or a font is cheap, since the copies
-share their data (see [Assets and playheads](programs.md#assets-and-playheads)).
+Most of Create's values are copied freely: assigning a point, a colour, a shape, or an image to a
+new variable gives a copy, and copying an asset such as an image or a font is cheap, since the
+copies share their data (see [Assets and playheads](programs.md#assets-and-playheads)).
 
 A few types aren't copied silently, because copying them could be costly or wrong: a `List` and a
 `Table` can be large, and a `Random` must never be copied at all (see [One `Random`,
@@ -232,8 +232,8 @@ be filled in where it is.
 ## Imports
 
 `from create import *` brings in everything Create offers, which is all most programs need. Create
-also includes the common maths functions, such as `sqrt`, `sin` and `cos`, so they need no import of
-their own. Anything else from Mojo's standard library is imported from `std`, such as `from
+also includes the common maths functions, such as `sqrt`, `sin`, and `cos`, so they need no import
+of their own. Anything else from Mojo's standard library is imported from `std`, such as `from
 std.pathlib import cwd` (see [File paths](../data/files.md#file-paths)).
 
 Instead of the star, a program can import each name it uses from the subpackage that defines it. The

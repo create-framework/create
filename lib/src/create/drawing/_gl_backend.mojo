@@ -10,7 +10,7 @@ across commands and is flushed only when something makes a shared draw call
 impossible: an opaque `ClearPayload` (which resets the framebuffer, so earlier
 vertices must already have landed), a *second* image texture (a blurred
 image shadow's mask counts: it is a texture of its own), a change of
-`BlendMode` (blend state is per draw call), and the end of the frame. Solids, glyphs and one image share a batch because they sample
+`BlendMode` (blend state is per draw call), and the end of the frame. Solids, glyphs, and one image share a batch because they sample
 different things: the atlas is permanently on texture unit 0 and images go on
 unit 1, so an image between two glyphs costs no rebind and text rendered over an
 image (the obvious way to write a HUD) costs no break either. That is the
@@ -631,7 +631,7 @@ struct GLRenderer(Movable):
     var viewport_w: Int
     var viewport_h: Int
     """What `u_viewport` and `glViewport` were last set to. The program, the
-    VAO and the sampler uniforms are set once at construction and never
+    VAO, and the sampler uniforms are set once at construction and never
     touched again, so a steady frame's only fixed cost is the atlas bind."""
     var atlas: UInt32
     var glyphs: Dict[Int, _AtlasRect]
@@ -1566,7 +1566,7 @@ struct GLRenderer(Movable):
         emit_image(self.vertices, c, scale, blur_reach(sigma))
 
     def _mask_shadow(mut self, placed: PlacedMask, color: Color) raises:
-        """A shadow built as a mask: a blurred curve's, sector's or
+        """A shadow built as a mask: a blurred curve's, sector's, or
         polygon's. The CPU replay's mask, uploaded for this frame only and
         drawn as one quad where the CPU blits it."""
         ref mask = placed.mask

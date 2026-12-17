@@ -158,7 +158,7 @@ def test_an_inside_stroke_shows_its_join_at_concave_corners() raises -> None:
 
 def test_a_stroke_too_wide_for_the_fill_covers_every_kind() raises -> None:
     # 30 thick inside a 40-unit shape: no fill is left, so the middle is
-    # stroke on every kind, whether the shape is a rectangle, a circle or
+    # stroke on every kind, whether the shape is a rectangle, a circle, or
     # tiled into pieces.
     for kind in range(_KINDS):
         var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)

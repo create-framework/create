@@ -63,7 +63,7 @@ struct Slider(
     Pressing anywhere in `rect` moves the handle there, and dragging moves
     it on, even once the pointer leaves `rect`. `step` rounds the value to
     multiples of it counted from `minimum`. Updating with a step that is
-    zero, negative or NaN stops the program. A
+    zero, negative, or NaN stops the program. A
     `value` outside `minimum` to `maximum` is drawn at the nearer end, and
     left as it is until dragged. `maximum` may be less than `minimum`, which
     runs the slider the other way.
@@ -72,7 +72,7 @@ struct Slider(
     across `rect`, so its stroke is the track's colour and thickness;
     `active_track` is the line from the start to the handle, over `track`,
     taking what it leaves unset from it; and `handle` is a rectangle, so its
-    fill is its colour, its stroke its outline and its `corner_radius` how
+    fill is its colour, its stroke its outline, and its `corner_radius` how
     round it is: half its size makes it round, and 0 square.
 
     The handle is `handle_size` wide and tall, or `handle_width` by
@@ -106,7 +106,7 @@ struct Slider(
     it leaves unset from it."""
     var handle: Style
     """The handle, a rectangle: its fill is its colour, its stroke its
-    outline and its `corner_radius` how round it is."""
+    outline, and its `corner_radius` how round it is."""
     var handle_width: OptionalNumber
     """How wide the handle is; `None` for half the `control_height`."""
     var handle_height: OptionalNumber
@@ -218,7 +218,7 @@ struct Slider(
     def update(mut self, mut app: App, mut canvas: Canvas):
         """Read what the mouse did to it this frame, moving the handle while
         it is dragged, and work out its look: call it before drawing it.
-        A step that is zero, negative or NaN stops the program.
+        A step that is zero, negative, or NaN stops the program.
 
         It is drawn in the canvas's colours,
         `canvas.color_scheme()`."""

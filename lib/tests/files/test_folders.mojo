@@ -1,4 +1,4 @@
-"""Listing, creating and checking folders."""
+"""Listing, creating, and checking folders."""
 
 from std.os import makedirs, remove, rmdir
 from std.os.path import exists, isdir

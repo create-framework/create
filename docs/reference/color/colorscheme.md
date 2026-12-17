@@ -87,7 +87,7 @@ A colour given also changes its container to a quieter mix of it
 with the surface, and a colour given without its `on_` partner gets
 black or white, whichever reads better on it. A `surface` given
 remixes every container, and a `surface` or `on_surface` changes
-the quieter text, the outlines and the surface containers too. So this is enough to
+the quieter text, the outlines, and the surface containers too. So this is enough to
 make the buttons orange:
 
 ```mojo

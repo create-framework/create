@@ -91,13 +91,13 @@ struct Circle(
         """Whether `p` is inside, its boundary included."""
         return p.distance_squared(self.position) <= self.radius * self.radius
 
-    # A `Circle`, `Capsule`, `Rectangle` or `Triangle`, rounded or not, or
+    # A `Circle`, `Capsule`, `Rectangle`, or `Triangle`, rounded or not, or
     # a `Line`, is a convex core grown by a radius, and is held exactly when
     # a disc of its radius round every corner of its core is (`_contains`).
     def contains[G: Geometry](self, other: G) -> Bool:
         """Whether the whole of `other`, any shape or curve, lies inside, its
         boundary included. Rounded corners count, on both. A curve (an `Arc`,
-        `Bezier` or `Spline`) is followed as `intersects` follows it, every
+        `Bezier`, or `Spline`) is followed as `intersects` follows it, every
         segment of it flattened to within 1e-4 of its size, so a curve
         grazing the edge from inside is decided only that closely."""
         comptime if conforms_to(G, _Collider):

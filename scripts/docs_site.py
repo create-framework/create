@@ -12,7 +12,7 @@ The root redirects to latest/, and its 404 page sends a path from before the
 site was versioned (/guide/drawing/) to the same page in latest/.
 
 Each version is built by its own tree, with its own pixi environment,
-scripts/docs.py and zensical.toml, since the Mojo that writes the API
+scripts/docs.py, and zensical.toml, since the Mojo that writes the API
 reference and the pages it stages change between releases. The release's
 tree is a worktree of its tag, in build/docs/release. Versioning is added
 here, to a copy of each tree's config, so a release tagged before the

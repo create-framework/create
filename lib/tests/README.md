@@ -1,6 +1,6 @@
 # Tests
 
-How Create's tests are laid out, written and run, and how the GPU backend is covered. Run them with
+How Create's tests are laid out, written, and run, and how the GPU backend is covered. Run them with
 `pixi run test` (see [Building and testing](../CONTRIBUTING.md#building-and-testing)). `pixi run
 lint` checks that every test file is named as [Layout and naming](#layout-and-naming) says, and that
 every stop in the library has an `assert_stops` case (see [Lint](../../CONTRIBUTING.md#lint)).
@@ -58,7 +58,7 @@ frame draws in tiles, so most tests, with their small canvases, still replay on 
 
 **A new kind of command, or a new feature of one, adds a case to `drawing/test_tiled_replay.mojo`.**
 A tiled replay must give exactly the pixels one thread gives. That file checks so for each drawing
-feature, drawn in windows of rows and on pools of 1, 2 and 8 threads, and checks that every kind of
+feature, drawn in windows of rows and on pools of 1, 2, and 8 threads, and checks that every kind of
 command writes only the rows it is binned to. `drawing/test_pool.mojo` tests the pool itself.
 
 ## Tests that stop
@@ -68,7 +68,7 @@ program](../src/CONTRIBUTING.md#stopping-the-program)) ends the process, so no t
 Write the calls that should stop as cases of a program of their own, a cases file named
 `stops_<package>.mojo` beside the package's tests: its `main` reads the case's name from `argv()[1]`
 and makes that one call. A test then checks each case with `assert_stops` from
-`lib/tests/_stops.mojo`, which builds the cases file, runs it with the case's name and checks that
+`lib/tests/_stops.mojo`, which builds the cases file, runs it with the case's name, and checks that
 it stopped with the message given, naming the line of the cases file that made the call:
 
 ```mojo
@@ -100,7 +100,7 @@ The GPU backend is covered by three kinds of check:
   rasterisers may legitimately differ at edges, and demanding exactness would rule out GPU
   antialiasing.
 - **What only the GPU does:** `run_headless(..., backend=RenderBackend.GPU)` for what parity can't
-  see across several commands in one frame: batch breaks, buffer growth and per-frame texture
+  see across several commands in one frame: batch breaks, buffer growth, and per-frame texture
   cleanup (`drawing/test_gl_batching.mojo`), and the GPU capture paths
   (`drawing/test_gl_capture.mojo`).
 - **Per pixel,** where both backends are meant to compute the same colour:

@@ -1,7 +1,7 @@
 # Text
 
 `canvas.text` draws text, and like a shape it is drawn in the current style and transform. This page
-explains how to choose a font and its size, weight and slant, how text is placed and how to draw
+explains how to choose a font and its size, weight, and slant, how text is placed, and how to draw
 text over several lines or wrapped to fit a column.
 
 ## Drawing text
@@ -45,7 +45,7 @@ with canvas.style(fill=Color.BLACK, text_color=Color.WHITE):
 
 ## Fonts
 
-Fonts are part of the style: set one with `canvas.font(f)`, `Style(font=f)` or `with
+Fonts are part of the style: set one with `canvas.font(f)`, `Style(font=f)`, or `with
 canvas.style(font=f):`. Its size (`font_size`), weight (`font_weight`) and slant (`italic`) are set
 the same way:
 
@@ -95,9 +95,9 @@ the slant, as in CSS, so italic text can stick out slightly past the width it re
 
 `canvas.text_alignment(Align.CENTER)`, the default, centres the text on its position, like every
 shape. The other eight values name the point of the text's box that lands on the position: `TOP`,
-`BOTTOM`, `LEFT` and `RIGHT` are the middles of its edges, and `TOP_LEFT`, `TOP_RIGHT`,
-`BOTTOM_LEFT` and `BOTTOM_RIGHT` its corners. So `Align.TOP_LEFT` puts the text's top-left corner on
-the position, and the text hangs below it and to its right.
+`BOTTOM`, `LEFT`, and `RIGHT` are the middles of its edges, and `TOP_LEFT`, `TOP_RIGHT`,
+`BOTTOM_LEFT`, and `BOTTOM_RIGHT` its corners. So `Align.TOP_LEFT` puts the text's top-left corner
+on the position, and the text hangs below it and to its right.
 
 ## Several lines
 

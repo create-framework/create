@@ -1,5 +1,5 @@
 """A shape's own `corner_radius`, drawn: what `canvas.draw` paints for a
-rounded rectangle, triangle, polygon or sector agrees with what the shape's
+rounded rectangle, triangle, polygon, or sector agrees with what the shape's
 `contains` holds.
 
 A 100 x 100 offscreen canvas: screen x and y in -50..50, y up.

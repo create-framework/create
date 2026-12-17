@@ -1,4 +1,4 @@
-"""The Toggles page: a checkbox, a switch and a choice group, and the same
+"""The Toggles page: a checkbox, a switch, and a choice group, and the same
 three disabled."""
 
 from create import *

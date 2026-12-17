@@ -1,5 +1,5 @@
 """Just enough of a Mojo file's structure for the rules: its functions, each
-with its decorators, parameters, body and the struct it belongs to.
+with its decorators, parameters, body, and the struct it belongs to.
 
 It reads the source line by line, as `mojo format` leaves it, rather than
 parsing Mojo: a rule that needs more than this should use `mojo doc`'s JSON.

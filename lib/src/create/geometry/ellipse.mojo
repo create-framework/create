@@ -119,7 +119,7 @@ struct Ellipse(
 
     An ellipse is a circle stretched along its axes and turned, so a test
     against a shape that undoing the turn and the stretch keeps a shape of
-    its kind (a point, a `Line`, a sharp `Rectangle`, `Triangle` or
+    its kind (a point, a `Line`, a sharp `Rectangle`, `Triangle`, or
     `Polygon`, a turned rectangle included) runs exactly on the unit circle
     with the other shape mapped there. Against a `Circle` or
     another `Ellipse` it is exact too, through the closest point on the
@@ -256,7 +256,7 @@ struct Ellipse(
         return self.contains(l.start) and self.contains(l.end)
 
     def contains[C: Curve](self, curve: C) -> Bool:
-        """Whether the whole of `curve` (an `Arc`, `Bezier` or `Spline`) is
+        """Whether the whole of `curve` (an `Arc`, `Bezier`, or `Spline`) is
         inside: every segment of it flattened to within 1e-4 of its size,
         as `intersects` follows it, so a curve grazing the edge from inside
         is decided only that closely."""

@@ -1,4 +1,4 @@
-"""Widgets given a turned `rect`: drawn, hit and ringed in the rect's own
+"""Widgets given a turned `rect`: drawn, hit, and ringed in the rect's own
 frame, text included, as if the whole widget were turned about its centre."""
 from std.testing import (
     TestSuite,
@@ -153,7 +153,7 @@ def test_a_turned_buttons_ring_runs_round_it() raises -> None:
     assert_equal(canvas.color_at((103, 0)), Color.WHITE)
 
 
-# Label, panel and progress bar
+# Label, panel, and progress bar
 
 
 def test_a_turned_labels_text_starts_at_its_turned_left_end() raises -> None:

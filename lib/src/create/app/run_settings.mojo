@@ -48,7 +48,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
     default."""
     var headless: Bool
     """Whether to run without a window, as `run_headless` does: time
-    advances 16 ms a frame, the input is empty and the window settings are
+    advances 16 ms a frame, the input is empty, and the window settings are
     ignored. The run lasts until `app.window.close()`, or until `frames` is
     reached. `False` by default."""
     var frames: Optional[Int]
@@ -117,9 +117,9 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
         Each setting has a flag named after its keyword: `--mode
         fullscreen`, `--width 800`, `--height 600`, `--backend gpu`,
         `--resizable false`, `--antialiasing off`, `--autoscale extend`,
-        `--headless` and `--frames 60`; a flag's value can also follow an
+        `--headless`, and `--frames 60`; a flag's value can also follow an
         `=`, as in `--width=800`. A few shortcuts name a value directly:
-        `--gpu`, `--cpu`, `--fullscreen` and `--maximized`. When a setting is
+        `--gpu`, `--cpu`, `--fullscreen`, and `--maximized`. When a setting is
         named twice, the last one wins. Arguments it doesn't know
         are left for the program.
 

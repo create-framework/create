@@ -4,7 +4,7 @@
 struct Transform
 ```
 
-A change of position applied to points: moving, turning, scaling, mirroring and shearing, or any combination of them.
+A change of position applied to points: moving, turning, scaling, mirroring, and shearing, or any combination of them.
 
 Build one from its parts, which apply in a fixed order: scaled first,
 then turned, then moved.
@@ -71,13 +71,13 @@ The transform `matrix` describes. A `matrix` whose bottom row isn't `0 0 1` stop
 def apply(self, point: Point) -> Point
 ```
 
-Where `point` ends up: turned, scaled and moved.
+Where `point` ends up: turned, scaled, and moved.
 
 ```mojo
 def apply(self, vector: Vector) -> Vector
 ```
 
-`vector` turned, scaled and sheared, but not moved: a movement is the same wherever it starts, so the translation doesn't change it.
+`vector` turned, scaled, and sheared, but not moved: a movement is the same wherever it starts, so the translation doesn't change it.
 
 ### `inverse`
 

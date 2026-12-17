@@ -10,7 +10,7 @@ pieces.
 The middle of a line or a curve is the path itself. A region's stroke is an
 inset band of the (aligned) shape, so its middle is the outline moved in by
 half the thickness: worked out from the shape's own numbers for a
-rectangle, a circle and a triangle, whose rounding stays exact, and by
+rectangle, a circle, and a triangle, whose rounding stays exact, and by
 moving every edge in for a sector or a polygon (`_inset`), turning each
 corner where the edges part by the join, less their `grow` (a shadow's
 spread, an alignment), which moves it back out. The outline is built in local units

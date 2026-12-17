@@ -1,7 +1,7 @@
 """Compile benchmark: the `input` package, used as programs use it.
 
 A `Program` run headless for a few frames, which reads every device's
-presses, readings and events through `Input`, and each player's actions.
+presses, readings, and events through `Input`, and each player's actions.
 See lib/scripts/benchmark_compile.py.
 """
 

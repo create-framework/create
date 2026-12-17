@@ -4,7 +4,7 @@ This is the complete API reference for Create, one page per subpackage. How impo
 
 ## [`create.app`](app/README.md)
 
-The run: the `Program` trait, `run` and `run_headless`, the run's state (`App` and its `Window`) and its settings (`RunSettings`, `WindowMode`, `Cursor`).
+The run: the `Program` trait, `run`, and `run_headless`, the run's state (`App` and its `Window`) and its settings (`RunSettings`, `WindowMode`, `Cursor`).
 
 - **Types:** [`App`](app/app.md), [`Window`](app/window.md), [`WindowMode`](app/windowmode.md), [`Cursor`](app/cursor.md), [`RunSettings`](app/runsettings.md)
 - **Traits:** [`Program`](app/program.md)
@@ -12,7 +12,7 @@ The run: the `Program` trait, `run` and `run_headless`, the run's state (`App` a
 
 ## [`create.input`](input/README.md)
 
-The run's input, `Input`, which `App` holds: every key, mouse button, gamepad button and action, read with one call whatever the device, the devices' readings, and the input settings. Beside it, the `Key`, `Mouse` and `Gamepad` presses are read with, the events each device keeps in the order they came (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`), and what actions are bound with: `Action`, `Binding`, `GamepadAxis` and `Stick`.
+The run's input, `Input`, which `App` holds: every key, mouse button, gamepad button, and action, read with one call whatever the device, the devices' readings, and the input settings. Beside it, the `Key`, `Mouse`, and `Gamepad` presses are read with, the events each device keeps in the order they came (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`), and what actions are bound with: `Action`, `Binding`, `GamepadAxis`, and `Stick`.
 
 - **Types:** [`Input`](input/input.md), [`KeyboardEvent`](input/keyboardevent.md), [`KeyboardEventKind`](input/keyboardeventkind.md), [`Key`](input/key.md), [`MouseEvent`](input/mouseevent.md), [`MouseEventKind`](input/mouseeventkind.md), [`Mouse`](input/mouse.md), [`GamepadAxis`](input/gamepadaxis.md), [`GamepadEvent`](input/gamepadevent.md), [`GamepadEventKind`](input/gamepadeventkind.md), [`Gamepad`](input/gamepad.md), [`Action`](input/action.md), [`Binding`](input/binding.md), [`Stick`](input/stick.md)
 
@@ -45,13 +45,13 @@ Shapes and curves, the traits they share, and the collision tests: each shape's 
 
 ## [`create.color`](color/README.md)
 
-Colours: `Color` and `BlendMode`, and the colour schemes that name colours by what they are for: `ColorScheme`, `ColorRole` and `OptionalColor`.
+Colours: `Color` and `BlendMode`, and the colour schemes that name colours by what they are for: `ColorScheme`, `ColorRole`, and `OptionalColor`.
 
 - **Types:** [`Color`](color/color.md), [`BlendMode`](color/blendmode.md), [`ColorScheme`](color/colorscheme.md), [`ColorRole`](color/colorrole.md), [`OptionalColor`](color/optionalcolor.md)
 
 ## [`create.drawing`](drawing/README.md)
 
-Drawing: `Canvas`, `Drawable`, `Text`, `Style` and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `Align`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
+Drawing: `Canvas`, `Drawable`, `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `Align`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
 
 - **Types:** [`RenderBackend`](drawing/renderbackend.md), [`Antialiasing`](drawing/antialiasing.md), [`Align`](drawing/align.md), [`StrokeAlign`](drawing/strokealign.md), [`StrokeCap`](drawing/strokecap.md), [`StrokeJoin`](drawing/strokejoin.md), [`StrokeDash`](drawing/strokedash.md), [`FileNaming`](drawing/filenaming.md), [`Autoscale`](drawing/autoscale.md), [`Gradient`](drawing/gradient.md), [`GradientStop`](drawing/gradientstop.md), [`Style`](drawing/style.md), [`OptionalFill`](drawing/optionalfill.md), [`Camera`](drawing/camera.md), [`Canvas`](drawing/canvas.md), [`Text`](drawing/text.md)
 - **Traits:** [`Drawable`](drawing/drawable.md)
@@ -88,7 +88,7 @@ Data files: `Table` and `TableRow` for CSV and TSV, and `JSON`.
 
 ## [`create.ui`](ui/README.md)
 
-The user interface: widgets, such as `Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Label`, `Picture`, `Panel`, `Slider`, `ProgressBar`, `TextField`, `NumberField` and `Dropdown`, which are values a program keeps, updates and draws with `canvas.draw`, and the traits they share (`Widget`, `Hoverable`, `Clickable`); `UI`, which keeps widgets together, lays them out with `Column`, `Row` and `Space` and scrolls them with `ScrollArea`, reached through `WidgetHandle`s; and the settings a `UI` draws them with, `StateLayers` and `FocusRing`.
+The user interface: widgets, such as `Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Label`, `Picture`, `Panel`, `Slider`, `ProgressBar`, `TextField`, `NumberField`, and `Dropdown`, which are values a program keeps, updates, and draws with `canvas.draw`, and the traits they share (`Widget`, `Hoverable`, `Clickable`); `UI`, which keeps widgets together, lays them out with `Column`, `Row`, and `Space` and scrolls them with `ScrollArea`, reached through `WidgetHandle`s; and the settings a `UI` draws them with, `StateLayers` and `FocusRing`.
 
 - **Types:** [`UI`](ui/ui.md), [`WidgetHandle`](ui/widgethandle.md), [`StateLayers`](ui/statelayers.md), [`FocusRing`](ui/focusring.md), [`Button`](ui/button.md), [`Checkbox`](ui/checkbox.md), [`Switch`](ui/switch.md), [`ChoiceGroup`](ui/choicegroup.md), [`Tabs`](ui/tabs.md), [`Label`](ui/label.md), [`Picture`](ui/picture.md), [`Column`](ui/column.md), [`Row`](ui/row.md), [`Space`](ui/space.md), [`ScrollArea`](ui/scrollarea.md), [`Panel`](ui/panel.md), [`Slider`](ui/slider.md), [`ProgressBar`](ui/progressbar.md), [`TextField`](ui/textfield.md), [`NumberField`](ui/numberfield.md), [`Dropdown`](ui/dropdown.md)
 - **Traits:** [`Widget`](ui/widget.md), [`Hoverable`](ui/hoverable.md), [`Clickable`](ui/clickable.md)

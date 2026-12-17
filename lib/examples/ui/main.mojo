@@ -1,21 +1,21 @@
 """A menu made with a `UI` that shows every kind of widget, on four tabs:
-Buttons, the four kinds of button; Toggles, a checkbox, a switch and a
-choice group; Values, a text field, a slider, a number field and a progress
+Buttons, the four kinds of button; Toggles, a checkbox, a switch, and a
+choice group; Values, a text field, a slider, a number field, and a progress
 bar; and Lists, a dropdown and a list in a scroll area. Labels and panels
 sit around them. Each page shows its widgets twice: as a menu in its top
 half, and as the same menu disabled in its bottom half. Every widget has a
 tooltip saying what kind it is, shown while Show tooltips is ticked.
 
 Each page is built in a file of its own (`buttons.mojo`, `toggles.mojo`,
-`values.mojo` and `lists.mojo`), as a struct that adds its widgets to the
+`values.mojo`, and `lists.mojo`), as a struct that adds its widgets to the
 `UI` and reports what the player did to them. This file builds the panel,
-the tabs and a column for each page, shows the selected tab's page, and
+the tabs, and a column for each page, shows the selected tab's page, and
 shows what the pages report in a line at the foot.
 
 A menu changes only when the player does something, so it runs frames only
 then (`FrameMode.ON_DEMAND`): while nothing happens, it uses no CPU.
 
-Click the enabled widgets, or Tab through them and use Enter, Space and the
+Click the enabled widgets, or Tab through them and use Enter, Space, and the
 arrows; a gamepad's d-pad and A button work too. Left and right switch the
 tabs.
 Up and down move the choice group's choice, step the number field, and move

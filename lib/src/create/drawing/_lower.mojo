@@ -1,6 +1,6 @@
 """Every shape kind but the analytic primitives, lowered to `Pieces`.
 
-`shape_pieces` is the one place a line, a curve, a sector, a polygon or a
+`shape_pieces` is the one place a line, a curve, a sector, a polygon, or a
 triangle becomes what a replay draws: convex device pieces, fill and stroke,
 holding only what the command's paint shows. Both replays call it on the
 same command under the same matrix, so they draw the same pieces, and its
@@ -53,7 +53,7 @@ from .stroke_dash import StrokeDash
 
 def is_lowered(c: RenderCommand) -> Bool:
     """Whether `c` is drawn through `shape_pieces`: a line, a curve, a
-    sector, a polygon or a triangle, or any shape with a dashed stroke."""
+    sector, a polygon, or a triangle, or any shape with a dashed stroke."""
     if c.paint._stroke_dashed() and c.is_shape():
         return True
     return (

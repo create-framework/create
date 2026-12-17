@@ -11,9 +11,9 @@ How a capture's file is named from the path it is given.
 | `EXACT` | The path as given, replacing a file already there |
 | `NUMBERED` | A number added before the extension, `image-0001.png`, one more than the highest already in the folder |
 
-`canvas.save_image`, `save_screenshot` and `start_recording` take it as
+`canvas.save_image`, `save_screenshot`, and `start_recording` take it as
 `naming=`. Given a path, they use it `EXACT` unless told otherwise; with
-no path, they save `NUMBERED`, as `image`, `screenshot` or `recording`,
+no path, they save `NUMBERED`, as `image`, `screenshot`, or `recording`,
 so a capture never replaces an earlier one:
 
 ```mojo

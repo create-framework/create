@@ -181,7 +181,7 @@ def run[
     "Asteroids".
 
     `width`/`height` are the design size: the space the program is
-    **authored** in, and the one `canvas.width()`/`height()`, the canvas edges and
+    **authored** in, and the one `canvas.width()`/`height()`, the canvas edges, and
     `app.input.mouse_position` are reported in. They are not a window size that happens to double as one: a
     `WINDOWED` or `BORDERLESS` launch opens a window of that size because the
     two coincide there, while `FULLSCREEN` and `MAXIMIZED` take the display or
@@ -275,7 +275,7 @@ def run[
     )
     ```
 
-    A `width`, `height` or `frames` that isn't more than 0 stops the
+    A `width`, `height`, or `frames` that isn't more than 0 stops the
     program.
     """
     _check_size("run", settings.width, settings.height, call_location())
@@ -331,7 +331,7 @@ def _start[
 def _run(settings: _RunSettings, mut driver: _Driver) raises:
     """`run`, in the compiled library: apply the command line's flags unless
     the program said not to, then run the loop the settings pick, headless,
-    on the GPU or on the CPU."""
+    on the GPU, or on the CPU."""
     var run = settings.settings
     if settings.command_line:
         run = RunSettings.from_arguments(run)

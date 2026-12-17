@@ -1,5 +1,5 @@
 """`_SDLWindow`: what `CPUWindow` and `GLWindow` share: the native window, its
-event pump, the clock and the gamepads. Each owns one and adds only its
+event pump, the clock, and the gamepads. Each owns one and adds only its
 surface: a pixel buffer, or a GL context."""
 
 from ._sdl import (
@@ -295,7 +295,7 @@ struct _SDLWindow:
     def set_mode(
         mut self, fullscreen: Bool, borderless: Bool, maximized: Bool
     ) raises:
-        """Leave whatever mode the window is in (windowed, bordered and
+        """Leave whatever mode the window is in (windowed, bordered, and
         restored), then enter the one asked for, so any mode can follow any
         other.
 

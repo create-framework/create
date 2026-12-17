@@ -33,7 +33,7 @@ def _centiseconds(slot: Int, fps: Float64) -> Int:
 def _changed_rect(
     previous: List[UInt8], current: List[UInt8], width: Int, height: Int
 ) -> Optional[Tuple[Int, Int, Int, Int]]:
-    """The smallest rectangle, as left, top, width and height, holding
+    """The smallest rectangle, as left, top, width, and height, holding
     every pixel whose colour differs between the two `width` x `height`
     RGBA frames, or `None` if none does. Alpha is not compared: an opaque
     GIF shows none."""

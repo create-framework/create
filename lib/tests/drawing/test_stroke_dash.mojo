@@ -3,7 +3,7 @@ itself, how it reaches a command, the pattern walk, and where the dashes
 land on each kind.
 
 Scenes are drawn on offscreen canvases with antialiasing off, so a sample at
-a pixel centre is exactly the stroke, the fill or nothing.
+a pixel centre is exactly the stroke, the fill, or nothing.
 """
 
 from std.testing import (
@@ -224,7 +224,7 @@ def test_dots_are_dashes_of_no_length() raises -> None:
         StrokeJoin.MITER,
         Vector(1, 0),
     )
-    # At 0, 10, 20, 30 and 40.
+    # At 0, 10, 20, 30, and 40.
     assert_equal(len(round.polygons), 5)
     var butt = dash_path(
         [Point(0, 0), Point(40, 0)],

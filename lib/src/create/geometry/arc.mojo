@@ -39,7 +39,7 @@ struct Arc(Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable):
     methods read the sweep clamped to a turn.
 
     Like `Line` and `Bezier`, an arc is a curve with no interior: there is
-    no `area`, `contains` or `overlaps` for it. `position` is the circle's
+    no `area`, `contains`, or `overlaps` for it. `position` is the circle's
     centre, which the arc passes through only when `radius` is zero, and
     `move_to` moves that centre. A zero `radius` or sweep collapses the arc to a
     point.

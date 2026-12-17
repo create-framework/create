@@ -21,7 +21,7 @@ struct StrokeJoin(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     The join shapes the edge on the outside of each turn; the inside of a
     turn is always sharp. It applies to every corner a stroke turns: the
-    corners of a `Rectangle`, `Triangle`, `Sector` or `Polygon`, a curve's
+    corners of a `Rectangle`, `Triangle`, `Sector`, or `Polygon`, a curve's
     cusps, and the dashes running round them. A curve's smooth bends turn
     too little for the join to show, and a rounded corner
     (`corner_radius`) has no sharp turn for it to change. A region's stroke sits inside its
@@ -32,7 +32,7 @@ struct StrokeJoin(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     shadow's spread grows the shape's corners the same way, so a mitred
     shape's shadow keeps its points.
 
-    Set with `canvas.stroke_join(join)`, `Style(stroke_join=)` or
+    Set with `canvas.stroke_join(join)`, `Style(stroke_join=)`, or
     `canvas.style(stroke_join=)`; like all style, it lasts for every frame when
     set in `__init__`, and until the end of the frame when set in `update`. A
     type of its own, so a bare number never passes for one.

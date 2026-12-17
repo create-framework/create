@@ -1,15 +1,15 @@
 # Mouse
 
-`app.input` tells a program where the pointer is, how it moved, which buttons are held and how far
-the wheel turned. This page explains each of those, how to find what is under the pointer and how to
-change the pointer's look. What every device has in common (`is_pressed`, `just_pressed` and
+`app.input` tells a program where the pointer is, how it moved, which buttons are held, and how far
+the wheel turned. This page explains each of those, how to find what is under the pointer, and how
+to change the pointer's look. What every device has in common (`is_pressed`, `just_pressed`, and
 `just_released`) is in [Input](input.md#held-pressed-and-released).
 
 ## Buttons
 
-`app.input.is_pressed(button)`, `just_pressed(button)` and `just_released(button)` ask about a mouse
-button: `Mouse.LEFT`, `RIGHT`, `MIDDLE` (pressing the wheel in), or `BACK` and `FORWARD`, the side
-buttons some mice have.
+`app.input.is_pressed(button)`, `just_pressed(button)`, and `just_released(button)` ask about a
+mouse button: `Mouse.LEFT`, `RIGHT`, `MIDDLE` (pressing the wheel in), or `BACK` and `FORWARD`, the
+side buttons some mice have.
 
 ```mojo
 # In `update`:

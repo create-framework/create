@@ -1,11 +1,11 @@
 # Widgets
 
 A widget is a button, a slider, a checkbox, a switch, a choice group, tabs, a dropdown, a text or
-number field, a progress bar, a label or a panel: something drawn on the screen that the player can
-point at, click, drag or type into, or that shows them something. This page explains what a widget
+number field, a progress bar, a label, or a panel: something drawn on the screen that the player can
+point at, click, drag, or type into, or that shows them something. This page explains what a widget
 is, how a program updates and draws one, how a `UI` keeps many together, lays them out, turns them,
-gives them tooltips and changes the cursor over them, how to draw things of your own among them, and
-how widgets work in a program that runs frames only when something happens.
+gives them tooltips, and changes the cursor over them, how to draw things of your own among them,
+and how widgets work in a program that runs frames only when something happens.
 
 ## A widget is a value
 
@@ -61,15 +61,15 @@ the widget.
 
 | Widget | What it is | What it reports |
 |---|---|---|
-| `Button(text, rect)` | A button showing `text` | `just_released()`, the click, and `just_pressed()`, `is_pressed()` and `is_hovered()` |
+| `Button(text, rect)` | A button showing `text` | `just_released()`, the click, and `just_pressed()`, `is_pressed()`, and `is_hovered()` |
 | `Checkbox(text, rect, checked=)` | A box, ticked or not, with `text` beside it | `checked`, and `just_changed()` in the frame a click ticks or unticks it |
 | `Switch(text, rect, on=)` | A track with a handle, on or off, with `text` beside it | `on`, and `just_changed()` in the frame a click turns it over |
 | `ChoiceGroup(options, rect, selected=)` | A few `options` one under the other, one of them chosen | `selected`, `selected_text()`, and `just_changed()` in the frame another is chosen |
 | `Tabs(options, rect, selected=)` | A row of tabs, one of them selected | `selected`, `selected_text()`, and `just_changed()` in the frame another is selected |
 | `Dropdown(options, rect, selected=)` | A field showing the chosen of its `options`, which opens a list of them all | `selected`, `selected_text()`, `is_open()`, and `just_changed()` in the frame another is chosen |
 | `Slider(value, minimum, maximum, rect)` | A track with a handle setting `value` | `value`, and `just_changed()` in the frame it moves |
-| `TextField(text, rect)` | A field to type a line of text into, holding `text` to start with | `text()`, `just_changed()` and `just_submitted()` |
-| `NumberField(value, minimum, maximum, rect)` | A number to type, with − and + buttons beside it | `value`, and `just_changed()` in the frame typing, a button, an arrow or a gamepad changes it |
+| `TextField(text, rect)` | A field to type a line of text into, holding `text` to start with | `text()`, `just_changed()`, and `just_submitted()` |
+| `NumberField(value, minimum, maximum, rect)` | A number to type, with − and + buttons beside it | `value`, and `just_changed()` in the frame typing, a button, an arrow, or a gamepad changes it |
 | `ProgressBar(value, rect)` | A bar filled as far as `value` has got, from 0 to 1 | Nothing |
 | `Label(text, rect, alignment)` | Text placed in `rect`, against its left edge unless `alignment` says otherwise | Nothing |
 | `Picture(image, rect)` | `image` stretched to fill `rect` | Nothing |
@@ -77,7 +77,7 @@ the widget.
 
 - **A button** is filled in the colours' `primary` unless its `style` says otherwise. Four
   ready-made styles say how prominent it is: `Button.FILLED` (the look it has unless styled) for the
-  main action, `Button.TONAL` for a secondary one, `Button.OUTLINED` and `Button.TEXT` for quieter
+  main action, `Button.TONAL` for a secondary one, `Button.OUTLINED`, and `Button.TEXT` for quieter
   ones, such as `Button("Quit", style=Button.TEXT)`. They are plain `Style`s, so a style of your own
   can build on one (see [Styling one widget](themes.md#styling-one-widget)).
 - **A checkbox** ticks or unticks when clicked anywhere in its rectangle, its text included. Its
@@ -107,7 +107,7 @@ the widget.
   list is on top.
 - **A slider** jumps to where it is pressed and follows the pointer while held, even off its track,
   stopping at its ends. `step=` rounds the value to multiples of the step, counted from `minimum`,
-  and must be more than 0. A zero, negative or NaN step stops the program when the slider is
+  and must be more than 0. A zero, negative, or NaN step stops the program when the slider is
   updated. A value outside `minimum` to `maximum` is drawn at the nearer end and left as it is until
   dragged.
 - **A number field** holds a number between `minimum` and `maximum`. Type into it as into a text
@@ -125,20 +125,20 @@ the widget.
   fills `rect`, so a rect of another shape than the image's stretches it. Added to a `UI` without a
   `rect`, it takes its image's own size, as a label takes its text's. To draw an image in a game's
   world, such as a sprite, use `canvas.image` instead (see [Images](../media/images.md)).
-- **A label, a picture, a progress bar and a panel react to nothing.** A panel's `content_color()`
+- **A label, a picture, a progress bar, and a panel react to nothing.** A panel's `content_color()`
   is the colour for text on it (see [Panels](themes.md#panels)).
 
 `just_changed()` reports only what the player did. A value the program sets, such as `slider.value =
 0.5`, isn't a change.
 
-Each widget's look can be changed with a `Style`: a button, a label, a picture or a panel takes one
+Each widget's look can be changed with a `Style`: a button, a label, a picture, or a panel takes one
 as `style`, and every other widget takes one for each of its parts, such as a slider's `handle`.
 [Themes and styling](themes.md) explains both.
 
 ## Keeping widgets together in a UI
 
 A screen of widgets, such as a settings menu, is easier kept together than one field at a time. **A
-`UI` keeps widgets together**, updates them all in one call and draws them in another. It also does
+`UI` keeps widgets together**, updates them all in one call, and draws them in another. It also does
 what single widgets can't do on their own: it lays them out, gives them a shared look, lets only the
 one on top react where they overlap, and moves focus between them (see [Focus and
 navigation](focus.md)).
@@ -176,7 +176,7 @@ def main() raises:
 ```
 
 - **`ui.add(widget)`** adds a widget, and **`ui.add(widget, parent)`** adds it inside a panel, a
-  column or a row; adding one inside anything else doesn't compile. Each returns a `WidgetHandle`,
+  column, or a row; adding one inside anything else doesn't compile. Each returns a `WidgetHandle`,
   kept to reach the widget again. A handle belongs to the `UI` that made it: using it on another
   stops the program with a message saying so. A widget added later, or inside another, is drawn on
   top.
@@ -210,14 +210,14 @@ with canvas.overlay():  # on the screen, whatever the camera is doing
 
 **A widget given no `rect` is placed by the `UI`.** A widget added with a `rect` goes where it says,
 so a button can sit over a chest or in a corner of the screen. **A `rect` is measured from what the
-widget is added to:** inside a panel, column, row or scroll area, from that container's centre; at
+widget is added to:** inside a panel, column, row, or scroll area, from that container's centre; at
 the top level, from the origin. One added without a `rect` is placed for you, by what it is added
 inside:
 
 - **`Column(rect)`** places the widgets in it one under the other, from the top down, each as tall
-  as it prefers and stretched across the column's width: a button, checkbox, slider or text field is
-  the `UI`'s `control_height` tall, 40 unless changed, and a label one and a half times the size of
-  its text. `gap=` sets the space between them, the `UI`'s `spacing` unless given.
+  as it prefers and stretched across the column's width: a button, checkbox, slider, or text field
+  is the `UI`'s `control_height` tall, 40 unless changed, and a label one and a half times the size
+  of its text. `gap=` sets the space between them, the `UI`'s `spacing` unless given.
 - **`Row(rect)`** places them side by side, from the left, each as wide as it prefers and stretched
   across the row's height. In a column, a row is as tall as its tallest widget.
 - **`Space(amount)`** leaves room in a column, twice the `UI`'s `spacing` unless given, such as to
@@ -228,9 +228,9 @@ inside:
   row added inside it is one widget among the others, as tall as what is in it; add it with `grow=1`
   to fill the rest of the panel's height.
 - **A widget added with a `rect` is placed by hand.** At the top level, its `rect` is where it is.
-  Inside a column, row, panel or scroll area, its `rect` is measured from that container: its
+  Inside a column, row, panel, or scroll area, its `rect` is measured from that container: its
   position is how far it is from the container's centre, as if the container were upright. So it
-  moves, turns and scrolls with the container, and takes no room in it. A widget placed by hand
+  moves, turns, and scrolls with the container, and takes no room in it. A widget placed by hand
   stays so: it doesn't go back into the column.
 - **`ui[handle].rect` is where a widget is on the canvas**, as the last layout left it, or, before
   the tree's first `update`, the `rect` it was added with. Setting it moves the widget there at the
@@ -245,11 +245,11 @@ inside:
 - **A scroll area scrolls only as far as its stack goes.** A widget placed by hand in it scrolls
   with the stack, but doesn't make it any taller, so one placed below the stack can't be scrolled
   to.
-- **A widget, panel, column or row with no `rect` and nothing to place it** takes the size it
+- **A widget, panel, column, or row with no `rect` and nothing to place it** takes the size it
   prefers, centred on the origin. A panel with no size fits round what it stacks, and a column round
   its widgets.
 
-**How a widget fits in a column, row, panel or scroll area is set when it is added**, with keywords
+**How a widget fits in a column, row, panel, or scroll area is set when it is added**, with keywords
 on `ui.add`:
 
 - **`width=` and `height=` set the size it starts from**, in place of the one it prefers:
@@ -266,7 +266,7 @@ on `ui.add`:
 - **`align=` sets it at the width it prefers across a column, or the height across a row**, rather
   than stretched. `Column(align=Align.CENTER)` does so for every widget in the column, centring
   each, and `Align.LEFT` or `Align.RIGHT` sets them against a side; a row reads `Align.TOP`,
-  `CENTER` or `BOTTOM` the same way. `align=` on `ui.add` sets one widget apart from the rest:
+  `CENTER`, or `BOTTOM` the same way. `align=` on `ui.add` sets one widget apart from the rest:
   `ui.add(Button("Back"), column, align=Align.LEFT)`. A widget given a `width` in a column, or a
   `height` in a row, is centred unless it is aligned.
 
@@ -288,7 +288,7 @@ Columns and rows nest, so a row of columns is a grid. The `UI` lays out again ev
 reads the pointer, so a widget whose text changes is resized at once, and is clicked where it was
 just placed.
 
-The same cuts, without the widgets, are `Rectangle`'s `inset`, `rows` and `columns`, for laying out
+The same cuts, without the widgets, are `Rectangle`'s `inset`, `rows`, and `columns`, for laying out
 what you draw on the canvas (see [Shapes](../geometry/shapes.md#rectangle)).
 
 ### Scroll areas
@@ -320,7 +320,7 @@ for name in ["Forest", "Caves", "Castle", "Sky", "Moon"]:
   between 0 and as far as the stack goes, so setting it too far shows the end of the stack.
 - **`ui.scroll_to(handle)` brings a widget into view**, scrolling each scroll area it is in by the
   least that shows all of it, such as to show the level just unlocked. Moving focus onto a widget
-  with Tab, the arrows or a gamepad does the same (see [Focus and navigation](focus.md#focus)). It
+  with Tab, the arrows, or a gamepad does the same (see [Focus and navigation](focus.md#focus)). It
   takes effect at the tree's next `update`.
 
 ### Switching pages with tabs
@@ -350,8 +350,8 @@ if self.ui[self.tabs].just_changed():
 
 **A widget given a turned `rect` turns with it.** A `Rectangle`'s `rotation` turns it about its
 centre (see [Shapes](../geometry/shapes.md)), and a widget given one is drawn as if the whole widget
-were turned with it, its text included. It works where it is drawn: it is clicked, dragged and typed
-into there.
+were turned with it, its text included. It works where it is drawn: it is clicked, dragged, and
+typed into there.
 
 ```mojo
 # In `__init__`: a shop sign in the world, leaning a little, with a button on it.
@@ -362,7 +362,7 @@ var buy = ui.add(Button("Buy"), sign)
 var close = ui.add(Button("x", Rectangle((105, 55), 24, 24)), sign)
 ```
 
-- **What a column, row, panel or scroll area places turns with it**, laid out as it would be
+- **What a column, row, panel, or scroll area places turns with it**, laid out as it would be
   upright, so one turned panel turns every widget it places, and every widget in a column or row it
   places. A widget added with a `rect` of its own turns with it too, about the container's centre,
   since its `rect` is measured in the container's upright frame.
@@ -392,11 +392,11 @@ ui.set_tooltip(difficulty, "How hard the enemies hit")
   kept inside the screen from side to side. Below a turned widget means below in the widget's own
   frame, and the tooltip turns with it. It never takes the pointer.
 - **A press hides it** until the pointer leaves the widget and rests on it again.
-- **Any widget can have one**, a label, progress bar or picture included, though they don't take the
-  pointer: the tooltip shown is that of the widget drawn last under the pointer. One without a
+- **Any widget can have one**, a label, progress bar, or picture included, though they don't take
+  the pointer: the tooltip shown is that of the widget drawn last under the pointer. One without a
   tooltip of its own lets the tooltip of the widget beneath it show, such as a button's under its
   label.
-- **A widget with no tooltip of its own** shows the one of the column, row or panel it is in, so a
+- **A widget with no tooltip of its own** shows the one of the column, row, or panel it is in, so a
   tooltip given to a column shows over every widget in it.
 - **Its look** is set with `ui.set_style(tooltip=...)`: a small box, in the text colour with its
   text in the surface colour unless styled, so it stands out from what it covers.
@@ -408,7 +408,7 @@ ui.set_tooltip(difficulty, "How hard the enemies hit")
 text field and a number field's field. It shows while the widget is hovered, and while it is held,
 so a slider dragged past its end keeps the hand.
 
-- **The program's own cursor shows everywhere else**: over labels, panels, disabled widgets and
+- **The program's own cursor shows everywhere else**: over labels, panels, disabled widgets, and
   empty space. `app.window.cursor()` keeps reading back the program's own, and the `UI` never
   changes it, so a crosshair set for a game comes back as soon as the pointer leaves the menu.
 - **A hidden cursor or a locked mouse wins**: while the program sets `Cursor.HIDDEN` or locks the
@@ -430,9 +430,9 @@ with canvas.style(fill=self.ui.color_scheme().on_primary):
     canvas.draw(Circle(at, 10))
 ```
 
-**A widget of your own is a `Drawable` with an `update`**, built from the shapes, `Text` and images
+**A widget of your own is a `Drawable` with an `update`**, built from the shapes, `Text`, and images
 it is made of, each drawn in a style of its own (see [The
-canvas](../drawing/canvas.md#your-own-types)). It can conform to `Widget`, `Hoverable` and
+canvas](../drawing/canvas.md#your-own-types)). It can conform to `Widget`, `Hoverable`, and
 `Clickable` to answer as the built-in widgets do, and it works anywhere a widget on its own does. It
 can't be added to a `UI` yet, which holds only the built-in kinds: keep it in a field beside the
 `UI`, and update and draw it there.
@@ -457,7 +457,7 @@ looks switched off.
 
 **`ui.hide(handle)` hides a widget and everything inside it** until `ui.show(handle)` shows them
 again, and `ui.set_visible(handle, visible)` takes a condition. A hidden part of the tree isn't
-drawn, reacts to nothing and takes no focus; a widget that had focus loses it. It takes no room
+drawn, reacts to nothing, and takes no focus; a widget that had focus loses it. It takes no room
 either, so the widgets after it in a column or row close up. Each widget keeps its fields while
 hidden, so a slider comes back at the value it had:
 

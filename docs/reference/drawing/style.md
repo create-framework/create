@@ -7,7 +7,7 @@ struct Style
 A set of style changes: how something is painted, independent of where it goes. Each part is optional, and a part left unset changes nothing.
 
 The canvas holds a whole style, set piece by piece through `canvas.fill`,
-`canvas.stroke` and the other style calls, read by every render call
+`canvas.stroke`, and the other style calls, read by every render call
 until changed. Every frame starts from the style `__init__` left. A `Style` is a reusable set
 of changes to it: `with canvas.style(s):` applies the parts `s` sets,
 keeps the rest, and restores the whole style when the block ends.
@@ -40,19 +40,19 @@ unset. A style never changes once built, so copies share its parts; to
 change a part, build a new style with `with`.
 
 `corner_radius` rounds the shapes the canvas builds from numbers
-(`canvas.rectangle(p, w, h)`, `triangle`, `polygon` and `sector`) unless
+(`canvas.rectangle(p, w, h)`, `triangle`, `polygon`, and `sector`) unless
 the call names its own `corner_radius`. A shape value carries its own
 radius, so `canvas.draw(shape)` and `canvas.clip(shape)` ignore the
 style's: what is drawn from a shape is what its `contains` tests.
 
 Each keyword is named after the canvas's style call that sets the same
 part, such as `canvas.fill(...)` or `canvas.fill_enabled(...)`, and acts
-like it when the style is applied: naming any part of the fill, stroke or shadow
+like it when the style is applied: naming any part of the fill, stroke, or shadow
 switches it on (a part, not a modifier such as `stroke_alignment`,
-`stroke_cap`, `stroke_join`, `stroke_dash` or `corner_radius`), unless `fill_enabled`,
-`stroke_enabled` or `shadow_enabled` says otherwise, so
+`stroke_cap`, `stroke_join`, `stroke_dash`, or `corner_radius`), unless `fill_enabled`,
+`stroke_enabled`, or `shadow_enabled` says otherwise, so
 `Style(shadow=Color.RED, shadow_enabled=False)` keeps a shadow ready but
-off. `fill` takes a colour, a role or a `Gradient`, as `canvas.fill`
+off. `fill` takes a colour, a role, or a `Gradient`, as `canvas.fill`
 does.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
@@ -101,7 +101,7 @@ def __init__(
 def fill(self) -> OptionalFill
 ```
 
-The fill: a colour, a role or a `Gradient`, if set.
+The fill: a colour, a role, or a `Gradient`, if set.
 
 ### `fill_enabled`
 
@@ -342,7 +342,7 @@ This style with the parts named changed, and the rest kept: `Button.OUTLINED.wit
 
 It is `Style(...).over(self)`, so, as with `over`, naming the fill,
 the stroke's colour or thickness, or a shadow's colour, offset,
-blur, spread or inset switches that part back on if this style
+blur, spread, or inset switches that part back on if this style
 switched it off. A part left out keeps its value; to switch a part
 off, name its switch, such as `stroke_enabled=False`.
 

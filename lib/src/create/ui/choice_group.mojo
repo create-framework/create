@@ -229,7 +229,7 @@ struct ChoiceGroup(
     def _measure(
         self, mut canvas: Canvas, theme: _Theme
     ) raises -> Tuple[Float64, Float64]:
-        """The size it prefers in `theme`: its circles, the gap and its
+        """The size it prefers in `theme`: its circles, the gap, and its
         widest option, and `control_height` for each option."""
         var look = theme.choice_group(
             self.circle,

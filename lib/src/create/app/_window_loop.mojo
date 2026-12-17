@@ -135,7 +135,7 @@ def _apply_window_dials[
     W: NativeWindow
 ](mut win: W, mut applied: _AppliedWindow, app: App) raises:
     """Send the window the title, resizability, cursor, pointer lock, text
-    input and clipboard the program set, if they changed. Called before
+    input, and clipboard the program set, if they changed. Called before
     presenting, so the change shows with the frame it was made in."""
     if app.window._title != applied.title:
         win.set_title(app.window._title)

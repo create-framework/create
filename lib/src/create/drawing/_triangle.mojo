@@ -64,7 +64,7 @@ def _tile_triangle(
     mut ring: List[Point],
     mut joins: List[List[Point]],
 ):
-    """Append `c`'s fill outline to `fill`, its stroke's quads to `ring`
+    """Append `c`'s fill outline to `fill`, its stroke's quads to `ring`,
     and the joins of a flat triangle's stroke to `joins`, whichever its
     style shows; the caller keeps what is visible. Without a stroke the
     fill is the whole (rounded) triangle."""

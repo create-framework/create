@@ -106,7 +106,7 @@ struct Backend(Movable):
     owns, so a `Backend` holds no GPU state and has no kind to get wrong.
 
     This is what survives the frame boundary: the command buffer, the glyph
-    cache and interned images every replay reads, the captures and the
+    cache, and interned images every replay reads, the captures, and the
     pixels kept for reads. A canvas holds it through a `BackendHandle`.
     """
 
@@ -600,7 +600,7 @@ struct Backend(Movable):
         skip_clear: Bool = False,
     ) raises:
         """Render `cmds` onto `s` on the CPU, against this backend's images,
-        clips and antialiasing level; see `CpuReplay.replay`."""
+        clips, and antialiasing level; see `CpuReplay.replay`."""
         self.cpu.replay(
             self.resources,
             s,

@@ -47,7 +47,7 @@ def smoothstep(edge0: Number, edge1: Number, x: Number) -> Float64:
 
 
 def sign(x: Number) -> Float64:
-    """-1.0, 0.0 or 1.0 by the sign of `x`. Zero is its own case, not positive.
+    """-1.0, 0.0, or 1.0 by the sign of `x`. Zero is its own case, not positive.
     """
     var number = Float64(x)
     if number > 0.0:

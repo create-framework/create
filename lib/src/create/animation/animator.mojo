@@ -20,7 +20,7 @@ struct Animator(Copyable, Movable, Writable):
     stops every animator with it; an animator built with `clock=Clock.REAL`
     runs on real time instead, as a pause menu's own animation must.
 
-    Constructed stopped on frame 0: nothing advances until `play`, `loop`
+    Constructed stopped on frame 0: nothing advances until `play`, `loop`,
     or `set_animation`. Two kinds of call drive it:
 
     - **Commands**, for something that just happened (a key, a hit): `play`
@@ -30,7 +30,7 @@ struct Animator(Copyable, Movable, Writable):
       and `resume` continues from there; `stop` rewinds.
     - **`set_animation`** selects the animation for the current state.
       Call it every frame. Setting the same animation keeps its place
-      while it is playing, paused or finished.
+      while it is playing, paused, or finished.
 
     ```mojo
     if app.input.just_pressed(Key.SPACE):
@@ -75,7 +75,7 @@ struct Animator(Copyable, Movable, Writable):
 
     def animation(self) -> Animation:
         """The animation being played, sharing its frames. Switch it with
-        `set_animation`, `play` or `loop`."""
+        `set_animation`, `play`, or `loop`."""
         return self._animation
 
     def frame_index(self) -> Int:
@@ -103,7 +103,7 @@ struct Animator(Copyable, Movable, Writable):
         ```
 
         Naming the animation already held, once it has been started, does
-        nothing at all: a loop keeps its place, a `pause` holds and a
+        nothing at all: a loop keeps its place, a `pause` holds, and a
         finished `play` stays on its last frame. Otherwise (another
         animation, or this one stopped) it starts `animation` looping from
         frame 0. Use `play` to start a one-shot animation when the event
@@ -160,7 +160,7 @@ struct Animator(Copyable, Movable, Writable):
         self._paused = False
 
     def is_playing(self) -> Bool:
-        """True while the playhead is advancing: false when stopped, paused
+        """True while the playhead is advancing: false when stopped, paused,
         or finished."""
         return self._started and not self._paused and not self.is_finished()
 

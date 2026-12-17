@@ -17,7 +17,7 @@ The surface is strictly affine, which is the whole point of the type
 existing beside `Vector`: subtracting two positions gives the
 displacement between them (`Vector`), and adding a displacement to a
 position gives another position. `magnitude`, `normalize`, `dot`, scalar `*`,
-unary `-` and `Point + Point` are absent on purpose: none of them
+unary `-`, and `Point + Point` are absent on purpose: none of them
 means anything for a location, and `position.normalize()` compiling was the
 mistake this split exists to catch. A program that genuinely wants a
 position's components as a direction says so: `Vector(p)`.

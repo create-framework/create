@@ -4,7 +4,7 @@
 trait Geometry
 ```
 
-A piece of geometry: a `Region` or a `Curve`. What every one of them answers, whichever it is, and a plain value generic code can keep, copy and drop. `contains` and `intersects` between two of them are methods overloaded per type they take, not part of this; `overlaps` is `Region`'s.
+A piece of geometry: a `Region` or a `Curve`. What every one of them answers, whichever it is, and a plain value generic code can keep, copy, and drop. `contains` and `intersects` between two of them are methods overloaded per type they take, not part of this; `overlaps` is `Region`'s.
 
 Implements `Copyable`, `Deinitable`, `Movable`.
 
