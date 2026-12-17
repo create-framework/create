@@ -11,7 +11,7 @@ _DATA_FOLDERS = ("lib/tests/fixtures", "lib/tests/assets")
     "test-names",
     "A Mojo file under lib/tests/ is a test_ file, a stops_ cases file or a _ "
     "helper: the runner only runs test_ files, so any other name never runs",
-    "lib/src/CONTRIBUTING.md#tests",
+    "lib/tests/README.md#layout-and-naming",
 )
 def test_names(files):
     for file in files:

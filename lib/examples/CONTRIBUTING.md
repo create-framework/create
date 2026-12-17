@@ -1,30 +1,43 @@
 # Contributing to the examples
 
 The examples are small, complete programs, each showing one part of Create. They are also learning
-material: the user guide links to them, so a reader meets them while learning the library. `pixi run
-lint` checks the parts of the style below that can be decided from the source: the import, the
-names, the opening docstring and the paths (see [Lint](../../CONTRIBUTING.md#lint)).
+material: the user guide links to them, so a reader meets them while learning the library. This
+guide covers where an example lives and how it is run, how it is written, and the project template,
+which is kept beside them.
 
 ## Layout
 
 Every example is a folder, `lib/examples/<name>/`, run from its `main.mojo`, beside any modules and
 assets of its own. `pixi run example <name>` runs it, and `pixi run example` with no name lists them
-all. `pixi run run-examples` builds every example and runs it without a window for 30 frames, as CI
-does: a warning, a stop or a raised error in that time fails it. It runs each with `--headless
---frames 30 --cpu`, which every program takes (see [Settings from the command
+all.
+
+**Name it in the plural** when it is named after a feature you can count, as the user guide's pages
+are: `images`, `tweens`, `polygons`. A name that has no plural keeps its form: a mass noun or an
+activity (`audio`, `noise`, `typing`, `clipping`), something a program has only one of (`camera`,
+`window`), or the program itself (`clock`, `logo`, `platformer`).
+
+`pixi run run-examples` builds every example and runs it without a window for 30 frames, as CI does:
+a warning, a stop or a raised error in that time fails it. It runs each with `--headless --frames 30
+--cpu`, which every program takes (see [Settings from the command
 line](../../docs/guide/basics/programs.md#settings-from-the-command-line)), so an example passes as
-long as it starts with `run`, and doesn't turn its command line off.
+long as its `main` calls `run` and leaves the command line on.
 
 ## Style
 
-- **Open `main.mojo` with a docstring** saying what the example shows, and how to interact with it
-  where it reacts to input: "Hover a row to play its curve."
-- **Show one thing.** An example is named after the feature or area it shows, and leaves out what
-  doesn't help show it.
-- **Name it in the plural** when it is named after a feature you can count, as the user guide's
-  pages are: `images`, `tweens`, `polygons`. A name that has no plural keeps its form: a mass noun
-  or an activity (`audio`, `noise`, `typing`, `clipping`), something a program has only one of
-  (`camera`, `window`), or the program itself (`clock`, `logo`, `platformer`).
+**Show one thing.** An example is named after the feature or area it shows, and leaves out what
+doesn't help show it. The rules below say how; `pixi run lint` checks the four marked "the lint
+checks this" (see [Lint](../../CONTRIBUTING.md#lint)).
+
+### The code
+
+- **Use only the public API.** Import with `from create import *`, and use nothing a program can't
+  reach: an example is copied by readers, so it must not lean on the library's internals. The lint
+  checks this.
+- **Write it the way the guide teaches.** An example is copied more often than the guide is read, so
+  the code around the feature is kept small but is as idiomatic as the feature itself: move by
+  `app.time.delta`, place things against the edges with `canvas.left()`, `canvas.top()` and the
+  like, use `Point` for locations and `Vector` for movements, and reach for the library's helpers
+  (`lerp`, `clamp`, `ease`, `contains`) rather than writing the maths out.
 - **Put the program first.** In `main.mojo`, only the imports and the `comptime` constants come
   before the `Program` struct; any helper functions and structs follow it, and `main` comes last. A
   reader opens the file to see the program, so it comes before the pieces it uses.
@@ -32,48 +45,51 @@ long as it starts with `run`, and doesn't turn its command line off.
   or wraps a few lines, reads better written out where it is used. Keep a helper when it is called
   from several places, or when its name says something its body doesn't, such as `weekday` in
   `clock`.
-- **Write it as a program would.** Import with `from create import *`, and use only the public API:
-  an example is copied by readers, so it must not lean on anything a program can't reach.
-- **Write it the way the guide teaches.** An example is copied more often than the guide is read, so
-  the code around the feature is kept small but is as idiomatic as the feature itself: move by
-  `app.time.delta`, place things against the edges with `canvas.left()`, `canvas.top()` and the
-  like, use `Point` for locations and `Vector` for movements, and reach for the library's helpers
-  (`lerp`, `clamp`, `ease`, `contains`) rather than writing the maths out.
+- **Use plain names, without a leading `_`.** In the library, `_` marks a name as internal to its
+  package. A program is not a package and nothing imports it, so the `_` would add nothing, and a
+  reader copying the example would pick up a habit that serves no purpose in their own program. The
+  lint checks this.
+- **Keep a value once.** A value used for both drawing and logic is kept in one place, such as a
+  `Rectangle` field that is drawn and tested with `contains`.
+- **Load assets by relative path**, from the example's own folder: Create resolves a path against
+  the source file that names it. The lint checks this.
+- **Pass a named style to `canvas.draw`, and write any other in a block.** A `Style` kept in a
+  constant or field goes in the call, `canvas.draw(self.rocket, style=self.outline)`. A style
+  written out for the occasion goes in a `with canvas.style(...):` block around the calls it is for,
+  even a single one.
+
+### Numbers and colours
+
 - **Name the numbers.** The colours, and the speeds and sizes a reader might tune, are `comptime`
   constants at the top of the file, named by what they are for: `comptime BACKGROUND =
   COLORS.background`, `comptime PAN_SPEED = 300.0`. Colours taken in turn, such as a pie chart's
-  slices, are a list declared where they are drawn (`var colors: List[Color] = [...]`). A value used
-  for both drawing and logic is kept once, such as a `Rectangle` field that is drawn and tested with
-  `contains`.
+  slices, are a list declared where they are drawn (`var colors: List[Color] = [...]`).
 - **Colour the subject, and only the subject.** Everything around it (the background, panels,
   tracks, guides and text) takes its colour from the UI's default dark scheme, kept as `comptime
   COLORS = ColorScheme.dark()`. What the example is about is drawn in the logo's colours: pure
   `Color.RED`, `GREEN`, `BLUE`, `CYAN`, `MAGENTA` and `YELLOW`. Shadows stay black. (`blending`
   moves its colours a little towards white, since pure channels make `ADD` and `SCREEN` look the
   same.) `hello` and `logo` keep their own look.
-- **Use plain names, without a leading `_`.** In the library, `_` marks a name as internal to its
-  package. A program is not a package and nothing imports it, so the `_` would add nothing, and a
-  reader copying the example would pick up a habit that serves no purpose in their own program.
-- **Load assets by relative path**, from the example's own folder: Create resolves a path against
-  the source file that names it.
-- **Pass a named style to `canvas.draw`, and write any other in a block.** A `Style` kept in a
-  constant or field goes in the call, `canvas.draw(self.rocket, style=self.outline)`. A style
-  written out for the occasion goes in a `with canvas.style(...):` block around the calls it is for,
-  even a single one.
+
+### Docstring and comments
+
+- **Open `main.mojo` with a docstring** saying what the example shows, and how to interact with it
+  where it reacts to input: "Hover a row to play its curve." The lint checks this.
 - **Give the code room to breathe.** Split a function's body into groups of lines that do one step
   together, such as a loop, an `if`/`else` or a few related declarations, with an empty line between
   the groups. Open a group with a comment when it says something the code doesn't: what the step is
   for, or why it is done this way. Leave the comment out when a good name already says it; `# Loop
   over the levels.` above `for level in levels:` only repeats the code. Readers new to coding read
-  an example a step at a time, and the gaps show them where each step ends.
-- Comments and the docstring follow the [prose style](../../CONTRIBUTING.md#prose-style).
+  an example a step at a time, and the gaps show them where each step ends. Comments and the
+  docstring follow the [prose style](../../CONTRIBUTING.md#prose-style).
 
 ## The project template
 
-[lib/template/](../template/) is where a new project starts: [create-cli](../../cli/README.md)'s
-`create new` copies it, a `main.mojo` and the `assets/` it loads. The Create package installs the
-template to `share/create/template`, so a new project always starts from the template that matches
-the installed Create. `create new` replaces `{{name}}` in `main.mojo` with the project's name. The
-placeholder sits inside a string, so the file builds as it is. `run-examples` builds and runs the
-template along with the examples, so a change to the API that breaks the template fails CI here, and
-is fixed in the same pull request.
+[lib/template/](../template/) is where a new project starts: a `main.mojo` and the `assets/` it
+loads, which [create-cli](../../cli/README.md)'s `create new` copies into the project. How the tool
+finds and copies it is in [How it is organised](../../cli/CONTRIBUTING.md#how-it-is-organised).
+
+- **`{{name}}` in `main.mojo`** is replaced with the project's name. The placeholder sits inside a
+  string, so the file builds as it is.
+- **`run-examples` builds and runs the template** along with the examples, so a change to the API
+  that breaks the template fails CI here, and is fixed in the same pull request.

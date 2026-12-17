@@ -30,11 +30,13 @@ repository's root, not from this folder.
    the package's README if it has one, and the guide for the part you are changing (see [Read
    next](#read-next)).
 
-4. **Test what the change can reach**: `pixi run test drawing` runs one subpackage's tests (see
-   [Building and testing](#building-and-testing)), `pixi run run-examples` builds every example and
-   runs it headless for a few frames, which catches a change of the public API and a failure at
-   startup, and `pixi run lint` checks the conventions (see [Lint](../CONTRIBUTING.md#lint)). New
-   behaviour gets a test; how tests are written is in [tests/README.md](tests/README.md).
+4. **Test what the change can reach:**
+   - `pixi run test drawing` runs one subpackage's tests (see [Building and
+     testing](#building-and-testing)). New behaviour gets a test; how tests are written is in
+     [tests/README.md](tests/README.md).
+   - `pixi run run-examples` builds every example and runs it headless for a few frames, which
+     catches a change of the public API and a failure at startup.
+   - `pixi run lint` checks the conventions (see [Lint](../CONTRIBUTING.md#lint)).
 
 5. **Commit** with a [Conventional Commits](../CONTRIBUTING.md#commit-messages) message. The
    pre-commit hook wraps staged Markdown, lints the staged files, checks the formatting of staged
@@ -75,35 +77,36 @@ library older than the source it was compiled from, since that library would run
 before the change. `example`, `benchmark` and `test` rebuild it themselves.
 
 `example` and `benchmark` run against the precompiled library, `build/lib/create.mojoc` (`-I
-build/lib`), not against the source, and call into the compiled library, `build/lib/libcreate.so`,
-for the loops, the window and both replays (see [The compiled
-library](ARCHITECTURE.md#the-compiled-library)). They depend on the `build` task, which builds both
-into `build/lib/` at once, as `precompile` and `native` do one at a time. `test` builds its two at
-once too: the compiler works mostly on one core, so the pair takes about as long as the slower of
-them.
+build/lib`), rather than the source, with the compiled library beside it. They depend on the `build`
+task, which builds both into `build/lib/` at once, as `precompile` and `native` do one at a time.
+The compiler works mostly on one core, so the pair takes about as long as the slower of them.
 
 `test`, `run-examples` and `check-standalone` each build a package of their own into a temporary
-folder, and the compiled library beside it, then build every file against that package. So the
-library is parsed once rather than once for every file. `test` also builds the compiled library with
-every `debug_assert` on (`-D ASSERT=all`), and the test files too, so the tests check Create's
-internal invariants, which a normal build doesn't.
+folder, with the compiled library beside it, both at once in the same way, then build every file
+against that package. So the library is parsed once rather than once for every file. `test` also
+builds the compiled library with every `debug_assert` on (`-D ASSERT=all`), and the test files too,
+so the tests check Create's internal invariants, which a normal build doesn't.
 
 **Both are cached by their source.** `lib/scripts/build.sh` builds the package and the compiled
-library for all of these, and keeps each result in a cache, `~/.cache/create`, under a hash of what
-it was built from: its `.mojo` files, the compiler's version, the checkout's path, the build's flags
-and the CPU, since the compiler builds for the CPU it runs on. Set `CREATE_TARGET_CPU` to build the
-compiled library and the tests for another CPU, such as `x86-64-v3`, instead: CI does, so that what
-one runner builds and caches serves runners with other CPUs too. The package is built from every
-file under `lib/src/create`. The compiled library is built from `lib/src/native` and the packages
-its imports reach, which is every package but `files`, so a change anywhere else under
-`lib/src/create` builds both. A build whose hash is already there copies the result instead, in
-under a second. So only a change to the source costs a build, about 20 s for the package and 16 s
-for the compiled library (about 50 s for the first build, while the compiler's own cache is empty),
-and a test run, a switch back to a branch or an edit undone costs a copy. A result is only ever
-served for the source it was built from, so it is never stale. The cache keeps the 20 entries used
-last, about 200 MB; set `CREATE_BUILD_CACHE` to another folder to move it, or to nothing to build
-without it. CI keeps the cache between runs, so a push that leaves `lib/src/` alone, or a rerun,
-copies them too.
+library for all of these, and keeps each result in a cache, `~/.cache/create`. A build whose result
+is already there copies it instead, in under a second. So only a change to the source costs a build,
+and a test run, a switch back to a branch or an edit undone costs a copy.
+
+- **The key** is a hash of what the result was built from: its `.mojo` files, the compiler's
+  version, the checkout's path, the build's flags and the CPU, since the compiler builds for the CPU
+  it runs on. A result is only ever served for the source it was built from, so it is never stale.
+- **What each is built from:** the package from every file under `lib/src/create`, and the compiled
+  library from `lib/src/native` and the packages its imports reach, which is every package but
+  `files`. So a change under `lib/src/create` builds both, unless it is confined to `files`.
+- **What a build costs:** about 20 s for the package and 16 s for the compiled library, or about 50
+  s for the first build, while the compiler's own cache is empty.
+- **Another CPU:** set `CREATE_TARGET_CPU` to build the compiled library and the tests for another
+  CPU, such as `x86-64-v3`. CI does, so that what one runner builds and caches serves runners with
+  other CPUs too.
+- **The cache's size:** it keeps the 20 entries used last, about 200 MB. Set `CREATE_BUILD_CACHE` to
+  another folder to move it, or to nothing to build without it.
+- **In CI**, the cache is kept between runs, so a push that leaves `lib/src/` alone, or a rerun,
+  copies the results too.
 
 **A warning in the library fails its build.** Both builds pass the compiler `--Werror`, so a warning
 anywhere under `lib/src/` stops every task that builds the library, `precompile`, `native` and
@@ -111,9 +114,6 @@ anywhere under `lib/src/` stops every task that builds the library, `precompile`
 `lib/src/create`, and the compiled library's covers `lib/src/native/libcreate.mojo`, which nothing
 else compiles. A warning in a test fails it too: `pixi run test` compiles each test file, and each
 stop-cases file, with `--Werror`.
-
-`mojo format`'s grammar is narrower than the compiler's and will abort a commit: `where` is reserved
-(not usable as a name), and `;` statement separators don't parse.
 
 ### Compile time
 
@@ -126,7 +126,7 @@ time over three runs, the spread of the runs, and how many functions its LLVM IR
 - **One program for each package,** `lib/benchmarks/compile/use_<package>.mojo`, which uses the
   package as programs do: its common calls and types, and its generic calls with several types,
   since instantiating generic code is where much of the cost is. A program that needs the frame's
-  `Canvas` or a `App` runs a `Program` headless; one that would read a file or open a device keeps
+  `Canvas` or an `App` runs a `Program` headless; one that would read a file or open a device keeps
   those calls behind a branch that never runs.
 - **`everything.mojo`** calls every package's program, and uses types of its own with Create's
   generics, as a real program does. Its time is a representative bound on what a program compiles,
@@ -153,6 +153,17 @@ and the change. The programs are the same on both sides, so the change is the li
 builds of the same library differ by up to about 2%, so a smaller change is noise; use `--runs 5` to
 narrow it. A program that doesn't build against `main`, such as one using a name this change adds,
 shows as not building there, and the compiler's error is printed above the table.
+
+Two things to keep in mind when you change or measure what a program compiles:
+
+- **A large value kept in a field** costs the optimiser time on every move of the program's struct,
+  growing faster than its fields. So a widget keeps its look, several resolved styles, behind an
+  `ArcPointer` (`lib/src/create/ui/_standalone.mojo`, `_Looked`). A `Style` keeps its 26 optional
+  parts behind one too (`lib/src/create/drawing/style.mojo`, `_StyleParts`), so copying or dropping
+  a style, which every widget's constructor does several times, costs a reference count rather than
+  a branch for each part.
+- **A value built and dropped costs nothing** once optimised, since the optimiser deletes it: to
+  measure what a call costs, keep its result.
 
 The benchmark isn't run in CI, since build times on shared runners vary too much to check against,
 but `pixi run run-examples` builds its programs, so they keep compiling as the API changes. When you
