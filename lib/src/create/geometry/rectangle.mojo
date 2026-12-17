@@ -64,7 +64,7 @@ struct Rectangle(
     what it draws; `width` and `height` stay its own width and height. Every
     test sees the turned shape, exactly, and `left()`/`right()`/`bottom()`/
     `top()` and `bounds()` are its upright bounding box's. Drawn, it is the
-    upright rectangle turned, so a gradient fill, the rounding and the
+    upright rectangle turned, so a gradient fill, the rounding, and the
     stroke turn with it, while a shadow's offset stays screen-fixed unless
     `shadow_follows_transform` is set, as for any turned shape.
     """
@@ -196,13 +196,13 @@ struct Rectangle(
             and self.bottom() <= p.y <= self.top()
         )
 
-    # A `Circle`, `Capsule`, `Rectangle` or `Triangle`, rounded or not, or
+    # A `Circle`, `Capsule`, `Rectangle`, or `Triangle`, rounded or not, or
     # a `Line`, is a convex core grown by a radius, and is held exactly when
     # a disc of its radius round every corner of its core is (`_contains`).
     def contains[G: Geometry](self, other: G) -> Bool:
         """Whether the whole of `other`, any shape or curve, lies inside, its
         boundary included. Rounded corners count, on both. A curve (an `Arc`,
-        `Bezier` or `Spline`) is followed as `intersects` follows it, every
+        `Bezier`, or `Spline`) is followed as `intersects` follows it, every
         segment of it flattened to within 1e-4 of its size, so a curve
         grazing the edge from inside is decided only that closely."""
         comptime if conforms_to(G, _Collider):
@@ -290,7 +290,7 @@ struct Rectangle(
         return moved^
 
     def scale(self, factor: Number, *, about: Point) -> Self:
-        """It scaled evenly by `factor` about `about`: its width, height and
+        """It scaled evenly by `factor` about `about`: its width, height, and
         corner radius, and its distance from `about`. A factor below 0 scales as
         0, collapsing it onto `about`; this one is unchanged."""
         var f = max(Float64(factor), 0.0)

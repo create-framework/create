@@ -1,14 +1,14 @@
 # Transforms
 
 A transform describes a change of position that can be applied to every point of a drawing at once:
-moving it, turning it, making it bigger or smaller, mirroring it or any combination of those. This
-page explains what a transform does, the two ways to use one (the canvas's `translate`, `rotate` and
-`scale`, and the `Transform` value), how transforms combine, and how to move a single point by hand.
-It assumes no prior knowledge of transforms or matrices.
+moving it, turning it, making it bigger or smaller, mirroring it, or any combination of those. This
+page explains what a transform does, the two ways to use one (the canvas's `translate`, `rotate`,
+and `scale`, and the `Transform` value), how transforms combine, and how to move a single point by
+hand. It assumes no prior knowledge of transforms or matrices.
 
 ## What a transform does
 
-Imagine drawing a house on a sheet of tracing paper, then sliding the paper, turning it and holding
+Imagine drawing a house on a sheet of tracing paper, then sliding the paper, turning it, and holding
 it up to a magnifying glass. The house is drawn exactly as before, but it appears somewhere else, at
 an angle, and larger. A transform is that movement of the tracing paper. It takes any point and says
 where it ends up.
@@ -68,7 +68,7 @@ So the usual order for placing something is: move to where it goes, turn it, the
 
 A canvas transform changes only where things are drawn. A shape drawn inside one is still tested for
 collisions where its numbers put it, before the transform. To turn or scale a shape you also test,
-turn or scale the shape itself with `rotate` or `scale` (see [Moving, turning and
+turn or scale the shape itself with `rotate` or `scale` (see [Moving, turning, and
 scaling](../geometry/shapes.md#moving-turning-and-scaling)), and draw it without a transform.
 
 **Blocks nest**, and a block inside another starts from the transform around it. That is the way to
@@ -86,12 +86,12 @@ with canvas.transform():
             canvas.rectangle((0, 0), 24, 24)  # a wheel, spinning round its own centre
 ```
 
-If you know Processing, these are its `translate`, `rotate` and `scale`, in the same order, and
+If you know Processing, these are its `translate`, `rotate`, and `scale`, in the same order, and
 `with canvas.transform():` is its `pushMatrix()` and `popMatrix()`.
 
 ## Transforms as values
 
-A `Transform` is a transform kept as a value, to store in a field, pass to a function or use more
+A `Transform` is a transform kept as a value, to store in a field, pass to a function, or use more
 than once. Build one from its parts:
 
 ```mojo
@@ -162,8 +162,8 @@ x' = a·x + b·y + c
 y' = d·x + e·y + f
 ```
 
-The numbers `a`, `b`, `d` and `e` turn, scale, mirror and shear the point, and `c` and `f` move it.
-Written as a grid, with the point as a column, the six numbers are the top two rows of a 3 by 3
+The numbers `a`, `b`, `d`, and `e` turn, scale, mirror, and shear the point, and `c` and `f` move
+it. Written as a grid, with the point as a column, the six numbers are the top two rows of a 3 by 3
 **matrix**:
 
 ```text

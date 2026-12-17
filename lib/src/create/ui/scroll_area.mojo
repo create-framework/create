@@ -63,7 +63,7 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
 
     var rect: Rectangle
     """Where the window is: given, or set by what it is in. A turned `rect`
-    turns the window, its bar and the widgets it shows."""
+    turns the window, its bar, and the widgets it shows."""
     var offset: Float64
     """How far down its stack the window shows, from 0 at the top. Each
     layout keeps it between 0 and as far as the stack goes."""
@@ -75,7 +75,7 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
     `UI`'s `spacing` when `None`."""
     var align: Optional[Align]
     """Where a `UI` sets the widgets in it across it, each as wide as it
-    prefers: at the left, centre or right. Each stretches across it when
+    prefers: at the left, centre, or right. Each stretches across it when
     `None`."""
     var track: Style
     """The line the thumb runs along: its stroke is its colour and

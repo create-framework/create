@@ -1,4 +1,4 @@
-"""`center`, `rotate` and `scale`: every shape and curve has an anchor that
+"""`center`, `rotate`, and `scale`: every shape and curve has an anchor that
 turns and scales with it, and each keeps its kind, turns and scales about its
 `center()` unless given `about`, and stays in place under turning repeated
 many times."""

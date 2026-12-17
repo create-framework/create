@@ -1,7 +1,7 @@
 """Compile benchmark: the `geometry` package, used as programs use it.
 
-Every shape and curve is built, moved, turned and scaled, and tested against
-the others: `overlaps`, `contains` and `intersects` are generic, so a few
+Every shape and curve is built, moved, turned, and scaled, and tested against
+the others: `overlaps`, `contains`, and `intersects` are generic, so a few
 pairs of each are instantiated, as a game's collisions would. See
 lib/scripts/benchmark_compile.py. Calls only need to compile, so the values make
 no sense.
@@ -37,7 +37,7 @@ def exercise() raises:
     )
     var outline = Shape(star)
 
-    # Moving, turning and scaling.
+    # Moving, turning, and scaling.
     print(
         rectangle.move_by(Vector(1, 2)).move_to(origin).rotate(1, about=origin)
     )

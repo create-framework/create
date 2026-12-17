@@ -81,7 +81,7 @@ def casts_inset_shadow(c: RenderCommand) -> Bool:
 
     A shape with an interior takes one whether or not its fill is visible,
     as in CSS: the shadow is inside the shape, not on it. A line's or a
-    curve's inside is its stroke, text's its letters and an image's its
+    curve's inside is its stroke, text's its letters, and an image's its
     opaque pixels.
     """
     if not c.paint._shadow_visible() or not c.paint.shadow_inset:

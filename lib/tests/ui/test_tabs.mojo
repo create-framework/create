@@ -1,4 +1,4 @@
-"""`Tabs`: selecting by a click, the arrows and a gamepad, the indicator,
+"""`Tabs`: selecting by a click, the arrows, and a gamepad, the indicator,
 and switching pages with them."""
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
@@ -14,7 +14,7 @@ from _input import (
 )
 
 comptime _RECT = Rectangle((0, 0), 300, 40)
-"""Three tabs, 100 wide each: their middles 100 left of the centre, at it
+"""Three tabs, 100 wide each: their middles 100 left of the centre, at it,
 and 100 right of it."""
 
 

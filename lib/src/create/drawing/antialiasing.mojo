@@ -51,13 +51,13 @@ struct Antialiasing(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         return self.value != other.value
 
     def _gpu_samples(self) -> Int:
-        """The MSAA sample count the GL window asks for: 0, 2, 4 or 8."""
+        """The MSAA sample count the GL window asks for: 0, 2, 4, or 8."""
         if self.value <= 0:
             return 0
         return 1 << min(self.value, 3)
 
     def _cpu_grid(self) -> Int:
-        """Samples along each axis of a pixel on the CPU: 1, 2, 4 or 8."""
+        """Samples along each axis of a pixel on the CPU: 1, 2, 4, or 8."""
         return 1 << max(min(self.value, 3), 0)
 
     def _lower(self) -> Antialiasing:

@@ -16,7 +16,7 @@ from .font_weight import FontWeight
 comptime _LoadFont = def(Int, Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_font_load`: the address of the resolved path, of the resolved
 italic path (an `Optional[String]`), of the `Optional[Font]` to load
-into, the program's `_FONT_LAYOUT` and the address of the error
+into, the program's `_FONT_LAYOUT`, and the address of the error
 `String`; `False`, having written the error, if a file can't be read as a
 font or the layouts differ."""
 
@@ -186,7 +186,7 @@ def _layout_matches(face: Int) raises -> Bool:
 def _could_be_pointer(word: Int) -> Bool:
     """Whether `word` could be the address of a structure FreeType
     allocated: past the first 64 KiB, which no process maps, and aligned to
-    8 bytes, as every allocation is. A count, a flag or a small offset is
+    8 bytes, as every allocation is. A count, a flag, or a small offset is
     neither."""
     return word >= 0x10000 and word % 8 == 0
 
@@ -222,7 +222,7 @@ struct _GlyphInfo(Movable):
 
     The mask is alpha only: the colour comes from the style at blit time, so
     one cached glyph serves every colour it is ever rendered in. `TextRenderer`
-    keeps them, keyed by codepoint, pixel size and weight; a `Font` renders
+    keeps them, keyed by codepoint, pixel size, and weight; a `Font` renders
     one and forgets it.
     """
 
@@ -579,7 +579,7 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
     """A typeface loaded from a file: an asset, like an `Image`.
 
     `Font.load(path)` opens it once; copies share the open face, so a font
-    is cheap to keep in a field, a `Style` or several of each. The face is
+    is cheap to keep in a field, a `Style`, or several of each. The face is
     closed when the last copy goes. Size and weight are not part of a font:
     they come from the style each time text is drawn.
 

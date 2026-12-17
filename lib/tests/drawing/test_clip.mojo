@@ -25,7 +25,7 @@ comptime _ROTATED = 3
 comptime _FROZEN = 4
 comptime _CONCAVE = 5
 comptime _PAINTS = 6
-"""A gradient fill, glyphs and a hard shadow, all reaching past the clip:
+"""A gradient fill, glyphs, and a hard shadow, all reaching past the clip:
 the CPU's shaded spans and per-pixel `blend` are clipped separately from
 its solid spans."""
 comptime _WEDGE = 7

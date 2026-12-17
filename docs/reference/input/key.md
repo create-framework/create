@@ -24,7 +24,7 @@ send, the ones without a constant included.
 `NONE` is no key (SDL's unknown scancode), what `Input.keyboard_key` reads
 before any press; it is never down.
 
-`CTRL`, `SHIFT`, `ALT` and `SUPER` are either side of a modifier: down
+`CTRL`, `SHIFT`, `ALT`, and `SUPER` are either side of a modifier: down
 while the left or the right one is. They are queries only, never a key
 SDL sends, so `Input.keyboard_key` is always the side that was pressed.
 
@@ -141,7 +141,7 @@ def __init__(out self, value: Int)
 def from_name(name: String) -> Optional[Self]
 ```
 
-The key whose constant is `name`, case folded: `"up"`, `"page_up"`, `"f1"`, `"left_ctrl"`, `"a"`, `"zero"`, `"slash"`. A single character is the key that types it unshifted on a US layout, so `"/"`, `"7"` and `"A"` work too. `None` for an unknown name.
+The key whose constant is `name`, case folded: `"up"`, `"page_up"`, `"f1"`, `"left_ctrl"`, `"a"`, `"zero"`, `"slash"`. A single character is the key that types it unshifted on a US layout, so `"/"`, `"7"`, and `"A"` work too. `None` for an unknown name.
 
 ## Special methods
 

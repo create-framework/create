@@ -130,11 +130,11 @@ struct Bezier(
     The curve passes through `start` and `end` only; the controls pull it
     towards themselves and set the direction it leaves `start`
     (`control1 - start`) and arrives at `end` (`end - control2`). It is the
-    curve SVG paths, fonts and vector editors use. For a smooth curve through
+    curve SVG paths, fonts, and vector editors use. For a smooth curve through
     given points instead, see `Spline`.
 
     Like `Line`, a curve has no interior and is not a `Region`: there is no
-    `area`, `contains` or `overlaps` for it.
+    `area`, `contains`, or `overlaps` for it.
 
     `t` runs from 0 at `start` to 1 at `end`, but it is not proportional to
     distance along the curve: equal steps in `t` bunch up where the
@@ -469,7 +469,7 @@ struct Bezier(
         return points^
 
     def beziers(self) -> List[Bezier]:
-        """Itself, alone: the form `Arc.beziers`, `Line.beziers` and
+        """Itself, alone: the form `Arc.beziers`, `Line.beziers`, and
         `Spline.beziers` share, so every curve converts the same way."""
         return [self]
 

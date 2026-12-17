@@ -13,7 +13,7 @@ without it a point exactly on an edge (`Arc.at(1)`, say) could test outside."""
 
 comptime _RADIUS_EPSILON = 1e-9
 """How far, as a fraction of the radius, a point may lie off an arc's circle
-and still count as on it. A point on an arc is found through `cos`, `sin` and
+and still count as on it. A point on an arc is found through `cos`, `sin`, and
 `sqrt`, which round, so exact equality would miss most of them: tangents,
 crossings, the arc's own `at`."""
 

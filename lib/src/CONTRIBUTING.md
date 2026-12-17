@@ -4,7 +4,7 @@ The conventions Create's code follows, for anyone changing the library itself. W
 belongs, and what each package may import, is in [ARCHITECTURE.md](../ARCHITECTURE.md); a package
 whose internals need explaining has a README beside its code. `pixi run lint` checks the conventions
 here that can be decided from the source, such as how a call stops and words its error, one public
-type per file, what a package exports, numbers, verbs and printing; `pixi run lint --list` names
+type per file, what a package exports, numbers, verbs, and printing; `pixi run lint --list` names
 each rule and the section it checks (see [Lint](../../CONTRIBUTING.md#lint)).
 
 ## One public type per file
@@ -33,10 +33,10 @@ the type's file, since functions taking the whole type would move the code witho
 
 A value type's verb method returns a new value and leaves the receiver as it was: `rect =
 rect.move_by(delta)`, `v.normalize()`, `line.split(t)`, `color.with(alpha=a)`. A shape, vector,
-point, colour or matrix is never changed in place by a method; assign a field to change one. The
+point, colour, or matrix is never changed in place by a method; assign a field to change one. The
 types that change in place are those that hold state over time, and their methods act on that state
 (`tween.play()`, `table.sort(...)`): `Tween`, `Animator`, `Audio`, `UI` and its widgets, `Random`,
-`Table` and its `TableRow`, `PixelBuffer`, `Canvas`, `App` and its `Window`, `Time` and `Input`.
+`Table` and its `TableRow`, `PixelBuffer`, `Canvas`, `App` and its `Window`, `Time`, and `Input`.
 
 **`x.with(...)` is a copy with some of its parts changed.** A value whose parts a program often
 changes one at a time has a `with` method, such as `color.with(alpha=128)`. Its keywords are the
@@ -48,8 +48,8 @@ none.
 
 ## Reading and setting
 
-A method's name says whether it reads, writes, switches or reports, so a program can tell them apart
-without reading the docs:
+A method's name says whether it reads, writes, switches, or reports, so a program can tell them
+apart without reading the docs:
 
 - **A setting is read by its name and written with `set_`:** `camera.zoom()` and
   `camera.set_zoom(2)`, `app.window.title()` and `app.window.set_title("Level 1")`,
@@ -83,7 +83,7 @@ without reading the docs:
   - **A switch in the canvas's style** can't be read back, so its condition goes through the style
     call named after its `Style` keyword: `canvas.fill_enabled(selected)`, `canvas.italic(quoted)`.
   - **A part of the style is switched on by its own call,** whatever it is given:
-    `canvas.fill(...)`, `canvas.stroke(...)` and `canvas.shadow(...)`. A call for one detail of a
+    `canvas.fill(...)`, `canvas.stroke(...)`, and `canvas.shadow(...)`. A call for one detail of a
     part, such as `canvas.stroke_cap(...)`, leaves the switch as it was.
 - **Something that happened starts with `just_`:** `input.just_pressed(Key.SPACE)`,
   `button.just_released()`, `slider.just_changed()`. It is true in the frame it happened in, or
@@ -95,18 +95,18 @@ without reading the docs:
 - **A command keeps its verb,** even beside a setting it changes: `tween.play()`,
   `audio.stop_all()`, `app.window.close()`. So does a conversion, such as `json.bool()`, and a
   `with` guard, such as `canvas.transform(t)`.
-- **An established term beats an English paraphrase.** Where maths, graphics or creative coding
+- **An established term beats an English paraphrase.** Where maths, graphics, or creative coding
   already has a name, use it, short as it may be: `lerp`, `atan2`, `smoothstep`. A reader who knows
   the term finds it at once, and the guide explains it to one who doesn't. Plain English is for the
   names Create makes up, and for a term that only shortens an English word, which is spelt out:
   `ceiling` rather than `ceil`, `is_infinite` rather than `isinf`.
 
-A public field needs none of this: it is read and assigned as a field (see [Raise, stop or
+A public field needs none of this: it is read and assigned as a field (see [Raise, stop, or
 assert](#raise-stop-or-assert) for when a value becomes a getter and a setter instead).
 
-## Locations, displacements and extents
+## Locations, displacements, and extents
 
-Use `Point` for new locations, `Vector` for displacements and scalars for extents;
+Use `Point` for new locations, `Vector` for displacements, and scalars for extents;
 `canvas.rectangle(position: Point, width: Number, height: Number)` is the shape to copy. The reasons
 are in [Points and
 vectors](../../docs/guide/math/points-and-vectors.md#locations-displacements-and-extents), and three
@@ -132,7 +132,7 @@ keeps the compiler from fusing its products.
 
 ## Numbers
 
-A public function that takes a fractional number, such as a position, a size or an angle, takes it
+A public function that takes a fractional number, such as a position, a size, or an angle, takes it
 as a `Number`, which accepts an `Int`, a `UInt8` (such as a colour's channel) or a `Float64` and
 converts it, so a program never has to convert a variable to pass it. Read it with `Float64(n)`,
 once into a local where the body uses it more than once. A number that may be left out is an
@@ -162,14 +162,14 @@ compact JSON text, its own source form; `Table` and `TableRow` are containers an
 ## Failures and error messages
 
 A call that can't do what it was asked fails in one of three ways, chosen by whose fault the failure
-is: the world's, the program's or Create's own. So two calls that go wrong for the same reason fail
+is: the world's, the program's, or Create's own. So two calls that go wrong for the same reason fail
 the same way, and a reader of the code can tell from how a call fails what kind of problem it is.
 
-### Raise, stop or assert
+### Raise, stop, or assert
 
 | Whose fault | For example | The call |
 |---|---|---|
-| The world's | A file that is missing, unreadable or corrupt; a device that isn't there; data read while the program runs that doesn't hold what the program asks for, such as a missing JSON key, a table cell that isn't a number or `Color.hex` given a string from a file | Raises an error |
+| The world's | A file that is missing, unreadable, or corrupt; a device that isn't there; data read while the program runs that doesn't hold what the program asks for, such as a missing JSON key, a table cell that isn't a number, or `Color.hex` given a string from a file | Raises an error |
 | The program's | An argument the program controls, outside the range its function documents: `Random.int(5, 2)`, an image of negative size, `Random.choice` of an empty list, an odd number of `StrokeDash` lengths. A call made at the wrong time: `start_recording` on an offscreen canvas, a `WidgetHandle` used after its widget was removed | Stops the program, naming the line that made the call |
 | Create's | An internal invariant broken, which is a bug in the library | Fails a `debug_assert` |
 
@@ -204,7 +204,7 @@ keeps them behind a shared pointer, read with getters (`style.corner_radius()`) 
 `style.with(...)`. Copying a style then costs a reference count rather than a branch for each of its
 26 parts, and the widgets' constructors, which copy several styles, compile about twice as fast.
 
-**Stop on NaN where Create keeps the value.** A setting, a `Tween`'s duration, `Noise`'s parameters
+**Stop on NaN where Create keeps the value.** A setting, a `Tween`'s duration, `Noise`'s parameters,
 and an asset's size are kept beyond the call, so a NaN there would spoil every later frame without
 saying where it came from. Render calls don't check their numbers for NaN, since a test on every
 point would slow every frame, and a NaN position or size draws nothing.
@@ -223,7 +223,7 @@ called before drawing, raises first.
 
 If the runtime cannot allocate a process-wide global needed to keep running, Create aborts. This
 applies to the native library handle, the shared libraries' table, the run clock, the image identity
-counter and the numbered capture paths' file numbers. No call of the program caused the failure, so
+counter, and the numbered capture paths' file numbers. No call of the program caused the failure, so
 there is no `Type.method` to name: the message names Create and the global, and gives the allocation
 failure in parentheses:
 
@@ -242,11 +242,11 @@ then says what it does with the value:
 - **When its answer is true.** There is nothing outside an image, so `Image.pixel` outside it is
   `Color.TRANSPARENT`; a gamepad slot no pad holds reads as a disconnected `Gamepad()`. Asking is
   not a mistake.
-- **When the value is worked out, and often overshoots.** A radius, width, height or stroke
+- **When the value is worked out, and often overshoots.** A radius, width, height, or stroke
   thickness given to a render call is often computed, and a tween eased by `OUT_BACK` or
   `OUT_ELASTIC` overshoots below zero on its way down. Below 0, such a size draws as 0. Opacity and
   colour channels are clamped to their range in the same way.
-- **When the value is degenerate but meaningful.** A circle of radius 0, a polygon with no vertices
+- **When the value is degenerate but meaningful.** A circle of radius 0, a polygon with no vertices,
   and a 0 by 0 image are all valid, and draw or hold nothing.
 
 Any other value outside a function's documented range stops the program.
@@ -266,7 +266,7 @@ Type.method: what is wrong, got value
   `except e: raise Error("Image.load: ", e)`. Don't add a `create:` prefix: it is only for messages
   no call caused (see [Runtime diagnostics](#runtime-diagnostics)).
 - **What is wrong** is the rule the call broke, not the symptom: `width must be 0 or more`, not `bad
-  width`. Write it in lower case, in plain words and without a full stop, using the same phrases
+  width`. Write it in lower case, in plain words, and without a full stop, using the same phrases
   every time: `must be more than 0`, `must be 0 or more`, `must be at most 50`, `must not be empty`,
   `must be one of ...`. Avoid "positive" and "non-negative", which leave the reader unsure whether 0
   is allowed. A call made at the wrong time says what it needs: `needs the frame canvas: an
@@ -370,7 +370,7 @@ does three things to make that work:
   its own body. `call_location` counts exactly those two inlined calls, so the path resolves against
   the caller's file.
 - It hands the absolute path to a `_`-named twin that does the work, such as `Image._load`. A loader
-  or a save calls the twin through an entry point, so the compiled library reads, decodes or parses
+  or a save calls the twin through an entry point, so the compiled library reads, decodes, or parses
   the file, and the program compiles only resolving the path and the call (see [The compiled
   library](../ARCHITECTURE.md#the-compiled-library)).
 - Library code calls the twin, never the public function: called from the library, the public
@@ -398,4 +398,4 @@ the file, which stops the commit.
 
 ## Tests
 
-How tests are laid out, named, written and run is in [lib/tests/README.md](../tests/README.md).
+How tests are laid out, named, written, and run is in [lib/tests/README.md](../tests/README.md).

@@ -26,7 +26,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 
 ## Fields
 
-- `kind: GamepadEventKind`: What happened: `PRESS`, `RELEASE` or `AXIS`.
+- `kind: GamepadEventKind`: What happened: `PRESS`, `RELEASE`, or `AXIS`.
 - `button: Gamepad`: The button that went down or came up, for `PRESS` and `RELEASE`. A trigger pulled past `Input.GAMEPAD_TRIGGER_PRESS` is `Gamepad.LEFT_TRIGGER` or `RIGHT_TRIGGER`.
 - `axis: GamepadAxis`: The axis that moved, for `AXIS`.
 - `value: Float64`: Where the axis moved to, for `AXIS`: -1 to 1 for a stick, y up, and 0 to 1 for a trigger. It is the reading as the pad sent it, before the stick's dead zone, so it shows every small move.

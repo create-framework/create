@@ -2,7 +2,7 @@ from create import *
 
 
 struct Player(Copyable, Drawable, Movable):
-    """A body with a round head that runs, jumps and double-jumps under
+    """A body with a round head that runs, jumps, and double-jumps under
     gravity, and lands on whichever platform it falls onto.
 
     Two allowances make the jump feel fair. Coyote time keeps the jump from

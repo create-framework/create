@@ -166,7 +166,7 @@ def test_the_style_is_resolved_at_record_time() raises -> None:
 
 
 def test_only_text_carries_how_text_is_set() raises -> None:
-    # A shape's command keeps what it paints with; the font, its size and
+    # A shape's command keeps what it paints with; the font, its size, and
     # the text colour ride on a text command's payload alone.
     var s = _ResolvedStyle(text_color=Color.RED, font_size=30, italic=True)
     var t = text_command(Transform(), s, 0.0, 0.0, String("hi"))

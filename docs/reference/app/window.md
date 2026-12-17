@@ -4,7 +4,7 @@
 struct Window
 ```
 
-The run's window and its settings: the design size and how it maps onto the window, the pixel density, the title, resizing, the window mode, the cursor and the letterbox colour, and `close()`, which ends the run.
+The run's window and its settings: the design size and how it maps onto the window, the pixel density, the title, resizing, the window mode, the cursor, and the letterbox colour, and `close()`, which ends the run.
 
 Set a setting with its `set_` method, such as
 `app.window.set_autoscale(Autoscale.EXTEND)`, and read it back with
@@ -14,13 +14,13 @@ window, but keeps the settings, and its design size and autoscale map
 the frame as a window's do.
 
 **The frame's geometry is read at the top of each frame.** The loop
-derives the mapping from the design size, the autoscale mode and the
+derives the mapping from the design size, the autoscale mode, and the
 pixel density before `update` runs, so a change to one of them applies
 from the next frame: one frame can't be drawn under two mappings. Set
 them in `__init__` to have them hold from frame 2, or pass them to `run`
 to have them hold from frame 1. A reading after such a change reports
 the new value, not the one the frame in hand was built with. The title,
-resizing, the cursor and the letterbox colour show with the frame they
+resizing, the cursor, and the letterbox colour show with the frame they
 are set in.
 
 Implements `Copyable`, `Deinitable`, `Movable`.
@@ -181,7 +181,7 @@ How the window presents itself: `run`'s `mode` unless set.
 def set_mode(mut self, mode: WindowMode)
 ```
 
-Switch between windowed, fullscreen, borderless and maximized.
+Switch between windowed, fullscreen, borderless, and maximized.
 
 Applies from the next frame, like `autoscale`: the frame being drawn
 was laid out for the window as it is, so the loop switches after

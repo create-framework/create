@@ -83,12 +83,12 @@ struct Dropdown(
     The list opens below the field, or above it where that leaves more
     room, and shows at most `max_items` at once: the mouse wheel scrolls
     the rest into view. While the list is open, it counts as part of the
-    dropdown: `is_hovered()`, `just_pressed()`, `is_pressed()` and `just_released()` answer
+    dropdown: `is_hovered()`, `just_pressed()`, `is_pressed()`, and `just_released()` answer
     for the field and the list together.
 
     In a `UI`, it works without a mouse too. While it has focus, Enter,
-    Space or a gamepad's south button opens its list; then the up and down
-    arrows or the gamepad's push move the mark, Enter, Space or the south
+    Space, or a gamepad's south button opens its list; then the up and down
+    arrows or the gamepad's push move the mark, Enter, Space, or the south
     button choose the marked item, and Escape or the east button close the
     list without choosing, keeping focus on it. Tab closes it and moves
     on.
@@ -133,7 +133,7 @@ struct Dropdown(
     var _hovered_item: Int
     var _highlight: Int
     """The item the open list marks: the one under the pointer, or the one
-    the arrows or a gamepad moved to; Enter, Space and the south button
+    the arrows or a gamepad moved to; Enter, Space, and the south button
     choose it."""
     var _scroll: Float64
     """How far down the items the open list shows."""
@@ -203,7 +203,7 @@ struct Dropdown(
 
     @always_inline
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        """Read what the mouse did to it this frame, opening, choosing and
+        """Read what the mouse did to it this frame, opening, choosing, and
         closing, and work out its look: call it before drawing it.
 
         It is drawn in the canvas's colours,
@@ -291,7 +291,7 @@ struct Dropdown(
 
     def _keys_while_open(mut self, app: App, focus: _Focus):
         """Move the mark with the arrows or a gamepad's push, choose the
-        marked item with Enter, Space or the south button, and close the
+        marked item with Enter, Space, or the south button, and close the
         list without choosing on Escape or the east button."""
         if focus.back:
             self._open = False
@@ -461,7 +461,7 @@ struct Dropdown(
         _draw_through_library(self, canvas)
 
     def _draw_field(self, mut canvas: Canvas):
-        """Draw the field: its box, the chosen option and the chevron, in
+        """Draw the field: its box, the chosen option, and the chevron, in
         its rect's frame."""
         var field = _upright(self.rect)
         field.corner_radius = self._look[].field.corner_radius

@@ -419,7 +419,7 @@ struct FillPaint(Copyable, ImplicitlyCopyable, Movable):
     """What a fill's runs paint: one colour, or a gradient sampled per pixel,
     with an inset shadow mixed over it per pixel or not.
 
-    `fill_span`, `fill_pixels`, `fill_quad` and `fill_triangle` take one, and
+    `fill_span`, `fill_pixels`, `fill_quad`, and `fill_triangle` take one, and
     a `Color` converts implicitly, so a caller painting a stroke or a
     shadow passes its colour as before; only the fill-colour call sites build
     a gradient one. The choice is made once per run, never per pixel of a
@@ -520,7 +520,7 @@ def _shade_gradient[
     a `sqrt`, four lanes at once. Every group starts a multiple of four
     columns past the run's first pixel, so the dither thresholds are read
     once for the run, in its first group's column order. The ramp is read,
-    interpolated and dithered with the same fixed-point arithmetic as
+    interpolated, and dithered with the same fixed-point arithmetic as
     `_sample`, so each pixel gets the colour `_sample` gives it, bit for
     bit. A tail of fewer than four pixels goes
     through `_sample` and `blend` one pixel at a time.
@@ -1055,7 +1055,7 @@ def _blit_image[
     `Surface` is a plain value: nothing here needs to know where the pixels
     came from.
 
-    Into an upright destination: a rotated, sheared or mirrored one goes
+    Into an upright destination: a rotated, sheared, or mirrored one goes
     through `blit_image_mapped` instead. A 1:1 blit skips the source-index
     division rather than relying on it cancelling. Drawn larger than its
     size on both axes, each pixel takes one texel, nearest-neighbour. Drawn
@@ -1172,7 +1172,7 @@ def blit_image_mapped[
     grid: Int = 1,
 ):
     """Blit the `sw` x `sh` RGBA buffer at `src` through `mapping`, rotated,
-    sheared or mirrored as it says, its edges antialiased on a `grid` x
+    sheared, or mirrored as it says, its edges antialiased on a `grid` x
     `grid` sample grid per pixel; see `_blit_image_mapped`."""
     if s._clip:
         _blit_image_mapped[clipped=True](

@@ -1,15 +1,15 @@
 # JSON
 
-JSON is a text format for structured data: values such as numbers, strings and true or false,
+JSON is a text format for structured data: values such as numbers, strings, and true or false,
 gathered into lists (*arrays*) and into named fields (*objects*), which can be nested inside each
-other. It is the usual format for settings, save games and level descriptions, and most tools and
-languages read and write it. This page explains how to read, change and save it, how to build a
-document from nothing and how to cope with a field that is missing. Plain rows and columns, such as
+other. It is the usual format for settings, save games, and level descriptions, and most tools and
+languages read and write it. This page explains how to read, change, and save it, how to build a
+document from nothing, and how to cope with a field that is missing. Plain rows and columns, such as
 a high-score list, are simpler as a [table](tables.md).
 
 ## Working with JSON
 
-`JSON` is one type for every JSON value, whether a number, a string, an array or an object:
+`JSON` is one type for every JSON value, whether a number, a string, an array, or an object:
 
 ```mojo
 # In `__init__`, with config.json as {"player": {"speed": 2.5}, "enemies": [{"hp": 3}, {"hp": 5}]}:
@@ -22,14 +22,14 @@ config.save("config.json")
 ```
 
 - **Reading:** `[]` picks a field of an object by its name, or an item of an array by its position,
-  and `float()`, `int()`, `string()` or `bool()` reads the value found. `kind()` says which kind of
+  and `float()`, `int()`, `string()`, or `bool()` reads the value found. `kind()` says which kind of
   value it is, as a `JSONKind`. `values()` gives an array's items or an object's values, `keys()` an
   object's field names, and `items()` its fields as `(name, value)` pairs, as in Python.
-- **A value is part of its document, not a copy of it.** `[]`, `values()` and `items()` copy
+- **A value is part of its document, not a copy of it.** `[]`, `values()`, and `items()` copy
   nothing, so a change made through what they give changes the document:
   `config["player"]["speed"] = 3.0` does, and so does `enemy["hp"] = ...` in a loop over `values()`.
   In the same way, **`var p = config["player"]` doesn't copy**: a change made through `p` changes
-  `config` too, as in Processing, JavaScript and Python. Copying a value, or a list of values,
+  `config` too, as in Processing, JavaScript, and Python. Copying a value, or a list of values,
   copies only that link to the document. `detach()` makes a separate copy, with everything inside it
   copied too, which changes apart from the document.
 - **Setting a value stores a copy of it**, so the same value set under two names becomes two
@@ -83,7 +83,7 @@ save.save("save.json")
 }
 ```
 
-- **Numbers, strings and `True` or `False` become JSON values by themselves**, so they can be set
+- **Numbers, strings, and `True` or `False` become JSON values by themselves**, so they can be set
   and appended as they are. `JSON.null()` is JSON's `null`, the value that stands for "nothing
   here".
 - **A new field is added after the others**, and fields stay in the order they were added, so the

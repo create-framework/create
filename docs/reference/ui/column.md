@@ -18,8 +18,8 @@ var quit = ui.add(Button("Quit"), menu)
 instead, centred; `Align.LEFT` and `Align.RIGHT` set them against a
 side. A widget added with an `align` of its own goes by that instead.
 
-It fills the slot a column, row, panel or scroll area gives it: in a
-column, a panel or a scroll area, a strip across it as tall as what is
+It fills the slot a column, row, panel, or scroll area gives it: in a
+column, a panel, or a scroll area, a strip across it as tall as what is
 inside it, or all the height left over when added with a `grow`.
 Elsewhere, with no `rect` of its own, it is as big as what is inside
 it, centred on its `rect`'s position. It draws nothing itself, and the
@@ -30,7 +30,7 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 ## Fields
 
 - `rect: Rectangle`: Where it is: given, or set by what it is in. A turned `rect` turns everything it places with it.
-- `align: Optional[Align]`: Where its widgets sit across it, each as wide as it prefers: at the left, centre or right. Each stretches across it when `None`.
+- `align: Optional[Align]`: Where its widgets sit across it, each as wide as it prefers: at the left, centre, or right. Each stretches across it when `None`.
 - `gap: OptionalNumber`: What is left between each widget and the next: the `UI`'s `spacing` when `None`.
 
 ## Constructors

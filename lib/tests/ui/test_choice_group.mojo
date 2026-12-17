@@ -1,4 +1,4 @@
-"""`ChoiceGroup`: choosing by a click, the arrows and a gamepad, and how it
+"""`ChoiceGroup`: choosing by a click, the arrows, and a gamepad, and how it
 is drawn."""
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
@@ -14,7 +14,7 @@ from _input import (
 )
 
 comptime _RECT = Rectangle((0, 0), 200, 120)
-"""Three options, 40 tall each: their middles 40 above the centre, at it
+"""Three options, 40 tall each: their middles 40 above the centre, at it,
 and 40 below it, their circles 90 left of it."""
 
 

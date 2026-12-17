@@ -81,7 +81,7 @@ source file, as `Image.load`'s is.
 Numbers in the names are compared by value, not character by
 character, so `frame_2` comes before `frame_10`: the ordering an
 author means and the one zero-padding is usually a workaround for.
-Files that are not BMP, PNG or JPEG are skipped; a directory with no
+Files that are not BMP, PNG, or JPEG are skipped; a directory with no
 images at all raises rather than yielding an empty animation. An
 `fps` that isn't more than 0 stops the program.
 

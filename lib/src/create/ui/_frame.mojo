@@ -5,7 +5,7 @@ A widget draws its upright self inside `_frame_transform(rect)`, which turns
 it about the rect's centre: `_Framed` does that once for every widget. It
 measures the pointer turned back into that frame, `_pointer_in(rect, …)`,
 against upright shapes, and gives its ring and hit shapes upright too. A
-column, row or panel turned the same way lays out against its upright rect,
+column, row, or panel turned the same way lays out against its upright rect,
 and hands each child the rect `_turned` gives, so what is inside it turns
 with it."""
 
@@ -20,7 +20,7 @@ from ._standalone import _draw_through_library
 trait _Framed(Drawable, _Kind):
     """A widget drawn in its rect's frame: it draws itself upright, and
     `_draw_framed`, written once here, turns it with its rect, so its text,
-    clips and shadows turn too. `draw_to` has the library draw it, so that
+    clips, and shadows turn too. `draw_to` has the library draw it, so that
     a program drawing a widget doesn't compile its drawing."""
 
     def _frame(self) -> Rectangle:
@@ -44,7 +44,7 @@ trait _Framed(Drawable, _Kind):
 
 
 def _upright(rect: Rectangle) -> Rectangle:
-    """`rect` with its rotation taken away: the same centre, size and
+    """`rect` with its rotation taken away: the same centre, size, and
     corners, upright."""
     var upright = rect.copy()
     upright.rotation = 0.0

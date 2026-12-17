@@ -173,7 +173,7 @@ struct Sector(
         return self.arc()._spans(p)
 
     # A sector has no holes, so it holds a shape exactly when it holds the
-    # shape's outline: a `Rectangle`, `Triangle` or `Polygon` edge by edge,
+    # shape's outline: a `Rectangle`, `Triangle`, or `Polygon` edge by edge,
     # a `Circle` as a whole-turn `Arc`, another `Sector` as its two radii
     # and its arc. A rounded sector, or a rounded shape it is given, is
     # tested as its outline polygon.
@@ -238,7 +238,7 @@ struct Sector(
         return True
 
     def contains[C: Curve](self, curve: C) -> Bool:
-        """Whether the whole of `curve` (an `Arc`, `Bezier` or `Spline`) is
+        """Whether the whole of `curve` (an `Arc`, `Bezier`, or `Spline`) is
         inside: every segment of it flattened to within 1e-4 of its size,
         as `intersects` follows it, so a curve grazing the edge from inside
         is decided only that closely."""

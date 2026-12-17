@@ -2,8 +2,8 @@
 
 `app.input` tells a program which keys are held, and which went down or came up this frame. This
 page explains how keys are named, and why. Reading what the player types, as text, is a separate
-job, explained in [Typing](typing.md). What every device has in common (`is_pressed`, `just_pressed`
-and `just_released`) is in [Input](input.md#held-pressed-and-released).
+job, explained in [Typing](typing.md). What every device has in common (`is_pressed`,
+`just_pressed`, and `just_released`) is in [Input](input.md#held-pressed-and-released).
 
 ## Reading keys
 
@@ -36,7 +36,7 @@ if app.input.just_pressed(Key.SPACE):
 | `KeyboardEventKind.RELEASE` | A key came up | `key` |
 | `KeyboardEventKind.TEXT` | Text was typed (see [Typing](typing.md)) | `text` |
 
-Every event also has `ctrl`, `shift`, `alt` and `super_key`, which say whether each modifier was
+Every event also has `ctrl`, `shift`, `alt`, and `super_key`, which say whether each modifier was
 held at the time, and its `time`. `event.is_press(key)` and `event.is_release(key)` ask about one
 key; `is_press` is false for a repeat. A key tapped twice within one frame is two `PRESS` events,
 though `just_pressed` is true only once:
@@ -52,16 +52,16 @@ for event in app.input.keyboard_events():
 
 A `Key` names a key **by where it sits**, not by the letter printed on it. Each constant names the
 key in that place on a US keyboard, so `Key.W` is the key above `S` on every keyboard, even a French
-one, where that key is labelled Z. This is what games want: movement on W, A, S and D lands under
+one, where that key is labelled Z. This is what games want: movement on W, A, S, and D lands under
 the same fingers whatever keyboard the player has.
 
 Because a `Key` is a place on the keyboard, it never tells you which character the player meant to
 type. With [text input enabled](typing.md#enabling-text-input), read characters from
-`app.input.typed_text`. It includes the effects of Shift, the keyboard layout and the input method.
+`app.input.typed_text`. It includes the effects of Shift, the keyboard layout, and the input method.
 
 ## Modifier keys
 
-`Key.CTRL`, `Key.SHIFT`, `Key.ALT` and `Key.SUPER` match the key on either side of the keyboard, so
+`Key.CTRL`, `Key.SHIFT`, `Key.ALT`, and `Key.SUPER` match the key on either side of the keyboard, so
 `is_pressed(Key.SHIFT)` is true while either Shift is held. To tell the two sides apart, use
 `LEFT_SHIFT` and `RIGHT_SHIFT`, and likewise for the others. (`SUPER` is the Windows key on a PC and
 Command on a Mac.)
@@ -69,7 +69,7 @@ Command on a Mac.)
 ## Key bindings
 
 `Key.from_name(name)` turns a name into a key. The names are those of the constants, in upper or
-lower case, such as `"a"`, `"up"`, `"page_up"` or `"left_ctrl"`, and a single character names the
+lower case, such as `"a"`, `"up"`, `"page_up"`, or `"left_ctrl"`, and a single character names the
 key that types it on a US keyboard, such as `"/"` or `"7"`. This lets a program keep its controls in
 a settings file the player can edit. A name that isn't a key gives `None`, so a mistyped setting can
 fall back to a default:

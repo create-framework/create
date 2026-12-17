@@ -6,7 +6,7 @@
 # Constant cost (~1.5s) no matter how many examples exist. Catches consumer-side
 # API drift — trait changes, `run[T]` instantiation, App/Input/Canvas
 # signatures — which `mojo precompile` cannot see. The library type-check, the
-# full example sweep and the test suite run in CI (.github/workflows/ci.yml).
+# full example sweep, and the test suite run in CI (.github/workflows/ci.yml).
 set -u
 
 # Markdown is wrapped at 100 columns for the writer, not checked: the staged

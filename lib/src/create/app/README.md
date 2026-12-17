@@ -1,6 +1,6 @@
 # `create.app` internals
 
-`create.app` runs a program: the windowed, GPU and headless loops, the `App` they own and the
+`create.app` runs a program: the windowed, GPU, and headless loops, the `App` they own, and the
 program reads, and how window events become input readings. This page is for working on the package:
 the [user guide](../../../../docs/guide/README.md) covers using it,
 [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layering rules, and
@@ -19,7 +19,7 @@ the [user guide](../../../../docs/guide/README.md) covers using it,
 | `window_mode.mojo`, `cursor.mojo` | The settings' enums: `WindowMode`, `Cursor` |
 | `_events.mojo` | `apply_events`: the one `Event` fold, into `app.input`, through its per-event methods (`_key_down`, `_mouse_move`, …) and the gamepads' slots |
 | `app.mojo` | The run state the loop owns and the program reads: `App`. Its `window` is `Window`, its `time` is `create.time`'s `Time`, and its `input`, which holds the devices and the input settings, is `create.input`'s `Input` |
-| `window.mojo` | `Window`: the window's settings (design size, autoscale, pixel density, title, resizing, mode, cursor, letterbox colour), `close()`, the cursor request a `UI` makes, the display's measured density and the frame size it gives, and `_set_viewport`, which maps the design onto a frame |
+| `window.mojo` | `Window`: the window's settings (design size, autoscale, pixel density, title, resizing, mode, cursor, letterbox colour), `close()`, the cursor request a `UI` makes, the display's measured density, and the frame size it gives, and `_set_viewport`, which maps the design onto a frame |
 
 ## Rules
 
@@ -47,14 +47,14 @@ pixels go.
 
 Headless loops re-derive the viewport at the top of every frame, as the windowed ones do.
 
-**Window dials** such as the title, resizability, cursor, mouse lock, text input and window mode are
-sent only when they changed. `_AppliedWindow` remembers what the window was last told. It is seeded
-before `__init__` runs, from `run`'s arguments and from the state `_SDLWindow` opens a window in:
-the default arrow cursor, the pointer free and text input off. So a dial that `__init__` sets is
-sent with frame 1. Title, resizability, cursor, pointer lock and text input go before presenting, so
-they show with their frame; the mode goes after, since the frame just presented was laid out for the
-old size. `set_mode` in `_window` leaves the current mode before entering the next; restore and
-maximize are requests a window manager may refuse, so they never raise.
+**Window dials** such as the title, resizability, cursor, mouse lock, text input, and window mode
+are sent only when they changed. `_AppliedWindow` remembers what the window was last told. It is
+seeded before `__init__` runs, from `run`'s arguments and from the state `_SDLWindow` opens a window
+in: the default arrow cursor, the pointer free, and text input off. So a dial that `__init__` sets
+is sent with frame 1. Title, resizability, cursor, pointer lock, and text input go before
+presenting, so they show with their frame; the mode goes after, since the frame just presented was
+laid out for the old size. `set_mode` in `_window` leaves the current mode before entering the next;
+restore and maximize are requests a window manager may refuse, so they never raise.
 
 **Cursors** map from `Cursor` to `_window`'s `SYSTEM_CURSOR_*` ids in `_system_cursor`, so no SDL
 name reaches `app`. `HIDDEN` is `show_cursor(False)` and sets no shape; leaving it shows the cursor
@@ -93,10 +93,10 @@ recording still running and raises a recording's failure no call reported (see
 
 `apply_events` keeps only what needs the loop: mapping pointer positions into screen space. Every
 write to a device goes through one of `Input`'s `_`-prefixed methods (`_key_down`,
-`_mouse_button_down`, `_gamepads._axis_moved`, …), which own the bookkeeping: auto-repeat, edges and
-slots. `Input` keeps the readings a program reads as fields (`mouse_position`, `typed_text`, …) and
-hands each event on to its private per-device state (`_KeyboardState`, `_MouseState`,
-`_GamepadState`), which holds what is held, the edges and the events. `app._new_input_frame()`
+`_mouse_button_down`, `_gamepads._axis_moved`, …), which own the bookkeeping: auto-repeat, edges,
+and slots. `Input` keeps the readings a program reads as fields (`mouse_position`, `typed_text`, …)
+and hands each event on to its private per-device state (`_KeyboardState`, `_MouseState`,
+`_GamepadState`), which holds what is held, the edges, and the events. `app._new_input_frame()`
 clears every device's edges at the top of a frame, windowed and headless alike. `FocusLost` releases
 everything held (`app.input._release_held()`): SDL sends a window nothing for keys and buttons let
 go while it is unfocused. Pointer positions and the wheel stay `Float64` from SDL to `Input`: a
@@ -105,7 +105,7 @@ wheel events add up. `mouse_movement` is SDL's relative motion, mapped like a po
 flipped) by mapping both of its ends, and it adds up the same way. It keeps counting under
 `SDL_SetWindowRelativeMouseMode`, which `app.input.lock_mouse()` requests.
 
-SDL's dummy driver (the window tests') hides, shows and refocuses every window a process opens on
+SDL's dummy driver (the window tests') hides, shows, and refocuses every window a process opens on
 its own, so window tests read events through `events_without_focus` in
 `lib/tests/window/_raw_event.mojo`.
 
@@ -125,11 +125,11 @@ once, by comparing the count against `_AppliedWindow`'s, as it compares a dial's
 run's clipboard is the mirror alone.
 
 **Each device also keeps its events in order.** Beside its sets, `_KeyboardState` records each
-press, repeat, release and text as a `KeyboardEvent` (with the modifiers then held, the layout's
+press, repeat, release, and text as a `KeyboardEvent` (with the modifiers then held, the layout's
 keycode as its `_label`, and its `time`), cleared with the edges, which is what
 `input.keyboard_events()` returns and what a `text_field`'s editing (`ui`'s `_TextBuffer`) replays;
-`_MouseState` records each move, press, release and scroll as a `MouseEvent`, with the pointer's
-position then, the same way, and each `_GamepadState` each press, release and axis move as a
+`_MouseState` records each move, press, release, and scroll as a `MouseEvent`, with the pointer's
+position then, the same way, and each `_GamepadState` each press, release, and axis move as a
 `GamepadEvent`, an unplugged pad's releases included. An event's `time` is its SDL timestamp on the
 `real_elapsed` clock, `app.time._seconds_at(timestamp)`, so `apply_events` passes it to each
 device's `_` method, and `FocusLost`'s to the releases `_release_held` adds.
@@ -142,7 +142,7 @@ could hold up for ever) or the program quit. Otherwise it is the earliest time a
 named, on the `real_elapsed` clock, or infinity for none, and the loop blocks in
 `win.wait_events(timeout_ms)` until then or an event (`SDL_WaitEventTimeout`, which leaves the event
 for `events()`). The nanoseconds it waited go to `_advance_frame`, and `Time._tick` leaves them out
-of scaled time only, so event times, the caret's blink and the wake-up times all stay on the wall
+of scaled time only, so event times, the caret's blink, and the wake-up times all stay on the wall
 clock. The requests are cleared by `_count_frame`, as each frame starts, so a `UI` asks again every
 frame it needs one.
 
@@ -199,6 +199,6 @@ current context, and keep the window alive until the renderer is dropped. The re
 own, passed to `Backend.present_gpu`; the persistent canvas state holds no GPU resources.
 
 **Antialiasing is a `Backend` field** (`state._backend[].antialiasing`). The loops seed it from
-`run`'s argument, and `canvas.set_antialiasing` changes it. The CPU replay, every pixel read and the
-GL renderer read it at present. GL windows open single-sampled: the renderer multisamples offscreen
-(see [../drawing/README.md](../drawing/README.md)), headless included.
+`run`'s argument, and `canvas.set_antialiasing` changes it. The CPU replay, every pixel read, and
+the GL renderer read it at present. GL windows open single-sampled: the renderer multisamples
+offscreen (see [../drawing/README.md](../drawing/README.md)), headless included.

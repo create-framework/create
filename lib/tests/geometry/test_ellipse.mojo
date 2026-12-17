@@ -1,5 +1,5 @@
 """`Ellipse`: its own measures, the closest point, and every `contains`,
-`overlaps` and `intersects` pair it takes part in, exact where the stretch
+`overlaps`, and `intersects` pair it takes part in, exact where the stretch
 onto the unit circle keeps the other shape's kind."""
 from std.testing import (
     TestSuite,

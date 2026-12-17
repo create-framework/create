@@ -136,7 +136,7 @@ def _median_cut(counts: List[Int], most: Int) -> List[_Box]:
 
 struct _Quantised(Movable):
     var palette: List[UInt8]
-    """Red, green and blue a colour, padded to a power of two colours."""
+    """Red, green, and blue a colour, padded to a power of two colours."""
     var indices: List[UInt8]
     var bits: Int
     """log2 of the palette's length in colours, at least 1."""
@@ -406,7 +406,7 @@ struct EncodedFrame(Movable):
     put its delay and disposal in front of it."""
 
     var bytes: List[UInt8]
-    """Its descriptor, its own palette and its compressed indices."""
+    """Its descriptor, its own palette, and its compressed indices."""
     var transparent: Optional[Int]
     """The palette index its transparent pixels take, if it has one."""
     var left: Int
@@ -564,7 +564,7 @@ struct GifWriter(Movable):
         self.frames += 1
 
     def finish(mut self) raises:
-        """Write the trailer, close the file and move it to `path`, replacing
+        """Write the trailer, close the file, and move it to `path`, replacing
         any file there."""
         var trailer: List[UInt8] = [0x3B]
         self._write(trailer)

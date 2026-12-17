@@ -31,7 +31,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 
 ## Fields
 
-- `kind: MouseEventKind`: What happened: `PRESS`, `RELEASE`, `MOVE` or `WHEEL`.
+- `kind: MouseEventKind`: What happened: `PRESS`, `RELEASE`, `MOVE`, or `WHEEL`.
 - `position: Point`: Where the pointer was, in screen space, as `app.input.mouse_position` is.
 - `button: Mouse`: The button that went down or came up, for `PRESS` and `RELEASE`.
 - `movement: Vector`: How far the pointer moved, in screen units, y up, for `MOVE`. It keeps counting where `position` stops, as `app.input.mouse_movement` does.

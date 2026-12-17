@@ -7,9 +7,9 @@ from ._shared import (
 )
 
 
-# A circle, a capsule, a rectangle and a triangle, rounded or not, are each
+# A circle, a capsule, a rectangle, and a triangle, rounded or not, are each
 # a convex core grown by a disc: every point within a radius of a point, a
-# segment, a rectangle or a triangle. Two such shapes meet exactly when
+# segment, a rectangle, or a triangle. Two such shapes meet exactly when
 # their cores come within the sum of the radii, and one holds the other
 # exactly when it holds a disc of the other's radius round every corner of
 # the other's core. So one distance between convex polygons of up to four
@@ -18,7 +18,7 @@ from ._shared import (
 # unrolled test with no branch on the kinds.
 struct _Core[count: Int](Copyable, Movable):
     """A shape as the convex polygon of `corners` (a point, a segment, a
-    triangle or a rectangle, in order round it) grown by `radius`: every
+    triangle, or a rectangle, in order round it) grown by `radius`: every
     point within `radius` of the polygon."""
 
     comptime edge_count = 1 if Self.count <= 2 else Self.count
@@ -187,7 +187,7 @@ trait _Collider:
     """A shape that is a `_Core`: the rounded convex shapes, and `Line`."""
 
     comptime _corner_count: Int
-    """How many corners its core has: 1, 2, 3 or 4."""
+    """How many corners its core has: 1, 2, 3, or 4."""
 
     def _core(self) -> _Core[Self._corner_count]:
         ...

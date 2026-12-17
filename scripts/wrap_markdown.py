@@ -35,7 +35,7 @@ _RULE = re.compile(r"^\s*([-*_])(\s*\1){2,}\s*$")
 _LINK_DEFINITION = re.compile(r"^\s*\[[^\]]+\]:")
 _SETEXT = re.compile(r"^\s*(=+|-+)\s*$")
 # A word that, starting a line, would begin a list, heading, quote, fence,
-# table or HTML block instead of continuing the paragraph.
+# table, or HTML block instead of continuing the paragraph.
 _NO_LINE_START = re.compile(r"^([-+*]|\d{1,9}[.)]|#{1,6}|=+|-+)$|^(>|`{3}|~{3}|\||<)")
 
 

@@ -6,9 +6,9 @@ struct Line
 
 A line segment from `start` to `end`: `length`, `at`, `tangent`, `at_distance`, `split`, `midpoint`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
 
-A `Curve`, like `Arc`, `Bezier` and `Spline`: a straight one, as in
+A `Curve`, like `Arc`, `Bezier`, and `Spline`: a straight one, as in
 mathematics, with `t` proportional to distance. It has no interior, so
-unlike the `Region`s it has no `center()`, `area()` or `overlaps`, and
+unlike the `Region`s it has no `center()`, `area()`, or `overlaps`, and
 is the *subject* of `l.intersects(x)`: see the comment above
 `intersects` for why that method exists only on curves.
 

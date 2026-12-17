@@ -2,9 +2,9 @@
 
 Random numbers make a program less predictable: where the stars are scattered, which enemy appears
 next, how far a spark flies. This page explains how to get random numbers from a `Random`, how to
-pick from a list, shuffle it and point in a random direction, how to get numbers that cluster around
-an average, and how a seed makes the same "random" numbers come out every time, when you want them
-to. For values that vary randomly but smoothly, such as the height of rolling hills, see
+pick from a list, shuffle it, and point in a random direction, how to get numbers that cluster
+around an average, and how a seed makes the same "random" numbers come out every time, when you want
+them to. For values that vary randomly but smoothly, such as the height of rolling hills, see
 [Noise](noise.md).
 
 ## Getting random numbers
@@ -81,7 +81,7 @@ different lengths.
 
 Every number `float(low, high)` gives is as likely as every other, so a hundred of them spread
 evenly from `low` to `high`. Many things in the world aren't like that. People's heights, where
-arrows land around a target or how long a spark lives: most are close to an average, fewer are far
+arrows land around a target, or how long a spark lives: most are close to an average, fewer are far
 from it, and very few are a long way off. Counted up, they make a **bell curve**, tall in the middle
 and falling away on both sides. It is also called the *normal* or *Gaussian* distribution, after the
 mathematician Carl Friedrich Gauss.
@@ -122,7 +122,7 @@ for _ in range(60):
 ```
 
 A fixed seed is useful when a random result should be repeatable: a level generated from a seed the
-player can share, a test that must see the same numbers every time or a picture you want to draw
+player can share, a test that must see the same numbers every time, or a picture you want to draw
 again exactly.
 
 ## One `Random`, kept

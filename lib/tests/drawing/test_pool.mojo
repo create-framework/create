@@ -71,7 +71,7 @@ def test_no_tiles_runs_nothing() raises -> None:
 
 
 def _busy(tile: Int) raises -> Int:
-    """Heap, strings, dictionaries, shared pointers and raising, as a
+    """Heap, strings, dictionaries, shared pointers, and raising, as a
     replay's tile uses them, on whichever thread runs it."""
     var numbers = List[Int]()
     for i in range(500):

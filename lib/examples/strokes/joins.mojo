@@ -1,4 +1,4 @@
-"""The Joins page: one column each for `MITER`, `ROUND` and `BEVEL`, on a
+"""The Joins page: one column each for `MITER`, `ROUND`, and `BEVEL`, on a
 wedge and a star with the stroke centred on their edges, the wedge's
 mitre turning into a bevel once its tip is sharper than about 29°, and on
 an L stroked inside its edge beside a square's spread shadow, which show

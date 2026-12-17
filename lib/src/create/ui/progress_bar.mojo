@@ -29,7 +29,7 @@ struct ProgressBar(
     Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget
 ):
     """A bar filled as far as `value` has got from `minimum` to `maximum`,
-    such as a level loading, a health bar or a cooldown. It reacts to
+    such as a level loading, a health bar, or a cooldown. It reacts to
     nothing.
 
     ```mojo
@@ -127,7 +127,7 @@ struct ProgressBar(
     ) raises:
         """`update` in `theme`, as a `UI` updates it; `disabled` fades it as
         part of a disabled part of the `UI`, whatever its own `enabled`.
-        It takes no input, so `free`, `focus` and `at` go unused."""
+        It takes no input, so `free`, `focus`, and `at` go unused."""
         _replace_look(
             self._look,
             theme.progress_bar(

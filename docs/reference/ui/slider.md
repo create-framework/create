@@ -20,7 +20,7 @@ if self.volume.just_changed():
 Pressing anywhere in `rect` moves the handle there, and dragging moves
 it on, even once the pointer leaves `rect`. `step` rounds the value to
 multiples of it counted from `minimum`. Updating with a step that is
-zero, negative or NaN stops the program. A
+zero, negative, or NaN stops the program. A
 `value` outside `minimum` to `maximum` is drawn at the nearer end, and
 left as it is until dragged. `maximum` may be less than `minimum`, which
 runs the slider the other way.
@@ -29,7 +29,7 @@ Each part is a shape drawn in a style of its own: `track` is a line
 across `rect`, so its stroke is the track's colour and thickness;
 `active_track` is the line from the start to the handle, over `track`,
 taking what it leaves unset from it; and `handle` is a rectangle, so its
-fill is its colour, its stroke its outline and its `corner_radius` how
+fill is its colour, its stroke its outline, and its `corner_radius` how
 round it is: half its size makes it round, and 0 square.
 
 The handle is `handle_size` wide and tall, or `handle_width` by
@@ -49,7 +49,7 @@ Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Mova
 - `step: OptionalNumber`: What the value is rounded to a multiple of, from `minimum`; `None` for any value.
 - `track: Style`: The line across `rect`: its stroke is the track's colour and thickness.
 - `active_track: Style`: The line from the start to the handle, over `track`, taking what it leaves unset from it.
-- `handle: Style`: The handle, a rectangle: its fill is its colour, its stroke its outline and its `corner_radius` how round it is.
+- `handle: Style`: The handle, a rectangle: its fill is its colour, its stroke its outline, and its `corner_radius` how round it is.
 - `handle_width: OptionalNumber`: How wide the handle is; `None` for half the `control_height`.
 - `handle_height: OptionalNumber`: How tall the handle is; `None` for half the `control_height`.
 - `enabled: Bool`: Whether it reacts to the mouse. A disabled slider is faded.
@@ -105,7 +105,7 @@ A slider whose handle is `handle_width` wide and `handle_height` tall, such as a
 def update(mut self, mut app: App, mut canvas: Canvas)
 ```
 
-Read what the mouse did to it this frame, moving the handle while it is dragged, and work out its look: call it before drawing it. A step that is zero, negative or NaN stops the program.
+Read what the mouse did to it this frame, moving the handle while it is dragged, and work out its look: call it before drawing it. A step that is zero, negative, or NaN stops the program.
 
 It is drawn in the canvas's colours,
 `canvas.color_scheme()`.
@@ -148,7 +148,7 @@ Whether it is held: pressed on it, and the button not let go since, wherever the
 def just_released(self) -> Bool
 ```
 
-Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space or a gamepad's south button press as a click does (a button, checkbox, switch or dropdown) reports that too.
+Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space, or a gamepad's south button press as a click does (a button, checkbox, switch, or dropdown) reports that too.
 
 ### `draw_to`
 

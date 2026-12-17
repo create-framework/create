@@ -59,7 +59,7 @@ def file_from_text(path: str, text: str) -> File:
 
 @dataclass(frozen=True, order=True)
 class Failure:
-    """One broken convention: where, which rule and what is wrong. `line` is
+    """One broken convention: where, which rule, and what is wrong. `line` is
     1-based; a failure about the whole file is on line 1."""
 
     path: str

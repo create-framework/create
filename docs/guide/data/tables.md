@@ -3,7 +3,7 @@
 A table is data in rows and columns, like a spreadsheet: a high-score list, a level's enemy spawns,
 the stats of every item in a shop. Tables are usually kept in CSV files (comma-separated values) or
 TSV files (tab-separated values), plain text files that every spreadsheet program can open and save.
-This page explains how to read, change and save them, and how to find, count and remove rows.
+This page explains how to read, change, and save them, and how to find, count, and remove rows.
 Structured data with nesting, such as a settings file, is better kept as [JSON](json.md).
 
 ## Reading a table
@@ -35,9 +35,9 @@ def main() raises:
     run[Scores]("Scores")
 ```
 
-## Loading, changing and saving a file
+## Loading, changing, and saving a file
 
-A file is loaded, changed and saved again like this:
+A file is loaded, changed, and saved again like this:
 
 ```mojo
 # In `__init__`, with scores.csv's header line "name,score":
@@ -60,8 +60,8 @@ table.save("scores.csv")
 - **Changing rows:** `table.row(i)` and `for ref row in table.rows()` give the rows themselves, not
   copies, so setting a cell through them changes the table. `ref row = table.add_row()` adds an
   empty row at the end and gives it back to fill in.
-- **Cells are text until you read them** as something else: `row.string`, `row.float`, `row.int` and
-  `row.bool` read a cell, by its column's name or its position, and convert the text each time.
+- **Cells are text until you read them** as something else: `row.string`, `row.float`, `row.int`,
+  and `row.bool` read a cell, by its column's name or its position, and convert the text each time.
   Reading a cell as a type it can't be, such as `"Ada"` as a number, raises an error naming the
   column and the cell.
 - **`sort(column, descending=)`** sorts the rows by one column, and keeps rows with equal values in
@@ -71,7 +71,7 @@ table.save("scores.csv")
   when the cell contains a comma. The save happens whole or not at all, so a crash during it leaves
   the old file as it was (see [Saves happen whole](files.md#saves-happen-whole)).
 
-## Finding, removing and counting rows
+## Finding, removing, and counting rows
 
 Most tables need more than reading every row in turn. A high-score list has to find a player's row
 to update it, and keep only the best scores; a shop has to find the item the player picked.

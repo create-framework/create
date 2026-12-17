@@ -2,8 +2,8 @@
 
 Most of Create is machinery a program never names: the run loops, the window,
 both replays, text layout, the capture encoders, a `UI`'s tree and its
-widgets, a widget's own update, drawing and look, and the loaders, which read,
-decode and parse files. Compiled from source into every program, it took most
+widgets, a widget's own update, drawing, and look, and the loaders, which read,
+decode, and parse files. Compiled from source into every program, it took most
 of each build, and the compiler's cache could not help, since a cache entry is
 per program and any edit to the program misses it. So that machinery is
 compiled once, into a shared library (`lib/src/native/libcreate.mojo`, built by
@@ -18,7 +18,7 @@ program passes `Int(Pointer(to=canvas))`, and the library reads the `Canvas`
 there. Both allocate through the Mojo runtime's shared allocator, and its
 named globals (`_Global`) are process-wide, so a value allocated on one side
 may be freed on the other and the run clock is one clock. The library
-refuses a program whose `App`, `Canvas` or `Backend` has another size,
+refuses a program whose `App`, `Canvas`, or `Backend` has another size,
 or whose `UI` tree's types do (`create.ui.ui._UI_LAYOUT`), or whose value it
 is handed or fills, such as a widget or an `Image`, has another layout
 (`layout_of`), the sign of a library built from other source.
@@ -132,7 +132,7 @@ struct _Library(Movable):
 
 
 comptime _CheckSource = def(Int, Int, Int) thin abi("C") -> Bool
-"""`create_check_source`: the library's path, the source file's and an
+"""`create_check_source`: the library's path, the source file's, and an
 error `String`'s addresses; `False`, with the error written, if stale."""
 
 

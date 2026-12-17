@@ -7,7 +7,7 @@ struct OptionalFill
 A fill that may be left out: a `Color`, a `ColorRole` that the colour scheme turns into a colour, a `Gradient`, or `None`.
 
 It is the type of the `fill=` keyword of `Style` and `canvas.style`, so
-each of `fill=Color.RED`, `fill=ColorRole.PRIMARY`, `fill=gradient` and
+each of `fill=Color.RED`, `fill=ColorRole.PRIMARY`, `fill=gradient`, and
 `fill=None` works, as `canvas.fill` takes a colour or a gradient. A
 program passes one of them and never names the type.
 
@@ -15,7 +15,7 @@ program passes one of them and never names the type.
 `Optional` of anything wider in one step, since Mojo makes only one
 conversion.
 
-It is true when a colour, a role or a gradient was given.
+It is true when a colour, a role, or a gradient was given.
 
 Implements `Boolable`, `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -44,7 +44,7 @@ def __init__(out self, none: None)
 def __bool__(self) -> Bool
 ```
 
-Whether a colour, a role or a gradient was given.
+Whether a colour, a role, or a gradient was given.
 
 ### `__eq__`
 

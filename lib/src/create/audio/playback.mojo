@@ -3,7 +3,7 @@
 
 struct Playback(Copyable, Equatable, ImplicitlyCopyable, Movable):
     """One playback of a `Sound`, as `audio.play` and `audio.loop` return it:
-    the handle `stop`, `pause`, `resume`, `volume`, `speed`, `is_playing`
+    the handle `stop`, `pause`, `resume`, `volume`, `speed`, `is_playing`,
     and `is_paused` take.
 
     A `Sound` can have several playbacks at once. One that has ended or

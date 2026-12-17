@@ -1,6 +1,6 @@
-"""Images: loaded from a file, built pixel by pixel, read back and tinted.
+"""Images: loaded from a file, built pixel by pixel, read back, and tinted.
 
-Along the top, one picture saved as JPEG, PNG and BMP, each loaded with
+Along the top, one picture saved as JPEG, PNG, and BMP, each loaded with
 `Image.load`.
 
 Below, a colour wheel built cell by cell in a `PixelBuffer`, then made an

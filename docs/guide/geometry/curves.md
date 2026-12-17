@@ -1,9 +1,9 @@
 # Curves
 
-A curve is a path with no inside: a straight line, part of a circle's edge or a smooth bend through
+A curve is a path with no inside: a straight line, part of a circle's edge, or a smooth bend through
 several points. Curves are drawn with the stroke, so they show only while the stroke is on, and they
 are useful well beyond drawing: a curve can be a path for something to follow, a laser to test for
-hits or the outline of a road. This page explains what the five curves are and how to find points
+hits, or the outline of a road. This page explains what the five curves are and how to find points
 along one.
 
 ## The curves
@@ -14,7 +14,7 @@ along one.
 | `Arc` | Part of a circle's edge | `Arc(position, radius, start_angle, sweep_angle)` |
 | `Bezier` | A smooth bend shaped by two control points | `Bezier(start, control1, control2, end)` |
 | `Spline` | A smooth curve through any number of points | `Spline(points, alpha=, closed=)` |
-| `Path` | Straight lines, arcs and Bézier curves, one after another | `Path(start).line_to(…).bezier_to(…)`, `Path(curve)` |
+| `Path` | Straight lines, arcs, and Bézier curves, one after another | `Path(start).line_to(…).bezier_to(…)`, `Path(curve)` |
 
 A straight line counts as a curve, as in mathematics: it is a path with no inside, like the others.
 Like the shapes, a curve is a plain value, never changed by its own methods.
@@ -48,13 +48,13 @@ Curves also convert to simpler forms:
   straight lines between them never stray more than `tolerance` units from the curve.
 - **`beziers()`** turns it into a list of `Bezier`s that trace it exactly, or for an `Arc`, very
   closely.
-- **`split(t)`** cuts a `Line`, `Arc` or `Bezier` in two at `t`, returning the two pieces as a
+- **`split(t)`** cuts a `Line`, `Arc`, or `Bezier` in two at `t`, returning the two pieces as a
   tuple. A `Spline` can't be split this way, since a piece of a spline isn't itself a spline.
 
-## Moving, turning and scaling
+## Moving, turning, and scaling
 
-Curves move, turn and scale as shapes do (see [Shapes](shapes.md#moving-turning-and-scaling)):
-`move_by(delta)`, `move_to(point)`, `rotate(angle)` and `scale(factor)` each return a new curve of
+Curves move, turn, and scale as shapes do (see [Shapes](shapes.md#moving-turning-and-scaling)):
+`move_by(delta)`, `move_to(point)`, `rotate(angle)`, and `scale(factor)` each return a new curve of
 the same kind, and `about=` turns or scales it about another point. An `Arc` adds the angle to its
 `start_angle`, and the other curves turn their points. A `Spline`'s shape depends only on the
 distances between its points, so turning them turns the whole curve exactly.
@@ -129,9 +129,9 @@ spline.) `closed=True` carries it on from the last point back to the first, for 
 
 ## `Path`
 
-A path is an open line made of pieces, one after another: straight lines, arcs and Bézier curves. It
-can draw what no single curve can, such as a wave, a signature or a road with straight stretches and
-bends.
+A path is an open line made of pieces, one after another: straight lines, arcs, and Bézier curves.
+It can draw what no single curve can, such as a wave, a signature, or a road with straight stretches
+and bends.
 
 A path is built a piece at a time. `Path(start)` begins it at a point, and each call after it adds a
 piece running on from where the last one ended. Each call returns a new path with the piece added,
@@ -171,16 +171,16 @@ an open line or a filled shape.
 - `t` is shared out evenly between the pieces, as a spline's is between its stretches, so with four
   pieces, `t = 0.25` is where the second begins. `at_distance(d)` moves along it at a steady speed.
 - A path with no pieces yet is its one point: `at` and `at_distance` give it, and `length()` is 0.
-- `intersects` takes any shape, curve or point, and every other curve's `intersects` takes a path.
+- `intersects` takes any shape, curve, or point, and every other curve's `intersects` takes a path.
 - A path prints as the calls that build it. A quadratic curve and an arc are kept as the cubic
   Bézier curves they make, so they print as `bezier_to`.
 
-See [lib/examples/paths](../../../lib/examples/paths/main.mojo), which shows its caps, joins and
-dashes, a dot travelling along it and the closest point to the mouse.
+See [lib/examples/paths](../../../lib/examples/paths/main.mojo), which shows its caps, joins, and
+dashes, a dot travelling along it, and the closest point to the mouse.
 
 ## The `Curve` trait
 
 The five curves conform to **`Curve`**, as well as to `Geometry` (see
 [Shapes](shapes.md#the-geometry-and-region-traits)), so a function can take any of them (`def f[C:
-Curve](curve: C)`). `Curve` gives `at`, `tangent`, `length`, `at_distance`, `flatten` and `beziers`.
-`split` exists only on `Line`, `Arc` and `Bezier`.
+Curve](curve: C)`). `Curve` gives `at`, `tangent`, `length`, `at_distance`, `flatten`, and
+`beziers`. `split` exists only on `Line`, `Arc`, and `Bezier`.

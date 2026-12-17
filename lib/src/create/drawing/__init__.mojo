@@ -1,4 +1,4 @@
-"""Drawing: `Canvas`, `Drawable`, `Text`, `Style` and the type of its `fill=`
+"""Drawing: `Canvas`, `Drawable`, `Text`, `Style`, and the type of its `fill=`
 keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the
 settings that shape a frame (`Antialiasing`, `Autoscale`, `Align`,
 `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and

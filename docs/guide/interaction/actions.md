@@ -2,15 +2,15 @@
 
 An **action** is a name for something the player does, such as "jump" or "fire", with any number of
 keys and buttons bound to it, from any device. A program reads the action rather than the keys, so a
-game that jumps on Space, W and a gamepad's south button checks one thing, and the player can change
-the keys without the program's `update` changing. This page explains how to bind keys and buttons to
-an action, how to read it, and how each player has actions of their own.
+game that jumps on Space, W, and a gamepad's south button checks one thing, and the player can
+change the keys without the program's `update` changing. This page explains how to bind keys and
+buttons to an action, how to read it, and how each player has actions of their own.
 
 ## Binding and reading
 
 `app.input` holds the actions. Bind keys and buttons to an action once, in `__init__`, with `bind`,
 and read the action in `update` with the same three questions asked of a key or a button (see
-[Input](input.md#held-pressed-and-released)): `is_pressed`, `just_pressed` and `just_released`.
+[Input](input.md#held-pressed-and-released)): `is_pressed`, `just_pressed`, and `just_released`.
 
 ```mojo
 from create import *
@@ -50,12 +50,12 @@ def main() raises:
     run[Jumper]("Jumper")
 ```
 
-- **A binding is a key, a mouse button or a gamepad button,** and a key can need modifiers held with
-  it (see [Shortcuts with modifiers](#shortcuts-with-modifiers)). A trigger is bound as its button,
-  `Gamepad.RIGHT_TRIGGER`, which is held while the trigger is pulled more than halfway (see
+- **A binding is a key, a mouse button, or a gamepad button,** and a key can need modifiers held
+  with it (see [Shortcuts with modifiers](#shortcuts-with-modifiers)). A trigger is bound as its
+  button, `Gamepad.RIGHT_TRIGGER`, which is held while the trigger is pulled more than halfway (see
   [Gamepads](gamepads.md)).
 - **The bindings of an action merge.** `is_pressed` is true while any of them is held,
-  `just_pressed` when the first goes down and `just_released` when the last comes up. So pressing
+  `just_pressed` when the first goes down, and `just_released` when the last comes up. So pressing
   Space while W already holds "jump" is not a second jump.
 - **Actions are read once a frame, before `update`.** An action bound or unbound in `update` reads
   its new bindings from the next frame.
@@ -113,14 +113,14 @@ app.input.bind_axis("throttle", positive=Key.W, gamepad_axis=GamepadAxis.RIGHT_T
 self.heading -= app.input.axis("turn") * 3 * app.time.delta
 ```
 
-**An action is one kind,** buttons, an axis or a vector, set by the first call that binds it.
+**An action is one kind,** buttons, an axis, or a vector, set by the first call that binds it.
 Reading it the wrong way, such as `is_pressed("move")`, stops the program and names the read to use.
 So does binding it another way while it has bindings: unbind it first.
 
 ## Shortcuts with modifiers
 
 A key binding can need modifier keys held with it, as a shortcut such as Ctrl+S does. Give the key
-to `Binding` with the modifiers it needs: `ctrl`, `shift`, `alt` and `super` (the Windows key on a
+to `Binding` with the modifiers it needs: `ctrl`, `shift`, `alt`, and `super` (the Windows key on a
 PC, Command on a Mac). Each matches the key on either side of the keyboard, as `Key.CTRL` does (see
 [Keyboard](keyboard.md#modifier-keys)).
 
@@ -200,7 +200,7 @@ player with neither stops the program too.
 ## Built-in actions
 
 Some actions are built in. The run acts on two of them itself, once `update` returns, and a `UI`
-moves its focus by the others. They are ordinary actions, so a program reads, rebinds and unbinds
+moves its focus by the others. They are ordinary actions, so a program reads, rebinds, and unbinds
 them with the same calls as its own. Their keys are in player 0's actions, and their gamepad buttons
 in every player's:
 

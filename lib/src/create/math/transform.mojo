@@ -10,7 +10,7 @@ from std.reflection import call_location
 
 struct Transform(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """A change of position applied to points: moving, turning, scaling,
-    mirroring and shearing, or any combination of them.
+    mirroring, and shearing, or any combination of them.
 
     Build one from its parts, which apply in a fixed order: scaled first,
     then turned, then moved.
@@ -133,12 +133,12 @@ struct Transform(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         )
 
     def apply(self, point: Point) -> Point:
-        """Where `point` ends up: turned, scaled and moved."""
+        """Where `point` ends up: turned, scaled, and moved."""
         var p = self._apply_xy(point.x, point.y)
         return Point(p[0], p[1])
 
     def apply(self, vector: Vector) -> Vector:
-        """`vector` turned, scaled and sheared, but not moved: a movement is
+        """`vector` turned, scaled, and sheared, but not moved: a movement is
         the same wherever it starts, so the translation doesn't change it."""
         return Vector(
             self._xx * vector.x + self._xy * vector.y,

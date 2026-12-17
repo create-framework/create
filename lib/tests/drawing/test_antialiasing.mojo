@@ -118,7 +118,7 @@ def test_an_inset_shadow_edge_is_partly_covered() raises -> None:
 struct WhollyShadowed[kind: Int](Program):
     """A cyan shape on black under an opaque black inset shadow thrown so
     far that it covers the whole of the shape's inside: a circle, whose
-    shadow is analytic, a rounded triangle, a Bézier or text."""
+    shadow is analytic, a rounded triangle, a Bézier, or text."""
 
     var _unused: Int
 

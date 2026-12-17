@@ -486,7 +486,7 @@ def test_fractional_sizes_round_once_scaled() raises -> None:
 
 
 def test_unset_number_keywords_take_none_or_any_number() raises -> None:
-    # An integer literal, a float, `None` and a forwarded `Optional` all
+    # An integer literal, a float, `None`, and a forwarded `Optional` all
     # reach a number keyword, like every other optional keyword.
     var s = _r(Style(shadow_blur=12, shadow_spread=1.5))
     assert_equal(s.shadow_blur, 12.0)

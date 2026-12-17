@@ -20,7 +20,7 @@ comptime _SUPER = 8
 
 
 struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
-    """One key or button bound to an action: a `Key`, a `Mouse` or a
+    """One key or button bound to an action: a `Key`, a `Mouse`, or a
     `Gamepad`. Each converts to a `Binding`, so `bind` takes them as
     they are: `bind("jump", Key.SPACE, Gamepad.SOUTH)`.
 
@@ -52,7 +52,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         super: Bool = False,
     ):
         """A binding to `key`, held with the modifiers given as `True`:
-        `ctrl`, `shift`, `alt` and `super` (the Windows key on a PC,
+        `ctrl`, `shift`, `alt`, and `super` (the Windows key on a PC,
         Command on a Mac)."""
         self._kind = _KEY
         self._code = key.value

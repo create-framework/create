@@ -3,7 +3,7 @@
 Every kind but the two analytic primitives (rectangles and circles, which
 each replay rasterises from their equations) is lowered to `Pieces` by
 `shape_pieces` (`_lower.mojo`) before it is drawn: lines, curves, sectors,
-polygons and triangles. The CPU fills each piece with `fill_quad` or
+polygons, and triangles. The CPU fills each piece with `fill_quad` or
 `fill_convex`, whose half-open rule composites an edge two pieces share
 exactly once; the GPU pushes them as vertices. So the two backends draw the
 same pieces, and each needs one path for all of them rather than one per
@@ -56,7 +56,7 @@ struct Pieces(Movable):
         return len(self.stroke_quads) > 0 or len(self.stroke_polygons) > 0
 
     def add_stroke(mut self, strip: StrokePieces):
-        """Add a stroke strip's quads, caps and joins to the stroke."""
+        """Add a stroke strip's quads, caps, and joins to the stroke."""
         for p in strip.quads:
             self.stroke_quads.append(p)
         for polygon in strip.polygons:

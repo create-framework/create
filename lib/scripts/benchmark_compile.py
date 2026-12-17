@@ -9,7 +9,7 @@
 
 It builds the package once, then builds each program with `mojo build`, one
 after another, each build missing the compiler's cache (a fresh, empty
-MODULAR_CACHE_DIR), and prints the median build time, the spread of the runs
+MODULAR_CACHE_DIR), and prints the median build time, the spread of the runs,
 and how many functions the program's LLVM IR defines. The programs are three
 baselines (an empty `main`, a `main` that only imports Create, and
 lib/examples/hello), one program for each package (lib/benchmarks/compile/use_*.mojo)
@@ -56,7 +56,7 @@ BASELINE = PROGRAMS / "imports.mojo"
 
 
 def default_programs() -> list[Path]:
-    """The baselines, hello, each package's program and everything.mojo."""
+    """The baselines, hello, each package's program, and everything.mojo."""
     packages = sorted(PROGRAMS.glob("use_*.mojo"))
     return [PROGRAMS / "empty.mojo", PROGRAMS / "imports.mojo", HELLO, *packages,
             PROGRAMS / "everything.mojo"]

@@ -84,7 +84,7 @@ def test_a_space_leaves_room_in_a_column() raises -> None:
 
 
 def test_a_row_shares_what_is_left_over_by_grow() raises -> None:
-    # widths 80, 100 and 0 start the row, and its 300 left over is shared
+    # widths 80, 100, and 0 start the row, and its 300 left over is shared
     # 1 : 3 between the last two
     var ui = UI()
     var line = ui.add(Row(rect=Rectangle((0, 0), 500, 40), gap=10))

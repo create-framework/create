@@ -8,7 +8,7 @@ differently, and where to find the Create version of the calls you know.
 These look like Processing but behave differently, and each one catches people out:
 
 - **The origin is the centre of the screen, and y increases upwards.** `canvas.left()` and
-  `canvas.bottom()` are negative, something falling moves towards negative y and `rotate` turns
+  `canvas.bottom()` are negative, something falling moves towards negative y, and `rotate` turns
   counter-clockwise. See [Coordinates](coordinates.md#creates-coordinate-system).
 - **Every shape is positioned by its centre**, rectangles and images included, as if
   `rectMode(CENTER)` and `imageMode(CENTER)` were always on.
@@ -43,8 +43,8 @@ These look like Processing but behave differently, and each one catches people o
   field of it, given its starting value in `__init__`, which is the struct's constructor and does
   `setup()`'s job. See [Programs](programs.md#parameters-and-fields).
 - **The sketch's globals are on `app`.** What Processing makes global in every sketch, such as
-  `frameCount`, `mouseX` and `keyPressed`, is on the `app` that `__init__` and `update` are handed,
-  in three groups: `app.time`, `app.input` and `app.window`. So `frameCount` is
+  `frameCount`, `mouseX`, and `keyPressed`, is on the `app` that `__init__` and `update` are handed,
+  in three groups: `app.time`, `app.input`, and `app.window`. So `frameCount` is
   `app.time.frame_count()`, and `keyPressed()` with `keyCode == UP` is
   `app.input.just_pressed(Key.UP)`. Drawing is on the `canvas` beside it.
 
@@ -102,7 +102,7 @@ These look like Processing but behave differently, and each one catches people o
 | `keyPressed()`, `keyCode` | `if app.input.just_pressed(Key.UP):` in `update` |
 | `key` (the character typed) | `app.input.typed_text`, this frame's typed characters, with [text input enabled](../interaction/typing.md#enabling-text-input) |
 
-### Maths, images and data
+### Maths, images, and data
 
 | Processing | Create |
 |---|---|

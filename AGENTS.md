@@ -16,8 +16,8 @@ loads when you work there; read it before changing anything in the project:
 
 | Folder | Holds | Read |
 |---|---|---|
-| [lib/](lib/) | The library: its source, tests, examples, benchmarks, project template, package recipe and build scripts | [lib/AGENTS.md](lib/AGENTS.md) |
-| [cli/](cli/) | The command line tool, `create-cli`: one POSIX `sh` script, its tests and its package recipe | [cli/AGENTS.md](cli/AGENTS.md) |
+| [lib/](lib/) | The library: its source, tests, examples, benchmarks, project template, package recipe, and build scripts | [lib/AGENTS.md](lib/AGENTS.md) |
+| [cli/](cli/) | The command line tool, `create-cli`: one POSIX `sh` script, its tests, and its package recipe | [cli/AGENTS.md](cli/AGENTS.md) |
 | [docs/](docs/) | The documentation site: the user guide and the generated API reference | [docs/AGENTS.md](docs/AGENTS.md) |
 
 The release procedure is described in [RELEASING.md](RELEASING.md).
@@ -31,7 +31,7 @@ The release procedure is described in [RELEASING.md](RELEASING.md).
 - **Follow the templates when opening an issue or a pull request.** GitHub's web page offers them,
   but `gh` doesn't. Write an issue from the matching form in
   [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/) (a bug, a feature, an enhancement of something
-  that exists, a performance problem or the documentation): each of the form's fields as a heading,
+  that exists, a performance problem, or the documentation): each of the form's fields as a heading,
   and the form's label. Write a pull request's description from
   [.github/pull_request_template.md](.github/pull_request_template.md), with the checklist items
   that don't apply deleted. `gh pr create --fill` skips the template, so pass the body with

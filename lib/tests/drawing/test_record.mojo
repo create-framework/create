@@ -301,7 +301,7 @@ def test_with_the_autoclear_off_a_recording_keeps_what_the_screen_keeps() raises
     )
     var gif = decode_gif(_path(20))
     assert_equal(len(gif.frames), 4)
-    # The frames at 0, 32, 48 and 64 ms: squares 0, 0 to 2, 0 to 3 and 0 to
+    # The frames at 0, 32, 48, and 64 ms: squares 0, 0 to 2, 0 to 3, and 0 to
     # 4. Square 1, drawn in the frame no slot captured, is kept all the same,
     # and the white from create stays under them all.
     var last = [0, 2, 3, 4]
@@ -343,7 +343,7 @@ def test_with_the_autoclear_off_a_recording_starts_from_the_screen() raises -> (
 
 
 def test_a_transparent_recording_leaves_the_background_out() raises -> None:
-    # A 30 fps recording of 16 ms frames: frames 1, 4 and 6, at 0, 48 and
+    # A 30 fps recording of 16 ms frames: frames 1, 4, and 6, at 0, 48, and
     # 80 ms, the first in each 33 ms slot.
     _ = run_headless[Mover](_WIDTH, _HEIGHT, 10, antialiasing=Antialiasing.OFF)
     var gif = decode_gif(_path(30))

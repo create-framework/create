@@ -1,17 +1,17 @@
 # Style
 
 The style is everything about how a shape looks rather than where it is: its fill, its stroke, its
-shadow, the font of its text and how it blends with what is already on the screen. This page
+shadow, the font of its text, and how it blends with what is already on the screen. This page
 explains how the style works as a whole: what it starts as, the four ways to change it, and the
 settings that affect everything a render call draws at once. (A **render call** is any call that
 draws, such as `canvas.circle` or `canvas.text`.) The parts of the style each have a page of their
 own:
 
 - [Colours](colours.md): making a `Color`, and mixing and fading colours.
-- [Strokes](strokes.md): the outline, where it sits, how its ends look and dashes.
+- [Strokes](strokes.md): the outline, where it sits, how its ends look, and dashes.
 - [Gradients](gradients.md): fills that blend from one colour to another.
 - [Shadows](shadows.md): drop shadows and inset shadows.
-- [Text](text.md): fonts, alignment, lines and wrapping.
+- [Text](text.md): fonts, alignment, lines, and wrapping.
 
 A style setting applies to every render call made after it. Set in `__init__`, it lasts for every
 frame; set in `update`, until the end of the frame or until the `with` block it was set in ends (see
@@ -24,9 +24,9 @@ switched on and 1 unit thick, and a white fill, which is switched off. Text is b
 drawn with no style at all is a thin black outline, which shows up on the light grey every frame
 starts with (see [The canvas](canvas.md#the-background)).
 
-## Fill, stroke and text colours
+## Fill, stroke, and text colours
 
-**The fill, the stroke and text each have their own colour**, set by `fill`, `stroke` and
+**The fill, the stroke, and text each have their own colour**, set by `fill`, `stroke`, and
 `text_color`. To hide text, use `canvas.text_color(Color.TRANSPARENT)`.
 
 **Each part is switched on and off with a verb.** `disable_fill()` and `disable_stroke()` switch a
@@ -117,7 +117,7 @@ over the current style as a block's is, for that one call (see [Your own
 types](canvas.md#your-own-types)). A style written out in the call reads better as a `with` block
 around it, even for a single call.
 
-As with the style calls, naming any part of the fill, stroke or shadow switches that part on when
+As with the style calls, naming any part of the fill, stroke, or shadow switches that part on when
 the style is applied, unless its `*_enabled` keyword says otherwise, so `Style(fill=Color.RED)`
 fills.
 
@@ -146,10 +146,10 @@ Printing a style shows only the parts it sets: `print(Style(fill=Color.RED))` pr
 `Style(fill=Color(255, 0, 0, 255))`.
 
 A keyword that takes a number (`stroke_thickness`, `shadow_blur`, `shadow_spread`, `font_size`,
-`opacity` and the like) accepts a whole number or a decimal alike, such as `12` or `1.5`.
+`opacity`, and the like) accepts a whole number or a decimal alike, such as `12` or `1.5`.
 
 **Corner radius** is part of the style only for shapes the canvas builds from numbers:
-`canvas.corner_radius(radius)` rounds every `canvas.rectangle`, `triangle`, `polygon` and `sector`
+`canvas.corner_radius(radius)` rounds every `canvas.rectangle`, `triangle`, `polygon`, and `sector`
 drawn after it. A shape value keeps its own radius (see [Corner
 radius](../geometry/shapes.md#corner-radius)), so `with canvas.style(corner_radius=8):
 canvas.draw(rect)` does not round `rect`.
@@ -177,22 +177,22 @@ with canvas.style(self.banner):
 ```
 
 The style calls take a role too, wherever they take a colour: `canvas.fill(ColorRole.PRIMARY)`,
-`canvas.stroke(ColorRole.OUTLINE, 2)`, `canvas.text_color(ColorRole.ON_SURFACE)`, `canvas.tint(...)`
-and `canvas.shadow(...)`. The style keeps the role, so a later `canvas.set_color_scheme(...)`
-changes the colour of what is drawn after it. That includes a role set in `__init__`, whichever of
-the two calls comes first there, and a dark mode switched on in `update`, which every later frame
-starts in.
+`canvas.stroke(ColorRole.OUTLINE, 2)`, `canvas.text_color(ColorRole.ON_SURFACE)`,
+`canvas.tint(...)`, and `canvas.shadow(...)`. The style keeps the role, so a later
+`canvas.set_color_scheme(...)` changes the colour of what is drawn after it. That includes a role
+set in `__init__`, whichever of the two calls comes first there, and a dark mode switched on in
+`update`, which every later frame starts in.
 
-## Tint, opacity and blend modes
+## Tint, opacity, and blend modes
 
 These three settings apply to everything a render call draws, images included, but never to
 `background()`. A shape's fill and stroke never overlap, so a translucent shape is evenly
 translucent, with no darker band where the two meet.
 
 - **`canvas.tint(color)`** multiplies every colour of the call by `color`, channel by channel: the
-  fill, a gradient's stops, the stroke, text, the shadow and each pixel of an image. The default,
+  fill, a gradient's stops, the stroke, text, the shadow, and each pixel of an image. The default,
   white, leaves the colours as they are. The tint's alpha multiplies with `opacity`. Where `fill`,
-  `stroke` and `text_color` each set one part, a tint recolours everything the call draws at once;
+  `stroke`, and `text_color` each set one part, a tint recolours everything the call draws at once;
   to limit it to a few calls, set it with `with canvas.style(tint=...)`. Multiplying can only
   darken, so a tint can't flash a sprite white.
 - **`canvas.opacity(a)`**, from 0 to 1, fades the whole call.

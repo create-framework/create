@@ -25,12 +25,12 @@ closes the list, and a click anywhere else closes it without choosing.
 The list opens below the field, or above it where that leaves more
 room, and shows at most `max_items` at once: the mouse wheel scrolls
 the rest into view. While the list is open, it counts as part of the
-dropdown: `is_hovered()`, `just_pressed()`, `is_pressed()` and `just_released()` answer
+dropdown: `is_hovered()`, `just_pressed()`, `is_pressed()`, and `just_released()` answer
 for the field and the list together.
 
 In a `UI`, it works without a mouse too. While it has focus, Enter,
-Space or a gamepad's south button opens its list; then the up and down
-arrows or the gamepad's push move the mark, Enter, Space or the south
+Space, or a gamepad's south button opens its list; then the up and down
+arrows or the gamepad's push move the mark, Enter, Space, or the south
 button choose the marked item, and Escape or the east button close the
 list without choosing, keeping focus on it. Tab closes it and moves
 on.
@@ -84,7 +84,7 @@ def __init__(
 def update(mut self, mut app: App, mut canvas: Canvas) raises
 ```
 
-Read what the mouse did to it this frame, opening, choosing and closing, and work out its look: call it before drawing it.
+Read what the mouse did to it this frame, opening, choosing, and closing, and work out its look: call it before drawing it.
 
 It is drawn in the canvas's colours,
 `canvas.color_scheme()`.
@@ -149,4 +149,4 @@ Whether it is held: pressed on it, and the button not let go since, wherever the
 def just_released(self) -> Bool
 ```
 
-Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space or a gamepad's south button press as a click does (a button, checkbox, switch or dropdown) reports that too.
+Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space, or a gamepad's south button press as a click does (a button, checkbox, switch, or dropdown) reports that too.

@@ -7,12 +7,12 @@ struct App
 The run's state: everything that outlives a frame, in three groups.
 
 `window` holds the window's settings, such as the design size, the
-title and the cursor, and `close()`, which ends the run. `time` holds
+title, and the cursor, and `close()`, which ends the run. `time` holds
 the frame clock, which the loop ticks before each `update`, and the
 time's settings. `input` holds every device and action, which the loop
 folds the frame's events into before each `update`, and the input
 settings. So `app.window.set_title("Level 2")`,
-`app.time.pause()` and `app.input.just_pressed(Key.SPACE)`.
+`app.time.pause()`, and `app.input.just_pressed(Key.SPACE)`.
 
 Handed alongside the `Canvas` to the program's `__init__`, at the
 start of frame 1, and to every `Program.update`, frame 1's included. The

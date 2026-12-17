@@ -13,8 +13,8 @@ struct OptionalColor(
     """A colour that may be left out: a `Color`, a `ColorRole` that the
     colour scheme turns into a colour, or `None`.
 
-    It is the type of a style's colour keywords, such as `fill=`, `stroke=`
-    and `text_color=`, so each of `fill=Color.RED`, `fill=ColorRole.PRIMARY`
+    It is the type of a style's colour keywords, such as `fill=`, `stroke=`,
+    and `text_color=`, so each of `fill=Color.RED`, `fill=ColorRole.PRIMARY`,
     and `fill=None` works. A program passes a colour or a role and never
     names the type.
 

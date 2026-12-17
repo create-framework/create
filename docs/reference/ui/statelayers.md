@@ -6,7 +6,7 @@ struct StateLayers
 
 How strongly a widget shows its state.
 
-A hovered, pressed or dragged widget moves its OKLCH lightness
+A hovered, pressed, or dragged widget moves its OKLCH lightness
 by that step towards its text colour: 0.05 is a quiet change, which
 shows without changing what colour the widget reads as,
 and the same step looks like the same change on any colour. A disabled

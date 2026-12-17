@@ -35,9 +35,9 @@ def save_path(game: String, file: String) raises -> String:
     can't be created raises. Pass the same `game` every time, a fixed name
     rather than the window's title, which may change.
 
-    A `game` that is empty, `.` or `..`, or holds a `/`, stops the program,
+    A `game` that is empty, `.`, or `..`, or holds a `/`, stops the program,
     and so does a `file` that doesn't name a file inside the folder: one that
-    is empty, absolute or ends in `/`, or has a part that is empty, `.` or
+    is empty, absolute, or ends in `/`, or has a part that is empty, `.`, or
     `..`.
     """
     _check_names(game, file, call_location())

@@ -53,7 +53,7 @@ struct NumberField(
     to `decimals` places. Text that isn't a number puts the value back as
     it was. The − and + buttons step the value by `step`, and so do the up
     and down arrows while the field has focus, and a gamepad's push in a
-    `UI`. `is_hovered()`, `just_pressed()`, `is_pressed()` and `just_released()` answer for
+    `UI`. `is_hovered()`, `just_pressed()`, `is_pressed()`, and `just_released()` answer for
     the field and both buttons together.
 
     Its parts: `container` and `text_style` are the field's, as a text
@@ -75,7 +75,7 @@ struct NumberField(
     """Where it is: the field, then the − and + buttons at its right end. A
     turned `rect` turns all three, their text included."""
     var step: Float64
-    """How far the buttons, the arrows and a gamepad step the value."""
+    """How far the buttons, the arrows, and a gamepad step the value."""
     var decimals: Int
     """How many places after the point the value is rounded to and shown
     with: whole numbers at 0."""
@@ -250,7 +250,7 @@ struct NumberField(
         self._plus.rect = _turned(self.rect, parts[2])
 
     def _parts(self) -> Tuple[Rectangle, Rectangle, Rectangle]:
-        """Where its field, minus button and plus button go in `rect`: the
+        """Where its field, minus button, and plus button go in `rect`: the
         buttons square, at its right end, in the frame where `rect` is
         upright."""
         var rect = _upright(self.rect)
@@ -295,7 +295,7 @@ struct NumberField(
 
     def just_changed(self) -> Bool:
         """Whether its last `update` changed `value`, by typing, a button,
-        an arrow or a gamepad."""
+        an arrow, or a gamepad."""
         return self._changed
 
     def _cursor(self) -> Optional[Cursor]:
@@ -314,7 +314,7 @@ struct NumberField(
         return None
 
     def _pointer_state(self) -> _Pointer:
-        """Its field's and buttons' together: over, pressed, held or
+        """Its field's and buttons' together: over, pressed, held, or
         clicked when any of them is."""
         var field = self._field._pointer
         var minus = self._minus._pointer

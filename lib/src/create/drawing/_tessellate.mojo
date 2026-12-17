@@ -1,7 +1,7 @@
 """`RenderCommand`s to device-space triangles, with no GL in sight.
 
 The GL backend's geometry is decided here rather than in `_gl_backend.mojo` so
-that it is testable without a context, a window or a GPU: everything below is
+that it is testable without a context, a window, or a GPU: everything below is
 arithmetic over `Float64` producing a `List[Float32]`, and
 `lib/tests/drawing/test_tessellate.mojo` asserts on the numbers directly.
 
@@ -76,16 +76,16 @@ comptime MODE_TEXTURE: Float32 = 2.0
 comptime MODE_SILHOUETTE: Float32 = 3.0
 """Image shadow: the vertex colour, its alpha scaled by the sampled alpha."""
 comptime MODE_SHADOW_BOX: Float32 = 4.0
-"""Blurred rectangle, rounded rectangle, circle or butt- or square-capped
+"""Blurred rectangle, rounded rectangle, circle, or butt- or square-capped
 line shadow: `uv` is the
 position relative to the box's centre, `s0, s1` its half-extents, `s2` its
-corner radius and `s3` its ring thickness, all over sigma."""
+corner radius, and `s3` its ring thickness, all over sigma."""
 comptime MODE_SHADOW_EDGES: Float32 = 5.0
 """Blurred triangle shadow: `s0..s2` are the signed distances inside its
 three edges and `s3` its ring thickness, all over sigma."""
 comptime MODE_INSET_BOX: Float32 = 6.0
-"""Inset shadow of a rectangle, rounded rectangle or circle: `MODE_SHADOW_BOX`'s
-parameters with no ring, the coverage inverted. Every other region's or
+"""Inset shadow of a rectangle, rounded rectangle, or circle:
+`MODE_SHADOW_BOX`'s parameters with no ring, the coverage inverted. Every other region's or
 curve's inset shadow is its interior drawn again in `MODE_SILHOUETTE`
 (`emit_masked_pieces`)."""
 

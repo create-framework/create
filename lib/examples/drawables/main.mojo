@@ -1,6 +1,6 @@
 """A program's own type drawn with `canvas.draw`, like any shape.
 
-`Rocket` is built from shapes, a `Capsule`, a nose and two fins, and is
+`Rocket` is built from shapes, a `Capsule`, a nose, and two fins, and is
 `Drawable`: its `draw_to` draws those parts, and nothing else. It sets no
 colour, so each rocket below takes the style around its `canvas.draw`, as a
 `Circle` would: a fill, an outline, or both. It knows nothing of where it is

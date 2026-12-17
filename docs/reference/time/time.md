@@ -186,4 +186,4 @@ Ask for another frame after this one, without waiting for an event: call it ever
 def is_redraw_needed(self) -> Bool
 ```
 
-Whether this frame has to be drawn in full in `FrameMode.ON_DEMAND`: the window's size, the pixel density, the design size or the autoscale changed since the last frame shown, as a change of window mode usually does, so the last image no longer fits. A frame that draws nothing is then cleared rather than kept. Always `False` in `FrameMode.CONTINUOUS`, where every frame is drawn.
+Whether this frame has to be drawn in full in `FrameMode.ON_DEMAND`: the window's size, the pixel density, the design size, or the autoscale changed since the last frame shown, as a change of window mode usually does, so the last image no longer fits. A frame that draws nothing is then cleared rather than kept. Always `False` in `FrameMode.CONTINUOUS`, where every frame is drawn.

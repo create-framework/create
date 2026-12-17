@@ -1,25 +1,25 @@
 # Contributing to the command line tool
 
 **create-cli** is the command line tool for Create, the creative coding library for Mojo, and lives
-in this folder. It starts, runs, builds and updates Create projects, and leaves the work itself to
+in this folder. It starts, runs, builds, and updates Create projects, and leaves the work itself to
 [pixi](https://pixi.sh).
 
 This guide is for anyone working on the command line tool: what it values, how to make a first
 change, how it is organised, building and testing it, and its code's conventions. What applies to
 the whole repository is in the [main contributing guide](../CONTRIBUTING.md): what the project
-values, how a change lands, commit messages and the prose style. Releases are cut by a maintainer,
+values, how a change lands, commit messages, and the prose style. Releases are cut by a maintainer,
 as [RELEASING.md](../RELEASING.md) describes. Using the tool is covered in the [README](README.md).
 
 ## What the CLI values
 
 The CLI follows [Create's design ethos](../CONTRIBUTING.md#design-ethos): intuitive, ergonomic,
-modular, consistent, composable and performant. For a command line tool that means:
+modular, consistent, composable, and performant. For a command line tool that means:
 
 - **Intuitive:** Commands and options say what they do, in full words. Every command has a `--help`,
   and an error says what went wrong and what to do about it.
 - **Ergonomic:** The common path is one short command that works from anywhere inside a project.
   Pixi's output is shown only when it helps (`--verbose`, or a failure).
-- **Consistent:** Commands take their options, report their steps and fail alike, through the same
+- **Consistent:** Commands take their options, report their steps, and fail alike, through the same
   helpers (`die`, `step`, `quietly`).
 - **No lock-in:** A project is a plain pixi project. Everything the CLI does, pixi can do by hand;
   the CLI keeps no configuration or state of its own.
@@ -63,7 +63,7 @@ every task from the repository's root, not from this folder.
 |---|---|
 | [bin/create](bin/create) | The CLI: one POSIX `sh` script, with a `cmd_<name>` and a `usage_<name>` per command |
 | [tests/unit.sh](tests/unit.sh) | Offline tests: `bin/create` against a stub `pixi` that records how it is called |
-| [tests/e2e.sh](tests/e2e.sh) | End to end, against the real pixi and the newest Create: `create new`, then `build`, `update`, `upgrade` and `doctor` |
+| [tests/e2e.sh](tests/e2e.sh) | End to end, against the real pixi and the newest Create: `create new`, then `build`, `update`, `upgrade`, and `doctor` |
 | [recipe/recipe.yaml](recipe/recipe.yaml) | The `noarch` conda package; the build writes the repository's version into the script |
 | [scripts/package.sh](scripts/package.sh) | Builds the package at the repository's version, `version` in the root `pixi.toml` |
 
@@ -93,7 +93,7 @@ Two tiers of automated checks:
 | Where | Runs |
 |---|---|
 | `pre-commit` hook (after `pixi run setup`) | `pixi run cli-lint` and `pixi run cli-test`, when a staged path can reach them (see `.githooks/_inert.sh`). About a second |
-| CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)), every PR and push to `main` that can reach the CLI, and weekly | `linux-x86-64-cli`: the lint, the offline tests, the end-to-end test and the package; `macos-cli`: the same without the lint, not required to merge. The weekly run tests the CLI against new pixi and Create releases while it is unchanged |
+| CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)), every PR and push to `main` that can reach the CLI, and weekly | `linux-x86-64-cli`: the lint, the offline tests, the end-to-end test, and the package; `macos-cli`: the same without the lint, not required to merge. The weekly run tests the CLI against new pixi and Create releases while it is unchanged |
 
 ## Code conventions
 
@@ -137,8 +137,8 @@ Guidelines](https://clig.dev).
 to stderr after a wrong command follows stderr's choice.
 
 **Symbols.** `==>` starts a step and `->` joins an old version to a new one. `create doctor` marks a
-line `✓`, `–` or `✗`, or `ok`, `--` and `!!` where the locale is not UTF-8. Nothing else: no emoji,
-spinners, boxes or progress bars.
+line `✓`, `–`, or `✗`, or `ok`, `--`, and `!!` where the locale is not UTF-8. Nothing else: no
+emoji, spinners, boxes, or progress bars.
 
 **The shapes output takes:**
 

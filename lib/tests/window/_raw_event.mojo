@@ -59,7 +59,7 @@ def write_pointer(
 
 def events_without_focus[W: NativeWindow](mut window: W) raises -> List[Event]:
     """`window.events()` without its focus changes. SDL's dummy driver hides,
-    shows and refocuses every window a process opens on its own, so a test
+    shows, and refocuses every window a process opens on its own, so a test
     counting the events it pushed has to look past those."""
     var events = List[Event]()
     for event in window.events():

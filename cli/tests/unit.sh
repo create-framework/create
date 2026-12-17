@@ -1,6 +1,6 @@
 #!/bin/sh
 # Offline tests: runs bin/create against a stub pixi on PATH that records how
-# it is called, so argument handling, cleanup, finding the project and error
+# it is called, so argument handling, cleanup, finding the project, and error
 # paths are tested in a second, without the network. tests/e2e.sh tests
 # against the real pixi.
 #

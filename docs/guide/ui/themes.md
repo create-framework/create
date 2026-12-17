@@ -49,7 +49,7 @@ reads back the colours it draws in.
 `ColorScheme.light()` and `ColorScheme.dark()` are the two built-in schemes. Both take colours to
 replace their own, and a colour given without its partner for text gets black or white, whichever
 reads better on it. A `surface` or `on_surface` given also changes the colours worked out from the
-two: the background, the quieter text, the outlines and the surface containers. A `surface` given
+two: the background, the quieter text, the outlines, and the surface containers. A `surface` given
 remixes every colour's `_container` with it too, keeping the colour itself. So making the buttons
 orange is one word:
 
@@ -64,7 +64,7 @@ A `ColorScheme`'s colours come in pairs of **roles**, each colour a widget is fi
 | Roles | Used for |
 |---|---|
 | `primary`, `on_primary` | The most important actions, such as a filled button |
-| `secondary`, `tertiary` and their `on_` partners | Less prominent actions and accents |
+| `secondary`, `tertiary`, and their `on_` partners | Less prominent actions and accents |
 | `error`, `on_error` | Mistakes and warnings |
 | Each of those as `_container`, with `on_..._container` | A quieter fill of the same colour, such as a tonal button's |
 | `background`, `surface`, `on_surface`, `on_surface_variant` | What everything sits on, and text on it |
@@ -97,7 +97,7 @@ var night = ColorScheme.from_seed(Color.hex(0xE07A2E), dark=True)  # the same, d
 ```
 
 The seed's hue gives the primary colour, a greyer secondary, a tertiary turned round the colour
-wheel, near-greys for the surfaces and a fixed red for errors. Each role then takes a fixed
+wheel, near-greys for the surfaces, and a fixed red for errors. Each role then takes a fixed
 lightness, the same in every hue, with enough difference between each colour and its `on_` partner
 that the two always read together, whatever the seed. The lightness is measured as the eye sees it,
 which is what [OKLCH](../drawing/colours.md#lightness-that-looks-even) is for. A grey seed gives
@@ -115,8 +115,8 @@ and read it by name, such as `ui.set_spacing(12)` and `ui.spacing()`.
 |---|---|---|
 | `corner_radius` | 4 | How round the controls' corners are: buttons, fields, dropdowns, the highlight behind a tab, a tooltip. A panel and a dropdown's open list are rounded twice as much, so a control in a panel's corner follows its curve, and a checkbox's box at most 4.5, so it stays a box. `self.ui.set_corner_radius(0)` squares them all |
 | `spacing` | 8 | The gap between the widgets in a column or row. A panel's inside is inset by twice it, and a `Space` leaves twice it empty |
-| `control_height` | 40 | How tall a button, slider, checkbox or text field is when the `UI` sizes it |
-| `state_layers` | | How strongly a widget shows that it is hovered, pressed or disabled (see [below](#hovered-pressed-and-disabled)) |
+| `control_height` | 40 | How tall a button, slider, checkbox, or text field is when the `UI` sizes it |
+| `state_layers` | | How strongly a widget shows that it is hovered, pressed, or disabled (see [below](#hovered-pressed-and-disabled)) |
 | `focus_ring` | | The ring round a widget focused from the keyboard or a gamepad (see [Focus rings](focus.md#focus-rings)) |
 
 ```mojo
@@ -128,10 +128,10 @@ ui.set_spacing(12)  # roomier columns and rows
 
 ## Styling one widget
 
-**A button, a label, a picture and a panel take a `Style`,** the same one the canvas draws with (see
-[Style](../drawing/style.md)). Each part it leaves unset comes from the widget's defaults, so a
+**A button, a label, a picture, and a panel take a `Style`,** the same one the canvas draws with
+(see [Style](../drawing/style.md)). Each part it leaves unset comes from the widget's defaults, so a
 style only says what differs: `Style(corner_radius=0)` gives a button square corners and keeps its
-colours. For a button, `fill` is the colour behind the text, `stroke` its outline and `text_color`
+colours. For a button, `fill` is the colour behind the text, `stroke` its outline, and `text_color`
 and the `font_*` parts its text; for a label, the text; for a panel, its surface, with `text_color`
 the colour of text on it. Anything a `Style` can do, a widget's style can do too, such as a gradient
 fill or a dashed outline:
@@ -148,7 +148,7 @@ The style is a field of the widget, so it can change later: `self.ui[self.stop].
 Style(fill=Color.RED)`.
 
 **A button's ready-made styles are where a look of your own starts.** `Button.FILLED`, `TONAL`,
-`OUTLINED` and `TEXT` name their colours by `ColorRole`, so they follow the colours they are drawn
+`OUTLINED`, and `TEXT` name their colours by `ColorRole`, so they follow the colours they are drawn
 in, and `with` builds on one. Keep a look you use more than once as a constant:
 
 ```mojo
@@ -163,7 +163,7 @@ var undo = ui.add(Button("Undo", style=TOOL))
 what a part's style means follows from the shape. A slider's `track` is a line, so its `stroke` and
 `stroke_thickness` are the track's colour and thickness, and `active_track`, the line from the start
 to the handle, takes what it leaves unset from `track`. Its `handle` is a rectangle: its `fill` is
-the handle's colour, its `stroke` an outline round it and its `corner_radius` how round it is. A
+the handle's colour, its `stroke` an outline round it, and its `corner_radius` how round it is. A
 radius of half its size makes it round, and 0 square. A style has no size, so the slider takes the
 handle's: `handle_size=` for a square, or `handle_width=` and `handle_height=` together for any
 rectangle, such as a thin upright handle. Half the `control_height` square unless given:
@@ -194,8 +194,8 @@ corners; `tick` is the lines of the tick; and `text_style` is the text beside it
 A text field's `container` is the field, a rectangle, an outline unless styled with a fill, and
 `focused_container` is layered over it while the field has focus: by default its outline turns
 `primary` and twice as thick. `text_style` is the typed text, `placeholder_style` the placeholder
-(taking what it leaves unset from `text_style`), `caret` a line and `selection` the rectangle behind
-selected text. `padding`, a number, is the gap between the field's sides and its text.
+(taking what it leaves unset from `text_style`), `caret` a line, and `selection` the rectangle
+behind selected text. `padding`, a number, is the gap between the field's sides and its text.
 
 A picture has one part, its image: its style's `tint` and `opacity` tint and fade it, as they do an
 image drawn with `canvas.image`, and `ui.set_style(picture=...)` styles every picture in a `UI`.
@@ -242,7 +242,7 @@ and thickness. The thumb steps like a button when hovered or dragged.
 in a `UI`. A widget's own style wins over it, field by field: a button styled
 `Style(fill=Color.RED)` in a `UI` whose buttons are `Style(corner_radius=0)` is red and square. Each
 part is named by the widget and its keyword for the part: `slider_handle=`, `checkbox_tick=`,
-`checkbox_text_style=`, `text_field_caret=`, `scroll_area_thumb=` and so on.
+`checkbox_text_style=`, `text_field_caret=`, `scroll_area_thumb=`, and so on.
 
 **Each call changes only the kinds it names.** A keyword given replaces what an earlier call set for
 that kind, and a kind left out keeps its style, so the styles can be set a few at a time. Give a
@@ -289,7 +289,7 @@ A panel stacks the widgets added inside it down its inside, as a column does, sh
 and with no size of its own it fits round them (see [Laying out
 widgets](widgets.md#laying-out-widgets)).
 
-## Hovered, pressed and disabled
+## Hovered, pressed, and disabled
 
 A widget shows its state by moving its colour's lightness towards its text colour: a little when
 hovered, more when pressed or dragged. The `UI`'s `state_layers` sets how far, as steps of

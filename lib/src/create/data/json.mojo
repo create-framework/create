@@ -12,13 +12,13 @@ from .json_kind import JSONKind
 comptime _ReadJSON = def(Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_json_load` and `create_json_parse`: the address of the resolved
 path or of the text, of the `Optional[JSON]` to read into, the program's
-`_JSON_LAYOUT` and the address of the error `String`; `False`,
+`_JSON_LAYOUT`, and the address of the error `String`; `False`,
 having written the error, if the file can't be read, the text doesn't
-parse or the layouts differ."""
+parse, or the layouts differ."""
 
 comptime _SaveJSON = def(Int, Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_json_save`: the `JSON`'s address, the resolved path's, the
-indent, the program's `_JSON_LAYOUT` and the address of the error
+indent, the program's `_JSON_LAYOUT`, and the address of the error
 `String`; `False`, having written the error, if the value can't be
 written or the layouts differ."""
 
@@ -65,7 +65,7 @@ struct _Document(Movable):
 
 
 struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
-    """A JSON value: an object, array, string, number, bool or null.
+    """A JSON value: an object, array, string, number, bool, or null.
 
     Loaded or parsed, a document is read through `[]` by key or index, and
     each step hands back a handle into the same document, so reading a
@@ -80,7 +80,7 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
 
     A handle edits the document it points into, nested assignment and
     loops included, so a value read from a document **aliases** it, as in
-    Processing, JavaScript and Python. Copying a handle, or a list of them,
+    Processing, JavaScript, and Python. Copying a handle, or a list of them,
     copies the handle, not the value. `detach()` gives an independent one:
 
     ```mojo

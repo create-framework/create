@@ -1,6 +1,6 @@
 # Releasing Create
 
-For maintainers: how a version of Create is tagged, released on GitHub and published as conda
+For maintainers: how a version of Create is tagged, released on GitHub, and published as conda
 packages. Contributors don't need any of this.
 
 A release is an annotated tag `vX.Y.Z` on a commit of `main` with a GitHub release. Pushing the tag
@@ -24,7 +24,7 @@ changed, such as "No changes to the command line tool".
 ## The packages
 
 [lib/recipe/recipe.yaml](lib/recipe/recipe.yaml) builds the library's package from the checkout.
-`pixi run check-package` (CI's `linux-x86-64-package`, `linux-aarch64-package` and `macos-package`)
+`pixi run check-package` (CI's `linux-x86-64-package`, `linux-aarch64-package`, and `macos-package`)
 builds it with rattler-build, in its own `package` environment, and runs
 [lib/recipe/test.mojo](lib/recipe/test.mojo) against the installed package. It is the only check
 that sees Create as installed rather than as source. Besides the library, the package installs the

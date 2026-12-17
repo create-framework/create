@@ -27,7 +27,7 @@ if self.name.just_submitted():
 ```
 
 `text()` is what has been typed, and `set_text` replaces it. The editing
-methods (`insert`, `delete_backward`, `select_all`, `copy`, `paste` and
+methods (`insert`, `delete_backward`, `select_all`, `copy`, `paste`, and
 the rest) edit it as the keys do, so a program can drive it from
 buttons of its own; `just_changed()` reports their edits at the next
 `update`, as it does typing.
@@ -334,7 +334,7 @@ Whether it is held: pressed on it, and the button not let go since, wherever the
 def just_released(self) -> Bool
 ```
 
-Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space or a gamepad's south button press as a click does (a button, checkbox, switch or dropdown) reports that too.
+Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space, or a gamepad's south button press as a click does (a button, checkbox, switch, or dropdown) reports that too.
 
 ### `draw_to`
 

@@ -7,7 +7,7 @@ from hint import hint, hint_labels
 
 def kinds() -> List[Tuple[String, Style, String, String]]:
     """Each kind of button, from the most prominent to the quietest: its
-    text, its style, its name and what it is for, for its tooltip."""
+    text, its style, its name, and what it is for, for its tooltip."""
     return [
         ("Play", Button.FILLED, "filled", "for the main action"),
         ("Load", Button.TONAL, "tonal", "for a second action"),

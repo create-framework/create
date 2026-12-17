@@ -2,7 +2,7 @@
 
 It draws on an offscreen `Canvas`, so `app` stays out of the numbers: every
 shape and curve through `canvas.draw` and the shape calls, with styles,
-gradients, shadows, dashes, text, clips and guards. See
+gradients, shadows, dashes, text, clips, and guards. See
 lib/scripts/benchmark_compile.py. Calls only need to compile, so the drawing
 makes no sense.
 """
@@ -54,7 +54,7 @@ def exercise() raises:
     canvas.disable_shadow()
     canvas.disable_italic()
 
-    # Every shape, curve and drawable through `canvas.draw`, with and
+    # Every shape, curve, and drawable through `canvas.draw`, with and
     # without a `Style`.
     var gradient = Gradient.linear(
         Color.BLUE, Color.PURPLE, direction=Vector.RIGHT
@@ -103,14 +103,14 @@ def exercise() raises:
     canvas.draw(Spline(points.copy(), closed=True))
     canvas.draw(Text("Score: 10", (0, 50), width=200), style=bold)
 
-    # Text, images and measuring.
+    # Text, images, and measuring.
     canvas.text("Hello", origin)
     canvas.text("A longer paragraph that wraps", origin, 120)
     canvas.image(image, origin)
     canvas.image(image, origin, 32, 16)
     print(canvas.text_width("Hello"), canvas.text_height("Hello", width=120))
 
-    # Guards: style, transform, clip and overlay blocks, and a camera.
+    # Guards: style, transform, clip, and overlay blocks, and a camera.
     var camera = Camera((10, 0), zoom=2)
     camera.set_zoom(1.5)
     canvas.set_camera(camera)
@@ -136,7 +136,7 @@ def exercise() raises:
         camera.to_world(origin), camera.to_screen(origin), camera.zoom(), camera
     )
 
-    # Reading back: the canvas's settings, edges and pixels.
+    # Reading back: the canvas's settings, edges, and pixels.
     canvas.set_antialiasing(Antialiasing.LOW)
     canvas.disable_autoclear()
     print(canvas.width(), canvas.height(), canvas.left(), canvas.right())

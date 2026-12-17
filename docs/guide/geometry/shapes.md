@@ -3,8 +3,8 @@
 Create's shapes are plain values: a `Circle` is a position and a radius, which you can keep in a
 field, move, draw with `canvas.draw` (see [The canvas](../drawing/canvas.md#shapes)) and test
 against other shapes (see [Collisions](collisions.md)). This page describes the shapes, the geometry
-with an inside: what each one is, how it is built and what is particular about it. Lines and curves,
-which have no inside, are described in [Curves](curves.md).
+with an inside: what each one is, how it is built, and what is particular about it. Lines and
+curves, which have no inside, are described in [Curves](curves.md).
 
 ## The shapes
 
@@ -25,17 +25,17 @@ Every shape is positioned by its centre (see [Coordinates](../basics/coordinates
 are in radians, counter-clockwise from the positive x axis (see [Angles](../math/angles.md)). Like
 every value in Create, a shape is never changed by its own methods: they return a new shape and
 leave the one they were called on as it was. So to move a rectangle, write `rect =
-rect.move_by(delta)`, and to turn or scale one, see [Moving, turning and
+rect.move_by(delta)`, and to turn or scale one, see [Moving, turning, and
 scaling](#moving-turning-and-scaling).
 
-When drawing or clipping a shape, a width, height, radius or corner radius below 0 counts as 0. For
+When drawing or clipping a shape, a width, height, radius, or corner radius below 0 counts as 0. For
 example, a rectangle whose width drops below 0 has no area, and a negative corner radius leaves its
 corners sharp.
 
-## Moving, turning and scaling
+## Moving, turning, and scaling
 
-Every shape can be moved, turned and scaled as a value. Each of these methods returns a new shape of
-the same kind, and leaves the one it was called on as it was:
+Every shape can be moved, turned, and scaled as a value. Each of these methods returns a new shape
+of the same kind, and leaves the one it was called on as it was:
 
 - **`move_by(delta)`** moves it by a vector, and **`move_to(point)`** puts its centre on a point.
 - **`rotate(angle)`** turns it counter-clockwise by `angle` radians about its centre, so it spins in
@@ -45,7 +45,7 @@ the same kind, and leaves the one it was called on as it was:
   radius included, and 0.5 halves them. A factor below 0 scales as 0, so a tween that overshoots
   below zero shrinks the shape to a point rather than turning it inside out.
 
-**A shape turns and scales about its `center()`**: `position` for a rectangle, circle or ellipse;
+**A shape turns and scales about its `center()`**: `position` for a rectangle, circle, or ellipse;
 the tip of a sector; the point midway between a capsule's ends; and the balance point of a
 triangle's or polygon's area. `about=` names another point to turn or scale about instead, such as a
 planet for a moon to orbit:
@@ -76,19 +76,19 @@ draw it inside a `canvas.transform` instead (see [Transforms](../math/transforms
 
 **`Vector.rotate` turns about the origin.** A vector is a direction, with no place of its own, so
 `v.rotate(angle)` turns it about `(0, 0)`. A shape's `rotate` turns it about its centre. Curves
-move, turn and scale in the same way (see [Curves](curves.md#moving-turning-and-scaling)).
+move, turn, and scale in the same way (see [Curves](curves.md#moving-turning-and-scaling)).
 
 ## Corner radius
 
-A rectangle, triangle, polygon or sector can have rounded corners. `corner_radius` is the radius of
+A rectangle, triangle, polygon, or sector can have rounded corners. `corner_radius` is the radius of
 the rounding: the corners become arcs of a circle that size. It is a keyword-only field of
-`Rectangle`, `Triangle`, `Polygon` and `Sector`, such as `Rectangle(position, width, height,
+`Rectangle`, `Triangle`, `Polygon`, and `Sector`, such as `Rectangle(position, width, height,
 corner_radius=8)`. A shape value is always drawn and clipped with its own radius, whatever the style
 says.
 
-- **The canvas calls** that build a shape from numbers (`rectangle`, `triangle`, `polygon` and
+- **The canvas calls** that build a shape from numbers (`rectangle`, `triangle`, `polygon`, and
   `sector`) take a `corner_radius=` keyword too. Without one, they use the style's corner radius,
-  set with `canvas.corner_radius(radius)`, `Style(corner_radius=)` or
+  set with `canvas.corner_radius(radius)`, `Style(corner_radius=)`, or
   `canvas.style(corner_radius=)`. A keyword given to the call wins over the style, even
   `corner_radius=0`.
 - **A radius too large for the shape is reduced** to the largest that fits: for a rectangle, half
@@ -106,9 +106,9 @@ A rectangle is positioned by its centre, and is `width` wide and `height` high. 
 turned by `rotation=`, a keyword-only argument of both `Rectangle` and `canvas.rectangle`: an angle
 in radians, counter-clockwise round its centre, 0 by default.
 
-Every test sees the turned rectangle exactly. `bounds()`, and `left()`, `right()`, `bottom()` and
+Every test sees the turned rectangle exactly. `bounds()`, and `left()`, `right()`, `bottom()`, and
 `top()`, describe its bounding box instead: the smallest upright rectangle round it. A turned
-rectangle is drawn as an upright one turned by a transform. So its rounding, stroke and gradient
+rectangle is drawn as an upright one turned by a transform. So its rounding, stroke, and gradient
 turn with it, while its shadow's offset stays fixed to the screen, as it does under
 `canvas.transform`.
 
@@ -146,7 +146,7 @@ like Processing's `ellipse`. Like a rectangle, it is upright unless turned by `r
 keyword-only argument of both `Ellipse` and `canvas.ellipse`: an angle in radians, counter-clockwise
 round its centre. `bounds()` is the smallest upright rectangle round it, turned or not.
 
-- Its tests against a point, a `Line`, a `Circle`, another `Ellipse`, and a `Rectangle`, `Triangle`
+- Its tests against a point, a `Line`, a `Circle`, another `Ellipse`, and a `Rectangle`, `Triangle`,
   or `Polygon` without rounded corners are exact, turned or not. Against a `Sector` or an `Arc` they
   are accurate to within a ten-thousandth of the ellipse's size.
 - An ellipse with a `width` or `height` of zero is flat: a line segment, turned with it, in every
@@ -180,7 +180,7 @@ skip through a thin wall between two frames (see [Collisions](collisions.md#movi
 
 ## `Triangle`
 
-A triangle is the shape with its corners at three points, `a`, `b` and `c`, given in any order.
+A triangle is the shape with its corners at three points, `a`, `b`, and `c`, given in any order.
 `canvas.triangle(a, b, c)` draws one, and `corner_radius=` rounds all three corners by the same
 radius.
 
@@ -244,7 +244,7 @@ described by the same angles: it is the curved edge of a sector, without the ins
 
 A `Shape` is the free-form shape: its outlines mix straight lines and curves, and it can have holes:
 a letter, a keyhole, a cloud, a ring with a cut-out. It is drawn with `canvas.draw`, clipped to with
-`canvas.clip` and tested like any other shape.
+`canvas.clip`, and tested like any other shape.
 
 ### Building a shape
 
@@ -305,10 +305,10 @@ such as the ring above. Every shape, the `Polygon` included, can be made a shape
 
 - **Drawing.** Its stroke runs along every outline, a hole's included, and a dashed stroke starts
   its pattern afresh on each outline. A gradient spans the whole shape.
-- **Testing.** A shape's tests, `contains`, `overlaps`, `closest_point`, `area` and `center`, follow
-  each curve as many short straight lines, close to within a ten-thousandth of the curve's own size,
-  so a point grazing a curved edge is decided only that closely (see [Collisions](collisions.md)).
-  `bounds()` is exact.
+- **Testing.** A shape's tests, `contains`, `overlaps`, `closest_point`, `area`, and `center`,
+  follow each curve as many short straight lines, close to within a ten-thousandth of the curve's
+  own size, so a point grazing a curved edge is decided only that closely (see
+  [Collisions](collisions.md)). `bounds()` is exact.
 - **Cost.** A shape is drawn as a polygon of many corners, its curves cut into short lines as finely
   as a circle is. So, as for a polygon, its stroke is the costly part: on the CPU, a stroked shape
   of 100 curves takes about 8 ms a frame, and filled only, under 1 ms.
@@ -327,10 +327,10 @@ which any of the others can become:
 
 - **`Geometry`**, which every shape and curve conforms to: `bounds` (the smallest upright rectangle
   round it), `closest_point` (its point nearest a given point), `center` (the point it turns and
-  scales about), and `move_by`, `move_to`, `rotate` and `scale` (see [Moving, turning and
+  scales about), and `move_by`, `move_to`, `rotate`, and `scale` (see [Moving, turning, and
   scaling](#moving-turning-and-scaling)).
 - **`Region`**, which the eight shapes conform to, and which `canvas.clip` takes: `area`,
-  `contains(point)` and `overlaps`.
+  `contains(point)`, and `overlaps`.
 
 The other tests between two pieces of geometry (`contains(shape)` and `intersects`) are not trait
 methods, but methods written separately for each pair (see [Collisions](collisions.md)).

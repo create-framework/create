@@ -126,7 +126,7 @@ struct Viewport(Copyable, ImplicitlyCopyable, Movable):
 
         Anchoring on the framebuffer centre covers all three autoscale modes
         at once: `offset_x + scale * width / 2` equals `pixel_w / 2` for
-        `OFF`, `FIT` and `EXTEND` alike.
+        `OFF`, `FIT`, and `EXTEND` alike.
 
         Screen space, not world space: this knows nothing of `Camera`, which
         sits between the two and is `Canvas`'s concern, not `Viewport`'s.

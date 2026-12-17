@@ -7,7 +7,7 @@ from .gamepad_event_kind import GamepadEventKind
 
 struct _GamepadState(Copyable, Movable):
     """One slot's gamepad for `Input`: whether a pad is there, its sticks,
-    triggers and buttons, and the frame's events in order. A slot that holds
+    triggers, and buttons, and the frame's events in order. A slot that holds
     no gamepad reads all zero and not connected. `Input` reads it through
     its `gamepad_` methods, by player."""
 
@@ -77,7 +77,7 @@ struct _GamepadState(Copyable, Movable):
 
     def events(self) -> ref[self._events] List[GamepadEvent]:
         """This frame's events for this pad, in the order they came: every
-        press, release and axis move, each with its time. Empty on a frame
+        press, release, and axis move, each with its time. Empty on a frame
         nothing happened.
 
         The fields say where the frame ended; the events keep what they

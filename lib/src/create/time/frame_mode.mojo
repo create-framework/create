@@ -16,7 +16,7 @@ struct FrameMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """A frame only when something happens: a key, the mouse, a gamepad, the
     window, or `app.time.request_frame()`. While nothing happens, the program
     uses no CPU or GPU. A frame whose `update` draws nothing keeps the last
-    image on screen. For a tool, a still picture or a visualisation that
+    image on screen. For a tool, a still picture, or a visualisation that
     changes only when the user does something."""
 
     def __init__(out self, value: Int):

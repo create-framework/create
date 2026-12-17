@@ -1,7 +1,7 @@
 # The GIF writer behind canvas.start_recording, checked against the decoder in
 # _gif_decode.mojo: LZW round trips at every code size (a full table cleared
 # included), exact and quantised palettes, and a whole file's header,
-# frames, delays and trailer.
+# frames, delays, and trailer.
 
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 

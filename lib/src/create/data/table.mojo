@@ -13,18 +13,18 @@ comptime _ReadTable = def(Int, Bool, Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_table_load` and `create_table_parse`: the address of the
 resolved path or of the text, whether the first line is the header, the
 separator's address, the address of the `Optional[Table]` to read into,
-the program's `_TABLE_LAYOUT` and the address of the error `String`;
+the program's `_TABLE_LAYOUT`, and the address of the error `String`;
 `False`, having written the error, if the file can't be read, the text
-doesn't parse or the layouts differ."""
+doesn't parse, or the layouts differ."""
 
 comptime _SaveTable = def(Int, Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_table_save`: the `Table`'s address, the resolved path's and the
-separator's, the program's `_TABLE_LAYOUT` and the address of the
+separator's, the program's `_TABLE_LAYOUT`, and the address of the
 error `String`; `False`, having written the error, if the file can't be
 written or the layouts differ."""
 
 comptime _TABLE_LAYOUT = layout_of[Table, _Header, TableRow]()
-"""The sizes of `Table`, of the header it shares and of a row, as one number:
+"""The sizes of `Table`, of the header it shares, and of a row, as one number:
 the program passes it to the library, which refuses a value laid out differently
 from its own."""
 
@@ -84,7 +84,7 @@ struct Table(Copyable, Movable):
 
         The separator is a tab for a `.tsv` or `.tab` file and a comma
         otherwise, unless `separator` names one. Quoted fields may hold
-        separators, newlines and doubled quotes, as RFC 4180 has it. The
+        separators, newlines, and doubled quotes, as RFC 4180 has it. The
         program stops if the separator is longer or shorter than one byte.
 
         A relative `path` is resolved against the directory of the calling
@@ -385,7 +385,7 @@ struct Table(Copyable, Movable):
         """Write the table as CSV or TSV, the header line first.
 
         The separator follows `load`'s rule, including its one-byte limit. A
-        field is quoted only when it holds the separator, a quote or a line
+        field is quoted only when it holds the separator, a quote, or a line
         break, so a file `load` read is written back as it was. A relative
         `path` is resolved against the directory of the calling source file,
         as `load`'s is.

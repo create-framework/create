@@ -245,8 +245,8 @@ struct TextRenderer(Movable):
         offset: Int = 0,
     ) -> Int:
         """Pack what a mask depends on into one key: 21 bits of codepoint,
-        12 of size, 10 of weight, 9 of blur, 7 of font slot and 4 of
-        subpixel offset (see `_subpixel_offset`). Size, weight and blur are
+        12 of size, 10 of weight, 9 of blur, 7 of font slot, and 4 of
+        subpixel offset (see `_subpixel_offset`). Size, weight, and blur are
         clamped into theirs where they enter (`_MAX_SIZE`, `_MAX_WEIGHT`,
         `_MAX_BLUR`)."""
         return (
@@ -284,7 +284,7 @@ struct TextRenderer(Movable):
         uncached, a static line of text paid all three per character per frame.
 
         The mask is alpha only and the pen advance is a number, so nothing here
-        depends on the fill, the alignment or the position beyond its
+        depends on the fill, the alignment, or the position beyond its
         fraction of a pixel; only these inputs change what is stored.
         """
         var key = self._glyph_key(slot, codepoint, size, weight, blur, offset)
@@ -578,7 +578,7 @@ def draw_glyphs_mapped[
     o: Origin[mut=True]
 ](surf: Surface[o], glyphs: List[LaidGlyph], mapped: Transform, color: Color):
     """Blit text laid out upright around the origin, every glyph mapped onto
-    the device by `mapped` (`glyph_transform`): text turned, sheared or
+    the device by `mapped` (`glyph_transform`): text turned, sheared, or
     mirrored with its transform."""
     for ref g in glyphs:
         ref mask = g.glyph[]

@@ -27,7 +27,7 @@ than covering it.
 A render call casts **one silhouette**, as CSS's `drop-shadow` does. A shape's fill and stroke cast
 it together, and a stroke alone casts a ring. Lines and arcs cast their stroke, text casts its
 letters, and an image casts the shape of its opaque pixels. A translucent fill shows its own shadow
-through it. The frame's clear, the background and the letterbox never cast a shadow.
+through it. The frame's clear, the background, and the letterbox never cast a shadow.
 
 ## Shaping a shadow
 
@@ -39,7 +39,7 @@ through it. The frame's clear, the background and the letterbox never cast a sha
   reaches, as CSS's blur radius is, and a blur of 0 gives a hard edge.
 - **`spread`** grows the shadow's shape before it is blurred, so it reaches out further on every
   side. A rounded corner's radius grows with it, and a sharp corner grows as the stroke's
-  `stroke_join` turns it: sharp under `MITER`, the default, round under `ROUND` and cut off under
+  `stroke_join` turns it: sharp under `MITER`, the default, round under `ROUND`, and cut off under
   `BEVEL`.
 
 `blur` and `spread` are in units, so they scale like coordinates.
@@ -48,9 +48,9 @@ through it. The frame's clear, the background and the letterbox never cast a sha
 
 `inset=True` (`shadow_inset=True` in `canvas.style`) paints the shadow inside the shape instead: it
 is drawn on top of the shape, and clipped to the inside of its stroke. It works on every shape with
-an inside: rectangles, circles, ellipses, capsules, triangles, sectors and polygons.
+an inside: rectangles, circles, ellipses, capsules, triangles, sectors, and polygons.
 
-A line or a curve (an arc, a Bézier or a spline) has no inside but its stroke, so its inset shadow
+A line or a curve (an arc, a Bézier, or a spline) has no inside but its stroke, so its inset shadow
 lies on the stroke, as if the stroke were a groove cut into the screen. Its spread thins the
 silhouette from both sides, and a round or square cap with it, but a butt end stays where it is.
 
@@ -63,6 +63,6 @@ image every frame and blurred there, so it costs about as much as a blurred drop
 
 ## Shadows and the rest of the style
 
-A shadow uses the render call's own tint, opacity and blend mode (see
+A shadow uses the render call's own tint, opacity, and blend mode (see
 [Style](style.md#tint-opacity-and-blend-modes)). A gradient fill doesn't change the shadow, which is
 always the silhouette in the shadow's colour.

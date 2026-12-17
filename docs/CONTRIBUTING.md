@@ -20,12 +20,12 @@ repo by `pixi run docs`, so a change and its documentation land together.
 How the reference is laid out decides how a docstring should be written:
 
 - **Each subpackage has a page**, headed by the package's own docstring. It lists what the package's
-  `__init__.mojo` imports, grouped into types, traits, functions and constants, in import order
+  `__init__.mojo` imports, grouped into types, traits, functions, and constants, in import order
   within each group. So the public surface and the reference can't disagree.
-- **Each type, trait and function has a page of its own.** The package's page lists it by the first
+- **Each type, trait, and function has a page of its own.** The package's page lists it by the first
   line of its docstring, so write that line to make sense on its own. A constant has no page of its
   own; it is documented on the package's page.
-- **A type's page groups its members** into constants, fields, constructors, methods and special
+- **A type's page groups its members** into constants, fields, constructors, methods, and special
   methods (the dunders). A static method is listed as a constructor only when its signature ends in
   `-> Self`, so declare a factory's return type as `Self`, not by the type's name.
 - **A function's overloads share one page.** Consecutive overloads with the same documentation are
@@ -39,11 +39,11 @@ How the reference is laid out decides how a docstring should be written:
 
 Write Markdown without minding line length: the pre-commit hook wraps prose at 100 columns
 ([scripts/wrap_markdown.py](../scripts/wrap_markdown.py)), never splitting a word, and leaves code,
-tables, HTML and headings as written. `pixi run format` wraps every page by hand.
+tables, HTML, and headings as written. `pixi run format` wraps every page by hand.
 
 A new guide page needs an entry in `nav` in [zensical.toml](../zensical.toml). The reference's nav
 is generated: `docs.py` writes the config the site is built from to `build/docs/zensical.toml`, with
-a page for every subpackage, type and function added.
+a page for every subpackage, type, and function added.
 
 The site is published in two versions, picked by a selector in its header: `/latest/`, the newest
 release and what the root redirects to, and `/main/`, under a banner saying it is unreleased.

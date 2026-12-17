@@ -76,9 +76,9 @@ from ._theme import (
 
 
 comptime _UpdateUI = def(Int, Int, Int, Int, Int, Int) thin abi("C") -> Bool
-"""`create_ui_update`: the `UI`'s, the `App`'s and the `Canvas`'s
+"""`create_ui_update`: the `UI`'s, the `App`'s, and the `Canvas`'s
 addresses, a `Slot[SourceLocation]`'s with the program's line, the program's
-`_UI_LAYOUT` and an error `String`'s address; `False`, with the error
+`_UI_LAYOUT`, and an error `String`'s address; `False`, with the error
 written, if the update raised or the layouts differ."""
 
 comptime _DrawUI = def(Int, Int, Int) thin abi("C") -> Bool
@@ -90,18 +90,18 @@ differ."""
 comptime _AddNode = def(Int, Int, Int, Int, Int, Int) thin abi("C") -> Int
 """`create_ui_add_node`: the `UI`'s address, the widget's kind (`_kind_of`),
 the address of the cell `hand_over` moved the widget into, the parent's
-index or -1 at the top level, the `_Placement`'s address and the program's
+index or -1 at the top level, the `_Placement`'s address, and the program's
 `layout_of[W](_UI_LAYOUT)` for the widget's type `W`; the new node's index,
 or -1, having taken nothing, if the layouts differ."""
 
 comptime _RemoveNode = def(Int, Int, Int) thin abi("C") -> Bool
-"""`create_ui_remove`: the `UI`'s address, the index of the node to remove
+"""`create_ui_remove`: the `UI`'s address, the index of the node to remove,
 and the program's `_UI_LAYOUT`; `False`, having removed nothing, if the
 layouts differ."""
 
 comptime _UI_LAYOUT = layout_of[UI, _Node, Style, _Tooltip](_LOOKS_LAYOUT)
 """The sizes of `UI` and of what it keeps behind pointers, its nodes,
-styles and looks (`_LOOKS_LAYOUT`), as one number. The program passes its own to the library, which
+styles, and looks (`_LOOKS_LAYOUT`), as one number. The program passes its own to the library, which
 refuses a `UI` whose number differs from its own: the sign of a library
 built from other source. A widget's layout is checked where it crosses, by
 `layout_of[W](_UI_LAYOUT)`: listing every kind's here would make every
@@ -189,7 +189,7 @@ struct UI(Drawable, Movable):
     added."""
     var _reveal: Optional[Int]
     """A node to scroll into view at the next `update`: one focus moved to
-    from the keyboard, a gamepad or code, or one `scroll_to` named."""
+    from the keyboard, a gamepad, or code, or one `scroll_to` named."""
     var _identity: ArcPointer[Int]
     """A cell of its own on the heap, whose address tells its handles from
     another `UI`'s: it stays put when the `UI` is moved."""
@@ -212,7 +212,7 @@ struct UI(Drawable, Movable):
     var _focused: Optional[Int]
     """The node with focus."""
     var _focus_visible: Bool
-    """Whether focus came from the keyboard, a gamepad or code, so its ring
+    """Whether focus came from the keyboard, a gamepad, or code, so its ring
     shows; a click gives focus without one."""
     var _focus_from_gamepad: Bool
     var _pad_repeat: _PadRepeat
@@ -226,7 +226,7 @@ struct UI(Drawable, Movable):
     """Whether `Action.UI_ACCEPT`'s buttons went down this frame on a pad
     that drives the tree."""
     var _direction_typed: Bool
-    """Whether a key of `UI_UP`, `UI_DOWN`, `UI_LEFT` or `UI_RIGHT` was
+    """Whether a key of `UI_UP`, `UI_DOWN`, `UI_LEFT`, or `UI_RIGHT` was
     typed this frame."""
     var _back: Bool
     """Whether Escape or the east button backed out of the focused widget
@@ -251,7 +251,7 @@ struct UI(Drawable, Movable):
     `update`."""
     var _key_used: Bool
     """Whether a key acted on it at its last `update`: moved or took away
-    focus, or pressed, stepped or typed into the focused widget."""
+    focus, or pressed, stepped, or typed into the focused widget."""
 
     def __init__(out self, *, player: Optional[Int] = None):
         """A tree whose focus any gamepad moves, unless `player` names one,
@@ -297,7 +297,7 @@ struct UI(Drawable, Movable):
         """Add `widget` at the top level, drawn above everything added
         before it. It is a `Button`, `Checkbox`, `Switch`, `ChoiceGroup`,
         `Tabs`, `Label`, `Panel`, `Slider`, `NumberField`, `Dropdown`,
-        `TextField`, `Picture`, `ProgressBar`, `Column`, `Row`, `Space` or
+        `TextField`, `Picture`, `ProgressBar`, `Column`, `Row`, `Space`, or
         `ScrollArea`;
         anything else doesn't compile."""
         comptime assert _kind_of[W]() >= 0, _NOT_A_NODE
@@ -318,12 +318,12 @@ struct UI(Drawable, Movable):
     ) -> WidgetHandle[W]:
         """Add `widget` inside `parent`: drawn after it and after what was
         added inside it before, and in the look of what it sits on. Only a
-        `Panel`, `Column`, `Row` or `ScrollArea` can be a parent; anything else
+        `Panel`, `Column`, `Row`, or `ScrollArea` can be a parent; anything else
         doesn't compile.
 
         A widget added with a `rect` of its own is placed by hand, and its
         `rect` is measured from `parent`: its position is how far it is from
-        `parent`'s centre, as if `parent` were upright, so it moves, turns
+        `parent`'s centre, as if `parent` were upright, so it moves, turns,
         and scrolls with `parent`. Each layout then sets the widget's `rect`
         to where it is on the canvas, so `ui[handle].rect` reads where it
         is. Move it with `place`, measured from `parent`, or by setting its
@@ -354,7 +354,7 @@ struct UI(Drawable, Movable):
         sets where it sits across the column or row, in place of the
         column's or row's own `align`, and a widget given a `width` in a
         column, or a `height` in a row, is centred across it unless aligned.
-        A negative or NaN `grow`, `width`
+        A negative or NaN `grow`, `width`,
         or `height` stops the program.
         """
         comptime assert _kind_of[W]() >= 0, _NOT_A_NODE
@@ -529,8 +529,8 @@ struct UI(Drawable, Movable):
         Its `rect` is where it is on the canvas, as the last layout left it,
         or, before the tree's first `update`, the one it was added with.
         Setting it moves the widget there at the next `update`. A widget
-        inside a column, row, panel or scroll area is then placed by hand,
-        as `place` would place it: it moves, turns and scrolls with what it
+        inside a column, row, panel, or scroll area is then placed by hand,
+        as `place` would place it: it moves, turns, and scrolls with what it
         is in from there, and takes no room in it.
 
         ```mojo
@@ -565,7 +565,7 @@ struct UI(Drawable, Movable):
     @always_inline
     def remove[W: Copyable](mut self, handle: WidgetHandle[W]):
         """Take the widget `handle` names out of the tree, and everything
-        inside it, for good: they are no longer laid out, updated or drawn,
+        inside it, for good: they are no longer laid out, updated, or drawn,
         and the focus leaves them. Their handles name nothing afterwards, so
         drop them; to take a widget away for a while, hide it with
         `set_visible` instead.
@@ -719,7 +719,7 @@ struct UI(Drawable, Movable):
     ](mut self, handle: WidgetHandle[W], visible: Bool):
         """Show the widget `handle` names, and everything inside it, or hide
         them: a hidden part of the tree isn't drawn, takes no room in a
-        column or row, reacts to nothing, takes no focus and lets go of
+        column or row, reacts to nothing, takes no focus, and lets go of
         focus it has. Its widgets keep their fields, so showing it again
         brings it back as it was.
 
@@ -748,7 +748,7 @@ struct UI(Drawable, Movable):
     @always_inline
     def hide[W: Copyable](mut self, handle: WidgetHandle[W]):
         """Hide the widget `handle` names, and everything inside it: it
-        isn't drawn, takes no room, reacts to nothing and lets go of focus,
+        isn't drawn, takes no room, reacts to nothing, and lets go of focus,
         but keeps its fields for `show` to bring back. See `set_visible`.
 
         ```mojo
@@ -765,7 +765,7 @@ struct UI(Drawable, Movable):
     def place[W: Copyable](mut self, handle: WidgetHandle[W], rect: Rectangle):
         """Move the widget `handle` names to `rect`, at the tree's next
         `update`: placed by hand, as if it had been added with `rect`. Inside
-        a column, row, panel or scroll area, `rect` is measured from it, as
+        a column, row, panel, or scroll area, `rect` is measured from it, as
         `add`'s is, and the widget then takes no room there, so the widgets
         after it close up. A widget placed by hand stays so: it doesn't go
         back into the stack. A `rect` whose `width` or `height` isn't more
@@ -861,7 +861,7 @@ struct UI(Drawable, Movable):
         self._spacing = Float64(spacing)
 
     def control_height(self) -> Float64:
-        """How tall a button, checkbox, slider or text field is when the
+        """How tall a button, checkbox, slider, or text field is when the
         `UI` sizes it: 40 unless set."""
         return self._control_height
 
@@ -878,7 +878,7 @@ struct UI(Drawable, Movable):
         self._control_height = Float64(height)
 
     def focus_ring(self) -> FocusRing:
-        """How the ring round a widget focused from the keyboard, a gamepad
+        """How the ring round a widget focused from the keyboard, a gamepad,
         or code is drawn."""
         return self._focus_ring
 
@@ -917,7 +917,7 @@ struct UI(Drawable, Movable):
         self.set_cursors_enabled(False)
 
     def state_layers(self) -> StateLayers:
-        """How far a hovered, pressed or dragged widget's colour steps."""
+        """How far a hovered, pressed, or dragged widget's colour steps."""
         return self._state_layers
 
     @always_inline
@@ -1302,7 +1302,7 @@ struct UI(Drawable, Movable):
         W: Copyable
     ](mut self, handle: WidgetHandle[W], enabled: Bool):
         """Let the widget `handle` names, and everything inside it, react,
-        or not: the widgets, labels and pictures in a disabled part of the
+        or not: the widgets, labels, and pictures in a disabled part of the
         tree are drawn faded, take no focus, and let go of focus they have;
         a panel keeps its colour. Each widget's own `enabled` is kept,
         so enabling the part again restores it. `set_enabled` takes a
@@ -1323,7 +1323,7 @@ struct UI(Drawable, Movable):
     @always_inline
     def disable[W: Copyable](mut self, handle: WidgetHandle[W]):
         """Stop the widget `handle` names, and everything inside it, from
-        reacting: drawn faded, taking no focus and letting go of focus it
+        reacting: drawn faded, taking no focus, and letting go of focus it
         has, its widgets' own `enabled` kept for `enable`. See
         `set_enabled`."""
         self._nodes[
@@ -1784,7 +1784,7 @@ struct UI(Drawable, Movable):
         """Move focus for this frame's input, before any widget acts, by
         the built-in `UI_` actions, which name the keys and buttons below
         unless the program rebound them: away for Escape, a gamepad's east
-        button or a click on nothing focusable; onto a clicked widget;
+        button, or a click on nothing focusable; onto a clicked widget;
         along for Tab; and towards an arrow, while keys act on the focus,
         or a gamepad's push. First, though, do what a widget was asked for
         itself, such as `ui[field].focus()`, as `ui.focus` would. Then

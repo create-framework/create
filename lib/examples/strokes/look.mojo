@@ -31,7 +31,7 @@ comptime GAP = (
     - TITLE_GAP
     - Float64(ROWS) * ROW_HEIGHT
 ) / Float64(ROWS + 1)
-"""The space left over, shared evenly above the titles, between the rows
+"""The space left over, shared evenly above the titles, between the rows,
 and below the last one."""
 comptime TITLE = CONTENT_TOP - GAP - TITLE_HEIGHT / 2
 """Where the columns' titles sit."""

@@ -42,7 +42,7 @@ def test_the_i_beam_shows_over_a_text_field() raises -> None:
 def test_a_number_field_shows_both_cursors() raises -> None:
     # The I-beam on its field, and the hand on its buttons.
     # 300 x 40 from x = -150: the field up to 54, the minus button from 62
-    # to 102 and the plus from 110.
+    # to 102, and the plus from 110.
     var ui = UI()
     _ = ui.add(NumberField(5, 0, 10, Rectangle((0, 0), 300, 40)))
     var app = App()

@@ -1,4 +1,4 @@
-"""The Values page: a text field, a slider, a number field and a progress
+"""The Values page: a text field, a slider, a number field, and a progress
 bar, and the same four disabled."""
 
 from create import *
@@ -8,7 +8,7 @@ from line import line
 
 
 struct Values(Movable):
-    """Values the player types or drags: a name, a volume on a slider and
+    """Values the player types or drags: a name, a volume on a slider, and
     the voices' volume as a number, and a progress bar for a value the
     program sets."""
 

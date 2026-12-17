@@ -16,7 +16,7 @@ struct Matrix[rows: Int, cols: Int](
     compiled: for linear algebra, such as solving equations or working in
     more dimensions than two.
 
-    A 2D transform, moving, turning or scaling a drawing, is a `Transform`,
+    A 2D transform, moving, turning, or scaling a drawing, is a `Transform`,
     not a `Matrix`. `Matrix[3, 3](transform)` gives a transform's full grid,
     and `Transform(matrix)` converts a 3 by 3 one back.
 

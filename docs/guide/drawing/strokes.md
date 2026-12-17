@@ -28,11 +28,11 @@ numbers say, however thick the stroke.
 The fill always stops where the stroke starts, so with `OUTSIDE` the fill covers the whole shape.
 
 - Alignment applies only to shapes, which have an inside: rectangles, circles, ellipses, capsules,
-  triangles, sectors and polygons. Lines and curves have no inside, so their stroke is always
+  triangles, sectors, and polygons. Lines and curves have no inside, so their stroke is always
   centred. A self-crossing polygon's seams, the edges that run through its inside, stay centred
   under every alignment.
 - With `INSIDE`, nothing is drawn outside the shape, so what you see is exactly what `contains`,
-  `overlaps` and `clip` use.
+  `overlaps`, and `clip` use.
 - A stroke thick enough to reach the middle of a shape leaves no room for the fill, so it covers the
   whole shape in the stroke's colour.
 - Shadows and a gradient fill follow the shape, not the stroke, so a gradient spans the true shape
@@ -40,7 +40,7 @@ The fill always stops where the stroke starts, so with `OUTSIDE` the fill covers
 
 ## How the ends look
 
-**`stroke_cap(...)`** sets how an open stroke ends: the stroke of a `Line`, `Arc`, `Bezier`, `Path`
+**`stroke_cap(...)`** sets how an open stroke ends: the stroke of a `Line`, `Arc`, `Bezier`, `Path`,
 or open `Spline`:
 
 | Cap | End |
@@ -50,7 +50,7 @@ or open `Spline`:
 | `StrokeCap.SQUARE` | Reaches half the thickness past the end point, square |
 
 - A closed curve and a shape's stroke have no ends, unless they are dashed: then every dash has two.
-- A line of zero length draws nothing with `BUTT`, a dot with `ROUND` and an upright square with
+- A line of zero length draws nothing with `BUTT`, a dot with `ROUND`, and an upright square with
   `SQUARE`. `canvas.point` draws a dot whatever the cap, round unless it is `SQUARE`.
 - The caps are blended onto the frame together with the stroke, as one, whether it is translucent or
   not, and are part of its shadow. So segments drawn end to end with `ROUND` caps meet without
@@ -120,7 +120,7 @@ given to `StrokeDash(...)` are exact, and never stretched.
 
 **Each dash is a stroke of its own.** `stroke_cap` finishes both its ends, and a dash that runs
 round a corner turns it as `stroke_join` says. A dot is a dash of no length, so `StrokeDash(0, 8)`
-draws dots under `ROUND`, squares under `SQUARE` and nothing under `BUTT`; `DOTTED` is round
+draws dots under `ROUND`, squares under `SQUARE`, and nothing under `BUTT`; `DOTTED` is round
 whatever the cap. Caps that reach into each other overlap, which shows on a translucent stroke.
 
 **Where the pattern starts** depends on the shape, and from there it runs along the outline:

@@ -1,5 +1,5 @@
-"""The Alignment page: one column each for `INSIDE`, `CENTER` and
-`OUTSIDE`, on a rectangle, a rounded triangle and a star, and on a row of
+"""The Alignment page: one column each for `INSIDE`, `CENTER`, and
+`OUTSIDE`, on a rectangle, a rounded triangle, and a star, and on a row of
 squares that touch, whose translucent strokes overlap once they leave the
 squares. A thin guide marks each shape's true edge."""
 

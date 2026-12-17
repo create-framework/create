@@ -1,10 +1,10 @@
 """The run's input, `Input`, which `App` holds: every key, mouse button,
-gamepad button and action, read with one call whatever the device, the
+gamepad button, and action, read with one call whatever the device, the
 devices' readings, and the input settings. Beside it, the `Key`,
-`Mouse` and `Gamepad` presses are read with, the events each
+`Mouse`, and `Gamepad` presses are read with, the events each
 device keeps in the order they came (`KeyboardEvent`, `MouseEvent`,
 `GamepadEvent`), and what actions are bound with: `Action`, `Binding`,
-`GamepadAxis` and `Stick`.
+`GamepadAxis`, and `Stick`.
 """
 from .input import Input
 from .keyboard_event import KeyboardEvent

@@ -1,6 +1,6 @@
 # create.ui
 
-The user interface: widgets, such as `Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Label`, `Picture`, `Panel`, `Slider`, `ProgressBar`, `TextField`, `NumberField` and `Dropdown`, which are values a program keeps, updates and draws with `canvas.draw`, and the traits they share (`Widget`, `Hoverable`, `Clickable`); `UI`, which keeps widgets together, lays them out with `Column`, `Row` and `Space` and scrolls them with `ScrollArea`, reached through `WidgetHandle`s; and the settings a `UI` draws them with, `StateLayers` and `FocusRing`.
+The user interface: widgets, such as `Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Label`, `Picture`, `Panel`, `Slider`, `ProgressBar`, `TextField`, `NumberField`, and `Dropdown`, which are values a program keeps, updates, and draws with `canvas.draw`, and the traits they share (`Widget`, `Hoverable`, `Clickable`); `UI`, which keeps widgets together, lays them out with `Column`, `Row`, and `Space` and scrolls them with `ScrollArea`, reached through `WidgetHandle`s; and the settings a `UI` draws them with, `StateLayers` and `FocusRing`.
 
 ## Types
 
@@ -9,7 +9,7 @@ The user interface: widgets, such as `Button`, `Checkbox`, `Switch`, `ChoiceGrou
 | [`UI`](ui.md) | Widgets kept together: added once, then updated and drawn each frame in one call each. |
 | [`WidgetHandle`](widgethandle.md) | Where a widget of type `W` is in a `UI`: what `ui.add` returns, and how the program reaches the widget again, as `ui[handle]`. |
 | [`StateLayers`](statelayers.md) | How strongly a widget shows its state. |
-| [`FocusRing`](focusring.md) | The ring drawn around a widget focused from the keyboard, a gamepad or `ui.focus`: its `thickness`, the `gap` between it and the widget, and its `color`, the scheme's `primary` unless given. It follows the widget's shape, its corners rounded by the widget's own radius grown by the gap. |
+| [`FocusRing`](focusring.md) | The ring drawn around a widget focused from the keyboard, a gamepad, or `ui.focus`: its `thickness`, the `gap` between it and the widget, and its `color`, the scheme's `primary` unless given. It follows the widget's shape, its corners rounded by the widget's own radius grown by the gap. |
 | [`Button`](button.md) | A button with a line of text on it, which the mouse clicks. |
 | [`Checkbox`](checkbox.md) | A box against the left edge of a rectangle, ticked while `checked`, with text beside it. A click anywhere in the rectangle ticks or unticks it. |
 | [`Switch`](switch.md) | A setting that is on or off and applies at once, such as music or full screen: a track against the left edge of a rectangle, its handle at the right end while `on`, with text beside it. A click anywhere in the rectangle turns it over. |
@@ -23,7 +23,7 @@ The user interface: widgets, such as `Button`, `Checkbox`, `Switch`, `ChoiceGrou
 | [`ScrollArea`](scrollarea.md) | A window onto widgets stacked as a column, showing the part that fits. |
 | [`Panel`](panel.md) | A surface filling a rectangle, for widgets to sit on: a rounded card in its colours' `surface_container`, unless its `style` says otherwise. It reacts to nothing. |
 | [`Slider`](slider.md) | A handle on a track, dragged to set `value` between `minimum` and `maximum`. |
-| [`ProgressBar`](progressbar.md) | A bar filled as far as `value` has got from `minimum` to `maximum`, such as a level loading, a health bar or a cooldown. It reacts to nothing. |
+| [`ProgressBar`](progressbar.md) | A bar filled as far as `value` has got from `minimum` to `maximum`, such as a level loading, a health bar, or a cooldown. It reacts to nothing. |
 | [`TextField`](textfield.md) | A field to type a line of text into. |
 | [`NumberField`](numberfield.md) | A number between `minimum` and `maximum`, typed into a field or stepped with the − and + buttons beside it, such as a count of players or a volume in whole percent. |
 | [`Dropdown`](dropdown.md) | A field showing the chosen one of its options, which opens a list of them all when clicked, drawn over everything else. Use it to choose one of many options, such as a screen resolution, where a `ChoiceGroup` would take too much room. |

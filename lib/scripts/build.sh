@@ -15,7 +15,7 @@
 #
 # A program built against the precompiled package calls into the compiled
 # library (lib/src/native/libcreate.mojo) for the run loops, the window, both
-# replays, text layout and the captures, so the two must be built from the same
+# replays, text layout, and the captures, so the two must be built from the same
 # source; see lib/src/create/_native.mojo. CREATE_NATIVE_FLAGS, when set, is passed
 # on to the library's `mojo build`: the tests set it to -D ASSERT=all, so the
 # library's debug_asserts run under test too. CREATE_TARGET_CPU, when set, is
@@ -31,7 +31,7 @@
 # With CREATE_TARGET_CPU set, the CPU in the key is that target instead, so a
 # result serves every machine that has the target's instructions.
 # A later build with the same key copies the result instead of compiling it,
-# so a test run, a switch back to a branch or an edit undone costs a copy
+# so a test run, a switch back to a branch, or an edit undone costs a copy
 # rather than a build. Since the key
 # covers all of that source, a result can only be served for the source it
 # was built from.

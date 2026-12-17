@@ -51,7 +51,7 @@ def run_headless[
     `app.time.set_frame_mode` asks for: there are no events to wait for. A
     program that feeds `app.input` itself (a test
     pressing keys) gets the windowed loops' frame boundaries: a press,
-    release or typed text lasts the frame it was fed in, while a key held
+    release, or typed text lasts the frame it was fed in, while a key held
     down stays down.
 
     `backend=RenderBackend.GPU` runs the same frames through the GL backend
@@ -65,7 +65,7 @@ def run_headless[
 
     `autoscale` is `run`'s too: how the design maps onto the framebuffer.
 
-    A `width`, `height`, `window_size` or `frames` that isn't more than 0
+    A `width`, `height`, `window_size`, or `frames` that isn't more than 0
     stops the program.
     """
     _check_size("run_headless", width, height, call_location())
@@ -95,13 +95,13 @@ def run_headless[
     """Run `P` without a window with `settings`, and return the last frame
     as an `Image`, as `run_headless`'s other form does.
 
-    The design size, the frame limit, the backend, the antialiasing and the
+    The design size, the frame limit, the backend, the antialiasing, and the
     autoscale are the settings'; `headless` and the window settings are
     ignored. A run whose `frames` is `None` lasts until `app.window.close()`.
     `window_size` is the pixel size of the window the run stands in for, as
     in the other form.
 
-    A `width`, `height`, `window_size` or `frames` that isn't more than 0
+    A `width`, `height`, `window_size`, or `frames` that isn't more than 0
     stops the program.
     """
     _check_size(
@@ -203,7 +203,7 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in `__init__` or a previous `update` reaches this one.
         app.window._set_viewport(state, pw, ph)
-        # This frame's presses, releases and typed text start empty, as
+        # This frame's presses, releases, and typed text start empty, as
         # apply_events starts them in the windowed loops: there are no events
         # here, but a program may feed the app's devices itself.
         app._new_input_frame()

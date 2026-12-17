@@ -16,7 +16,7 @@ collider for a moving body. With `start == end` it is the `Circle` of
 `contains` treats the boundary as inside, and `closest_point` returns
 the query point itself when it is inside. Every test is a distance from
 the segment, so they are exact: against a point, a line, a circle,
-another capsule, an arc, an ellipse and every straight-edged shape,
+another capsule, an arc, an ellipse, and every straight-edged shape,
 rounded rectangles and triangles included. A shape inside it only needs
 its corners (or its ends' discs) inside, since a capsule is convex.
 Holding a `Sector`'s arc or an `Ellipse`, it follows them as a curve is
@@ -84,7 +84,7 @@ Whether `p` is inside, its boundary included.
 def contains[G: Geometry](self, other: G) -> Bool
 ```
 
-Whether the whole of `other`, any shape or curve, lies inside, its boundary included. Rounded corners count, on both. A curve (an `Arc`, `Bezier` or `Spline`) is followed as `intersects` follows it, every segment of it flattened to within 1e-4 of its size, so a curve grazing the edge from inside is decided only that closely.
+Whether the whole of `other`, any shape or curve, lies inside, its boundary included. Rounded corners count, on both. A curve (an `Arc`, `Bezier`, or `Spline`) is followed as `intersects` follows it, every segment of it flattened to within 1e-4 of its size, so a curve grazing the edge from inside is decided only that closely.
 
 ```mojo
 def contains(self, s: Sector) -> Bool

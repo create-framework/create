@@ -29,7 +29,7 @@ from .app import App
 from .program import Program
 
 comptime _FrameCallback = def(Int, Int, Int, Int) thin abi("C") -> Bool
-"""`__init__` or `update`, given the host's, the app's, the canvas's and an
+"""`__init__` or `update`, given the host's, the app's, the canvas's, and an
 error `String`'s addresses; `False`, with the error written, if it raised."""
 
 
@@ -142,7 +142,7 @@ comptime _RUN_LAYOUT = layout_of[App, Canvas]()
 
 
 comptime _Run = def(Int, Int, Int) thin abi("C") -> Bool
-"""`create_run`: the settings', the driver's and an error `String`'s
+"""`create_run`: the settings', the driver's, and an error `String`'s
 addresses; `False`, with the error written, if the run raised."""
 comptime _RunHeadless = def(Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_run_headless`: as `_Run`, with an `Optional[Image]`'s address

@@ -1,5 +1,5 @@
 """Byte decoding shared by the file and FFI readers: little-endian integers,
-C strings and base64.
+C strings, and base64.
 
 A leaf module: it imports nothing and nothing re-exports it. The image
 decoders in `image`, the FreeType struct readers in `text`, the PNG and GIF
@@ -37,7 +37,7 @@ def cstr(s: String) -> List[UInt8]:
     API that scans for the terminator can read past the buffer into whatever
     follows it. Building the terminator explicitly sidesteps that.
 
-    Here rather than beside any one FFI wrapper because `audio`, `render` and
+    Here rather than beside any one FFI wrapper because `audio`, `render`, and
     `image` all hand paths to C libraries and none of them may depend on the
     others.
     """

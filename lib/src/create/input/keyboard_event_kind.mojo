@@ -1,7 +1,7 @@
 struct KeyboardEventKind(
     Copyable, Equatable, ImplicitlyCopyable, Movable, Writable
 ):
-    """What happened in a `KeyboardEvent`: a key going down, repeating or
+    """What happened in a `KeyboardEvent`: a key going down, repeating, or
     coming up, or text typed. Compare kinds with `==`:
     `event.kind == KeyboardEventKind.TEXT`.
     """

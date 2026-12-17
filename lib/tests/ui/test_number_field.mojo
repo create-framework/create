@@ -1,4 +1,4 @@
-"""`NumberField`: typing a number, stepping it with the buttons, the arrows
+"""`NumberField`: typing a number, stepping it with the buttons, the arrows,
 and a gamepad, and keeping it within its range."""
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 

@@ -7,7 +7,7 @@ The library, Create itself. What applies to the whole repository is in the root
 
 These apply to every task in the library and are imported below:
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): a first change, and building, testing and measuring the
+- [CONTRIBUTING.md](CONTRIBUTING.md): a first change, and building, testing, and measuring the
   library.
 - [ARCHITECTURE.md](ARCHITECTURE.md): the module layout, how a frame runs, the layering rules, and
   imports and public surface.
@@ -34,12 +34,12 @@ touches; the `AGENTS.md` in its folder imports it, so it also loads when you wor
 | Read | When the task involves |
 |---|---|
 | [lib/src/CONTRIBUTING.md](src/CONTRIBUTING.md) | the library's code: its conventions for values, points and vectors, printing, failures and error messages, and Mojo |
-| [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) | the documentation site, the user guide, docstrings and the generated API reference |
+| [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) | the documentation site, the user guide, docstrings, and the generated API reference |
 | [lib/examples/CONTRIBUTING.md](examples/CONTRIBUTING.md) | the examples or the project template |
 | [lib/tests/README.md](tests/README.md) | writing or running tests, and how the GPU is covered |
 
 The rest of the [user guide](../docs/guide/README.md) describes how the library behaves, which every
-change must keep. Before changing, using or answering questions about one of these areas, read its
+change must keep. Before changing, using, or answering questions about one of these areas, read its
 page:
 
 | Read | When the task involves |
@@ -58,26 +58,26 @@ page:
 | [keyboard](../docs/guide/interaction/keyboard.md) | `Key`, `KeyboardEvent` and `KeyboardEventKind`, keys by position, modifiers, key bindings |
 | [typing](../docs/guide/interaction/typing.md) | `typed_text`, `just_typed`, `enable_text_input`/`disable_text_input`, `TextField` and its focus (`focus`, `clear_focus`), the clipboard |
 | [mouse](../docs/guide/interaction/mouse.md) | `Mouse`, the mouse's readings (`mouse_position`, `mouse_movement`, `mouse_wheel`, `mouse_press_position`), `MouseEvent` and `MouseEventKind` (the pointer's whole path), picking under the pointer, `lock_mouse`/`unlock_mouse`, `Cursor` |
-| [gamepads](../docs/guide/interaction/gamepads.md) | `Gamepad`, the `gamepad_` readings by `player=`, players and connecting, `GamepadEvent`, `GamepadEventKind` and `GamepadAxis`, sticks, triggers, rumble |
-| [actions](../docs/guide/interaction/actions.md) | `Action` and `Binding`: `app.input.bind`/`unbind` with `player=`, reading an action, axes and vectors (`bind_axis`/`axis`, `bind_vector`/`vector`, `Stick`, `GamepadAxis`), the built-in actions (`Action.FULLSCREEN`, `Action.QUIT` and the `UI_` ones a `UI` navigates by), shortcuts with modifiers and the most specific binding winning, a never-bound name stopping, each player's actions |
-| [widgets](../docs/guide/ui/widgets.md) | the `ui` package: widgets as values (`Button` and its styles `Button.FILLED` … `Button.TEXT`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Slider`, `ProgressBar`, `NumberField`, `Dropdown`, `Label`, `Picture`, `Panel`), turning widgets with a turned `rect`, tooltips with `ui.set_tooltip`, the cursor over widgets and `ui.disable_cursors`, switching pages with `Tabs` and `ui.set_visible`, `update` then `canvas.draw`, `just_pressed`/`is_pressed`/`just_released`/`just_changed`, the `UI` tree with `add`, `WidgetHandle`, `ui[handle]` and `ui.get`, screen or world by `canvas.overlay()`, laying out with `Column`, `Row` and `Space`, panels and scroll areas stacking their widgets as a column does, `grow`, `width`, `height` and `align` on `ui.add`, cross-axis `align`, `Panel(padding=, gap=, align=)`, a `rect` measured from what it is added to, placing by hand, moving a widget with `ui.place` or by setting its `rect`, scrolling with `ScrollArea` and `ui.scroll_to`, drawing your own things among widgets, disabled widgets with `ui.disable`/`ui.enable` and `ui.set_enabled`, hiding and removing widgets with `ui.hide`/`ui.show`, `ui.set_visible` and `ui.remove`, widgets in a program running `FrameMode.ON_DEMAND` |
+| [gamepads](../docs/guide/interaction/gamepads.md) | `Gamepad`, the `gamepad_` readings by `player=`, players and connecting, `GamepadEvent`, `GamepadEventKind`, and `GamepadAxis`, sticks, triggers, rumble |
+| [actions](../docs/guide/interaction/actions.md) | `Action` and `Binding`: `app.input.bind`/`unbind` with `player=`, reading an action, axes and vectors (`bind_axis`/`axis`, `bind_vector`/`vector`, `Stick`, `GamepadAxis`), the built-in actions (`Action.FULLSCREEN`, `Action.QUIT`, and the `UI_` ones a `UI` navigates by), shortcuts with modifiers and the most specific binding winning, a never-bound name stopping, each player's actions |
+| [widgets](../docs/guide/ui/widgets.md) | the `ui` package: widgets as values (`Button` and its styles `Button.FILLED` … `Button.TEXT`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Slider`, `ProgressBar`, `NumberField`, `Dropdown`, `Label`, `Picture`, `Panel`), turning widgets with a turned `rect`, tooltips with `ui.set_tooltip`, the cursor over widgets and `ui.disable_cursors`, switching pages with `Tabs` and `ui.set_visible`, `update` then `canvas.draw`, `just_pressed`/`is_pressed`/`just_released`/`just_changed`, the `UI` tree with `add`, `WidgetHandle`, `ui[handle]`, and `ui.get`, screen or world by `canvas.overlay()`, laying out with `Column`, `Row`, and `Space`, panels and scroll areas stacking their widgets as a column does, `grow`, `width`, `height`, and `align` on `ui.add`, cross-axis `align`, `Panel(padding=, gap=, align=)`, a `rect` measured from what it is added to, placing by hand, moving a widget with `ui.place` or by setting its `rect`, scrolling with `ScrollArea` and `ui.scroll_to`, drawing your own things among widgets, disabled widgets with `ui.disable`/`ui.enable` and `ui.set_enabled`, hiding and removing widgets with `ui.hide`/`ui.show`, `ui.set_visible`, and `ui.remove`, widgets in a program running `FrameMode.ON_DEMAND` |
 | [focus and navigation](../docs/guide/ui/focus.md) | focus in a `UI`, the `UI_` actions its keys and buttons are, `ui.focus`/`clear_focus`/`is_focused`, Tab and keys on widgets, gamepad navigation, focus rings, `wants_keyboard`/`wants_mouse`, several `UI`s |
 | [themes and styling](../docs/guide/ui/themes.md) | `ColorScheme` and its roles, `canvas.set_color_scheme` and `ui.set_color_scheme`, `ColorRole` in a widget's style, `ColorScheme.from_seed`, the `UI`'s settings (`corner_radius`, `spacing`, `control_height`, `state_layers`, `focus_ring`), styling a widget with `Style` (one keyword per part, each part a shape), `ui.set_style` for every widget of a kind, panels |
 | [time](../docs/guide/motion/time.md) | `app.time` and moving by `delta`, frames and the frame rate, running frames only when something happens (`FrameMode`, `app.time.set_frame_mode`, `request_frame`, `is_redraw_needed`, drawing only on a change and a frame that draws nothing keeping the last image in `ON_DEMAND` only), the time scale and pause, `Clock`, `DateTime` |
 | [tweens](../docs/guide/motion/tweens.md) | `Tween` |
 | [animations](../docs/guide/motion/animations.md) | `Animation` and `Animator` |
-| [shapes](../docs/guide/geometry/shapes.md) | the shapes (`Rectangle` … `Polygon`), `Shape` (closed outlines with holes, built as `Path(...).close()` and `add`, `FillRule`, `Shape(shape)`), moving, turning and scaling a shape (`move_by`, `move_to`, `rotate`, `scale`, `about=`, `center`), a turned `Rectangle` or `Ellipse` (`rotation=`), `corner_radius`, cutting a `Rectangle` with `inset`, `rows` and `columns`, the `Geometry` and `Region` traits |
+| [shapes](../docs/guide/geometry/shapes.md) | the shapes (`Rectangle` … `Polygon`), `Shape` (closed outlines with holes, built as `Path(...).close()` and `add`, `FillRule`, `Shape(shape)`), moving, turning, and scaling a shape (`move_by`, `move_to`, `rotate`, `scale`, `about=`, `center`), a turned `Rectangle` or `Ellipse` (`rotation=`), `corner_radius`, cutting a `Rectangle` with `inset`, `rows`, and `columns`, the `Geometry` and `Region` traits |
 | [curves](../docs/guide/geometry/curves.md) | `Line`, `Arc`, `Bezier`, `Spline`, `Path` (an open line of pieces, `close()`), the `Curve` trait, sampling along a curve, a curve's `center` and turning and scaling it |
 | [collisions](../docs/guide/geometry/collisions.md) | `overlaps`/`contains`/`intersects`, their accuracy, `closest_point` |
 | [images](../docs/guide/media/images.md) | `Image`, `canvas.image`, offscreen canvases |
-| [audio](../docs/guide/media/audio.md) | `Sound`, `Audio` and `Playback`: loading, synthesizing and playing sounds |
+| [audio](../docs/guide/media/audio.md) | `Sound`, `Audio`, and `Playback`: loading, synthesizing, and playing sounds |
 | [capture](../docs/guide/media/capture.md) | `save_image`, `save_screenshot`, recording GIFs, naming the files with `FileNaming` |
 | [files](../docs/guide/data/files.md) | the `files` package: `load_text` and `save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` and the save folder, atomic saves, file paths and `source_path` |
-| [tables](../docs/guide/data/tables.md) | `Table` and `TableRow` (CSV/TSV): reading, saving, finding, counting and removing rows and columns |
+| [tables](../docs/guide/data/tables.md) | `Table` and `TableRow` (CSV/TSV): reading, saving, finding, counting, and removing rows and columns |
 | [json](../docs/guide/data/json.md) | `JSON`, `JSONKind`: reading, editing, building a document, missing fields |
-| [angles](../docs/guide/math/angles.md) | radians, `PI`/`TAU`, `sin`/`cos`, `Point.angle_to`, `Vector.angle` and `atan2`, `degrees`/`radians` |
+| [angles](../docs/guide/math/angles.md) | radians, `PI`/`TAU`, `sin`/`cos`, `Point.angle_to`, `Vector.angle`, and `atan2`, `degrees`/`radians` |
 | [transforms](../docs/guide/math/transforms.md) | `Transform`, `canvas.translate`/`rotate`/`scale`, `with canvas.transform()`, `@`, `apply`, `inverse`, and `Matrix` |
-| [interpolation](../docs/guide/math/interpolation.md) | `lerp`, `inverse_lerp`, `map`, `clamp`, `smoothstep`, `wrap` and the other scalar helpers, and the maths functions (`sqrt`, `floor`/`ceiling`, `exp`, `log` and its `base`, `is_nan`/`is_infinite`/`is_finite`) |
+| [interpolation](../docs/guide/math/interpolation.md) | `lerp`, `inverse_lerp`, `map`, `clamp`, `smoothstep`, `wrap`, and the other scalar helpers, and the maths functions (`sqrt`, `floor`/`ceiling`, `exp`, `log` and its `base`, `is_nan`/`is_infinite`/`is_finite`) |
 | [easing](../docs/guide/math/easing.md) | `Easing`/`ease` |
 | [random numbers](../docs/guide/math/random-numbers.md) | `Random`: numbers, `bool(chance)`, `choice`, `shuffle`, `direction`, `gaussian` and the bell curve, seeds |
 | [noise](../docs/guide/math/noise.md) | `Noise` |

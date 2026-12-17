@@ -34,7 +34,7 @@ def uniform(m: Transform) -> Bool:
 def pixel_scale(m: Transform, fallback: Float64) -> Float64:
     """Pixels per world unit along `m`.
 
-    Stroke thickness, font size and image extents are authored in world
+    Stroke thickness, font size, and image extents are authored in world
     units but rasterised in pixels, so they all scale by this. `fallback` is
     the frame's autoscale factor, used when `m` is not uniform and no single
     factor exists.
@@ -47,7 +47,7 @@ def pixel_scale(m: Transform, fallback: Float64) -> Float64:
 def text_pixel_scale(m: Transform, fallback: Float64) -> Float64:
     """Pixels per world unit that text is laid out and rasterised at under
     `m`: `pixel_scale` where that has a single factor, and otherwise the
-    square root of `m`'s area scale, so a turned, sheared or stretched
+    square root of `m`'s area scale, so a turned, sheared, or stretched
     string is rasterised at about the density it lands at rather than at
     the frame's. `fallback` only for a singular `m`."""
     if uniform(m):
