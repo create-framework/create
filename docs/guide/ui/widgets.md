@@ -72,6 +72,7 @@ the widget.
 | `NumberField(value, minimum, maximum, rect)` | A number to type, with − and + buttons beside it | `value`, and `just_changed()` in the frame typing, a button, an arrow or a gamepad changes it |
 | `ProgressBar(value, rect)` | A bar filled as far as `value` has got, from 0 to 1 | Nothing |
 | `Label(text, rect, alignment)` | Text placed in `rect`, against its left edge unless `alignment` says otherwise | Nothing |
+| `Picture(image, rect)` | `image` stretched to fill `rect` | Nothing |
 | `Panel(rect)` | A surface for other widgets to sit on | Nothing |
 
 - **A button** is filled in the colours' `primary` unless its `style` says otherwise. Four
@@ -120,15 +121,19 @@ the widget.
 - **A text field** is explained in [Typing](../interaction/typing.md#text-fields).
 - **A label** places its text by its `alignment`, or its style's `text_alignment` without one:
   against the left edge of `rect` unless given, in its middle with `Align.CENTER`, and so on.
-- **A label, a progress bar and a panel react to nothing.** A panel's `content_color()` is the
-  colour for text on it (see [Panels](themes.md#panels)).
+- **A picture** shows an image, such as a logo above a menu or a portrait beside a form. The image
+  fills `rect`, so a rect of another shape than the image's stretches it. Added to a `UI` without a
+  `rect`, it takes its image's own size, as a label takes its text's. To draw an image in a game's
+  world, such as a sprite, use `canvas.image` instead (see [Images](../media/images.md)).
+- **A label, a picture, a progress bar and a panel react to nothing.** A panel's `content_color()`
+  is the colour for text on it (see [Panels](themes.md#panels)).
 
 `just_changed()` reports only what the player did. A value the program sets, such as `slider.value =
 0.5`, isn't a change.
 
-Each widget's look can be changed with a `Style`: a button, a label or a panel takes one as `style`,
-and every other widget takes one for each of its parts, such as a slider's `handle`. [Themes and
-styling](themes.md) explains both.
+Each widget's look can be changed with a `Style`: a button, a label, a picture or a panel takes one
+as `style`, and every other widget takes one for each of its parts, such as a slider's `handle`.
+[Themes and styling](themes.md) explains both.
 
 ## Keeping widgets together in a UI
 
@@ -367,9 +372,6 @@ var close = ui.add(Button("x", Rectangle((105, 55), 24, 24)), sign)
   counter-clockwise stands upright, so Up and Down step it, and Left and Right move focus. Text is
   the exception: in a text field, and a number field, Left and Right move the caret along the text,
   and Up and Down step a number field, however they are turned.
-- **A `Picture` turns by its own `rotation`.** A `UI` places a picture only when it has no size of
-  its own, `Picture(image, position, 0, 0)`; one made at its image's size keeps its place and its
-  turn.
 
 To turn a whole `UI` at once, as for a menu that tilts in, update and draw it inside a
 `canvas.transform` block instead (see [A widget is a value](#a-widget-is-a-value)).
@@ -428,12 +430,12 @@ with canvas.style(fill=self.ui.color_scheme().on_primary):
     canvas.draw(Circle(at, 10))
 ```
 
-**A widget of your own is a `Drawable` with an `update`**, built from the shapes, `Text` and
-`Picture`s it is made of, each drawn in a style of its own (see [The
+**A widget of your own is a `Drawable` with an `update`**, built from the shapes, `Text` and images
+it is made of, each drawn in a style of its own (see [The
 canvas](../drawing/canvas.md#your-own-types)). It can conform to `Widget`, `Hoverable` and
 `Clickable` to answer as the built-in widgets do, and it works anywhere a widget on its own does. It
 can't be added to a `UI` yet, which holds only the built-in kinds: keep it in a field beside the
-`UI`, and update and draw it there. An image in a `UI` is a `Picture`, which a `UI` takes as it is.
+`UI`, and update and draw it there.
 
 ## Disabled widgets
 
