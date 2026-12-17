@@ -1,13 +1,13 @@
-"""The captures a canvas files while it records, serviced when the frame
-is presented: `save_screenshot` and `start_recording`.
+"""The recording a canvas starts with `start_recording`, captured each time
+a frame is presented.
 
-Present is the only place holding both the finished frame and its unconsumed
-commands, so such a capture is a request until then. `Captures` keeps the
-requests and the recording's state (its GIF writer and its timing, the
-run's clock cut into `1 / fps` slots), and `Backend` does the part that
-needs a replay: it replays the commands for a recording's frame on the CPU,
-then hands the pixels back here. `save_image` needs no request: it is
-written when it is called, by `Backend.capture`.
+A recording lasts across frames, so its frames are taken at present, the
+only place holding each finished frame's commands. `Captures` keeps the
+recording's state (its GIF writer and its timing, the run's clock cut into
+`1 / fps` slots), and `Backend` does the part that needs a replay: it
+replays the commands for a recording's frame on the CPU, then hands the
+pixels back here. `save_image` and `save_screenshot` need none of this:
+each is written when it is called, by `Backend.capture`.
 """
 
 from std.math import floor
@@ -21,10 +21,7 @@ from ._gif import (
     GifWriter,
     encode_frame,
 )
-from ._gl_backend import GLRenderer
-from ._png import write_png
-from ._surface import MemorySurface, Surface, _force_opaque
-from std.memory import unsafe_memcpy
+from ._surface import MemorySurface
 
 
 def _centiseconds(slot: Int, fps: Float64) -> Int:
@@ -207,74 +204,17 @@ struct _Recording(Movable):
 
 
 struct Captures(Movable):
-    """The capture requests filed this frame and the recording in progress."""
+    """The recording in progress and the clock it is timed by."""
 
     var recording: Optional[_Recording]
     """A `canvas.start_recording` in progress; see `_record_frame`."""
     var clock: Float64
     """The run's elapsed time at the frame being recorded, handed in by the
     loops (render never imports core): what a recording is timed by."""
-    var pending_screenshots: List[String]
-    """The `save_screenshot`s filed by this frame, serviced at present, in
-    the order they were called.
-
-    Just paths: a screenshot has no geometry to decide: it is whatever the
-    framebuffer holds once the frame has been rendered, so every one is the
-    same pixels.
-    """
 
     def __init__(out self):
         self.recording = None
         self.clock = 0.0
-        self.pending_screenshots = List[String]()
-
-    def request_screenshot(mut self, path: String):
-        """File a framebuffer-resolution capture of the frame being recorded."""
-        self.pending_screenshots.append(path)
-
-    def take_screenshots(mut self) -> List[String]:
-        """The screenshots filed this frame, leaving none pending."""
-        var paths = self.pending_screenshots.copy()
-        self.pending_screenshots.clear()
-        return paths^
-
-    def flush_screenshot[o: Origin[mut=True]](mut self, s: Surface[o]) raises:
-        """Service the pending `save_screenshot`s by copying the finished
-        buffer, once for them all.
-
-        After the replay, so the bars are in it: a screenshot is what the user
-        saw, and at this point `s` already is that. Near-free: a copy of the
-        frame, with no second rasterisation.
-        """
-        var paths = self.take_screenshots()
-        if not paths:
-            return
-        var mem = MemorySurface(s.width, s.height)
-        unsafe_memcpy(
-            dest=mem.data.unsafe_ptr(),
-            src=s.px,
-            count=s.width * s.height * 4,
-        )
-        for path in paths:
-            mem.save(path, subject="Canvas.save_screenshot")
-
-    def flush_screenshot_gpu(
-        mut self, mut gl: GLRenderer, width: Int, height: Int
-    ) raises:
-        """The GPU counterpart: read the real framebuffer back off the driver.
-
-        There is no host buffer to copy from here, so this is the one capture
-        that costs a pipeline stall: see `GLRenderer.read_frame`. It runs
-        after `render` and before the run loop's buffer swap, which is the only
-        window in which the finished frame is still the one being read.
-        """
-        var paths = self.take_screenshots()
-        if not paths:
-            return
-        var frame = gl.read_frame(width, height)
-        _force_opaque(frame)
-        for path in paths:
-            write_png(frame, width, height, path, "Canvas.save_screenshot")
 
     def start_recording(mut self, var recording: _Recording) raises:
         """Make `recording` the one in progress, finishing any before it."""

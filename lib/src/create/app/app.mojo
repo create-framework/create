@@ -59,7 +59,9 @@ struct App(Copyable, Movable):
         return self.window._cursor
 
     def _new_canvas(self, var state: _PersistentCanvasState) -> Canvas:
-        """Build this frame's `Canvas` from the carried-over state."""
+        """Build this frame's `Canvas` from the carried-over state, with the
+        window's letterbox colour for its screenshots."""
+        state.letterbox_color = self.window.letterbox_color()
         return Canvas(_state=state^)
 
     def _new_input_frame(mut self):

@@ -324,8 +324,6 @@ struct Quiet(Program):
         elif self.kind == 5:
             app.window.set_letterbox_color(app.window.letterbox_color())
         elif self.kind == 6:
-            canvas.save_screenshot("never-written.png")
-        elif self.kind == 7:
             canvas.disable_autoclear()
 
 
@@ -349,8 +347,7 @@ def test_drawing_and_frame_settings_count_as_drawing() raises -> None:
     assert_true(_drew(2))  # the background
     assert_true(_drew(3))  # the antialiasing
     assert_true(_drew(4))  # a new letterbox colour
-    assert_true(_drew(6))  # a screenshot to take
-    assert_true(_drew(7))  # the autoclear switched
+    assert_true(_drew(6))  # the autoclear switched
 
 
 def test_setting_the_letterbox_colour_it_has_draws_nothing() raises -> None:

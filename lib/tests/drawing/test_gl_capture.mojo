@@ -1,6 +1,6 @@
 # Coverage the CPU-vs-GPU parity test and the GL batching tests are both
-# blind to: `_flush_screenshot_gpu` is a real driver readback, not the CPU
-# path's memcpy, and `save_image`'s CPU-replay-under-both-backends contract
+# blind to: `save_screenshot`'s and `save_image`'s CPU-replay-under-both-
+# backends contract,
 # is what lets a GPU frame be captured at a resolution the window never had,
 # with the autoclear off starting from the frame target read back. Skips with no GL context, same as the
 # other GL tests.
@@ -16,6 +16,7 @@ from create.image.image import Image
 from std.testing import TestSuite, assert_equal
 
 comptime _SHOT = "/tmp/mojo_create_test_gl_capture_shot.png"
+comptime _SHOT_CPU = "/tmp/mojo_create_test_gl_capture_shot_cpu.png"
 comptime _IMG_CPU = "/tmp/mojo_create_test_gl_capture_image_cpu.png"
 comptime _IMG_GPU = "/tmp/mojo_create_test_gl_capture_image_gpu.png"
 
@@ -48,9 +49,20 @@ struct GPUScreenshot(Program):
         canvas.save_screenshot(_SHOT)
 
 
-def test_gpu_screenshot_has_the_framebuffer_resolution_and_is_opaque() raises -> (
-    None
-):
+struct CPUScreenshot(Program):
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        _scene(canvas)
+        canvas.save_screenshot(_SHOT_CPU)
+
+
+def test_gpu_screenshot_matches_cpu_screenshot_byte_for_byte() raises -> None:
+    # Both replay the frame on the CPU, at the frame's own pixel size, bars
+    # included, so the backend that presents it changes nothing.
     try:
         _ = run_headless[GPUScreenshot](
             200, 100, 1, window_size=(640, 480), backend=RenderBackend.GPU
@@ -58,19 +70,18 @@ def test_gpu_screenshot_has_the_framebuffer_resolution_and_is_opaque() raises ->
     except e:
         print("SKIP — no GL context:", e)
         return
+    _ = run_headless[CPUScreenshot](200, 100, 1, window_size=(640, 480))
 
-    var shot = _saved(_SHOT)
-    assert_equal(shot.width(), 640)
-    assert_equal(shot.height(), 480)
-    # The design area, scaled 3.2x and centred, with the bars either side —
-    # same layout `test_canvas.mojo`'s CPU screenshot test checks.
-    assert_equal(shot.pixel(320, 240), Color.RED)
-    assert_equal(shot.pixel(320, 5), Color.BLACK)
-    # _force_opaque runs on this path only: every alpha byte must read 255,
-    # including under the red square, where the live frame is already
-    # opaque, and under the bars, which the CPU screenshot leaves alone.
-    assert_equal(shot.pixel(320, 240).alpha, 255)
-    assert_equal(shot.pixel(320, 5).alpha, 255)
+    var gpu = _saved(_SHOT)
+    var cpu = _saved(_SHOT_CPU)
+    assert_equal(gpu.width(), 640)
+    assert_equal(gpu.height(), 480)
+    assert_equal(gpu.pixel(320, 240), Color.RED)
+    assert_equal(gpu.pixel(320, 5), Color.BLACK)
+    var a = cpu._pixels[].unsafe_ptr()
+    var b = gpu._pixels[].unsafe_ptr()
+    for i in range(cpu.width() * cpu.height() * 4):
+        assert_equal(Int(a[unsafe_offset=i]), Int(b[unsafe_offset=i]))
 
 
 struct CaptureImageCPU(Program):
