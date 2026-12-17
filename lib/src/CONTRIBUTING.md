@@ -151,14 +151,13 @@ A public value type implements `Writable` and prints as it would be written in s
   (`Circle(position=Point(0.0, 0.0), radius=5.0)`) and by public field names where it doesn't
   (`Time`, `Tween`). Private fields are left out.
 
-Resource handles (`Image`, `PixelBuffer`, `Sound`, `Audio`, `Playback`), shared assets (`Animation`)
-and a `Picture`, which holds an `Image`, are not printable. Neither are the run's state and its
-drawing (`App`, its `Window` and `Input`, `Canvas`, `Random`), nor a `UI` with its widgets and the
-layout pieces that hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where
-its widget is, `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font`
-prints as it is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON`
-prints as compact JSON text, its own source form; `Table` and `TableRow` are containers and not
-printable.
+Resource handles (`Image`, `PixelBuffer`, `Sound`, `Audio`, `Playback`) and shared assets
+(`Animation`) are not printable. Neither are the run's state and its drawing (`App`, its `Window`
+and `Input`, `Canvas`, `Random`), nor a `UI` with its widgets and the layout pieces that hold them
+(`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where its widget is,
+`WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font` prints as it
+is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON` prints as
+compact JSON text, its own source form; `Table` and `TableRow` are containers and not printable.
 
 ## Failures and error messages
 

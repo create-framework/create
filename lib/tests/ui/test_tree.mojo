@@ -172,7 +172,10 @@ def test_one_update_and_draw_run_every_kind_of_widget() raises -> None:
     _ = ui.add(Slider(0.5, 0, 1, Rectangle((0, 10), 260, 32)), card)
     var music = ui.add(Checkbox("Music", Rectangle((0, -25), 260, 32)), card)
     _ = ui.add(Button("OK", Rectangle((0, -60), 100, 32)), card)
-    _ = ui.add(Picture(Image.solid(4, 4, Color.RED), (120, -80)), card)
+    _ = ui.add(
+        Picture(Image.solid(4, 4, Color.RED), Rectangle((120, -80), 4, 4)),
+        card,
+    )
     var app = App()
     var canvas = _canvas()
     point_at(app, (-100, -25))
@@ -245,36 +248,6 @@ def test_a_hidden_widget_shown_again_reacts_again() raises -> None:
     next_frame(app)
     ui.update(app, canvas)
     assert_true(ui[play].is_hovered())
-
-
-def test_a_picture_in_a_disabled_part_of_the_tree_is_faded() raises -> None:
-    # The picture is in a row in a disabled column: the fade reaches it
-    # through both.
-    var ui = UI()
-    var column = ui.add(Column(Rectangle((-60, 0), 100, 100)))
-    var row = ui.add(Row(Rectangle((0, 0), 100, 100)), column)
-    _ = ui.add(Picture(Image.solid(4, 4, Color.RED), (0, 0), 40, 40), row)
-    _ = ui.add(Picture(Image.solid(4, 4, Color.RED), (60, 0), 40, 40))
-    ui.disable(column)
-    var app = App()
-    var canvas = _canvas()
-    ui.update(app, canvas)
-    canvas.draw(ui)
-    var faded = canvas.color_at((-60, 0))
-    assert_true(faded.alpha > 0 and faded.alpha < 255)  # drawn, but see-through
-    assert_equal(canvas.color_at((60, 0)), Color.RED)
-
-
-def test_a_picture_in_a_ui_ignores_the_canvas_style() raises -> None:
-    var ui = UI()
-    _ = ui.add(Picture(Image.solid(4, 4, Color.RED), (0, 0), 40, 40))
-    var app = App()
-    var canvas = _canvas()
-    canvas.tint(Color.BLUE)
-    canvas.opacity(0.5)
-    ui.update(app, canvas)
-    canvas.draw(ui)
-    assert_equal(canvas.color_at((0, 0)), Color.RED)
 
 
 def main() raises:

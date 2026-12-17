@@ -108,7 +108,8 @@ struct _Styles(Copyable, Movable):
     comptime DROPDOWN_LIST = 36
     comptime DROPDOWN_ITEM = 37
     comptime TOOLTIP = 38
-    comptime COUNT = 39
+    comptime PICTURE = 39
+    comptime COUNT = 40
     """How many parts there are."""
 
     var _all: List[Style]
@@ -463,6 +464,15 @@ struct _Theme(Copyable, Movable):
             resolved.text_color = _faded(
                 resolved.text_color, self.state_layers.disabled_content
             )
+        return resolved
+
+    def picture(self, call: Style, *, disabled: Bool) -> _ResolvedStyle:
+        """A picture's style: `call` over what `ui.set_style(picture=)` set,
+        faded by the state layers' `disabled_content` when disabled."""
+        var resolved = _ResolvedStyle()
+        resolved.apply(call.over(self.styles[][_Styles.PICTURE]), self.colors)
+        if disabled:
+            resolved.opacity *= self.state_layers.disabled_content
         return resolved
 
     def slider(
