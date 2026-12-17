@@ -25,6 +25,13 @@ long as it starts with `run`, and doesn't turn its command line off.
   pages are: `images`, `tweens`, `polygons`. A name that has no plural keeps its form: a mass noun
   or an activity (`audio`, `noise`, `typing`, `clipping`), something a program has only one of
   (`camera`, `window`), or the program itself (`clock`, `logo`, `platformer`).
+- **Put the program first.** In `main.mojo`, only the imports and the `comptime` constants come
+  before the `Program` struct; any helper functions and structs follow it, and `main` comes last. A
+  reader opens the file to see the program, so it comes before the pieces it uses.
+- **Write a helper only when it earns its name.** A function called once, that only returns a list
+  or wraps a few lines, reads better written out where it is used. Keep a helper when it is called
+  from several places, or when its name says something its body doesn't, such as `weekday` in
+  `clock`.
 - **Write it as a program would.** Import with `from create import *`, and use only the public API:
   an example is copied by readers, so it must not lean on anything a program can't reach.
 - **Write it the way the guide teaches.** An example is copied more often than the guide is read, so
@@ -35,8 +42,8 @@ long as it starts with `run`, and doesn't turn its command line off.
 - **Name the numbers.** The colours, and the speeds and sizes a reader might tune, are `comptime`
   constants at the top of the file, named by what they are for: `comptime BACKGROUND =
   COLORS.background`, `comptime PAN_SPEED = 300.0`. Colours taken in turn, such as a pie chart's
-  slices, are a list returned by a function named for them (`slice_color(i)`). A value used for both
-  drawing and logic is kept once, such as a `Rectangle` field that is drawn and tested with
+  slices, are a list declared where they are drawn (`var colors: List[Color] = [...]`). A value used
+  for both drawing and logic is kept once, such as a `Rectangle` field that is drawn and tested with
   `contains`.
 - **Colour the subject, and only the subject.** Everything around it (the background, panels,
   tracks, guides and text) takes its colour from the UI's default dark scheme, kept as `comptime

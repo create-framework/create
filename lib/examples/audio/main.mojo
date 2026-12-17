@@ -23,25 +23,6 @@ comptime VOLUME_STEP = 0.6
 """How far a held arrow key turns a volume, per second."""
 
 
-def volume_bar(mut canvas: Canvas, label: String, level: Float64, y: Float64):
-    """A labelled bar, filled to `level` of its width."""
-    var left = -BAR_WIDTH / 2.0
-    with canvas.style(stroke_enabled=False):
-        canvas.fill(TRACK)
-        canvas.rectangle((0, y), BAR_WIDTH, 14, corner_radius=7)
-        if level > 0:
-            canvas.fill(LEVEL)
-            var w = BAR_WIDTH * level
-            canvas.rectangle((left + w / 2, y), w, 14, corner_radius=7)
-
-    with canvas.style(
-        text_color=TEXT, font_size=18, text_alignment=Align.RIGHT
-    ):
-        canvas.text(label, (left - 20, y))
-    with canvas.style(text_color=TEXT, font_size=18, text_alignment=Align.LEFT):
-        canvas.text(String(Int(level * 100 + 0.5), "%"), (-left + 20, y))
-
-
 struct AudioDemo(Program):
     var audio: Audio
     var chime: Sound
@@ -133,6 +114,25 @@ struct AudioDemo(Program):
             text_color=TEXT, font_size=30, text_alignment=Align.TOP
         ):
             canvas.text("Audio", (0, canvas.top() - 20))
+
+
+def volume_bar(mut canvas: Canvas, label: String, level: Float64, y: Float64):
+    """A labelled bar, filled to `level` of its width."""
+    var left = -BAR_WIDTH / 2.0
+    with canvas.style(stroke_enabled=False):
+        canvas.fill(TRACK)
+        canvas.rectangle((0, y), BAR_WIDTH, 14, corner_radius=7)
+        if level > 0:
+            canvas.fill(LEVEL)
+            var w = BAR_WIDTH * level
+            canvas.rectangle((left + w / 2, y), w, 14, corner_radius=7)
+
+    with canvas.style(
+        text_color=TEXT, font_size=18, text_alignment=Align.RIGHT
+    ):
+        canvas.text(label, (left - 20, y))
+    with canvas.style(text_color=TEXT, font_size=18, text_alignment=Align.LEFT):
+        canvas.text(String(Int(level * 100 + 0.5), "%"), (-left + 20, y))
 
 
 def main() raises:

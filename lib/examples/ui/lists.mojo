@@ -14,22 +14,6 @@ comptime LEVELS_HEIGHT = 3.5 * 40
 comptime LEVELS_PADDING = 4
 
 
-def resolutions() -> List[String]:
-    """The screen sizes the dropdown offers."""
-    return [
-        "1280 × 720",
-        "1600 × 900",
-        "1920 × 1080",
-        "2560 × 1440",
-        "3840 × 2160",
-    ]
-
-
-def level_names() -> List[String]:
-    """The levels to pick from: more than fit in their scroll area."""
-    return ["Forest", "Caves", "River", "Castle", "Tower", "Sky", "Moon"]
-
-
 struct Lists(Movable):
     """One of many options, in a dropdown, and a list too long to show
     whole: buttons stacked in a scroll area that shows a few, on a
@@ -44,7 +28,16 @@ struct Lists(Movable):
     def __init__(out self, mut ui: UI, column: WidgetHandle[Column]):
         self.labels = []
         self.resolution = ui.add(
-            Dropdown(resolutions(), selected=2),
+            Dropdown(
+                [
+                    "1280 × 720",
+                    "1600 × 900",
+                    "1920 × 1080",
+                    "2560 × 1440",
+                    "3840 × 2160",
+                ],
+                selected=2,
+            ),
             line(ui, column, "Resolution", self.labels),
             width=0,
             grow=3,
@@ -63,8 +56,18 @@ struct Lists(Movable):
             ScrollArea(max_height=LEVELS_HEIGHT, gap=0), self.surface
         )
 
+        # More levels than fit in their scroll area.
+        var levels: List[String] = [
+            "Forest",
+            "Caves",
+            "River",
+            "Castle",
+            "Tower",
+            "Sky",
+            "Moon",
+        ]
         self.levels = []
-        for level in level_names():
+        for level in levels:
             self.levels.append(
                 ui.add(Button(level, style=Button.TEXT), self.window)
             )

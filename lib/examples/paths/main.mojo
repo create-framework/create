@@ -25,35 +25,6 @@ comptime SPEED = 200.0
 """How fast the dot travels along the path, in units a second."""
 
 
-def road() -> Path:
-    """Two straight lines meeting in a sharp corner, half a circle over the
-    top, then a quadratic and a cubic Bézier curve, one after the other."""
-    return (
-        Path((-520, -150))
-        .line_to((-380, 120))
-        .line_to((-260, -150))
-        .arc_to((-140, -150), -PI)  # half a turn, clockwise, about this point
-        .quadratic_to((80, 200), (180, -50))
-        .bezier_to((260, -250), (420, 250), (520, 0))
-    )
-
-
-def cap_name(cap: StrokeCap) -> String:
-    if cap == StrokeCap.BUTT:
-        return "butt"
-    if cap == StrokeCap.ROUND:
-        return "round"
-    return "square"
-
-
-def join_name(join: StrokeJoin) -> String:
-    if join == StrokeJoin.MITER:
-        return "miter"
-    if join == StrokeJoin.ROUND:
-        return "round"
-    return "bevel"
-
-
 struct Paths(Program):
     var path: Path
     var cap: StrokeCap
@@ -65,7 +36,19 @@ struct Paths(Program):
     """How far along the path the dot is."""
 
     def __init__(out self, mut app: App, mut canvas: Canvas):
-        self.path = road()
+        # Two straight lines meeting in a sharp corner, half a circle over
+        # the top, then a quadratic and a cubic Bézier curve, one after the
+        # other.
+        self.path = (
+            Path((-520, -150))
+            .line_to((-380, 120))
+            .line_to((-260, -150))
+            .arc_to(
+                (-140, -150), -PI
+            )  # half a turn, clockwise, about this point
+            .quadratic_to((80, 200), (180, -50))
+            .bezier_to((260, -250), (420, 250), (520, 0))
+        )
         self.cap = StrokeCap.ROUND
         self.join = StrokeJoin.MITER
         self.dashed = False
@@ -149,6 +132,22 @@ struct Paths(Program):
             ),
             (0, canvas.top() - 78),
         )
+
+
+def cap_name(cap: StrokeCap) -> String:
+    if cap == StrokeCap.BUTT:
+        return "butt"
+    if cap == StrokeCap.ROUND:
+        return "round"
+    return "square"
+
+
+def join_name(join: StrokeJoin) -> String:
+    if join == StrokeJoin.MITER:
+        return "miter"
+    if join == StrokeJoin.ROUND:
+        return "round"
+    return "bevel"
 
 
 def main() raises:

@@ -24,29 +24,6 @@ comptime TILT = 0.15
 """How far each rocket rocks either way, in radians."""
 
 
-struct Rocket(Copyable, Drawable, Movable):
-    var body: Capsule
-    var nose: Triangle
-    var left_fin: Triangle
-    var right_fin: Triangle
-
-    def __init__(out self):
-        self.body = Capsule((0, -60), (0, 20), 30)
-        self.nose = Triangle((-30, 20), (30, 20), (0, 100))
-        self.left_fin = Triangle((-30, -45), (-30, -100), (-70, -90))
-        self.right_fin = Triangle((30, -45), (30, -100), (70, -90))
-
-    def draw_to(self, mut canvas: Canvas):
-        # Each part is a shape of its own, all in the same style: so an
-        # outline goes round every part, even where two overlap. The fins'
-        # inner edges line up with the body's sides, so a centred outline
-        # draws the edge they share as one line.
-        canvas.draw(self.nose)
-        canvas.draw(self.left_fin)
-        canvas.draw(self.right_fin)
-        canvas.draw(self.body)
-
-
 struct Drawables(Program):
     var rocket: Rocket
 
@@ -98,6 +75,29 @@ struct Drawables(Program):
             canvas.text("a fill", (-SPACING, y))
             canvas.text("an outline", (0, y))
             canvas.text("both", (SPACING, y))
+
+
+struct Rocket(Copyable, Drawable, Movable):
+    var body: Capsule
+    var nose: Triangle
+    var left_fin: Triangle
+    var right_fin: Triangle
+
+    def __init__(out self):
+        self.body = Capsule((0, -60), (0, 20), 30)
+        self.nose = Triangle((-30, 20), (30, 20), (0, 100))
+        self.left_fin = Triangle((-30, -45), (-30, -100), (-70, -90))
+        self.right_fin = Triangle((30, -45), (30, -100), (70, -90))
+
+    def draw_to(self, mut canvas: Canvas):
+        # Each part is a shape of its own, all in the same style: so an
+        # outline goes round every part, even where two overlap. The fins'
+        # inner edges line up with the body's sides, so a centred outline
+        # draws the edge they share as one line.
+        canvas.draw(self.nose)
+        canvas.draw(self.left_fin)
+        canvas.draw(self.right_fin)
+        canvas.draw(self.body)
 
 
 def main() raises:

@@ -25,25 +25,6 @@ comptime SPIN = 0.6
 comptime PENTAGRAM_HOME = Point(520, -80)
 
 
-def side_color(sides: Int) -> Color:
-    var colors: List[Color] = [
-        Color.RED,
-        Color.YELLOW,
-        Color.GREEN,
-        Color.CYAN,
-        Color.BLUE,
-        Color.MAGENTA,
-    ]
-    return colors[(sides - 3) % len(colors)]
-
-
-def pentagram(position: Point, r: Float64) -> Polygon:
-    """Five vertices joined every second one, so the edges cross; under the
-    nonzero rule the middle, wound twice, is still inside."""
-    var tips = Polygon.regular(position, r, 5).vertices.copy()
-    return Polygon(tips[0], tips[2], tips[4], tips[1], tips[3])
-
-
 struct Polygons(Program):
     var inner_ratio: Float64
     """The stars' inner radius as a fraction of the outer; Up and Down
@@ -93,6 +74,14 @@ struct Polygons(Program):
 
         # Regular polygons, three sides to eight; the one under the mouse
         # lights up.
+        var colors: List[Color] = [
+            Color.RED,
+            Color.YELLOW,
+            Color.GREEN,
+            Color.CYAN,
+            Color.BLUE,
+            Color.MAGENTA,
+        ]
         for sides in range(3, 9):
             var x = -500 + 200 * Float64(sides - 3)
             var shape = Polygon.regular((x, 170), 70, sides)
@@ -100,7 +89,7 @@ struct Polygons(Program):
             if shape.contains(mouse):
                 canvas.fill(HOVERED)
             else:
-                canvas.fill(side_color(sides))
+                canvas.fill(colors[sides - 3])
             canvas.draw(shape)
 
         # Stars turning either way. Every star's first tip points up at
@@ -174,6 +163,13 @@ struct Polygons(Program):
             + "%); drag the pentagram onto the U",
             (0, canvas.top() - 78),
         )
+
+
+def pentagram(position: Point, r: Float64) -> Polygon:
+    """Five vertices joined every second one, so the edges cross; under the
+    nonzero rule the middle, wound twice, is still inside."""
+    var tips = Polygon.regular(position, r, 5).vertices.copy()
+    return Polygon(tips[0], tips[2], tips[4], tips[1], tips[3])
 
 
 def main() raises:

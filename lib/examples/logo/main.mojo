@@ -28,31 +28,6 @@ comptime HOLD_SECONDS = 2.5
 """How long the recording keeps the finished logo on screen."""
 
 
-def corner(row: Int, index: Int) -> Point:
-    """Corner `index` along grid line `row`, counting rows down from the apex
-    (0) to the base (4)."""
-    var step = SIDE / 4.0
-    var height = SIDE * sqrt(3.0) / 2
-    return Point(
-        (Float64(index) - Float64(row) / 2) * step,
-        height / 2 - Float64(row) * height / 4,
-    )
-
-
-@fieldwise_init
-struct Piece(Copyable):
-    """One small triangle and its growth."""
-
-    var shape: Triangle
-    """The triangle around its own centre, placed by the transform."""
-    var home: Point
-    """Where its centre sits, and what it grows from."""
-    var color: Color
-    var tween: Tween
-    var delay: Float64
-    """Seconds after the start before it starts to grow."""
-
-
 struct Logo(Program):
     var pieces: List[Piece]
     var random: Random
@@ -246,6 +221,31 @@ struct Logo(Program):
             ):
                 canvas.fill(piece.color)
                 canvas.draw(piece.shape)
+
+
+def corner(row: Int, index: Int) -> Point:
+    """Corner `index` along grid line `row`, counting rows down from the apex
+    (0) to the base (4)."""
+    var step = SIDE / 4.0
+    var height = SIDE * sqrt(3.0) / 2
+    return Point(
+        (Float64(index) - Float64(row) / 2) * step,
+        height / 2 - Float64(row) * height / 4,
+    )
+
+
+@fieldwise_init
+struct Piece(Copyable):
+    """One small triangle and its growth."""
+
+    var shape: Triangle
+    """The triangle around its own centre, placed by the transform."""
+    var home: Point
+    """Where its centre sits, and what it grows from."""
+    var color: Color
+    var tween: Tween
+    var delay: Float64
+    """Seconds after the start before it starts to grow."""
 
 
 def main() raises:

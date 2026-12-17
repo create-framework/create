@@ -23,57 +23,6 @@ comptime RADIUS = 200.0
 comptime TEXT_X = 260.0
 
 
-def day_names() -> List[String]:
-    return [
-        "Sunday",
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-    ]
-
-
-def month_names() -> List[String]:
-    return [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ]
-
-
-def weekday(year: Int, month: Int, day: Int) -> Int:
-    """0 for Sunday to 6 for Saturday (Sakamoto's method)."""
-    var offsets: List[Int] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
-    var y = year - 1 if month < 3 else year
-    return (y + y // 4 - y // 100 + y // 400 + offsets[month - 1] + day) % 7
-
-
-def clock_angle(fraction: Float64) -> Float64:
-    """How far round the face `fraction` of a turn is, as an angle: from
-    the top, clockwise. Angles count counter-clockwise from +x, y up."""
-    return PI / 2 - TAU * fraction
-
-
-def hand(fraction: Float64, length: Float64) -> Line:
-    var angle = clock_angle(fraction)
-    return Line(CENTER, CENTER + Vector.from_angle(angle, length))
-
-
-def two_digits(value: Int) -> String:
-    return String("0", value) if value < 10 else String(value)
-
-
 struct Clock(Program):
     def __init__(out self, mut app: App, mut canvas: Canvas):
         pass
@@ -166,12 +115,35 @@ struct Clock(Program):
                 x += widths[i]
                 i += 1
 
+        var days: List[String] = [
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+        ]
+        var months: List[String] = [
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+        ]
         var date = String(
-            day_names()[weekday(now.year, now.month, now.day)],
+            days[weekday(now.year, now.month, now.day)],
             " ",
             now.day,
             " ",
-            month_names()[now.month - 1],
+            months[now.month - 1],
             " ",
             now.year,
         )
@@ -182,6 +154,28 @@ struct Clock(Program):
             text_color=HINT, font_size=18, font_weight=FontWeight.LIGHT
         ):
             canvas.text("DateTime.now(), read once a frame", (TEXT_X, -80))
+
+
+def weekday(year: Int, month: Int, day: Int) -> Int:
+    """0 for Sunday to 6 for Saturday (Sakamoto's method)."""
+    var offsets: List[Int] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
+    var y = year - 1 if month < 3 else year
+    return (y + y // 4 - y // 100 + y // 400 + offsets[month - 1] + day) % 7
+
+
+def clock_angle(fraction: Float64) -> Float64:
+    """How far round the face `fraction` of a turn is, as an angle: from
+    the top, clockwise. Angles count counter-clockwise from +x, y up."""
+    return PI / 2 - TAU * fraction
+
+
+def hand(fraction: Float64, length: Float64) -> Line:
+    var angle = clock_angle(fraction)
+    return Line(CENTER, CENTER + Vector.from_angle(angle, length))
+
+
+def two_digits(value: Int) -> String:
+    return String("0", value) if value < 10 else String(value)
 
 
 def main() raises:

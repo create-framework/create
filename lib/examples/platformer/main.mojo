@@ -30,46 +30,6 @@ comptime PLAYER = Color.RED
 comptime HINT = COLORS.on_surface_variant
 
 
-def platforms() -> List[Rectangle]:
-    """The ground, then the platforms, left to right. Every shape is placed
-    by its middle, so each top is half a thickness above its position."""
-    var ground_depth = 1000.0
-    var level: List[Rectangle] = [
-        Rectangle(
-            (0, GROUND_TOP - ground_depth / 2),
-            WORLD_RIGHT - WORLD_LEFT,
-            ground_depth,
-        )
-    ]
-
-    # (middle x, top, width): each top within a jump of the one before.
-    var layout: List[Tuple[Float64, Float64, Float64]] = [
-        (-1900.0, -110.0, 220.0),
-        (-1550.0, 30.0, 200.0),
-        (-1150.0, -60.0, 260.0),
-        (-700.0, 60.0, 200.0),
-        (-300.0, -110.0, 240.0),
-        (100.0, 20.0, 200.0),
-        (450.0, 160.0, 180.0),
-        (850.0, 20.0, 220.0),
-        (1250.0, -100.0, 260.0),
-        (1650.0, 40.0, 200.0),
-        (2000.0, 180.0, 180.0),
-    ]
-
-    for platform in layout:
-        level.append(
-            Rectangle(
-                (platform[0], platform[1] - PLATFORM_THICKNESS / 2),
-                platform[2],
-                PLATFORM_THICKNESS,
-                corner_radius=6,
-            )
-        )
-
-    return level^
-
-
 struct Game(Program):
     var player: Player
     var platforms: List[Rectangle]
@@ -133,6 +93,46 @@ struct Game(Program):
                     "W: Jump \nA: Left\nD: Right",
                     (canvas.left() + 20, canvas.top() - 20),
                 )
+
+
+def platforms() -> List[Rectangle]:
+    """The ground, then the platforms, left to right. Every shape is placed
+    by its middle, so each top is half a thickness above its position."""
+    var ground_depth = 1000.0
+    var level: List[Rectangle] = [
+        Rectangle(
+            (0, GROUND_TOP - ground_depth / 2),
+            WORLD_RIGHT - WORLD_LEFT,
+            ground_depth,
+        )
+    ]
+
+    # (middle x, top, width): each top within a jump of the one before.
+    var layout: List[Tuple[Float64, Float64, Float64]] = [
+        (-1900.0, -110.0, 220.0),
+        (-1550.0, 30.0, 200.0),
+        (-1150.0, -60.0, 260.0),
+        (-700.0, 60.0, 200.0),
+        (-300.0, -110.0, 240.0),
+        (100.0, 20.0, 200.0),
+        (450.0, 160.0, 180.0),
+        (850.0, 20.0, 220.0),
+        (1250.0, -100.0, 260.0),
+        (1650.0, 40.0, 200.0),
+        (2000.0, 180.0, 180.0),
+    ]
+
+    for platform in layout:
+        level.append(
+            Rectangle(
+                (platform[0], platform[1] - PLATFORM_THICKNESS / 2),
+                platform[2],
+                PLATFORM_THICKNESS,
+                corner_radius=6,
+            )
+        )
+
+    return level^
 
 
 def main() raises:
