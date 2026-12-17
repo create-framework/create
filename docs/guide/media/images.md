@@ -53,21 +53,22 @@ def main() raises:
 
 See [lib/examples/images](../../../lib/examples/images/main.mojo).
 
-**A `Picture` is an image placed in the world**, as a value: `Picture(image, position)` at the
-image's own size, or `Picture(image, position, width, height)` stretched. `canvas.draw(picture)`
-draws what `canvas.image` draws, so a picture can be kept in a field and be one part of a [type of
-your own](../drawing/canvas.md#your-own-types), drawn beside its shapes. The `Image` stays the
-asset; a picture is one place it is drawn, so many pictures of one image share its pixels. A
-`rotation=` keyword, or its `rotation` field, turns it about its centre, in radians
-counter-clockwise, as a `Rectangle`'s `rotation` does, without a `canvas.transform` block.
-`picture.bounds()` is the rectangle it covers, turned with it:
+**A sprite is an image and a position of your own.** Keep the `Image` in a field of the thing it
+shows, beside that thing's `position`, and draw it there with `canvas.image` every frame. Many
+sprites of one image share its pixels, so each enemy can keep a copy of the same image. To turn a
+sprite, draw it inside a `canvas.transform` block (see
+[Transforms](../math/transforms.md#transforming-what-you-draw)):
 
 ```mojo
-# In `update`, with a `portrait: Picture` field: the picture in a frame.
-with canvas.style(fill=Color.WHITE):
-    canvas.draw(self.portrait.bounds().inset(-4))
-canvas.draw(self.portrait)
+# In `update`, with a `ship` field that has an `image`, a `position` and a `heading` in radians.
+with canvas.transform():
+    canvas.translate(Vector(self.ship.position))
+    canvas.rotate(self.ship.heading)
+    canvas.image(self.ship.image, (0, 0))  # centred on the ship, turned with it
 ```
+
+An image in a user interface, such as a logo above a menu, is a `Picture`, a widget a `UI` lays out
+with the others (see [Widgets](../ui/widgets.md#the-widgets)).
 
 ## Drawing into an image
 
