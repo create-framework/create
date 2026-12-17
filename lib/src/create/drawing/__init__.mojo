@@ -1,9 +1,8 @@
-"""Drawing: `Canvas`, `Drawable`, `Text`,
-`Picture`, `Style` and the type of its `fill=` keyword (`OptionalFill`),
-`Gradient` and its `GradientStop`, `Camera`, and the settings that shape a
-frame (`Antialiasing`, `Autoscale`, `Align`, `StrokeCap`, `StrokeJoin`,
-`StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named
-(`FileNaming`).
+"""Drawing: `Canvas`, `Drawable`, `Text`, `Style` and the type of its `fill=`
+keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the
+settings that shape a frame (`Antialiasing`, `Autoscale`, `Align`,
+`StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and
+how a capture's file is named (`FileNaming`).
 """
 from .render_backend import RenderBackend
 from .antialiasing import Antialiasing
@@ -22,4 +21,3 @@ from .camera import Camera
 from .canvas import Canvas
 from .drawable import Drawable
 from .text import Text
-from .picture import Picture

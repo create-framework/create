@@ -102,8 +102,6 @@ def exercise() raises:
     canvas.draw(Bezier((0, 0), (10, 30), (30, 30), (40, 0)))
     canvas.draw(Spline(points.copy(), closed=True))
     canvas.draw(Text("Score: 10", (0, 50), width=200), style=bold)
-    canvas.draw(Picture(image, (20, 20), rotation=0.5))
-    canvas.draw(Picture(image, (20, 20), 16, 16))
 
     # Text, images and measuring.
     canvas.text("Hello", origin)

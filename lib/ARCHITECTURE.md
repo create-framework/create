@@ -25,7 +25,7 @@ internals](#package-internals).
 | `text` | `lib/src/create/text/` | `Font` (FreeType faces, glyph rasterisation), `FontWeight`, the packaged Noto faces (compiled in: `_noto.mojo`, generated from `fonts/`) |
 | `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device), `Playback` |
 | `data` | `lib/src/create/data/` | `Table`/`TableRow` (CSV/TSV), `JSON`, `JSONKind` |
-| `ui` | `lib/src/create/ui/` | The widgets, each a value a program updates and draws with `canvas.draw` (`Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Slider`, `ProgressBar`, `TextField`, `NumberField`, `Dropdown`, `Label`, `Panel`), and the traits they share (`Widget`, `Hoverable`, `Clickable`); `UI`, the tree that keeps widgets together, lays them out (`Column`, `Row`, `Space`, with `grow`, `width`, `height` and `align` given to `ui.add`; panels and scroll areas stacking as a column does; a widget placed by hand measured from what it is in, and moved with `ui.place` or by setting its `rect`) and scrolls them (`ScrollArea`), draws popups such as a dropdown's list and tooltips (`ui.set_tooltip`) over everything, moves focus between them and shares the devices with other `UI`s, reached through `WidgetHandle`s; `StateLayers` and `FocusRing`; the theme a widget's look is resolved from, and the text editing behind `TextField` (`_TextBuffer`) |
+| `ui` | `lib/src/create/ui/` | The widgets, each a value a program updates and draws with `canvas.draw` (`Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Slider`, `ProgressBar`, `TextField`, `NumberField`, `Dropdown`, `Label`, `Picture`, `Panel`), and the traits they share (`Widget`, `Hoverable`, `Clickable`); `UI`, the tree that keeps widgets together, lays them out (`Column`, `Row`, `Space`, with `grow`, `width`, `height` and `align` given to `ui.add`; panels and scroll areas stacking as a column does; a widget placed by hand measured from what it is in, and moved with `ui.place` or by setting its `rect`) and scrolls them (`ScrollArea`), draws popups such as a dropdown's list and tooltips (`ui.set_tooltip`) over everything, moves focus between them and shares the devices with other `UI`s, reached through `WidgetHandle`s; `StateLayers` and `FocusRing`; the theme a widget's look is resolved from, and the text editing behind `TextField` (`_TextBuffer`) |
 | `_bytes` | `lib/src/create/_bytes.mojo` | Internal leaf: little-endian integers, C strings, base64 |
 | `_path` | `lib/src/create/_path.mojo` | Internal leaf: `_caller_relative`, how every public function taking a file path resolves it against the caller's source file |
 | `_library` | `lib/src/create/_library.mojo` | Internal leaf: `load_library`, every FFI binding's way to open a shared library (by soname, `.so.N`/`.N.dylib`, the pixi environment first) |
@@ -161,6 +161,7 @@ and so are `data` and `files`, which import only those leaves and which no packa
 flowchart TD
     image --> color
     ui --> math
+    ui --> image
     drawing --> color
     app --> drawing
     ui --> color
@@ -191,8 +192,8 @@ flowchart TD
 
 The rules behind it, and what each one buys:
 
-- **`ui`** is the top layer's only package, and nothing imports it. An image in a `UI` is
-  `drawing`'s `Picture`, so `ui` doesn't name `image`.
+- **`ui`** is the top layer's only package, and nothing imports it. An image in a `UI` is a
+  `Picture`, `ui`'s own widget, which names `image`'s `Image`.
 - **`_window`** is `app`'s platform layer, inside it as `app/_window`. It imports nothing from
   `create` but `_library`, nothing outside `app` uses it, and nothing re-exports it.
 - **`input`** sits in the application layer beside `app`, the code that fills it, and only `app` and
@@ -205,11 +206,11 @@ The rules behind it, and what each one buys:
   `app.window._set_viewport(state, …)` passes the design size and autoscale in, and
   `app._new_canvas(state^)` builds the frame's canvas. Frame-wide drawing settings live on
   `_PersistentCanvasState` itself.
-- **`drawing` uses `image`, `animation` and `text` only by name.** Only `canvas.image`'s overloads,
-  `canvas.snapshot` and `Picture`, which holds the `Image` it draws, name `Image`, and
-  `canvas.image(animator, …)` names `Animator`. `Style`, `canvas.font` and text layout refer to the
-  `Font` type, and `_raster.blit_glyph` takes a `_GlyphInfo` by its internal path. A `drawing`
-  function that needs pixels takes a pointer plus width/height, not an image type.
+- **`drawing` uses `image`, `animation` and `text` only by name.** Only `canvas.image`'s overloads
+  and `canvas.snapshot` name `Image`, and `canvas.image(animator, …)` names `Animator`. `Style`,
+  `canvas.font` and text layout refer to the `Font` type, and `_raster.blit_glyph` takes a
+  `_GlyphInfo` by its internal path. A `drawing` function that needs pixels takes a pointer plus
+  width/height, not an image type.
 - **`animation`** holds the playheads: `Tween`, and `Animator` with the asset it plays, `Animation`.
   This mirrors `audio`, which holds `Playback` beside the `Sound` it plays. It is the only package
   that reads the run clock, so `math` and `image` stay free of time. It imports `math` for the

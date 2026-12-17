@@ -8,12 +8,12 @@ from create._native import at, hand_over, layout_of, take
 from create.app import App, Cursor
 from create.geometry import Circle, Rectangle
 from create.math import OptionalNumber, Point
-from create.drawing import Align, Canvas, Drawable, Picture, Style
-from create.drawing.style import _ResolvedStyle
+from create.drawing import Align, Canvas
 from .clickable import Clickable
 from .button import Button
 from .checkbox import Checkbox
 from .label import Label
+from .picture import Picture
 from ._navigation import _Focus
 from ._frame import _Framed, _from_frame, _turned
 from ._layout import _Placement
@@ -66,20 +66,11 @@ def _kind_of[W: AnyType]() -> Int:
     program never builds a `_Widget`, whose moves and destructor reach
     every kind.
 
-    Each of `ui`'s widgets carries its number (`_Kind`); `Picture` is
-    `drawing`'s, so it is compared by type, which costs only `Picture`'s
-    elaboration. `_check_kinds` holds the numbers to `_Widget`'s order."""
+    Each kind carries its number (`_Kind`); `_check_kinds` holds the
+    numbers to `_Widget`'s order."""
     comptime if conforms_to(W, _Kind):
         return W._KIND
-    elif conforms_to(W, Movable):
-        comptime if Variant[Picture].is_type_supported[W]():
-            return _PICTURE
     return -1
-
-
-comptime _PICTURE = 11
-"""`Picture`'s place among the kinds `_Widget` holds: the one kind that is
-not `ui`'s, so it carries no `_KIND`."""
 
 
 def _holds_widgets[W: AnyType]() -> Bool:
@@ -98,10 +89,8 @@ def _check_kinds():
     among the kinds `_Widget` holds."""
     comptime for i in range(len(_Widget.Ts)):
         comptime T = _Widget.Ts[i]
-        comptime if conforms_to(T, _Kind):
-            comptime assert T._KIND == i, "a widget's _KIND is out of order"
-        else:
-            comptime assert i == _PICTURE, "_PICTURE is out of order"
+        comptime assert conforms_to(T, _Kind), "every kind carries a _KIND"
+        comptime assert T._KIND == i, "a widget's _KIND is out of order"
 
 
 def _widget_layout(kind: Int, seed: Int) -> Int:
@@ -490,7 +479,8 @@ def _describe_kind(widget: _Widget) -> _Description:
         # the pointer passes through text
         return _Description(_WIDGET, widget[Label].rect, False)
     if widget.isa[Picture]():
-        return _Description(_WIDGET, widget[Picture].bounds(), False)
+        # the pointer passes through it, as through text
+        return _Description(_WIDGET, widget[Picture].rect, False)
     if widget.isa[Column]():
         ref column = widget[Column]
         var described = _Description(_COLUMN, column.rect, False)
@@ -531,29 +521,12 @@ def _draw_popup(widget: _Widget, mut canvas: Canvas):
         widget[Dropdown]._draw_list(canvas)
 
 
-def _draw_widget(
-    widget: _Widget,
-    mut canvas: Canvas,
-    *,
-    disabled: Bool,
-    disabled_style: Style,
-):
-    """Draw `widget`: a scroll area its bar; a column, row or space nothing.
-    `disabled` when it is in a disabled part of the tree, where a picture,
-    which has no `_update` to fade it, is drawn with `disabled_style`, which
-    fades it to the state layers' `disabled_content`. A picture starts from
-    the default style, as every widget draws in a look of its own, so the
-    program's tint, opacity or shadow doesn't reach it."""
+def _draw_widget(widget: _Widget, mut canvas: Canvas):
+    """Draw `widget`: a scroll area its bar; a column, row or space nothing."""
     if widget.isa[Dropdown]():
         widget[Dropdown]._draw_field(canvas)  # its list comes later
     elif widget.isa[ScrollArea]():
         widget[ScrollArea]._draw_bar(canvas)
-    elif widget.isa[Picture]():
-        with canvas._with_style(_ResolvedStyle()):
-            if disabled:
-                canvas.draw(widget[Picture], style=disabled_style)
-            else:
-                canvas.draw(widget[Picture])
     else:
         comptime for i in range(len(_Widget.Ts)):
             comptime T = _Widget.Ts[i]
@@ -620,8 +593,6 @@ def _measure_widget(
     widget: _Widget, mut canvas: Canvas, theme: _Theme
 ) raises -> Tuple[Float64, Float64]:
     """The size `widget` prefers in `theme`."""
-    if widget.isa[Picture]():
-        return (widget[Picture].width, widget[Picture].height)
     comptime for i in range(len(_Widget.Ts)):
         comptime T = _Widget.Ts[i]
         comptime if conforms_to(T, _TreeWidget):
@@ -643,12 +614,6 @@ def _place_widget(
         widget[Row].rect = rect
     elif widget.isa[ScrollArea]():
         widget[ScrollArea]._place(rect, content, theme.scroll_bar_width())
-    elif widget.isa[Picture]():
-        ref picture = widget[Picture]
-        picture.position = rect.position
-        picture.width = rect.width
-        picture.height = rect.height
-        picture.rotation = rect.rotation
     else:
         comptime for i in range(len(_Widget.Ts)):
             comptime T = _Widget.Ts[i]

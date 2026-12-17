@@ -251,8 +251,8 @@ def bool_queries(api):
 
 # The types that don't print, by kind (lib/src/CONTRIBUTING.md#printing).
 NOT_PRINTABLE = {
-    # Resource handles and shared assets, and a picture, which holds an image.
-    "Image", "PixelBuffer", "Sound", "Audio", "Playback", "Animation", "Picture",
+    # Resource handles and shared assets.
+    "Image", "PixelBuffer", "Sound", "Audio", "Playback", "Animation",
     # The run's state and its drawing.
     "App", "Window", "Input", "Canvas", "Random",
     # A UI and the layout pieces that hold its widgets.
