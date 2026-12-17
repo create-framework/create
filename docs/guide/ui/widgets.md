@@ -142,6 +142,9 @@ the widget.
   _ = ui.add(Picture(photo, Rectangle((-100, 0), 64, 64), scaling=Scaling.COVER))  # a square avatar
   _ = ui.add(Picture(logo, Rectangle((0, 200), 300, 80), alignment=Align.LEFT))  # against the left
   ```
+
+  See [lib/examples/pictures](../../../lib/examples/pictures/main.mojo), which shows each `scaling`
+  side by side.
 - **A label, a picture, a progress bar, and a panel react to nothing.** A panel's `content_color()`
   is the colour for text on it (see [Panels](themes.md#panels)).
 
