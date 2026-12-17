@@ -1,37 +1,37 @@
 # Architecture
 
-This page describes how Create's source is organised. It covers which package owns what, how a frame
-passes through the packages, which package may import which, why much of Create's internal machinery
-is compiled into a shared library, `libcreate`, and what makes a name public. How to write the code
-itself is in [lib/src/CONTRIBUTING.md](src/CONTRIBUTING.md). Where a package's internals need more
-explaining, a README beside its code goes into the details; see [Package
+This page describes how the Create library's source is organised. It covers which package owns what,
+how a frame passes through the packages, which package may import which, what makes a name public,
+and why much of Create's internal machinery is compiled into a shared library, `libcreate`. How to
+write the code itself is in [lib/src/CONTRIBUTING.md](src/CONTRIBUTING.md). Where a package's
+internals need more explaining, a README beside its code goes into the details; see [Package
 internals](#package-internals).
 
 ## Module layout
 
 | Module | Path | Responsibility |
 |---|---|---|
-| root | `lib/src/create/__init__.mojo` | The preamble: star-imports all fourteen subpackages below |
-| `app` | `lib/src/create/app/` | `Program`, `RunSettings` (`run`'s settings as a value, which `run` also reads from the command line), the run state (`App` and its `Window`), the run loops (windowed, GPU, headless), `step`, folding events into the devices, waiting for one in `FrameMode.ON_DEMAND`, `WindowMode`, `Cursor` |
-| `input` | `lib/src/create/input/` | `Input`, the run's input, which `App` holds: every press of a key, mouse button, gamepad button or action through one overloaded call, the devices' readings and event logs, each player's actions, the input settings (mouse lock, text input, clipboard) and rumble, over private per-device state (`_KeyboardState`, `_MouseState`, `_GamepadState`, `_ActionMapState`); `Key`, `Mouse`, `Gamepad`; the events each device keeps in order (`KeyboardEvent`, `MouseEvent`, `GamepadEvent`, their kinds, `GamepadAxis`); what actions are bound with: `Action`, `Binding`, with `Stick` and `GamepadAxis` for an axis or a vector |
-| `drawing` | `lib/src/create/drawing/` | `Canvas` and its `with`-block guards, `Drawable` (a program's own type drawn by `canvas.draw`), how every shape and curve is drawn, `Style` (a set of style changes, layered with `over`) and `OptionalFill` (the type of its `fill=` keyword, a colour or a gradient), `Camera`, `Antialiasing`, `Autoscale`, `Align` (text anchoring), `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `FileNaming` (how a capture's file is named), `Gradient` (with the ramp and dither both backends share) and its `GradientStop`, `RenderBackend` (`run`'s CPU/GPU choice), text layout, the command buffer, both backends (CPU rasteriser, GL 3.3) |
-| `color` | `lib/src/create/color/` | `Color`, `BlendMode`, `ColorScheme` (the colours of a scheme, light, dark or from a seed), `ColorRole` (a colour named by what it is for) and `OptionalColor` (the type of a style's colour keywords, a colour or a role) |
-| `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Matrix` and its functions, `Number` (the type of number parameters, an `Int` or a `Float64`), `OptionalNumber` (the type of number keywords such as `blur=12`), `Random`, `Noise`, `Easing`/`ease`, `PI`/`TAU`, `lerp`, `map` and the other scalar helpers, and the maths functions (`sin`, `sqrt`, `log`, `clamp`, …), which take a `Number` |
-| `time` | `lib/src/create/time/` | `Time` (the frame clock `App` ticks, with the time scale and pause, the frame count and rate, and the frame pacing with `FrameMode`), `Clock` and the run clock that playheads read (`_run_clock`), `DateTime` (the wall clock) |
-| `files` | `lib/src/create/files/` | A program's own files: `load_text`/`save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` (a per-user folder for saves and settings), and `source_path`, which resolves a path against the calling source file as every loader does |
-| `geometry` | `lib/src/create/geometry/` | The shapes (`Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, `Shape`, `Line`, `Arc`), `FillRule`, `Bezier`, `Spline`, `Path` (an open line of pieces, which `close()` makes a `Shape`), the `Geometry`/`Region`/`Curve` traits, `overlaps`/`contains`/`intersects`, corner rounding's maths. Values and tests only: how a shape is drawn is `drawing`'s. One file per shape; `_collider.mojo` decides every test between a `Circle`, `Capsule`, `Rectangle`, `Triangle` or `Line` as a convex core grown by a radius, and `_rings.mojo` every test of a region of straight edges, a `Polygon` or a `Shape`'s outlines flattened. `_outline.mojo` holds the outline a `Path` and a `Shape` both keep, and `_chain.mojo` the maths a `Spline` and a `Path` share as chains of Béziers |
-| `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG), `PixelBuffer` |
-| `animation` | `lib/src/create/animation/` | The playheads: `Tween`, and `Animation` (a sprite's frames) with its `Animator`. Each keeps time off the run clock |
-| `text` | `lib/src/create/text/` | `Font` (FreeType faces, glyph rasterisation), `FontWeight`, the packaged Noto faces (compiled in: `_noto.mojo`, generated from `fonts/`) |
-| `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device), `Playback` |
-| `data` | `lib/src/create/data/` | `Table`/`TableRow` (CSV/TSV), `JSON`, `JSONKind` |
-| `ui` | `lib/src/create/ui/` | The widgets, each a value a program updates and draws with `canvas.draw` (`Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Slider`, `ProgressBar`, `TextField`, `NumberField`, `Dropdown`, `Label`, `Picture`, `Panel`), and the traits they share (`Widget`, `Hoverable`, `Clickable`); `UI`, the tree that keeps widgets together, lays them out (`Column`, `Row`, `Space`, with `grow`, `width`, `height` and `align` given to `ui.add`; panels and scroll areas stacking as a column does; a widget placed by hand measured from what it is in, and moved with `ui.place` or by setting its `rect`) and scrolls them (`ScrollArea`), draws popups such as a dropdown's list and tooltips (`ui.set_tooltip`) over everything, moves focus between them and shares the devices with other `UI`s, reached through `WidgetHandle`s; `StateLayers` and `FocusRing`; the theme a widget's look is resolved from, and the text editing behind `TextField` (`_TextBuffer`) |
-| `_bytes` | `lib/src/create/_bytes.mojo` | Internal leaf: little-endian integers, C strings, base64 |
-| `_path` | `lib/src/create/_path.mojo` | Internal leaf: `_caller_relative`, how every public function taking a file path resolves it against the caller's source file |
-| `_library` | `lib/src/create/_library.mojo` | Internal leaf: `load_library`, every FFI binding's way to open a shared library (by soname, `.so.N`/`.N.dylib`, the pixi environment first) |
-| `_native` | `lib/src/create/_native.mojo` | Internal leaf: opens the compiled library, `libcreate`, and passes values to it by address (see [The compiled library](#the-compiled-library)) |
-| `_stop` | `lib/src/create/_stop.mojo` | Internal leaf: `_stop`, how a public function stops the program over a mistake in it, naming the program's line (see [Failures and error messages](src/CONTRIBUTING.md#failures-and-error-messages)) |
+| root | `lib/src/create/__init__.mojo` | Star-imports the fourteen subpackages below, and has no names of its own |
+| `ui` | `lib/src/create/ui/` | The widgets, and `UI`, the tree that lays them out, scrolls them, moves focus between them and draws popups over them |
+| `app` | `lib/src/create/app/` | Running a program: `Program`, `run` and its `RunSettings`, `App` and its `Window`, and the loops that drive each frame |
 | `_window` | `lib/src/create/app/_window/` | `app`'s internal platform layer: `CPUWindow`, `GLWindow`, typed `Event`s, SDL3 video bindings |
+| `input` | `lib/src/create/input/` | What the user did: `Input`, the keyboard, mouse and gamepads, and the actions bound to them |
+| `drawing` | `lib/src/create/drawing/` | Turning what a program draws into pixels: `Canvas`, `Style`, `Camera`, `Gradient`, text layout, the command buffer and both backends (CPU and OpenGL 3.3) |
+| `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG), `PixelBuffer` |
+| `text` | `lib/src/create/text/` | `Font`, `FontWeight` and the packaged Noto faces |
+| `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device), `Playback` |
+| `animation` | `lib/src/create/animation/` | The playheads: `Tween`, and `Animation` (a sprite's frames) with its `Animator` |
+| `data` | `lib/src/create/data/` | `Table`/`TableRow` (CSV/TSV), `JSON`, `JSONKind` |
+| `files` | `lib/src/create/files/` | A program's own files: reading and saving text, folders, `save_path` and `source_path` |
+| `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Number`, `Random`, `Noise`, easing, and the maths functions, which take a `Number` |
+| `color` | `lib/src/create/color/` | `Color`, `BlendMode`, and the colour schemes and roles a style can name |
+| `time` | `lib/src/create/time/` | `Time` (the frame clock), `Clock`, the run clock that playheads read, and `DateTime` (the wall clock) |
+| `geometry` | `lib/src/create/geometry/` | Shapes and curves as values, and the tests between them (`overlaps`, `contains`, `intersects`). How a shape is drawn is `drawing`'s |
+| `_bytes` | `lib/src/create/_bytes.mojo` | Internal leaf: little-endian integers, C strings, base64 |
+| `_library` | `lib/src/create/_library.mojo` | Internal leaf: how an FFI binding opens a shared library (see [Shared libraries](src/CONTRIBUTING.md#shared-libraries)) |
+| `_path` | `lib/src/create/_path.mojo` | Internal leaf: how a public function taking a file path resolves it against the caller's source file (see [File paths](src/CONTRIBUTING.md#file-paths)) |
+| `_native` | `lib/src/create/_native.mojo` | Internal leaf: opens the compiled library, `libcreate`, and passes values to it by address (see [The compiled library](#the-compiled-library)) |
+| `_stop` | `lib/src/create/_stop.mojo` | Internal leaf: how a public function stops the program over a mistake in it, naming the program's line (see [Stopping the program](src/CONTRIBUTING.md#stopping-the-program)) |
 
 ## How a frame runs
 
@@ -45,10 +45,9 @@ did, and `drawing` turns what the program draws into pixels.
    the window), then `first_step` builds the program with its `__init__` and runs frame 1's `update`
    on the same canvas, presents what they drew, and starts the clock.
 3. **Every later frame**, the loop pumps the window's events (from `_window`) and folds them into
-   `app.input` with `apply_events`, ticks `app.time`, then calls `step`, which reads every player's
-   actions from the devices (`app.input._read_actions`), builds a fresh `Canvas` (`app._new_canvas`)
-   and calls `update`. Once `update` returns, it acts on the built-in actions the run handles
-   itself, full screen and quit (`app._apply_builtin_actions`).
+   `app.input` with `apply_events`, ticks `app.time`, then calls `step`. `step` reads every player's
+   actions from the devices, builds a fresh `Canvas` and calls `update`. Once `update` returns, it
+   acts on the built-in actions the run handles itself: full screen and quit.
 4. **A render call records, never paints** (`drawing`). Each `Canvas` call appends a command to the
    frame's `Backend`, carrying the style and transform as they were when the call was made.
 5. **Presenting replays the frame**: on the CPU, the commands are rasterised onto the window's
@@ -81,8 +80,7 @@ The packages form six layers, named after what they hold; the innermost holds th
 every layer uses. **A package imports only from its own layer and the layers further in, and the
 imports form no cycle**: within a layer, `color` may import `math`, but then `math` may not import
 `color`. One import the order allows is ruled out: **Core imports neither `_library` nor
-`_native`**, since it loads no libraries and holds no platform code. `_window`, `app`'s platform
-layer, has a rule of its own (below).
+`_native`**. `_window`, `app`'s platform layer, has a rule of its own. The rules below say why.
 
 | Layer | Packages |
 |---|---|
@@ -142,7 +140,7 @@ flowchart TB
         ui ~~~ appRing
     end
 
-    subgraph leaves["Shared top-level leaves"]
+    subgraph leaves["Layer 0: Leaves"]
         direction LR
         bytes["_bytes.mojo"] ~~~ library["_library.mojo"] ~~~ pathLeaf["_path.mojo"] ~~~ native["_native.mojo"] ~~~ stop["_stop.mojo"]
     end
@@ -159,69 +157,60 @@ and so are `data` and `files`, which import only those leaves and which no packa
 
 ```mermaid
 flowchart TD
-    image --> color
-    ui --> math
-    ui --> image
-    drawing --> color
-    app --> drawing
-    ui --> color
-    drawing --> geometry
+    ui --> app
+    ui --> input
     ui --> drawing
-    drawing --> math
+    ui --> image
+    ui --> text
+    ui --> geometry
+    ui --> color
+    ui --> math
     app --> input
-    animation --> time
-    animation --> image
-    geometry --> math
+    app --> drawing
+    app --> image
+    app --> time
+    app --> color
+    app --> math
+    input --> math
     drawing --> animation
     drawing --> image
     drawing --> text
-    ui --> geometry
-    app --> time
-    ui --> input
-    app --> math
-    ui --> text
-    app --> image
-    app --> color
+    drawing --> geometry
+    drawing --> color
+    drawing --> math
+    animation --> image
+    animation --> time
     animation --> math
-    input --> math
-    ui --> app
-    color --> math
+    image --> color
     audio --> math
     time --> math
+    geometry --> math
+    color --> math
 ```
 
 The rules behind it, and what each one buys:
 
-- **`ui`** is the top layer's only package, and nothing imports it. An image in a `UI` is a
-  `Picture`, `ui`'s own widget, which names `image`'s `Image`.
 - **`_window`** is `app`'s platform layer, inside it as `app/_window`. It imports nothing from
   `create` but `_library`, nothing outside `app` uses it, and nothing re-exports it.
-- **`input`** sits in the application layer beside `app`, the code that fills it, and only `app` and
-  `ui` import it, so nothing in drawing, media and data or Core can depend on what the user did.
-  `Input` is plain state: `app`'s `apply_events` folds each window event in through one `_`-prefixed
-  method per kind (`input._key_down`, `input._mouse_button_down`, …), so `input` never sees an
-  `Event` and `_window` stays `app`'s alone.
+- **`input`** sits in the application layer beside `app`, the code that fills it, so nothing in
+  drawing, media and data or Core can depend on what the user did. `Input` is plain state: `app`'s
+  `apply_events` folds each window event in through one `_`-prefixed method per kind, so `input`
+  never sees an `Event` and `_window` stays `app`'s alone.
 - **`drawing` never imports `app`** (it would be a cycle), so it works without a run loop. The
-  settings that map the design onto the window therefore reach `drawing` as plain values: in `app`,
-  `app.window._set_viewport(state, …)` passes the design size and autoscale in, and
-  `app._new_canvas(state^)` builds the frame's canvas. Frame-wide drawing settings live on
-  `_PersistentCanvasState` itself.
-- **`drawing` uses `image`, `animation` and `text` only by name.** Only `canvas.image`'s overloads
-  and `canvas.snapshot` name `Image`, and `canvas.image(animator, …)` names `Animator`. `Style`,
-  `canvas.font` and text layout refer to the `Font` type, and `_raster.blit_glyph` takes a
-  `_GlyphInfo` by its internal path. A `drawing` function that needs pixels takes a pointer plus
-  width/height, not an image type.
-- **`animation`** holds the playheads: `Tween`, and `Animator` with the asset it plays, `Animation`.
-  This mirrors `audio`, which holds `Playback` beside the `Sound` it plays. It is the only package
-  that reads the run clock, so `math` and `image` stay free of time. It imports `math` for the
-  easing curves and `image` for the frames.
+  settings that map the design onto the window reach `drawing` as plain values, which `app` passes
+  in when it builds the frame's canvas.
+- **`drawing` takes pixels as a pointer.** A `drawing` function that needs pixels takes a pointer
+  plus a width and height, not an image type, so `image`, `animation` and `text` appear in `drawing`
+  only where a public call takes one of their types, such as `canvas.image`.
+- **`animation`** is the only package that reads the run clock, so `math` and `image` stay free of
+  time. Each playhead sits beside the asset it plays, as `audio`'s `Playback` sits beside `Sound`.
 - **`files`** is the public home for a program's own files. The file helpers it builds on stay in
   the `_path` leaf, so a package with a loader, such as `image`, reads and writes files without
   importing `files`. It holds platform code, the folder `save_path` picks on each system, which is
   why it sits here rather than in Core.
 - **Core** is what every other layer builds on. It loads no libraries (`time`'s `DateTime` calls
-  libc directly), holds no platform code and knows nothing about drawing, so the lint refuses an
-  import of `_library` or `_native` there.
+  libc directly), holds no platform code and knows nothing about drawing, which is why it imports
+  neither `_library` nor `_native`.
   - **`geometry`** holds values and their tests, so collision code (`overlaps`, `contains`) never
     sees `drawing`: `drawing` decides how each shape and curve is drawn.
   - **`color`** sits below `image` so that `Image.pixel` can return a `Color` without a
@@ -232,19 +221,29 @@ The rules behind it, and what each one buys:
   - **`time`** holds the layer's only shared state, the run clock `_run_clock`. It is process-wide,
     and `app` copies `App.time` into it once a frame, so a playhead can read the time without the
     clock being passed to it as an argument.
-- **The leaves** are the innermost layer, so every package may import them, and they are re-exported
-  by nothing.
-  - **`_path`** is imported by every package that has a public function taking a file path;
-    `files`'s `source_path` is its public face. How such a function uses it is in
-    [lib/src/CONTRIBUTING.md](src/CONTRIBUTING.md#file-paths).
-  - **`_library`** is imported by every package with FFI bindings, `_window` included. How a binding
-    uses it is in [lib/src/CONTRIBUTING.md](src/CONTRIBUTING.md#shared-libraries).
-  - **`_native`** is how a package reaches the compiled library, which holds its machinery:
-    `drawing`, `app` and `ui`, and the loaders in `image`, `animation`, `text`, `audio`, `data` and
-    `files`. See [The compiled library](#the-compiled-library).
-  - **`_stop`** is imported by every package with a public function that stops the program over a
-    mistake in it. How such a function uses it is in
-    [lib/src/CONTRIBUTING.md](src/CONTRIBUTING.md#stopping-the-program).
+- **The leaves** are re-exported by nothing.
+
+## Imports and public surface
+
+A program writes `from create import *`. Code inside the library imports by name from the package
+that owns the name (`from create.geometry import Circle`). Starring a single subpackage is no
+substitute for the root import: a subpackage exports only the names it owns, so it leaves out the
+types its own functions take.
+
+- The root has no names of its own: it star-imports the fourteen subpackages. Never add a name
+  there; add it to the owning subpackage.
+- A subpackage exports only what it owns, never a lower layer's symbol or the standard library's.
+  The common maths functions a sketch needs (`sqrt`, `sin`, `cos`, `atan2`, `clamp`, `floor`, …) are
+  `math`'s own, taking a `Number`, so a sketch has them without a second import, as in Processing.
+  Mojo builtins (`abs`, `min`, `max`, `round`, `pow`) are already in scope, and `math` doesn't
+  shadow them.
+- Public surface is exactly what an `__init__.mojo` lists. A new declaration is internal unless it
+  is added to one in the same change: `_module.mojo` for a wholly internal file, `_name` for an
+  internal declaration in a public module. Tests reach internals by explicit path.
+- A public type's field whose type is internal has a `_` name. Mojo has no private initialiser, so a
+  constructor meant only for the library takes only `_`-prefixed keyword-only arguments
+  (`JSON(_document=…, _index=…)`). The keywords mark it as the library's own, even though its
+  signature shows an internal type.
 
 ## The compiled library
 
@@ -272,18 +271,20 @@ recording calls, is compiled into the program itself and inlined there.
   layout in each, and a value crosses as its address: `_native.address(canvas)` on the program's
   side, `_native.at[Canvas](…)` on the library's. Both allocate through the Mojo runtime's shared
   allocator, and `_Global`s are process-wide, so a value allocated on one side may be dropped on the
-  other. The library refuses a program whose `App`, `Canvas` or `Backend` has a different size, or
-  whose `UI` tree's types do (`_UI_LAYOUT`), or whose widget, `Image`, `Font` or other value it is
-  handed or fills has a different size (`layout_of`), the sign of another version. A size can stay
-  the same across a change of layout, so the check catches most mismatches rather than every one; in
-  a checkout, the stale-source check below catches the rest.
+  other. A value whose size differs is the sign of another version, so the library refuses a program
+  whose sizes don't match its own. It checks `App`, `Canvas` and `Backend`, the `UI` tree's types
+  (`_UI_LAYOUT`), and every widget, `Image`, `Font` or other value it is handed or fills
+  (`layout_of`). A size can stay the same across a change of layout, so the check catches most
+  mismatches rather than every one; in a checkout, the stale-source check below catches the rest.
 - **A call site reaches the machinery through an entry point, even in the library's own build.** It
   calls the library's entry point through `_native.entry`, which inside the library finds the
   library itself. A branch that called the machinery directly in the library alone would still cost
   every program that reaches the call site: the compiler checks both branches of a `comptime if`, so
   the program would work through everything the direct call reaches. An entry point takes addresses,
   and one that can fail writes the error's message into a `String` and returns `False`, which the
-  program's side raises again: an error can't unwind through C.
+  program's side raises again: an error can't unwind through C. A check whose stop message formats
+  values, such as a `Rectangle`, crosses too when its call already does: the program's line crosses
+  with it in a `Slot[SourceLocation]`, and the stop still names it.
 - **A value the other side writes lives in a `_native.Slot`,** a heap cell, never in a plain local:
   an error message, a result, the program `run` keeps. The compiler sees an address only as an
   `Int`, so it can keep using a local's initial value after the call and miss what was written. A
@@ -311,51 +312,14 @@ recording calls, is compiled into the program itself and inlined there.
   when one was built from the same source and compiler, and the copy is newer than the source, so a
   checkout that only changes the files' times is cleared by `pixi run native`.
 
-A new call from source into the machinery (a canvas method that replays, say) goes through an entry
-point the same way, so that a program doesn't compile the machinery behind it. So does a check whose
-stop message formats values, such as a `Rectangle`, when the call already crosses: the program's
-line crosses with it in a `Slot[SourceLocation]`, and the stop still names it.
-
 `pixi run check-program-size`, run in CI, checks that a call doesn't reach the machinery directly:
 it counts the functions the IR of three programs defines (`mojo build --emit llvm`, then its
 `define`s): hello, a program with a `UI` (`lib/scripts/program_size/ui.mojo`) and one calling every
 loader (`lib/scripts/program_size/loaders.mojo`). A call reaching the machinery directly multiplies
 the count. The count doesn't follow build time in general, since a few functions can cost the
-compiler seconds:
-
-- **A large value kept in a field** costs the optimiser time on every move of the program's struct,
-  growing faster than its fields. So a widget keeps its look, several resolved styles, behind an
-  `ArcPointer` (`ui/_standalone.mojo`, `_Looked`). A `Style` keeps its 26 optional parts behind one
-  too (`drawing/style.mojo`, `_StyleParts`), so copying or dropping a style, which every widget's
-  constructor does several times, costs a reference count rather than a branch for each part.
-- **A value built and dropped costs nothing** once optimised, since the optimiser deletes it: to
-  measure what a call costs, keep its result.
-
-To measure the build time itself, `pixi run benchmark-compile` builds a program for each package and
-one using them all, and compares them with another commit's library (see [Compile
-time](CONTRIBUTING.md#compile-time)).
-
-## Imports and public surface
-
-A program writes `from create import *`. Code inside the library imports by name from the package
-that owns the name (`from create.geometry import Circle`). Starring a single subpackage is no
-substitute for the root import: a subpackage exports only the names it owns, so it leaves out the
-types its own functions take.
-
-- The root has no names of its own: it star-imports the fourteen subpackages. Never add a name
-  there; add it to the owning subpackage.
-- A subpackage exports only what it owns, never a lower layer's symbol or the standard library's.
-  The common maths functions a sketch needs (`sqrt`, `sin`, `cos`, `atan2`, `clamp`, `floor`, …) are
-  `math`'s own, taking a `Number`, so a sketch has them without a second import, as in Processing.
-  Mojo builtins (`abs`, `min`, `max`, `round`, `pow`) are already in scope, and `math` doesn't
-  shadow them.
-- Public surface is exactly what an `__init__.mojo` lists. A new declaration is internal unless it
-  is added to one in the same change: `_module.mojo` for a wholly internal file, `_name` for an
-  internal declaration in a public module. Tests reach internals by explicit path.
-- A public type's field whose type is internal has a `_` name. Mojo has no private initialiser, so a
-  constructor meant only for the library takes only `_`-prefixed keyword-only arguments
-  (`JSON(_document=…, _index=…)`). The keywords mark it as the library's own, even though its
-  signature shows an internal type.
+compiler seconds. To measure the build time itself, `pixi run benchmark-compile` builds a program
+for each package and one using them all, and compares them with another commit's library. [Compile
+time](CONTRIBUTING.md#compile-time) describes it, and what makes a program slow to compile.
 
 ## Package internals
 

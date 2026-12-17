@@ -359,7 +359,7 @@ alpha, so a transparent colour stays transparent.
 
 ## Testing
 
-Tests in `lib/tests/ui/` build widgets or a `UI`, a `App` and an offscreen `Canvas` directly, and
+Tests in `lib/tests/ui/` build widgets or a `UI`, an `App` and an offscreen `Canvas` directly, and
 feed input through the devices' `_` methods between frames, with the helpers in
 `lib/tests/ui/_input.mojo` (`next_frame`, `point_at`, `press`, `release`, `press_key`,
 `connect_pad`, `press_pad`). A widget answers in the frame it is updated, so a test sets the input,

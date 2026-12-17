@@ -393,7 +393,9 @@ Create is on Mojo 1.2, and some older forms are gone or deprecated:
 - Don't hold a `Pointer` to `Canvas` outside the guards in `canvas.mojo`; take the canvas as a `mut`
   argument or a `ref`.
 
+**Don't name anything `where`.** The compiler accepts it, but `mojo format` reserves it and fails on
+the file, which stops the commit.
+
 ## Tests
 
-Name a test file with the `test_` prefix, or the runner won't find it. The rest is in
-[lib/tests/README.md](../tests/README.md).
+How tests are laid out, named, written and run is in [lib/tests/README.md](../tests/README.md).
