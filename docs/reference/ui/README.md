@@ -1,6 +1,6 @@
 # create.ui
 
-The user interface: widgets, such as `Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Label`, `Picture`, `Panel`, `Slider`, `ProgressBar`, `TextField`, `NumberField`, and `Dropdown`, which are values a program keeps, updates, and draws with `canvas.draw`, and the traits they share (`Widget`, `Hoverable`, `Clickable`); `UI`, which keeps widgets together, lays them out with `Column`, `Row`, and `Space` and scrolls them with `ScrollArea`, reached through `WidgetHandle`s; and the settings a `UI` draws them with, `StateLayers` and `FocusRing`.
+The user interface: widgets, such as `Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Label`, `Picture` (sized by `Scaling`), `Panel`, `Slider`, `ProgressBar`, `TextField`, `NumberField`, and `Dropdown`, which are values a program keeps, updates, and draws with `canvas.draw`, and the traits they share (`Widget`, `Hoverable`, `Clickable`); `UI`, which keeps widgets together, lays them out with `Column`, `Row`, and `Space` and scrolls them with `ScrollArea`, reached through `WidgetHandle`s; and the settings a `UI` draws them with, `StateLayers` and `FocusRing`.
 
 ## Types
 
@@ -16,7 +16,8 @@ The user interface: widgets, such as `Button`, `Checkbox`, `Switch`, `ChoiceGrou
 | [`ChoiceGroup`](choicegroup.md) | A few options, one under the other, of which one is chosen: each a circle with its text, the chosen one's circle with a dot in it. Other toolkits call these radio buttons. |
 | [`Tabs`](tabs.md) | A row of tabs, one of them selected, for switching between pages of a menu: the selected one's text in the accent colour, with a line beneath it. |
 | [`Label`](label.md) | Text placed in a rectangle, by an alignment: against its left edge unless told otherwise, as text in a form reads, in its centre with `Align.CENTER`, and so on. It reacts to nothing. |
-| [`Picture`](picture.md) | An image in a user interface, stretched to fill its rectangle, such as a logo above a menu or a portrait beside a form. It reacts to nothing. |
+| [`Picture`](picture.md) | An image in a user interface, fitted into its rectangle, such as a logo above a menu or a portrait beside a form. It reacts to nothing. |
+| [`Scaling`](scaling.md) | How a `Picture` sizes its image in its rectangle when the two have different shapes, such as a wide logo in a square. |
 | [`Column`](column.md) | Widgets one under the other, from the top down, each across the column's whole width and as tall as it prefers, or as the `height` it was added with: a button or a slider the `UI`'s `control_height`, a label one and a half times its text's size. A `gap` is left between each and the next. The room left over goes to the widgets added with a `grow`, shared in proportion to it, so a growing `Space` pushes what comes after it to the bottom. |
 | [`Row`](row.md) | Widgets side by side, from the left, each as tall as the row and as wide as it prefers, or as the `width` it was added with. |
 | [`Space`](space.md) | Room left empty in a column, or a row, such as to set one group of widgets apart from the next: twice the `UI`'s `spacing` unless given an `amount`. |
