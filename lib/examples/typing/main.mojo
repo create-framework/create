@@ -17,15 +17,6 @@ comptime SELECTION = COLORS.primary_container
 comptime SIZE = 28.0
 
 
-def characters(text: String) -> List[String]:
-    """`text` split into characters, not bytes: an accented letter is two
-    bytes of UTF-8 but one character to type."""
-    var result = List[String]()
-    for character in text.codepoint_slices():
-        result.append(String(character))
-    return result^
-
-
 struct Typing(Program):
     var field: TextField
     """Does the editing; the test reads what it holds."""
@@ -164,6 +155,15 @@ struct Typing(Program):
         )
 
         return String(wpm, " wpm, ", accuracy, "% accuracy")
+
+
+def characters(text: String) -> List[String]:
+    """`text` split into characters, not bytes: an accented letter is two
+    bytes of UTF-8 but one character to type."""
+    var result = List[String]()
+    for character in text.codepoint_slices():
+        result.append(String(character))
+    return result^
 
 
 def main() raises:

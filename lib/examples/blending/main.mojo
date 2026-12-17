@@ -18,18 +18,6 @@ comptime TEXT = COLORS.on_surface
 comptime PANEL = COLORS.background.with(alpha=180)
 
 
-def next_mode(mode: BlendMode) -> BlendMode:
-    if mode == BlendMode.NORMAL:
-        return BlendMode.ADD
-    if mode == BlendMode.ADD:
-        return BlendMode.SUBTRACT
-    if mode == BlendMode.SUBTRACT:
-        return BlendMode.MULTIPLY
-    if mode == BlendMode.MULTIPLY:
-        return BlendMode.SCREEN
-    return BlendMode.NORMAL
-
-
 struct Blending(Program):
     var mode: BlendMode
 
@@ -41,7 +29,16 @@ struct Blending(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas):
         if app.input.just_pressed(Key.SPACE):
-            self.mode = next_mode(self.mode)
+            if self.mode == BlendMode.NORMAL:
+                self.mode = BlendMode.ADD
+            elif self.mode == BlendMode.ADD:
+                self.mode = BlendMode.SUBTRACT
+            elif self.mode == BlendMode.SUBTRACT:
+                self.mode = BlendMode.MULTIPLY
+            elif self.mode == BlendMode.MULTIPLY:
+                self.mode = BlendMode.SCREEN
+            else:
+                self.mode = BlendMode.NORMAL
 
         # Grey bars, black on the left to white on the right. Measured from
         # the edges, since the origin is the middle of the screen.

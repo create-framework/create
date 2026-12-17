@@ -26,18 +26,6 @@ comptime DRIFT_SPEED = 0.3
 """How fast the backdrop's rings drift, in radians per second."""
 
 
-def brush() raises -> Image:
-    """A white disc fading out to its rim, drawn offscreen at twice the
-    design density so it stays smooth on a window scaled up to 2x. White,
-    so a tint gives it any colour."""
-    var canvas = Canvas(BRUSH_SIZE, BRUSH_SIZE, pixel_scale=2)
-    canvas.fill(Gradient.radial(Color.WHITE, Color.WHITE.with(alpha=0)))
-    canvas.disable_stroke()
-    canvas.circle((0, 0), BRUSH_SIZE / 2)
-
-    return canvas.snapshot(pixel_scale=canvas.pixel_scale())
-
-
 struct Offscreen(Program):
     var brush: Image
     var layer: Canvas
@@ -119,6 +107,18 @@ struct Offscreen(Program):
                 ),
                 (0, canvas.bottom() + 30),
             )
+
+
+def brush() raises -> Image:
+    """A white disc fading out to its rim, drawn offscreen at twice the
+    design density so it stays smooth on a window scaled up to 2x. White,
+    so a tint gives it any colour."""
+    var canvas = Canvas(BRUSH_SIZE, BRUSH_SIZE, pixel_scale=2)
+    canvas.fill(Gradient.radial(Color.WHITE, Color.WHITE.with(alpha=0)))
+    canvas.disable_stroke()
+    canvas.circle((0, 0), BRUSH_SIZE / 2)
+
+    return canvas.snapshot(pixel_scale=canvas.pixel_scale())
 
 
 def main() raises:

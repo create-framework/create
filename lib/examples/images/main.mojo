@@ -26,36 +26,6 @@ comptime WHEEL_CELLS = 400
 smooth on a window scaled up to twice the design."""
 
 
-def formats() -> List[String]:
-    return ["jpeg", "png", "bmp"]
-
-
-def color_wheel() raises -> Image:
-    """Every hue around the rim, paling to white at the centre, set one
-    cell at a time. A buffer starts transparent, so the corners outside the
-    wheel stay see-through."""
-    var buffer = PixelBuffer(WHEEL_CELLS, WHEEL_CELLS)
-    var radius = Float64(WHEEL_CELLS) / 2
-
-    for y in range(WHEEL_CELLS):
-        for x in range(WHEEL_CELLS):
-            # From the wheel's centre to the middle of the cell, y up.
-            var offset = Vector(
-                Float64(x) + 0.5 - radius, radius - Float64(y) - 0.5
-            )
-            var distance = offset.magnitude()
-            if distance >= radius:
-                continue
-
-            var color = Color.hsv(degrees(offset.angle()), distance / radius, 1)
-            # The outermost cell fades out, so the rim is smooth.
-            var edge = clamp(radius - distance, 0, 1)
-            buffer.set(x, y, color.with(alpha=edge * 255))
-
-    # The buffer is handed over, not copied: it can't be used after this.
-    return Image(buffer^)
-
-
 struct Images(Program):
     var pictures: List[Image]
     """The same picture from each format in `formats()`."""
@@ -107,6 +77,36 @@ struct Images(Program):
             )
 
         canvas.image(self.wheel, WHEEL_POSITION, WHEEL_SIZE, WHEEL_SIZE)
+
+
+def formats() -> List[String]:
+    return ["jpeg", "png", "bmp"]
+
+
+def color_wheel() raises -> Image:
+    """Every hue around the rim, paling to white at the centre, set one
+    cell at a time. A buffer starts transparent, so the corners outside the
+    wheel stay see-through."""
+    var buffer = PixelBuffer(WHEEL_CELLS, WHEEL_CELLS)
+    var radius = Float64(WHEEL_CELLS) / 2
+
+    for y in range(WHEEL_CELLS):
+        for x in range(WHEEL_CELLS):
+            # From the wheel's centre to the middle of the cell, y up.
+            var offset = Vector(
+                Float64(x) + 0.5 - radius, radius - Float64(y) - 0.5
+            )
+            var distance = offset.magnitude()
+            if distance >= radius:
+                continue
+
+            var color = Color.hsv(degrees(offset.angle()), distance / radius, 1)
+            # The outermost cell fades out, so the rim is smooth.
+            var edge = clamp(radius - distance, 0, 1)
+            buffer.set(x, y, color.with(alpha=edge * 255))
+
+    # The buffer is handed over, not copied: it can't be used after this.
+    return Image(buffer^)
 
 
 def main() raises:

@@ -29,22 +29,6 @@ comptime RESPAWN = 3.0
 """Seconds an eaten ball stays gone before it is back at `BALL_HOME`."""
 
 
-def shares() -> List[Float64]:
-    """The pie chart's slices, as fractions of the whole."""
-    return [0.38, 0.24, 0.17, 0.13, 0.08]
-
-
-def slice_color(i: Int) -> Color:
-    var colors: List[Color] = [
-        Color.BLUE,
-        Color.MAGENTA,
-        Color.CYAN,
-        Color.GREEN,
-        Color.YELLOW,
-    ]
-    return colors[i % len(colors)]
-
-
 struct Sectors(Program):
     var ball: Circle
     """Dragged over the pac-man to test the overlap."""
@@ -108,15 +92,23 @@ struct Sectors(Program):
 
         # A pie chart: slices laid clockwise from the top. The one under the
         # mouse slides out along the middle of its sweep.
+        # Each slice's share of the whole, and its colour.
+        var shares: List[Float64] = [0.38, 0.24, 0.17, 0.13, 0.08]
+        var colors: List[Color] = [
+            Color.BLUE,
+            Color.MAGENTA,
+            Color.CYAN,
+            Color.GREEN,
+            Color.YELLOW,
+        ]
         canvas.stroke(BACKGROUND, thickness=3)
-        var all_shares = shares()
         var start = PI / 2.0
-        for i in range(len(all_shares)):
-            var slice = Sector(PIE, PIE_RADIUS, start, -TAU * all_shares[i])
+        for i in range(len(shares)):
+            var slice = Sector(PIE, PIE_RADIUS, start, -TAU * shares[i])
             if slice.contains(mouse):
-                var middle = start - PI * all_shares[i]
+                var middle = start - PI * shares[i]
                 slice = slice.move_by(Vector(cos(middle), sin(middle)) * POP)
-            canvas.fill(slice_color(i))
+            canvas.fill(colors[i])
             canvas.draw(slice)
             start = slice.end_angle()
 

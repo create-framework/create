@@ -18,10 +18,6 @@ higher, the shorter the trails."""
 comptime DOT_RADIUS = 18.0
 
 
-def dot_colors() -> List[Color]:
-    return [Color.RED, Color.GREEN, Color.BLUE]
-
-
 struct Feedback(Program):
     var last: Optional[Image]
     """The last frame, read back at its end."""
@@ -43,7 +39,7 @@ struct Feedback(Program):
             canvas.background(BACKGROUND.with(alpha=FADE))
 
         var t = app.time.elapsed
-        var colors = dot_colors()
+        var colors: List[Color] = [Color.RED, Color.GREEN, Color.BLUE]
         with canvas.style(stroke_enabled=False):
             for i in range(len(colors)):
                 var angle = t * (0.7 + 0.3 * Float64(i)) + Float64(i) * 2.1
