@@ -36,6 +36,9 @@ struct Blending(Program):
     def __init__(out self, mut app: App, mut canvas: Canvas):
         self.mode = BlendMode.NORMAL
 
+        # The style every frame starts from.
+        canvas.disable_stroke()
+
     def update(mut self, mut app: App, mut canvas: Canvas):
         if app.input.just_pressed(Key.SPACE):
             self.mode = next_mode(self.mode)
@@ -48,7 +51,6 @@ struct Blending(Program):
         # shared edge against the clear colour underneath, which shows as a
         # thin light seam whenever the window scale puts an edge mid-pixel.
         canvas.background(Color.BLACK)
-        canvas.disable_stroke()
 
         var bar_w = (canvas.right() - canvas.left()) / Float64(BARS)
         for i in range(BARS):

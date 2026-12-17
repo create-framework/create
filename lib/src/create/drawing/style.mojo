@@ -8,6 +8,7 @@ from .stroke_join import StrokeJoin
 from .stroke_dash import StrokeDash
 from create.color.blend_mode import BlendMode
 from create.color.color import Color
+from create.color.color_role import ColorRole
 from create.color.color_scheme import ColorScheme
 from create.color.optional_color import OptionalColor
 from create.drawing.gradient import Gradient
@@ -25,7 +26,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     The canvas holds a whole style, set piece by piece through `canvas.fill`,
     `canvas.stroke` and the other style calls, read by every render call
-    until changed and rebuilt fresh each frame. A `Style` is a reusable set
+    until changed. Every frame starts from the style `__init__` left. A `Style` is a reusable set
     of changes to it: `with canvas.style(s):` applies the parts `s` sets,
     keeps the rest, and restores the whole style when the block ends.
 
@@ -483,7 +484,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         writer.write(")")
 
     def _resolved(self, colors: ColorScheme) -> _ResolvedStyle:
-        """This style applied to a fresh frame's, its roles taken from
+        """This style applied to the default style, its roles taken from
         `colors`: every part decided."""
         var resolved = _ResolvedStyle()
         resolved.apply(self, colors)
@@ -607,14 +608,23 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     A `Style` is resolved into one when it is applied. Its constructor takes
     the same keywords as `Style`'s, with the same defaults, so the library
     builds the looks it draws with directly.
+
+    A colour set by role keeps the role beside the colour it resolved to, so
+    `_resolve_roles` can take it from a new colour scheme: the canvas calls it
+    when the scheme changes, when a frame starts and when a `with
+    canvas.style(...)` block ends. Commands are recorded with the colours,
+    never the roles, so what was drawn keeps its colours.
     """
 
     var fill_color: Color
+    var fill_role: Optional[ColorRole]
+    """The role `fill_color` was taken from, if it was set by role."""
     var fill_gradient: Optional[Gradient]
     """Paints the fill instead of `fill_color` while set; `fill_color` is
     kept for when it is cleared."""
     var fill_enabled: Bool
     var stroke_color: Color
+    var stroke_role: Optional[ColorRole]
     var stroke_thickness: Float64
     var stroke_enabled: Bool
     var stroke_alignment: StrokeAlign
@@ -631,6 +641,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     """How far the shapes the canvas builds from numbers are rounded, in
     world units; 0 is sharp. A shape value keeps its own."""
     var text_color: Color
+    var text_role: Optional[ColorRole]
     var font: Optional[Font]
     """The face text is drawn in; none for the packaged Noto Sans."""
     var font_size: Float64
@@ -638,9 +649,11 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     var italic: Bool
     var text_alignment: Align
     var tint: Color
+    var tint_role: Optional[ColorRole]
     var opacity: Float64
     var blend_mode: BlendMode
     var shadow_color: Color
+    var shadow_role: Optional[ColorRole]
     var shadow_offset: Vector
     var shadow_blur: Float64
     var shadow_spread: Float64
@@ -680,11 +693,13 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         shadow_enabled: Optional[Bool] = None,
     ):
         self.fill_color = fill.or_else(Color.WHITE)
+        self.fill_role = None
         self.fill_gradient = fill_gradient
         self.fill_enabled = fill_enabled.or_else(
             Bool(fill) or Bool(fill_gradient)
         )
         self.stroke_color = stroke.or_else(Color.BLACK)
+        self.stroke_role = None
         self.stroke_thickness = stroke_thickness.or_else(1.0)
         self.stroke_enabled = stroke_enabled.or_else(True)
         self.stroke_alignment = stroke_alignment
@@ -693,15 +708,18 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         self.stroke_dash = stroke_dash
         self.corner_radius = corner_radius.or_else(0.0)
         self.text_color = text_color
+        self.text_role = None
         self.font = font
         self.font_size = font_size.or_else(16.0)
         self.font_weight = font_weight
         self.italic = italic
         self.text_alignment = text_alignment
         self.tint = tint
+        self.tint_role = None
         self.opacity = opacity.or_else(1.0)
         self.blend_mode = blend_mode
         self.shadow_color = shadow.or_else(Color(0, 0, 0, 96))
+        self.shadow_role = None
         self.shadow_offset = shadow_offset.or_else(Vector(4, -4))
         self.shadow_blur = shadow_blur.or_else(8.0)
         self.shadow_spread = shadow_spread.or_else(0.0)
@@ -726,11 +744,11 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
             self.fill_gradient = parts.fill._gradient
             self.fill_enabled = True
         elif parts.fill:
-            self.fill_color = parts.fill._color.resolve(colors)
+            self.set_fill_color(parts.fill._color, colors)
             self.fill_gradient = None
             self.fill_enabled = True
         if parts.stroke:
-            self.stroke_color = parts.stroke.resolve(colors)
+            self.set_stroke_color(parts.stroke, colors)
             self.stroke_enabled = True
         if parts.stroke_thickness:
             self.stroke_thickness = parts.stroke_thickness.value()
@@ -750,7 +768,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         if parts.corner_radius:
             self.corner_radius = parts.corner_radius.value()
         if parts.text_color:
-            self.text_color = parts.text_color.resolve(colors)
+            self.set_text_color(parts.text_color, colors)
         if parts.font:
             self.font = parts.font
         if parts.font_size:
@@ -762,13 +780,13 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         if parts.text_alignment:
             self.text_alignment = parts.text_alignment.value()
         if parts.tint:
-            self.tint = parts.tint.resolve(colors)
+            self.set_tint(parts.tint, colors)
         if parts.opacity:
             self.opacity = parts.opacity.value()
         if parts.blend_mode:
             self.blend_mode = parts.blend_mode.value()
         if parts.shadow:
-            self.shadow_color = parts.shadow.resolve(colors)
+            self.set_shadow_color(parts.shadow, colors)
             self.shadow_enabled = True
         if parts.shadow_offset:
             self.shadow_offset = parts.shadow_offset.value()
@@ -789,6 +807,56 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
             self.shadow_enabled = True
         if parts.shadow_enabled:
             self.shadow_enabled = parts.shadow_enabled.value()
+
+    def set_fill_color(mut self, color: OptionalColor, colors: ColorScheme):
+        """Set the fill colour to `color`, a role taken from `colors` and
+        kept. Only call it when a colour or a role was given."""
+        self.fill_color = color.resolve(colors)
+        self.fill_role = color.role()
+
+    def set_stroke_color(mut self, color: OptionalColor, colors: ColorScheme):
+        """Set the stroke colour, as `set_fill_color` sets the fill's."""
+        self.stroke_color = color.resolve(colors)
+        self.stroke_role = color.role()
+
+    def set_text_color(mut self, color: OptionalColor, colors: ColorScheme):
+        """Set the text colour, as `set_fill_color` sets the fill's."""
+        self.text_color = color.resolve(colors)
+        self.text_role = color.role()
+
+    def set_tint(mut self, color: OptionalColor, colors: ColorScheme):
+        """Set the tint, as `set_fill_color` sets the fill colour."""
+        self.tint = color.resolve(colors)
+        self.tint_role = color.role()
+
+    def set_shadow_color(mut self, color: OptionalColor, colors: ColorScheme):
+        """Set the shadow colour, as `set_fill_color` sets the fill's."""
+        self.shadow_color = color.resolve(colors)
+        self.shadow_role = color.role()
+
+    def _resolve_roles(mut self, colors: ColorScheme):
+        """Take each colour set by role from `colors` again, for a colour
+        scheme that has changed since it was set."""
+        if self.fill_role:
+            self.fill_color = colors[self.fill_role.value()]
+        if self.stroke_role:
+            self.stroke_color = colors[self.stroke_role.value()]
+        if self.text_role:
+            self.text_color = colors[self.text_role.value()]
+        if self.tint_role:
+            self.tint = colors[self.tint_role.value()]
+        if self.shadow_role:
+            self.shadow_color = colors[self.shadow_role.value()]
+
+    def _drop_roles(mut self):
+        """Keep each colour as it is and forget the role it was taken from,
+        so `_resolve_roles` leaves it alone: for a look the library resolved
+        and adjusted itself, such as a widget's faded colours."""
+        self.fill_role = None
+        self.stroke_role = None
+        self.text_role = None
+        self.tint_role = None
+        self.shadow_role = None
 
     def _paint(self) -> Paint:
         """What a command recorded in this style paints with: a dash preset

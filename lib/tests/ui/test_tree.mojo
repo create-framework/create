@@ -265,5 +265,17 @@ def test_a_picture_in_a_disabled_part_of_the_tree_is_faded() raises -> None:
     assert_equal(canvas.color_at((60, 0)), Color.RED)
 
 
+def test_a_picture_in_a_ui_ignores_the_canvas_style() raises -> None:
+    var ui = UI()
+    _ = ui.add(Picture(Image.solid(4, 4, Color.RED), (0, 0), 40, 40))
+    var app = App()
+    var canvas = _canvas()
+    canvas.tint(Color.BLUE)
+    canvas.opacity(0.5)
+    ui.update(app, canvas)
+    canvas.draw(ui)
+    assert_equal(canvas.color_at((0, 0)), Color.RED)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

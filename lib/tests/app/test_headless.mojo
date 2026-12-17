@@ -37,8 +37,9 @@ def test_autoscale_set_in_init_applies_from_the_next_frame() raises -> None:
 
 struct DrawsInInit(Program):
     """Draws a red square in `__init__`, and a smaller one in the middle of it
-    in every `update`, filled without naming a colour: white, the default
-    fill colour, unless the red `__init__` set has lasted into `update`."""
+    in every `update`, in the style the frame starts with, after which it
+    sets a blue fill: red if every frame starts from the style `__init__`
+    left, blue if the style `update` ended with lasted into the next frame."""
 
     var _unused: Int
 
@@ -49,9 +50,9 @@ struct DrawsInInit(Program):
         self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        canvas.disable_stroke()
-        canvas.enable_fill()
         canvas.rectangle((0, 0), 20, 20)
+        canvas.fill(Color.BLUE)
+        canvas.rectangle((-40, -40), 10, 10)
 
 
 def test_init_draws_under_the_first_update() raises -> None:
@@ -59,15 +60,81 @@ def test_init_draws_under_the_first_update() raises -> None:
         100, 100, 1, antialiasing=Antialiasing.OFF
     )
     assert_equal(m.pixel(50, 25), Color.RED)
-    # The first `update` starts from the default style, white fill, not
-    # the red `__init__` set.
-    assert_equal(m.pixel(50, 50), Color.WHITE)
     # Frame 2 opens with the clear, like any other frame.
     var next = run_headless[DrawsInInit](
         100, 100, 2, antialiasing=Antialiasing.OFF
     )
     assert_equal(next.pixel(50, 25), Color(200, 200, 200))
-    assert_equal(next.pixel(50, 50), Color.WHITE)
+
+
+def test_the_style_init_leaves_starts_every_frame() raises -> None:
+    for frames in range(1, 4):
+        var m = run_headless[DrawsInInit](
+            100, 100, frames, antialiasing=Antialiasing.OFF
+        )
+        assert_equal(m.pixel(50, 50), Color.RED)
+        # The blue fill `update` set last held to the end of its frame.
+        assert_equal(m.pixel(10, 90), Color.BLUE)
+
+
+struct TransformsInInit(Program):
+    """Moves the origin in `__init__`, and draws a square at the origin in
+    every `update`: in the middle unless the move lasted into `update`."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.translate(Vector(30, 0))
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.disable_stroke()
+        canvas.fill(Color.RED)
+        canvas.rectangle((0, 0), 10, 10)
+        canvas.translate(Vector(30, 0))
+
+
+def test_transforms_start_fresh_every_frame() raises -> None:
+    for frames in range(1, 3):
+        var m = run_headless[TransformsInInit](
+            100, 100, frames, antialiasing=Antialiasing.OFF
+        )
+        assert_equal(m.pixel(50, 50), Color.RED)
+        assert_equal(m.pixel(80, 50), Color(200, 200, 200))
+
+
+struct FillsByRole[toggle: Bool](Program):
+    """Fills by role in `__init__`, before choosing the dark scheme, and
+    draws a square in every `update`. If asked, `update` switches to the
+    light scheme on frame 2, after drawing."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.disable_stroke()
+        canvas.fill(ColorRole.PRIMARY)
+        canvas.set_color_scheme(ColorScheme.dark())
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.rectangle((0, 0), 20, 20)
+        comptime if Self.toggle:
+            if app.time.frame_count() == 2:
+                canvas.set_color_scheme(ColorScheme.light())
+
+
+def test_a_role_set_before_the_scheme_takes_the_schemes_colour() raises -> None:
+    var m = run_headless[FillsByRole[False]](
+        100, 100, 2, antialiasing=Antialiasing.OFF
+    )
+    assert_equal(m.pixel(50, 50), ColorScheme.dark().primary)
+
+
+def test_a_starting_role_follows_a_new_scheme() raises -> None:
+    var m = run_headless[FillsByRole[True]](
+        100, 100, 3, antialiasing=Antialiasing.OFF
+    )
+    assert_equal(m.pixel(50, 50), ColorScheme.light().primary)
 
 
 struct CountsFrames(Program):
@@ -196,11 +263,12 @@ def _differing(a: Image, b: Image) -> Int:
     return n
 
 
-def test_a_font_set_in_init_does_not_last_into_update() raises -> None:
-    # The font is part of the style, which every frame starts afresh.
-    var default_face = run_headless[Labelled[False, False]](100, 40, 1)
-    var set_in_init = run_headless[Labelled[True, False]](100, 40, 1)
-    assert_equal(_differing(default_face, set_in_init), 0)
+def test_a_font_set_in_init_lasts_into_every_frame() raises -> None:
+    # The font is part of the style, which every frame starts from as
+    # `__init__` left it.
+    var every_frame = run_headless[Labelled[False, True]](100, 40, 2)
+    var set_in_init = run_headless[Labelled[True, False]](100, 40, 2)
+    assert_equal(_differing(every_frame, set_in_init), 0)
 
 
 def test_a_font_kept_in_a_field_draws_every_frame() raises -> None:

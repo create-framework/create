@@ -32,7 +32,8 @@ shadow's spread grows the shape's corners the same way, so a mitred
 shape's shadow keeps its points.
 
 Set with `canvas.stroke_join(join)`, `Style(stroke_join=)` or
-`canvas.style(stroke_join=)`; like all style it resets each frame. A
+`canvas.style(stroke_join=)`; like all style, it lasts for every frame when
+set in `__init__`, and until the end of the frame when set in `update`. A
 type of its own, so a bare number never passes for one.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.

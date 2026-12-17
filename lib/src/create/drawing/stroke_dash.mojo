@@ -60,7 +60,8 @@ struct StrokeDash(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     shape; `StrokeAlign.OUTSIDE` puts the fill under the gaps instead.
 
     Set with `canvas.stroke_dash(dash)`, `Style(stroke_dash=)` or
-    `canvas.style(stroke_dash=)`; like all style it resets each frame.
+    `canvas.style(stroke_dash=)`; like all style, it lasts for every frame when
+    set in `__init__`, and until the end of the frame when set in `update`.
     """
 
     var _lengths: SIMD[DType.float64, _MAX_LENGTHS]

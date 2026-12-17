@@ -132,10 +132,11 @@ use `background()`.
 
 ## Settings that outlive the frame
 
-Style, transform, camera and clip reset every frame. A few canvas settings are carried from frame to
-frame instead and last until changed, so set them once in `__init__`. Everything that lasts, and for
-how long, is listed in [What lasts how long](../basics/programs.md#what-lasts-how-long). The canvas
-settings are:
+Transform, camera and clip reset every frame, and the style returns to the one `__init__` left (see
+[How long a style lasts](style.md#how-long-a-style-lasts)). A few canvas settings are carried from
+frame to frame instead and last until changed, so set them once in `__init__`. Everything that
+lasts, and for how long, is listed in [What lasts how
+long](../basics/programs.md#what-lasts-how-long). The canvas settings are:
 
 - `set_autoclear_enabled`, above.
 - `set_antialiasing`, below.
@@ -143,14 +144,15 @@ settings are:
   in (see [Style](style.md#colours-by-role)), `ColorScheme.light()` by default.
 
 Read these settings with `is_autoclear_enabled()`, `antialiasing()` and `color_scheme()`. The clear
-and antialiasing apply to the whole frame they are set in. The colour scheme applies to styles set
-after the call. A role becomes a colour when its style is applied.
+and antialiasing apply to the whole frame they are set in. The colour scheme applies to what is
+drawn after the call, in every colour the style takes from a role, whenever the role was set.
 
 ## Transforms and guards
 
 `canvas.translate(delta)`, `canvas.rotate(angle)` and `canvas.scale(s)` move, turn and scale
-everything drawn after them, each applying inside the ones before it, as in Processing. Like the
-style, what they set lasts until the end of the frame. `with canvas.transform():` keeps the
+everything drawn after them, each applying inside the ones before it, as in Processing. What they
+set lasts until the end of the frame, even in `__init__`: each `translate` builds on the one before,
+so carried over, they would pile up from frame to frame. `with canvas.transform():` keeps the
 transform as it is for a block, and puts it back when the block ends, so a transform set inside it
 applies only to the block. `canvas.style(...)`, `canvas.overlay()` and `canvas.clip(...)` work the
 same way; each returns a **guard**, the object the `with` block holds:
@@ -169,11 +171,11 @@ a transform is, the order the calls apply in and how transforms combine are expl
 [Transforms](../math/transforms.md). Blocks nest, each one's transform applying inside the one
 around it.
 
-Making style calls or transform calls directly in `update` is fine, since both reset every frame. A
-helper function that changes either should wrap its drawing in `with canvas.style():` or `with
-canvas.transform():` (no arguments), so its changes don't leak into what its caller draws next. On
-an offscreen canvas, which has no frames, they last until a guard around them ends, or for as long
-as the canvas is kept.
+Making style calls or transform calls directly in `update` is fine, since every frame starts from
+the same style and from no transform. A helper function that changes either should wrap its drawing
+in `with canvas.style():` or `with canvas.transform():` (no arguments), so its changes don't leak
+into what its caller draws next. On an offscreen canvas, which has no frames, they last until a
+guard around them ends, or for as long as the canvas is kept.
 
 ## Antialiasing
 

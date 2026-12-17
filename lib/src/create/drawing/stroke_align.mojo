@@ -16,8 +16,9 @@ struct StrokeAlign(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     centred too.
 
     Set with `canvas.stroke_alignment(alignment)`, `Style(stroke_alignment=)`
-    or `canvas.style(stroke_alignment=)`; like all style it resets each
-    frame. A type of its own, so a bare number never passes for one.
+    or `canvas.style(stroke_alignment=)`; like all style, it lasts for every
+    frame when set in `__init__`, and until the end of the frame when set in
+    `update`. A type of its own, so a bare number never passes for one.
     """
 
     var value: Int

@@ -22,9 +22,11 @@ struct Alpha(Program):
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         self.logo = Image.load("../../../assets/logo/png/logo-cutout.png")
 
+        # The style every frame starts from.
+        canvas.disable_stroke()
+
     def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(BACKGROUND)
-        canvas.disable_stroke()
 
         # A panel behind each demonstration.
         canvas.fill(PANEL)
