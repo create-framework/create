@@ -15,10 +15,10 @@ While Shift is held, the background turns black, the colour of the
 letterbox bars, to mark what a transparent capture leaves out.
 
 Resize the window and press S and I to see the difference: the screenshot
-follows the window, the image never does. Under `RenderBackend.GPU` the
-image and the recording come out byte-identical, because they are
-rasterised on the CPU from the frame's recorded commands rather than read
-back off the driver. Everything is written to the `out` folder beside this
+follows the window, the image never does. Under `RenderBackend.GPU` every
+capture comes out byte-identical to the CPU's, because each is rasterised
+on the CPU from the frame's recorded commands rather than read back off
+the driver. Everything is written to the `out` folder beside this
 file.
 
 A capture holds what the frame has drawn before it, so this one saves at

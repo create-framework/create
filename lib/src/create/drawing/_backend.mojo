@@ -120,8 +120,7 @@ struct Backend(Movable):
     """The fonts' glyph cache and the interned images, which every replay
     reads: the CPU's here, the GPU's through `present_gpu`."""
     var captures: Captures
-    """The `save_screenshot` requests filed by the canvas and the recording
-    in progress, serviced at present."""
+    """The recording in progress, captured at each present."""
     var window: _WindowFrame
     """The window's last presented frame, while the loop lends it for a
     frame's `update`: see `lend_window`."""
@@ -224,10 +223,13 @@ struct Backend(Movable):
         scale: Float64,
         to_target: Transform,
         transparent: Bool,
+        var letterbox: Optional[RenderCommand] = None,
     ) raises -> MemorySurface:
-        """The frame so far, as `save_image` writes it: `width` x `height`
-        pixels placed by `to_target` (screen space to them) at `scale`
-        pixels per screen unit, without the letterbox bars.
+        """The frame so far, as `save_image` and `save_screenshot` write it:
+        `width` x `height` pixels placed by `to_target` (screen space to
+        them) at `scale` pixels per screen unit. Without the letterbox bars,
+        unless `letterbox` gives them: they are only recorded once `update`
+        returns, so a screenshot taken during it adds them here.
 
         Replayed on the CPU from the commands recorded up to now, under
         both backends, as a read is: the glyph cache and the images live
@@ -246,14 +248,19 @@ struct Backend(Movable):
                 _seed(mem, last.value(), self.screen_inv.inverse(), to_target)
         var cmds = self.buffer.commands^
         self.buffer.commands = List[RenderCommand]()
+        var bars = Bool(letterbox)
+        if bars:
+            cmds.append(letterbox.take())
         self.replay(
             mem.surface(),
             cmds,
             scale,
             pre=to_target @ self.screen_inv,
-            skip_letterbox=True,
+            skip_letterbox=not bars,
             skip_clear=transparent,
         )
+        if bars:
+            _ = cmds.pop()
         self.buffer.commands = cmds^
         return mem^
 
@@ -441,7 +448,6 @@ struct Backend(Movable):
         var cmds = self.buffer.commands^
         self.buffer.commands = List[RenderCommand]()
         self.replay(s, cmds, scale)
-        self.captures.flush_screenshot(s)
         var seed = Optional[MemorySurface]()
         if self._needs_seed():
             var copy = MemorySurface(s.width, s.height)
@@ -552,7 +558,6 @@ struct Backend(Movable):
             self.antialiasing,
             drawable,
         )
-        self.captures.flush_screenshot_gpu(gl, width, height)
         var seed = Optional[MemorySurface]()
         if self._needs_seed():
             var copy = MemorySurface(width, height)
