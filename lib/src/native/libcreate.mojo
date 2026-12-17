@@ -209,6 +209,9 @@ def create_canvas_start_recording(
         r.path, r.seconds, r.frames, r.fps, r.scale, r.at
     )
     try:
+        # A failure the last recording kept is reported before this one
+        # starts, so it isn't lost under the new one.
+        at[Canvas](canvas)._state._backend[].captures.raise_failure()
         at[Canvas](canvas)._start_recording_here(
             _capture_path_here(r.path, r.given, r.naming),
             r.seconds,
@@ -227,7 +230,9 @@ def create_canvas_start_recording(
 @export
 def create_canvas_stop_recording(canvas: Int, error: Int) abi("C") -> Bool:
     try:
-        at[Canvas](canvas)._state._backend[].captures.finish_recording()
+        ref captures = at[Canvas](canvas)._state._backend[].captures
+        captures.raise_failure()
+        captures.finish_recording()
         return True
     except e:
         at[String](error) = String(e)
@@ -237,7 +242,9 @@ def create_canvas_stop_recording(canvas: Int, error: Int) abi("C") -> Bool:
 @export
 def create_canvas_cancel_recording(canvas: Int, error: Int) abi("C") -> Bool:
     try:
-        at[Canvas](canvas)._state._backend[].captures.cancel_recording()
+        ref captures = at[Canvas](canvas)._state._backend[].captures
+        captures.raise_failure()
+        captures.cancel_recording()
         return True
     except e:
         at[String](error) = String(e)

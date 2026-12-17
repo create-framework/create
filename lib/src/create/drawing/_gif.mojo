@@ -588,6 +588,20 @@ struct GifWriter(Movable):
                 self.path,
             )
 
+    def discard(mut self):
+        """Close and delete the file after a failure to write it, leaving
+        `path` as it was. Never raises: the file may already be closed, or
+        gone with its folder, and the failure that led here is the one to
+        report."""
+        try:
+            self._file.close()
+        except:
+            pass
+        try:
+            remove(self.path + ".partial")
+        except:
+            pass
+
     def cancel(mut self) raises:
         """Close and delete the file, leaving `path` as it was."""
         try:

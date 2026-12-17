@@ -6,7 +6,7 @@
 from std.testing import TestSuite, assert_raises, assert_equal, assert_true
 
 from std.collections import Set
-from std.os import remove
+from std.os import makedirs, remove, rmdir
 from std.os.path import exists
 
 from _gif_decode import DecodedGif, decode_gif
@@ -464,6 +464,70 @@ def test_a_gif_that_cannot_be_opened_raises() raises:
         )
     ):
         _ = run_headless[Recorder[10]](_WIDTH, _HEIGHT)
+
+
+comptime _BLOCKED = "/tmp/create_test_record_blocked.gif"
+"""A folder where a recording's file should go, so the rename that puts the
+finished file in place fails, while its `.partial` file is there."""
+
+
+struct BlockedRecorder[report: Bool](Program):
+    """Records three frames to `_BLOCKED`, which fails as the third is
+    presented, at frame 6. With `report`, starts another recording on
+    frame 9 and
+    catches the failure that raises. Paints green while that is as expected:
+    the recording stopped, and the failure reported."""
+
+    var stopped: Bool
+    var reported: Bool
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.start_recording(_BLOCKED, frames=3)
+        self.stopped = False
+        self.reported = not Self.report
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        var frame = app.time.frame_count()
+        if frame == 8:
+            self.stopped = not canvas.is_recording()
+        if Self.report and frame == 9:
+            try:
+                canvas.start_recording(_path(50), frames=1)
+            except e:
+                self.reported = (
+                    "cannot move the finished recording into place" in String(e)
+                )
+        var expected = self.stopped and self.reported
+        canvas.background(Color.GREEN if expected else Color.RED)
+
+
+def _block() raises:
+    if not exists(_BLOCKED):
+        makedirs(_BLOCKED)
+
+
+def test_a_recording_that_fails_to_write_stops_and_reports_it() raises:
+    _block()
+    var m = run_headless[BlockedRecorder[True]](_WIDTH, _HEIGHT, frames=10)
+    rmdir(_BLOCKED)
+    assert_equal(m.pixel(_WIDTH // 2, _HEIGHT // 2), Color.GREEN)
+    assert_true(not exists(_BLOCKED + ".partial"), "the partial file is gone")
+    # The next recording, started once the failure was reported, isn't
+    # blocked: it starts, and the run ending finishes it.
+    assert_true(not exists(_path(50)), "reporting the failure starts nothing")
+
+
+def test_a_recording_failure_no_call_reports_raises_as_the_run_ends() raises:
+    _block()
+    with assert_raises(
+        contains=(
+            "Canvas.start_recording: cannot move the finished recording into"
+            " place"
+        )
+    ):
+        _ = run_headless[BlockedRecorder[False]](_WIDTH, _HEIGHT, frames=10)
+    rmdir(_BLOCKED)
+    assert_true(not exists(_BLOCKED + ".partial"), "the partial file is gone")
 
 
 def main() raises:

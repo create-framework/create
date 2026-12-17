@@ -203,18 +203,37 @@ struct _Recording(Movable):
         self.written = end
 
 
+def _finish(var recording: _Recording, until_slot: Int) raises:
+    """Write `recording`'s waiting frame, shown until `until_slot` begins,
+    and its trailer, and move the file into place. A failure removes the
+    unfinished file before it is raised, so a recording that can't be
+    finished leaves nothing behind."""
+    try:
+        recording.write_pending(until_slot)
+        recording.writer.finish()
+    except e:
+        recording.writer.discard()
+        raise e^
+
+
 struct Captures(Movable):
-    """The recording in progress and the clock it is timed by."""
+    """The recording in progress, the clock it is timed by, and why the
+    last one stopped, if it failed to write."""
 
     var recording: Optional[_Recording]
     """A `canvas.start_recording` in progress; see `_record_frame`."""
     var clock: Float64
     """The run's elapsed time at the frame being recorded, handed in by the
     loops (render never imports core): what a recording is timed by."""
+    var failure: Optional[String]
+    """Why a recording stopped while a frame was presented: it failed to
+    write. Kept for the next recording call to raise, or the loop once the
+    run ends, since nothing of the program's is on the stack at present."""
 
     def __init__(out self):
         self.recording = None
         self.clock = 0.0
+        self.failure = None
 
     def start_recording(mut self, var recording: _Recording) raises:
         """Make `recording` the one in progress, finishing any before it."""
@@ -227,8 +246,24 @@ struct Captures(Movable):
         if not self.recording:
             return
         var recording = self.recording.take()
-        recording.write_pending(recording.pending_slot + 1)
-        recording.writer.finish()
+        var until = recording.pending_slot + 1
+        _finish(recording^, until)
+
+    def fail(mut self, error: Error):
+        """End the recording in progress, if there still is one, without a
+        file, and keep `error`, the failure to write that ended it, for
+        `raise_failure`. Called by the backend when capturing a frame at
+        present raises."""
+        if self.recording:
+            var recording = self.recording.take()
+            recording.writer.discard()
+        self.failure = String(error)
+
+    def raise_failure(mut self) raises:
+        """Raise the failure that stopped the last recording at present,
+        once. Nothing happens when there is none."""
+        if self.failure:
+            raise Error(self.failure.take())
 
     def cancel_recording(mut self) raises:
         """End the recording in progress without saving it. Nothing happens
@@ -258,8 +293,8 @@ struct Captures(Movable):
             return None
         if recording.max_slots and slot >= recording.max_slots.value():
             var done = self.recording.take()
-            done.write_pending(done.max_slots.value())
-            done.writer.finish()
+            var until = done.max_slots.value()
+            _finish(done^, until)
             return None
         return slot
 

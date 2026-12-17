@@ -98,6 +98,9 @@ def _run_headless_gl(
         state = step(driver, app, state^)
         state._backend[].present_gpu(gl, pw, ph, state._view.scale)
     state._backend[].captures.finish_recording()
+    # A recording that failed to write while the run went on, and that no
+    # recording call reported since: raised now rather than lost.
+    state._backend[].captures.raise_failure()
 
     var pixels = gl.read_frame(pw, ph)
     var mem = MemorySurface(pw, ph)
