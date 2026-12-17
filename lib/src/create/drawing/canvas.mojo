@@ -46,7 +46,7 @@ from create.animation.animator import Animator
 from ._backend import Backend, _seed
 from ._backend_handle import BackendHandle
 from create._native import Slot, address, at, check, entry
-from ._captures import _ImageRequest, _Recording
+from ._captures import _Recording
 from ._gif import GifWriter
 from ._command import (
     clear_command,
@@ -606,16 +606,14 @@ struct Canvas(Movable, _GeometryTarget):
 
     def _drew(self) -> Bool:
         """Whether anything was recorded since the frame opened, or a
-        capture asked for. A draw, `background`, a frame-wide setting such as
-        the antialiasing, or a `save_image` or
-        `save_screenshot` all count; the frame's own autoclear doesn't. Read
-        before `_render_letterbox`, which is the loop's, not the
-        program's."""
+        screenshot asked for. A draw, `background`, a frame-wide setting such
+        as the antialiasing, or a `save_screenshot` all count; the frame's
+        own autoclear doesn't. Read before `_render_letterbox`, which is the
+        loop's, not the program's."""
         ref backend = self._state._backend[]
         return (
             backend.buffer.recorded != backend.buffer.opened_at
             or len(backend.captures.pending_screenshots) > 0
-            or len(backend.captures.pending_images) > 0
         )
 
     def _render_letterbox(mut self, color: Color):
@@ -1189,14 +1187,19 @@ struct Canvas(Movable, _GeometryTarget):
         A scale that is not more than 0 stops the program.
         `pixel_scale=2.0` gives a 2x export of the identical layout.
 
-        Deferred, not immediate: the file is written when the frame is
-        presented, so it holds the whole frame however early in `update` this
-        was called. A failure to write raises there, from `present`, rather
-        than here. Every call writes a file, so one frame can be saved
-        several times, at different sizes or to different paths.
+        The file is written when this is called, and holds what the frame
+        has drawn so far, as `color_at` and `snapshot` read it: a shape drawn
+        after the call is not in it. So save at the end of `update` for the
+        whole frame, or earlier to leave out what is drawn after, such as a
+        HUD. With the autoclear off, it starts from the last frame's pixels,
+        as the frame did: those are the window's, sampled to the image's
+        size, so that part depends on the window and the backend. A failure to write, such as a folder that doesn't
+        exist or a full disk, raises here, so a `try` around the call can
+        report it and carry on. Every call writes a file, so one frame can be
+        saved several times, at different sizes or to different paths.
 
-        An offscreen canvas has no frame to present, so it writes at once,
-        what it has drawn so far. Its pixels are already rasterised, so a
+        An offscreen canvas writes what it has drawn so far too. Its
+        pixels are already rasterised, so a
         `pixel_scale` other than its own resamples them, and `transparent` keeps
         their alpha rather than dropping a `background` it has painted.
 
@@ -1263,19 +1266,10 @@ struct Canvas(Movable, _GeometryTarget):
         var pw = Int(self._width * pixel_scale + 0.5)
         var ph = Int(self._height * pixel_scale + 0.5)
         capture.set_size(pw, ph)
-        self._state._backend[].captures.request_image(
-            _ImageRequest(
-                path,
-                pw,
-                ph,
-                capture.scale,
-                # Commands carry the *window's* mapping baked in; undoing it
-                # and applying the capture's is a pure similarity, so one
-                # matrix in front of the replay is the whole rebase.
-                capture.base_matrix() @ self._base_inv,
-                transparent,
-            )
+        var mem = self._state._backend[].capture(
+            pw, ph, capture.scale, capture.base_matrix(), transparent
         )
+        mem.save(path, opaque=not transparent)
 
     def color_at(mut self, position: Point) raises -> Color:
         """The colour at `position` in what this frame has drawn so far.
@@ -1491,8 +1485,9 @@ struct Canvas(Movable, _GeometryTarget):
         the same file. Right for a bug report or for sharing a running sketch;
         use `save_image` for anything that has to be reproducible.
 
-        Deferred and raising in the same way as `save_image`: the file is
-        written when the frame is presented, and a failure raises from there.
+        Deferred, not immediate: the file is written when the frame is
+        presented, so it holds the whole frame however early in `update` this
+        was called, and a failure to write raises from there.
 
         An offscreen canvas writes at once: its own pixels, at its own
         density, alpha kept: it has no window to have been seen in.

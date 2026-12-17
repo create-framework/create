@@ -74,6 +74,30 @@ def _seed(
                 mem.data[dst + k] = last.data[src + k]
 
 
+struct _WindowFrame(Copyable, Movable):
+    """The window's last presented frame, lent to the backend by the loop
+    while a frame's `update` runs: what a capture made with the autoclear
+    off starts from, as the frame itself does.
+
+    On the CPU, the window's own pixels, which still hold the last frame
+    until it is presented over; on the GPU, the renderer, whose frame target
+    holds it. Untracked, so the loop takes the lend back before presenting,
+    and nothing reads it once the frame is over.
+    """
+
+    var pixels: Optional[Pointer[UInt8, MutUntrackedOrigin]]
+    var gl: Optional[Pointer[GLRenderer, MutUntrackedOrigin]]
+    var width: Int
+    var height: Int
+
+    def __init__(out self):
+        """No frame lent: outside `update`, or on an offscreen canvas."""
+        self.pixels = None
+        self.gl = None
+        self.width = 0
+        self.height = 0
+
+
 struct Backend(Movable):
     """Where a frame's recorded commands become pixels.
 
@@ -96,8 +120,11 @@ struct Backend(Movable):
     """The fonts' glyph cache and the interned images, which every replay
     reads: the CPU's here, the GPU's through `present_gpu`."""
     var captures: Captures
-    """The `save_image`, `save_screenshot` and recording requests filed by
-    the canvas, serviced at present."""
+    """The `save_screenshot` requests filed by the canvas and the recording
+    in progress, serviced at present."""
+    var window: _WindowFrame
+    """The window's last presented frame, while the loop lends it for a
+    frame's `update`: see `lend_window`."""
     var screen_inv: Transform
     """This frame's window-pixel-to-screen mapping, the inverse of the base
     every command's transform starts from; set by `begin_frame`. A read
@@ -137,6 +164,7 @@ struct Backend(Movable):
         self.buffer = CommandBuffer()
         self.resources = Resources()
         self.captures = Captures()
+        self.window = _WindowFrame()
         self.screen_inv = Transform()
         self.screen_w = 0.0
         self.screen_h = 0.0
@@ -148,31 +176,86 @@ struct Backend(Movable):
         self.last_frame = None
         self.target = None
 
-    def _flush_image(mut self, cmds: List[RenderCommand]) raises:
-        """Service the pending `save_image`s by replaying `cmds` once more for
-        each, in the order they were called.
+    def lend_window[
+        o: Origin[mut=True]
+    ](mut self, pixels: Pointer[UInt8, o], width: Int, height: Int):
+        """Lend the CPU window's `width` x `height` pixels, which hold the
+        last presented frame, for the frame about to run; taken back when it
+        is presented or dropped."""
+        self.window = _WindowFrame()
+        self.window.pixels = pixels.unsafe_origin_cast[MutUntrackedOrigin]()
+        self.window.width = width
+        self.window.height = height
 
-        Onto an owned buffer of the capture's own size, through the CPU
-        rasteriser under both backends: the glyph cache and the image cache
-        live here rather than on `GLRenderer`, so a GPU frame needs no readback
-        to be captured at a resolution the window never had.
+    def lend_renderer(mut self, mut gl: GLRenderer, width: Int, height: Int):
+        """Lend the GL loop's renderer, whose frame target holds the last
+        presented frame, for the `width` x `height` frame about to run."""
+        self.window = _WindowFrame()
+        self.window.gl = Pointer(to=gl).unsafe_origin_cast[MutUntrackedOrigin]()
+        self.window.width = width
+        self.window.height = height
 
-        The bars are dropped by contract: the capture is the design area, and
-        a bar is a property of the window it is not being saved at. A
-        transparent capture drops the frame's clear as well, so the background
-        keeps the buffer's alpha 0.
-        """
-        for request in self.captures.take_images():
-            var mem = MemorySurface(request.width, request.height)
-            self.replay(
-                mem.surface(),
-                cmds,
-                request.scale,
-                pre=request.rebase,
-                skip_letterbox=True,
-                skip_clear=request.transparent,
+    def _window_frame(mut self) raises -> Optional[MemorySurface]:
+        """The lent window frame's pixels, `None` when nothing is lent or
+        the frame starts transparent. On the GPU this reads the frame back,
+        a pipeline stall, so it is asked only when a capture needs it."""
+        var mem = MemorySurface(self.window.width, self.window.height)
+        if self.window.pixels:
+            unsafe_memcpy(
+                dest=mem.data.unsafe_ptr(),
+                src=self.window.pixels.value(),
+                count=mem.width * mem.height * 4,
             )
-            mem.save(request.path, opaque=not request.transparent)
+            return mem^
+        if self.window.gl:
+            var kept = self.window.gl.value()[].read_kept_frame(
+                mem.width, mem.height
+            )
+            if not kept:
+                return None
+            mem.data = kept.take()
+            return mem^
+        return None
+
+    def capture(
+        mut self,
+        width: Int,
+        height: Int,
+        scale: Float64,
+        to_target: Transform,
+        transparent: Bool,
+    ) raises -> MemorySurface:
+        """The frame so far, as `save_image` writes it: `width` x `height`
+        pixels placed by `to_target` (screen space to them) at `scale`
+        pixels per screen unit, without the letterbox bars.
+
+        Replayed on the CPU from the commands recorded up to now, under
+        both backends, as a read is: the glyph cache and the images live
+        here rather than on `GLRenderer`, so the GPU is never asked, and a
+        capture can be at a resolution the window never had. `transparent`
+        drops the frame's clears, leaving alpha 0 where nothing was drawn.
+
+        With the autoclear off, the frame started from the last one's
+        pixels, so an opaque capture starts from the window's, sampled
+        through `_seed`.
+        """
+        var mem = MemorySurface(width, height)
+        if not self.buffer.autoclear and not transparent:
+            var last = self._window_frame()
+            if last:
+                _seed(mem, last.value(), self.screen_inv.inverse(), to_target)
+        var cmds = self.buffer.commands^
+        self.buffer.commands = List[RenderCommand]()
+        self.replay(
+            mem.surface(),
+            cmds,
+            scale,
+            pre=to_target @ self.screen_inv,
+            skip_letterbox=True,
+            skip_clear=transparent,
+        )
+        self.buffer.commands = cmds^
+        return mem^
 
     def _needs_seed(self) -> Bool:
         """Whether the recording in progress wants the window's finished
@@ -193,7 +276,7 @@ struct Backend(Movable):
         """Capture the presented frame into the recording, if its slot is due.
 
         Replayed on the CPU onto the recording's own pixels, as
-        `_flush_image` captures, so both backends record the same pixels.
+        `capture` does, so both backends record the same pixels.
         With the autoclear on, a due frame is replayed onto them cleared.
         With it off, a frame starts from the last one's pixels, so every
         frame is replayed onto them, due or not, and they hold what the
@@ -354,11 +437,11 @@ struct Backend(Movable):
         as it runs), which it cannot have while borrowing a field of `self`.
         Moving it back keeps its capacity for the next frame.
         """
+        self.window = _WindowFrame()
         var cmds = self.buffer.commands^
         self.buffer.commands = List[RenderCommand]()
         self.replay(s, cmds, scale)
         self.captures.flush_screenshot(s)
-        self._flush_image(cmds)
         var seed = Optional[MemorySurface]()
         if self._needs_seed():
             var copy = MemorySurface(s.width, s.height)
@@ -386,6 +469,7 @@ struct Backend(Movable):
         is how the loop shows the kept image again when the window is
         exposed. The images stay interned, since nothing drew this frame to
         say which are still in use."""
+        self.window = _WindowFrame()
         self.buffer.commands.clear()
         self.buffer.clips.clear()
         self.buffer.clip = 0
@@ -449,6 +533,7 @@ struct Backend(Movable):
         screenshot reads. The frame is stretched over `drawable` when it is
         given and differs, as the CPU's buffer is stretched over the window.
         """
+        self.window = _WindowFrame()
         if self.keep_frames:
             # No host pixels to sample, so the frame is kept as a read
             # keeps it: replayed on the CPU, starting from the last one.
@@ -468,7 +553,6 @@ struct Backend(Movable):
             drawable,
         )
         self.captures.flush_screenshot_gpu(gl, width, height)
-        self._flush_image(cmds)
         var seed = Optional[MemorySurface]()
         if self._needs_seed():
             var copy = MemorySurface(width, height)
