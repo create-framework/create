@@ -21,7 +21,7 @@ comptime WARM = Color.MAGENTA
 
 struct Transforms(Program):
     def __init__(out self, mut app: App, mut canvas: Canvas):
-        pass
+        canvas.disable_stroke()
 
     def update(mut self, mut app: App, mut canvas: Canvas):
         var elapsed = app.time.elapsed
@@ -39,7 +39,6 @@ struct Transforms(Program):
             canvas.to_local(app.input.mouse_position)
         )
 
-        canvas.disable_stroke()
         canvas.fill(HOVERED_SUN if sun_hovered else SUN)
         canvas.draw(sun)
 

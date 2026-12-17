@@ -8,7 +8,7 @@ A set of style changes: how something is painted, independent of where it goes. 
 
 The canvas holds a whole style, set piece by piece through `canvas.fill`,
 `canvas.stroke` and the other style calls, read by every render call
-until changed and rebuilt fresh each frame. A `Style` is a reusable set
+until changed. Every frame starts from the style `__init__` left. A `Style` is a reusable set
 of changes to it: `with canvas.style(s):` applies the parts `s` sets,
 keeps the rest, and restores the whole style when the block ends.
 

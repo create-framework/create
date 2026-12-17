@@ -33,8 +33,8 @@ The canvas has one call for each movement. Each one applies to everything drawn 
 | `canvas.scale(s)` | Makes it `s` times as big, from the origin |
 | `canvas.scale(sx, sy)` | Stretches it by `sx` across and `sy` up and down; a negative value mirrors |
 
-Like the style, a transform set this way lasts until the end of the frame. Usually you want it to
-last only while you draw one thing, so wrap the drawing in `with canvas.transform():`. The block
+A transform set this way lasts until the end of the frame, even in `__init__`. Usually you want it
+to last only while you draw one thing, so wrap the drawing in `with canvas.transform():`. The block
 keeps the transform as it was, and puts it back when the block ends, whatever was changed inside:
 
 ```mojo

@@ -36,6 +36,9 @@ struct CameraDemo(Program):
         self.camera = Camera()
         self.markers = []
 
+        # The style every frame starts from.
+        canvas.disable_stroke()
+
     def update(mut self, mut app: App, mut canvas: Canvas):
         var pan = PAN_SPEED * app.time.delta / self.camera.zoom()
 
@@ -72,7 +75,6 @@ struct CameraDemo(Program):
 
         # World content: a strip of posts stretching far past what any single
         # screen shows, and a marker at the world origin.
-        canvas.disable_stroke()
         for i in range(-20, 20):
             var x = Float64(i) * 120
             canvas.fill(post_color(i))

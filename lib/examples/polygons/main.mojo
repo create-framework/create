@@ -63,6 +63,9 @@ struct Polygons(Program):
         self.dragging = False
         self.grab = Vector(0, 0)
 
+        # The style every frame starts from.
+        canvas.disable_stroke()
+
     def update(mut self, mut app: App, mut canvas: Canvas):
         # No camera, so the mouse is already in the space the shapes are in.
         var mouse = app.input.mouse_position
@@ -87,7 +90,6 @@ struct Polygons(Program):
             self.pentagram = self.pentagram.move_by(mouse + self.grab - first)
 
         canvas.background(BACKGROUND)
-        canvas.disable_stroke()
 
         # Regular polygons, three sides to eight; the one under the mouse
         # lights up.

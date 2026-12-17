@@ -26,6 +26,9 @@ struct NoiseDemo(Program):
     def __init__(out self, mut app: App, mut canvas: Canvas):
         self.terrain = Noise(7, feature_size=150)
 
+        # The style every frame starts from.
+        canvas.disable_stroke()
+
     def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(BACKGROUND)
         var t = app.time.elapsed
@@ -34,7 +37,6 @@ struct NoiseDemo(Program):
         # edge methods, so the field fills whatever the canvas reports.
         var cell_w = (canvas.right() - canvas.left()) / Float64(COLUMNS)
         var cell_h = (canvas.top() - canvas.bottom()) / Float64(ROWS)
-        canvas.disable_stroke()
         for column in range(COLUMNS):
             for row in range(ROWS):
                 var center = Point(

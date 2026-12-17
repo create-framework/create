@@ -15,7 +15,8 @@ struct StrokeCap(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     under `SQUARE`, and nothing under `BUTT`.
 
     Set with `canvas.stroke_cap(cap)`, `Style(stroke_cap=)` or
-    `canvas.style(stroke_cap=)`; like all style it resets each frame. A
+    `canvas.style(stroke_cap=)`; like all style, it lasts for every frame when
+    set in `__init__`, and until the end of the frame when set in `update`. A
     type of its own, so a bare number never passes for one.
     """
 

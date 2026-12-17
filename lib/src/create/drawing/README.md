@@ -109,6 +109,16 @@ style; the keyword form makes the style calls directly, which measured faster th
 `Style` to apply. `ui` resolves its widgets' looks the same way and draws them with
 `canvas._with_style`. Below, "the style" is the resolved one.
 
+**A colour set by role keeps its role.** Beside each of its colours (fill, stroke, text, tint and
+shadow) `_ResolvedStyle` holds the `ColorRole` it was taken from, if any: the `set_*` methods set
+both, and a plain colour clears the role. `_resolve_roles(scheme)` takes each role's colour again,
+and runs wherever the scheme may have changed since: in `set_color_scheme`, on the starting style
+when a frame's `Canvas` is built, and on the style a `_StyleGuard` restores. Commands are recorded
+with the colours alone, so what was drawn keeps them, and no draw call does more work.
+`canvas._with_style` drops the roles of the look it installs (`_drop_roles`): `ui` resolved it
+against a scheme of its own and may have faded its colours since, which a role taken again would
+undo.
+
 **A command keeps what it paints with, not the `Style`.** `paint` is a `Paint` (`_paint.mojo`): the
 style's fill, stroke, shadow and blend mode, field for field, from `style._paint()`, with tint and
 opacity folded into its colours by `RenderCommand.__init__`. What only one kind reads rides on its
@@ -133,8 +143,11 @@ field or parameter, and don't import `_window` from `canvas.mojo`. Two things su
 boundary:
 
 - `_PersistentCanvasState`: the `Backend` and the `Viewport`, which `_release` moves in and back
-  out, and the frame-wide settings a program sets on the canvas: `autoclear`, `color_scheme` and,
-  through the backend, `antialiasing`.
+  out, the frame-wide settings a program sets on the canvas: `autoclear`, `color_scheme` and,
+  through the backend, `antialiasing`, and `style`, the style every frame's `Canvas` starts from.
+  `first_step` sets it to the style `__init__` left; nothing writes a later frame's style back, so
+  every frame starts the same way. The transforms, the camera and the clip are not kept: each
+  `translate` builds on the last, so carried over they would pile up.
 - `App`, in `app`, owned by the loop and home to `window`, `time` and `input`. The window's settings
   that map the design onto the window reach `Canvas` as plain values, through `_set_viewport`, and
   its letterbox colour as an argument of `_render_letterbox`.

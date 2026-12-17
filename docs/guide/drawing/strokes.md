@@ -9,8 +9,8 @@ against a shape's edge, how its ends and corners look and how to break it into d
 `canvas.stroke(color, thickness)` sets the stroke's colour and thickness, in units, and switches it
 on. `canvas.stroke(thickness=3)` changes the thickness alone and keeps the colour.
 `disable_stroke()` switches the stroke off while remembering both, and `enable_stroke()` switches it
-back on. Every frame starts with a black stroke 1 unit thick. In `Style` and `canvas.style(...)` the
-keywords are `stroke=` and `stroke_thickness=`.
+back on. The stroke starts black and 1 unit thick. In `Style` and `canvas.style(...)` the keywords
+are `stroke=` and `stroke_thickness=`.
 
 The stroke has four more settings: where it sits (`stroke_alignment`), how its ends look
 (`stroke_cap`), how it turns a corner (`stroke_join`) and whether it is broken into dashes

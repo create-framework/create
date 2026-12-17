@@ -125,13 +125,16 @@ struct _PersistentCanvasState(Movable):
     A `Canvas` is built fresh each frame, so anything it must remember between
     frames (the backend, and through it the glyph cache and the interned
     images) is moved out at the end of one frame and into
-    the next. The transform stack and the style are deliberately absent: both
-    start fresh every frame by construction, so a missing pop or a forgotten
-    `disable_stroke()` cannot leak into the next frame.
+    the next. The transform stack is deliberately absent: it starts fresh
+    every frame by construction, so a missing pop cannot leak into the next
+    frame.
 
     It also holds the frame-wide settings a program sets once and keeps
     (the autoclear, the colour scheme and the antialiasing), so they can be
-    set in `__init__` and last until changed. What decides the frame's
+    set in `__init__` and last until changed, and the style every frame
+    starts from: the one `__init__` left. A style call in `update` lasts
+    only until the end of its frame, since nothing writes the frame's style
+    back here, so every frame starts the same way. What decides the frame's
     geometry (the design size and the autoscale mode) is on the `Window`,
     which the loop reads to derive `_view` before a `Canvas` exists.
 
@@ -151,6 +154,9 @@ struct _PersistentCanvasState(Movable):
     var color_scheme: ColorScheme
     """The colour scheme a style's colour roles are taken from, set through
     `canvas.set_color_scheme`."""
+    var style: _ResolvedStyle
+    """The style every frame starts from: the one `__init__` left, which
+    `first_step` keeps. The defaults until then."""
     var drew: Bool
     """Whether the last frame's program drew anything, as `Canvas._drew`
     says, set by the loop's `step`. A windowed loop in
@@ -161,6 +167,7 @@ struct _PersistentCanvasState(Movable):
         self._view = Viewport()
         self.autoclear = True
         self.color_scheme = ColorScheme.light()
+        self.style = _ResolvedStyle()
         self.drew = True
 
     def _set_viewport(
@@ -244,7 +251,9 @@ struct _StyleGuard[origin: Origin[mut=True]](Movable):
 
     `Style` is a plain value, so the guard carries its own snapshot and no
     stack is needed: nesting works because each guard restores what it saw.
-    Only `canvas.style` builds one.
+    The colours it restores by role are taken from the colour scheme current
+    on exit, which a `set_color_scheme` inside the block may have changed.
+    Only `canvas.style` and `canvas._with_style` build one.
     """
 
     var _canvas: Pointer[Canvas, Self.origin]
@@ -257,9 +266,13 @@ struct _StyleGuard[origin: Origin[mut=True]](Movable):
     def __init__(
         out self, *, ref[Self.origin] _canvas: Canvas, _style: _ResolvedStyle
     ):
-        """Snapshot, then replace the canvas's style with `_style`."""
+        """Snapshot, then replace the canvas's style with `_style`, its
+        colours kept as they are rather than taken from the scheme by role:
+        the library resolved them against a scheme of its own, and may have
+        adjusted them since."""
         self._saved = _canvas._style
         _canvas._style = _style
+        _canvas._style._drop_roles()
         self._canvas = Pointer(to=_canvas)
 
     def __enter__(mut self):
@@ -267,6 +280,7 @@ struct _StyleGuard[origin: Origin[mut=True]](Movable):
 
     def __exit__(mut self):
         self._canvas[]._style = self._saved
+        self._canvas[]._style._resolve_roles(self._canvas[]._state.color_scheme)
 
 
 struct _ClipGuard[origin: Origin[mut=True]](Movable):
@@ -357,8 +371,8 @@ struct Canvas(Movable, _GeometryTarget):
     var _scale: Float64
     var _view: Viewport
     var _state: _PersistentCanvasState
-    # Style is per-frame, not carried in `_state`: carrying one across would
-    # only preserve a forgotten setting. A reusable style is a `Style` field.
+    # The frame's style, which starts as `_state.style` and is never written
+    # back: what `update` sets lasts until the end of its frame.
     var _style: _ResolvedStyle
     var _base: Transform
     var _base_inv: Transform
@@ -378,15 +392,19 @@ struct Canvas(Movable, _GeometryTarget):
     var _transform_stack: List[Transform]
 
     def __init__(out self, *, var _state: _PersistentCanvasState):
-        """Adopt the carried-over state and this frame's mapping, and open
-        the frame with a clear unless `autoclear` is off."""
+        """Adopt the carried-over state, its starting style and this frame's
+        mapping, and open the frame with a clear unless `autoclear` is
+        off."""
         var state = _state^
         self._view = state._view
         self._width = state._view.width
         self._height = state._view.height
         self._scale = state._view.scale
         self._state = state^
-        self._style = _ResolvedStyle()
+        # The starting style's roles take the scheme's colours, in case
+        # the last frame changed the scheme.
+        self._style = self._state.style
+        self._style._resolve_roles(self._state.color_scheme)
         self._base = self._view.base_matrix()
         self._base_inv = self._base.inverse()
         self._camera = Camera()
@@ -409,12 +427,13 @@ struct Canvas(Movable, _GeometryTarget):
         ref buffer = self._state._backend[].buffer
         buffer.opened_at = buffer.recorded
 
-    def _reset_style_and_transform(mut self):
-        """Return the style, the camera and the transforms to how a frame
-        starts, keeping what was drawn: between `__init__` and frame 1's
-        `update`, which share this canvas, so that `update` starts from the
-        defaults in frame 1 as in every later frame."""
-        self._style = _ResolvedStyle()
+    def _keep_style_and_reset_transform(mut self):
+        """Keep the style as the one every frame starts from, and return the
+        camera and the transforms to how a frame starts, keeping what was
+        drawn: between `__init__` and frame 1's `update`, which share this
+        canvas, so that `update` starts from the style `__init__` left and
+        from no transform in frame 1 as in every later frame."""
+        self._state.style = self._style
         self._camera = Camera()
         self._user = Transform()
         self._user_inv = Transform()
@@ -768,16 +787,12 @@ struct Canvas(Movable, _GeometryTarget):
         ```
         """
         var guard = _StyleGuard[origin_of(self)](_canvas=self)
-        var colors = self._state.color_scheme
         if fill._gradient:
             self.fill(fill._gradient.value())
         elif fill:
-            self.fill(fill._color.resolve(colors))
+            self._fill(fill._color)
         if stroke or stroke_thickness:
-            var color: Optional[Color] = None
-            if stroke:
-                color = stroke.resolve(colors)
-            self._stroke(color, stroke_thickness)
+            self._stroke(stroke, stroke_thickness)
         # After the colors, which switch fill and stroke on: an explicit
         # `*_enabled=False` beside a colour wins.
         if fill_enabled:
@@ -795,7 +810,7 @@ struct Canvas(Movable, _GeometryTarget):
         if corner_radius:
             self.corner_radius(corner_radius.value())
         if text_color:
-            self.text_color(text_color.resolve(colors))
+            self._style.set_text_color(text_color, self._state.color_scheme)
         if font:
             self.font(font.value())
         if font_size:
@@ -807,7 +822,7 @@ struct Canvas(Movable, _GeometryTarget):
         if text_alignment:
             self.text_alignment(text_alignment.value())
         if tint:
-            self.tint(tint.resolve(colors))
+            self._style.set_tint(tint, self._state.color_scheme)
         if opacity:
             self.opacity(opacity.value())
         if blend_mode:
@@ -971,21 +986,28 @@ struct Canvas(Movable, _GeometryTarget):
         replaces any gradient. The fill is *off* by default, so shapes have
         none until this, a gradient or `enable_fill()` switches it on.
 
-        Holds until changed or until the frame ends: every frame starts from
-        the `Style` defaults, so nothing set here leaks into the next one.
+        Holds until changed or until the frame ends. Called in `__init__`,
+        it holds in every frame: each frame starts from the style `__init__`
+        left, so what `update` sets never leaks into the next one.
         """
-        self._style.fill_color = color
-        self._style.fill_gradient = None
-        self._style.fill_enabled = True
+        self._fill(color)
 
     def fill(mut self, role: ColorRole):
-        """Paint the inside of shapes in the scheme's colour for `role`, such
-        as `ColorRole.PRIMARY`, switching the fill on, as `fill(color)` does.
-        A role is looked up in the canvas's colour scheme, `color_scheme()`,
-        when this is called, so a later `set_color_scheme` changes what is drawn
-        after it, not what this set.
+        """Paint the inside of shapes in the colour scheme's colour for
+        `role`, such as `ColorRole.PRIMARY`, switching the fill on, as
+        `fill(color)` does. The colour follows the canvas's scheme,
+        `color_scheme()`: a later `set_color_scheme` changes it for what is
+        drawn after it, not for what was drawn before.
         """
-        self.fill(self._state.color_scheme[role])
+        self._fill(role)
+
+    def _fill(mut self, color: OptionalColor):
+        """What both `fill` overloads for a colour or a role and
+        `style(fill=...)` do: set the colour, clear any gradient and switch
+        the fill on."""
+        self._style.set_fill_color(color, self._state.color_scheme)
+        self._style.fill_gradient = None
+        self._style.fill_enabled = True
 
     def fill(mut self, gradient: Gradient):
         """Paint the inside of shapes with `gradient`, switching the fill on.
@@ -1013,24 +1035,22 @@ struct Canvas(Movable, _GeometryTarget):
         self._stroke(color, thickness)
 
     def stroke(mut self, role: ColorRole, thickness: OptionalNumber = None):
-        """Stroke shapes in the scheme's colour for `role`, such as
+        """Stroke shapes in the colour scheme's colour for `role`, such as
         `ColorRole.OUTLINE`, switching the stroke on, as `stroke(color)` does.
-        A role is looked up in the canvas's colour scheme, `color_scheme()`,
-        when this is called, so a later `set_color_scheme` changes what is drawn
-        after it, not what this set.
+        The colour follows the canvas's scheme, as `fill(role)`'s does.
         """
-        self._stroke(self._state.color_scheme[role], thickness)
+        self._stroke(role, thickness)
 
     def stroke(mut self, *, thickness: Number):
         """Stroke shapes `thickness` world units thick, switching the stroke on
         and keeping its colour. A thickness of 0 or less draws no stroke."""
         self._stroke(None, thickness)
 
-    def _stroke(mut self, color: Optional[Color], thickness: OptionalNumber):
-        """What both `stroke` overloads and `style(stroke=...)` do: set what
+    def _stroke(mut self, color: OptionalColor, thickness: OptionalNumber):
+        """What the `stroke` overloads and `style(stroke=...)` do: set what
         they are given and switch the stroke on."""
         if color:
-            self._style.stroke_color = color.value()
+            self._style.set_stroke_color(color, self._state.color_scheme)
         if thickness:
             self._style.stroke_thickness = thickness.value()
         self._style.stroke_enabled = True
@@ -2056,6 +2076,8 @@ struct Canvas(Movable, _GeometryTarget):
         self._style.apply(style, self._state.color_scheme)
         drawable.draw_to(self)
         self._style = saved
+        # `draw_to` may have changed the colour scheme.
+        self._style._resolve_roles(self._state.color_scheme)
 
     # The geometry primitives: the one place a shape becomes a recorded
     # command, in the current style and transform. `draw(shape)` reaches
@@ -2192,14 +2214,13 @@ struct Canvas(Movable, _GeometryTarget):
         """Paint glyphs in `color`. Separate from `fill`, so a shape colour and
         a label colour do not have to be set in turn; a fully transparent one
         skips the text entirely."""
-        self._style.text_color = color
+        self._style.set_text_color(color, self._state.color_scheme)
 
     def text_color(mut self, role: ColorRole):
-        """Paint glyphs in the scheme's colour for `role`, such as
-        `ColorRole.ON_SURFACE`. A role is looked up in the canvas's colour
-        scheme, `color_scheme()`, when this is called, so a later `set_color_scheme`
-        changes what is drawn after it, not what this set."""
-        self.text_color(self._state.color_scheme[role])
+        """Paint glyphs in the colour scheme's colour for `role`, such as
+        `ColorRole.ON_SURFACE`. The colour follows the canvas's scheme, as
+        `fill(role)`'s does."""
+        self._style.set_text_color(role, self._state.color_scheme)
 
     def font_size(mut self, size: Number):
         """Text height in world units, scaled by autoscale like a coordinate.
@@ -2243,14 +2264,13 @@ struct Canvas(Movable, _GeometryTarget):
         ```
 
         Resolved at record time, like every other style setting."""
-        self._style.tint = color
+        self._style.set_tint(color, self._state.color_scheme)
 
     def tint(mut self, role: ColorRole):
-        """Multiply whatever is rendered next by the scheme's colour for
-        `role`, as `tint(color)` does. A role is looked up in the canvas's
-        colour scheme, `color_scheme()`, when this is called, so a later
-        `set_color_scheme` changes what is drawn after it, not what this set."""
-        self.tint(self._state.color_scheme[role])
+        """Multiply whatever is rendered next by the colour scheme's colour
+        for `role`, as `tint(color)` does. The colour follows the canvas's
+        scheme, as `fill(role)`'s does."""
+        self._style.set_tint(role, self._state.color_scheme)
 
     def opacity(mut self, value: Number):
         """Fade whatever is rendered next: fill, gradient, stroke, text,
@@ -2282,11 +2302,11 @@ struct Canvas(Movable, _GeometryTarget):
         """Cast a shadow behind what is rendered next, switching shadows on.
         Parts left unset keep their current values, so `shadow(blur=12)`
         changes only the blur, and `shadow()` with none switches the shadow
-        on as it was; `enable_shadow()` says that more plainly. Shadows are off by default, and a fresh frame starts at a
-        translucent black, an offset of `(4, -4)` (down and right, since y is
-        up), a blur of 8 and no spread. `color` is a `Color` or a
-        `ColorRole`, a role looked up in the canvas's colour scheme,
-        `color_scheme()`, when this is called.
+        on as it was; `enable_shadow()` says that more plainly. Shadows are
+        off by default, and start at a translucent black, an offset of
+        `(4, -4)` (down and right, since y is up), a blur of 8 and no
+        spread. `color` is a `Color` or a `ColorRole`, whose colour follows
+        the canvas's colour scheme, as `fill(role)`'s does.
 
         Works like CSS `drop-shadow`: the shadow is the shape's whole
         silhouette, fill and stroke together, cast once, so a translucent
@@ -2317,7 +2337,7 @@ struct Canvas(Movable, _GeometryTarget):
         ```
         """
         if color:
-            self._style.shadow_color = color.resolve(self._state.color_scheme)
+            self._style.set_shadow_color(color, self._state.color_scheme)
         if offset:
             self._style.shadow_offset = offset.value()
         if blur:
@@ -2422,9 +2442,11 @@ struct Canvas(Movable, _GeometryTarget):
         `scheme` from now on, and draw a `UI` and a widget in it unless they
         are given colours of their own.
 
-        A role is turned into a colour when a style naming it is applied, so
-        what was drawn before this call keeps its colours. It lasts until
-        changed, so set it once in `__init__`:
+        A colour set by role, in the style or in the style every frame
+        starts from, takes the new scheme's colour, so the order of this
+        call and the style calls in `__init__` doesn't matter. What was
+        drawn before this call keeps its colours. It lasts until changed, so
+        set it once in `__init__`:
 
         ```mojo
         # In `__init__`:
@@ -2437,15 +2459,15 @@ struct Canvas(Movable, _GeometryTarget):
         ```
         """
         self._state.color_scheme = scheme
+        self._style._resolve_roles(scheme)
 
     def font(mut self, font: Font):
         """Draw the next text in `font`, a face from `Font.load`.
 
-        Part of the style, like `fill`: it holds for the rest of the frame,
-        or for a `with canvas.style(font=...)` block, and each `text` call
-        keeps the face it was drawn with. The next frame starts in the
-        packaged Noto Sans again, so a font for the whole program is a
-        field set at the top of `update`, or kept in a `Style`.
+        Part of the style, like `fill`: set in `__init__`, it holds for
+        every frame; set in `update`, for the rest of the frame, or for a
+        `with canvas.style(font=...)` block. Each `text` call keeps the
+        face it was drawn with.
         """
         self._style.font = font
 

@@ -25,9 +25,11 @@ struct Arcs(Program):
 
         self.progress = progress
 
+        # The style every frame starts from.
+        canvas.disable_fill()
+
     def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(BACKGROUND)
-        canvas.disable_fill()
 
         # Two progress rings off one tween. Angles count counter-clockwise
         # from +x because y is up, so the clockwise ring (cyan, like a

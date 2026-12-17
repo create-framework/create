@@ -191,8 +191,9 @@ keeping it from `__init__`; see [The window's size](#the-windows-size).)
   included, and `__init__` only sets the program up.
 - **What `__init__` draws stays under the first `update`'s drawing,** such as paper painted once for
   a sketch that keeps its drawing with the autoclear off (see [The canvas](../drawing/canvas.md)).
-  The first `update` still starts from the default style, as every frame does: a fill or font set in
-  `__init__` doesn't last into it.
+- **The style `__init__` leaves is the style every frame starts from,** the first included: a fill
+  or font set in `__init__` lasts into every `update`. The transform and the camera don't: the first
+  `update` starts without them, as every frame does.
 - **Settings that decide the frame's geometry apply from frame 2** when `__init__` sets them: the
   design size, the autoscale and the pixel density, which the loop reads before the frame starts.
   Pass them to `run` to have them from frame 1.
@@ -267,7 +268,7 @@ Some things reset every frame, some last until a `with` block ends, and some las
 
 | What | Lasts | Where it is explained |
 |---|---|---|
-| Style, set with a call named after its `Style` keyword (`canvas.fill`, `canvas.stroke`, `canvas.font`, …) or switched with a verb (`canvas.disable_fill`, `canvas.enable_italic`, …) | Until the end of the frame | [Style](../drawing/style.md) |
+| Style, set with a call named after its `Style` keyword (`canvas.fill`, `canvas.stroke`, `canvas.font`, …) or switched with a verb (`canvas.disable_fill`, `canvas.enable_italic`, …) | In `__init__`, every frame, as the style each frame starts from; in `update`, until the end of the frame | [Style](../drawing/style.md#how-long-a-style-lasts) |
 | The camera, set with `canvas.set_camera` | Until the end of the frame | [Coordinates](coordinates.md#the-camera) |
 | The transform set with `canvas.translate`, `rotate` and `scale` | Until the end of the frame, or of the `with canvas.transform():` block around it | [Transforms](../math/transforms.md#transforming-what-you-draw) |
 | Anything set by a `with` block: `canvas.style(...)`, `transform`, `overlay`, `clip` | Until the block ends | [The canvas](../drawing/canvas.md#transforms-and-guards) |
@@ -276,7 +277,8 @@ Some things reset every frame, some last until a `with` block ends, and some las
 | A recording | Until it stops, or the run ends | [Recording](../media/capture.md#recording) |
 | The program's own fields | The whole run | [Parameters and fields](#parameters-and-fields) |
 
-So set the frame's style in `update`, every frame, and the lasting settings once, in `__init__`.
+So set the style that never changes and the lasting settings once, in `__init__`, and change the
+style in `update` only where one frame needs it.
 
 ## The run's settings
 

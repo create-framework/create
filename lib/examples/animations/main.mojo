@@ -67,6 +67,9 @@ struct Animations(Program):
         self.spinning = False
         self.pulse = pulse
 
+        # The style every frame starts from.
+        canvas.disable_stroke()
+
     def update(mut self, mut app: App, mut canvas: Canvas):
         var speed = 240 * app.time.delta
 
@@ -111,8 +114,6 @@ struct Animations(Program):
         self.x = clamp(self.x, canvas.left() + margin, canvas.right() - margin)
 
         canvas.background(BACKGROUND)
-
-        canvas.disable_stroke()
 
         # The ground runs from its surface all the way to the bottom edge, so
         # it never floats over the background however tall the window is.

@@ -13,8 +13,9 @@ own:
 - [Shadows](shadows.md): drop shadows and inset shadows.
 - [Text](text.md): fonts, alignment, lines and wrapping.
 
-A style setting applies to every render call made after it, until the end of the frame or until the
-`with` block it was set in ends.
+A style setting applies to every render call made after it. Set in `__init__`, it lasts for every
+frame; set in `update`, until the end of the frame or until the `with` block it was set in ends (see
+[How long a style lasts](#how-long-a-style-lasts)).
 
 ## Defaults
 
@@ -36,13 +37,39 @@ detail of a part, such as `stroke_cap(...)`, leave it switched as it was. A part
 by a condition takes the call named after its `Style` keyword, such as
 `canvas.fill_enabled(selected)`.
 
+## How long a style lasts
+
+**The style `__init__` leaves is the style every frame starts from.** A style that never changes is
+set once, in `__init__`, and `update` keeps only the drawing:
+
+```mojo
+from create import *
+
+
+struct Hello(Program):
+    def __init__(out self, mut app: App, mut canvas: Canvas):
+        canvas.font_size(48)  # lasts for every frame
+
+    def update(mut self, mut app: App, mut canvas: Canvas):
+        canvas.text("Hello, world!", (0, 0))
+
+
+def main() raises:
+    run[Hello]()
+```
+
+**A style call in `update` lasts until the end of its frame.** The next frame starts from the style
+`__init__` left again, not from the one the last `update` ended with. So every frame starts the same
+way, and a fill set near the end of `update` can't change the colour of the first shape the next
+frame draws.
+
 ## Four ways to style
 
 There are four ways to change the style, and they can be mixed and nested:
 
 | Form | Effect |
 |---|---|
-| `canvas.fill(Color.RED)` (any style call) | Lasts for the rest of the frame |
+| `canvas.fill(Color.RED)` (any style call) | Lasts for the rest of the frame, or for every frame in `__init__` |
 | `with canvas.style(fill=Color.RED):` | Changes only the named parts, until the block ends |
 | `with canvas.style(heading):` | Changes the parts a `Style` value sets, until the block ends |
 | `canvas.draw(shape, style=heading)` | Changes the parts a `Style` value sets, for that one call |
@@ -132,9 +159,9 @@ canvas.draw(rect)` does not round `rect`.
 **A style can name a colour by what it is for,** with a `ColorRole`, wherever it takes a colour:
 `Style(fill=ColorRole.PRIMARY)`, or `canvas.style(text_color=ColorRole.ON_SURFACE)`. The canvas's
 colour scheme, `canvas.color_scheme()`, says which colour each role is: the light scheme unless set
-with `canvas.set_color_scheme(scheme)`. The role becomes a colour when the style is applied, so a
-`Style` kept in a field follows the scheme when it changes, and what was drawn before keeps its
-colours. The roles, and the schemes, are the ones a `UI`'s widgets are drawn in (see [Themes and
+with `canvas.set_color_scheme(scheme)`. A role always takes the current scheme's colour, so a style
+follows the scheme when it changes, and what was drawn before keeps its colours. The roles, and the
+schemes, are the ones a `UI`'s widgets are drawn in (see [Themes and
 styling](../ui/themes.md#colours)):
 
 ```mojo
@@ -151,8 +178,10 @@ with canvas.style(self.banner):
 
 The style calls take a role too, wherever they take a colour: `canvas.fill(ColorRole.PRIMARY)`,
 `canvas.stroke(ColorRole.OUTLINE, 2)`, `canvas.text_color(ColorRole.ON_SURFACE)`, `canvas.tint(...)`
-and `canvas.shadow(...)`. A call changes the style at once, so it looks the role up when it is made:
-a later `canvas.set_color_scheme(...)` changes what is drawn after it, not the colour it set.
+and `canvas.shadow(...)`. The style keeps the role, so a later `canvas.set_color_scheme(...)`
+changes the colour of what is drawn after it. That includes a role set in `__init__`, whichever of
+the two calls comes first there, and a dark mode switched on in `update`, which every later frame
+starts in.
 
 ## Tint, opacity and blend modes
 

@@ -7,11 +7,11 @@ from create.drawing.style import _ResolvedStyle
 
 
 def _r(s: Style) -> _ResolvedStyle:
-    """`s` applied to a fresh frame's style."""
+    """`s` applied to the default style."""
     return s._resolved(ColorScheme.light())
 
 
-def test_a_fresh_frames_style() raises -> None:
+def test_the_default_style() raises -> None:
     var s = _ResolvedStyle()
     assert_equal(s.fill_color, Color.WHITE)
     assert_false(s.fill_enabled)
