@@ -1,4 +1,4 @@
-"""`Button` as a value: updated, drawn with `canvas.draw` and asked what the
+"""`Button` as a value: updated, drawn with `canvas.draw`, and asked what the
 mouse did, with no `UI`."""
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 

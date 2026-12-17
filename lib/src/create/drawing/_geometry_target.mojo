@@ -56,7 +56,7 @@ trait _GeometryTarget:
 
     def _curves(mut self, curves: List[Bezier], *, open: Bool):
         """A chain of Béziers, each starting where the last ends, stroked
-        as one: a `Bezier`, an `Arc`, a `Spline` or a `Path`. One whose end
+        as one: a `Bezier`, an `Arc`, a `Spline`, or a `Path`. One whose end
         meets its start is a ring, with no caps, unless it is `open`."""
         ...
 

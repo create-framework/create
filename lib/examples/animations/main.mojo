@@ -1,4 +1,4 @@
-"""Two ways to build an animation, the playback modes and the run's time.
+"""Two ways to build an animation, the playback modes, and the run's time.
 
 `idle` and `run` are cut out of one sprite sheet (row 0 and row 1 of the
 same PNG), while `spin` is loaded from a folder of numbered frames. Both

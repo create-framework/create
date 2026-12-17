@@ -1,5 +1,5 @@
 """`Capsule`: its own measures, the closest point, and every `contains`,
-`overlaps` and `intersects` pair it takes part in, each a distance from its
+`overlaps`, and `intersects` pair it takes part in, each a distance from its
 segment, so the edge cases here touch exactly and miss by 0.01."""
 from std.testing import (
     TestSuite,

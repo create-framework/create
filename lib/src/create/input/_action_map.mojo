@@ -88,7 +88,7 @@ struct _ActionState(Copyable, Movable):
 
 
 struct _ActionMapState(Copyable, Movable):
-    """One player's actions and the keys, buttons and sticks bound to them,
+    """One player's actions and the keys, buttons, and sticks bound to them,
     for `Input`, which binds and reads them by player. See `Input.bind` for
     how actions behave.
 

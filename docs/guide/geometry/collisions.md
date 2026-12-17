@@ -2,7 +2,7 @@
 
 A game needs to know when things touch: when the player reaches a coin, when a ball hits a wall,
 when a laser crosses an enemy. Create's shapes answer this with tests that say yes or no. This page
-explains the three tests, how exact they are and a few ways to use them.
+explains the three tests, how exact they are, and a few ways to use them.
 
 ## The three tests
 
@@ -53,20 +53,20 @@ def main() raises:
   doesn't overlap the `Shape`. It works both ways round: `a.overlaps(b)` and `b.overlaps(a)` always
   agree.
 - **`curve.intersects(x)`** asks whether a curve (`Line`, `Arc`, `Bezier`, `Spline`, `Path`) crosses
-  or touches `x`, which can be any shape, curve or `Point`. It is a method of curves only, since
+  or touches `x`, which can be any shape, curve, or `Point`. It is a method of curves only, since
   crossing is all a curve can do: write `line.intersects(circle)`, not the other way round.
-- **`shape.contains(x)`** asks whether `x`, which can be a point, shape or curve, lies wholly inside
-  the shape. It works one way only: a big circle can contain a small one, but not the other way
-  round.
+- **`shape.contains(x)`** asks whether `x`, which can be a point, shape, or curve, lies wholly
+  inside the shape. It works one way only: a big circle can contain a small one, but not the other
+  way round.
 
 A curve has no inside, so `overlaps` never takes a `Line`; use `intersects` instead. All three tests
 take a shape's rounded corners into account.
 
-**How exact are they?** Tests involving a `Line` or an `Arc` are exact. A `Bezier`, `Spline` or
+**How exact are they?** Tests involving a `Line` or an `Arc` are exact. A `Bezier`, `Spline`, or
 `Path` is tested as a chain of very short straight lines that follow it to within a ten-thousandth
 of its size. So a crossing is always found. Whether a curve just grazes a shape or just misses it is
 decided only to within that distance, which is far finer than anything visible. A shape's `contains`
-treats an `Arc`, `Bezier`, `Spline` or `Path` inside it the same way, and a
+treats an `Arc`, `Bezier`, `Spline`, or `Path` inside it the same way, and a
 [`Shape`](shapes.md#shape)'s curves are followed alike in every test it takes part in.
 
 ## Moving shapes
@@ -74,9 +74,9 @@ treats an `Arc`, `Bezier`, `Spline` or `Path` inside it the same way, and a
 The shapes are plain values, so a moving thing's collider is usually built fresh each frame, at the
 thing's current position, as the player's circle is in the example above. To move a shape you keep
 in a field, use `move_by(delta)`, which moves it by a vector, or `move_to(point)`, which puts its
-centre on a point. To turn or scale it, use `rotate(angle)` or `scale(factor)` (see [Moving, turning
-and scaling](shapes.md#moving-turning-and-scaling)). Each returns the new shape, and every test sees
-it as it is, so a spinning blade is tested against the player at its current angle:
+centre on a point. To turn or scale it, use `rotate(angle)` or `scale(factor)` (see [Moving,
+turning, and scaling](shapes.md#moving-turning-and-scaling)). Each returns the new shape, and every
+test sees it as it is, so a spinning blade is tested against the player at its current angle:
 
 ```mojo
 # In `update`, with a `blade: Capsule` field, a `player: Circle` and a `hurt` method:

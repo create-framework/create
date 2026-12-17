@@ -28,7 +28,7 @@ struct GamepadEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     """
 
     var kind: GamepadEventKind
-    """What happened: `PRESS`, `RELEASE` or `AXIS`."""
+    """What happened: `PRESS`, `RELEASE`, or `AXIS`."""
     var button: Gamepad
     """The button that went down or came up, for `PRESS` and `RELEASE`. A
     trigger pulled past `Input.GAMEPAD_TRIGGER_PRESS` is

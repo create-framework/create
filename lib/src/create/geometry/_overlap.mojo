@@ -14,7 +14,7 @@ from .triangle import Triangle
 
 
 # The pair tests behind every shape's `overlaps` method, which calls
-# `_shapes_overlap`. A `Circle`, `Capsule`, `Rectangle` or `Triangle`,
+# `_shapes_overlap`. A `Circle`, `Capsule`, `Rectangle`, or `Triangle`,
 # rounded or not, is a convex core grown by a radius, so any two of them
 # overlap exactly when their cores come within the two radii: those sixteen
 # pairs call `_overlaps` from `_collider.mojo` and need nothing here. Every

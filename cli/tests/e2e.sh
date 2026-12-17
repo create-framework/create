@@ -1,7 +1,7 @@
 #!/bin/sh
 # End to end, against the real pixi and the newest Create: makes a project with
 # `create new` in a temporary directory, builds it with `create build`, then
-# runs `create update`, `create upgrade` and `create doctor` on it. Needs the
+# runs `create update`, `create upgrade`, and `create doctor` on it. Needs the
 # network; the program itself is not run (no display).
 set -eu
 

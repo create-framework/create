@@ -2,7 +2,7 @@
 
 `shape_command` has one overload per kind of shape: the command a render
 call records for it, in `style`, mapped by `transform`. Ellipses, capsules,
-`Shape`s and rounded polygons and sectors are flattened here, as finely as
+`Shape`s, and rounded polygons and sectors are flattened here, as finely as
 a circle of their radius is drawn at that transform and `scale`, so every
 replay sees a plain polygon. `Canvas`'s geometry primitives record these,
 and `RegionCapture` takes the one a `clip` region draws as, so a clip and a
@@ -58,7 +58,7 @@ def shape_command(
     r: Rectangle, transform: Transform, style: _ResolvedStyle, scale: Float64
 ) -> RenderCommand:
     """A turned rectangle is the upright one turned about its centre, so its
-    gradient, rounding and stroke turn with it, as under `canvas.transform`."""
+    gradient, rounding, and stroke turn with it, as under `canvas.transform`."""
     if r.rotation != 0.0:
         return rect_command(
             transform

@@ -1,5 +1,5 @@
 """The offscreen canvas: a `Canvas(width, height)` a program builds, draws
-into and reads back, outside any run loop.
+into, and reads back, outside any run loop.
 
 A 100 x 60 canvas: screen x in -50..50, y in -30..30, y up.
 """

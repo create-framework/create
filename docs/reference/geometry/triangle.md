@@ -94,7 +94,7 @@ Whether `p` is inside, its boundary included.
 def contains[G: Geometry](self, other: G) -> Bool
 ```
 
-Whether the whole of `other`, any shape or curve, lies inside, its boundary included. Rounded corners count, on both. A curve (an `Arc`, `Bezier` or `Spline`) is followed as `intersects` follows it, every segment of it flattened to within 1e-4 of its size, so a curve grazing the edge from inside is decided only that closely.
+Whether the whole of `other`, any shape or curve, lies inside, its boundary included. Rounded corners count, on both. A curve (an `Arc`, `Bezier`, or `Spline`) is followed as `intersects` follows it, every segment of it flattened to within 1e-4 of its size, so a curve grazing the edge from inside is decided only that closely.
 
 ```mojo
 def contains(self, s: Sector) -> Bool

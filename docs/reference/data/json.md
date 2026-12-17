@@ -4,7 +4,7 @@
 struct JSON
 ```
 
-A JSON value: an object, array, string, number, bool or null.
+A JSON value: an object, array, string, number, bool, or null.
 
 Loaded or parsed, a document is read through `[]` by key or index, and
 each step hands back a handle into the same document, so reading a
@@ -19,7 +19,7 @@ for enemy in config["enemies"].values():
 
 A handle edits the document it points into, nested assignment and
 loops included, so a value read from a document **aliases** it, as in
-Processing, JavaScript and Python. Copying a handle, or a list of them,
+Processing, JavaScript, and Python. Copying a handle, or a list of them,
 copies the handle, not the value. `detach()` gives an independent one:
 
 ```mojo

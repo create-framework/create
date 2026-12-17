@@ -4,7 +4,7 @@
 struct Binding
 ```
 
-One key or button bound to an action: a `Key`, a `Mouse` or a `Gamepad`. Each converts to a `Binding`, so `bind` takes them as they are: `bind("jump", Key.SPACE, Gamepad.SOUTH)`.
+One key or button bound to an action: a `Key`, a `Mouse`, or a `Gamepad`. Each converts to a `Binding`, so `bind` takes them as they are: `bind("jump", Key.SPACE, Gamepad.SOUTH)`.
 
 A trigger is bound as its button, `Gamepad.RIGHT_TRIGGER`, which
 is held while the trigger is pulled past `Input.GAMEPAD_TRIGGER_PRESS`.
@@ -35,7 +35,7 @@ def __init__(
 )
 ```
 
-A binding to `key`, held with the modifiers given as `True`: `ctrl`, `shift`, `alt` and `super` (the Windows key on a PC, Command on a Mac).
+A binding to `key`, held with the modifiers given as `True`: `ctrl`, `shift`, `alt`, and `super` (the Windows key on a PC, Command on a Mac).
 
 ```mojo
 @staticmethod

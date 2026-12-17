@@ -38,7 +38,7 @@ comptime _NOTO_SANS_FILE = "../../src/create/text/fonts/NotoSans.ttf"
 relative to this file as `Font.load` resolves it."""
 
 comptime _SLNT_FIXTURE = "../fixtures/fonts/RobotoFlex-slnt.ttf"
-"""Roboto Flex cut down to A-Z, a-z and its `wght` and `slnt` axes: a face
+"""Roboto Flex cut down to A-Z, a-z, and its `wght` and `slnt` axes: a face
 whose italic is an axis of the same file."""
 
 

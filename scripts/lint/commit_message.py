@@ -6,7 +6,7 @@ capitalised, without a full stop.
     python -m scripts.lint.commit_message FILE         -> the commit-msg hook
     python -m scripts.lint.commit_message --range A..B -> every commit in a range
 
-A `fixup!`, `squash!` or `amend!` commit passes the hook, since it is how a
+A `fixup!`, `squash!`, or `amend!` commit passes the hook, since it is how a
 branch is tidied, but fails a range: it must be squashed before it merges,
 because each commit lands on main as it is. So does the merge commit a `git
 pull` writes: main keeps a linear history, so a branch is rebased instead.

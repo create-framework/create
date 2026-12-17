@@ -1,14 +1,14 @@
 # User interface
 
-Buttons, sliders, checkboxes, switches, text and number fields, choice groups, dropdowns, tabs and
-progress bars for menus, settings screens and tools. Each widget is a value the program keeps,
-updates and draws with `canvas.draw`, on its own or kept together with others in a `UI`. Start with
+Buttons, sliders, checkboxes, switches, text and number fields, choice groups, dropdowns, tabs, and
+progress bars for menus, settings screens, and tools. Each widget is a value the program keeps,
+updates, and draws with `canvas.draw`, on its own or kept together with others in a `UI`. Start with
 Widgets, which explains both.
 
 - [Widgets](widgets.md): a widget as a value, updating and drawing it, each widget, keeping widgets
-  together in a `UI`, laying them out with `Column`, `Row` and `Space` or in a `Panel`, placing them
-  by hand, scrolling them in a `ScrollArea`, switching pages with tabs, tooltips, drawing your own
-  things among them, and disabled widgets.
+  together in a `UI`, laying them out with `Column`, `Row`, and `Space` or in a `Panel`, placing
+  them by hand, scrolling them in a `ScrollArea`, switching pages with tabs, tooltips, drawing your
+  own things among them, and disabled widgets.
 - [Focus and navigation](focus.md): which widget has focus, Tab and the keys, gamepads, focus rings,
   and keeping the game's own keys and clicks apart from the UI's.
 - [Themes and styling](themes.md): the colours widgets are drawn in, colours from one colour, the

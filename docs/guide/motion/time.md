@@ -9,8 +9,8 @@ to another is in [Tweens](tweens.md).
 ## Moving by time
 
 How many frames a program draws each second, its **frame rate**, depends on the computer and the
-display: often 60, but 30 on a slow machine and 144 on a fast display. Something moved 5 units every
-frame would therefore move more than twice as fast on one computer as on another.
+display: often 60, but 30 on a slow machine, and 144 on a fast display. Something moved 5 units
+every frame would therefore move more than twice as fast on one computer as on another.
 
 So **move things by time, in seconds**, rather than by a fixed step each frame. `app.time.delta` is
 the seconds since the last frame. Multiplying a speed, in units a second, by it gives how far to
@@ -26,7 +26,7 @@ the time every frame rather than moved a step at a time, such as an angle that k
 `canvas.rotate(app.time.elapsed)`.
 
 **Every duration in Create is in seconds**, as a `Float64`: the clock's readings, a `Tween`'s
-duration and a rumble's length alike. To show one in milliseconds, multiply it by 1000:
+duration, and a rumble's length alike. To show one in milliseconds, multiply it by 1000:
 `app.time.elapsed * 1000`.
 
 ## The run's clock
@@ -76,7 +76,7 @@ and spins up its fan. Two things save that work, and the second builds on the fi
 
 `app.time.set_frame_mode(FrameMode.ON_DEMAND)` runs a frame only when something happens. Once
 `update` returns, the loop waits, using no CPU or graphics card, until there is an event: a key, the
-mouse, a gamepad, or the window being resized, uncovered or closed. Then it runs the next frame as
+mouse, a gamepad, or the window being resized, uncovered, or closed. Then it runs the next frame as
 usual, so a program that draws its whole scene in every `update` keeps working as it is.
 `app.time.frame_mode()` reads the mode back, and `FrameMode.CONTINUOUS` returns to a frame every
 frame:
@@ -152,7 +152,7 @@ frame starts from the last one's pixels in either mode, so nothing is cleared; s
 background](../drawing/canvas.md#the-background).)
 
 **A change of the window's size has to be drawn.** After the window is resized, or the pixel
-density, design size or autoscale changes, the last image no longer fits the window.
+density, design size, or autoscale changes, the last image no longer fits the window.
 `app.time.is_redraw_needed()` is then `True` for a frame, and if that frame draws nothing, it is
 cleared rather than kept, so check it beside your own field, as above. Under `Autoscale.EXTEND` or
 `OFF`, the canvas's edges move with the window, so only the program can lay out the new frame. It is
@@ -182,7 +182,7 @@ self.position = self.position + self.velocity * app.time.delta  # holds while pa
 The pause is separate from the scale, so unpausing returns to the scale that was set, slow motion
 included. Both apply from the next frame. **Real time**, `app.time.real_delta` and `real_elapsed`,
 ignores both, for what must keep moving while the program's time stands still.
-`app.time.frame_rate()`, recordings and audio run on real time.
+`app.time.frame_rate()`, recordings, and audio run on real time.
 
 An animator or tween keeps time by scaled time unless it is built on real time, as a pause menu's
 own animations must be to keep moving while the game behind them is paused:
@@ -198,7 +198,7 @@ A `Tween` given only a duration, as `blink` is, runs from 0 to 1.
 ## The date and time
 
 `DateTime.now()` reads the computer's local date and time, as of the moment it is called, into the
-fields `year`, `month`, `day`, `hour`, `minute`, `second` and `millisecond`. Call it once a frame
+fields `year`, `month`, `day`, `hour`, `minute`, `second`, and `millisecond`. Call it once a frame
 and read every field from that one reading. Calling it again for each field could give fields from
 either side of a change, such as a minute from just before the hour turns and an hour from just
 after it:

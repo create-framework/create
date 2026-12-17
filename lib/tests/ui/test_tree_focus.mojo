@@ -1,4 +1,4 @@
-"""Focus in the widget tree: a click, Tab, a gamepad or code gives it, keys
+"""Focus in the widget tree: a click, Tab, a gamepad, or code gives it, keys
 and buttons act on the focused widget, typing reaches a focused field, and
 a ring shows focus from anything but a click."""
 from std.testing import (

@@ -2,7 +2,7 @@
 
 A gradient is a fill that blends smoothly from one colour to another, or through several: a sky
 fading from deep blue to orange at the horizon, or a glow that fades out from its centre. This page
-explains how to build one, how it fits each shape and how it combines with the rest of the style.
+explains how to build one, how it fits each shape, and how it combines with the rest of the style.
 
 ## Filling with a gradient
 
@@ -55,7 +55,7 @@ whole circle.
   ahead, as in CSS, so the gradient covers the whole box.
 - **A radial gradient** runs from its first stop at its `center` out to its last at the box's edges,
   so on a long box its rings are ellipses. `center` is measured across the box rather than in units:
-  `(0, 0)` is the box's centre (the default), `(-1, -1)` its bottom-left corner and `(1, 1)` its
+  `(0, 0)` is the box's centre (the default), `(-1, -1)` its bottom-left corner, and `(1, 1)` its
   top-right.
 - A zero `direction`, or a box of no size, paints the first stop.
 - A fade to `TRANSPARENT` stays clean, with no dark fringe.
@@ -68,7 +68,7 @@ whole circle.
   does.
 - While a gradient is set, it fills in place of the fill colour, which is kept. `fill(color)`
   removes the gradient, while `disable_fill()` and `enable_fill()` keep it.
-- A gradient only fills. Strokes, lines, curves and text ignore it, and a shadow is still cast in
+- A gradient only fills. Strokes, lines, curves, and text ignore it, and a shadow is still cast in
   the shadow's own colour, so a fill fading to transparent still casts a full shadow.
 - `background(gradient)` spans the whole screen, from `left()` to `right()` and `bottom()` to
   `top()`, and ignores the camera.

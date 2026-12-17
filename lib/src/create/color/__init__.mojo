@@ -1,5 +1,5 @@
 """Colours: `Color` and `BlendMode`, and the colour schemes that name colours
-by what they are for: `ColorScheme`, `ColorRole` and `OptionalColor`.
+by what they are for: `ColorScheme`, `ColorRole`, and `OptionalColor`.
 """
 from .color import Color
 from .blend_mode import BlendMode

@@ -22,7 +22,7 @@ of the program's struct, so `run[Asteroids]()` opens a window titled
 "Asteroids".
 
 `width`/`height` are the design size: the space the program is
-**authored** in, and the one `canvas.width()`/`height()`, the canvas edges and
+**authored** in, and the one `canvas.width()`/`height()`, the canvas edges, and
 `app.input.mouse_position` are reported in. They are not a window size that happens to double as one: a
 `WINDOWED` or `BORDERLESS` launch opens a window of that size because the
 two coincide there, while `FULLSCREEN` and `MAXIMIZED` take the display or
@@ -104,7 +104,7 @@ run[Game](
 )
 ```
 
-A `width`, `height` or `frames` that isn't more than 0 stops the
+A `width`, `height`, or `frames` that isn't more than 0 stops the
 program.
 
 ```mojo

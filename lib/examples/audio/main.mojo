@@ -1,4 +1,4 @@
-"""Playing sounds: a one-shot chime, and a looping ambience to pause, resume
+"""Playing sounds: a one-shot chime, and a looping ambience to pause, resume,
 and turn up or down.
 
 Each `play` or `loop` returns a `Playback`, the handle that one playing of a

@@ -1,5 +1,5 @@
 """`Window`: the window's settings, read back after they are set, the pixel
-density and the frame size it gives, the cursor and the letterbox colour."""
+density and the frame size it gives, the cursor, and the letterbox colour."""
 
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 

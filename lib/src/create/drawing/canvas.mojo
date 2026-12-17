@@ -78,7 +78,7 @@ comptime _ColorAt = def(Int, Int, Int, Int) thin abi("C") -> Bool
 comptime _NewCanvas = def(
     Float64, Float64, Float64, Int, Int, Int, Int, Int
 ) thin abi("C") -> Bool
-"""`create_canvas_new`: an offscreen canvas's width, height and pixel
+"""`create_canvas_new`: an offscreen canvas's width, height, and pixel
 scale, the address of its `Antialiasing`, of the `Slot` holding the
 program's line, the program's `size_of[Canvas]()`, and the addresses of
 the `Optional[Canvas]` to build it into and of the error `String`;
@@ -130,7 +130,7 @@ struct _PersistentCanvasState(Movable):
     frame.
 
     It also holds the frame-wide settings a program sets once and keeps
-    (the autoclear, the colour scheme and the antialiasing), so they can be
+    (the autoclear, the colour scheme, and the antialiasing), so they can be
     set in `__init__` and last until changed, and the style every frame
     starts from: the one `__init__` left. A style call in `update` lasts
     only until the end of its frame, since nothing writes the frame's style
@@ -332,7 +332,7 @@ struct Canvas(Movable, _GeometryTarget):
 
     A `mut` parameter because the program renders on it, and the recording it
     appends to is the frame's whole output. What it does *not* carry is a
-    setting, the clock or input: everything that outlives a frame is in
+    setting, the clock, or input: everything that outlives a frame is in
     `App`, handed to `update` beside it. A `Canvas` that carried a dial would be offering to
     change something it is not around to see the effect of.
 
@@ -366,7 +366,7 @@ struct Canvas(Movable, _GeometryTarget):
     device pixels. A style is resolved at record time, so a later `fill(...)`
     cannot reach back and change what an earlier command paints.
 
-    Every pixel write blends source-over, so a fill, stroke, image, glyph or
+    Every pixel write blends source-over, so a fill, stroke, image, glyph, or
     `background` with `a < 255` composites with what is already there,
     unless `blend_mode` picks another way to combine them.
     """
@@ -457,7 +457,7 @@ struct Canvas(Movable, _GeometryTarget):
     ) raises:
         """An offscreen canvas of `width` by `height` screen units, with
         `pixel_scale` pixels to the unit: `pixel_scale=canvas.pixel_scale()` matches the
-        window's density. The program stops unless `width`, `height` and
+        window's density. The program stops unless `width`, `height`, and
         `pixel_scale` are each more than 0.
 
         Screen space as on the frame canvas: origin centred, y up. Always
@@ -606,7 +606,7 @@ struct Canvas(Movable, _GeometryTarget):
             raise error^
 
     def pixel_scale(self) -> Float64:
-        """Pixels per screen unit: what font size, stroke thickness and image
+        """Pixels per screen unit: what font size, stroke thickness, and image
         size are scaled by. On the window's canvas, the frame's pixel density
         times the design's scale under autoscale."""
         return self._scale
@@ -630,7 +630,7 @@ struct Canvas(Movable, _GeometryTarget):
 
     def _drew(self) -> Bool:
         """Whether anything was recorded since the frame opened. A draw,
-        `background` or a frame-wide setting such as the antialiasing
+        `background`, or a frame-wide setting such as the antialiasing
         counts; the frame's own autoclear doesn't. Read before
         `_render_letterbox`, which is the loop's, not the program's."""
         ref backend = self._state._backend[]
@@ -669,7 +669,7 @@ struct Canvas(Movable, _GeometryTarget):
         )
         return letterbox_command(color, cx0, cy0, cx1, cy1)
 
-    # `_uniform`, `_pixel_scale`, `_device_bounds` and `_stroke_thickness_px`
+    # `_uniform`, `_pixel_scale`, `_device_bounds`, and `_stroke_thickness_px`
     # are properties of a matrix, not of a frame, and only the replay needs
     # them, so they live in `_transform.mojo`.
 
@@ -713,7 +713,7 @@ struct Canvas(Movable, _GeometryTarget):
         """Keep the current transform for a `with` block, and restore it when
         the block ends, as Processing's `pushMatrix` and `popMatrix` do.
 
-        `translate`, `rotate` and `scale` inside the block are undone at its
+        `translate`, `rotate`, and `scale` inside the block are undone at its
         end, so a helper that draws with them doesn't change what its
         caller draws next.
 
@@ -780,7 +780,7 @@ struct Canvas(Movable, _GeometryTarget):
         `fill=` what `fill(...)` does, `fill_enabled=` what `fill_enabled(...)`
         does, and a keyword for one detail of a part, such as `shadow_blur=`,
         what that keyword of the part's call does, `shadow(blur=...)`. The rest
-        of the style is kept. `fill=` takes a colour, a role or a `Gradient`,
+        of the style is kept. `fill=` takes a colour, a role, or a `Gradient`,
         as `fill(...)` does. With no keywords it only scopes: for helpers that
         set style before rendering, where without it a callee's
         `disable_stroke()` silently applies to whatever the caller renders
@@ -921,7 +921,7 @@ struct Canvas(Movable, _GeometryTarget):
     ](mut self, shape: S, invert: Bool = False) -> _ClipGuard[origin_of(self)]:
         """Render only inside `shape` for a `with` block, or, with
         `invert`, only outside it. `shape` is any `Region`: a `Rectangle`,
-        `Circle`, `Triangle`, `Sector`, `Polygon` or `Shape`, rounded by its
+        `Circle`, `Triangle`, `Sector`, `Polygon`, or `Shape`, rounded by its
         own `corner_radius`; a polygon's inside is by the nonzero rule, and
         a path's by its `fill_rule`.
 
@@ -1008,7 +1008,7 @@ struct Canvas(Movable, _GeometryTarget):
 
     def _fill(mut self, color: OptionalColor):
         """What both `fill` overloads for a colour or a role and
-        `style(fill=...)` do: set the colour, clear any gradient and switch
+        `style(fill=...)` do: set the colour, clear any gradient, and switch
         the fill on."""
         self._style.set_fill_color(color, self._state.color_scheme)
         self._style.fill_gradient = None
@@ -1017,7 +1017,7 @@ struct Canvas(Movable, _GeometryTarget):
     def fill(mut self, gradient: Gradient):
         """Paint the inside of shapes with `gradient`, switching the fill on.
         It spans each shape's own bounding box, so it moves and turns with
-        the shape; see `Gradient`. Only fills take one: strokes, text and
+        the shape; see `Gradient`. Only fills take one: strokes, text, and
         shadows keep their colours.
 
         Holds until a `fill(color)` or `fill(role)` replaces it or the frame
@@ -1131,7 +1131,7 @@ struct Canvas(Movable, _GeometryTarget):
 
     def corner_radius(mut self, radius: Number):
         """Round the shapes built from numbers by `rectangle`, `triangle`,
-        `polygon` and `sector`, in world units, unless a call names its own
+        `polygon`, and `sector`, in world units, unless a call names its own
         `corner_radius`. A shape value carries its own radius, so
         `draw(shape)` and `clip(shape)` ignore this one: what is drawn from
         a shape is what its `contains` tests. Clamped per shape as the shape
@@ -1144,7 +1144,7 @@ struct Canvas(Movable, _GeometryTarget):
         An offscreen canvas is transparent again. The frame canvas starts
         the frame over: opened with the clear to grey 200 while the
         autoclear is on, or from the last frame's pixels while it is off.
-        Style, transform, camera and settings are untouched (this undoes
+        Style, transform, camera, and settings are untouched (this undoes
         drawing, not state), and inside a `clip` block the clip still
         applies to what is drawn next. To paint over what is there instead,
         use `background()`.
@@ -1206,7 +1206,7 @@ struct Canvas(Movable, _GeometryTarget):
         The same call under either backend produces the same image: the
         capture is rasterised on the CPU from the recorded commands, so the
         GPU path needs no readback. That is what makes this the export to use
-        for artwork, posters and golden-image tests; use `save_screenshot` for
+        for artwork, posters, and golden-image tests; use `save_screenshot` for
         what the user actually saw.
 
         `transparent` drops the frame's `background`, leaving alpha 0 wherever
@@ -1232,7 +1232,7 @@ struct Canvas(Movable, _GeometryTarget):
 
         `naming` says how the file is named from `path` (see `FileNaming`).
         Given a path, the file is saved there, replacing one already there;
-        with no path, it is saved as `image-0001.png`, `image-0002.png` and
+        with no path, it is saved as `image-0001.png`, `image-0002.png`, and
         so on, numbered on from the highest already in the folder, so it
         never replaces an earlier one.
 
@@ -1376,7 +1376,7 @@ struct Canvas(Movable, _GeometryTarget):
         of `region.w * pixel_scale` by `region.h * pixel_scale` pixels.
 
         `region` is in screen space, like `color_at`'s position, so it is always
-        upright. A turned region, a scale that is not more than 0 or a size
+        upright. A turned region, a scale that is not more than 0, or a size
         that rounds to fewer than one pixel on either side stops the program. Outside
         the screen the image is transparent.
 
@@ -1524,7 +1524,7 @@ struct Canvas(Movable, _GeometryTarget):
         density, alpha kept: it has no window to have been seen in.
 
         `naming` names the file as `save_image`'s does; with no path, it is
-        saved as `screenshot-0001.png`, `screenshot-0002.png` and so on.
+        saved as `screenshot-0001.png`, `screenshot-0002.png`, and so on.
 
         A relative `path` is resolved against the directory of the calling
         source file, as `save_image`'s is.
@@ -1623,7 +1623,7 @@ struct Canvas(Movable, _GeometryTarget):
         full disk or a folder deleted while it runs, can't raise here. It
         ends the recording and removes its `.partial` file instead, and
         `is_recording` reads false. The next `start_recording`,
-        `stop_recording` or `cancel_recording` raises it rather than doing
+        `stop_recording`, or `cancel_recording` raises it rather than doing
         its own work, so a `try` around that call reports it. A failure no
         call has reported by the time the run ends is raised as it ends.
 
@@ -1639,11 +1639,11 @@ struct Canvas(Movable, _GeometryTarget):
 
         Recording on an offscreen canvas, a path without the `.gif` ending,
         or giving both `seconds` and `frames` stops the program. Each of
-        `seconds`, `frames`, `fps` and `pixel_scale` must be more than 0,
+        `seconds`, `frames`, `fps`, and `pixel_scale` must be more than 0,
         and `fps` must be at most 50. A failure to open the file raises.
 
         `naming` names the file as `save_image`'s does; with no path, it is
-        saved as `recording-0001.gif`, `recording-0002.gif` and so on.
+        saved as `recording-0001.gif`, `recording-0002.gif`, and so on.
 
         A relative `path` is resolved against the directory of the calling
         source file, as `save_image`'s is.
@@ -1810,7 +1810,7 @@ struct Canvas(Movable, _GeometryTarget):
 
     def is_recording(self) -> Bool:
         """Whether a recording started by `start_recording` is in progress:
-        false once it has finished, been cancelled or failed to write."""
+        false once it has finished, been cancelled, or failed to write."""
         return Bool(self._state._backend[].captures.recording)
 
     def rectangle(
@@ -1826,7 +1826,7 @@ struct Canvas(Movable, _GeometryTarget):
         corners rounded by `corner_radius`, or by the style's when not given
         (clamped to half the shorter side), and turned about its centre by
         `rotation` radians counter-clockwise, as `Rectangle` describes it.
-        A width, height or corner radius below 0 draws as 0."""
+        A width, height, or corner radius below 0 draws as 0."""
         self.draw(
             Rectangle(
                 position,
@@ -2052,7 +2052,7 @@ struct Canvas(Movable, _GeometryTarget):
         *,
         corner_radius: OptionalNumber = None,
     ):
-        """Draw the triangle through `a`, `b` and `c`, its corners rounded
+        """Draw the triangle through `a`, `b`, and `c`, its corners rounded
         by `corner_radius`, or by the style's when not given, as `Triangle`
         describes it. A radius below 0 leaves the corners sharp."""
         self.draw(
@@ -2286,11 +2286,11 @@ struct Canvas(Movable, _GeometryTarget):
     def tint(mut self, color: Color):
         """Multiply whatever is rendered next by `color`, channel by channel.
 
-        Reaches fill, gradient, stroke, text, image and shadow alike, never
+        Reaches fill, gradient, stroke, text, image, and shadow alike, never
         `background`. `Color.WHITE` (the default) leaves it untouched; a
         colour recolours and darkens, and its alpha fades like `opacity`,
         which it stacks with. Tints a whole look at once, where `fill`,
-        `stroke` and `text_color` each set one part:
+        `stroke`, and `text_color` each set one part:
 
         ```mojo
         with canvas.style(tint=Color(255, 90, 90)):
@@ -2308,7 +2308,7 @@ struct Canvas(Movable, _GeometryTarget):
 
     def opacity(mut self, value: Number):
         """Fade whatever is rendered next: fill, gradient, stroke, text,
-        image and shadow alike, never `background`. `1.0` (the default)
+        image, and shadow alike, never `background`. `1.0` (the default)
         leaves it untouched; `0.0` renders nothing visible. Each shape
         composites once, so a translucent one is evenly translucent, stroke
         and fill included. Resolved at record time, like every other style
@@ -2320,7 +2320,7 @@ struct Canvas(Movable, _GeometryTarget):
         `mode` (`BlendMode.ADD` for glows, `MULTIPLY` for shadows), instead
         of painting over it. `BlendMode.NORMAL` (the default) paints over.
 
-        Applies to shapes, text and images, never to `background`.
+        Applies to shapes, text, and images, never to `background`.
         """
         self._style.blend_mode = mode
 
@@ -2338,14 +2338,14 @@ struct Canvas(Movable, _GeometryTarget):
         changes only the blur, and `shadow()` with none switches the shadow
         on as it was; `enable_shadow()` says that more plainly. Shadows are
         off by default, and start at a translucent black, an offset of
-        `(4, -4)` (down and right, since y is up), a blur of 8 and no
+        `(4, -4)` (down and right, since y is up), a blur of 8, and no
         spread. `color` is a `Color` or a `ColorRole`, whose colour follows
         the canvas's colour scheme, as `fill(role)`'s does.
 
         Works like CSS `drop-shadow`: the shadow is the shape's whole
         silhouette, fill and stroke together, cast once, so a translucent
         fill shows its own shadow through it. Lines cast their stroke, text
-        its glyphs and images their alpha. `blur` is the CSS blur radius,
+        its glyphs, and images their alpha. `blur` is the CSS blur radius,
         twice the Gaussian's standard deviation; `spread` grows the
         silhouette before blurring. Both are world units, scaled like a
         coordinate.
@@ -2385,7 +2385,7 @@ struct Canvas(Movable, _GeometryTarget):
         self._style.shadow_enabled = True
 
     def enable_shadow(mut self):
-        """Switch shadows back on, with the colour, offset, blur, spread and
+        """Switch shadows back on, with the colour, offset, blur, spread, and
         the rest they had. `shadow(...)` switches them on too. Off by
         default."""
         self._style.shadow_enabled = True
@@ -2506,7 +2506,7 @@ struct Canvas(Movable, _GeometryTarget):
         self._style.font = font
 
     def text_width(self, text: String) raises -> Float64:
-        """How wide `text(text, ...)` would render under the current font, size
+        """How wide `text(text, ...)` would render under the current font, size,
         and weight, in the units the next render call is positioned in: the
         width of its widest line.
 
@@ -2637,7 +2637,7 @@ struct Canvas(Movable, _GeometryTarget):
         if self._style.text_color.alpha == 0:
             return
         # Deferred whole. Nothing about the layout is decided here: the
-        # advances, the line breaks, the alignment and the baseline all come
+        # advances, the line breaks, the alignment, and the baseline all come
         # out of the font, which the backend owns, so they are resolved at
         # replay.
         self._state._backend[].buffer.record(

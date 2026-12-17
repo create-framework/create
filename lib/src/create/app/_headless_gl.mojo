@@ -87,7 +87,7 @@ def _run_headless_gl(
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in `__init__` or a previous `update` reaches this one.
         app.window._set_viewport(state, pw, ph)
-        # This frame's presses, releases and typed text start empty, as
+        # This frame's presses, releases, and typed text start empty, as
         # apply_events starts them in the windowed loops: there are no events
         # here, but a program may feed the app's devices itself.
         app._new_input_frame()

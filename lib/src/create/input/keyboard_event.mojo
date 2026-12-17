@@ -5,7 +5,7 @@ from .keyboard_event_kind import KeyboardEventKind
 
 
 struct KeyboardEvent(Copyable, Movable, Writable):
-    """One thing the keyboard did this frame: a key going down, repeating or
+    """One thing the keyboard did this frame: a key going down, repeating, or
     coming up, or text typed. `app.input.keyboard_events()` lists them in the
     order they came.
 
@@ -26,9 +26,9 @@ struct KeyboardEvent(Copyable, Movable, Writable):
     """
 
     var kind: KeyboardEventKind
-    """What happened: `PRESS`, `REPEAT`, `RELEASE` or `TEXT`."""
+    """What happened: `PRESS`, `REPEAT`, `RELEASE`, or `TEXT`."""
     var key: Key
-    """The key that went down, repeated or came up; `Key.NONE` for
+    """The key that went down, repeated, or came up; `Key.NONE` for
     `TEXT`."""
     var text: String
     """The text typed, UTF-8, for `TEXT`: usually one character, but an

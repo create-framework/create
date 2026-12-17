@@ -2,7 +2,7 @@
 
 `Canvas` appends to it through `record` and `record_clear`, opens clips
 with `push_clip`, and switches the opening clear with `set_autoclear`; the
-presents, reads and captures replay `commands` against `clips`. Nothing here
+presents, reads, and captures replay `commands` against `clips`. Nothing here
 draws: it is the seam between recording and replay.
 """
 

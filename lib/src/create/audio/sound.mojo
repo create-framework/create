@@ -12,7 +12,7 @@ from ._sndfile import SndFile
 
 comptime _LoadSound = def(Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_sound_load`: the address of the resolved path, of the
-`Optional[Sound]` to load into, the program's `layout_of[Sound]()` and the
+`Optional[Sound]` to load into, the program's `layout_of[Sound]()`, and the
 address of the error `String`; `False`, having written the error, if the
 file can't be read or decoded or the layouts differ."""
 

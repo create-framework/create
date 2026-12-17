@@ -1813,7 +1813,7 @@ def test_to_local_and_to_screen_round_trip_through_camera_and_transform() raises
 
 struct ScaledToNothing(Program):
     """Everything drawn under `scale=0`, which can't be undone: a gradient
-    fill, an inset shadow and a turned rectangle among them."""
+    fill, an inset shadow, and a turned rectangle among them."""
 
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         pass
@@ -2228,7 +2228,7 @@ def _takes_a_bare_canvas(mut canvas: Canvas) raises:
 struct AnimatorBlit(Program):
     """Eight 2x2 frames, frame i tinted R = i * 20, timed by the run's clock.
 
-    `Animation`, `Animator` and the `canvas.image` overload all
+    `Animation`, `Animator`, and the `canvas.image` overload all
     arrive through `from create import *` alone.
     """
 
@@ -2294,7 +2294,7 @@ def test_animator_sized_overload_scales() raises -> None:
 
 struct AnimatorEveryOverload(Program):
     """Renders through both `canvas.image(Animator, ...)` overloads,
-    each from a `Float64` tuple, an `Int` tuple and a `Point`.
+    each from a `Float64` tuple, an `Int` tuple, and a `Point`.
 
     `mojo precompile` type-checks the overloads themselves; these calls check
     that each resolves from every argument form a sketch writes. The
@@ -2942,7 +2942,7 @@ def test_gradient_fills_render_through_every_overload() raises -> None:
 
 
 def test_float_size_keywords_take_integer_literals() raises -> None:
-    """`thickness`, `font_size` and `opacity` are Float64 keywords that a
+    """`thickness`, `font_size`, and `opacity` are Float64 keywords that a
     bare integer still reaches."""
     var canvas = Canvas(10, 10)
     canvas.stroke(thickness=2)

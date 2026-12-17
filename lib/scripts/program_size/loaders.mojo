@@ -1,6 +1,6 @@
 """A program calling every loader, for `pixi run check-program-size`:
-images, animations, fonts, sounds, JSON, tables and text, loaded and
-saved. Each reads, decodes, parses or writes its file in the compiled
+images, animations, fonts, sounds, JSON, tables, and text, loaded and
+saved. Each reads, decodes, parses, or writes its file in the compiled
 library, so the program compiles little of that. It is only built, never
 run, so the files it names needn't exist."""
 

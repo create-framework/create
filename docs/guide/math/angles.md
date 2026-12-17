@@ -2,7 +2,7 @@
 
 Turning a shape, aiming a cannon, sending a spark off in a random direction, sweeping a slice of a
 circle: all of these need angles. This page explains how Create measures angles, in radians, and how
-to turn an angle into a direction and back with `sin`, `cos`, `angle_to` and `atan2`. It assumes no
+to turn an angle into a direction and back with `sin`, `cos`, `angle_to`, and `atan2`. It assumes no
 prior knowledge of trigonometry.
 
 ## Which way angles go
@@ -11,10 +11,10 @@ In Create, an angle is measured from the direction **straight to the right** (al
 axis), and grows **counter-clockwise**:
 
 <p align="center">
-    <img src="angles.svg" width="560" alt="A circle with its four directions labelled: 0 points right, PI / 2 up, PI left and -PI / 2 down. An arrow turning counter-clockwise from 0 to PI / 4 shows which way angles grow.">
+    <img src="angles.svg" width="560" alt="A circle with its four directions labelled: 0 points right, PI / 2 up, PI left, and -PI / 2 down. An arrow turning counter-clockwise from 0 to PI / 4 shows which way angles grow.">
 </p>
 
-So an angle of 0 points right, a quarter turn points up, a half turn points left and three quarters
+So an angle of 0 points right, a quarter turn points up, a half turn points left, and three quarters
 of a turn points down. Rotating something by a positive angle turns it counter-clockwise, and by a
 negative angle clockwise. This is the convention used throughout mathematics, and it goes with y
 increasing upwards (see [Coordinates](../basics/coordinates.md)).

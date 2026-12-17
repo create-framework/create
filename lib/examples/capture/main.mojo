@@ -1,4 +1,4 @@
-"""Saving the frame, three ways: a screenshot, an image and a recording.
+"""Saving the frame, three ways: a screenshot, an image, and a recording.
 
     S          screenshot: what the window shows, at its own pixel size,
                letterbox bars and all
@@ -140,7 +140,7 @@ struct Capture(Program):
     def save(
         mut self, mut app: App, mut canvas: Canvas, transparent: Bool
     ) raises:
-        """Save, record or discard, as this frame's key says."""
+        """Save, record, or discard, as this frame's key says."""
         if app.input.just_pressed(Key.S):
             canvas.save_screenshot("out/screenshot.png")
             self.message = "Wrote screenshot.png: the window, bars included"

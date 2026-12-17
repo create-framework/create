@@ -9,12 +9,12 @@ from std.reflection import SourceLocation, call_location
 
 
 struct Noise(Copyable, Movable, Writable):
-    """Smooth pseudo-random values: `.at(x)`, `.at(position)` and
+    """Smooth pseudo-random values: `.at(x)`, `.at(position)`, and
     `.at(position, time)`, each in `[0.0, 1.0]`.
 
     Where `Random` gives independent samples that jump from one call to the
     next, `Noise` is a field: nearby inputs give nearby values, so a terrain
-    height, a wandering position or a flow-field angle drifts instead of
+    height, a wandering position, or a flow-field angle drifts instead of
     jittering. The range is `Random.float()`'s, so it swaps in wherever the
     jitter should be smooth; `lerp(-a, a, n)` makes it signed.
 

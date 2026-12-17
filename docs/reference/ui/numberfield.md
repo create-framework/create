@@ -22,7 +22,7 @@ Enter, or when the field loses focus: kept within the range and rounded
 to `decimals` places. Text that isn't a number puts the value back as
 it was. The − and + buttons step the value by `step`, and so do the up
 and down arrows while the field has focus, and a gamepad's push in a
-`UI`. `is_hovered()`, `just_pressed()`, `is_pressed()` and `just_released()` answer for
+`UI`. `is_hovered()`, `just_pressed()`, `is_pressed()`, and `just_released()` answer for
 the field and both buttons together.
 
 Its parts: `container` and `text_style` are the field's, as a text
@@ -37,7 +37,7 @@ Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Mova
 - `minimum: Float64`: The smallest value it takes.
 - `maximum: Float64`: The largest value it takes.
 - `rect: Rectangle`: Where it is: the field, then the − and + buttons at its right end. A turned `rect` turns all three, their text included.
-- `step: Float64`: How far the buttons, the arrows and a gamepad step the value.
+- `step: Float64`: How far the buttons, the arrows, and a gamepad step the value.
 - `decimals: Int`: How many places after the point the value is rounded to and shown with: whole numbers at 0.
 - `container: Style`: Its field, as a text field's `container` is.
 - `text_style: Style`: Its field's text, as a text field's `text_style` is.
@@ -91,7 +91,7 @@ Whether it has focus, so typing goes into it.
 def just_changed(self) -> Bool
 ```
 
-Whether its last `update` changed `value`, by typing, a button, an arrow or a gamepad.
+Whether its last `update` changed `value`, by typing, a button, an arrow, or a gamepad.
 
 ### `draw_to`
 
@@ -129,4 +129,4 @@ Whether it is held: pressed on it, and the button not let go since, wherever the
 def just_released(self) -> Bool
 ```
 
-Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space or a gamepad's south button press as a click does (a button, checkbox, switch or dropdown) reports that too.
+Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space, or a gamepad's south button press as a click does (a button, checkbox, switch, or dropdown) reports that too.

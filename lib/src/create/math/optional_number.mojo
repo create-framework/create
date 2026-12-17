@@ -5,11 +5,11 @@ from std.collections import Optional
 struct OptionalNumber(
     Boolable, Copyable, ImplicitlyCopyable, Movable, Writable
 ):
-    """A number that may be left out: an `Int`, a `UInt8` or a `Float64`, or
+    """A number that may be left out: an `Int`, a `UInt8`, or a `Float64`, or
     `None`.
 
     It is the type of Create's number keywords, such as `stroke_thickness=`,
-    `font_size=`, `blur=` and `corner_radius=`, so each of `blur=12`,
+    `font_size=`, `blur=`, and `corner_radius=`, so each of `blur=12`,
     `blur=1.5`, `blur=n` with an `Int` or `Float64` variable, and
     `blur=None` works. A program passes a number and never names the type.
 

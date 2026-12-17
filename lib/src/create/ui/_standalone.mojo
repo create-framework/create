@@ -28,13 +28,13 @@ from ._theme import _LOOKS_LAYOUT
 
 
 comptime _DrawWidget = def(Int, Int, Int, Int) thin abi("C") -> Bool
-"""`create_widget_draw`: the widget's kind (`_Kind`), the widget's and the
+"""`create_widget_draw`: the widget's kind (`_Kind`), the widget's, and the
 `Canvas`'s addresses and the program's `layout_of[W](_STANDALONE_LAYOUT)`
 for the widget's type `W`; `False`, having drawn nothing, if the layouts
 differ."""
 
 comptime _SettleLook = def(Int, Int, Int) thin abi("C") -> Bool
-"""`create_widget_look`: the widget's kind (`_Kind`), its address and the
+"""`create_widget_look`: the widget's kind (`_Kind`), its address, and the
 program's `layout_of[W](_STANDALONE_LAYOUT)` for its type `W`; `False`,
 having changed nothing, if the layouts differ."""
 
@@ -53,7 +53,7 @@ comptime _UpdateWidget = def(Int, Int, Int, Int, Int, Int, Int) thin abi(
     "C"
 ) -> Bool
 """`create_widget_update`: the widget's kind (`_Kind`), the widget's,
-the `App`'s and the `Canvas`'s addresses, the address of the `Slot`
+the `App`'s, and the `Canvas`'s addresses, the address of the `Slot`
 holding the program's line, the program's
 `layout_of[W](_STANDALONE_LAYOUT)` for the widget's type `W` and the
 address of the error `String`; `False`, having written the error, if the
@@ -115,7 +115,7 @@ trait _Looked(_Kind):
 
     comptime _Look: Deinitable & Movable
     """The type of its look, which its `_look` field keeps behind an
-    `ArcPointer`. Naming it here ties `_blank_look`, the field and what the
+    `ArcPointer`. Naming it here ties `_blank_look`, the field, and what the
     program takes from the library to one type, so a mismatch fails to
     compile rather than reading one look as another."""
 

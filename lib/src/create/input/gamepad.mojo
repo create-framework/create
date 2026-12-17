@@ -3,7 +3,7 @@ struct Gamepad(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     Matches SDL's own button numbering. The face buttons are named by
     position, not label, because the labels disagree: `SOUTH` is Xbox A,
-    PlayStation Cross and Nintendo B alike: the button a thumb rests on, so
+    PlayStation Cross, and Nintendo B alike: the button a thumb rests on, so
     the one to confirm with. `BACK`/`START` are the two small centre buttons
     (View/Menu, Share/Options, -/+), `GUIDE` the logo button between them.
 

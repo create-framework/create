@@ -13,7 +13,7 @@ struct Text(Copyable, Drawable, Equatable, Movable, Writable):
 
     `canvas.draw(Text("Score", (0, 200)))` draws what
     `canvas.text("Score", (0, 200))` draws: the text at `position`, anchored
-    by the style's `text_alignment`, in its font, size and text colour. As a
+    by the style's `text_alignment`, in its font, size, and text colour. As a
     value it can be kept in a field and be one part of a `Drawable` of your
     own, beside the shapes it is drawn with:
 

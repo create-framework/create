@@ -1,6 +1,6 @@
 """Internal: how a `UI` lays out its tree, in two passes: every node's size,
 from what is inside it outwards, then its place, from the top level
-inwards. The sums each column, row, panel and scroll area does are in
+inwards. The sums each column, row, panel, and scroll area does are in
 `_layout.mojo`."""
 
 from create.geometry import Rectangle
@@ -324,7 +324,7 @@ def _place_stack(
 
 
 def _placed_children(nodes: List[_Node], index: Int) -> List[Int]:
-    """The children a column, row, panel or scroll area at `index`
+    """The children a column, row, panel, or scroll area at `index`
     places: those shown and added with no size of their own. The rest
     keep their place."""
     var placed = List[Int]()

@@ -230,7 +230,7 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
         return _contains_line(self, l)
 
     def contains[C: Curve](self, curve: C) -> Bool:
-        """Whether the whole of `curve` (an `Arc`, `Bezier` or `Spline`) is
+        """Whether the whole of `curve` (an `Arc`, `Bezier`, or `Spline`) is
         inside: every segment of it flattened to within 1e-4 of its size,
         as `intersects` follows it, so a curve grazing the edge from inside
         is decided only that closely."""

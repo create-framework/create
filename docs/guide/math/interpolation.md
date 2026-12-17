@@ -23,8 +23,8 @@ lerp(10, 20, 0.5)  # 15
 lerp(100, 0, 0.25)  # 75: going down works the same way
 ```
 
-Points, vectors and colours have `lerp` too, as a method, so the same idea moves a position or mixes
-a colour:
+Points, vectors, and colours have `lerp` too, as a method, so the same idea moves a position or
+mixes a colour:
 
 ```mojo
 # With two points `a` and `b`:
@@ -61,7 +61,7 @@ colour's `lerp` always keeps `t` between 0 and 1.
 ## `inverse_lerp`
 
 `inverse_lerp(value, low, high)` asks the opposite question: how far between `low` and `high` is
-`value`, as a fraction? It is 0 at `low`, 1 at `high` and 0.5 halfway:
+`value`, as a fraction? It is 0 at `low`, 1 at `high`, and 0.5 halfway:
 
 ```mojo
 inverse_lerp(25, 0, 100)  # 0.25
@@ -115,7 +115,7 @@ var item = self.items[Int(clamp(self.selected, 0, len(self.items) - 1))]
 `smoothstep(edge0, edge1, x)` is like `inverse_lerp`, giving 0 at `edge0` and 1 at `edge1`, with two
 differences: it stays at 0 below `edge0` and at 1 above `edge1`, and it eases in and out at the ends
 rather than changing at a constant rate. So a change driven by it starts gently, speeds up in the
-middle and settles gently, with no sudden start or stop:
+middle, and settles gently, with no sudden start or stop:
 
 ```mojo
 # In `update`: a hint that fades in as the player walks from 300 to 100 units
@@ -143,7 +143,7 @@ A few more small functions come up often enough to have names:
 
 Create also has the common maths functions, so they need no import of their own. Like the helpers
 above, each takes any number, an `Int` as well as a `Float64`, and gives back a `Float64`, apart
-from the checks `is_nan`, `is_infinite` and `is_finite`, which give back a `Bool`:
+from the checks `is_nan`, `is_infinite`, and `is_finite`, which give back a `Bool`:
 
 | Function | What it does |
 |---|---|
@@ -154,6 +154,7 @@ from the checks `is_nan`, `is_infinite` and `is_finite`, which give back a `Bool
 | `sin`, `cos`, `tan`, `asin`, `acos`, `atan2` | Trigonometry, for turning angles into directions and back (see [Angles](angles.md)) |
 | `is_nan(x)`, `is_infinite(x)`, `is_finite(x)` | Whether a calculation gave a usable number. NaN, "not a number", is what a calculation with no answer gives, such as zero divided by zero. Dividing any other number by zero gives infinity. `is_finite` is true for every ordinary number |
 
-`abs`, `min`, `max`, `round` and `pow` are part of Mojo itself, and always available. Create's maths
-functions take an `Int` or a `Float64`; for another kind of number, such as a `Float32`, use Mojo's
-own versions, which `import std.math` brings in as `std.math.sqrt`, `std.math.floor` and so on.
+`abs`, `min`, `max`, `round`, and `pow` are part of Mojo itself, and always available. Create's
+maths functions take an `Int` or a `Float64`; for another kind of number, such as a `Float32`, use
+Mojo's own versions, which `import std.math` brings in as `std.math.sqrt`, `std.math.floor`, and so
+on.

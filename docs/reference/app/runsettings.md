@@ -35,7 +35,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 - `resizable: Bool`: Whether the user can resize the window. `True` by default.
 - `antialiasing: Antialiasing`: How much edges are smoothed. `Antialiasing.MEDIUM` by default.
 - `autoscale: Autoscale`: How the design size maps onto the window. `Autoscale.FIT` by default.
-- `headless: Bool`: Whether to run without a window, as `run_headless` does: time advances 16 ms a frame, the input is empty and the window settings are ignored. The run lasts until `app.window.close()`, or until `frames` is reached. `False` by default.
+- `headless: Bool`: Whether to run without a window, as `run_headless` does: time advances 16 ms a frame, the input is empty, and the window settings are ignored. The run lasts until `app.window.close()`, or until `frames` is reached. `False` by default.
 - `frames: Optional[Int]`: How many frames to run before quitting, with a window or without one, frame 1 (`__init__` and the first `update`) included, or `None` to run until the program quits or the window is closed. `None` by default.
 
 ## Constructors
@@ -71,9 +71,9 @@ def from_arguments(
 Each setting has a flag named after its keyword: `--mode
 fullscreen`, `--width 800`, `--height 600`, `--backend gpu`,
 `--resizable false`, `--antialiasing off`, `--autoscale extend`,
-`--headless` and `--frames 60`; a flag's value can also follow an
+`--headless`, and `--frames 60`; a flag's value can also follow an
 `=`, as in `--width=800`. A few shortcuts name a value directly:
-`--gpu`, `--cpu`, `--fullscreen` and `--maximized`. When a setting is
+`--gpu`, `--cpu`, `--fullscreen`, and `--maximized`. When a setting is
 named twice, the last one wins. Arguments it doesn't know
 are left for the program.
 

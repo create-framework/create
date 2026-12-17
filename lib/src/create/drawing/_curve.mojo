@@ -11,7 +11,7 @@ quad's edge, which the CPU fills with `fill_convex` (walking edges as
 corners are turned by its `StrokeJoin` (`_join.mojo`): a round or bevelled
 join is another convex piece between the two quads' corners.
 
-The strip, caps and joins reach the replays as `Pieces` (`_pieces.mojo`),
+The strip, caps, and joins reach the replays as `Pieces` (`_pieces.mojo`),
 through `shape_pieces`, so a curve is drawn and casts a blurred shadow as
 every other lowered shape does.
 """
@@ -151,7 +151,7 @@ def stroke_pieces(
 ) -> StrokePieces:
     """The `width`-thick band along the polyline `points`, as quads (four
     corners each, in order around the quad's edge, quad after quad), the
-    caps on its ends and the joins at its corners.
+    caps on its ends, and the joins at its corners.
 
     At each joint the two neighbouring quads meet on the inside of the turn
     in one point, where their edges cross, and on the outside the gap

@@ -1,10 +1,10 @@
-"""What a `UI` costs a frame: its `update` (layout, hit-testing, focus and every
-widget's own update) and recording its drawing, headless.
+"""What a `UI` costs a frame: its `update` (layout, hit-testing, focus, and
+every widget's own update) and recording its drawing, headless.
 
     pixi run benchmark ui
 
 Each case builds a panel with a column of rows, each row a label, a slider, a
-checkbox and a button, and times the same frame over and over with the mouse
+checkbox, and a button, and times the same frame over and over with the mouse
 over one of the buttons. Times are ms/frame, the mean over `REPS` frames, with
 the drawing recorded but not rasterised.
 
@@ -16,10 +16,10 @@ Recorded 2026-11-26 on a Ryzen 5 2600X:
     48    192       0.63        0.16
 
 Split by stage at 48 rows (242 nodes), the update is layout ~0.37 ms and the
-widgets' own updates ~0.24 ms; hit-testing, focus and the device claims take
+widgets' own updates ~0.24 ms; hit-testing, focus, and the device claims take
 under 0.01 ms each. Layout's cost is measuring text, about 1 µs a measure, and
 the widgets' is resolving each one's look from its styles. Walking the tree is
-negligible: building the drawing order, describing every node and walking
+negligible: building the drawing order, describing every node, and walking
 every node's parents together take about 0.01 ms.
 """
 

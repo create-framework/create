@@ -9,7 +9,7 @@ from create.math import Vector
 
 trait Curve(Geometry):
     """Geometry with no inside, traced from one end to the other: `Line`,
-    `Arc`, `Bezier` and `Spline`. A straight line is a curve too, as in
+    `Arc`, `Bezier`, and `Spline`. A straight line is a curve too, as in
     mathematics.
 
     `t` runs from 0 at the start to 1 at the end; only on a `Line` and an

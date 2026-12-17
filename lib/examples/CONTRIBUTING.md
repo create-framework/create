@@ -17,8 +17,8 @@ activity (`audio`, `noise`, `typing`, `clipping`), something a program has only 
 `window`), or the program itself (`clock`, `logo`, `platformer`).
 
 `pixi run run-examples` builds every example and runs it without a window for 30 frames, as CI does:
-a warning, a stop or a raised error in that time fails it. It runs each with `--headless --frames 30
---cpu`, which every program takes (see [Settings from the command
+a warning, a stop, or a raised error in that time fails it. It runs each with `--headless --frames
+30 --cpu`, which every program takes (see [Settings from the command
 line](../../docs/guide/basics/programs.md#settings-from-the-command-line)), so an example passes as
 long as its `main` calls `run` and leaves the command line on.
 
@@ -65,9 +65,9 @@ checks this" (see [Lint](../../CONTRIBUTING.md#lint)).
   COLORS.background`, `comptime PAN_SPEED = 300.0`. Colours taken in turn, such as a pie chart's
   slices, are a list declared where they are drawn (`var colors: List[Color] = [...]`).
 - **Colour the subject, and only the subject.** Everything around it (the background, panels,
-  tracks, guides and text) takes its colour from the UI's default dark scheme, kept as `comptime
+  tracks, guides, and text) takes its colour from the UI's default dark scheme, kept as `comptime
   COLORS = ColorScheme.dark()`. What the example is about is drawn in the logo's colours: pure
-  `Color.RED`, `GREEN`, `BLUE`, `CYAN`, `MAGENTA` and `YELLOW`. Shadows stay black. (`blending`
+  `Color.RED`, `GREEN`, `BLUE`, `CYAN`, `MAGENTA`, and `YELLOW`. Shadows stay black. (`blending`
   moves its colours a little towards white, since pure channels make `ADD` and `SCREEN` look the
   same.) `hello` and `logo` keep their own look.
 
@@ -76,12 +76,12 @@ checks this" (see [Lint](../../CONTRIBUTING.md#lint)).
 - **Open `main.mojo` with a docstring** saying what the example shows, and how to interact with it
   where it reacts to input: "Hover a row to play its curve." The lint checks this.
 - **Give the code room to breathe.** Split a function's body into groups of lines that do one step
-  together, such as a loop, an `if`/`else` or a few related declarations, with an empty line between
-  the groups. Open a group with a comment when it says something the code doesn't: what the step is
-  for, or why it is done this way. Leave the comment out when a good name already says it; `# Loop
-  over the levels.` above `for level in levels:` only repeats the code. Readers new to coding read
-  an example a step at a time, and the gaps show them where each step ends. Comments and the
-  docstring follow the [prose style](../../CONTRIBUTING.md#prose-style).
+  together, such as a loop, an `if`/`else`, or a few related declarations, with an empty line
+  between the groups. Open a group with a comment when it says something the code doesn't: what the
+  step is for, or why it is done this way. Leave the comment out when a good name already says it;
+  `# Loop over the levels.` above `for level in levels:` only repeats the code. Readers new to
+  coding read an example a step at a time, and the gaps show them where each step ends. Comments and
+  the docstring follow the [prose style](../../CONTRIBUTING.md#prose-style).
 
 ## The project template
 

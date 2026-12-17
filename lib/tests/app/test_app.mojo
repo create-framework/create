@@ -1,4 +1,4 @@
-"""`App`'s own bookkeeping: advancing a frame, publishing the run clock
+"""`App`'s own bookkeeping: advancing a frame, publishing the run clock,
 and folding the events that reach the window's and the input's state. The
 window's settings are tested in `test_window.mojo`, the time's in
 `tests/time/test_time.mojo`."""

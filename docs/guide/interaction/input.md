@@ -1,6 +1,6 @@
 # Input
 
-A program learns what the player is doing from three kinds of device: the keyboard, the mouse and
+A program learns what the player is doing from three kinds of device: the keyboard, the mouse, and
 gamepads. This page explains what they have in common, including the list of events each keeps for a
 program that needs every press and move in the order it came; the [Keyboard](keyboard.md),
 [Typing](typing.md), [Mouse](mouse.md) and [Gamepads](gamepads.md) pages go into each one, and
@@ -17,7 +17,7 @@ when it is ready to, every frame, in the same place it uses the answers.
 What belongs to one device starts with its name: `app.input.mouse_position`,
 `app.input.keyboard_events()`, `app.input.gamepad_left_stick()`.
 
-## Held, pressed and released
+## Held, pressed, and released
 
 The same three questions are asked of any key or button, whichever device it is on:
 
@@ -60,7 +60,7 @@ def main() raises:
     run[Mover]("Mover")
 ```
 
-- The question takes a `Key`, a `Mouse` or a `Gamepad`, and the type says which device to ask. A
+- The question takes a `Key`, a `Mouse`, or a `Gamepad`, and the type says which device to ask. A
   gamepad button is read on player one's pad unless `player=` names another (see
   [Gamepads](gamepads.md#players-and-connecting)).
 - Processing's `mousePressed` variable reports a held mouse button. In Create, use
@@ -69,13 +69,13 @@ def main() raises:
   true for each of them in that frame. The window can't see a key or button let go while another
   window is in front, so this keeps nothing stuck down. A gamepad that disconnects releases its
   buttons the same way.
-- `app.input.keyboard_key`, `app.input.mouse_button` and `app.input.gamepad_button()` hold each
-  device's most recent press. Before anything has been pressed, they are `Key.NONE`, `Mouse.NONE`
+- `app.input.keyboard_key`, `app.input.mouse_button`, and `app.input.gamepad_button()` hold each
+  device's most recent press. Before anything has been pressed, they are `Key.NONE`, `Mouse.NONE`,
   and `Gamepad.NONE`.
 
 ## Every event, in order
 
-`is_pressed`, `just_pressed` and `just_released` say where things stand at the end of the frame,
+`is_pressed`, `just_pressed`, and `just_released` say where things stand at the end of the frame,
 which is what most programs need. But a frame is a short stretch of time, not a moment, and some of
 what happens within it can't be told from where it ends:
 
@@ -87,7 +87,7 @@ what happens within it can't be told from where it ends:
 A drawing program that follows the pointer's real path, a rhythm game that judges each tap to the
 millisecond, and a fast game where two quick taps should count twice all need this. So each device
 also keeps the frame's **events**: everything that happened to it, in the order it came.
-`app.input.keyboard_events()`, `app.input.mouse_events()` and
+`app.input.keyboard_events()`, `app.input.mouse_events()`, and
 `app.input.gamepad_events(player=player)` each give a list of them, which `update` reads in a loop:
 
 ```mojo
@@ -134,8 +134,8 @@ apart](../ui/focus.md#keeping-the-games-input-apart)).
 
 ## Keys and buttons by name
 
-Keys, mouse buttons and gamepad buttons each have a type of their own: `Key`, `Mouse` and `Gamepad`.
-So a call can't be given a bare number, or a key where a button was meant, by mistake.
+Keys, mouse buttons, and gamepad buttons each have a type of their own: `Key`, `Mouse`, and
+`Gamepad`. So a call can't be given a bare number, or a key where a button was meant, by mistake.
 
 Each type can also be looked up by name, which is how key bindings are kept in a settings file (see
 [Changing the controls](actions.md#changing-the-controls)): `Key.from_name("page_up")`,

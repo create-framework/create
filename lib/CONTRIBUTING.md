@@ -1,9 +1,9 @@
 # Contributing to the library
 
 How to work on Create's library, which lives in this folder: making a first change, and building,
-testing and measuring it. What applies to the whole repository is in the [main contributing
+testing, and measuring it. What applies to the whole repository is in the [main contributing
 guide](../CONTRIBUTING.md): what the project values, how a change lands, the checks every change
-passes, commit messages and the prose style. How the library's code is organised is in
+passes, commit messages, and the prose style. How the library's code is organised is in
 [ARCHITECTURE.md](ARCHITECTURE.md), and each part of the library has a guide of its own, listed
 under [Read next](#read-next).
 
@@ -70,18 +70,18 @@ pixi run embed-fonts                      # regenerate text/_noto.mojo after cha
 **`-I lib/src` is required for every `mojo run`**, or `from create import *` fails. Pixi tasks add
 it.
 
-**So is a current `build/lib/libcreate.so`**, which a program calls into for the loops, the window
+**So is a current `build/lib/libcreate.so`**, which a program calls into for the loops, the window,
 and both replays (see [The compiled library](ARCHITECTURE.md#the-compiled-library)). After changing
 anything under `lib/src/`, run `pixi run native` before a plain `mojo run`. A program refuses a
 library older than the source it was compiled from, since that library would run the code from
-before the change. `example`, `benchmark` and `test` rebuild it themselves.
+before the change. `example`, `benchmark`, and `test` rebuild it themselves.
 
 `example` and `benchmark` run against the precompiled library, `build/lib/create.mojoc` (`-I
 build/lib`), rather than the source, with the compiled library beside it. They depend on the `build`
 task, which builds both into `build/lib/` at once, as `precompile` and `native` do one at a time.
 The compiler works mostly on one core, so the pair takes about as long as the slower of them.
 
-`test`, `run-examples` and `check-standalone` each build a package of their own into a temporary
+`test`, `run-examples`, and `check-standalone` each build a package of their own into a temporary
 folder, with the compiled library beside it, both at once in the same way, then build every file
 against that package. So the library is parsed once rather than once for every file. `test` also
 builds the compiled library with every `debug_assert` on (`-D ASSERT=all`), and the test files too,
@@ -90,11 +90,12 @@ so the tests check Create's internal invariants, which a normal build doesn't.
 **Both are cached by their source.** `lib/scripts/build.sh` builds the package and the compiled
 library for all of these, and keeps each result in a cache, `~/.cache/create`. A build whose result
 is already there copies it instead, in under a second. So only a change to the source costs a build,
-and a test run, a switch back to a branch or an edit undone costs a copy.
+and a test run, a switch back to a branch, or an edit undone costs a copy.
 
 - **The key** is a hash of what the result was built from: its `.mojo` files, the compiler's
-  version, the checkout's path, the build's flags and the CPU, since the compiler builds for the CPU
-  it runs on. A result is only ever served for the source it was built from, so it is never stale.
+  version, the checkout's path, the build's flags, and the CPU, since the compiler builds for the
+  CPU it runs on. A result is only ever served for the source it was built from, so it is never
+  stale.
 - **What each is built from:** the package from every file under `lib/src/create`, and the compiled
   library from `lib/src/native` and the packages its imports reach, which is every package but
   `files`. So a change under `lib/src/create` builds both, unless it is confined to `files`.
@@ -109,7 +110,7 @@ and a test run, a switch back to a branch or an edit undone costs a copy.
   copies the results too.
 
 **A warning in the library fails its build.** Both builds pass the compiler `--Werror`, so a warning
-anywhere under `lib/src/` stops every task that builds the library, `precompile`, `native` and
+anywhere under `lib/src/` stops every task that builds the library, `precompile`, `native`, and
 `test` included, as it would stop CI. The package's build covers every function under
 `lib/src/create`, and the compiled library's covers `lib/src/native/libcreate.mojo`, which nothing
 else compiles. A warning in a test fails it too: `pixi run test` compiles each test file, and each

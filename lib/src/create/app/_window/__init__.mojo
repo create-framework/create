@@ -1,4 +1,4 @@
-"""The platform layer: native windows, the event loop and the two
+"""The platform layer: native windows, the event loop, and the two
 rendering surfaces, over SDL3.
 
 Internal, like `_bytes`: the root preamble does not import it, since no
@@ -8,7 +8,7 @@ usable with no window at all.
 
 `CPUWindow` presents a CPU-side RGBA8 buffer; `GLWindow` owns a current OpenGL
 3.3 Core context and binds no GL itself. Both are a `NativeWindow` over one
-shared `_SDLWindow`, so the event pump, clock and gamepads exist once. Every SDL event is translated into
+shared `_SDLWindow`, so the event pump, clock, and gamepads exist once. Every SDL event is translated into
 a typed `Event` before it leaves this package, and nothing SDL-specific
 crosses into a signature outside `_sdl.mojo`.
 """

@@ -74,7 +74,7 @@ struct Button(
     otherwise, and its style changes only what it sets:
     `Style(corner_radius=0)` squares its corners. Four ready-made styles
     give it a weight, from the main action to the quietest: `Button.FILLED`
-    (the look it has unless styled), `Button.TONAL`, `Button.OUTLINED` and
+    (the look it has unless styled), `Button.TONAL`, `Button.OUTLINED`, and
     `Button.TEXT`. Each names its colours by `ColorRole`, so it follows the
     colours it is drawn in, and `with` changes one:
     `Button.OUTLINED.with(corner_radius=0)`. It

@@ -4,7 +4,7 @@
 struct Random
 ```
 
-A seeded pseudo-random generator: `.float()`, `.int()`, `.bool()`, `.gaussian()`, `.direction()`, `.choice()` and `.shuffle()`.
+A seeded pseudo-random generator: `.float()`, `.int()`, `.bool()`, `.gaussian()`, `.direction()`, `.choice()`, and `.shuffle()`.
 
 `Random()` seeds itself from the clock and `Random(seed)` takes one, which
 is the difference that matters: a seeded generator replays the same

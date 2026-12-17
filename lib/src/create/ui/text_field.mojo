@@ -68,7 +68,7 @@ struct TextField(
     ```
 
     `text()` is what has been typed, and `set_text` replaces it. The editing
-    methods (`insert`, `delete_backward`, `select_all`, `copy`, `paste` and
+    methods (`insert`, `delete_backward`, `select_all`, `copy`, `paste`, and
     the rest) edit it as the keys do, so a program can drive it from
     buttons of its own; `just_changed()` reports their edits at the next
     `update`, as it does typing.
@@ -530,7 +530,7 @@ struct TextField(
 def _measure(
     mut canvas: Canvas, text: String, look: _ResolvedStyle
 ) raises -> Float64:
-    """How wide `text` is drawn in `look`'s font, size and weight."""
+    """How wide `text` is drawn in `look`'s font, size, and weight."""
     if not text:
         return 0
     with canvas._with_style(look):

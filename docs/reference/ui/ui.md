@@ -60,7 +60,7 @@ A tree whose focus any gamepad moves, unless `player` names one, as each player'
 def add[W: Copyable](mut self, var widget: W) -> WidgetHandle[W]
 ```
 
-Add `widget` at the top level, drawn above everything added before it. It is a `Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Label`, `Panel`, `Slider`, `NumberField`, `Dropdown`, `TextField`, `Picture`, `ProgressBar`, `Column`, `Row`, `Space` or `ScrollArea`; anything else doesn't compile.
+Add `widget` at the top level, drawn above everything added before it. It is a `Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Label`, `Panel`, `Slider`, `NumberField`, `Dropdown`, `TextField`, `Picture`, `ProgressBar`, `Column`, `Row`, `Space`, or `ScrollArea`; anything else doesn't compile.
 
 ```mojo
 def add[W: Copyable, P: Copyable](
@@ -75,11 +75,11 @@ def add[W: Copyable, P: Copyable](
 ) -> WidgetHandle[W]
 ```
 
-Add `widget` inside `parent`: drawn after it and after what was added inside it before, and in the look of what it sits on. Only a `Panel`, `Column`, `Row` or `ScrollArea` can be a parent; anything else doesn't compile.
+Add `widget` inside `parent`: drawn after it and after what was added inside it before, and in the look of what it sits on. Only a `Panel`, `Column`, `Row`, or `ScrollArea` can be a parent; anything else doesn't compile.
 
 A widget added with a `rect` of its own is placed by hand, and its
 `rect` is measured from `parent`: its position is how far it is from
-`parent`'s centre, as if `parent` were upright, so it moves, turns
+`parent`'s centre, as if `parent` were upright, so it moves, turns,
 and scrolls with `parent`. Each layout then sets the widget's `rect`
 to where it is on the canvas, so `ui[handle].rect` reads where it
 is. Move it with `place`, measured from `parent`, or by setting its
@@ -110,7 +110,7 @@ proportion to it. A `width` of 0 with a `grow` gives exact shares:
 sets where it sits across the column or row, in place of the
 column's or row's own `align`, and a widget given a `width` in a
 column, or a `height` in a row, is centred across it unless aligned.
-A negative or NaN `grow`, `width`
+A negative or NaN `grow`, `width`,
 or `height` stops the program.
 
 ### `get`
@@ -127,7 +127,7 @@ A copy of the widget `handle` names, to read: as many can be read in one express
 def remove[W: Copyable](mut self, handle: WidgetHandle[W])
 ```
 
-Take the widget `handle` names out of the tree, and everything inside it, for good: they are no longer laid out, updated or drawn, and the focus leaves them. Their handles name nothing afterwards, so drop them; to take a widget away for a while, hide it with `set_visible` instead.
+Take the widget `handle` names out of the tree, and everything inside it, for good: they are no longer laid out, updated, or drawn, and the focus leaves them. Their handles name nothing afterwards, so drop them; to take a widget away for a while, hide it with `set_visible` instead.
 
 ```mojo
 # In `update`, with `ui: UI` and `items: List[WidgetHandle[Button]]`
@@ -152,7 +152,7 @@ Whether the tree shows the widget `handle` names, apart from what it is inside: 
 def set_visible[W: Copyable](mut self, handle: WidgetHandle[W], visible: Bool)
 ```
 
-Show the widget `handle` names, and everything inside it, or hide them: a hidden part of the tree isn't drawn, takes no room in a column or row, reacts to nothing, takes no focus and lets go of focus it has. Its widgets keep their fields, so showing it again brings it back as it was.
+Show the widget `handle` names, and everything inside it, or hide them: a hidden part of the tree isn't drawn, takes no room in a column or row, reacts to nothing, takes no focus, and lets go of focus it has. Its widgets keep their fields, so showing it again brings it back as it was.
 
 `set_visible` takes a condition; for a fixed choice, `show` and
 `hide` read better.
@@ -177,7 +177,7 @@ Show the widget `handle` names, and everything inside it, again, as it was when 
 def hide[W: Copyable](mut self, handle: WidgetHandle[W])
 ```
 
-Hide the widget `handle` names, and everything inside it: it isn't drawn, takes no room, reacts to nothing and lets go of focus, but keeps its fields for `show` to bring back. See `set_visible`.
+Hide the widget `handle` names, and everything inside it: it isn't drawn, takes no room, reacts to nothing, and lets go of focus, but keeps its fields for `show` to bring back. See `set_visible`.
 
 ```mojo
 # In `update`: the menu closes once a choice is made.
@@ -191,7 +191,7 @@ if self.ui[self.start].just_pressed():
 def place[W: Copyable](mut self, handle: WidgetHandle[W], rect: Rectangle)
 ```
 
-Move the widget `handle` names to `rect`, at the tree's next `update`: placed by hand, as if it had been added with `rect`. Inside a column, row, panel or scroll area, `rect` is measured from it, as `add`'s is, and the widget then takes no room there, so the widgets after it close up. A widget placed by hand stays so: it doesn't go back into the stack. A `rect` whose `width` or `height` isn't more than 0 stops the program, and so does placing a `Space`, which has no `rect`.
+Move the widget `handle` names to `rect`, at the tree's next `update`: placed by hand, as if it had been added with `rect`. Inside a column, row, panel, or scroll area, `rect` is measured from it, as `add`'s is, and the widget then takes no room there, so the widgets after it close up. A widget placed by hand stays so: it doesn't go back into the stack. A `rect` whose `width` or `height` isn't more than 0 stops the program, and so does placing a `Space`, which has no `rect`.
 
 ```mojo
 # In `update`: the close button moves to the sign's top-left corner.
@@ -258,7 +258,7 @@ Leave `spacing` between widgets unless a column or row is given its own gap. A n
 def control_height(self) -> Float64
 ```
 
-How tall a button, checkbox, slider or text field is when the `UI` sizes it: 40 unless set.
+How tall a button, checkbox, slider, or text field is when the `UI` sizes it: 40 unless set.
 
 ### `set_control_height`
 
@@ -274,7 +274,7 @@ Size its controls `height` tall. A height that isn't more than 0 stops the progr
 def focus_ring(self) -> FocusRing
 ```
 
-How the ring round a widget focused from the keyboard, a gamepad or code is drawn.
+How the ring round a widget focused from the keyboard, a gamepad, or code is drawn.
 
 ### `set_focus_ring`
 
@@ -322,7 +322,7 @@ Leave the cursor alone over widgets, for a game that draws its own cursor. `app.
 def state_layers(self) -> StateLayers
 ```
 
-How far a hovered, pressed or dragged widget's colour steps.
+How far a hovered, pressed, or dragged widget's colour steps.
 
 ### `set_state_layers`
 
@@ -447,7 +447,7 @@ Whether the tree lets the widget `handle` names react, apart from its own `enabl
 def set_enabled[W: Copyable](mut self, handle: WidgetHandle[W], enabled: Bool)
 ```
 
-Let the widget `handle` names, and everything inside it, react, or not: the widgets, labels and pictures in a disabled part of the tree are drawn faded, take no focus, and let go of focus they have; a panel keeps its colour. Each widget's own `enabled` is kept, so enabling the part again restores it. `set_enabled` takes a condition; for a fixed choice, `enable` and `disable` read better.
+Let the widget `handle` names, and everything inside it, react, or not: the widgets, labels, and pictures in a disabled part of the tree are drawn faded, take no focus, and let go of focus they have; a panel keeps its colour. Each widget's own `enabled` is kept, so enabling the part again restores it. `set_enabled` takes a condition; for a fixed choice, `enable` and `disable` read better.
 
 ### `enable`
 
@@ -463,7 +463,7 @@ Let the widget `handle` names, and everything inside it, react again, as it does
 def disable[W: Copyable](mut self, handle: WidgetHandle[W])
 ```
 
-Stop the widget `handle` names, and everything inside it, from reacting: drawn faded, taking no focus and letting go of focus it has, its widgets' own `enabled` kept for `enable`. See `set_enabled`.
+Stop the widget `handle` names, and everything inside it, from reacting: drawn faded, taking no focus, and letting go of focus it has, its widgets' own `enabled` kept for `enable`. See `set_enabled`.
 
 ### `draw_to`
 
@@ -552,8 +552,8 @@ read with `get`, which hands back a copy.
 Its `rect` is where it is on the canvas, as the last layout left it,
 or, before the tree's first `update`, the one it was added with.
 Setting it moves the widget there at the next `update`. A widget
-inside a column, row, panel or scroll area is then placed by hand,
-as `place` would place it: it moves, turns and scrolls with what it
+inside a column, row, panel, or scroll area is then placed by hand,
+as `place` would place it: it moves, turns, and scrolls with what it
 is in from there, and takes no room in it.
 
 ```mojo

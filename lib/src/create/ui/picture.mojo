@@ -98,7 +98,7 @@ struct Picture(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
     ) raises:
         """`update` in `theme`, as a `UI` updates it; `disabled` fades it, as
         a disabled part of a `UI` does. It takes no input, so `free`,
-        `focus` and `at` go unused."""
+        `focus`, and `at` go unused."""
         _replace_look(self._look, theme.picture(self.style, disabled=disabled))
 
     def _place(mut self, rect: Rectangle):

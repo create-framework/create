@@ -12,7 +12,7 @@ from create.image.pixel_buffer import PixelBuffer
 comptime _LoadFolder = def(Int, Float64, Int, Int, Int) thin abi("C") -> Bool
 """`create_animation_from_folder`: the address of the resolved path, the
 frame rate, the address of the `Optional[Animation]` to load into, the
-program's `_ANIMATION_LAYOUT` and the address of the error `String`;
+program's `_ANIMATION_LAYOUT`, and the address of the error `String`;
 `False`, having written the error, if the frames can't be loaded or the
 layouts differ."""
 
@@ -238,7 +238,7 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
         Numbers in the names are compared by value, not character by
         character, so `frame_2` comes before `frame_10`: the ordering an
         author means and the one zero-padding is usually a workaround for.
-        Files that are not BMP, PNG or JPEG are skipped; a directory with no
+        Files that are not BMP, PNG, or JPEG are skipped; a directory with no
         images at all raises rather than yielding an empty animation. An
         `fps` that isn't more than 0 stops the program.
         """

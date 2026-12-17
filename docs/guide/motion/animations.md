@@ -55,7 +55,7 @@ them. A rate that isn't more than 0 stops the program, as an empty list of frame
 An animator starts stopped, on frame 0. There are two ways to drive it, for two kinds of situation:
 
 - **Call `set_animation(animation)` every frame to choose what should be showing.** Setting the same
-  animation keeps its place while it is playing, paused or finished. A stopped animator or one
+  animation keeps its place while it is playing, paused, or finished. A stopped animator or one
   switching to a different animation starts looping from frame 0.
 - **Commands, for something that just happened**, such as a key press or a hit: `play(animation)`
   plays once and holds the last frame; `loop(animation)` loops forever. Both always start from frame

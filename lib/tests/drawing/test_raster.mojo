@@ -632,7 +632,7 @@ def test_fill_span_alpha_matches_over_exhaustively() raises -> None:
 
 
 def test_fill_span_over_translucent_pixels_matches_over() raises -> None:
-    # Opaque, transparent and translucent pixels in one run of four and a
+    # Opaque, transparent, and translucent pixels in one run of four and a
     # tail: each must take what `Color.over` gives it.
     var under = [
         Color(200, 150, 50, 255),
@@ -964,8 +964,8 @@ def _modes() -> List[BlendMode]:
 
 
 def _mixed_under(width: Int, height: Int = 1) raises -> MemorySurface:
-    """`width` by `height` pixels, opaque, translucent and transparent mixed, so
-    a group of four is sometimes all opaque and sometimes not."""
+    """`width` by `height` pixels, opaque, translucent, and transparent mixed,
+    so a group of four is sometimes all opaque and sometimes not."""
     var under = [
         Color(200, 150, 50, 255),
         Color(10, 200, 90, 255),

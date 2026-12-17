@@ -11,7 +11,7 @@ field, and a ring is drawn round it so the player can see where they are. Focus 
 ways, each worked out in `ui.update` before any widget acts:
 
 - **A click** on any widget the player can use gives it focus: every kind but a label, a progress
-  bar, a panel and a picture. A click where there is no widget, or on one of those, takes focus
+  bar, a panel, and a picture. A click where there is no widget, or on one of those, takes focus
   away.
 - **Tab and Shift+Tab** move it to the next or previous widget, in the order they are drawn,
   skipping disabled and hidden ones and wrapping round at the ends.
@@ -24,11 +24,11 @@ ways, each worked out in `ui.update` before any widget acts:
 - **`ui.focus(handle)`** gives a widget focus from the program, with its ring showing. A dialog
   gives its first field focus as it opens.
 - **Escape**, or a gamepad's east button, takes focus away, and so does `ui.clear_focus()`. So does
-  disabling, hiding or removing the focused widget.
+  disabling, hiding, or removing the focused widget.
 
 `ui.is_focused(handle)` asks whether a widget has it.
 
-**Focus brings its widget into view.** When Tab, an arrow, a gamepad or `ui.focus` moves focus onto
+**Focus brings its widget into view.** When Tab, an arrow, a gamepad, or `ui.focus` moves focus onto
 a widget in a [scroll area](widgets.md#scroll-areas) that has scrolled it out of sight, the scroll
 area scrolls by the least that shows all of it, its ring included, so the player never loses the
 focus off the edge of a list. A click doesn't scroll, since what was clicked is in view already.
@@ -85,7 +85,7 @@ and `unbind`, as it does its own:
 | `Action.UI_PREVIOUS` | Shift+Tab | |
 
 A direction both moves focus and steps the focused widget, as the table above says, so binding D to
-`UI_RIGHT` moves focus right and steps a slider up. Home, End and a text field's editing keys stay
+`UI_RIGHT` moves focus right and steps a slider up. Home, End, and a text field's editing keys stay
 on their keys. The keys are in player 0's actions and are read from the keyboard whichever player a
 `UI` belongs to; the gamepad buttons are in every player's, and each pad reads its own player's (see
 [Several UIs](#several-uis)). The left stick moves focus as the d-pad does, and isn't an action.
@@ -99,22 +99,22 @@ app.input.unbind(Action.UI_BACK)
 app.input.bind(Action.UI_BACK, Gamepad.EAST)
 ```
 
-**Keys act only on focus from the keyboard, a gamepad or `ui.focus`, not on focus from a click.** A
+**Keys act only on focus from the keyboard, a gamepad, or `ui.focus`, not on focus from a click.** A
 button the player just clicked has focus, but Space doesn't press it again: in a game, Space usually
 belongs to the game. The arrows are the same: after a click they still move the player, not the
 focus. A text field is the exception, since it takes typing however it got focus.
 
 ## Focus rings
 
-**A focused widget shows a ring round it when focus came from the keyboard, a gamepad or
+**A focused widget shows a ring round it when focus came from the keyboard, a gamepad, or
 `ui.focus`.** After a click, the pointer already shows where the player is, so no ring is drawn. The
 ring follows the widget's shape, its corners rounded by the widget's own radius grown by the gap
 between them: a rounded rectangle round a button or a slider's handle, a circle round a chosen
 option. It is drawn after every widget, so nothing covers it. A text field shows focus its own way
 instead, by a thicker outline in the `primary` colour and its caret.
 
-The ring's thickness, gap and colour come from the `UI`'s `focus_ring`, a `FocusRing`; its colour is
-the colours' `primary` unless it sets one; it is 2 thick, 2 away from the widget.
+The ring's thickness, gap, and colour come from the `UI`'s `focus_ring`, a `FocusRing`; its colour
+is the colours' `primary` unless it sets one; it is 2 thick, 2 away from the widget.
 `self.ui.set_focus_ring(ring)` changes it (see [Sizes and states](themes.md#sizes-and-states)).
 
 ## Keeping the game's input apart
@@ -147,12 +147,12 @@ input](../interaction/typing.md#enabling-text-input)).
 
 ## Several UIs
 
-Widgets the player moves between belong in **one `UI`**: Tab, the d-pad and focus all stay within a
+Widgets the player moves between belong in **one `UI`**: Tab, the d-pad, and focus all stay within a
 `UI`. A program can still have more than one, for groups that are separate, such as each player's
 menu in a split-screen game. They take turns at the devices:
 
-- **The keyboard** is held by the `UI` whose focus takes keys. Another `UI` then ignores Tab, typing
-  and the other keys, and a click in it takes the keyboard over.
+- **The keyboard** is held by the `UI` whose focus takes keys. Another `UI` then ignores Tab,
+  typing, and the other keys, and a click in it takes the keyboard over.
 - **The mouse** is held by the `UI` with a widget held, so dragging a slider in one doesn't press a
   button in another.
 - **Gamepads** don't take turns: `UI(player=n)` listens to one player's pad only, so each player's

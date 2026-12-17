@@ -1,6 +1,6 @@
 """Changing the widget tree while it runs: `remove` takes a widget and what
 is inside it out for good, and `visible` hides a part of the tree, which then
-takes no room, reacts to nothing and loses focus, until it is shown again."""
+takes no room, reacts to nothing, and loses focus, until it is shown again."""
 from std.testing import (
     TestSuite,
     assert_equal,

@@ -4,10 +4,10 @@
 struct Color
 ```
 
-A colour: red, green and blue, each from 0 to 255, and an alpha from 0 (invisible) to 255 (opaque, the default).
+A colour: red, green, and blue, each from 0 to 255, and an alpha from 0 (invisible) to 255 (opaque, the default).
 
 `Color(200)` is a gray. Build one from text with `hex`, or from hue,
-saturation and value with `hsv`; the named colours (`RED`, `TRANSPARENT`,
+saturation, and value with `hsv`; the named colours (`RED`, `TRANSPARENT`,
 …) are constants. `with` and `lerp` derive new colours.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
@@ -63,7 +63,7 @@ def hex(code: String) raises -> Self
 
 Build a color from a CSS hex string: `Color.hex("#336699")`.
 
-Accepts `#rgb`, `#rgba`, `#rrggbb` and `#rrggbbaa`; the leading `#` is
+Accepts `#rgb`, `#rgba`, `#rrggbb`, and `#rrggbbaa`; the leading `#` is
 optional and case does not matter. The short forms double each digit,
 as CSS does, so `"#f80"` is `"#ff8800"`. Alpha defaults to opaque.
 
@@ -121,7 +121,7 @@ black or white text against it, with 0.18 as the crossover.
 def to_hsv(self) -> Tuple[Float64, Float64, Float64]
 ```
 
-Inverse of `hsv`: hue in degrees, saturation and value in 0..1.
+Inverse of `hsv`: hue in degrees, saturation, and value in 0..1.
 
 Hue is 0.0 for grays, which have none.
 

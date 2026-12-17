@@ -1,4 +1,4 @@
-"""`Dropdown`: opening, choosing and closing by the mouse, its list drawn
+"""`Dropdown`: opening, choosing, and closing by the mouse, its list drawn
 over everything in a `UI`, scrolling a long list, and opening upwards."""
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
@@ -15,7 +15,7 @@ from _input import (
 
 comptime _FIELD = Rectangle((0, 50), 200, 40)
 """Its field: from 30 to 70 up. The open list below it has its items' middles
-at 2, 38 down and 78 down."""
+at 2, 38 down, and 78 down."""
 
 
 def _item(i: Int) -> Point:

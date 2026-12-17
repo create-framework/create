@@ -33,7 +33,7 @@ Implements `Copyable`, `Deinitable`, `Drawable`, `Movable`, `Widget`.
 - `style: Style`: Its own style, over the default card.
 - `padding: OptionalNumber`: How far inside its edges a `UI` places the widgets in it: twice the `UI`'s `spacing` when `None`.
 - `gap: OptionalNumber`: What a `UI` leaves between each widget in it and the next: the `UI`'s `spacing` when `None`.
-- `align: Optional[Align]`: Where a `UI` sets the widgets in it across it, each as wide as it prefers: at the left, centre or right. Each stretches across it when `None`.
+- `align: Optional[Align]`: Where a `UI` sets the widgets in it across it, each as wide as it prefers: at the left, centre, or right. Each stretches across it when `None`.
 
 ## Constructors
 

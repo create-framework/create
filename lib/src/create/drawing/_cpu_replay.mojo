@@ -4,7 +4,7 @@
 what every capture and pixel read runs on either backend. Rectangles and
 circles are rasterised from their equations, row by row; every other shape
 through the pieces `shape_pieces` cuts it into; text and images by blitting.
-Shadows, clips and antialiasing are applied around those here, so no
+Shadows, clips, and antialiasing are applied around those here, so no
 rasteriser in `_raster.mojo` knows about any of them.
 """
 
@@ -595,7 +595,7 @@ struct _Prepared(Movable):
     """What a command is drawn from besides its own fields, made by
     `CpuReplay._prepare_commands` before the frame's first command is drawn: its text
     laid out, and its shadow masks and inset layer built, so drawing it
-    changes no cache, builds nothing and calls no FreeType."""
+    changes no cache, builds nothing, and calls no FreeType."""
 
     var glyphs: List[LaidGlyph]
     """A text command's glyphs, unless it casts an inset shadow."""
@@ -790,7 +790,7 @@ def _draws_in_tiles(width: Int, height: Int, commands: Int) -> Bool:
 
 struct _TileJob(Movable):
     """What every tile of a replay reads, handed to the pool by address.
-    The replay, its resources, the prepared frame, the commands and the
+    The replay, its resources, the prepared frame, the commands, and the
     scratches stay where they are, alive and unchanged until every tile is
     drawn, and each thread writes only its own scratch and its tile's
     rows."""
@@ -879,7 +879,7 @@ struct CpuReplay(Movable):
     threads, kept between replays."""
     var shadow_masks: Dict[Int, ArcPointer[BlurredMask]]
     """Blurred image silhouettes, keyed by `shadow_mask_key`: an image's
-    shadow is blurred once per image, device size and blur, not per frame."""
+    shadow is blurred once per image, device size, and blur, not per frame."""
 
     def __init__(out self):
         self.antialiasing = Antialiasing.OFF
@@ -923,7 +923,7 @@ struct CpuReplay(Movable):
         `antialiasing` the level to replay at.
 
         The frame is prepared first (`_prepare`), every clip's rows and every
-        command's layouts, masks and layers, so no row table moves while a
+        command's layouts, masks, and layers, so no row table moves while a
         surface points into it, and then drawn from that (`_draw`): in tiles
         of rows on the process's pool of threads (`_draw_tiles`), unless it
         is too small to gain from them (`_draws_in_tiles`), the pool has one
@@ -1187,7 +1187,7 @@ struct CpuReplay(Movable):
             p.glyphs = _layout_text(res, c, scale, m, 0)
             p.reach(_glyph_rows(c, m, scale, p.glyphs))
         else:
-            # A shape, an image, a clear or the letterbox: the inset shadow
+            # A shape, an image, a clear, or the letterbox: the inset shadow
             # of a region or a curve stays inside it.
             p.reach(shape_rows(c, m, scale))
 
@@ -1304,7 +1304,7 @@ struct CpuReplay(Movable):
         says `c` is that command's outer shadow, drawn from its shadow's
         part.
 
-        A region, text or an image whose transform can't be undone, such as
+        A region, text, or an image whose transform can't be undone, such as
         after `canvas.scale(0)`, covers nothing, shadows included, and is
         skipped here, so no rasteriser inverts it (see `covers_pixels`)."""
         if not covers_pixels(c):

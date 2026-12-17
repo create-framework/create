@@ -1,7 +1,7 @@
 # Audio
 
 Sound effects and music bring a program to life. This page explains how to load a sound from a file
-or make one from scratch, how to play it and how to control each sound while it plays.
+or make one from scratch, how to play it, and how to control each sound while it plays.
 
 ## How sound is stored
 
@@ -57,7 +57,7 @@ since copies share their samples.
 var chime = Sound.load("assets/chime.wav")
 ```
 
-- **Loading:** `Sound.load(path)` reads WAV, OGG, FLAC or MP3, chosen by the file's contents, not
+- **Loading:** `Sound.load(path)` reads WAV, OGG, FLAC, or MP3, chosen by the file's contents, not
   its extension. The whole file is decoded at load, to 16-bit samples whatever the file held. It
   raises, naming the path, for a file it can't read or one with no samples.
 - **Synthesising:** `Sound.from_samples(samples, channels=1, sample_rate=44100)` makes a sound from
@@ -66,9 +66,9 @@ var chime = Sound.load("assets/chime.wav")
   Each such group, one sample for every channel, is called an audio *frame*, which has nothing to do
   with the frames a program draws. The program stops unless `channels` and `sample_rate` are each
   more than 0 and the samples make up whole frames.
-- **Reading:** `channels()`, `sample_rate()`, `frame_count()` and `duration()`, in seconds, describe
-  the sound. `sample(frame, channel=0)` reads one sample back, from `-1.0` to `1.0`, and is `0.0`
-  outside the sound, so drawing its waveform needs no checks for running off either end.
+- **Reading:** `channels()`, `sample_rate()`, `frame_count()`, and `duration()`, in seconds,
+  describe the sound. `sample(frame, channel=0)` reads one sample back, from `-1.0` to `1.0`, and is
+  `0.0` outside the sound, so drawing its waveform needs no checks for running off either end.
 
 ## Playing
 
@@ -78,8 +78,8 @@ than raising an error, so the program still runs.
 
 `audio.play(sound)` plays a sound once, and `audio.loop(sound)` plays it over and over until
 stopped. Each returns a `Playback`, which stands for that one playing of the sound, so the program
-can pause it, change its volume or stop it later. It is a playhead in the sound, as an `Animator` is
-in an animation. One sound can be playing several times at once, each with its own `Playback`:
+can pause it, change its volume, or stop it later. It is a playhead in the sound, as an `Animator`
+is in an animation. One sound can be playing several times at once, each with its own `Playback`:
 
 ```mojo
 # In `update`, with `audio: Audio`, `music: Sound`, `jump: Sound` and

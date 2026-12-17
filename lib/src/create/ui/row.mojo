@@ -25,7 +25,7 @@ struct Row(Copyable, Movable, _Kind):
     instead, centred; `Align.TOP` and `Align.BOTTOM` set them against an
     edge. A widget added with an `align` of its own goes by that instead.
 
-    In a column, a panel or a scroll area it is a strip as tall as its
+    In a column, a panel, or a scroll area it is a strip as tall as its
     tallest widget, or the `height` it was added with. Elsewhere, with no
     `rect` of its own, it is as big as what is inside it.
     """
@@ -38,7 +38,7 @@ struct Row(Copyable, Movable, _Kind):
     everything it places with it."""
     var align: Optional[Align]
     """Where its widgets sit across it, each as tall as it prefers: at
-    the top, centre or bottom. Each stretches across it when `None`."""
+    the top, centre, or bottom. Each stretches across it when `None`."""
     var gap: OptionalNumber
     """What is left between each widget and the next: the `UI`'s `spacing`
     when `None`."""

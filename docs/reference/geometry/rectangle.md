@@ -35,7 +35,7 @@ counter-clockwise (y is up), as `canvas.rotate(...)` turns
 what it draws; `width` and `height` stay its own width and height. Every
 test sees the turned shape, exactly, and `left()`/`right()`/`bottom()`/
 `top()` and `bounds()` are its upright bounding box's. Drawn, it is the
-upright rectangle turned, so a gradient fill, the rounding and the
+upright rectangle turned, so a gradient fill, the rounding, and the
 stroke turn with it, while a shadow's offset stays screen-fixed unless
 `shadow_follows_transform` is set, as for any turned shape.
 
@@ -142,7 +142,7 @@ Whether `p` is inside, its boundary included.
 def contains[G: Geometry](self, other: G) -> Bool
 ```
 
-Whether the whole of `other`, any shape or curve, lies inside, its boundary included. Rounded corners count, on both. A curve (an `Arc`, `Bezier` or `Spline`) is followed as `intersects` follows it, every segment of it flattened to within 1e-4 of its size, so a curve grazing the edge from inside is decided only that closely.
+Whether the whole of `other`, any shape or curve, lies inside, its boundary included. Rounded corners count, on both. A curve (an `Arc`, `Bezier`, or `Spline`) is followed as `intersects` follows it, every segment of it flattened to within 1e-4 of its size, so a curve grazing the edge from inside is decided only that closely.
 
 ```mojo
 def contains(self, s: Sector) -> Bool
@@ -201,7 +201,7 @@ It turned by `angle` radians, counter-clockwise, about `about`; this one is unch
 def scale(self, factor: Number, *, about: Point) -> Self
 ```
 
-It scaled evenly by `factor` about `about`: its width, height and corner radius, and its distance from `about`. A factor below 0 scales as 0, collapsing it onto `about`; this one is unchanged.
+It scaled evenly by `factor` about `about`: its width, height, and corner radius, and its distance from `about`. A factor below 0 scales as 0, collapsing it onto `about`; this one is unchanged.
 
 ### `inset`
 

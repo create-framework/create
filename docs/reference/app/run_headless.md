@@ -27,7 +27,7 @@ the program. Every frame runs and is drawn, whatever
 `app.time.set_frame_mode` asks for: there are no events to wait for. A
 program that feeds `app.input` itself (a test
 pressing keys) gets the windowed loops' frame boundaries: a press,
-release or typed text lasts the frame it was fed in, while a key held
+release, or typed text lasts the frame it was fed in, while a key held
 down stays down.
 
 `backend=RenderBackend.GPU` runs the same frames through the GL backend
@@ -41,7 +41,7 @@ backends as it does in a window.
 
 `autoscale` is `run`'s too: how the design maps onto the framebuffer.
 
-A `width`, `height`, `window_size` or `frames` that isn't more than 0
+A `width`, `height`, `window_size`, or `frames` that isn't more than 0
 stops the program.
 
 ```mojo
@@ -53,11 +53,11 @@ def run_headless[P: Program](
 
 Run `P` without a window with `settings`, and return the last frame as an `Image`, as `run_headless`'s other form does.
 
-The design size, the frame limit, the backend, the antialiasing and the
+The design size, the frame limit, the backend, the antialiasing, and the
 autoscale are the settings'; `headless` and the window settings are
 ignored. A run whose `frames` is `None` lasts until `app.window.close()`.
 `window_size` is the pixel size of the window the run stands in for, as
 in the other form.
 
-A `width`, `height`, `window_size` or `frames` that isn't more than 0
+A `width`, `height`, `window_size`, or `frames` that isn't more than 0
 stops the program.

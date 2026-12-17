@@ -57,7 +57,7 @@ comptime _Widget = Variant[
 ]
 """The kinds of node a tree holds. Storage only: what each does is its own,
 reached through `_describe_kind`, `_draw_widget`, `_update_widget`,
-`_measure_widget` and `_place_widget`."""
+`_measure_widget`, and `_place_widget`."""
 
 
 def _kind_of[W: AnyType]() -> Int:
@@ -285,7 +285,7 @@ struct _Description(Copyable, Movable):
     """Whether the mouse holds it: pressed on it and not let go."""
     var captures_keys: Bool
     """Whether it takes every key and push itself while focused, such as a
-    dropdown with its list open: the arrows, Enter, Space, Escape and the
+    dropdown with its list open: the arrows, Enter, Space, Escape, and the
     gamepad's buttons, which then move and clear no focus."""
     var popup: Optional[Rectangle]
     """What it draws over everything else, such as a dropdown's open list,
@@ -347,11 +347,11 @@ struct _Reply(Copyable, Movable):
 
 # The only functions that know which kinds of node a tree holds: each
 # matches a node's kind and hands it to that kind's own fields and methods.
-# A widget that is a `_TreeWidget` is updated, measured and placed through
+# A widget that is a `_TreeWidget` is updated, measured, and placed through
 # one branch shared by every such kind, and drawn through one shared by
 # every `_Framed` widget, so a new widget needs an arm in `_Widget`, the
-# conformance and a branch in `_describe_kind`, which differs for each.
-# The layout nodes, and the widgets that are updated, placed or drawn their
+# conformance, and a branch in `_describe_kind`, which differs for each.
+# The layout nodes, and the widgets that are updated, placed, or drawn their
 # own way, keep branches of their own.
 
 
@@ -522,7 +522,7 @@ def _draw_popup(widget: _Widget, mut canvas: Canvas):
 
 
 def _draw_widget(widget: _Widget, mut canvas: Canvas):
-    """Draw `widget`: a scroll area its bar; a column, row or space nothing."""
+    """Draw `widget`: a scroll area its bar; a column, row, or space nothing."""
     if widget.isa[Dropdown]():
         widget[Dropdown]._draw_field(canvas)  # its list comes later
     elif widget.isa[ScrollArea]():

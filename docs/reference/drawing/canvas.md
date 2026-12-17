@@ -15,7 +15,7 @@ the geometry it reports.
 
 A `mut` parameter because the program renders on it, and the recording it
 appends to is the frame's whole output. What it does *not* carry is a
-setting, the clock or input: everything that outlives a frame is in
+setting, the clock, or input: everything that outlives a frame is in
 `App`, handed to `update` beside it. A `Canvas` that carried a dial would be offering to
 change something it is not around to see the effect of.
 
@@ -49,7 +49,7 @@ as the program asked for it, paired with the current transform), never
 device pixels. A style is resolved at record time, so a later `fill(...)`
 cannot reach back and change what an earlier command paints.
 
-Every pixel write blends source-over, so a fill, stroke, image, glyph or
+Every pixel write blends source-over, so a fill, stroke, image, glyph, or
 `background` with `a < 255` composites with what is already there,
 unless `blend_mode` picks another way to combine them.
 
@@ -69,7 +69,7 @@ def __init__(
 ) raises
 ```
 
-An offscreen canvas of `width` by `height` screen units, with `pixel_scale` pixels to the unit: `pixel_scale=canvas.pixel_scale()` matches the window's density. The program stops unless `width`, `height` and `pixel_scale` are each more than 0.
+An offscreen canvas of `width` by `height` screen units, with `pixel_scale` pixels to the unit: `pixel_scale=canvas.pixel_scale()` matches the window's density. The program stops unless `width`, `height`, and `pixel_scale` are each more than 0.
 
 Screen space as on the frame canvas: origin centred, y up. Always
 rasterised on the CPU, whatever backend the program runs on; what
@@ -131,7 +131,7 @@ The rectangle `text` covers when drawn in `style`, applied over the current styl
 def pixel_scale(self) -> Float64
 ```
 
-Pixels per screen unit: what font size, stroke thickness and image size are scaled by. On the window's canvas, the frame's pixel density times the design's scale under autoscale.
+Pixels per screen unit: what font size, stroke thickness, and image size are scaled by. On the window's canvas, the frame's pixel density times the design's scale under autoscale.
 
 ### `left`
 
@@ -215,7 +215,7 @@ def transform(mut self) -> _TransformGuard[origin_of(self)]
 
 Keep the current transform for a `with` block, and restore it when the block ends, as Processing's `pushMatrix` and `popMatrix` do.
 
-`translate`, `rotate` and `scale` inside the block are undone at its
+`translate`, `rotate`, and `scale` inside the block are undone at its
 end, so a helper that draws with them doesn't change what its
 caller draws next.
 
@@ -281,7 +281,7 @@ Each keyword applied does what the style call named after it does:
 `fill=` what `fill(...)` does, `fill_enabled=` what `fill_enabled(...)`
 does, and a keyword for one detail of a part, such as `shadow_blur=`,
 what that keyword of the part's call does, `shadow(blur=...)`. The rest
-of the style is kept. `fill=` takes a colour, a role or a `Gradient`,
+of the style is kept. `fill=` takes a colour, a role, or a `Gradient`,
 as `fill(...)` does. With no keywords it only scopes: for helpers that
 set style before rendering, where without it a callee's
 `disable_stroke()` silently applies to whatever the caller renders
@@ -329,7 +329,7 @@ def clip[S: Region](
 ) -> _ClipGuard[origin_of(self)]
 ```
 
-Render only inside `shape` for a `with` block, or, with `invert`, only outside it. `shape` is any `Region`: a `Rectangle`, `Circle`, `Triangle`, `Sector`, `Polygon` or `Shape`, rounded by its own `corner_radius`; a polygon's inside is by the nonzero rule, and a path's by its `fill_rule`.
+Render only inside `shape` for a `with` block, or, with `invert`, only outside it. `shape` is any `Region`: a `Rectangle`, `Circle`, `Triangle`, `Sector`, `Polygon`, or `Shape`, rounded by its own `corner_radius`; a polygon's inside is by the nonzero rule, and a path's by its `fill_rule`.
 
 ```mojo
 with canvas.clip(Rectangle((0, 0), 200, 120)):
@@ -406,7 +406,7 @@ Paint the inside of shapes in the colour scheme's colour for `role`, such as `Co
 def fill(mut self, gradient: Gradient)
 ```
 
-Paint the inside of shapes with `gradient`, switching the fill on. It spans each shape's own bounding box, so it moves and turns with the shape; see `Gradient`. Only fills take one: strokes, text and shadows keep their colours.
+Paint the inside of shapes with `gradient`, switching the fill on. It spans each shape's own bounding box, so it moves and turns with the shape; see `Gradient`. Only fills take one: strokes, text, and shadows keep their colours.
 
 Holds until a `fill(color)` or `fill(role)` replaces it or the frame
 ends. The fill colour is kept meanwhile, so `fill(color)` alone brings
@@ -522,7 +522,7 @@ Break every stroke into dashes: `StrokeDash.DASHED` or `DOTTED`, scaled to the s
 def corner_radius(mut self, radius: Number)
 ```
 
-Round the shapes built from numbers by `rectangle`, `triangle`, `polygon` and `sector`, in world units, unless a call names its own `corner_radius`. A shape value carries its own radius, so `draw(shape)` and `clip(shape)` ignore this one: what is drawn from a shape is what its `contains` tests. Clamped per shape as the shape describes.
+Round the shapes built from numbers by `rectangle`, `triangle`, `polygon`, and `sector`, in world units, unless a call names its own `corner_radius`. A shape value carries its own radius, so `draw(shape)` and `clip(shape)` ignore this one: what is drawn from a shape is what its `contains` tests. Clamped per shape as the shape describes.
 
 ### `clear`
 
@@ -535,7 +535,7 @@ Discard everything drawn so far, back to how the canvas started.
 An offscreen canvas is transparent again. The frame canvas starts
 the frame over: opened with the clear to grey 200 while the
 autoclear is on, or from the last frame's pixels while it is off.
-Style, transform, camera and settings are untouched (this undoes
+Style, transform, camera, and settings are untouched (this undoes
 drawing, not state), and inside a `clip` block the clip still
 applies to what is drawn next. To paint over what is there instead,
 use `background()`.
@@ -592,7 +592,7 @@ bars are absent because they belong to a window this image is not of.
 The same call under either backend produces the same image: the
 capture is rasterised on the CPU from the recorded commands, so the
 GPU path needs no readback. That is what makes this the export to use
-for artwork, posters and golden-image tests; use `save_screenshot` for
+for artwork, posters, and golden-image tests; use `save_screenshot` for
 what the user actually saw.
 
 `transparent` drops the frame's `background`, leaving alpha 0 wherever
@@ -618,7 +618,7 @@ their alpha rather than dropping a `background` it has painted.
 
 `naming` says how the file is named from `path` (see `FileNaming`).
 Given a path, the file is saved there, replacing one already there;
-with no path, it is saved as `image-0001.png`, `image-0002.png` and
+with no path, it is saved as `image-0001.png`, `image-0002.png`, and
 so on, numbered on from the highest already in the folder, so it
 never replaces an earlier one.
 
@@ -675,7 +675,7 @@ def snapshot(mut self, region: Rectangle, pixel_scale: Number = SIMD(1)) raises 
 What this frame has drawn so far inside `region`, as an `Image` of `region.w * pixel_scale` by `region.h * pixel_scale` pixels.
 
 `region` is in screen space, like `color_at`'s position, so it is always
-upright. A turned region, a scale that is not more than 0 or a size
+upright. A turned region, a scale that is not more than 0, or a size
 that rounds to fewer than one pixel on either side stops the program. Outside
 the screen the image is transparent.
 
@@ -715,7 +715,7 @@ An offscreen canvas writes at once: its own pixels, at its own
 density, alpha kept: it has no window to have been seen in.
 
 `naming` names the file as `save_image`'s does; with no path, it is
-saved as `screenshot-0001.png`, `screenshot-0002.png` and so on.
+saved as `screenshot-0001.png`, `screenshot-0002.png`, and so on.
 
 A relative `path` is resolved against the directory of the calling
 source file, as `save_image`'s is.
@@ -782,7 +782,7 @@ Since they run then, a failure to write while recording, such as a
 full disk or a folder deleted while it runs, can't raise here. It
 ends the recording and removes its `.partial` file instead, and
 `is_recording` reads false. The next `start_recording`,
-`stop_recording` or `cancel_recording` raises it rather than doing
+`stop_recording`, or `cancel_recording` raises it rather than doing
 its own work, so a `try` around that call reports it. A failure no
 call has reported by the time the run ends is raised as it ends.
 
@@ -798,11 +798,11 @@ resizing the window, and on the GPU changing the antialiasing.
 
 Recording on an offscreen canvas, a path without the `.gif` ending,
 or giving both `seconds` and `frames` stops the program. Each of
-`seconds`, `frames`, `fps` and `pixel_scale` must be more than 0,
+`seconds`, `frames`, `fps`, and `pixel_scale` must be more than 0,
 and `fps` must be at most 50. A failure to open the file raises.
 
 `naming` names the file as `save_image`'s does; with no path, it is
-saved as `recording-0001.gif`, `recording-0002.gif` and so on.
+saved as `recording-0001.gif`, `recording-0002.gif`, and so on.
 
 A relative `path` is resolved against the directory of the calling
 source file, as `save_image`'s is.
@@ -838,7 +838,7 @@ A failure that ended the last recording while it ran (see
 def is_recording(self) -> Bool
 ```
 
-Whether a recording started by `start_recording` is in progress: false once it has finished, been cancelled or failed to write.
+Whether a recording started by `start_recording` is in progress: false once it has finished, been cancelled, or failed to write.
 
 ### `rectangle`
 
@@ -854,7 +854,7 @@ def rectangle(
 )
 ```
 
-Draw the `width` by `height` rectangle centred on `position`, its corners rounded by `corner_radius`, or by the style's when not given (clamped to half the shorter side), and turned about its centre by `rotation` radians counter-clockwise, as `Rectangle` describes it. A width, height or corner radius below 0 draws as 0.
+Draw the `width` by `height` rectangle centred on `position`, its corners rounded by `corner_radius`, or by the style's when not given (clamped to half the shorter side), and turned about its centre by `rotation` radians counter-clockwise, as `Rectangle` describes it. A width, height, or corner radius below 0 draws as 0.
 
 ### `circle`
 
@@ -1057,7 +1057,7 @@ def triangle(
 )
 ```
 
-Draw the triangle through `a`, `b` and `c`, its corners rounded by `corner_radius`, or by the style's when not given, as `Triangle` describes it. A radius below 0 leaves the corners sharp.
+Draw the triangle through `a`, `b`, and `c`, its corners rounded by `corner_radius`, or by the style's when not given, as `Triangle` describes it. A radius below 0 leaves the corners sharp.
 
 ### `draw`
 
@@ -1188,11 +1188,11 @@ def tint(mut self, color: Color)
 
 Multiply whatever is rendered next by `color`, channel by channel.
 
-Reaches fill, gradient, stroke, text, image and shadow alike, never
+Reaches fill, gradient, stroke, text, image, and shadow alike, never
 `background`. `Color.WHITE` (the default) leaves it untouched; a
 colour recolours and darkens, and its alpha fades like `opacity`,
 which it stacks with. Tints a whole look at once, where `fill`,
-`stroke` and `text_color` each set one part:
+`stroke`, and `text_color` each set one part:
 
 ```mojo
 with canvas.style(tint=Color(255, 90, 90)):
@@ -1213,7 +1213,7 @@ Multiply whatever is rendered next by the colour scheme's colour for `role`, as 
 def opacity(mut self, value: Number)
 ```
 
-Fade whatever is rendered next: fill, gradient, stroke, text, image and shadow alike, never `background`. `1.0` (the default) leaves it untouched; `0.0` renders nothing visible. Each shape composites once, so a translucent one is evenly translucent, stroke and fill included. Resolved at record time, like every other style setting: it cannot reach back and fade what was already rendered.
+Fade whatever is rendered next: fill, gradient, stroke, text, image, and shadow alike, never `background`. `1.0` (the default) leaves it untouched; `0.0` renders nothing visible. Each shape composites once, so a translucent one is evenly translucent, stroke and fill included. Resolved at record time, like every other style setting: it cannot reach back and fade what was already rendered.
 
 ### `blend_mode`
 
@@ -1223,7 +1223,7 @@ def blend_mode(mut self, mode: BlendMode)
 
 Combine whatever is rendered next with what is already there by `mode` (`BlendMode.ADD` for glows, `MULTIPLY` for shadows), instead of painting over it. `BlendMode.NORMAL` (the default) paints over.
 
-Applies to shapes, text and images, never to `background`.
+Applies to shapes, text, and images, never to `background`.
 
 ### `shadow`
 
@@ -1239,12 +1239,12 @@ def shadow(
 )
 ```
 
-Cast a shadow behind what is rendered next, switching shadows on. Parts left unset keep their current values, so `shadow(blur=12)` changes only the blur, and `shadow()` with none switches the shadow on as it was; `enable_shadow()` says that more plainly. Shadows are off by default, and start at a translucent black, an offset of `(4, -4)` (down and right, since y is up), a blur of 8 and no spread. `color` is a `Color` or a `ColorRole`, whose colour follows the canvas's colour scheme, as `fill(role)`'s does.
+Cast a shadow behind what is rendered next, switching shadows on. Parts left unset keep their current values, so `shadow(blur=12)` changes only the blur, and `shadow()` with none switches the shadow on as it was; `enable_shadow()` says that more plainly. Shadows are off by default, and start at a translucent black, an offset of `(4, -4)` (down and right, since y is up), a blur of 8, and no spread. `color` is a `Color` or a `ColorRole`, whose colour follows the canvas's colour scheme, as `fill(role)`'s does.
 
 Works like CSS `drop-shadow`: the shadow is the shape's whole
 silhouette, fill and stroke together, cast once, so a translucent
 fill shows its own shadow through it. Lines cast their stroke, text
-its glyphs and images their alpha. `blur` is the CSS blur radius,
+its glyphs, and images their alpha. `blur` is the CSS blur radius,
 twice the Gaussian's standard deviation; `spread` grows the
 silhouette before blurring. Both are world units, scaled like a
 coordinate.
@@ -1275,7 +1275,7 @@ canvas.rectangle((0, 0), 120, 80)
 def enable_shadow(mut self)
 ```
 
-Switch shadows back on, with the colour, offset, blur, spread and the rest they had. `shadow(...)` switches them on too. Off by default.
+Switch shadows back on, with the colour, offset, blur, spread, and the rest they had. `shadow(...)` switches them on too. Off by default.
 
 ### `disable_shadow`
 
@@ -1425,7 +1425,7 @@ face it was drawn with.
 def text_width(self, text: String) raises -> Float64
 ```
 
-How wide `text(text, ...)` would render under the current font, size and weight, in the units the next render call is positioned in: the width of its widest line.
+How wide `text(text, ...)` would render under the current font, size, and weight, in the units the next render call is positioned in: the width of its widest line.
 
 Exact for any prefix of a line too, since glyphs sit advance to
 advance with no kerning, so a caret after a line's first few

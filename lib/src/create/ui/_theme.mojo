@@ -1,9 +1,9 @@
 """Internal: `_Theme`, everything that decides how a widget looks, and the
 looks it resolves for each kind of widget.
 
-A widget's look depends on the colours, the `ui.set_style` styles, the settings
+A widget's look depends on the colours, the `ui.set_style` styles, the settings,
 and the surface it sits on, and on its state: hovered, pressed, dragged,
-focused or disabled. `_Theme` holds the first four as one value, and each of
+focused, or disabled. `_Theme` holds the first four as one value, and each of
 its widget methods turns a widget's own styles and state into the resolved
 styles its parts are drawn in. So a look needs no `UI` to be worked out: a
 `UI` builds its theme with `UI._theme()`, and a widget on its own draws in
@@ -215,7 +215,7 @@ struct _TabsLook(Copyable, Movable):
 struct _DropdownLook(Copyable, Movable):
     """A dropdown's parts, resolved for its state: its field, the text and
     chevron on it, its open list, the items' text, the layer over the item
-    under the pointer and the list's thumb."""
+    under the pointer, and the list's thumb."""
 
     var field: _ResolvedStyle
     var field_text: _ResolvedStyle
@@ -1170,7 +1170,7 @@ struct _Theme(Copyable, Movable):
 
 
 def _body_text() -> Style:
-    """The text of labels, checkboxes and text fields, unless styled."""
+    """The text of labels, checkboxes, and text fields, unless styled."""
     return Style(font_size=16, font_weight=FontWeight.REGULAR)
 
 
@@ -1182,7 +1182,7 @@ def _label_text() -> Style:
 
 def _text_look(style: _ResolvedStyle, alignment: Align) -> _ResolvedStyle:
     """Only the text parts of `style`, placed by `alignment`: the text drawn
-    on a widget, which leaves the widget's fill, stroke and shadow to the
+    on a widget, which leaves the widget's fill, stroke, and shadow to the
     shape beneath it."""
     var look = _ResolvedStyle()
     look.text_color = style.text_color

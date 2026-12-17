@@ -11,7 +11,7 @@ struct _MouseState(Copyable, Movable):
     """The mouse's buttons for `Input`: which are held, which went down or
     came up this frame, and the frame's events in order. Held buttons
     persist from frame to frame; the edges and the events clear. The
-    pointer's position, movement and wheel are `Input`'s own fields, which
+    pointer's position, movement, and wheel are `Input`'s own fields, which
     `Input` updates as it hands each event on."""
 
     var _held: Int
@@ -44,7 +44,7 @@ struct _MouseState(Copyable, Movable):
 
     def events(self) -> ref[self._events] List[MouseEvent]:
         """This frame's events, in the order they came: every move, press,
-        release and scroll, each with the pointer's position and its time.
+        release, and scroll, each with the pointer's position and its time.
         Empty on a frame nothing happened.
 
         The fields say where the frame ended; the events keep what they

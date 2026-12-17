@@ -145,8 +145,8 @@ def _assert_pool_matches(mut canvas: Canvas, mut pool: _Pool, rows: Int) raises:
 
 def _for_every_window[draw: def(mut Canvas) raises thin]() raises:
     """Draw with `draw` at each antialiasing level, and compare its replay
-    whole with windows of 1, 7 and 32 rows, and with tiles drawn on pools of
-    1, 2 and 8 threads."""
+    whole with windows of 1, 7, and 32 rows, and with tiles drawn on pools of
+    1, 2, and 8 threads."""
     var pools = List[_Pool]()
     for threads in [1, 2, 8]:
         pools.append(_Pool(threads))

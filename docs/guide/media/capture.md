@@ -30,7 +30,7 @@ canvas.text("Score: " + String(self.score), (0, canvas.top() - 20))
 
 - **`canvas.save_image(path, pixel_scale=1.0, transparent=False)`** saves what the program drew: the
   design size times `pixel_scale`, without the letterbox bars. It comes out the same on every
-  machine and on both backends, so it is the one for artwork, posters and tests. `transparent=True`
+  machine and on both backends, so it is the one for artwork, posters, and tests. `transparent=True`
   leaves the background out, so wherever nothing was drawn is transparent.
 - **`canvas.save_screenshot(path)`** saves what the user saw: the frame's own pixels, letterbox bars
   included, at the window's [pixel density](../basics/coordinates.md#pixel-density). It depends on
@@ -47,7 +47,7 @@ into an image](images.md#drawing-into-an-image)).
 
 ### When a save fails
 
-**Saving can fail**, such as when the folder has been deleted, the disk is full or the program may
+**Saving can fail**, such as when the folder has been deleted, the disk is full, or the program may
 not write there. The call then raises an error. Catch it with `try` to tell the player and carry on,
 rather than end the program (see [Errors](../basics/mojo.md#errors)):
 
@@ -64,7 +64,7 @@ if app.input.just_pressed(Key.S):
 ## Naming the files
 
 **Without a path, every capture gets a file of its own.** `save_image()` saves `image-0001.png`,
-then `image-0002.png` and so on, `save_screenshot()` saves `screenshot-0001.png` and onwards, and
+then `image-0002.png`, and so on, `save_screenshot()` saves `screenshot-0001.png` and onwards, and
 `start_recording()` saves `recording-0001.gif` and onwards. The files go beside the source file that
 makes the call, as every path does (see [File paths](../data/files.md#file-paths)). The first
 capture of a run looks for the highest number already in the folder and carries on from there, so a
@@ -112,7 +112,7 @@ looked.
 `canvas.start_recording(path, seconds=, frames=, fps=30, pixel_scale=1.0, dither=False,
 transparent=False)` records an animated GIF, starting with the frame it is called in. GIF is the
 only format, so the path must end in `.gif`. Without a path, it records `recording-0001.gif`,
-`recording-0002.gif` and so on (see [Naming the files](#naming-the-files)):
+`recording-0002.gif`, and so on (see [Naming the files](#naming-the-files)):
 
 ```mojo
 # In `update`: R records the next five seconds.
@@ -149,7 +149,7 @@ See [lib/examples/capture](../../../lib/examples/capture/main.mojo).
 - **A recording that fails to write stops.** Its frames are written as the frames are shown, after
   `update` has returned, so a failure there, such as a full disk, can't raise from a call of the
   program's. The recording ends instead, its `.partial` file is deleted, and `canvas.is_recording()`
-  is false. The next `start_recording`, `stop_recording` or `cancel_recording` raises the error
+  is false. The next `start_recording`, `stop_recording`, or `cancel_recording` raises the error
   rather than doing anything else, so a `try` around it reports it. If none is called, the error is
   raised when the run ends.
 
@@ -188,4 +188,4 @@ See [lib/examples/capture](../../../lib/examples/capture/main.mojo).
 - `start_recording` raises if it can't open the output file, and `stop_recording` if it can't finish
   it, which deletes the unfinished file. Recording on an offscreen canvas, giving a path without the
   `.gif` ending, or giving both `seconds` and `frames` stops the program. Each of `seconds`,
-  `frames`, `fps` and `pixel_scale` must be more than 0, and `fps` must be at most 50.
+  `frames`, `fps`, and `pixel_scale` must be more than 0, and `fps` must be at most 50.

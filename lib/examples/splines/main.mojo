@@ -2,7 +2,7 @@
 constant speed.
 
 Click to add a point, drag to move one, right-click to remove one. C closes
-the curve; 1, 2 and 3 set its alpha: uniform, centripetal, chordal.
+the curve; 1, 2, and 3 set its alpha: uniform, centripetal, chordal.
 """
 
 from create import *
@@ -84,7 +84,7 @@ struct Splines(Program):
             if i >= 0:
                 _ = self.points.pop(i)
 
-        # C opens or closes the curve, and 1, 2 and 3 pick how it bends through
+        # C opens or closes the curve, and 1, 2, and 3 pick how it bends through
         # the points.
         if app.input.just_pressed(Key.C):
             self.closed = not self.closed

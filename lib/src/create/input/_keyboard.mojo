@@ -6,7 +6,7 @@ from .keyboard_event_kind import KeyboardEventKind
 
 struct _KeyboardState(Copyable, Movable):
     """The keyboard's keys for `Input`: which are held, which went down,
-    came up or were typed this frame, and the frame's events in order.
+    came up, or were typed this frame, and the frame's events in order.
     Held keys persist from frame to frame; the edges and the events clear.
     The most recent key and the typed text are `Input`'s own fields."""
 
@@ -46,12 +46,12 @@ struct _KeyboardState(Copyable, Movable):
         return self._typed.test(key)
 
     def events(self) -> ref[self._events] List[KeyboardEvent]:
-        """This frame's events, in the order they came: every press, repeat
+        """This frame's events, in the order they came: every press, repeat,
         and release, and the text typed, each with its time. Empty on a
         frame nothing happened.
 
         The flags say where the frame ended; the events keep what they
-        lose. Down, up and down again in one frame are two `PRESS`es,
+        lose. Down, up, and down again in one frame are two `PRESS`es,
         though `just_pressed` is true once, and two keys pressed in the
         same frame come in the order they went down.
         """

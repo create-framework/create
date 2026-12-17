@@ -4,7 +4,7 @@
 struct ProgressBar
 ```
 
-A bar filled as far as `value` has got from `minimum` to `maximum`, such as a level loading, a health bar or a cooldown. It reacts to nothing.
+A bar filled as far as `value` has got from `minimum` to `maximum`, such as a level loading, a health bar, or a cooldown. It reacts to nothing.
 
 ```mojo
 # In `__init__`, building the `loading` field:

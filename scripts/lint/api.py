@@ -114,7 +114,7 @@ class Api:
         return start
 
     def line(self, overload: Overload) -> int:
-        """The line of the overload's `def`: the one with its name, owner
+        """The line of the overload's `def`: the one with its name, owner,
         and arguments, or failing that the first with its name and owner."""
         file = self.files.get(overload.path)
         if file is None:

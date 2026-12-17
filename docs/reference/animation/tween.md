@@ -38,9 +38,9 @@ self.slide = Tween(0.3, Easing.OUT_CUBIC)      # in create
 self.position = self.from_position.lerp(self.to_position, self.slide.value())
 ```
 
-Constructed stopped at `start`: nothing moves until `play`, `loop` or
+Constructed stopped at `start`: nothing moves until `play`, `loop`, or
 `ping_pong`. The verbs mean what they mean on `Animator`: `play`
-always restarts from the beginning, `pause` freezes where it is and
+always restarts from the beginning, `pause` freezes where it is, and
 `resume` continues from there.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
@@ -180,7 +180,7 @@ Halt and rewind, putting `value` back to `start`.
 def is_playing(self) -> Bool
 ```
 
-True while the playhead is advancing: false when stopped, paused or finished.
+True while the playhead is advancing: false when stopped, paused, or finished.
 
 ### `is_finished`
 

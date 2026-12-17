@@ -125,7 +125,7 @@ def test_over_a_translucent_pixel_the_mode_shows_as_much_as_it_covers() raises -
 def test_a_span_over_translucent_pixels_matches_one_pixel_at_a_time() raises -> (
     None
 ):
-    # Opaque, transparent and translucent pixels in one four-wide step and
+    # Opaque, transparent, and translucent pixels in one four-wide step and
     # a tail: each must take what `blend` gives it alone.
     var under = [
         _DST,

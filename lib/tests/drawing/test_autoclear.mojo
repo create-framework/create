@@ -221,7 +221,7 @@ struct Dots(Program):
 
 
 def test_ink_from_every_frame_accumulates() raises -> None:
-    # Frames 2, 3 and 4 put dots at x = -20, 0 and 20 (pixels 80, 100, 120).
+    # Frames 2, 3, and 4 put dots at x = -20, 0, and 20 (pixels 80, 100, 120).
     var m = run_headless[Dots](200, 100, 4, antialiasing=Antialiasing.OFF)
     assert_equal(m.pixel(80, 50), Color.RED)
     assert_equal(m.pixel(100, 50), Color.RED)

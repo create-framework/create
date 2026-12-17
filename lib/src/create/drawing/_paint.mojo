@@ -25,7 +25,7 @@ from create.text.font_weight import FontWeight
 
 @fieldwise_init
 struct Paint(Copyable, ImplicitlyCopyable, Movable):
-    """A command's fill, stroke, shadow and blend mode, named as on
+    """A command's fill, stroke, shadow, and blend mode, named as on
     `Style`."""
 
     var fill_color: Color
@@ -95,7 +95,7 @@ struct Paint(Copyable, ImplicitlyCopyable, Movable):
 @fieldwise_init
 struct TextStyle(Copyable, ImplicitlyCopyable, Movable):
     """How text is set and coloured: the face (none for the packaged Noto
-    Sans), its size in world units, weight, slant, alignment and colour.
+    Sans), its size in world units, weight, slant, alignment, and colour.
     What a text command carries and what `TextRenderer` lays out with."""
 
     var font: Optional[Font]

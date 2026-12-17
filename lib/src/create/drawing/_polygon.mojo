@@ -40,7 +40,7 @@ walk across a slab passes over the stretches of no width between them.
 
 A pie is what a round stroke join makes of the corner. The band takes the
 stroke's join instead (`join_corner`): the wedge between the two half
-rectangles closed by a mitre's point, a bevel's straight cut or the pie's
+rectangles closed by a mitre's point, a bevel's straight cut, or the pie's
 arc, so every offset of the polygon turns its corners as the stroke does.
 A slight turn is mitred whatever the join, which on a rounded polygon's
 many shallow corners looks the same and costs one point each.
@@ -319,7 +319,7 @@ def _classify(
     layers: _Layers,
     stroked: Bool,
 ) -> Int:
-    """Whether a stretch with these winding counts is fill, stroke or
+    """Whether a stretch with these winding counts is fill, stroke, or
     neither: inside the polygon offset by `outer` and, if stroked, inside
     it offset by `inner` and off the seams, or not. The polygon's own count
     is read by its rule, `even_odd` or nonzero; a band's is always

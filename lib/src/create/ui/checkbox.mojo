@@ -202,7 +202,7 @@ struct Checkbox(
     def _measure(
         self, mut canvas: Canvas, theme: _Theme
     ) raises -> Tuple[Float64, Float64]:
-        """The size it prefers in `theme`: its box, the gap and its text,
+        """The size it prefers in `theme`: its box, the gap, and its text,
         `control_height` tall."""
         var look = theme.checkbox(
             self.box,

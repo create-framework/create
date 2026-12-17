@@ -1,8 +1,8 @@
-"""Paths: an open line built from straight lines, an arc and curves, drawn as
+"""Paths: an open line built from straight lines, an arc, and curves, drawn as
 a curve is, with caps at its two ends and never filled. A dot travels along it
 at a steady speed, and the nearest point on it follows the mouse.
 
-C switches the caps, J the joins at its corners and D dashes it. X closes it
+C switches the caps, J the joins at its corners, and D dashes it. X closes it
 into a shape, which is filled. The path lights up where the circle at the
 mouse meets it.
 """

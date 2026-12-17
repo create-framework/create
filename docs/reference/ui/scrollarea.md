@@ -43,11 +43,11 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 
 ## Fields
 
-- `rect: Rectangle`: Where the window is: given, or set by what it is in. A turned `rect` turns the window, its bar and the widgets it shows.
+- `rect: Rectangle`: Where the window is: given, or set by what it is in. A turned `rect` turns the window, its bar, and the widgets it shows.
 - `offset: Float64`: How far down its stack the window shows, from 0 at the top. Each layout keeps it between 0 and as far as the stack goes.
 - `max_height: OptionalNumber`: The tallest it grows to fit its stack, with no `rect` of its own: as tall as the stack when `None`.
 - `gap: OptionalNumber`: What a `UI` leaves between each widget in it and the next: the `UI`'s `spacing` when `None`.
-- `align: Optional[Align]`: Where a `UI` sets the widgets in it across it, each as wide as it prefers: at the left, centre or right. Each stretches across it when `None`.
+- `align: Optional[Align]`: Where a `UI` sets the widgets in it across it, each as wide as it prefers: at the left, centre, or right. Each stretches across it when `None`.
 - `track: Style`: The line the thumb runs along: its stroke is its colour and thickness.
 - `thumb: Style`: The line whose length shows how much of the stack the window shows: its stroke is its colour and thickness.
 

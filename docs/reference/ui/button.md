@@ -29,7 +29,7 @@ It is filled in the colours' `primary` unless its `style` says
 otherwise, and its style changes only what it sets:
 `Style(corner_radius=0)` squares its corners. Four ready-made styles
 give it a weight, from the main action to the quietest: `Button.FILLED`
-(the look it has unless styled), `Button.TONAL`, `Button.OUTLINED` and
+(the look it has unless styled), `Button.TONAL`, `Button.OUTLINED`, and
 `Button.TEXT`. Each names its colours by `ColorRole`, so it follows the
 colours it is drawn in, and `with` changes one:
 `Button.OUTLINED.with(corner_radius=0)`. It
@@ -109,7 +109,7 @@ Whether it is held: pressed on it, and the button not let go since, wherever the
 def just_released(self) -> Bool
 ```
 
-Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space or a gamepad's south button press as a click does (a button, checkbox, switch or dropdown) reports that too.
+Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space, or a gamepad's south button press as a click does (a button, checkbox, switch, or dropdown) reports that too.
 
 ### `draw_to`
 

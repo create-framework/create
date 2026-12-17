@@ -1,7 +1,7 @@
 # Pixels
 
 A pixel is one of the tiny squares of colour a screen, or an image, is made of. Most programs never
-need to think about them: they draw shapes, text and images, and Create works out the pixels. Some
+need to think about them: they draw shapes, text, and images, and Create works out the pixels. Some
 programs do need them, though: a colour picker reads the colour under the mouse, a feedback effect
 draws the last frame back into the next, and a generated texture is built one pixel at a time. This
 page explains how to read back what has been drawn and how to build an image pixel by pixel.
@@ -56,7 +56,7 @@ again on the CPU, as [`save_image`](../media/capture.md#saving-images) does. See
   `pixel_scale=canvas.pixel_scale()` gives the window's own pixels instead.
 - **Many reads cost one:** the frame is drawn again only when something new has been drawn since the
   last read, so many `color_at` calls in a row cost the same as one. Drawing the frame again takes
-  about as long as drawing a frame on the CPU, which is fine for picking a colour, a snapshot or a
+  about as long as drawing a frame on the CPU, which is fine for picking a colour, a snapshot, or a
   feedback effect. Read once per frame, though, rather than once for every object.
 - **With `canvas.disable_autoclear()`**, the screen keeps the drawing of earlier frames, and reads
   see it too, except for the very first read a program makes. A read draws the frame again on the
@@ -89,5 +89,5 @@ origin is the image's top-left pixel, y increases *downwards*, and x and y are w
 a pixel of an image is not a point on the screen. Reading off the image gives transparent, and
 writing off it does nothing.
 
-Shapes, text and gradients go into an image through an offscreen `Canvas` instead (see [Drawing into
-an image](../media/images.md#drawing-into-an-image)).
+Shapes, text, and gradients go into an image through an offscreen `Canvas` instead (see [Drawing
+into an image](../media/images.md#drawing-into-an-image)).

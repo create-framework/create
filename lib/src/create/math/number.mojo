@@ -6,11 +6,11 @@ struct Number(
     TrivialRegisterPassable,
     Writable,
 ):
-    """A number given to Create: an `Int`, a `UInt8` or a `Float64`.
+    """A number given to Create: an `Int`, a `UInt8`, or a `Float64`.
 
     It is the type of Create's number parameters, such as a circle's
     `radius` or `lerp`'s `t`, so each of `12`, `1.5`, an `Int` variable, a
-    `Float64` variable and a colour's channel, such as `color.alpha`, can be
+    `Float64` variable, and a colour's channel, such as `color.alpha`, can be
     passed where a number is asked for. A
     `Float64` parameter takes a literal such as `12`, but not an `Int`
     variable: `canvas.circle((x, 0), i * 5)` in a loop over `range` needs

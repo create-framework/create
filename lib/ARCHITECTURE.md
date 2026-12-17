@@ -12,17 +12,17 @@ internals](#package-internals).
 | Module | Path | Responsibility |
 |---|---|---|
 | root | `lib/src/create/__init__.mojo` | Star-imports the fourteen subpackages below, and has no names of its own |
-| `ui` | `lib/src/create/ui/` | The widgets, and `UI`, the tree that lays them out, scrolls them, moves focus between them and draws popups over them |
+| `ui` | `lib/src/create/ui/` | The widgets, and `UI`, the tree that lays them out, scrolls them, moves focus between them, and draws popups over them |
 | `app` | `lib/src/create/app/` | Running a program: `Program`, `run` and its `RunSettings`, `App` and its `Window`, and the loops that drive each frame |
 | `_window` | `lib/src/create/app/_window/` | `app`'s internal platform layer: `CPUWindow`, `GLWindow`, typed `Event`s, SDL3 video bindings |
-| `input` | `lib/src/create/input/` | What the user did: `Input`, the keyboard, mouse and gamepads, and the actions bound to them |
-| `drawing` | `lib/src/create/drawing/` | Turning what a program draws into pixels: `Canvas`, `Style`, `Camera`, `Gradient`, text layout, the command buffer and both backends (CPU and OpenGL 3.3) |
+| `input` | `lib/src/create/input/` | What the user did: `Input`, the keyboard, mouse, and gamepads, and the actions bound to them |
+| `drawing` | `lib/src/create/drawing/` | Turning what a program draws into pixels: `Canvas`, `Style`, `Camera`, `Gradient`, text layout, the command buffer, and both backends (CPU and OpenGL 3.3) |
 | `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG), `PixelBuffer` |
-| `text` | `lib/src/create/text/` | `Font`, `FontWeight` and the packaged Noto faces |
+| `text` | `lib/src/create/text/` | `Font`, `FontWeight`, and the packaged Noto faces |
 | `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device), `Playback` |
 | `animation` | `lib/src/create/animation/` | The playheads: `Tween`, and `Animation` (a sprite's frames) with its `Animator` |
 | `data` | `lib/src/create/data/` | `Table`/`TableRow` (CSV/TSV), `JSON`, `JSONKind` |
-| `files` | `lib/src/create/files/` | A program's own files: reading and saving text, folders, `save_path` and `source_path` |
+| `files` | `lib/src/create/files/` | A program's own files: reading and saving text, folders, `save_path`, and `source_path` |
 | `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Number`, `Random`, `Noise`, easing, and the maths functions, which take a `Number` |
 | `color` | `lib/src/create/color/` | `Color`, `BlendMode`, and the colour schemes and roles a style can name |
 | `time` | `lib/src/create/time/` | `Time` (the frame clock), `Clock`, the run clock that playheads read, and `DateTime` (the wall clock) |
@@ -46,7 +46,7 @@ did, and `drawing` turns what the program draws into pixels.
    on the same canvas, presents what they drew, and starts the clock.
 3. **Every later frame**, the loop pumps the window's events (from `_window`) and folds them into
    `app.input` with `apply_events`, ticks `app.time`, then calls `step`. `step` reads every player's
-   actions from the devices, builds a fresh `Canvas` and calls `update`. Once `update` returns, it
+   actions from the devices, builds a fresh `Canvas`, and calls `update`. Once `update` returns, it
    acts on the built-in actions the run handles itself: full screen and quit.
 4. **A render call records, never paints** (`drawing`). Each `Canvas` call appends a command to the
    frame's `Backend`, carrying the style and transform as they were when the call was made.
@@ -151,7 +151,7 @@ flowchart TB
 ```
 
 Each package's imports, as a graph of what the source imports today; every arrow points inwards or
-stays within a layer. The leaves `_bytes`, `_library`, `_path`, `_native` and `_stop` are left out,
+stays within a layer. The leaves `_bytes`, `_library`, `_path`, `_native`, and `_stop` are left out,
 and so are `data` and `files`, which import only those leaves and which no package here imports. The
 `layering-doc` rule fails when the graph and the source's imports disagree:
 
@@ -200,8 +200,8 @@ The rules behind it, and what each one buys:
   settings that map the design onto the window reach `drawing` as plain values, which `app` passes
   in when it builds the frame's canvas.
 - **`drawing` takes pixels as a pointer.** A `drawing` function that needs pixels takes a pointer
-  plus a width and height, not an image type, so `image`, `animation` and `text` appear in `drawing`
-  only where a public call takes one of their types, such as `canvas.image`.
+  plus a width and height, not an image type, so `image`, `animation`, and `text` appear in
+  `drawing` only where a public call takes one of their types, such as `canvas.image`.
 - **`animation`** is the only package that reads the run clock, so `math` and `image` stay free of
   time. Each playhead sits beside the asset it plays, as `audio`'s `Playback` sits beside `Sound`.
 - **`files`** is the public home for a program's own files. The file helpers it builds on stay in
@@ -209,7 +209,7 @@ The rules behind it, and what each one buys:
   importing `files`. It holds platform code, the folder `save_path` picks on each system, which is
   why it sits here rather than in Core.
 - **Core** is what every other layer builds on. It loads no libraries (`time`'s `DateTime` calls
-  libc directly), holds no platform code and knows nothing about drawing, which is why it imports
+  libc directly), holds no platform code, and knows nothing about drawing, which is why it imports
   neither `_library` nor `_native`.
   - **`geometry`** holds values and their tests, so collision code (`overlaps`, `contains`) never
     sees `drawing`: `drawing` decides how each shape and curve is drawn.
@@ -251,12 +251,12 @@ Create's machinery, the parts of the library a program reaches through `run` but
 compiled once into a shared library, `libcreate` (`lib/src/native/libcreate.mojo`, built by `pixi
 run native`), and a program calls into it. That machinery is:
 
-- the loops, the window, both replays, text layout and the capture encoders, with the checks
-  `snapshot`, `save_image` and `start_recording` make and the building of an offscreen `Canvas`;
-- a `UI`'s tree: its widgets, which the library builds, keeps and drops (`ui.add`, `ui[handle]`,
+- the loops, the window, both replays, text layout, and the capture encoders, with the checks
+  `snapshot`, `save_image`, and `start_recording` make and the building of an offscreen `Canvas`;
+- a `UI`'s tree: its widgets, which the library builds, keeps, and drops (`ui.add`, `ui[handle]`,
   `ui.remove`), and its update and drawing (`UI.update` and `UI.draw_to`);
-- a widget's own update, drawing and look, for a widget used outside a `UI` (`widget.update`,
-  `canvas.draw(widget)` and its constructor);
+- a widget's own update, drawing, and look, for a widget used outside a `UI` (`widget.update`,
+  `canvas.draw(widget)`, and its constructor);
 - every loader and save: reading and decoding an `Image`, an `Animation`'s frames, a `Font`, a
   `Sound`, parsing and saving `JSON` and a `Table`, and `load_text` and `save_text`. The program
   resolves the path, where the calling line is known, and the library reads the file.
@@ -272,8 +272,8 @@ recording calls, is compiled into the program itself and inlined there.
   side, `_native.at[Canvas](…)` on the library's. Both allocate through the Mojo runtime's shared
   allocator, and `_Global`s are process-wide, so a value allocated on one side may be dropped on the
   other. A value whose size differs is the sign of another version, so the library refuses a program
-  whose sizes don't match its own. It checks `App`, `Canvas` and `Backend`, the `UI` tree's types
-  (`_UI_LAYOUT`), and every widget, `Image`, `Font` or other value it is handed or fills
+  whose sizes don't match its own. It checks `App`, `Canvas`, and `Backend`, the `UI` tree's types
+  (`_UI_LAYOUT`), and every widget, `Image`, `Font`, or other value it is handed or fills
   (`layout_of`). A size can stay the same across a change of layout, so the check catches most
   mismatches rather than every one; in a checkout, the stale-source check below catches the rest.
 - **A call site reaches the machinery through an entry point, even in the library's own build.** It
@@ -295,7 +295,7 @@ recording calls, is compiled into the program itself and inlined there.
 - **What crosses:** `run` and `run_headless` hand the library a `_Driver` (`app/_driver.mojo`), the
   program's `__init__` and `update` as two C callbacks, and the loops call it wherever they need the
   program. `Canvas` keeps its `Backend` behind a `BackendHandle`, which the library builds and
-  drops, and calls into it for the reads, captures, text measurement and image interning; the
+  drops, and calls into it for the reads, captures, text measurement, and image interning; the
   recording calls write the command buffer through `handle[]`.
 - **The CPU replay's threads are the library's.** The CPU replay draws a large frame in tiles of
   rows on a pool of threads (`drawing/_pool.mojo`), which the library starts once and keeps for the
@@ -328,7 +328,7 @@ Where a package's internals need explaining, its README does so:
 - [`lib/src/create/drawing/README.md`](src/create/drawing/README.md): the command buffer, both
   backends, and how each feature (gradients, curves, clips, shadows, text, …) reaches them.
 - [`lib/src/create/app/README.md`](src/create/app/README.md): the run loops, their order at startup,
-  and how events, the window's settings and the clipboard flow.
+  and how events, the window's settings, and the clipboard flow.
 - [`lib/src/create/ui/README.md`](src/create/ui/README.md): a widget's update and look, how a `UI`
   lays out, hit-tests and draws its widgets, focus and the device claims, and how styles and state
   colours are resolved.

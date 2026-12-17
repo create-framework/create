@@ -11,13 +11,13 @@
 **Create** is a creative coding framework for [Mojo](https://mojolang.org/), inspired by
 [Processing](https://processing.org/). It combines the simplicity and immediacy of creative coding
 with a structured, modular API, so it works not only for quick sketches but also for real projects
-such as 2D games, simulations and visualisations.
+such as 2D games, simulations, and visualisations.
 
-With **Create**, you can draw shapes, text and images and style them with fills, strokes, gradients
-and shadows. You can animate objects, play sounds, load CSV and JSON data, and read input from
-keyboards, mice and gamepads. **Create** also provides mathematical helpers for working with
-geometry as well as scalars, vectors and matrices. Rendering runs on the CPU by default but can also
-run on the GPU through [OpenGL](https://www.opengl.org/).
+With **Create**, you can draw shapes, text, and images and style them with fills, strokes,
+gradients, and shadows. You can animate objects, play sounds, load CSV and JSON data, and read input
+from keyboards, mice, and gamepads. **Create** also provides mathematical helpers for working with
+geometry as well as scalars, vectors, and matrices. Rendering runs on the CPU by default but can
+also run on the GPU through [OpenGL](https://www.opengl.org/).
 
 ## Example programs
 
@@ -29,7 +29,7 @@ grow into place on top of it, forming the **Create** logo.
 <p align="center">
     <img src="assets/gifs/logo-animation.gif" alt="The Create logo assembling: a Sierpiński triangle drawn in points, then the logo's triangles growing in over it">
     <br>
-    <sub>The logo drawn, animated and recorded to a GIF using the <b>Create</b> library itself. See <a href="lib/examples/logo/main.mojo">lib/examples/logo</a> for the source code.</sub>
+    <sub>The logo drawn, animated, and recorded to a GIF using the <b>Create</b> library itself. See <a href="lib/examples/logo/main.mojo">lib/examples/logo</a> for the source code.</sub>
 </p>
 
 You can run the program yourself from the root of this repo using `pixi run example logo` (`logo`
@@ -58,8 +58,8 @@ def main() raises:
 A **Create** program is a struct implementing the `Program` trait, passed to `run` in `main`, which
 starts the run loop. Its constructor, `__init__`, is called once when the run starts, to set the
 program's fields and the style every frame starts from; `update` is called for every frame, the
-first included, to handle input, change the fields and draw. Both are handed `app`, the run's
-window, time and input, and `canvas`, the frame to draw on. For more details, read
+first included, to handle input, change the fields, and draw. Both are handed `app`, the run's
+window, time, and input, and `canvas`, the frame to draw on. For more details, read
 [programs.md](docs/guide/basics/programs.md) in the user guide.
 
 ## Installation and setup
@@ -103,7 +103,7 @@ contributors:
 - [API reference](docs/reference/README.md): every public type and function, package by package,
   generated from the docstrings.
 - [Contributing](CONTRIBUTING.md): how to work on **Create**, what it values, how changes land.
-- [Architecture](ARCHITECTURE.md): how the repository is laid out, what the projects share and how
+- [Architecture](ARCHITECTURE.md): how the repository is laid out, what the projects share, and how
   they depend on each other.
 - [Library architecture](lib/ARCHITECTURE.md): how the source is organised, and which packages may
   import which.

@@ -9,7 +9,7 @@ from ._theme import _Theme
 
 
 trait _TreeWidget(Movable):
-    """A widget a `UI` updates, measures and places through one branch for
+    """A widget a `UI` updates, measures, and places through one branch for
     every kind, rather than a branch of its own. Each method has the same
     signature in every widget, so the tree calls them all alike: a widget
     ignores what it has no use for."""

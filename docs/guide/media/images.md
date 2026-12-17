@@ -1,14 +1,14 @@
 # Images
 
-An image is a picture loaded from a file, such as a character's sprite, a background or a tile, or
+An image is a picture loaded from a file, such as a character's sprite, a background, or a tile, or
 one the program makes itself. This page explains how to load and draw images, and how to draw
-shapes, text and gradients into an image of your own. Building an image one pixel at a time is in
+shapes, text, and gradients into an image of your own. Building an image one pixel at a time is in
 [Pixels](../drawing/pixels.md#building-an-image-pixel-by-pixel), and animating a sprite sheet in
 [Animations](../motion/animations.md).
 
 ## Drawing an image
 
-An `Image` is loaded once, in `__init__`, kept as a field and drawn with `canvas.image`:
+An `Image` is loaded once, in `__init__`, kept as a field, and drawn with `canvas.image`:
 
 ```mojo
 from create import *
@@ -32,15 +32,15 @@ def main() raises:
     run[Sprites]("Sprites")
 ```
 
-- **`Image.load(path)`** reads a PNG, JPEG or BMP file. A relative path is relative to the source
+- **`Image.load(path)`** reads a PNG, JPEG, or BMP file. A relative path is relative to the source
   file that makes the call (see [File paths](../data/files.md#file-paths)). An error reading or
   decoding an image includes its absolute path. A BMP whose alpha is 0 in every pixel loads opaque:
   most programs write a 32-bit BMP's fourth byte as 0 without meaning it as transparency.
 - **`canvas.image(image, position)`** draws the image centred on `position`, like every shape, one
   unit per image pixel. `canvas.image(image, position, width, height)` stretches it to that size.
   Either way it is the right way up, even though y increases upwards.
-- **It is a render call like any other:** the transform turns, scales and mirrors it, the camera
-  places it, and the style's `tint`, `opacity`, `blend_mode` and shadow apply (an image casts the
+- **It is a render call like any other:** the transform turns, scales, and mirrors it, the camera
+  places it, and the style's `tint`, `opacity`, `blend_mode`, and shadow apply (an image casts the
   shadow of its opaque pixels). Fill and stroke don't apply. See [Style](../drawing/style.md).
 - `image.width()` and `image.height()` are its size in pixels, `Image.solid(width, height, color)`
   is an image of one colour, and `image.resize(width, height)` returns a resized copy. Resizing
@@ -76,8 +76,8 @@ An **offscreen canvas** is a canvas that draws into an image of its own rather t
 Build one with `Canvas(width, height, pixel_scale=1.0, antialiasing=Antialiasing.MEDIUM)`. It has
 every render call and `with` block that a frame's canvas has, so draw into it as usual. Then read
 the result back with `snapshot`, which gives an `Image`, or with `color_at` (see [Reading the
-screen](../drawing/pixels.md#reading-the-screen)). It is the way to draw shapes, text and gradients
-into an image, such as a badge, a label or a texture made once and drawn many times:
+screen](../drawing/pixels.md#reading-the-screen)). It is the way to draw shapes, text, and gradients
+into an image, such as a badge, a label, or a texture made once and drawn many times:
 
 ```mojo
 # In `__init__`, or anywhere else:

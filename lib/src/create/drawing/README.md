@@ -15,13 +15,13 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_paint.mojo` | `Paint`, what a command paints with (fill, stroke, shadow, blend mode), and `TextStyle`, what text is set in |
 | `drawable.mojo` | `Drawable`, a program's own type that draws its parts onto a canvas |
 | `_geometry_target.mojo` | `_GeometryTarget`, what takes one primitive per kind of shape, and `draw_geometry`, the one place a generic `Geometry` is matched to its kind |
-| `_shape_command.mojo` | `shape_command` (one overload per kind) and `curves_command`: a shape as the command that records it, ellipses, capsules and rounded polygons and sectors flattened; `RegionCapture`, the geometry target a clip draws its region into |
-| `_backend.mojo` | `Backend`: the command buffer, reads and captures, and the window's last frame the loop lends it during `update`; replays commands via `present` (CPU) or `present_gpu` (through the GL loop's `GLRenderer`) |
+| `_shape_command.mojo` | `shape_command` (one overload per kind) and `curves_command`: a shape as the command that records it, ellipses, capsules, and rounded polygons and sectors flattened; `RegionCapture`, the geometry target a clip draws its region into |
+| `_backend.mojo` | `Backend`: the command buffer, reads, and captures, and the window's last frame the loop lends it during `update`; replays commands via `present` (CPU) or `present_gpu` (through the GL loop's `GLRenderer`) |
 | `_backend_handle.mojo` | `BackendHandle`: how `_PersistentCanvasState` holds its `Backend`: on the heap, built and dropped by the compiled library, reached through `handle[]` |
 | `_resources.mojo` | `Resources`: the text renderer and the interned images, which every replay draws from |
 | `_command_buffer.mojo` | `CommandBuffer`: the frame being recorded: its commands, its `canvas.clip` levels, the record count reads are cached against, and the opening clear `autoclear` switches |
 | `_captures.mojo` | `Captures`: the recording's state (GIF writer, slot timing) and a failure that stopped it; the backend does its replays |
-| `_cpu_replay.mojo` | `CpuReplay`: commands rasterised onto a `Surface`: the CPU backend's presents and every capture and read; shadows, clips and antialiasing around the rasterisers. Handed the images, clips and antialiasing by `Backend.replay`, as `GLRenderer.render` is |
+| `_cpu_replay.mojo` | `CpuReplay`: commands rasterised onto a `Surface`: the CPU backend's presents and every capture and read; shadows, clips, and antialiasing around the rasterisers. Handed the images, clips, and antialiasing by `Backend.replay`, as `GLRenderer.render` is |
 | `_raster.mojo` | CPU rasteriser over a `Surface`; called only from `_cpu_replay.mojo` |
 | `_rows.mojo` | `shape_rows`, the device rows a shape or an image can write, for skipping the commands a tile of rows doesn't reach |
 | `_pool.mojo` | `_Pool`, the pthreads the CPU replay draws its tiles on; `thread_count` (`CREATE_THREADS`, or the cores) and `shared_pool`, the process's one pool, with its claim (`claim_shared_pool`) |
@@ -32,9 +32,9 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_gl_backend.mojo` | `GLRenderer`: shader, vertex buffer, glyph atlas, image textures, batching |
 | `_tessellate.mojo` | `RenderCommand` to triangles for the GPU |
 | `_stroke.mojo` | Stroke alignment for both replays: `stroke_offset` (how far a command grows) and `aligned_stroke` (the command grown so its inset ring lands where `stroke_alignment` says) |
-| `stroke_cap.mojo` / `stroke_join.mojo` / `stroke_align.mojo` | The public `StrokeCap`, `StrokeJoin` and `StrokeAlign` enums; `_MITER_LIMIT` |
-| `_join.mojo` | `join_corner`, how every stroker turns the outside of a corner: a mitre's point, a bevel or an arc; `mitred_corner`, the mitre's point alone where the join is drawn as one, asked first at every joint since it allocates nothing |
-| `stroke_dash.mojo` | The public `StrokeDash`: its presets, patterns and `_resolved`, a preset as lengths |
+| `stroke_cap.mojo` / `stroke_join.mojo` / `stroke_align.mojo` | The public `StrokeCap`, `StrokeJoin`, and `StrokeAlign` enums; `_MITER_LIMIT` |
+| `_join.mojo` | `join_corner`, how every stroker turns the outside of a corner: a mitre's point, a bevel, or an arc; `mitred_corner`, the mitre's point alone where the join is drawn as one, asked first at every joint since it allocates nothing |
+| `stroke_dash.mojo` | The public `StrokeDash`: its presets, patterns, and `_resolved`, a preset as lengths |
 | `_dash.mojo` | Dashed strokes for both replays: the stroke's middle per kind, the pattern walked along it (`dash_path`), each dash a `stroke_pieces` strip (`dashed_stroke`) |
 | `_shadow.mojo` | Shadow geometry shared by both backends: `shadow_command` (the hard silhouette as a command, offset matrix composed in), `BlurredSilhouette` (analytic Gaussian coverage for shapes), `InsetRegion` (a rectangle's or circle's inset interior and cut) |
 | `_inset.mojo` | Inset shadows for both backends: `inset_uncovered` (how much of each interior pixel the silhouette leaves uncovered), `interior_pieces`, `inset_layer` (text or an image drawn with its shadow mixed in) |
@@ -55,7 +55,7 @@ Corner rounding's maths (the clamps, `corner_fillet`, `rounded_vertices`, `round
 lives in `create/geometry/_fillet.mojo`, so the geometry's `contains`/`overlaps` and both replays
 agree on it.
 
-## Canvas, commands and backends
+## Canvas, commands, and backends
 
 A `Canvas` render call **records, never paints**: it appends a `RenderCommand` (local geometry,
 transform at record time, style resolved now) to the `Backend`. Nothing rasterises until
@@ -65,7 +65,7 @@ interned into the backend at record time (the command carries an id); text is re
 `RenderPayload` and lowering it in `_lower.mojo`'s `shape_pieces` (below), never by calling
 `_raster.mojo` from `Canvas`.
 
-**Every kind but two is lowered to pieces.** A line, a curve, a sector, a polygon or a triangle
+**Every kind but two is lowered to pieces.** A line, a curve, a sector, a polygon, or a triangle
 reaches both replays through `shape_pieces(c, m, scale)`, which gives convex device pieces for the
 fill and the stroke, holding only what the paint shows. The CPU fills them with `fill_pieces`:
 `fill_quad` for each quad, and `fill_convex` for each polygon, whose half-open rule composites a
@@ -87,7 +87,7 @@ to its kind when the program is compiled and calls the target's primitive for it
 `RegionCapture`, each a `_GeometryTarget`. The named methods (`rectangle(position, width, height)`,
 …) only build the shape, resolving `corner_radius` against the style, and call `draw`. A program's
 own type is a `Drawable` (`drawable.mojo`), whose `draw_to(canvas)` draws its parts. A new shape
-kind needs a geometry type, a branch in `draw_geometry`, a primitive on `_GeometryTarget` and its
+kind needs a geometry type, a branch in `draw_geometry`, a primitive on `_GeometryTarget`, and its
 targets, a `shape_command` overload, and the payload above.
 
 **A command is a header and a payload.** The header (`transform`, `paint`, `clip`, `stroke_grow`) is
@@ -109,7 +109,7 @@ style; the keyword form makes the style calls directly, which measured faster th
 `Style` to apply. `ui` resolves its widgets' looks the same way and draws them with
 `canvas._with_style`. Below, "the style" is the resolved one.
 
-**A colour set by role keeps its role.** Beside each of its colours (fill, stroke, text, tint and
+**A colour set by role keeps its role.** Beside each of its colours (fill, stroke, text, tint, and
 shadow) `_ResolvedStyle` holds the `ColorRole` it was taken from, if any: the `set_*` methods set
 both, and a plain colour clears the role. `_resolve_roles(scheme)` takes each role's colour again,
 and runs wherever the scheme may have changed since: in `set_color_scheme`, on the starting style
@@ -120,9 +120,9 @@ against a scheme of its own and may have faded its colours since, which a role t
 undo.
 
 **A command keeps what it paints with, not the `Style`.** `paint` is a `Paint` (`_paint.mojo`): the
-style's fill, stroke, shadow and blend mode, field for field, from `style._paint()`, with tint and
+style's fill, stroke, shadow, and blend mode, field for field, from `style._paint()`, with tint and
 opacity folded into its colours by `RenderCommand.__init__`. What only one kind reads rides on its
-payload: a text command's face, size, weight, slant, alignment and colour are a `TextStyle`
+payload: a text command's face, size, weight, slant, alignment, and colour are a `TextStyle`
 (`style._text_style()`), an image's tint is `ImagePayload.tint`. The `TextStyle` sits behind an
 `ArcPointer`. A `Font` alone is 80 bytes, and a `Variant` is as large as its largest arm, so held
 inline it made every command's payload as large as a text command's, and replay measurably slower.
@@ -133,8 +133,8 @@ take the resolved style. The visibility checks the replays gate on (`_fill_visib
 **A canvas records in the program and replays in the compiled library** (see [The compiled
 library](../../../ARCHITECTURE.md#the-compiled-library)). The recording calls stay source: they
 build a command and append it through `self._state._backend[].buffer`, which compiles only the
-command buffer. Every method that reaches a replay, the text renderer or a capture (`color_at`,
-`snapshot`, `save_image`, `save_screenshot`, the recording calls, `text_width` and `text_height`,
+command buffer. Every method that reaches a replay, the text renderer, or a capture (`color_at`,
+`snapshot`, `save_image`, `save_screenshot`, the recording calls, `text_width`, and `text_height`,
 and interning an image) does its work in a `_here` twin, which the program reaches through the
 library's entry point and the library calls directly. A new such method follows the same pattern.
 
@@ -146,13 +146,13 @@ boundary:
   out, the frame-wide settings a program sets on the canvas: `autoclear`, `color_scheme` and,
   through the backend, `antialiasing`, and `style`, the style every frame's `Canvas` starts from.
   `first_step` sets it to the style `__init__` left; nothing writes a later frame's style back, so
-  every frame starts the same way. The transforms, the camera and the clip are not kept: each
+  every frame starts the same way. The transforms, the camera, and the clip are not kept: each
   `translate` builds on the last, so carried over they would pile up.
-- `App`, in `app`, owned by the loop and home to `window`, `time` and `input`. The window's settings
-  that map the design onto the window reach `Canvas` as plain values, through `_set_viewport`, and
-  its letterbox colour as an argument of `_render_letterbox`.
+- `App`, in `app`, owned by the loop and home to `window`, `time`, and `input`. The window's
+  settings that map the design onto the window reach `Canvas` as plain values, through
+  `_set_viewport`, and its letterbox colour as an argument of `_render_letterbox`.
 
-The transform stack, the style and the camera deliberately don't survive it.
+The transform stack, the style, and the camera deliberately don't survive it.
 
 A frame-wide setting applies to the whole frame it is set in, because nothing is rasterised until
 present: the loop calls `_render_letterbox` at the end of the frame, and both replays read
@@ -166,7 +166,7 @@ the CPU loop or the GL one, and only the GL loops (`_run_gl`, `_headless_gl`) ow
 built after their window, since its GL resources need a current context, and dropped before it. They
 pass it to `Backend.present_gpu(gl, …)`; the CPU loops call `present(surface, …)`. So a `Backend`
 never holds GPU state, and there is no backend kind to get wrong. Everything a canvas needs,
-whichever loop presents it, is on the `Backend`: recording, text measurement, images, reads and
+whichever loop presents it, is on the `Backend`: recording, text measurement, images, reads, and
 captures. Reads and captures replay on the CPU either way.
 
 The autoclear is a recorded `ClearPayload`, so every path handles it: the GPU turns it into
@@ -184,12 +184,12 @@ opens with a clear while `autoclear_head` holds, before taking it out.
 **Whether a frame drew anything** is `Canvas._drew()`, which an on-demand loop reads to keep the
 last image (see the [`app` README](../app/README.md)). The frame canvas's constructor sets
 `CommandBuffer.opened_at` to `recorded` once the autoclear is in, so anything recorded after it is
-the program's: a draw, a `background()`, `set_autoclear` and `set_antialiasing` all bump `recorded`.
-The loop's `_frame` counts a change of the window's letterbox colour as drawing too. `step` reads it
-before `_render_letterbox`, which is the loop's own. A frame that drew nothing is dropped with
-`Backend._keep_last_frame()`, which clears the commands and clips as a present does, without
-replaying them and without expiring images, so the window's pixels, or the GL renderer's frame
-target, keep the last frame.
+the program's: a draw, a `background()`, `set_autoclear`, and `set_antialiasing` all bump
+`recorded`. The loop's `_frame` counts a change of the window's letterbox colour as drawing too.
+`step` reads it before `_render_letterbox`, which is the loop's own. A frame that drew nothing is
+dropped with `Backend._keep_last_frame()`, which clears the commands and clips as a present does,
+without replaying them and without expiring images, so the window's pixels, or the GL renderer's
+frame target, keep the last frame.
 
 ## Gradients
 
@@ -302,7 +302,7 @@ dropped, or a rectangle's or circle's outline eroded by the thickness, one conve
 `dashed_stroke` finds the stroke's **middle** in device space: a line's or curve's path, or a
 region's outline moved in by half the thickness. `dash_path` then walks the pattern along it,
 stroking each dash with `stroke_pieces`, so a dash's ends take `stroke_cap` and a dash round a
-corner is one strip, turned by `stroke_join`. A rectangle's, circle's and triangle's middle comes
+corner is one strip, turned by `stroke_join`. A rectangle's, circle's, and triangle's middle comes
 from their own numbers, so rounding stays exact (a round-joined or bevelled grow has already made a
 sharp one rounded, or a polygon). A sector's and a polygon's is their outline with every edge moved
 in (`_inset`), less their `grow`, so an alignment's or a shadow's spread moves it back out; where
@@ -332,7 +332,7 @@ shadow is its solid silhouette, which still blurs analytically.
 
 ## Sectors
 
-A `SectorPayload` (`center`, `r`, `start_angle`, `sweep_angle` and a `grow`) is tiled at replay by
+A `SectorPayload` (`center`, `r`, `start_angle`, `sweep_angle`, and a `grow`) is tiled at replay by
 `sector_quads` into convex device quads. Both backends draw the same quads, so they agree the way
 curves do: the CPU fills them with `fill_quad`, whose half-open rule composites shared edges once,
 and the GPU pushes them as vertices. The tiling walks the sweep in thin wedges about the tip, and
@@ -361,15 +361,15 @@ circle of its radius is drawn), via `rounded_sector_command`, which keeps the se
 A `PolygonPayload` (`vertices`, a `grow`, and `loop_ends` and `even_odd` for a region of several
 loops and its fill rule) is tiled at replay by `polygon_quads` into the same kind of shared convex
 device quads as a sector, in local space and mapped per corner. Its loops are one `_Rings`, so the
-rim, the seams and the inside are the geometry package's, and the polygon's own count is read by its
-rule while a band's is always nonzero. A dashed stroke dashes each loop on its own, a hole's middle
-moved away from the hole. The cut is into **horizontal slabs**: every y where an edge ends or two
-edges cross, so within a slab no edges cross, the edges sort by x, and a walk from the left keeps a
-winding count per *layer*. The slabs come from a sweep upwards: each runs to the next edge's start
-or end, cut down to the lowest crossing between neighbours in its middle's order until none cross.
-Only neighbours need searching, because any crossing inside a slab flips some neighbouring pair.
-Each stretch between neighbouring edges is classified fill, stroke or nothing (`_classify`), runs of
-one class merge, and each run is one trapezoid, every x taken from the edge's lower end so
+rim, the seams, and the inside are the geometry package's, and the polygon's own count is read by
+its rule while a band's is always nonzero. A dashed stroke dashes each loop on its own, a hole's
+middle moved away from the hole. The cut is into **horizontal slabs**: every y where an edge ends or
+two edges cross, so within a slab no edges cross, the edges sort by x, and a walk from the left
+keeps a winding count per *layer*. The slabs come from a sweep upwards: each runs to the next edge's
+start or end, cut down to the lowest crossing between neighbours in its middle's order until none
+cross. Only neighbours need searching, because any crossing inside a slab flips some neighbouring
+pair. Each stretch between neighbouring edges is classified fill, stroke, or nothing (`_classify`),
+runs of one class merge, and each run is one trapezoid, every x taken from the edge's lower end so
 neighbouring quads share corners exactly.
 
 Layer 0 is the polygon (nonzero). The others are **bands**: points within `d` of some lines,
@@ -389,7 +389,7 @@ cone, which opens onto the side only where the corner is reflex from it: so a co
 where it is convex from the side, and only a wedge spanning its turn where it is reflex, and each
 piece only the half of its rectangle on the side. The wedge is closed by the stroke join
 (`join_corner`): a **pie** for `ROUND`, a kite to the mitre's point for `MITER`, a triangle for
-`BEVEL`, so the polygon's every offset, the stroke's inner edge, an alignment and a spread, turns
+`BEVEL`, so the polygon's every offset, the stroke's inner edge, an alignment, and a spread, turns
 its corners as the stroke does. `_rim_corners` tells which by probing the polygon just inside each
 corner's narrower wedge; a corner that is not two pieces meeting keeps a whole disc. A half
 rectangle's base lies on the rim's own line, so the walk across a slab skips the stretches of no
@@ -407,7 +407,7 @@ per pentagram, ~750 µs per 40-tip star.
 
 A **rounded** polygon (`Polygon.corner_radius`) is flattened by its `shape_command` when recorded,
 through `rounded_vertices`, each fillet as finely as a circle of that radius is drawn at the current
-transform, so every replay, shadow and clip sees an ordinary polygon. Its fillets add vertices and
+transform, so every replay, shadow, and clip sees an ordinary polygon. Its fillets add vertices and
 so slabs: tiled as above, ~190 µs per rounded 5-tip star, ~260 µs per rounded pentagram, ~5.5 ms per
 rounded 40-tip star. Drawing a simple polygon's stroke from its inset loop instead of bands would be
 far cheaper, but the inset folds wherever a fillet is tighter than the stroke or a tip or neck is
@@ -416,7 +416,7 @@ thin, which a band never does; that needs a fold check and a band fallback.
 A free-form **shape** (`Shape`) is flattened by its `shape_command` when recorded too: each curved
 segment within `FLATTEN_TOLERANCE_PX` at the current transform, each outline one loop of the
 `PolygonPayload`, and the shape's `fill_rule` its rule. Its gradient spans the shape's exact bounds.
-Its stroke, dashes, shadows and clip are a polygon's of several loops. An open `Path` never reaches
+Its stroke, dashes, shadows, and clip are a polygon's of several loops. An open `Path` never reaches
 `shape_command`: `draw_geometry` hands it to `_curves` as its Béziers, so the curve stroker draws
 it, caps and dashes included, as it draws a `Spline`. Stroked, tiling a blob of 100 curves (806
 edges) takes ~7.5 ms, nearly all of it the sweep, and filled only, ~0.3 ms.
@@ -424,15 +424,15 @@ edges) takes ~7.5 ms, nearly all of it the sweep, and filled only, ~0.3 ms.
 An **ellipse** has no command of its own: its `shape_command` records a `PolygonPayload` through
 `Ellipse._vertices`, as many as `circle_segments` gives its larger radius at the current transform,
 rounded up to a multiple of four so a vertex lands on each end of both axes and `_fill_box` (the
-vertices' bounds) is the ellipse's. Its stroke, alignment, shadows and clip are a polygon's, so it
+vertices' bounds) is the ellipse's. Its stroke, alignment, shadows, and clip are a polygon's, so it
 is as thick all round, which a ring between two concentric ellipses is not. A flat one records the
 zero-size `RectPayload` it is. A turned one records the upright ellipse at the origin under its
 translation and rotation, composed onto the current transform, as a turned rectangle does, so its
-`_fill_box`, gradient box and stroke turn with it rather than spanning its axis-aligned `bounds()`.
+`_fill_box`, gradient box, and stroke turn with it rather than spanning its axis-aligned `bounds()`.
 Stroked, at `MEDIUM` on the CPU, 2000 small ellipses cost ~3x as much as the same number of circles
 (~93 against ~33 ms), and 20 of radius 200 by 100 cost ~5x (~44 against ~9 ms). Filled only, they
 cost the same as circles. A dedicated kind with its inset ring tiled like `triangle_pieces` would
-close that, at the cost of every replay, shadow and clip path learning it.
+close that, at the cost of every replay, shadow, and clip path learning it.
 
 A **capsule** is recorded the same way, through `Capsule._vertices`: each half circle in half the
 `circle_segments` of `radius`. Its chords fall short of its bounds, so it records through
@@ -462,7 +462,7 @@ the same shape cover the same pixels:
   covered samples into runs of constant `cover` (0–255, rounded like `_mixed`, so a clip edge
   matches a fill of the same shape exactly), complements them for `invert` (`255 − cover`), and
   intersects with the parent's (covers multiply). A clipped command's surface carries its rows
-  (`Surface._with_clip`). `fill_span`, `blend` and `fill_all` cut to them and scale a partly kept
+  (`Surface._with_clip`). `fill_span`, `blend`, and `fill_all` cut to them and scale a partly kept
   run's alpha by its cover (`_kept`), and nothing else writes pixels, so no rasteriser knows about
   clips. With antialiasing off the grid is 1 and every cover is 255.
   - The clipped paths are out of line (`_fill_span_clipped`, `_shade_span_clipped`,
@@ -506,7 +506,7 @@ level can change without recreating the GL context.
 
 **CPU:** `Backend.antialiasing` (an `Antialiasing`, seeded by the run loops and set by
 `canvas.set_antialiasing`) applies to the CPU replay of the shape kinds (rect, circle, line, Bézier,
-sector, polygon, triangle), through `CpuReplay._shape`. Clear, text, images, letterbox and blurred
+sector, polygon, triangle), through `CpuReplay._shape`. Clear, text, images, letterbox, and blurred
 shadows are untouched; a hard shadow is a shape command, so it is antialiased like one. An inset
 shadow is mixed into the shape's paint, so the grid antialiases it with the shape (see Shadows); a
 silhouette rasterised from pieces is drawn on the grid by `pieces_mask`. The GPU's multisampling
@@ -560,7 +560,7 @@ the whole target.
 
 **Offscreen canvas.** `Canvas(width, height, …)` builds its own CPU `Backend` with `target`, a
 `MemorySurface` of `width*scale` × `height*scale`, set; `_offscreen()` is whether it is. It never
-presents: `color_at`, `snapshot`, `save_image` and `save_screenshot` call `bake(scale)`, which
+presents: `color_at`, `snapshot`, `save_image`, and `save_screenshot` call `bake(scale)`, which
 replays the pending commands onto `target` (letterbox skipped), drops them and runs `expire_images`;
 baking is its `present`. Reads then come from `target`: `_read_offscreen` copies it for the whole
 canvas at its own density and otherwise resamples through `_seed`, which takes the source's
@@ -604,7 +604,7 @@ needs no readback and both backends capture the same pixels.
   (`_Recording.canvas`), and `Captures.add_frame` encodes them.
   - **A failure to write while presenting** can't reach the program, so `_record_frame` catches it:
     `Captures.fail` ends the recording, `GifWriter.discard` deletes the `.partial` file, and the
-    message waits in `Captures.failure`. The next `start_recording`, `stop_recording` or
+    message waits in `Captures.failure`. The next `start_recording`, `stop_recording`, or
     `cancel_recording` raises it first (`raise_failure`, in their entry points), and every loop
     raises one still waiting once the run ends. Every way a recording finishes goes through
     `_finish`, which discards the file on a failure before raising it.
@@ -657,7 +657,7 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
   So text moving less than a pixel a frame glides, and rows of text keep their spacing at a pixel
   scale that makes it fractional. An offset moves no advance, so it changes no line.
 - **The glyph cache** (`_glyphs`) is keyed by one `Int`: codepoint 21 bits, size 12, weight 10, blur
-  9, font slot 7, subpixel offset 4 (2 bits for x, 2 for y). Size, weight and blur are clamped into
+  9, font slot 7, subpixel offset 4 (2 bits for x, 2 for y). Size, weight, and blur are clamped into
   theirs (`_MAX_SIZE` 4095 px, `_MAX_WEIGHT`, `_MAX_BLUR` 511 px) where they enter. A slot is handed
   to each face on first sight (`_slot`, by `Font._id`); the renderer holds the face while its slot
   is live.
@@ -684,7 +684,7 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
   units (`NO_WRAP` for none), and each replay converts it at the scale it lays the text out at
   (`wrap_pixels`, `text_pixel_scale`). `canvas.text_width`/`text_height` measure at that same scale,
   so a measured string breaks where the drawn one does.
-- **Metrics:** the layout reads them through `Font._vertical_metrics(size)` (ascent, descent and
+- **Metrics:** the layout reads them through `Font._vertical_metrics(size)` (ascent, descent, and
   line height), which scales the face to that size first. With every glyph cached, nothing else
   would have scaled it.
 - The fallback face is consulted per glyph, by `has_glyph` on the style's face; its masks are keyed
@@ -699,10 +699,10 @@ grows it.
 
 **Every region draws its stroke as an inset ring** inside its edge, the fill inside that.
 `stroke_alignment` is then one grow: `aligned_stroke` (`_stroke.mojo`) grows the command by `o =
-fraction × t` (0, ½ or 1 of `local_stroke_thickness`, the stroke as rasterised, in local units)
+fraction × t` (0, ½, or 1 of `local_stroke_thickness`, the stroke as rasterised, in local units)
 before anything draws it, through `grow_region` (a rectangle's `w` and `h` by `2o`, a circle's `r`
 by `o`, a triangle through `_grow_triangle`, and a sector's and polygon's `grow`), so the inset ring
-of the grown shape lands inside, centred or outside. A shadow's spread grows through the same
+of the grown shape lands inside, centred, or outside. A shadow's spread grows through the same
 function. A rounded corner's radius grows by `o` too. A sharp one is turned by `stroke_join`: it
 stays sharp under `MITER`, gets a radius of `o` under `ROUND`, and under `BEVEL` (or a triangle's
 mitre past the limit) the rectangle or triangle becomes the `PolygonPayload` through its corners,
@@ -710,10 +710,10 @@ grown by its `grow`, since neither kind can hold a bevel. That polygon's vertice
 own, so `_fill_box` spans the shape with nothing to take back out. Only an outward grow turns a
 corner: a rectangle's or triangle's corners are all convex, so an inward one leaves them sharp. It
 is applied once per backend, at its choke point (the CPU's `CpuReplay._one`, the GPU's
-`GLRenderer._command`), so the shape, its hard, blurred and inset shadows, pixel reads and captures
-all see the same geometry, and no rasteriser takes a new parameter. A clip's region has its stroke
-off and is never grown. The grow is kept in `RenderCommand.stroke_grow`, and `_fill_box` takes it
-back out, so a gradient spans the true shape under every alignment.
+`GLRenderer._command`), so the shape, its hard, blurred, and inset shadows, pixel reads, and
+captures all see the same geometry, and no rasteriser takes a new parameter. A clip's region has its
+stroke off and is never grown. The grow is kept in `RenderCommand.stroke_grow`, and `_fill_box`
+takes it back out, so a gradient spans the true shape under every alignment.
 
 **Every kind composites once.** Fill and stroke never overlap, and neither do pieces of either, so a
 translucent shape or a non-`NORMAL` blend mode is as translucent everywhere.
@@ -750,7 +750,7 @@ Both replays handle a command's shadow around the command itself, in the command
   dropped whole at `SHADOW_MASK_LIMIT`. On the CPU every mask and inset layer a frame needs is built
   before its first command is drawn (`CpuReplay._prepare`), and the frame holds a share of each
   cached mask, so emptying the cache part-way through a frame loses none of them. That caching holds
-  while the image is upright. Under a rotation, shear or mirror the mask depends on the whole
+  while the image is upright. Under a rotation, shear, or mirror the mask depends on the whole
   transform, so `image_shadow_mask` builds it each frame, uncached like a Bézier's (below). A line's
   silhouette is its box, lengthened by half the thickness at each end for `SQUARE`, and a capsule
   (radius half the thickness) for `ROUND`, blurred by `capsule_coverage`: the core's box exactly,
@@ -759,15 +759,15 @@ Both replays handle a command's shadow around the command itself, in the command
   step is fine for a shape that is wide compared with sigma, but a thin stroke's whole width is
   within a sigma or two of both edges, so its shadow came out several times too dark. Circles and
   rounded rectangles keep that step: their shadows are large, and the integral costs a dozen-odd
-  `exp` a pixel. A Bézier's, sector's or polygon's pieces are rasterised into a mask and blurred too
-  (`shape_shadow_mask`, through `pieces_shadow_mask`), but **uncached**: they have no stable id to
-  key by, so each blurred Bézier, sector or polygon shadow costs one blur per frame, and on the GPU
-  one texture upload plus one draw call; the textures are deleted after the frame's final flush.
+  `exp` a pixel. A Bézier's, sector's, or polygon's pieces are rasterised into a mask and blurred
+  too (`shape_shadow_mask`, through `pieces_shadow_mask`), but **uncached**: they have no stable id
+  to key by, so each blurred Bézier, sector, or polygon shadow costs one blur per frame, and on the
+  GPU one texture upload plus one draw call; the textures are deleted after the frame's final flush.
 - **Inset** (`casts_inset_shadow`), *with* the command: the shadow colour wherever the silhouette
-  (the interior moved by the shadow transform, shrunk by the spread and blurred) leaves the interior
-  uncovered. It is composited in the same pass as the command, never over the finished pixels: over
-  an antialiased edge pixel, the interior's share would then show the command's own colour through
-  the shadow. `_inset.mojo` describes the scheme.
+  (the interior moved by the shadow transform, shrunk by the spread, and blurred) leaves the
+  interior uncovered. It is composited in the same pass as the command, never over the finished
+  pixels: over an antialiased edge pixel, the interior's share would then show the command's own
+  colour through the shadow. `_inset.mojo` describes the scheme.
   - **CPU, regions and curves:** `CpuReplay._with_inset_shadow` draws the command with the shadow
     mixed into the paint of its interior, a region's fill or a curve's stroke (`FillPaint.inset`),
     from `inset_uncovered`, a mask of how much of each pixel the silhouette leaves uncovered. A
@@ -849,11 +849,11 @@ checks that, pixel for pixel, for every kind of command.
 - **Prepare, then draw.** `CpuReplay.replay` runs in two steps. `_prepare`, on the calling thread,
   builds everything the frame's commands are drawn from beside their own fields, as a `_Frame`: each
   clip's rows (`_ClipRows`), and for each command a `_Prepared` holding its laid-out glyphs, its
-  blurred shadow masks and its inset layer. A cached image shadow mask is held as a share of the
+  blurred shadow masks, and its inset layer. A cached image shadow mask is held as a share of the
   cache's `ArcPointer`, so emptying the cache part-way through a frame loses none. Then `_draw`
   draws a window of rows from the `_Frame`. It changes nothing but the window's pixels and a
   `_Scratch`, the working memory of one thread, so the tiles share the glyph cache, the images, the
-  masks and the clip rows read-only, and each thread has a scratch of its own, kept on `CpuReplay`
+  masks, and the clip rows read-only, and each thread has a scratch of its own, kept on `CpuReplay`
   between frames. A new feature that builds or caches something keeps it in `_prepare`, not in
   `_draw`.
 - **Binning.** `_prepare` also gives each command the rows it can write, and `_draw` skips a command
@@ -924,7 +924,7 @@ clip change (see Clips), or frame end. The glyph atlas is on texture unit 0, ima
 gradient ramps on unit 2, which is never rebound, so gradients batch with anything; refilling the
 ramp texture flushes once. A blurred image shadow's mask is its own unit-1 texture, so a shadowed
 image costs one extra draw call, and interleaving several costs one per switch; a blurred Bézier,
-sector or polygon shadow likewise costs one. Blurred text shadows live in the atlas and cost none.
+sector, or polygon shadow likewise costs one. Blurred text shadows live in the atlas and cost none.
 Per frame, only the viewport is written, and only on resize.
 
 Before optimising: `pixi run benchmark frame` measures ~6 ms/frame at 1920x1080 (vsync off); the

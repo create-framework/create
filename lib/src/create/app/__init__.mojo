@@ -1,4 +1,4 @@
-"""The run: the `Program` trait, `run` and `run_headless`, the run's state
+"""The run: the `Program` trait, `run`, and `run_headless`, the run's state
 (`App` and its `Window`) and its settings (`RunSettings`, `WindowMode`, `Cursor`).
 """
 from .app import App

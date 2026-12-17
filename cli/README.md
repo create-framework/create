@@ -28,7 +28,7 @@ create upgrade            # upgrades Mojo and Create beyond the versions the pro
 create doctor             # checks pixi, this machine and the project for problems
 ```
 
-- `create new <path>` creates a new project with the Modular, Create and conda-forge channels, for
+- `create new <path>` creates a new project with the Modular, Create, and conda-forge channels, for
   Linux (x86-64) and macOS (Apple silicon), adds the newest `mojo` and `create` packages, and copies
   in the project template that Create release ships: a `main.mojo` to start from, which draws the
   Create logo from `assets/logo.png`. `<path>` may be an empty directory, so `create new .` sets up
@@ -51,7 +51,7 @@ create doctor             # checks pixi, this machine and the project for proble
   shows how they changed, each with a link to its release notes. Such a release can change Create's
   API, so any of the project's code that uses it may need changes; `create build` checks that the
   project still builds. Other packages in `pixi.toml` are left as they are.
-- `create doctor` reports the versions of the CLI, pixi, Mojo and Create, whether this machine is
+- `create doctor` reports the versions of the CLI, pixi, Mojo, and Create, whether this machine is
   supported, and the display and GPU it would use.
 
 `create <command> --help` explains each command. A project is a plain pixi project, so `pixi run

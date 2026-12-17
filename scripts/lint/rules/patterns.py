@@ -1,5 +1,5 @@
 """Rules for patterns the library's code follows (lib/src/CONTRIBUTING.md): how
-it opens shared libraries, holds the canvas and resolves file paths."""
+it opens shared libraries, holds the canvas, and resolves file paths."""
 
 import re
 

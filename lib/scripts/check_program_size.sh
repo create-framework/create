@@ -1,6 +1,6 @@
 #!/bin/sh
 # Checks that a program compiles none of Create's machinery: the loops, the
-# window, the replays and the rest of what the compiled library holds (see
+# window, the replays, and the rest of what the compiled library holds (see
 # "The compiled library" in lib/ARCHITECTURE.md).
 #
 #   pixi run check-program-size
@@ -18,7 +18,7 @@ set -u
 
 # Each line is a program and its limit:
 # - lib/examples/hello, the smallest program
-# - lib/scripts/program_size/ui.mojo, a UI added to, updated, drawn and read
+# - lib/scripts/program_size/ui.mojo, a UI added to, updated, drawn, and read
 # - lib/scripts/program_size/loaders.mojo, every loader and save called
 programs="
 lib/examples/hello/main.mojo 160

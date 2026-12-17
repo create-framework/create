@@ -28,11 +28,11 @@ struct StrokeDash(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     a whole number of them round a closed outline, with one centred where
     it starts, and one at each end of a line or curve. A line too short for
     a dash at each end is drawn solid. A constructor's lengths are exact:
-    world units, scaled by autoscale, the camera and the transform as the
+    world units, scaled by autoscale, the camera, and the transform as the
     thickness is, never stretched, and keeping their spacing whatever the
     thickness. A dot is a dash of no length: `DOTTED` is
     always round, while `StrokeDash(0, 8)` takes `stroke_cap`, so it draws
-    dots under `ROUND`, squares under `SQUARE` and nothing under `BUTT`.
+    dots under `ROUND`, squares under `SQUARE`, and nothing under `BUTT`.
 
     ```mojo
     canvas.stroke_dash(StrokeDash.DASHED)
@@ -59,7 +59,7 @@ struct StrokeDash(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     still meets the stroke's inner edge, so a gap shows what is behind the
     shape; `StrokeAlign.OUTSIDE` puts the fill under the gaps instead.
 
-    Set with `canvas.stroke_dash(dash)`, `Style(stroke_dash=)` or
+    Set with `canvas.stroke_dash(dash)`, `Style(stroke_dash=)`, or
     `canvas.style(stroke_dash=)`; like all style, it lasts for every frame when
     set in `__init__`, and until the end of the frame when set in `update`.
     """

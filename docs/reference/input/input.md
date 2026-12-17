@@ -4,14 +4,14 @@
 struct Input
 ```
 
-The run's input: every key, mouse button, gamepad button and action, the mouse's and the gamepads' readings, the typed text, and the input settings, such as the mouse lock, text input and the clipboard. Read as `app.input`.
+The run's input: every key, mouse button, gamepad button, and action, the mouse's and the gamepads' readings, the typed text, and the input settings, such as the mouse lock, text input, and the clipboard. Read as `app.input`.
 
 Before each `update`, the loop folds the frame's events in and reads
 every player's actions, so all of it is settled for the whole frame.
 
 **Presses.** `is_pressed` is true every frame a key or button is held.
 `just_pressed` and `just_released` report it going down or coming up
-in this frame. Each takes a `Key`, a `Mouse`, a `Gamepad`
+in this frame. Each takes a `Key`, a `Mouse`, a `Gamepad`,
 or an `Action`, so one call reads any of them:
 `app.input.just_pressed(Key.SPACE)`,
 `app.input.is_pressed(Mouse.LEFT)`. A gamepad button and an
@@ -20,16 +20,16 @@ action are read for player one unless `player=` says otherwise.
 **Readings.** What belongs to one device starts with its name: the
 mouse's `mouse_position` and `mouse_wheel`, the keyboard's
 `keyboard_events()`, player two's `gamepad_left_stick(player=1)`.
-Typed text is `typed_text`, with the shift, the keyboard layout and
+Typed text is `typed_text`, with the shift, the keyboard layout, and
 any input method already applied.
 
 **Actions** name what the player does, such as "jump", rather than the
-key that does it. Bind them with `bind`, `bind_axis` and
-`bind_vector`, and read them with the press calls, `axis` and
+key that does it. Bind them with `bind`, `bind_axis`, and
+`bind_vector`, and read them with the press calls, `axis`, and
 `vector`.
 
 Held keys and buttons persist from frame to frame, and the edges, the
-movement, the wheel, the typed text and the events clear. Read it and
+movement, the wheel, the typed text, and the events clear. Read it and
 don't write it: the loop carries it into the next frame.
 
 Implements `Copyable`, `Deinitable`, `Movable`.
@@ -43,7 +43,7 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 ## Fields
 
 - `keyboard_key: Key`: The most recent key pressed (`Key.NONE` before any). Kept until the next press; auto-repeat of a held key does not count as one.
-- `typed_text: String`: The text typed this frame, UTF-8, as characters rather than keys: the shift, the keyboard layout and any input method already applied. Empty on most frames, several characters when typing outpaces the frame rate. A windowed run takes typed text while `is_text_input_enabled()`, or while a `TextField` has focus.
+- `typed_text: String`: The text typed this frame, UTF-8, as characters rather than keys: the shift, the keyboard layout, and any input method already applied. Empty on most frames, several characters when typing outpaces the frame rate. A windowed run takes typed text while `is_text_input_enabled()`, or while a `TextField` has focus.
 - `mouse_position: Point`: Where the pointer is, in screen space: origin at the centre, y up. It doesn't follow the camera, since the loop reads a frame's events before the `Canvas` exists. Convert it with `camera.to_world`, or `canvas.to_local` for the frame a shape is drawn in.
 - `mouse_button: Mouse`: The most recent mouse button pressed (`Mouse.NONE` before any). Kept until the next press.
 - `mouse_movement: Vector`: How far the pointer moved this frame, in screen units, y up: zero on a frame it stayed still. It keeps counting where `mouse_position` stops (at the screen's edge, and while the pointer is locked with `lock_mouse()`), so it is what a first-person camera or an endless drag turns by.
@@ -151,10 +151,10 @@ Whether `key` went down or auto-repeated this frame: true once per press, then a
 def keyboard_events(self) -> ref[self._keyboard._events] List[KeyboardEvent]
 ```
 
-This frame's keyboard events, in the order they came: every press, repeat and release, and the text typed, each with its time. Empty on a frame nothing happened.
+This frame's keyboard events, in the order they came: every press, repeat, and release, and the text typed, each with its time. Empty on a frame nothing happened.
 
 The presses say where the frame ended; the events keep what they
-lose. Down, up and down again in one frame are two `PRESS`es,
+lose. Down, up, and down again in one frame are two `PRESS`es,
 though `just_pressed` is true once, and two keys pressed in the
 same frame come in the order they went down.
 
@@ -164,7 +164,7 @@ same frame come in the order they went down.
 def mouse_events(self) -> ref[self._mouse._events] List[MouseEvent]
 ```
 
-This frame's mouse events, in the order they came: every move, press, release and scroll, each with the pointer's position and its time. Empty on a frame nothing happened.
+This frame's mouse events, in the order they came: every move, press, release, and scroll, each with the pointer's position and its time. Empty on a frame nothing happened.
 
 The readings say where the frame ended; the events keep what they
 lose. Three moves in a frame are three `MOVE`s, though
@@ -181,7 +181,7 @@ def gamepad_events(
 ) -> ref[self._gamepads._slots["element"]._events, self._no_pad._events] List[GamepadEvent]
 ```
 
-This frame's events for player `player`'s gamepad, in the order they came: every press, release and axis move, each with its time. Empty on a frame nothing happened.
+This frame's events for player `player`'s gamepad, in the order they came: every press, release, and axis move, each with its time. Empty on a frame nothing happened.
 
 A button tapped twice in one frame is two `PRESS`es, though
 `just_pressed` is true once, and an `AXIS` event holds the reading
@@ -285,7 +285,7 @@ or an engine, and `high_frequency` the light buzz; each is 0 (off) to
 1 (full). Both at full by default, so `app.input.rumble(0.2)` is
 a short jolt. A new rumble replaces the one running, so
 `app.input.rumble(0, 0, 0)` stops it early. Sent after `update`
-returns; a pad without motors, an empty slot and a headless run
+returns; a pad without motors, an empty slot, and a headless run
 ignore it. A negative `player` stops the program.
 
 ### `bind`
@@ -294,7 +294,7 @@ ignore it. A negative `player` stops the program.
 def bind(mut self, action: Action, *bindings: Binding, *, player: Int = Int(0))
 ```
 
-Bind each of `bindings` to player `player`'s `action`, beside any it already has, to read it with `is_pressed`, `just_pressed` and `just_released`. A binding it already has is not added twice.
+Bind each of `bindings` to player `player`'s `action`, beside any it already has, to read it with `is_pressed`, `just_pressed`, and `just_released`. A binding it already has is not added twice.
 
 ```mojo
 # In `__init__`:
@@ -368,7 +368,7 @@ def bind_vector(
 )
 ```
 
-Bind player `player`'s `action` as a vector, read with `vector` as a `Vector` inside the unit circle: each of `left`, `right`, `down` and `up` held pulls it that way, and `stick` adds where that stick points. Each is optional, and a call adds to what `action` already has, so a second call binds the arrows beside WASD. An action bound as buttons or an axis stops the program: unbind it first. So does a built-in action, which is always bound as buttons.
+Bind player `player`'s `action` as a vector, read with `vector` as a `Vector` inside the unit circle: each of `left`, `right`, `down`, and `up` held pulls it that way, and `stick` adds where that stick points. Each is optional, and a call adds to what `action` already has, so a second call binds the arrows beside WASD. An action bound as buttons or an axis stops the program: unbind it first. So does a built-in action, which is always bound as buttons.
 
 ```mojo
 # In `__init__`: WASD, the arrows or the left stick move.

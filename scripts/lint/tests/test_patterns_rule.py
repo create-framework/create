@@ -1,4 +1,4 @@
-"""The Mojo parser, and the rules for library loading, canvas pointers and
+"""The Mojo parser, and the rules for library loading, canvas pointers, and
 file paths."""
 
 import unittest

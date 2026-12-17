@@ -14,11 +14,11 @@ Mojo is new to you, [Mojo](mojo.md) explains the parts of it the examples use.
 - `__init__(out self, mut app, mut canvas)`, the program's constructor, called once, at the start of
   the first frame. It builds the program: it gives each of the program's fields its starting value.
 - `update(mut self, mut app, mut canvas)`, called once for every frame, the first included. It reads
-  input, changes the program's state and draws the frame.
+  input, changes the program's state, and draws the frame.
 
-Both are handed the same two things: `app`, the run's state, with the window, the time and the input
-in it (`app.window`, `app.time` and `app.input`), and `canvas`, the frame to draw on. [Parameters
-and fields](#parameters-and-fields) says more about each.
+Both are handed the same two things: `app`, the run's state, with the window, the time, and the
+input in it (`app.window`, `app.time`, and `app.input`), and `canvas`, the frame to draw on.
+[Parameters and fields](#parameters-and-fields) says more about each.
 
 ## Example program
 
@@ -60,7 +60,7 @@ canvas](../drawing/canvas.md#the-background)). See
 | Argument | Default | What it sets |
 |---|---|---|
 | `title` | The name of the program's struct, such as `"Example"` | The text in the window's title bar |
-| `mode` | `WindowMode.WINDOWED` | `WINDOWED`, `MAXIMIZED`, `FULLSCREEN` or `BORDERLESS` |
+| `mode` | `WindowMode.WINDOWED` | `WINDOWED`, `MAXIMIZED`, `FULLSCREEN`, or `BORDERLESS` |
 | `width`, `height` | `1280`, `720` | The design size, see [Coordinates](coordinates.md#design-size-and-autoscale) |
 | `backend` | `RenderBackend.CPU` | Which renderer draws the frames, below |
 | `resizable` | `True` | Whether the user can resize the window |
@@ -119,7 +119,7 @@ The title can be left out here too, so `run[Game](development)` opens a window t
 `RunSettings` has two settings `run`'s keywords don't:
 
 - **`headless=True`** runs the program without a window, as `run_headless` does: time advances 16 ms
-  a frame, there is no input and the window's settings are ignored. The run lasts until the program
+  a frame, there is no input, and the window's settings are ignored. The run lasts until the program
   calls `app.window.close()`.
 - **`frames=N`** quits after N frames, the first included, with a window or without one. It is
   `None` by default, for a run with no limit.
@@ -141,12 +141,12 @@ pixi run example shadows --headless --frames 60
 
 | Flag | Sets |
 |---|---|
-| `--mode windowed`, `maximized`, `fullscreen` or `borderless` | `mode` |
+| `--mode windowed`, `maximized`, `fullscreen`, or `borderless` | `mode` |
 | `--width 800`, `--height 600` | `width`, `height` |
 | `--backend cpu` or `gpu` | `backend` |
 | `--resizable true` or `false` | `resizable` |
-| `--antialiasing off`, `low`, `medium` or `high` | `antialiasing` |
-| `--autoscale fit`, `extend` or `off` | `autoscale` |
+| `--antialiasing off`, `low`, `medium`, or `high` | `antialiasing` |
+| `--autoscale fit`, `extend`, or `off` | `autoscale` |
 | `--headless` | `headless` to `True` |
 | `--frames 60` | `frames` |
 | `--gpu`, `--cpu` | `backend`, as `--backend gpu` and `--backend cpu` |
@@ -184,7 +184,7 @@ run[Game](
 **The first frame is `__init__` followed by the first `update`.** `__init__` runs once, at the start
 of frame 1, like Processing's `setup`, and the first `update` draws frame 1 straight after it, on
 the same canvas. The frame is shown once both have run. In both, `app.time.frame_count()` is 1,
-`app.time.delta` is 0 and no key or button is down. (Read the window's size every frame rather than
+`app.time.delta` is 0, and no key or button is down. (Read the window's size every frame rather than
 keeping it from `__init__`; see [The window's size](#the-windows-size).)
 
 - **Draw in `update`.** It runs in the first frame too, so a program draws everything there, fields
@@ -195,7 +195,7 @@ keeping it from `__init__`; see [The window's size](#the-windows-size).)
   or font set in `__init__` lasts into every `update`. The transform and the camera don't: the first
   `update` starts without them, as every frame does.
 - **Settings that decide the frame's geometry apply from frame 2** when `__init__` sets them: the
-  design size, the autoscale and the pixel density, which the loop reads before the frame starts.
+  design size, the autoscale, and the pixel density, which the loop reads before the frame starts.
   Pass them to `run` to have them from frame 1.
 
 `run_headless[P](width, height, frames=N)` runs a program without a window, as tests do. It runs N
@@ -210,7 +210,7 @@ What the loop hands `__init__` and every `update` is a parameter:
 - **`App`** is the run's state and outlives the frame. It holds three groups: `app.window`, the
   window's settings; `app.time`, the clock; and `app.input`, the input devices. Its *readings*, the
   time and the input, are filled in by the loop before each `update`: it advances `app.time` and
-  records what happened to the keyboard, the mouse and the gamepads in `app.input`. Read them, but
+  records what happened to the keyboard, the mouse, and the gamepads in `app.input`. Read them, but
   don't change them: the loop works out the next frame's readings from them. Input only arrives this
   way; there are no event callbacks. See [Input](../interaction/input.md).
 - **`Canvas`** is where this frame is drawn. The loop builds a fresh one every frame, so don't keep
@@ -251,7 +251,7 @@ def main() raises:
 
 ## Assets and playheads
 
-An `Image`, `Font`, `Animation` or `Sound` is an **asset**: data loaded once and never changed.
+An `Image`, `Font`, `Animation`, or `Sound` is an **asset**: data loaded once and never changed.
 Copies of an asset share its data rather than duplicating it, so keeping one in a plain field, or
 copying it, is cheap, and nothing needs wrapping in an `ArcPointer` to share it.
 
@@ -270,10 +270,10 @@ Some things reset every frame, some last until a `with` block ends, and some las
 |---|---|---|
 | Style, set with a call named after its `Style` keyword (`canvas.fill`, `canvas.stroke`, `canvas.font`, …) or switched with a verb (`canvas.disable_fill`, `canvas.enable_italic`, …) | In `__init__`, every frame, as the style each frame starts from; in `update`, until the end of the frame | [Style](../drawing/style.md#how-long-a-style-lasts) |
 | The camera, set with `canvas.set_camera` | Until the end of the frame | [Coordinates](coordinates.md#the-camera) |
-| The transform set with `canvas.translate`, `rotate` and `scale` | Until the end of the frame, or of the `with canvas.transform():` block around it | [Transforms](../math/transforms.md#transforming-what-you-draw) |
+| The transform set with `canvas.translate`, `rotate`, and `scale` | Until the end of the frame, or of the `with canvas.transform():` block around it | [Transforms](../math/transforms.md#transforming-what-you-draw) |
 | Anything set by a `with` block: `canvas.style(...)`, `transform`, `overlay`, `clip` | Until the block ends | [The canvas](../drawing/canvas.md#transforms-and-guards) |
 | The canvas settings: `autoclear`, `antialiasing`, `color_scheme` | Until changed; `color_scheme` from the call on, the others for the whole frame they are set in | [The canvas](../drawing/canvas.md#settings-that-outlive-the-frame) |
-| The run's settings on `app.window`, `app.time` and `app.input`: `title`, `design_size`, `letterbox_color`, `cursor`, … | Until changed; when each takes effect is [below](#when-a-change-applies) | [The run's settings](#the-runs-settings) |
+| The run's settings on `app.window`, `app.time`, and `app.input`: `title`, `design_size`, `letterbox_color`, `cursor`, … | Until changed; when each takes effect is [below](#when-a-change-applies) | [The run's settings](#the-runs-settings) |
 | A recording | Until it stops, or the run ends | [Recording](../media/capture.md#recording) |
 | The program's own fields | The whole run | [Parameters and fields](#parameters-and-fields) |
 
@@ -283,7 +283,7 @@ style in `update` only where one frame needs it.
 ## The run's settings
 
 `App` holds the run's settings in its three groups: the window's in `app.window`, such as the design
-size, the title and the letterbox colour; the time's in `app.time`, such as the time scale; and the
+size, the title, and the letterbox colour; the time's in `app.time`, such as the time scale; and the
 input's in `app.input`, such as the mouse lock. Write a setting with a `set_` method. Read it with
 the setting's name, or an `is_` method for a setting that is on or off. A setting that is on or off
 also has a pair of verbs, such as `app.window.disable_resizing()` for
@@ -299,7 +299,7 @@ var mode = app.window.autoscale()  # Autoscale.EXTEND
 var resizable = app.window.is_resizable()  # False
 ```
 
-`App`'s only fields are these three groups, `window`, `time` and `input`.
+`App`'s only fields are these three groups, `window`, `time`, and `input`.
 
 You can change the settings passed to `run` from the program. Antialiasing is set through
 `canvas.set_antialiasing`, and the others are on `App`'s groups. The backend is chosen at launch.
@@ -316,13 +316,13 @@ that should hold from the start.
 Each setting takes effect at one of three points:
 
 - The [canvas settings](../drawing/canvas.md#settings-that-outlive-the-frame), window title,
-  resizability, cursor, letterbox colour, mouse lock and text input apply in the frame they are set
+  resizability, cursor, letterbox colour, mouse lock, and text input apply in the frame they are set
   in.
-- Design size, autoscale, pixel density and window mode change the next frame's size or shape. A
+- Design size, autoscale, pixel density, and window mode change the next frame's size or shape. A
   change to the time scale or pause also applies from the next frame, since the current frame
   already has its `delta`. Some desktops take an extra frame to report the new size after a change
   of window mode.
-- The frame-rate cap, the frame mode, `request_frame()`, `close()` and `rumble()` take effect when
+- The frame-rate cap, the frame mode, `request_frame()`, `close()`, and `rumble()` take effect when
   `update` returns.
 
 Reading a setting back gives the new value at once, even before it takes effect. Headless runs
@@ -338,7 +338,7 @@ presents itself is its **mode**, set with `run(..., mode=)` or later with
 |---|---|
 | `WINDOWED` (default) | An ordinary window, with a title bar and a border, at the design size |
 | `MAXIMIZED` | An ordinary window, with its title bar, filling the screen apart from the desktop's own bars and docks |
-| `FULLSCREEN` | The whole screen, with no title bar, border or desktop around it |
+| `FULLSCREEN` | The whole screen, with no title bar, border, or desktop around it |
 | `BORDERLESS` | A window at the design size, with no title bar or border, for a splash screen or a program that draws its own frame |
 
 In `MAXIMIZED` and `FULLSCREEN`, the window is bigger than the design, and the design is scaled up
@@ -398,13 +398,13 @@ Canvas: width and height must be more than 0, got width=-1.0, height=60.0
   at /home/me/game/main.mojo:23:18
 ```
 
-**A problem with a file, device or data raises an error.** A save file may be missing, an image may
-be corrupt or a JSON field may be absent. Use `try` and `except` to handle a raised error and keep
+**A problem with a file, device, or data raises an error.** A save file may be missing, an image may
+be corrupt, or a JSON field may be absent. Use `try` and `except` to handle a raised error and keep
 running (see [Errors](mojo.md#errors)). A stop ends the process even inside a `try` block.
 
-An uncaught error passes out through `__init__` or `update`, `run` and `main`. The window closes and
-Mojo prints the error in the terminal. The message names the failed call and includes the path for a
-file error. A recording running when the program crashes leaves its `.partial` file (see
+An uncaught error passes out through `__init__` or `update`, `run`, and `main`. The window closes
+and Mojo prints the error in the terminal. The message names the failed call and includes the path
+for a file error. A recording running when the program crashes leaves its `.partial` file (see
 [Recording](../media/capture.md#recording)).
 
 **Printing values.** `print(...)` writes to the terminal, and is the simplest way to see what a
@@ -427,12 +427,12 @@ key is pressed, or draw the value on the screen instead, where it updates in pla
 A relative path given to Create is relative to **the source file that makes the call**, not the
 working directory, so `Image.load("assets/player.png")` in `game/main.mojo` opens
 `game/assets/player.png` wherever the program is run from. [File paths](../data/files.md#file-paths)
-explains the rule in full, and [Files](../data/files.md) how to load and save text, list folders and
-keep save files where the player's system expects them.
+explains the rule in full, and [Files](../data/files.md) how to load and save text, list folders,
+and keep save files where the player's system expects them.
 
 ## Multiple scenes
 
-A program with a title screen, a game, a pause menu and a game-over screen keeps each scene as a
+A program with a title screen, a game, a pause menu, and a game-over screen keeps each scene as a
 plain struct, not a `Program`, in a field of the root `Program`. A field says which scene is
 showing, and each scene's `update` returns the scene to show next, its own to stay:
 
@@ -484,5 +484,5 @@ every `app.window.set_mode`, Create waits a short time for the window to take th
 gives it, so `__init__`'s frame is usually drawn at the window's full screen or maximized size. A
 slow window manager can still take longer, and the size then changes a frame or more later. The size
 also changes while the program runs: the user can resize the window, and under `EXTEND` the canvas
-grows and shrinks with it. So read `canvas.width()`, `canvas.right()` and the like every frame
+grows and shrinks with it. So read `canvas.width()`, `canvas.right()`, and the like every frame
 instead of storing them.

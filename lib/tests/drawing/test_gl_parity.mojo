@@ -18,7 +18,7 @@ forever — an antialiased GPU edge is not a one-pixel dilation of a hard one,
 so that tolerance would have had to widen until it caught nothing.
 
 So this test asserts what a real divergence breaks and a fill-rule
-disagreement or antialiasing cannot: each shape's bounding box, centroid and
+disagreement or antialiasing cannot: each shape's bounding box, centroid, and
 pixel coverage, each within a tolerance sized for rasteriser disagreement,
 plus the interior colour away from every edge. One frame per shape kind,
 rather than everything at once, because a failure then names the shape
@@ -43,7 +43,7 @@ piece's coverage before blending and the GPU doesn't.
 
 **It skips with no GL context at all.** SDL3's offscreen video driver gives a
 working GL 3.3 context with no display, so `pixi run test` falls back to it
-when `DISPLAY`, `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` are all unset — this
+when `DISPLAY`, `WAYLAND_DISPLAY`, and `XDG_RUNTIME_DIR` are all unset — this
 test only skips if `GLWindow` construction itself raises.
 """
 
@@ -191,7 +191,7 @@ comptime _SHAPE_ALIGNED = 82
 """The first of 32 aligned-stroke cases: eight region kinds, each centred and
 outside, each without and then with a blurred shadow (`_draw_aligned`)."""
 comptime _SHAPE_DASHED = 114
-"""The first of 20 dashed-stroke cases: the eight region kinds, a line and a
+"""The first of 20 dashed-stroke cases: the eight region kinds, a line, and a
 Bézier, each without and then with a blurred shadow (`_draw_dashed`)."""
 comptime _SHAPE_INSET = 134
 """The first of the inset shadows cut from masks, one per kind
@@ -250,7 +250,7 @@ def _inset(s: Style, blur: Float64 = 0.0) -> Style:
 
 
 def _aligned_parts(i: Int) -> Tuple[Int, StrokeAlign, Bool]:
-    """The `i`-th aligned case's region kind, alignment and whether it casts
+    """The `i`-th aligned case's region kind, alignment, and whether it casts
     a blurred shadow."""
     var alignment = StrokeAlign.CENTER if (i // 8) % 2 == 0 else (
         StrokeAlign.OUTSIDE

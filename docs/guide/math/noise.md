@@ -1,7 +1,7 @@
 # Noise
 
 Random numbers jump: each one has nothing to do with the last. That is right for scattering stars,
-but wrong for the outline of a range of hills, the drift of a cloud or the wobble of a hand-drawn
+but wrong for the outline of a range of hills, the drift of a cloud, or the wobble of a hand-drawn
 line, where each value should be close to its neighbours. **Noise** gives values that vary randomly
 but smoothly. This page explains how to use it and how to shape it.
 
@@ -55,7 +55,7 @@ the height of the landscape at a point. It gives a value from 0 to 1, and it com
 
 - **`noise.at(x)`** reads along a line: a value that wanders smoothly as `x` moves. Pass the time as
   `x` for something that drifts over time, such as a flickering light's brightness.
-- **`noise.at(position)`** reads over a flat plane, for terrain, a texture or a direction that
+- **`noise.at(position)`** reads over a flat plane, for terrain, a texture, or a direction that
   changes from place to place.
 - **`noise.at(position, time)`** reads the plane as it slowly changes over time, for clouds that
   shift and churn.
