@@ -13,8 +13,9 @@ def first_step(
 
     Frame 1 is a frame like any other, with `__init__` run at its start: what
     `__init__` draws lands under what `update` draws, and the caller presents
-    the two together, once. The style and transforms `__init__` set are reset
-    before `update`, which starts from the defaults as in every later frame.
+    the two together, once. The style `__init__` leaves is kept as the one
+    every frame starts from, and its transforms are reset before `update`,
+    which starts from that style and no transform as in every later frame.
     The clock is not ticked: frame 1 runs at time
     zero, with a `delta` of 0, and the loop starts the clock once this frame
     is presented, so a slow `__init__` (loading fonts, decoding audio) does not
@@ -27,8 +28,9 @@ def first_step(
     var canvas = app._new_canvas(state^)
     try:
         driver.build(app, canvas)
-        # `update` starts from the default style, as in every later frame.
-        canvas._reset_style_and_transform()
+        # `update` starts from the style `__init__` left, as every later
+        # frame does, and from no transform.
+        canvas._keep_style_and_reset_transform()
         var drew = _frame(driver, app, canvas)
         state = canvas^._release()
         state.drew = drew

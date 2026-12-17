@@ -18,9 +18,11 @@ These look like Processing but behave differently, and each one catches people o
 - **A stroke sits inside the shape's edge** by default, not centred on it, so a stroked shape is
   exactly as big as its numbers say. `canvas.stroke_alignment(StrokeAlign.CENTER)` gives
   Processing's look. See [Strokes](../drawing/strokes.md).
-- **Style and transforms reset every frame.** There is nothing to push and pop between frames;
-  within a frame, a `with` block limits a change to the code inside it. See [What lasts how
-  long](programs.md#what-lasts-how-long).
+- **Every frame starts from the style `__init__` left, and from no transform.** A `fill` set in
+  `__init__` lasts, as one set in `setup` does, but one set in `update` lasts only until the end of
+  its frame, where in Processing it would carry into the next `draw`. There is nothing to push and
+  pop between frames; within a frame, a `with` block limits a change to the code inside it. See
+  [What lasts how long](programs.md#what-lasts-how-long).
 - **There are no event callbacks** such as `keyPressed()` or `mousePressed()`. `update` asks the
   devices instead, every frame. See [Input](../interaction/input.md).
 - **`just_` means "this frame".** Processing's `mousePressed` variable, true while the button is

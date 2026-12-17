@@ -31,9 +31,12 @@ struct Data(Program):
         self.text = Color.hex(colors["text"].string())
         self.show_level = style.get("show_level", False).bool()
 
+        # The style every frame starts from.
+        canvas.text_color(self.text)
+        canvas.disable_stroke()
+
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(self.background)
-        canvas.text_color(self.text)
 
         canvas.font_size(32)
         canvas.text(self.title, (0, canvas.top() - 50))
@@ -59,7 +62,6 @@ struct Data(Program):
         var bar_start = canvas.left() + 180
         var bar_room = canvas.right() - 40 - widest - 12 - bar_start
 
-        canvas.disable_stroke()
         for i in range(self.scores.row_count()):
             ref row = self.scores.row(i)
             var y = canvas.top() - 120 - (Float64(i) + 0.5) * row_height

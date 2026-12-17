@@ -9,6 +9,7 @@ from create.app import App, Cursor
 from create.geometry import Circle, Rectangle
 from create.math import OptionalNumber, Point
 from create.drawing import Align, Canvas, Drawable, Picture, Style
+from create.drawing.style import _ResolvedStyle
 from .clickable import Clickable
 from .button import Button
 from .checkbox import Checkbox
@@ -540,16 +541,19 @@ def _draw_widget(
     """Draw `widget`: a scroll area its bar; a column, row or space nothing.
     `disabled` when it is in a disabled part of the tree, where a picture,
     which has no `_update` to fade it, is drawn with `disabled_style`, which
-    fades it to the state layers' `disabled_content`."""
+    fades it to the state layers' `disabled_content`. A picture starts from
+    the default style, as every widget draws in a look of its own, so the
+    program's tint, opacity or shadow doesn't reach it."""
     if widget.isa[Dropdown]():
         widget[Dropdown]._draw_field(canvas)  # its list comes later
     elif widget.isa[ScrollArea]():
         widget[ScrollArea]._draw_bar(canvas)
     elif widget.isa[Picture]():
-        if disabled:
-            canvas.draw(widget[Picture], style=disabled_style)
-        else:
-            canvas.draw(widget[Picture])
+        with canvas._with_style(_ResolvedStyle()):
+            if disabled:
+                canvas.draw(widget[Picture], style=disabled_style)
+            else:
+                canvas.draw(widget[Picture])
     else:
         comptime for i in range(len(_Widget.Ts)):
             comptime T = _Widget.Ts[i]

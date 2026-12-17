@@ -65,7 +65,8 @@ with canvas.style(font=self.title_font, font_size=48, font_weight=FontWeight.BOL
 - With no font set, text is in Noto Sans, which comes with Create, and a character Noto Sans lacks
   is drawn from Noto Sans Symbols instead.
 - Different `text` calls in one frame can use different fonts, and switching fonts costs nothing.
-  Like every style call, `canvas.font` is reset at the end of the frame.
+  Like every style call, `canvas.font` lasts for every frame when set in `__init__`, and until the
+  end of the frame when set in `update`.
 
 ## Italic
 

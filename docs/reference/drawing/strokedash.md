@@ -52,7 +52,8 @@ still meets the stroke's inner edge, so a gap shows what is behind the
 shape; `StrokeAlign.OUTSIDE` puts the fill under the gaps instead.
 
 Set with `canvas.stroke_dash(dash)`, `Style(stroke_dash=)` or
-`canvas.style(stroke_dash=)`; like all style it resets each frame.
+`canvas.style(stroke_dash=)`; like all style, it lasts for every frame when
+set in `__init__`, and until the end of the frame when set in `update`.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 

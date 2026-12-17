@@ -2595,17 +2595,65 @@ def test_style_calls_take_a_role_from_the_scheme() raises -> None:
     assert_equal(canvas._style.shadow_color, colors.outline)
 
 
-def test_a_role_is_looked_up_when_the_call_is_made() raises -> None:
+def test_a_role_follows_the_colour_scheme() raises -> None:
     var canvas = _fresh_canvas()
     var light = ColorScheme.light()
     var dark = ColorScheme.dark()
     assert_true(light.primary != dark.primary)
     canvas.set_color_scheme(light)
     canvas.fill(ColorRole.PRIMARY)
+    canvas.stroke(ColorRole.OUTLINE)
+    canvas.text_color(ColorRole.ON_SURFACE)
+    canvas.tint(ColorRole.SECONDARY)
+    canvas.shadow(ColorRole.OUTLINE)
     canvas.set_color_scheme(dark)
-    assert_equal(canvas._style.fill_color, light.primary)
-    canvas.fill(ColorRole.PRIMARY)
     assert_equal(canvas._style.fill_color, dark.primary)
+    assert_equal(canvas._style.stroke_color, dark.outline)
+    assert_equal(canvas._style.text_color, dark.on_surface)
+    assert_equal(canvas._style.tint, dark.secondary)
+    assert_equal(canvas._style.shadow_color, dark.outline)
+
+
+def test_a_colour_replaces_the_role_before_it() raises -> None:
+    var canvas = _fresh_canvas()
+    canvas.fill(ColorRole.PRIMARY)
+    canvas.fill(Color.RED)
+    canvas.stroke(ColorRole.OUTLINE)
+    canvas.stroke(Color.BLUE)
+    canvas.set_color_scheme(ColorScheme.dark())
+    assert_equal(canvas._style.fill_color, Color.RED)
+    assert_equal(canvas._style.stroke_color, Color.BLUE)
+
+
+def test_a_style_block_restores_a_role_in_the_scheme_it_ends_in() raises -> (
+    None
+):
+    var canvas = _fresh_canvas()
+    var dark = ColorScheme.dark()
+    canvas.fill(ColorRole.PRIMARY)
+    with canvas.style(fill=Color.RED):
+        canvas.set_color_scheme(dark)
+    assert_equal(canvas._style.fill_color, dark.primary)
+
+
+def test_a_role_set_by_a_style_block_follows_the_scheme() raises -> None:
+    var canvas = _fresh_canvas()
+    var dark = ColorScheme.dark()
+    with canvas.style(Style(fill=ColorRole.PRIMARY, tint=ColorRole.SECONDARY)):
+        canvas.set_color_scheme(dark)
+        assert_equal(canvas._style.fill_color, dark.primary)
+        assert_equal(canvas._style.tint, dark.secondary)
+
+
+def test_a_look_the_library_resolved_keeps_its_colours() raises -> None:
+    var canvas = _fresh_canvas()
+    var look = Style(fill=ColorRole.PRIMARY)._resolved(ColorScheme.light())
+    look.fill_color = Color.RED  # adjusted, as a widget's faded look is
+    with canvas._with_style(look):
+        with canvas.style(stroke=Color.BLUE):
+            pass
+        canvas.set_color_scheme(ColorScheme.dark())
+        assert_equal(canvas._style.fill_color, Color.RED)
 
 
 def test_enable_fill_brings_back_the_colour_set_before() raises -> None:

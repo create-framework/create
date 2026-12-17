@@ -7,16 +7,11 @@ from create import *
 
 
 struct Hello(Program):
-    var greeting: String
-    var position: Point
-
     def __init__(out self, mut app: App, mut canvas: Canvas):
-        self.greeting = "Hello, world!"
-        self.position = (0, 0)
+        canvas.font_size(48)
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        canvas.font_size(48)
-        canvas.text(self.greeting, self.position)
+        canvas.text("Hello, world!", (0, 0))
 
 
 def main() raises:

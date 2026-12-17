@@ -16,9 +16,10 @@ struct ColorRole(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     )
     ```
 
-    The role is turned into a colour when the style is applied: by the
-    canvas's colours (`canvas.color_scheme`) when it is drawn, and by a `UI`'s
-    colours when a widget is styled with it. There is a role for each of
+    The role takes its colour from the colour scheme in use: on the canvas,
+    from `canvas.color_scheme()`, again whenever `canvas.set_color_scheme`
+    changes it, so what is drawn after a change is in the new scheme's
+    colour; on a widget styled with it, from the `UI`'s scheme. There is a role for each of
     `ColorScheme`'s colours, named as its field is, in capitals:
     `ColorRole.SURFACE_CONTAINER` is `scheme.surface_container`.
     """

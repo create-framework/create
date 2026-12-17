@@ -85,8 +85,8 @@ A camera controls the view in two ways:
 The camera is the program's own: build it in `__init__`, keep it as a field, and move it whenever
 you like. Then, every frame, hand it to the canvas with `canvas.set_camera(camera)`, before drawing
 the world. From that call on, every render call, and every transform block, draws through it. Like
-the style, the camera is reset at the end of each frame, which is why it is set every frame rather
-than once.
+the transform, the camera is reset at the end of each frame, which is why it is set every frame
+rather than once.
 
 A camera that follows the player is the commonest kind. Setting its position to the player's each
 frame works, but the view then jerks with every sudden move. Moving it a fraction of the way towards
