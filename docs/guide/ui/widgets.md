@@ -72,7 +72,7 @@ the widget.
 | `NumberField(value, minimum, maximum, rect)` | A number to type, with − and + buttons beside it | `value`, and `just_changed()` in the frame typing, a button, an arrow, or a gamepad changes it |
 | `ProgressBar(value, rect)` | A bar filled as far as `value` has got, from 0 to 1 | Nothing |
 | `Label(text, rect, alignment)` | Text placed in `rect`, against its left edge unless `alignment` says otherwise | Nothing |
-| `Picture(image, rect)` | `image` stretched to fill `rect` | Nothing |
+| `Picture(image, rect, scaling=, alignment=)` | `image` fitted into `rect`, unless `scaling` says otherwise | Nothing |
 | `Panel(rect)` | A surface for other widgets to sit on | Nothing |
 
 - **A button** is filled in the colours' `primary` unless its `style` says otherwise. Four
@@ -121,10 +121,27 @@ the widget.
 - **A text field** is explained in [Typing](../interaction/typing.md#text-fields).
 - **A label** places its text by its `alignment`, or its style's `text_alignment` without one:
   against the left edge of `rect` unless given, in its middle with `Align.CENTER`, and so on.
-- **A picture** shows an image, such as a logo above a menu or a portrait beside a form. The image
-  fills `rect`, so a rect of another shape than the image's stretches it. Added to a `UI` without a
-  `rect`, it takes its image's own size, as a label takes its text's. To draw an image in a game's
-  world, such as a sprite, use `canvas.image` instead (see [Images](../media/images.md)).
+- **A picture** shows an image, such as a logo above a menu or a portrait beside a form. Added to a
+  `UI` without a `rect`, it takes its image's own size, as a label takes its text's. To draw an
+  image in a game's world, such as a sprite, use `canvas.image` instead (see
+  [Images](../media/images.md)).
+- **A picture keeps its image's proportions.** When `rect` has another shape than the image, such as
+  the full width of a column, the image is scaled evenly until it fits, and centred. Its `scaling`
+  chooses another way, and its `alignment` places the image in the room left, as a label's places
+  its text:
+
+  | `scaling` | The image | Cut off at the rect's edges |
+  |---|---|---|
+  | `Scaling.FIT` (unless told otherwise) | Scaled evenly until all of it fits | Nothing |
+  | `Scaling.COVER` | Scaled evenly until it covers the whole rect | What reaches past them |
+  | `Scaling.STRETCH` | Scaled across and up each on its own, to fill the rect exactly | Nothing |
+  | `Scaling.OFF` | At its own size | What reaches past them |
+
+  ```mojo
+  # In `__init__`, building the `ui` field, with a `photo: Image` and a `logo: Image`:
+  _ = ui.add(Picture(photo, Rectangle((-100, 0), 64, 64), scaling=Scaling.COVER))  # a square avatar
+  _ = ui.add(Picture(logo, Rectangle((0, 200), 300, 80), alignment=Align.LEFT))  # against the left
+  ```
 - **A label, a picture, a progress bar, and a panel react to nothing.** A panel's `content_color()`
   is the colour for text on it (see [Panels](themes.md#panels)).
 

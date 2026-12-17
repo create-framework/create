@@ -521,13 +521,15 @@ def test_the_arrow_along_a_turned_dropdown_marks_the_next_item() raises -> None:
 
 
 def test_a_turned_picture_in_a_ui_is_drawn_and_tipped_turned() raises -> None:
-    # A red picture 200 x 40, turned a quarter: it stands upright, and its
-    # tooltip shows where it is drawn, not where the upright one would be.
+    # A red picture stretched to 200 x 40, turned a quarter: it stands
+    # upright, and its tooltip shows where it is drawn, not where the upright
+    # one would be.
     var ui = UI()
     var picture = ui.add(
         Picture(
             Image.solid(4, 4, Color.RED),
             Rectangle((0, 0), 200, 40, rotation=PI / 2),
+            scaling=Scaling.STRETCH,
         )
     )
     ui.set_tooltip(picture, String("Picture"))
