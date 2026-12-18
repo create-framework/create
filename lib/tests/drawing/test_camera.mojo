@@ -147,7 +147,7 @@ def test_to_world_accounts_for_position_and_zoom() raises -> None:
 def test_camera_writes_keyword_form() raises -> None:
     assert_equal(
         String(Camera(Point(1.0, 2.0), 1.5)),
-        "Camera(position=Point(1.0, 2.0), zoom=1.5)",
+        "Camera(position=Point(1.0, 2.0), zoom=1.5, rotation=0.0)",
     )
 
 
@@ -250,6 +250,56 @@ def test_cameras_are_equal_when_their_values_are() raises -> None:
     assert_true(Camera(Point(1.0, 2.0), 2.0) == Camera(Point(1.0, 2.0), 2.0))
     assert_true(Camera(Point(1.0, 2.0), 2.0) != Camera(Point(1.0, 2.0), 3.0))
     assert_true(Camera(Point(1.0, 2.0)) != Camera(Point(1.0, 3.0)))
+
+
+def _assert_points_close(got: Point, expected: Point) raises:
+    assert_almost_equal(got.x, expected.x, atol=1e-9)
+    assert_almost_equal(got.y, expected.y, atol=1e-9)
+
+
+def test_a_turned_camera_round_trips_and_matches_its_transform() raises:
+    var camera = Camera(Point(10.0, -5.0), zoom=2.0, rotation=0.7)
+    var world = Point(3.0, 8.0)
+    _assert_points_close(camera.to_world(camera.to_screen(world)), world)
+    _assert_points_close(
+        camera.transform().apply(world), camera.to_screen(world)
+    )
+
+
+def test_a_quarter_turn_turns_the_world_clockwise_on_screen() raises:
+    # The view turns counter-clockwise, so a point to the camera's right
+    # appears below the centre.
+    var camera = Camera()
+    camera.set_rotation(PI / 2)
+    assert_almost_equal(camera.rotation(), PI / 2)
+    _assert_points_close(camera.to_screen(Point(10.0, 0.0)), Point(0.0, -10.0))
+    _assert_points_close(camera.to_world(Point(0.0, 10.0)), Point(-10.0, 0.0))
+
+
+struct TurnedCameraRect(Program):
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        canvas.camera = Camera(rotation=PI / 2)
+        canvas.disable_stroke()
+        canvas.fill(Color.RED)
+        canvas.rectangle((30.0, 0.0), 10.0, 10.0)
+
+
+def test_a_shape_under_a_turned_camera_lands_turned() raises -> None:
+    # World (30, 0) under a quarter turn is screen (0, -30): below the
+    # centre, which is image row 80.
+    var m = run_headless[TurnedCameraRect](100, 100)
+    assert_equal(m.pixel(50, 80), Color.RED)
+    assert_equal(m.pixel(80, 50), Color.BLACK)
+
+
+def test_rotation_is_part_of_equality() raises:
+    assert_true(Camera(rotation=1.0) != Camera())
 
 
 def main() raises:
