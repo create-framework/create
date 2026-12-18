@@ -24,7 +24,6 @@ comptime _TM_MONTH = 4
 comptime _TM_YEAR = 5
 
 
-@fieldwise_init
 struct DateTime(Copyable, ImplicitlyCopyable, Movable, Writable):
     """A calendar date and local time of day, read all at once.
 
@@ -70,6 +69,60 @@ struct DateTime(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     var millisecond: Int
     """0 to 999, for motion smoother than whole seconds."""
+
+    def __init__(
+        out self,
+        year: Int,
+        month: Int,
+        day: Int,
+        hour: Int = 0,
+        minute: Int = 0,
+        second: Int = 0,
+        millisecond: Int = 0,
+    ):
+        """A date and time of day, at midnight unless given a time:
+        `DateTime(2027, 1, 1)` is the start of 2027.
+
+        The fields are kept as given. The calls that read the calendar from
+        them, such as `weekday()`, stop the program on a field outside its
+        range.
+        """
+        self.year = year
+        self.month = month
+        self.day = day
+        self.hour = hour
+        self.minute = minute
+        self.second = second
+        self.millisecond = millisecond
+
+    def `with`(
+        self,
+        *,
+        year: Optional[Int] = None,
+        month: Optional[Int] = None,
+        day: Optional[Int] = None,
+        hour: Optional[Int] = None,
+        minute: Optional[Int] = None,
+        second: Optional[Int] = None,
+        millisecond: Optional[Int] = None,
+    ) -> DateTime:
+        """This date and time with the fields named changed, and the rest
+        kept.
+
+        `now.with(hour=0, minute=0, second=0, millisecond=0)` is the
+        midnight that started today, and `now.with(year=now.year + 1)` the
+        same moment a year on. The fields are kept as given, as the
+        constructor keeps them.
+        """
+        return DateTime(
+            year.or_else(self.year),
+            month.or_else(self.month),
+            day.or_else(self.day),
+            hour.or_else(self.hour),
+            minute.or_else(self.minute),
+            second.or_else(self.second),
+            millisecond.or_else(self.millisecond),
+        )
 
     @staticmethod
     def now() -> DateTime:

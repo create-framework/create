@@ -36,6 +36,26 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 
 ## Constructors
 
+```mojo
+@staticmethod
+def __init__(
+    out self,
+    year: Int,
+    month: Int,
+    day: Int,
+    hour: Int = Int(0),
+    minute: Int = Int(0),
+    second: Int = Int(0),
+    millisecond: Int = Int(0),
+)
+```
+
+A date and time of day, at midnight unless given a time: `DateTime(2027, 1, 1)` is the start of 2027.
+
+The fields are kept as given. The calls that read the calendar from
+them, such as `weekday()`, stop the program on a field outside its
+range.
+
 ### `now`
 
 ```mojo
@@ -46,6 +66,29 @@ def now() -> Self
 The current local date and time, in the system's time zone.
 
 ## Methods
+
+### `with`
+
+```mojo
+def with(
+    self,
+    *,
+    year: Optional[Int] = None,
+    month: Optional[Int] = None,
+    day: Optional[Int] = None,
+    hour: Optional[Int] = None,
+    minute: Optional[Int] = None,
+    second: Optional[Int] = None,
+    millisecond: Optional[Int] = None,
+) -> Self
+```
+
+This date and time with the fields named changed, and the rest kept.
+
+`now.with(hour=0, minute=0, second=0, millisecond=0)` is the
+midnight that started today, and `now.with(year=now.year + 1)` the
+same moment a year on. The fields are kept as given, as the
+constructor keeps them.
 
 ### `weekday`
 
