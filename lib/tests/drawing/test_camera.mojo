@@ -496,5 +496,63 @@ def test_a_finished_shake_stops_the_canvas_reading_the_clock() raises:
     _set_run_clock(0.0, 0.0)
 
 
+def test_parallax_scales_how_far_a_layer_moves() raises:
+    var canvas = _offscreen()
+    canvas.camera = Camera(Point(100.0, 40.0), zoom=4.0, rotation=0.3)
+    with canvas.parallax(0):
+        # A layer at 0 stays put whatever the camera does.
+        assert_equal(canvas.camera.position, Point(0, 0))
+        assert_almost_equal(canvas.camera.zoom(), 1.0)
+        assert_almost_equal(canvas.camera.rotation(), 0.3)
+    with canvas.parallax(0.5):
+        _assert_points_close(canvas.camera.position, Point(50.0, 20.0))
+        assert_almost_equal(canvas.camera.zoom(), 2.0)
+    with canvas.parallax(1):
+        assert_true(
+            canvas.camera == Camera(Point(100.0, 40.0), zoom=4.0, rotation=0.3)
+        )
+    assert_equal(canvas.camera.position, Point(100.0, 40.0))
+
+
+def _raise_inside_parallax(mut canvas: Canvas) raises:
+    with canvas.parallax(0.5):
+        raise Error("inside")
+
+
+def test_parallax_restores_the_camera_after_a_raise() raises:
+    var canvas = _offscreen()
+    canvas.camera.position = Point(80.0, 0.0)
+    try:
+        _raise_inside_parallax(canvas)
+    except:
+        pass
+    assert_equal(canvas.camera.position, Point(80.0, 0.0))
+    _assert_points_close(canvas.to_screen(Point(80.0, 0.0)), Point(0, 0))
+
+
+def test_parallax_and_overlay_nest_either_way() raises:
+    var canvas = _offscreen()
+    canvas.camera.position = Point(80.0, 0.0)
+    with canvas.parallax(0.5):
+        with canvas.overlay():
+            assert_equal(canvas.camera, Camera())
+        _assert_points_close(canvas.camera.position, Point(40.0, 0.0))
+    with canvas.overlay():
+        with canvas.parallax(0.5):
+            assert_equal(canvas.camera, Camera())
+    assert_equal(canvas.camera.position, Point(80.0, 0.0))
+
+
+def test_a_parallax_layer_is_drawn_through_its_scaled_camera() raises:
+    var canvas = _offscreen()
+    canvas.camera.position = Point(40.0, 0.0)
+    with canvas.parallax(0.5):
+        with canvas.style(fill=Color.RED, stroke_enabled=False):
+            canvas.rectangle((0.0, 0.0), 10.0, 10.0)
+    # Half the camera's 40 units: the square is 20 units left of centre.
+    assert_equal(canvas.color_at((-20.0, 0.0)), Color.RED)
+    assert_equal(canvas.color_at((-40.0, 0.0)), Color.TRANSPARENT)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
