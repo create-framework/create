@@ -14,6 +14,14 @@ def main() raises:
         _ = DateTime(2026, 0, 1, 0, 0, 0, 0).weekday()
     elif which == "day-of-year-day":
         _ = DateTime(2026, 2, 29, 0, 0, 0, 0).day_of_year()
+    elif which == "format-code":
+        _ = DateTime(2026, 1, 1, 0, 0, 0, 0).format("%H:%Q")
+    elif which == "format-lone-percent":
+        _ = DateTime(2026, 1, 1, 0, 0, 0, 0).format("100%")
+    elif which == "format-month":
+        _ = DateTime(2026, 13, 1, 0, 0, 0, 0).format("%B")
+    elif which == "format-second":
+        _ = DateTime(2026, 1, 1, 0, 0, 61, 0).format("%S")
     elif which == "time-of-day-hour":
         _ = DateTime(2026, 1, 1, 24, 0, 0, 0).time_of_day()
     elif which == "time-of-day-minute":
