@@ -60,9 +60,9 @@ def test_a_click_elsewhere_closes_it_and_reaches_nothing_else() raises -> None:
     _click(ui, app, (0, -120))  # on the button
     assert_false(ui[size].is_open())
     assert_equal(ui[size].selected, 0)
-    assert_false(ui[ok].just_released())
+    assert_false(ui[ok].just_clicked())
     _click(ui, app, (0, -120))  # now it reaches the button
-    assert_true(ui[ok].just_released())
+    assert_true(ui[ok].just_clicked())
 
 
 def test_its_list_draws_outside_a_scroll_area_s_window() raises -> None:

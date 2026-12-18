@@ -85,7 +85,7 @@ struct Menu(Program):
             self.ui.set_visible(self.general, selected == 0)
             self.ui.set_visible(self.audio, selected == 1)
         if (
-            self.ui[self.done].just_released()
+            self.ui[self.done].just_clicked()
             or self.ui[self.name].just_submitted()
         ):
             self.ui.disable(self.done)

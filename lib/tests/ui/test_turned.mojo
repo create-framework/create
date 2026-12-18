@@ -134,7 +134,7 @@ def test_a_turned_button_is_clicked_where_it_is_drawn() raises -> None:
     next_frame(app)
     release(app, (0, 90))
     button.update(app, canvas)
-    assert_true(button.just_released())
+    assert_true(button.just_clicked())
 
 
 def test_a_turned_buttons_ring_runs_round_it() raises -> None:

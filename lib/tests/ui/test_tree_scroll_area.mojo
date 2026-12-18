@@ -141,7 +141,7 @@ def test_a_widget_scrolled_out_of_view_is_not_clicked() raises -> None:
     next_frame(app)
     release(app, at)
     ui.update(app, canvas)
-    assert_false(ui[buttons[2]].just_released())
+    assert_false(ui[buttons[2]].just_clicked())
     assert_false(ui.wants_mouse(app))
 
 
@@ -167,7 +167,7 @@ def test_a_widget_placed_by_hand_in_a_scroll_area_scrolls() raises -> None:
     next_frame(app)
     release(app, at)
     ui.update(app, canvas)
-    assert_false(ui[aside].just_released())
+    assert_false(ui[aside].just_clicked())
 
 
 def test_a_scroll_draws_only_inside_its_window() raises -> None:

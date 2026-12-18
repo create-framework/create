@@ -155,7 +155,7 @@ struct UI(Drawable, Movable):
     self.ui.update(app, canvas)
     with canvas.overlay():  # on the screen; leave it out to draw in the world
         canvas.draw(self.ui)
-    if self.ui[self.play].just_released():
+    if self.ui[self.play].just_clicked():
         self.start()
     ```
 
@@ -560,7 +560,7 @@ struct UI(Drawable, Movable):
         W: Copyable
     ](ref self, handle: WidgetHandle[W]) -> ref[self] W:
         """The widget `handle` names, to read or change:
-        `ui[play].text = "Go"`, or `if ui[play].just_released():`.
+        `ui[play].text = "Go"`, or `if ui[play].just_clicked():`.
 
         It is the widget itself, inside the `UI`, so while one is in use no
         other can be: `Vector(ui[x].value, ui[y].value)` doesn't compile in a
@@ -615,7 +615,7 @@ struct UI(Drawable, Movable):
         # In `update`, with `ui: UI` and `items: List[WidgetHandle[Button]]`
         # fields: the item clicked is used up.
         for i in range(len(self.items)):
-            if self.ui[self.items[i]].just_released():
+            if self.ui[self.items[i]].just_clicked():
                 self.ui.remove(self.items.pop(i))
                 break
         ```

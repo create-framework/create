@@ -163,7 +163,7 @@ def test_a_disabled_part_reacts_to_nothing_until_enabled() raises -> None:
     next_frame(app)
     release(app, (0, 0))
     _update(ui, app)
-    assert_false(ui[ok].just_released())
+    assert_false(ui[ok].just_clicked())
     assert_false(ui.is_focused(ok))
     assert_true(ui[ok].enabled)  # its own setting is kept
     ui.set_enabled(card, True)
@@ -172,7 +172,7 @@ def test_a_disabled_part_reacts_to_nothing_until_enabled() raises -> None:
     press(app, (0, 0))
     release(app, (0, 0))
     _update(ui, app)
-    assert_true(ui[ok].just_released())
+    assert_true(ui[ok].just_clicked())
 
 
 def test_a_disabled_part_is_drawn_faded_and_lets_go_of_focus() raises -> None:

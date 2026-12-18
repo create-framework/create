@@ -112,10 +112,10 @@ def test_enter_and_space_press_the_focused_button() raises -> None:
     _ = panel.frame()
     panel.key(Key.TAB)
     panel.key(Key.ENTER)
-    assert_true(panel.ui[panel.buttons[0]].just_released())
-    assert_false(panel.ui[panel.buttons[1]].just_released())
+    assert_true(panel.ui[panel.buttons[0]].just_clicked())
+    assert_false(panel.ui[panel.buttons[1]].just_clicked())
     panel.key(Key.SPACE)
-    assert_true(panel.ui[panel.buttons[0]].just_released())
+    assert_true(panel.ui[panel.buttons[0]].just_clicked())
 
 
 def _enter(mut ui: UI, mut app: App) raises:
@@ -138,15 +138,15 @@ def test_enter_reports_a_release_on_every_widget_it_presses() raises -> None:
     point_at(app, (180, 95))  # on nothing
     ui.focus(box)
     _enter(ui, app)
-    assert_true(ui[box].just_released())
+    assert_true(ui[box].just_clicked())
     assert_true(ui[box].checked)
     ui.focus(toggle)
     _enter(ui, app)
-    assert_true(ui[toggle].just_released())
+    assert_true(ui[toggle].just_clicked())
     assert_true(ui[toggle].on)
     ui.focus(size)
     _enter(ui, app)
-    assert_true(ui[size].just_released())
+    assert_true(ui[size].just_clicked())
     assert_true(ui[size].is_open())
 
 
@@ -157,7 +157,7 @@ def test_keys_do_nothing_after_a_click() raises -> None:
     panel.click(at)
     assert_equal(panel.focused(), 0)  # focused, so Tab goes on from it
     panel.key(Key.ENTER)
-    assert_false(panel.ui[panel.buttons[0]].just_released())  # the game's Enter
+    assert_false(panel.ui[panel.buttons[0]].just_clicked())  # the game's Enter
 
 
 def test_the_arrows_and_home_and_end_move_a_focused_slider() raises -> None:
@@ -240,7 +240,7 @@ def test_code_takes_focus_away_with_its_ring() raises -> None:
     panel.ui.focus(panel.buttons[2])
     _ = panel.frame()
     panel.key(Key.ENTER)
-    assert_true(panel.ui[panel.buttons[2]].just_released())  # Enter reaches it
+    assert_true(panel.ui[panel.buttons[2]].just_clicked())  # Enter reaches it
     panel.ui.clear_focus()
     next_frame(panel.app)
     var canvas = panel.frame()
@@ -249,7 +249,7 @@ def test_code_takes_focus_away_with_its_ring() raises -> None:
     var right = panel.ui[panel.buttons[2]].rect.right()
     assert_equal(canvas.color_at((right + 3.5, 60)), Color.WHITE)
     panel.key(Key.ENTER)
-    assert_false(panel.ui[panel.buttons[2]].just_released())  # the game's Enter
+    assert_false(panel.ui[panel.buttons[2]].just_clicked())  # the game's Enter
 
 
 def test_a_field_asked_for_focus_itself_takes_the_trees() raises -> None:
@@ -291,7 +291,7 @@ def test_the_dpad_moves_focus_by_where_widgets_are() raises -> None:
     assert_almost_equal(panel.ui[panel.slider].value, 0.55)
     panel.pad(Gamepad.DPAD_UP)
     panel.pad(Gamepad.SOUTH)
-    assert_true(panel.ui[panel.buttons[1]].just_released())
+    assert_true(panel.ui[panel.buttons[1]].just_clicked())
     panel.pad(Gamepad.EAST)
     assert_equal(panel.focused(), -1)
 
@@ -452,15 +452,15 @@ def test_a_players_tree_follows_that_players_buttons() raises -> None:
     next_frame(app)
     press_pad(app, Gamepad.SOUTH, 2)
     ui.update(app, canvas)
-    assert_false(ui[ok].just_released())
+    assert_false(ui[ok].just_clicked())
     next_frame(app)
     press_pad(app, Gamepad.WEST, 1)  # player 0's pad
     ui.update(app, canvas)
-    assert_false(ui[ok].just_released())
+    assert_false(ui[ok].just_clicked())
     next_frame(app)
     press_pad(app, Gamepad.WEST, 2)
     ui.update(app, canvas)
-    assert_true(ui[ok].just_released())
+    assert_true(ui[ok].just_clicked())
 
 
 def main() raises:
