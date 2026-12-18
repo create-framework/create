@@ -10,6 +10,8 @@ from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _file_read_error, _open_file
 from create._stop import _stop
 from create.color.color import Color
+from create.math.number import Number
+from create.math.point import Point
 from .pixel_buffer import PixelBuffer, _check_dimensions, _fits_rgba
 
 
@@ -102,7 +104,8 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
     file extension), and blitted many times afterwards. `Image(buffer^)`
     takes over the pixels of a `PixelBuffer`, the way to build one pixel by
     pixel; `Image.solid` and `Image.from_rgba` build one without a file, and
-    `resize` returns a resampled copy. `pixel` reads one pixel. Since nothing
+    `resize` returns a resampled copy. `pixel` reads one pixel, by its column
+    and row or under a point where the image is drawn. Since nothing
     changes an image, a backend's cached copy of one is never stale.
 
     Deliberately not a render type: `_raster.blit_image` takes a pixel pointer
@@ -210,6 +213,50 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
             self._pixels[][off + 2],
             self._pixels[][off + 3],
         )
+
+    def pixel(self, point: Point, *, drawn_at: Point) -> Color:
+        """The pixel under `point` when the image is drawn centred on
+        `drawn_at` at its own size, as `canvas.image(image, drawn_at)` draws
+        it. Outside the image it is `Color.TRANSPARENT`.
+
+        `point` is in the units the image was drawn in: under a transform,
+        pass `canvas.to_local(app.input.mouse_position)` rather than the
+        mouse position itself."""
+        return self.pixel(
+            point,
+            drawn_at=drawn_at,
+            width=Float64(self._width),
+            height=Float64(self._height),
+        )
+
+    def pixel(
+        self, point: Point, *, drawn_at: Point, width: Number, height: Number
+    ) -> Color:
+        """The pixel under `point` when the image is drawn centred on
+        `drawn_at`, stretched to `width` by `height`, as `canvas.image`
+        draws it. Outside the image, or when the width or height is 0 or
+        less, it is `Color.TRANSPARENT`.
+
+        `point` is in the units the image was drawn in: under a transform,
+        pass `canvas.to_local(app.input.mouse_position)` rather than the
+        mouse position itself. Each pixel covers its left and top edges but
+        not its right and bottom ones."""
+        var w = Float64(width)
+        var h = Float64(height)
+        if not (w > 0.0 and h > 0.0):
+            return Color.TRANSPARENT
+        # How far across and down the image `point` is, from 0 at the
+        # top-left corner to 1 at the bottom-right. The canvas's y is up, an
+        # image's rows count down.
+        var across = (point.x - drawn_at.x) / w + 0.5
+        var down = (drawn_at.y - point.y) / h + 0.5
+        # Written so that NaN fails too.
+        if not (0.0 <= across < 1.0 and 0.0 <= down < 1.0):
+            return Color.TRANSPARENT
+        # `min` keeps a value just under 1 from rounding onto the next pixel.
+        var column = min(Int(across * Float64(self._width)), self._width - 1)
+        var row = min(Int(down * Float64(self._height)), self._height - 1)
+        return self.pixel(column, row)
 
     @always_inline
     def resize(self, width: Int, height: Int) -> Image:
