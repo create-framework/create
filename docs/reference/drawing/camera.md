@@ -151,13 +151,31 @@ Turn the view to `radians`, counter-clockwise about the camera's position. The w
 canvas.camera.set_rotation(self.ship.heading - PI / 2)
 ```
 
+### `shake`
+
+```mojo
+def shake(mut self, strength: Number, seconds: Number)
+```
+
+Shake the view for `seconds`, starting `strength` screen units out and settling to nothing, with a slight turn. The shake is kept apart from `position`, so it doesn't fight `follow`, and it runs on the run's clock, as a `Tween` does: nothing has to update it, and it stops when the run's time is paused. The same moment always shakes the same way.
+
+A new shake replaces one still running unless that one is still
+moving the view further than `strength`. A negative `strength`, or a
+`seconds` that is not more than 0, stops the program.
+
+```mojo
+# In `update`:
+if self.player.landed_hard():
+    canvas.camera.shake(strength=8, seconds=0.3)
+```
+
 ### `transform`
 
 ```mojo
 def transform(self) -> Transform
 ```
 
-The camera as a `Transform` from world space to screen space: it moves `position` to the origin, turns the world back by `rotation`, then zooms about it by `zoom`.
+The camera as a `Transform` from world space to screen space: it moves `position` to the origin, turns the world back by `rotation`, zooms about it by `zoom`, then moves it by the shake, if any.
 
 ### `to_world`
 
@@ -168,7 +186,8 @@ def to_world(self, screen: Point) -> Point
 A screen-space point (`app.input.mouse_position`, say) into world space.
 
 The inverse of `transform()`, done in arithmetic rather than through a
-general matrix inverse.
+general matrix inverse. It includes the shake, so it says what is
+under a screen point as the screen shows it.
 
 ### `to_screen`
 
@@ -176,7 +195,7 @@ general matrix inverse.
 def to_screen(self, world: Point) -> Point
 ```
 
-A world-space point into screen space.
+A world-space point into screen space, the shake included.
 
 ## Special methods
 

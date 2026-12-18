@@ -76,6 +76,12 @@ def main() raises:
             Rectangle(Point(0, 0), 100, 100, rotation=1),
             Rectangle(Point(0, 0), 10, 10),
         )
+    elif which == "camera-shake-strength":
+        var camera = Camera()
+        camera.shake(strength=-1, seconds=1)
+    elif which == "camera-shake-seconds":
+        var camera = Camera()
+        camera.shake(strength=1, seconds=0)
     elif which == "camera-nan-zoom":
         var camera = Camera()
         camera.set_zoom(Float64(0.0) / 0.0)

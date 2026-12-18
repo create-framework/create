@@ -165,6 +165,16 @@ def test_camera_arguments() raises:
         "camera-keep-inside-turned",
         "Camera.keep_inside: world must not be turned, got rotation=1.0",
     )
+    assert_stops(
+        "stops_drawing.mojo",
+        "camera-shake-strength",
+        "Camera.shake: strength must be 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "camera-shake-seconds",
+        "Camera.shake: seconds must be more than 0, got 0.0",
+    )
 
 
 def test_a_nan_that_would_be_kept_stops() raises:
