@@ -106,6 +106,22 @@ struct CommandBuffer(Movable):
         self.record_clear(clear^)
         self.autoclear_head = len(self.commands) == 1
 
+    def recolor_autoclear(mut self, var clear: RenderCommand):
+        """Put `clear` in place of the frame's opening clear, for a colour
+        scheme changed partway through recording. Does nothing once a
+        `background()` has replaced the opening clear, or while there is
+        none. Counts as a record, so a cached read is replayed."""
+        if not self.autoclear_head:
+            return
+        debug_assert(
+            len(self.commands) > 0
+            and self.commands[0].payload.isa[ClearPayload](),
+            "autoclear_head is set, but the frame doesn't open with a clear",
+        )
+        clear.clip = 0
+        self.commands[0] = clear^
+        self.recorded += 1
+
     def set_autoclear(mut self, enabled: Bool, var clear: RenderCommand):
         """Take the frame's opening clear back out, or put `clear` in as
         its first command, partway through recording.

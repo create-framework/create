@@ -92,12 +92,12 @@ struct Menu(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # The dark theme switch picks the colours of the canvas, which the
-        # menu and everything styled with a `ColorRole` follow.
+        # background, the menu, and everything styled with a `ColorRole`
+        # follow.
         var dark = self.toggles.dark_theme(self.ui)
         canvas.set_color_scheme(
             ColorScheme.dark() if dark else ColorScheme.light()
         )
-        canvas.background(canvas.color_scheme().background)
 
         self.ui.update(app, canvas)
         canvas.draw(self.ui)

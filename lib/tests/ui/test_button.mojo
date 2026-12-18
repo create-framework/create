@@ -131,13 +131,13 @@ def test_a_turned_button_is_hit_through_its_rotation() raises -> None:
 def test_it_is_drawn_in_the_canvas_colours() raises -> None:
     var app = App()
     point_at(app, (0, 90))  # away, so it isn't hovered
-    for dark in [False, True]:
-        var colors = ColorScheme.dark() if dark else ColorScheme.light()
+    for light in [False, True]:
+        var colors = ColorScheme.light() if light else ColorScheme.dark()
         var button = Button("OK", _RECT)
         var canvas = _canvas()
-        if dark:
+        if light:
             canvas.set_color_scheme(colors)
-        button.update(app, canvas)  # the light colours unless set
+        button.update(app, canvas)  # the dark colours unless set
         canvas.draw(button)
         assert_equal(canvas.color_at(_EDGE), colors.primary)
 
@@ -147,10 +147,10 @@ def test_a_ready_made_style_follows_the_colours() raises -> None:
     point_at(app, (0, 90))  # away, so it isn't hovered
     var button = Button("OK", _RECT, style=Button.TONAL)
     var canvas = _canvas()
-    canvas.set_color_scheme(ColorScheme.dark())
+    canvas.set_color_scheme(ColorScheme.light())
     button.update(app, canvas)
     canvas.draw(button)
-    assert_equal(canvas.color_at(_EDGE), ColorScheme.dark().primary_container)
+    assert_equal(canvas.color_at(_EDGE), ColorScheme.light().primary_container)
 
 
 def test_a_style_over_a_ready_made_one_keeps_the_rest() raises -> None:
@@ -162,7 +162,7 @@ def test_a_style_over_a_ready_made_one_keeps_the_rest() raises -> None:
     canvas.draw(button)
     assert_equal(canvas.color_at(_EDGE), Color.RED)
     assert_equal(
-        button._look[].text.text_color, ColorScheme.light().primary
+        button._look[].text.text_color, ColorScheme.dark().primary
     )  # the outlined button's text
 
 

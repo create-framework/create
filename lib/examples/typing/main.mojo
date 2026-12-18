@@ -8,12 +8,10 @@ Type the phrase shown; Enter moves on once it is right.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime HINT = COLORS.on_surface_variant
-comptime TYPED = COLORS.on_surface
+comptime HINT = ColorRole.ON_SURFACE_VARIANT
+comptime TYPED = ColorRole.ON_SURFACE
 comptime MISTAKE = Color.RED
-comptime SELECTION = COLORS.primary_container
+comptime SELECTION = ColorRole.PRIMARY_CONTAINER
 comptime SIZE = 28.0
 
 
@@ -61,8 +59,6 @@ struct Typing(Program):
             + String(len(self.phrases))
         )
 
-        canvas.background(BACKGROUND)
-
         # Once the phrase is typed, Enter moves on to the next one.
         var target = characters(self.phrases[self.phrase])
         var finished = self.field.text() == self.phrases[self.phrase]
@@ -109,7 +105,10 @@ struct Typing(Program):
         var typed = characters(self.field.text())
         for i in range(len(typed)):
             var right = i < len(target) and typed[i] == target[i]
-            canvas.text_color(TYPED if right else MISTAKE)
+            if right:
+                canvas.text_color(TYPED)
+            else:
+                canvas.text_color(MISTAKE)
             canvas.text(typed[i], (x, 0))
             x += canvas.text_width(typed[i])
 

@@ -11,10 +11,7 @@ leaves them as they are.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
-comptime HINT = COLORS.on_surface_variant
+comptime HINT = ColorRole.ON_SURFACE_VARIANT
 comptime SIZE = 220.0
 """How big each loaded picture is drawn, in design units."""
 comptime ROW_Y = 120.0
@@ -54,8 +51,6 @@ struct Images(Program):
         if color.alpha > 0:
             tint = color.with(alpha=255)
 
-        canvas.background(BACKGROUND)
-
         var all_formats = formats()
         for i in range(len(self.pictures)):
             var center = Point(Float64(i - 1) * 300, ROW_Y)
@@ -67,7 +62,7 @@ struct Images(Program):
                     (center.x, ROW_Y - SIZE / 2 - 30),
                 )
 
-        with canvas.style(text_color=TEXT, font_size=18):
+        with canvas.style(font_size=18):
             canvas.text(
                 "Hover colorwheel to tint the pictures",
                 (0, ROW_Y + SIZE / 2 + 50),

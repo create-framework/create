@@ -14,7 +14,7 @@ from create.app.headless import run_headless
 from create.drawing.canvas import _PersistentCanvasState
 from create.drawing.render_backend import RenderBackend
 
-comptime _GRAY = Color(200)
+comptime _CLEARED = ColorScheme.dark().background
 
 
 def _canvas(
@@ -44,7 +44,7 @@ def _square(mut canvas: Canvas, position: Point, color: Color):
 def test_pixel_reads_what_is_drawn_so_far() raises -> None:
     var app = App()
     var canvas = _canvas(app)
-    assert_equal(canvas.color_at((0, 0)), _GRAY, "the autoclear")
+    assert_equal(canvas.color_at((0, 0)), _CLEARED, "the autoclear")
     canvas.background(Color.RED)
     assert_equal(canvas.color_at((0, 0)), Color.RED)
     _square(canvas, (0, 0), Color.BLUE)
@@ -61,7 +61,7 @@ def test_pixel_is_in_screen_space_and_transparent_off_it() raises -> None:
         _square(canvas, (0, 0), Color.BLUE)
         # The transform moves what is drawn, not where a read looks.
         assert_equal(canvas.color_at((50, 20)), Color.BLUE)
-        assert_equal(canvas.color_at((0, 0)), _GRAY)
+        assert_equal(canvas.color_at((0, 0)), _CLEARED)
     assert_equal(canvas.color_at((150, 0)), Color.TRANSPARENT)
     assert_equal(canvas.color_at((0, -60)), Color.TRANSPARENT)
 
@@ -154,7 +154,7 @@ def test_with_the_autoclear_on_reads_start_clear() raises -> None:
     canvas.background(Color.RED)
     _ = canvas.color_at((0, 0))
     canvas = _present(app, canvas^, mem)
-    assert_equal(canvas.color_at((0, 0)), _GRAY)
+    assert_equal(canvas.color_at((0, 0)), _CLEARED)
 
 
 def test_clear_starts_the_frame_over() raises -> None:
@@ -163,7 +163,7 @@ def test_clear_starts_the_frame_over() raises -> None:
     canvas.background(Color.RED)
     _square(canvas, (0, 0), Color.BLUE)
     canvas.clear()
-    assert_equal(canvas.color_at((0, 0)), _GRAY, "the autoclear again")
+    assert_equal(canvas.color_at((0, 0)), _CLEARED, "the autoclear again")
     _square(canvas, (50, 0), Color.BLUE)
     assert_equal(canvas.color_at((50, 0)), Color.BLUE)
 

@@ -16,7 +16,8 @@ canvas.text("Hello", (0, 0))
 ```
 
 Text has its own colour, set by `text_color`, separate from the fill and the stroke: `fill` never
-colours text. Text is black until you set it.
+colours text. Until you set it, text is in the colour scheme's text colour, `ColorRole.ON_SURFACE`
+(see [Style](style.md#defaults)).
 
 **A `Text` is a piece of text as a value**, placed in the world as a shape is: `Text("Score", (0,
 200))`, with a `width` to wrap at if you give one. `canvas.draw(text)` draws what `canvas.text`

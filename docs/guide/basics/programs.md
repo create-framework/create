@@ -47,10 +47,10 @@ def main() raises:
 ```
 
 This program keeps nothing from frame to frame, so it has no fields, and its `__init__` has nothing
-to do: `pass` says so. Every frame starts cleared to light grey, so a program needs no background
-call to get a clean frame. `canvas.background(...)` paints the frame another colour, and paints over
-everything drawn before it, so call it before anything else you draw (see [The
-canvas](../drawing/canvas.md#the-background)). See
+to do: `pass` says so. Every frame starts cleared to the colour scheme's background, so a program
+needs no background call to get a clean frame. `canvas.background(...)` paints the frame another
+colour, and paints over everything drawn before it, so call it before anything else you draw (see
+[The canvas](../drawing/canvas.md#the-background)). See
 [lib/examples/platformer](../../../lib/examples/platformer/main.mojo) for a complete bigger program.
 
 ## Running a program
@@ -66,6 +66,7 @@ canvas](../drawing/canvas.md#the-background)). See
 | `resizable` | `True` | Whether the user can resize the window |
 | `antialiasing` | `Antialiasing.MEDIUM` | See [The canvas](../drawing/canvas.md#antialiasing) |
 | `autoscale` | `Autoscale.FIT` | How the design size maps onto the window |
+| `color_scheme` | `ColorScheme.dark()` | The colours the canvas starts in: the frame's clear, the starting style, and the widgets, see [Style](../drawing/style.md#colours-by-role) |
 | `command_line` | `True` | Whether the command line's flags can change these, see [Settings from the command line](#settings-from-the-command-line) |
 
 Every setting but `backend` is only a starting value, changed later through a setter (see [The run's
@@ -147,10 +148,12 @@ pixi run example shadows --headless --frames 60
 | `--resizable true` or `false` | `resizable` |
 | `--antialiasing off`, `low`, `medium`, or `high` | `antialiasing` |
 | `--autoscale fit`, `extend`, or `off` | `autoscale` |
+| `--color-scheme light` or `dark` | `color_scheme`, as `ColorScheme.light()` or `ColorScheme.dark()` |
 | `--headless` | `headless` to `True` |
 | `--frames 60` | `frames` |
 | `--gpu`, `--cpu` | `backend`, as `--backend gpu` and `--backend cpu` |
 | `--fullscreen`, `--maximized` | `mode`, as `--mode fullscreen` and `--mode maximized` |
+| `--light`, `--dark` | `color_scheme`, as `--color-scheme light` and `--color-scheme dark` |
 
 A flag's value can also follow an `=`: `--width=800`. When a setting is named twice, the last one
 wins. Arguments `run` doesn't know are left for the program, so a program can read flags of its own

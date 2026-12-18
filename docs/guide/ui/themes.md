@@ -20,14 +20,13 @@ struct Menu(Program):
     var play: WidgetHandle[Button]
 
     def __init__(out self, mut app: App, mut canvas: Canvas):
-        canvas.set_color_scheme(ColorScheme.dark())
+        canvas.set_color_scheme(ColorScheme.light())
         var ui = UI()
         var play = ui.add(Button("Play", Rectangle((0, 0), 160, 40)))
         self.ui = ui^
         self.play = play
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        canvas.background(canvas.color_scheme().background)
         self.ui.update(app, canvas)
         canvas.draw(self.ui)
         if self.ui[self.play].just_clicked():
@@ -38,13 +37,14 @@ def main() raises:
     run[Menu]("Menu")
 ```
 
-A canvas given no colours has `ColorScheme.light()`. To change them, such as from a settings screen,
-set them again: the widgets take the new colours at their next `update`. A widget on its own,
-outside a `UI`, is drawn in the canvas's colours too.
+A canvas given no colours has `ColorScheme.dark()`, and every frame starts cleared to its
+background, so the screen behind the widgets matches them with no `background()` call. To change
+them, such as from a settings screen, set them again: the widgets take the new colours at their next
+`update`. A widget on its own, outside a `UI`, is drawn in the canvas's colours too.
 
-**A `UI` can have colours of its own,** set with `ui.set_color_scheme(scheme)`, such as for one dark
-panel on a light screen; `ui.set_color_scheme(None)` follows the canvas's again. `ui.color_scheme()`
-reads back the colours it draws in.
+**A `UI` can have colours of its own,** set with `ui.set_color_scheme(scheme)`, such as for one
+light panel on a dark screen; `ui.set_color_scheme(None)` follows the canvas's again.
+`ui.color_scheme()` reads back the colours it draws in.
 
 `ColorScheme.light()` and `ColorScheme.dark()` are the two built-in schemes. Both take colours to
 replace their own, and a colour given without its partner for text gets black or white, whichever

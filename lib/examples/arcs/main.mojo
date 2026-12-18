@@ -4,10 +4,7 @@ clockwise and one counter-clockwise.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
-comptime TRACK = COLORS.outline_variant
+comptime TRACK = ColorRole.OUTLINE_VARIANT
 comptime CLOCKWISE = Color.CYAN
 comptime COUNTER = Color.MAGENTA
 
@@ -29,8 +26,6 @@ struct Arcs(Program):
         canvas.disable_fill()
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        canvas.background(BACKGROUND)
-
         # Two progress rings off one tween. Angles count counter-clockwise
         # from +x because y is up, so the clockwise ring (cyan, like a
         # clock's hand) starts at the top and sweeps negatively.
@@ -48,7 +43,6 @@ struct Arcs(Program):
         canvas.stroke(COUNTER)
         canvas.arc(counter, RING_RADIUS, PI / 2, sweep)
 
-        canvas.text_color(TEXT)
         canvas.font_size(30)
         canvas.text_alignment(Align.TOP)
         canvas.text("Arcs", (0, canvas.top() - 38))

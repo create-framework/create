@@ -2,10 +2,7 @@ from create import *
 from menu import Menu
 from scene import Scene
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
-comptime HINT = COLORS.on_surface_variant
+comptime HINT = ColorRole.ON_SURFACE_VARIANT
 comptime BUTTONS = Rectangle((0, -60), 240, 100)
 
 
@@ -23,8 +20,7 @@ struct Title(Movable):
     ) raises -> Scene:
         """`best` belongs to `Scenes`, which keeps it across every round, so it
         comes in as an argument rather than living here."""
-        canvas.background(BACKGROUND)
-        with canvas.style(text_color=TEXT, font_size=64):
+        with canvas.style(font_size=64):
             canvas.text("Catch", (0, 120))
         with canvas.style(text_color=HINT, font_size=20):
             canvas.text("Best: " + String(best), (0, 50))

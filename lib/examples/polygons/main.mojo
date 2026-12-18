@@ -7,14 +7,10 @@ to test `overlaps`.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
-comptime HOVERED = COLORS.on_surface
+comptime HOVERED = ColorRole.ON_SURFACE
 comptime STAR = Color.MAGENTA
 comptime U_FILL = Color.BLUE.with(alpha=150)
-comptime HOVERED_U = COLORS.on_surface.with(alpha=190)
-comptime U_OUTLINE = COLORS.on_surface
+comptime U_OUTLINE = ColorRole.ON_SURFACE
 comptime HIT = Color.RED
 comptime SHADOW = Color(0, 0, 0, 170)
 comptime PENTAGRAM = Color.YELLOW
@@ -69,8 +65,6 @@ struct Polygons(Program):
             self.dragging = False
         if self.dragging:
             self.pentagram = self.pentagram.move_by(mouse + self.grab - first)
-
-        canvas.background(BACKGROUND)
 
         # Regular polygons, three sides to eight; the one under the mouse
         # lights up.
@@ -129,11 +123,11 @@ struct Polygons(Program):
         var hit = u.overlaps(self.pentagram)
         var fill = U_FILL
         if u.contains(mouse):
-            fill = HOVERED_U
+            fill = canvas.color_scheme().on_surface.with(alpha=190)
 
         with canvas.style(
             fill=fill,
-            stroke=HIT if hit else U_OUTLINE,
+            stroke=HIT if hit else canvas.color_scheme()[U_OUTLINE],
             stroke_thickness=6,
             shadow=SHADOW,
             shadow_offset=Vector(10, -14),
@@ -150,7 +144,6 @@ struct Polygons(Program):
         ):
             canvas.draw(self.pentagram)
 
-        canvas.text_color(TEXT)
         canvas.font_size(30)
         canvas.text_alignment(Align.TOP)
         canvas.text("Polygons", (0, canvas.top() - 38))

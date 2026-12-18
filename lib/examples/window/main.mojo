@@ -18,14 +18,11 @@ or not, F cycles the frame-rate cap, C cycles the cursor over the window
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime BARS = COLORS.surface_container_highest
+comptime BARS = ColorRole.SURFACE_CONTAINER_HIGHEST
 """Not black, so the bars `FIT` leaves are plain to see."""
 comptime BALL = Color.RED
 comptime BOX = Color.BLUE
-comptime TEXT = COLORS.on_surface
-comptime HINT = COLORS.on_surface_variant
+comptime HINT = ColorRole.ON_SURFACE_VARIANT
 
 
 struct WindowDemo(Program):
@@ -38,7 +35,7 @@ struct WindowDemo(Program):
 
     def __init__(out self, mut app: App, mut canvas: Canvas):
         # Window settings set in `__init__` show from the first frame.
-        app.window.set_letterbox_color(BARS)
+        app.window.set_letterbox_color(canvas.color_scheme()[BARS])
         app.window.set_cursor(Cursor.CROSSHAIR)
 
         self.x = 100
@@ -80,8 +77,6 @@ struct WindowDemo(Program):
         elif self.x < canvas.left() + 40:
             self.dir = 1
 
-        canvas.background(BACKGROUND)
-
         with canvas.style(stroke_enabled=False):
             canvas.fill(BALL)
             canvas.circle((self.x, 150), 40)
@@ -114,7 +109,7 @@ struct WindowDemo(Program):
             String(app.window.cursor()),
         ]
 
-        with canvas.style(text_color=TEXT, font_size=24):
+        with canvas.style(font_size=24):
             for i in range(len(lines)):
                 canvas.text(lines[i], (0, -70 - 40 * i))
 

@@ -2,8 +2,6 @@ from create import *
 from menu import Menu
 from scene import Scene
 
-comptime COLORS = ColorScheme.dark()
-comptime TEXT = COLORS.on_surface
 comptime DIM = Color(0, 0, 0, 160)  # darkens the frozen game behind the menu
 comptime BUTTONS = Rectangle((0, -40), 240, 100)
 
@@ -20,7 +18,7 @@ struct Pause(Movable):
     def update(mut self, mut app: App, mut canvas: Canvas) raises -> Scene:
         with canvas.style(fill=DIM, stroke_enabled=False):
             canvas.draw(canvas.bounds())
-        with canvas.style(text_color=TEXT, font_size=48):
+        with canvas.style(font_size=48):
             canvas.text("Paused", (0, 80))
 
         var next = Scene.PAUSE

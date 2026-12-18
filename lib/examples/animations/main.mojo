@@ -24,10 +24,8 @@ comptime SCALE_STEP = 0.25
 comptime MIN_SCALE = 0.25
 comptime MAX_SCALE = 2.0
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime GROUND_COLOR = COLORS.surface_container
-comptime HINT = COLORS.on_surface_variant
+comptime GROUND_COLOR = ColorRole.SURFACE_CONTAINER
+comptime HINT = ColorRole.ON_SURFACE_VARIANT
 
 
 struct Animations(Program):
@@ -113,8 +111,6 @@ struct Animations(Program):
         var margin = Float64(SIZE) / 2
         self.x = clamp(self.x, canvas.left() + margin, canvas.right() - margin)
 
-        canvas.background(BACKGROUND)
-
         # The ground runs from its surface all the way to the bottom edge, so
         # it never floats over the background however tall the window is.
         canvas.fill(GROUND_COLOR)
@@ -147,7 +143,10 @@ struct Animations(Program):
         )
 
         if app.time.is_paused():
-            canvas.text_color(HINT.lerp(COLORS.on_surface, self.pulse.value()))
+            var colors = canvas.color_scheme()
+            canvas.text_color(
+                colors[HINT].lerp(colors.on_surface, self.pulse.value())
+            )
             canvas.font_size(40)
             canvas.text("Paused", (0, 40))
 

@@ -5,12 +5,9 @@ Hover a row to play its curve.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
-comptime HINT = COLORS.on_surface_variant
-comptime TRACK = COLORS.outline_variant
-comptime ACTIVE_TRACK = COLORS.outline
+comptime HINT = ColorRole.ON_SURFACE_VARIANT
+comptime TRACK = ColorRole.OUTLINE_VARIANT
+comptime ACTIVE_TRACK = ColorRole.OUTLINE
 comptime DOT = Color.CYAN
 comptime ACTIVE_LABEL = Color.RED
 
@@ -49,9 +46,6 @@ struct Tweens(Program):
             self.hovered = hovered
             self.clock.ping_pong()
 
-        canvas.background(BACKGROUND)
-
-        canvas.text_color(TEXT)
         canvas.font_size(30)
         canvas.text_alignment(Align.TOP)
         canvas.text("Easing and tweens", (0, canvas.top() - 38))
@@ -77,7 +71,9 @@ struct Tweens(Program):
             with canvas.style(fill=DOT, stroke_enabled=False):
                 canvas.circle((lerp(TRACK_START, TRACK_END, t), y), 11)
 
-            canvas.text_color(ACTIVE_LABEL if active else HINT)
+            canvas.text_color(
+                ACTIVE_LABEL if active else canvas.color_scheme()[HINT]
+            )
             canvas.text(String(self.curves[i]), (canvas.left() + 26, y))
 
 
