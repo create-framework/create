@@ -1,7 +1,7 @@
 from std.collections import Dict, Optional
 from std.memory import ArcPointer
 from std.math import floor, max, min
-from .align import Align
+from create.geometry import Align
 from create.color.color import Color
 from create.text.font import (
     Font,

@@ -9,10 +9,10 @@ from std.os import abort
 from std.reflection import SourceLocation, call_location
 
 from create.app import App, Cursor
-from create.geometry import Circle, Rectangle
+from create.geometry import Align, Circle, Rectangle
 from create.input import Action, Key, Mouse
 from create.math import Number, OptionalNumber, Point, Vector
-from create.drawing import Align, Canvas, Drawable, Style, Text
+from create.drawing import Canvas, Drawable, Style, Text
 from create._native import (
     DIFFERENT_VERSION,
     Slot,

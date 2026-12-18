@@ -3,9 +3,9 @@ from what is inside it outwards, then its place, from the top level
 inwards. The sums each column, row, panel, and scroll area does are in
 `_layout.mojo`."""
 
-from create.geometry import Rectangle
+from create.geometry import Align, Rectangle
 from create.math import Point
-from create.drawing import Align, Canvas
+from create.drawing import Canvas
 from ._frame import _from_local, _to_local, _turned, _upright
 from ._layout import _Placement, _sized, _stack, _stack_size
 from ._node import (

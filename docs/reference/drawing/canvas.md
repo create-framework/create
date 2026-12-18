@@ -879,12 +879,13 @@ def rectangle(
     width: Number,
     height: Number,
     *,
+    anchor: Align = Align.CENTER,
     corner_radius: OptionalNumber = None,
     rotation: OptionalNumber = SIMD(0),
 )
 ```
 
-Draw the `width` by `height` rectangle centred on `position`, its corners rounded by `corner_radius`, or by the style's when not given (clamped to half the shorter side), and turned about its centre by `rotation` radians counter-clockwise, as `Rectangle` describes it. A width, height, or corner radius below 0 draws as 0.
+Draw the `width` by `height` rectangle with its `anchor` point, its centre by default, at `position`, its corners rounded by `corner_radius`, or by the style's when not given (clamped to half the shorter side), and turned about `position` by `rotation` radians counter-clockwise, as `Rectangle` describes it. A width, height, or corner radius below 0 draws as 0.
 
 ### `circle`
 

@@ -3,8 +3,8 @@
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import App
-from create.geometry import Rectangle
-from create.drawing import Align, Canvas, Style
+from create.geometry import Align, Rectangle
+from create.drawing import Canvas, Style
 from create.drawing.style import _ResolvedStyle
 from create.image import Image
 from create.math import Vector

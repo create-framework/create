@@ -1,7 +1,7 @@
 from std.collections import Optional
 from std.memory import ArcPointer
 
-from .align import Align
+from create.geometry import Align
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
 from .stroke_join import StrokeJoin

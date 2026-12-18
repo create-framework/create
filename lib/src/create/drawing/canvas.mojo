@@ -6,7 +6,7 @@ from std.sys import size_of
 from create._stop import _stop
 from create.color.color import Color
 from create.drawing.gradient import Gradient
-from .align import Align
+from create.geometry import Align
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
 from .stroke_join import StrokeJoin
@@ -622,17 +622,9 @@ struct Canvas(Movable, _GeometryTarget):
         var wrap = text._wrap()
         var width = self._measure_width(text.value, wrap)
         var height = self._measure_height(text.value, wrap)
-        var align = self._style.text_alignment
-        var center = text.position
-        if align._left():
-            center.x += width / 2
-        elif align._right():
-            center.x -= width / 2
-        if align._top():
-            center.y -= height / 2
-        elif align._bottom():
-            center.y += height / 2
-        return Rectangle(center, width, height)
+        return Rectangle(
+            text.position, width, height, anchor=self._style.text_alignment
+        )
 
     def bounds(mut self, text: Text, *, style: Style) raises -> Rectangle:
         """The rectangle `text` covers when drawn in `style`, applied over the
@@ -1928,19 +1920,22 @@ struct Canvas(Movable, _GeometryTarget):
         width: Number,
         height: Number,
         *,
+        anchor: Align = Align.CENTER,
         corner_radius: OptionalNumber = None,
         rotation: OptionalNumber = 0.0,
     ):
-        """Draw the `width` by `height` rectangle centred on `position`, its
-        corners rounded by `corner_radius`, or by the style's when not given
-        (clamped to half the shorter side), and turned about its centre by
-        `rotation` radians counter-clockwise, as `Rectangle` describes it.
-        A width, height, or corner radius below 0 draws as 0."""
+        """Draw the `width` by `height` rectangle with its `anchor` point,
+        its centre by default, at `position`, its corners rounded by
+        `corner_radius`, or by the style's when not given (clamped to half
+        the shorter side), and turned about `position` by `rotation` radians
+        counter-clockwise, as `Rectangle` describes it. A width, height, or
+        corner radius below 0 draws as 0."""
         self.draw(
             Rectangle(
                 position,
                 width,
                 height,
+                anchor=anchor,
                 corner_radius=corner_radius.or_else(self._style.corner_radius),
                 rotation=rotation,
             )

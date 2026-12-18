@@ -3,10 +3,10 @@
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import App
-from create.geometry import Circle, Line, Rectangle
+from create.geometry import Align, Circle, Line, Rectangle
 from create.math import Point, Vector
 from create.drawing.style import _ResolvedStyle
-from create.drawing import Align, Canvas, Style, Text
+from create.drawing import Canvas, Style, Text
 from ._frame import _Framed, _upright
 from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme

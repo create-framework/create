@@ -1,12 +1,11 @@
 """Drawing: `Canvas`, `Drawable`, `Text`, `Style`, and the type of its `fill=`
 keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the
-settings that shape a frame (`Antialiasing`, `Autoscale`, `Align`,
-`StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and
+settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`,
+`StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and
 how a capture's file is named (`FileNaming`).
 """
 from .render_backend import RenderBackend
 from .antialiasing import Antialiasing
-from .align import Align
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
 from .stroke_join import StrokeJoin

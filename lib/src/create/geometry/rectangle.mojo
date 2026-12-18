@@ -5,6 +5,7 @@ from ._fillet import rect_corner_radius
 from .bezier import _curve_segments
 from ._overlap import _shapes_overlap
 from .curve import Curve
+from .align import Align
 from .geometry import Geometry
 from .region import Region
 from ._collider import _Collider, _Core, _contains
@@ -42,8 +43,9 @@ struct Rectangle(
     the caller needs.
 
     `position` is the centre, not a corner: consistent with every shape in
-    this module and with `canvas.rectangle`. `width`/`height` are the full
-    width and height, so `left()`/`right()`/`bottom()`/`top()` are
+    this module and with `canvas.rectangle`. Give `anchor=` to place it by
+    another point, such as a corner or an edge's midpoint. `width`/`height`
+    are the full width and height, so `left()`/`right()`/`bottom()`/`top()` are
     `+-width/2`/`+-height/2` from the centre. Coordinates follow world space: y
     grows upward, so `top()` is `position.y + height/2` and `bottom()` is
     `position.y - height/2`.
@@ -85,14 +87,26 @@ struct Rectangle(
         width: Number,
         height: Number,
         *,
+        anchor: Align = Align.CENTER,
         corner_radius: OptionalNumber = 0.0,
         rotation: OptionalNumber = 0.0,
     ):
-        self.position = position
+        """The `width` by `height` rectangle with its `anchor` point at
+        `position`: its centre by default, so `Rectangle((0, 0), 80, 20,
+        anchor=Align.LEFT)` has its left edge's midpoint at the origin and
+        reaches to x = 80. A turned rectangle turns about that point, which
+        stays at `position`. The rectangle keeps its centre as `position`,
+        whichever point placed it."""
         self.width = Float64(width)
         self.height = Float64(height)
         self.corner_radius = corner_radius.or_else(0.0)
         self.rotation = rotation.or_else(0.0)
+        self.position = position
+        if anchor != Align.CENTER:
+            var to_center = anchor._to_center(self.width, self.height)
+            if self.rotation != 0.0:
+                to_center = to_center.rotate(self.rotation)
+            self.position = position + to_center
 
     def __eq__(self, other: Rectangle) -> Bool:
         return (

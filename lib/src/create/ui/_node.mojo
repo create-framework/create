@@ -6,9 +6,9 @@ from std.utils import Variant
 
 from create._native import at, hand_over, layout_of, take
 from create.app import App, Cursor
-from create.geometry import Circle, Rectangle
+from create.geometry import Align, Circle, Rectangle
 from create.math import OptionalNumber, Point
-from create.drawing import Align, Canvas
+from create.drawing import Canvas
 from .clickable import Clickable
 from .button import Button
 from .checkbox import Checkbox
