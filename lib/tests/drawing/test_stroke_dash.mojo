@@ -660,6 +660,55 @@ def test_dashes_wider_than_the_shape_stay_inside_it() raises -> None:
         assert_equal(canvas.color_at((0.5, 8.5)), Color.TRANSPARENT, name)
 
 
+def _notched(alignment: StrokeAlign, dashed: Bool) raises -> Canvas:
+    # A square with a narrow V cut down from its top edge, stroked 20
+    # thick: the dashes' middle line folds across the notch, and a dash
+    # there turns sharply back. Moved off the pixel grid, so no pixel
+    # centre lies on an edge both strokes share.
+    var canvas = Canvas(200, 200, antialiasing=Antialiasing.OFF)
+    canvas.translate(Vector(0.0137, 0.0291))
+    canvas.disable_fill()
+    canvas.stroke(Color.WHITE, 20)
+    canvas.stroke_alignment(alignment)
+    if dashed:
+        canvas.stroke_dash(StrokeDash(30, 2))
+    canvas.polygon(
+        (-40, -40),
+        (40, -40),
+        (40, 40),
+        (0.5, 40),
+        (0, 5),
+        (-0.5, 40),
+        (-40, 40),
+    )
+    return canvas^
+
+
+def test_dashes_stay_in_the_stroke_across_a_notch() raises -> None:
+    for alignment in [
+        StrokeAlign.INSIDE,
+        StrokeAlign.CENTER,
+        StrokeAlign.OUTSIDE,
+    ]:
+        var solid_canvas = _notched(alignment, False)
+        var dashed_canvas = _notched(alignment, True)
+        var solid = solid_canvas.snapshot()
+        var dashed = dashed_canvas.snapshot()
+        for y in range(200):
+            for x in range(200):
+                if (
+                    dashed.pixel(x, y) == Color.WHITE
+                    and solid.pixel(x, y) != Color.WHITE
+                ):
+                    raise Error(
+                        String(alignment)
+                        + ": a dash outside the stroke at column "
+                        + String(x)
+                        + ", row "
+                        + String(y)
+                    )
+
+
 def test_a_dashed_region_casts_a_dashed_ring() raises -> None:
     var canvas = _canvas()
     canvas.disable_fill()
