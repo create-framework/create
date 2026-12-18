@@ -51,6 +51,25 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         _check_zoom("Camera.set_zoom", Float64(value), call_location())
         self._zoom = Float64(value)
 
+    @always_inline
+    def set_zoom(mut self, value: Number, *, about: Point):
+        """Set the scale, keeping the world point under the screen point
+        `about` where it is on screen: zooming towards the cursor. A value
+        that is not more than 0 stops the program.
+
+        ```mojo
+        # In `update`: the wheel zooms about the cursor.
+        var zoom = canvas.camera.zoom() * pow(1.15, app.input.mouse_wheel.y)
+        canvas.camera.set_zoom(
+            clamp(zoom, 0.25, 4.0), about=app.input.mouse_position
+        )
+        ```
+        """
+        _check_zoom("Camera.set_zoom", Float64(value), call_location())
+        var before = self.to_world(about)
+        self._zoom = Float64(value)
+        self.position += before - self.to_world(about)
+
     def rotation(self) -> Float64:
         """How far the view is turned, in radians counter-clockwise."""
         return self._rotation

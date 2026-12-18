@@ -302,5 +302,21 @@ def test_rotation_is_part_of_equality() raises:
     assert_true(Camera(rotation=1.0) != Camera())
 
 
+def test_zooming_about_a_point_keeps_the_world_point_under_it() raises:
+    var about = Point(120.0, -40.0)
+    for zoom in [3.0, 0.4]:
+        var camera = Camera(Point(10.0, 5.0), zoom=1.5, rotation=0.3)
+        var before = camera.to_world(about)
+        camera.set_zoom(zoom, about=about)
+        assert_almost_equal(camera.zoom(), zoom)
+        _assert_points_close(camera.to_world(about), before)
+
+
+def test_zooming_without_about_leaves_the_position() raises:
+    var camera = Camera(Point(10.0, 5.0))
+    camera.set_zoom(3)
+    assert_equal(camera.position, Point(10.0, 5.0))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

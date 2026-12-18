@@ -59,6 +59,9 @@ def main() raises:
     elif which == "camera-set-zoom":
         var camera = Camera()
         camera.set_zoom(-2)
+    elif which == "camera-set-zoom-about":
+        var camera = Camera()
+        camera.set_zoom(0, about=Point(1, 1))
     elif which == "camera-nan-zoom":
         var camera = Camera()
         camera.set_zoom(Float64(0.0) / 0.0)
