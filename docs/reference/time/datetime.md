@@ -34,3 +34,32 @@ def now() -> Self
 ```
 
 The current local date and time, in the system's time zone.
+
+## Methods
+
+### `is_leap_year`
+
+```mojo
+@staticmethod
+def is_leap_year(year: Int) -> Bool
+```
+
+Whether `year` has 366 days, with a 29 February.
+
+A year divisible by 4 is a leap year, except a century year, which
+is one only when divisible by 400: 2028 and 2000 are leap years, and
+2026 and 1900 aren't.
+
+### `days_in_month`
+
+```mojo
+@staticmethod
+def days_in_month(year: Int, month: Int) -> Int
+```
+
+How many days `month` of `year` has, from 28 to 31.
+
+February has 29 in a leap year and 28 otherwise. With the weekday of
+the 1st, it is what a calendar's grid needs:
+`DateTime.days_in_month(now.year, now.month)` is how many squares
+this month fills. A month that isn't from 1 to 12 stops the program.
