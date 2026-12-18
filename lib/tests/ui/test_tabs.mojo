@@ -1,5 +1,5 @@
 """`Tabs`: selecting by a click, the arrows, and a gamepad, the indicator,
-and switching pages with them."""
+and the pages they show."""
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
@@ -93,28 +93,96 @@ def test_the_divider_takes_its_own_style() raises -> None:
     assert_equal(canvas.color_at((0, -19.5)), Color.WHITE)
 
 
-def test_tabs_switch_pages_shown_with_ui_visible() raises -> None:
-    var ui = UI()
+def _settings(
+    mut ui: UI,
+) -> Tuple[
+    WidgetHandle[Tabs],
+    WidgetHandle[Column],
+    WidgetHandle[Button],
+    WidgetHandle[Slider],
+]:
+    """Tabs at the top of a card, General and Audio, each with a page: the
+    strip from 104 down to 64, and a page from 56 down."""
     var card = ui.add(Panel(Rectangle((0, 0), 320, 240)))
-    var column = ui.add(Column(), card)
-    var tabs = ui.add(Tabs(["General", "Audio"]), column)
-    var general = ui.add(Column(), column)
+    var tabs = ui.add(Tabs(["General", "Audio"]), card)
+    var general = ui.add(Column(), tabs, page=0)
     var name = ui.add(Button("Name"), general)
-    var audio = ui.add(Column(), column)
+    var audio = ui.add(Column(), tabs, page=1)
     var volume = ui.add(Slider(0.5, 0, 1), audio)
-    ui.hide(audio)
+    return (tabs, general, name, volume)
+
+
+def test_the_selected_tabs_page_shows_a_gap_beneath_them() raises -> None:
+    var ui = UI()
+    var settings = _settings(ui)
     var app = App()
     point_at(app, (300, 300))
     var canvas = Canvas(400, 300)
     ui.update(app, canvas)
-    var page_top = ui[name].rect.top()
-    ui[tabs].selected = 1  # as a click on Audio would
-    ui.set_visible(general, ui[tabs].selected == 0)
-    ui.set_visible(audio, ui[tabs].selected == 1)
+    assert_equal(ui[settings[0]].rect.top(), 104)
+    assert_equal(ui[settings[0]].rect.bottom(), 64)
+    assert_equal(ui[settings[2]].rect.top(), 56)
+    assert_false(ui._hidden(settings[2]._index))
+    assert_true(ui._hidden(settings[3]._index))
+
+
+def test_a_click_on_a_tab_shows_its_page_in_the_same_frame() raises -> None:
+    var ui = UI()
+    var settings = _settings(ui)
+    var app = App()
+    var canvas = Canvas(400, 300)
+    var audio = Point(72, 84)
+    point_at(app, audio)
+    press(app, audio)
+    ui.update(app, canvas)
+    next_frame(app)
+    release(app, audio)
+    ui.update(app, canvas)
+    assert_true(ui[settings[0]].just_changed())
+    assert_true(ui._hidden(settings[2]._index))
+    assert_false(ui._hidden(settings[3]._index))
+    assert_equal(ui[settings[3]].rect.top(), 56)  # in the page's place
+
+
+def test_selecting_a_tab_in_code_shows_its_page() raises -> None:
+    var ui = UI()
+    var settings = _settings(ui)
+    var app = App()
+    point_at(app, (300, 300))
+    var canvas = Canvas(400, 300)
+    ui.update(app, canvas)
+    ui[settings[0]].selected = 1
     next_frame(app)
     ui.update(app, canvas)
-    assert_equal(ui[volume].rect.top(), page_top)  # in the page's place
-    assert_false(ui.is_visible(general))
+    assert_false(ui._hidden(settings[3]._index))
+
+
+def test_a_page_belongs_to_its_tabs() raises -> None:
+    var ui = UI()
+    var settings = _settings(ui)
+    var app = App()
+    point_at(app, (300, 300))
+    var canvas = Canvas(400, 300)
+    ui.hide(settings[0])
+    ui.update(app, canvas)
+    assert_true(ui._hidden(settings[2]._index))
+    ui.show(settings[0])
+    ui.hide(settings[1])  # hidden by hand: stays so while selected
+    next_frame(app)
+    ui.update(app, canvas)
+    assert_true(ui._hidden(settings[2]._index))
+    ui.remove(settings[0])
+    assert_true(ui._nodes[settings[2]._index].removed)
+
+
+def test_a_page_without_a_tooltip_shows_what_the_tabs_are_in() raises -> None:
+    var ui = UI()
+    var card = ui.add(Panel(Rectangle((0, 0), 320, 240)))
+    ui.set_tooltip(card, String("Settings"))
+    var tabs = ui.add(Tabs(["General"]), card)
+    ui.set_tooltip(tabs, String("Pick a page"))
+    var page = ui.add(Column(), tabs, page=0)
+    assert_equal(ui._tooltip_of(page._index).value(), card._index)
 
 
 def main() raises:

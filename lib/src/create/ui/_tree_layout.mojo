@@ -15,6 +15,7 @@ from ._node import (
     _ROW,
     _SCROLL_AREA,
     _SPACE,
+    _TABS,
     _describe_widget,
     _measure_widget,
     _place_widget,
@@ -137,6 +138,16 @@ def _measure_from(
             var padding = node.padding.or_else(2 * theme.spacing)
             width += 2 * padding
             height += 2 * padding
+    elif node.kind == _TABS:
+        # the strip, and its selected page stacked beneath it
+        var stacked: List[Tuple[Float64, Float64]] = [
+            _measure_widget(widgets[index], canvas, theme)
+        ]
+        for child in _placed_children(nodes, index):
+            stacked.append(sizes[child])
+        var size = _stack_size(stacked, theme.spacing, True)
+        width = size[0]
+        height = size[1]
     else:
         width, height = _measure_widget(widgets[index], canvas, theme)
     # the size `ui.add` was given wins over the one it prefers
@@ -162,7 +173,7 @@ def _place_from(
     it is otherwise; then what is inside it. `clips` are the windows of
     the scroll areas it is in, which it shows only inside. A hidden node
     is left where it is."""
-    if not nodes[index].visible:
+    if not nodes[index].shown():
         return
     nodes[index].clips = clips.copy()
     var node = _describe_widget(widgets[index])
@@ -177,6 +188,21 @@ def _place_from(
             sizes[index][1],
             rotation=node.rect.rotation,
         )
+    # tabs with pages: the strip at the top of their room, and the room
+    # beneath it for the selected page
+    var pages = Optional[Rectangle](None)
+    if node.kind == _TABS and nodes[index].children:
+        var split = _split_tabs(
+            nodes,
+            index,
+            rect,
+            Bool(slot) or nodes[index].sized_by_ui,
+            _measure_widget(widgets[index], canvas, theme)[1],
+            theme.spacing,
+            sizes,
+        )
+        rect = split[0]
+        pages = split[1]
     var children = nodes[index].children.copy()
     # how far what a scroll area stacks runs, the room for a focus ring
     # above and below it included, to keep its offset within
@@ -276,11 +302,67 @@ def _place_from(
             theme,
             sizes,
         )
+    elif pages:
+        _place_stack(
+            nodes,
+            widgets,
+            index,
+            pages.value(),
+            pages.value(),
+            None,
+            theme.spacing,
+            True,
+            clips,
+            canvas,
+            theme,
+            sizes,
+        )
     else:
         for child in children:
             _place_from(
                 nodes, widgets, child, None, clips, canvas, theme, sizes
             )
+
+
+def _split_tabs(
+    nodes: List[_Node],
+    index: Int,
+    rect: Rectangle,
+    whole: Bool,
+    strip_height: Float64,
+    gap: Float64,
+    sizes: List[Tuple[Float64, Float64]],
+) -> Tuple[Rectangle, Rectangle]:
+    """Where the tabs at `index`, which have pages, put their strip and
+    their selected page: the strip at the top, `strip_height` tall, and the
+    page `gap` beneath it, as if upright, then turned with `rect`. When
+    `whole`, `rect` is the room for both, given by what they are in or
+    sized by the tree; otherwise it is the strip, placed by hand, and the
+    page runs beneath it as tall as it prefers."""
+    var upright = _upright(rect)
+    var strip = upright.height
+    var page: Float64
+    if whole:
+        strip = min(strip_height, upright.height)
+        page = max(upright.height - strip - gap, 0.0)
+    else:
+        var placed = List[Tuple[Float64, Float64]]()
+        for child in _placed_children(nodes, index):
+            placed.append(sizes[child])
+        page = _stack_size(placed, gap, True)[1]
+    var top = upright.top()
+    var x = upright.position.x
+    return (
+        _turned(
+            rect, Rectangle(Point(x, top - strip / 2), upright.width, strip)
+        ),
+        _turned(
+            rect,
+            Rectangle(
+                Point(x, top - strip - gap - page / 2), upright.width, page
+            ),
+        ),
+    )
 
 
 def _place_stack(
@@ -317,19 +399,19 @@ def _place_stack(
             next += 1
         elif nodes[child].local:
             given = _from_local(frame, nodes[child].local.value())
-        if nodes[child].visible:
+        if nodes[child].shown():
             # a rect the program sets is measured back from it
             nodes[child].frame = frame
         _place_from(nodes, widgets, child, given, clips, canvas, theme, sizes)
 
 
 def _placed_children(nodes: List[_Node], index: Int) -> List[Int]:
-    """The children a column, row, panel, or scroll area at `index`
+    """The children a column, row, panel, scroll area, or tabs at `index`
     places: those shown and added with no size of their own. The rest
     keep their place."""
     var placed = List[Int]()
     for child in nodes[index].children:
         ref node = nodes[child]
-        if node.sized_by_ui and node.visible:
+        if node.sized_by_ui and node.shown():
             placed.append(child)
     return placed^

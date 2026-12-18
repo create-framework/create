@@ -24,6 +24,14 @@ def main() raises:
         var layers = StateLayers()
         layers.pressed = Float64(0.0) / 0.0
         ui.set_state_layers(layers)
+    elif which == "tabs-without-page":
+        var tabs = ui.add(Tabs(["General"]), column)
+        _ = ui.add(Column(), tabs)
+    elif which == "page-outside-tabs":
+        _ = ui.add(Column(), column, page=0)
+    elif which == "negative-page":
+        var tabs = ui.add(Tabs(["General"]), column)
+        _ = ui.add(Column(), tabs, page=-1)
     elif which == "nan-width":
         _ = ui.add(Button("OK"), column, width=Float64(0.0) / 0.0)
     elif which == "removed-handle":

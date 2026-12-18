@@ -24,6 +24,24 @@ def test_a_nan_width_stops() raises:
     )
 
 
+def test_a_page_of_tabs_stops_without_a_tab_or_outside_tabs() raises:
+    assert_stops(
+        "stops_ui.mojo",
+        "tabs-without-page",
+        "UI.add: a widget added to Tabs needs page=, the tab it shows under",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "page-outside-tabs",
+        "UI.add: page= is for a widget added to Tabs only",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "negative-page",
+        "UI.add: page must be 0 or more, got -1",
+    )
+
+
 def test_the_settings_stop_on_a_value_they_cannot_use() raises:
     assert_stops(
         "stops_ui.mojo",
