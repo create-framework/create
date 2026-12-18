@@ -13,7 +13,7 @@ from create import *
 
 comptime TRACK = ColorRole.OUTLINE_VARIANT
 comptime LEVEL = Color.CYAN
-comptime CHIME = Color.YELLOW
+comptime CHIME = Color.ORANGE
 comptime HINT = ColorRole.ON_SURFACE_VARIANT
 comptime BAR_WIDTH = 360.0
 comptime VOLUME_STEP = 0.6

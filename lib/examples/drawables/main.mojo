@@ -43,7 +43,7 @@ struct Drawables(Program):
                 elif i == 1:
                     with canvas.style(
                         fill_enabled=False,
-                        stroke=Color.CYAN,
+                        stroke=Color.BLUE,
                         stroke_thickness=4,
                         stroke_alignment=StrokeAlign.CENTER,
                     ):

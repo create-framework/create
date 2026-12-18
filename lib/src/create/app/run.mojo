@@ -172,7 +172,7 @@ def run[
     resizable: Bool = True,
     antialiasing: Antialiasing = Antialiasing.MEDIUM,
     autoscale: Autoscale = Autoscale.FIT,
-    color_scheme: ColorScheme = ColorScheme.dark(),
+    color_scheme: ColorScheme = ColorScheme.light(),
     *,
     command_line: Bool = True,
 ) raises:
@@ -221,7 +221,7 @@ def run[
 
     `color_scheme` is the colours the canvas starts in: the background each
     frame is cleared to, the stroke, text, and fill of the style it starts
-    with, and the widgets (`ColorScheme.dark()` by default). The person
+    with, and the widgets (`ColorScheme.light()` by default). The person
     running the program can pick `--light` or `--dark`; a program that sets
     its own with `canvas.set_color_scheme` overrides both.
 

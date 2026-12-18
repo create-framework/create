@@ -145,7 +145,7 @@ def test_a_turned_buttons_ring_runs_round_it() raises -> None:
     var canvas = _canvas()
     ui.update(app, canvas)
     canvas.draw(ui)
-    var ring = ColorScheme.dark().primary
+    var ring = ColorScheme.light().primary
     # 2 out from the button and 2 thick: beside its long side and past its
     # turned end, and not where the upright button's end would be.
     assert_equal(canvas.color_at((23, 0)), ring)
@@ -180,7 +180,7 @@ def test_a_turned_panel_is_drawn_turned() raises -> None:
 
 
 def test_a_turned_progress_bar_fills_from_its_turned_left_end() raises -> None:
-    var colors = ColorScheme.dark()
+    var colors = ColorScheme.light()
     var app = App()
     var canvas = _canvas()
     var bar = ProgressBar(0.25, _UP)
@@ -209,7 +209,7 @@ def test_a_turned_checkboxs_box_sits_at_its_turned_left_end() raises -> None:
 
 def test_a_turned_checkboxs_ring_runs_round_its_box() raises -> None:
     var canvas = _ringed(Checkbox("Box", _UP))
-    var ring = ColorScheme.dark().primary
+    var ring = ColorScheme.light().primary
     assert_equal(canvas.color_at((12, -91)), ring)
     assert_equal(canvas.color_at((-91, 12)), Color.WHITE)
 
@@ -224,7 +224,7 @@ def test_a_turned_switchs_track_and_ring_turn_with_it() raises -> None:
     assert_equal(canvas.color_at((0, -62)), Color.RED)
     assert_equal(canvas.color_at((-62, 0)), Color.WHITE)
     var ringed = _ringed(Switch("On", _UP))
-    var ring = ColorScheme.dark().primary
+    var ring = ColorScheme.light().primary
     assert_equal(ringed.color_at((15, -78)), ring)  # 12 across, then out
     assert_equal(ringed.color_at((-78, 15)), Color.WHITE)
 
@@ -247,7 +247,7 @@ def test_a_turned_choice_group_picks_the_option_drawn_there() raises -> None:
 
 def test_a_turned_choice_groups_ring_runs_round_its_circle() raises -> None:
     var canvas = _ringed(ChoiceGroup(["A", "B", "C"], _CHOICES))
-    var ring = ColorScheme.dark().primary
+    var ring = ColorScheme.light().primary
     # The first option's circle, upright at (-50, 50), turns to (-50, -50).
     assert_equal(canvas.color_at((-37, -50)), ring)
     assert_equal(canvas.color_at((-37, 50)), Color.WHITE)
@@ -273,7 +273,7 @@ def test_turned_tabs_ring_runs_round_the_selected_tab() raises -> None:
             ["One", "Two", "Three"], Rectangle((0, 0), 240, 40, rotation=PI / 2)
         )
     )
-    var ring = ColorScheme.dark().primary
+    var ring = ColorScheme.light().primary
     # The first tab, upright at (-80, 0), turns to (0, -80), 40 across.
     assert_equal(canvas.color_at((23, -80)), ring)
     assert_equal(canvas.color_at((-80, 23)), Color.WHITE)
@@ -322,11 +322,11 @@ def test_a_turned_slider_draws_and_rings_its_handle_on_its_track() raises -> (
     None
 ):
     var canvas = _ringed(Slider(0, 0, 1, _TRACK))
-    var ring = ColorScheme.dark().primary
+    var ring = ColorScheme.light().primary
     # The handle, 20 wide, at 0: the bottom of the turned track.
     assert_equal(canvas.color_at((13, -100)), ring)
     assert_equal(canvas.color_at((-100, 13)), Color.WHITE)
-    assert_equal(canvas.color_at((0, -100)), ColorScheme.dark().primary)
+    assert_equal(canvas.color_at((0, -100)), ColorScheme.light().primary)
 
 
 def test_up_steps_a_slider_turned_a_quarter() raises -> None:

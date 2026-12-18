@@ -329,8 +329,8 @@ struct _Theme(Copyable, Movable):
     `on_surface`."""
 
     @staticmethod
-    def default(colors: ColorScheme = ColorScheme.dark()) -> Self:
-        """`colors`, the dark ones unless given, and the settings.
+    def default(colors: ColorScheme = ColorScheme.light()) -> Self:
+        """`colors`, the light ones unless given, and the settings.
         defaults, outside any panel: what a widget is drawn in on its own.
         """
         return Self(

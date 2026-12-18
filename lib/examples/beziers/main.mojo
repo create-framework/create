@@ -13,9 +13,9 @@ comptime SPEED = 260.0
 """How fast the dot travels along the curve, in design units per second."""
 
 comptime CONTROL_LINE = ColorRole.OUTLINE_VARIANT
-comptime CURVE = Color.CYAN
+comptime CURVE = Color.BLUE
 comptime SHADOW = Color(0, 0, 0, 160)
-comptime DOT = Color.GREEN
+comptime DOT = Color.MAGENTA
 comptime ENDPOINT = ColorRole.ON_SURFACE
 comptime CONTROL = ColorRole.ON_SURFACE_VARIANT
 comptime RING = 4.0

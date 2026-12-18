@@ -113,7 +113,7 @@ scenes](../basics/programs.md#multiple-scenes)).
 ## The background
 
 Every frame starts cleared to the colour scheme's background, `canvas.color_scheme().background`: a
-near-black grey in the dark scheme, which is the default, and a near-white one in the light scheme.
+near-white grey in the light scheme, which is the default, and a near-black one in the dark scheme.
 A shape drawn in the default style is a thin outline in the scheme's text colour (see
 [Style](style.md#defaults)), so it shows up on the background in either scheme.
 `canvas.background()` paints the frame another colour. It paints over everything drawn before it in
@@ -143,7 +143,7 @@ long](../basics/programs.md#what-lasts-how-long). The canvas settings are:
 - `set_autoclear_enabled`, above.
 - `set_antialiasing`, below.
 - `set_color_scheme`, the colour scheme a style's colour roles are taken from, and widgets are drawn
-  in, and the frame is cleared to (see [Style](style.md#colours-by-role)), `ColorScheme.dark()` by
+  in, and the frame is cleared to (see [Style](style.md#colours-by-role)), `ColorScheme.light()` by
   default.
 
 Read these settings with `is_autoclear_enabled()`, `antialiasing()`, and `color_scheme()`. The clear

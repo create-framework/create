@@ -71,9 +71,11 @@ checks this" (see [Lint](../../CONTRIBUTING.md#lint)).
   hint, names its role, `comptime TRACK = ColorRole.OUTLINE_VARIANT`, or reads the scheme where it
   needs a `Color`, such as `canvas.color_scheme().background.with(alpha=140)`. What the example is
   about is drawn in the logo's colours: pure `Color.RED`, `GREEN`, `BLUE`, `CYAN`, `MAGENTA`, and
-  `YELLOW`. Shadows stay black. (`blending` moves its colours a little towards white, since pure
-  channels make `ADD` and `SCREEN` look the same.) `hello` keeps the scheme's own look, and `logo`
-  its own colours.
+  `YELLOW`. `GREEN`, `CYAN`, and `YELLOW` are too pale to read as a line, a small dot, or text on
+  the light scheme's background, which is the default, so fill shapes with them, and draw lines,
+  dots, and text in `RED`, `BLUE`, `MAGENTA`, or `ORANGE`. Shadows stay black. (`blending` moves its
+  colours a little towards white, since pure channels make `ADD` and `SCREEN` look the same.)
+  `hello` keeps the scheme's own look, and `logo` its own colours.
 
 ### Docstring and comments
 

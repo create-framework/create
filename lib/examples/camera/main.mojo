@@ -17,7 +17,7 @@ comptime TILE_COLOR = ColorRole.SURFACE_CONTAINER_HIGH
 comptime PLAYER = Color.RED
 comptime FAR_LAYER = Color.BLUE
 comptime NEAR_LAYER = Color.GREEN
-comptime DEAD_ZONE_COLOR = Color.CYAN
+comptime DEAD_ZONE_COLOR = Color.MAGENTA
 
 comptime TILE_SIZE = 100.0
 comptime TILES = 12

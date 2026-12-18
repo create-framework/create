@@ -66,7 +66,7 @@ colour, and paints over everything drawn before it, so call it before anything e
 | `resizable` | `True` | Whether the user can resize the window |
 | `antialiasing` | `Antialiasing.MEDIUM` | See [The canvas](../drawing/canvas.md#antialiasing) |
 | `autoscale` | `Autoscale.FIT` | How the design size maps onto the window |
-| `color_scheme` | `ColorScheme.dark()` | The colours the canvas starts in: the frame's clear, the starting style, and the widgets, see [Style](../drawing/style.md#colours-by-role) |
+| `color_scheme` | `ColorScheme.light()` | The colours the canvas starts in: the frame's clear, the starting style, and the widgets, see [Style](../drawing/style.md#colours-by-role) |
 | `command_line` | `True` | Whether the command line's flags can change these, see [Settings from the command line](#settings-from-the-command-line) |
 
 Every setting but `backend` is only a starting value, changed later through a setter (see [The run's

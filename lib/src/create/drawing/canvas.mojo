@@ -172,7 +172,7 @@ struct _PersistentCanvasState(Movable):
         self._backend = BackendHandle()
         self._view = Viewport()
         self.autoclear = True
-        self.color_scheme = ColorScheme.dark()
+        self.color_scheme = ColorScheme.light()
         self.style = _ResolvedStyle._starting(self.color_scheme)
         self.camera = Camera()
         self.drew = True
@@ -2601,7 +2601,7 @@ struct Canvas(Movable, _GeometryTarget):
 
     def color_scheme(self) -> ColorScheme:
         """The colour scheme a style's colour roles are taken from, and the
-        frame is cleared to. `ColorScheme.dark()` unless set, here or with
+        frame is cleared to. `ColorScheme.light()` unless set, here or with
         `run`'s `color_scheme`."""
         return self._state.color_scheme
 

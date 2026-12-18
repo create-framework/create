@@ -136,16 +136,16 @@ def test_a_surface_given_remixes_every_container() raises -> None:
 
 def test_a_ui_draws_in_the_colours_it_is_given() raises -> None:
     var ui = UI()
-    assert_equal(ui.color_scheme().surface, ColorScheme.dark().surface)
-    ui.set_color_scheme(ColorScheme.light())
     assert_equal(ui.color_scheme().surface, ColorScheme.light().surface)
+    ui.set_color_scheme(ColorScheme.dark())
+    assert_equal(ui.color_scheme().surface, ColorScheme.dark().surface)
     var ok = ui.add(Button("OK", Rectangle((0, 0), 100, 40)))
     var app = App()
     point_at(app, (0, 100))
     var canvas = Canvas(200, 100, antialiasing=Antialiasing.OFF)
     ui.update(app, canvas)
     canvas.draw(ui)
-    assert_equal(canvas.color_at((-45, 0)), ColorScheme.light().primary)
+    assert_equal(canvas.color_at((-45, 0)), ColorScheme.dark().primary)
     _ = ok
 
 
