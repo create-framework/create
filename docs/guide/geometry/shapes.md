@@ -12,7 +12,7 @@ There are eight:
 
 | Shape | What it is | Built from |
 |---|---|---|
-| `Rectangle` | A rectangle, which can be turned | `Rectangle(position, width, height, anchor=, corner_radius=, rotation=)` |
+| `Rectangle` | A rectangle, which can be turned | `Rectangle(position, width, height, anchor=, corner_radius=, rotation=)`, `Rectangle.from_corners(a, b)` |
 | `Circle` | A circle | `Circle(position, radius)` |
 | `Ellipse` | A circle stretched to a width and height, which can be turned | `Ellipse(position, width, height, rotation=)` |
 | `Capsule` | A pill: a bar with round ends | `Capsule(start, end, radius)` |
@@ -120,6 +120,9 @@ anchor=Align.LEFT)` grows to the right from `left`, like a bar filling up, and `
 floor), w, h, anchor=Align.BOTTOM)` stands on `floor`. A turned rectangle turns about its anchor,
 which stays at `position`. Either way the rectangle's own `position` is its centre once it is built.
 `canvas.rectangle` takes `anchor=` too.
+
+**`Rectangle.from_corners(a, b)` builds the upright rectangle between two points,** at opposite
+corners in either order, such as where a drag started and where the mouse is now.
 
 **A rectangle can be cut into smaller ones,** to lay things out without working out each centre:
 
