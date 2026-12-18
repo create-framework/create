@@ -138,7 +138,8 @@ def _dashed_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     leave, and the dashes along that stroke's middle."""
     var out = Pieces()
     var tangled = False
-    var dashes = dashed_stroke(c, m, scale, tangled)
+    var parted = List[Point]()
+    var dashes = dashed_stroke(c, m, scale, tangled, parted)
     if c.payload.isa[LinePayload]() or c.payload.isa[CurvesPayload]():
         out.add_stroke(dashes)
         return out^
@@ -165,6 +166,7 @@ def _dashed_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
         band.stroke_quads,
         band.stroke_polygons,
         notched=tangled and not _is_convex_region(c),
+        parted=parted,
     )
     band.clear_stroke()
     band.add_stroke(dashes)

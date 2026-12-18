@@ -709,6 +709,52 @@ def test_dashes_stay_in_the_stroke_across_a_notch() raises -> None:
                     )
 
 
+def _waisted(join: StrokeJoin, dashed: Bool) raises -> Canvas:
+    # A shape pinched in at two dents, stroked 16 thick inside. At each dent
+    # the dashes' middle line is bevelled or rounded, and a dash along that
+    # join reaches past the dent, though its corners lie on the shape's
+    # edges either side.
+    var canvas = Canvas(140, 140, antialiasing=Antialiasing.OFF)
+    canvas.translate(Vector(0.0137, 0.0291))
+    canvas.disable_fill()
+    canvas.stroke(Color.WHITE, 16)
+    canvas.stroke_join(join)
+    if dashed:
+        canvas.stroke_dash(StrokeDash(28.96, 9.04))
+    canvas.polygon(
+        (8.23, -1.39),
+        (15.61, 9.94),
+        (-6.26, 27.88),
+        (-27.46, 27.22),
+        (-8.71, -1.2),
+        (-28.77, -34.3),
+        (-4.82, -43.7),
+        (13.89, -17.8),
+    )
+    return canvas^
+
+
+def test_dashes_stay_in_the_stroke_round_a_dent() raises -> None:
+    for join in [StrokeJoin.BEVEL, StrokeJoin.ROUND, StrokeJoin.MITER]:
+        var solid_canvas = _waisted(join, False)
+        var dashed_canvas = _waisted(join, True)
+        var solid = solid_canvas.snapshot()
+        var dashed = dashed_canvas.snapshot()
+        for y in range(140):
+            for x in range(140):
+                if (
+                    dashed.pixel(x, y) == Color.WHITE
+                    and solid.pixel(x, y) != Color.WHITE
+                ):
+                    raise Error(
+                        String(join)
+                        + ": a dash outside the stroke at column "
+                        + String(x)
+                        + ", row "
+                        + String(y)
+                    )
+
+
 def test_a_dashed_region_casts_a_dashed_ring() raises -> None:
     var canvas = _canvas()
     canvas.disable_fill()
