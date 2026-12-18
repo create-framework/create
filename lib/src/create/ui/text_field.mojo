@@ -4,10 +4,10 @@ places its caret by."""
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import App
-from create.geometry import Line, Rectangle
+from create.geometry import Align, Line, Rectangle
 from create.input import Action, Key, Mouse
 from create.math import Point
-from create.drawing import Align, Canvas, Style, Text
+from create.drawing import Canvas, Style, Text
 from create.drawing.style import _ResolvedStyle
 from create.math import OptionalNumber
 from ._frame import _Framed, _pointer_in, _upright

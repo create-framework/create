@@ -1,6 +1,6 @@
 # create.geometry
 
-Shapes and curves, the traits they share, and the collision tests: each shape's `overlaps` and `contains`, and each curve's `intersects`. How they are drawn is `render`'s.
+Shapes and curves, the traits they share, and the collision tests: each shape's `overlaps` and `contains`, and each curve's `intersects`, and `Align`, which point of a box a position names. How they are drawn is `drawing`'s.
 
 ## Types
 
@@ -20,6 +20,7 @@ Shapes and curves, the traits they share, and the collision tests: each shape's 
 | [`FillRule`](fillrule.md) | How a `Shape` decides what its outlines enclose, where they overlap or cross: which places are inside and which are holes. |
 | [`Bezier`](bezier.md) | A cubic Bézier curve from `start` to `end`, shaped by `control1` and `control2`: `at`, `tangent`, `split`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`. |
 | [`Spline`](spline.md) | A smooth curve through every one of `points`, in order: `at`, `tangent`, `length`, `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`. |
+| [`Align`](align.md) | Which point of a box a position names: one value for both axes. |
 
 ## Traits
 

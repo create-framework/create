@@ -6,7 +6,7 @@ from std.testing import (
     assert_almost_equal,
 )
 from create.math import PI
-from create.geometry import Rectangle, Circle, Line, Triangle
+from create.geometry import Align, Rectangle, Circle, Line, Triangle
 from create.math.point import Point
 from create.math.vector import Vector
 
@@ -72,6 +72,46 @@ def test_rect_int_constructor() raises -> None:
     assert_equal(r.position.y, 2.0)
     assert_equal(r.width, 10.0)
     assert_equal(r.height, 6.0)
+
+
+def test_rect_anchor_places_the_named_point() raises -> None:
+    # A 10 by 6 rectangle, each of its nine points put on (1, 2).
+    var p = Point(1.0, 2.0)
+    var expected: List[Tuple[Align, Point]] = [
+        (Align.CENTER, Point(1.0, 2.0)),
+        (Align.LEFT, Point(6.0, 2.0)),
+        (Align.RIGHT, Point(-4.0, 2.0)),
+        (Align.TOP, Point(1.0, -1.0)),
+        (Align.BOTTOM, Point(1.0, 5.0)),
+        (Align.TOP_LEFT, Point(6.0, -1.0)),
+        (Align.TOP_RIGHT, Point(-4.0, -1.0)),
+        (Align.BOTTOM_LEFT, Point(6.0, 5.0)),
+        (Align.BOTTOM_RIGHT, Point(-4.0, 5.0)),
+    ]
+    for pair in expected:
+        var r = Rectangle(p, 10.0, 6.0, anchor=pair[0])
+        assert_equal(r.position, pair[1], String(pair[0]))
+        assert_equal(r.width, 10.0)
+        assert_equal(r.height, 6.0)
+
+
+def test_rect_anchor_bottom_left_spans_from_the_point() raises -> None:
+    var r = Rectangle((0.0, 0.0), 10.0, 6.0, anchor=Align.BOTTOM_LEFT)
+    assert_equal(r.left(), 0.0)
+    assert_equal(r.bottom(), 0.0)
+    assert_equal(r.right(), 10.0)
+    assert_equal(r.top(), 6.0)
+
+
+def test_rect_anchor_turns_about_the_point() raises -> None:
+    # Turned a quarter, the left edge's midpoint stays on the origin and the
+    # rectangle reaches up the y axis instead of along x.
+    var r = Rectangle(
+        (0.0, 0.0), 10.0, 6.0, anchor=Align.LEFT, rotation=PI / 2.0
+    )
+    assert_almost_equal(r.position.x, 0.0)
+    assert_almost_equal(r.position.y, 5.0)
+    assert_equal(r.rotation, PI / 2.0)
 
 
 def test_rect_move_to() raises -> None:

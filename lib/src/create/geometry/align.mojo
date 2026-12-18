@@ -1,8 +1,12 @@
+from create.math import Vector
+
+
 struct Align(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """Which point of a box a position names: one value for both axes.
 
     The nine constants are the nine points of the box, so a single argument
-    says everything `canvas.text_alignment` needs:
+    says everything `canvas.text_alignment` or a `Rectangle`'s `anchor`
+    needs:
 
     ```
     # # # # # # # # # # # # # # # # # # # # # #
@@ -67,6 +71,21 @@ struct Align(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             writer.write("Align.BOTTOM_RIGHT")
         else:
             writer.write("Align(", self.value, ")")
+
+    def _to_center(self, width: Float64, height: Float64) -> Vector:
+        """How far the centre of a `width` by `height` box is from this
+        point of it: what to add to the point to reach the centre."""
+        var x = 0.0
+        var y = 0.0
+        if self._left():
+            x = width / 2.0
+        elif self._right():
+            x = -width / 2.0
+        if self._top():
+            y = -height / 2.0
+        elif self._bottom():
+            y = height / 2.0
+        return Vector(x, y)
 
     # The two axes, decoded for layout. Internal: a consumer picks a point,
     # not an axis, so only the text layout ever asks which half of one it is.

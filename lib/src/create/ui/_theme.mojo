@@ -17,7 +17,8 @@ from create.color import Color
 from std.math import clamp
 from create.math import Vector
 from create.text import FontWeight
-from create.drawing import Align, StrokeAlign, StrokeCap, StrokeDash, Style
+from create.drawing import StrokeAlign, StrokeCap, StrokeDash, Style
+from create.geometry import Align
 from create.drawing.style import _ResolvedStyle
 from create.color.color_scheme import ColorScheme, _readable_on
 from create.color.color_role import ColorRole

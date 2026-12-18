@@ -10,7 +10,7 @@ when the command is built, so neither survives into either.
 
 from std.collections import Optional
 
-from .align import Align
+from create.geometry import Align
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
 from .stroke_join import StrokeJoin

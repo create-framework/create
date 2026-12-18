@@ -1,8 +1,7 @@
 """`Column`: widgets one under the other in a `UI`."""
 
-from create.geometry import Rectangle
+from create.geometry import Align, Rectangle
 from create.math import OptionalNumber
-from create.drawing import Align
 from ._layout import _UNSIZED
 from ._kind import _Kind
 
