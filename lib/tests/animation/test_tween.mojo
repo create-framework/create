@@ -223,6 +223,149 @@ def test_tween_ping_pong_survives_a_frame_longer_than_its_duration() raises -> (
     assert_true(t.value() >= 0.0 and t.value() <= 100.0)
 
 
+# --- Tween: delay ------------------------------------------------------------
+
+
+def test_tween_has_no_delay_by_default() raises -> None:
+    assert_equal(Tween(1.0).delay(), 0.0)
+
+
+def test_tween_holds_start_while_it_waits() raises -> None:
+    var t = Tween(0.0, 100.0, 1.0, delay=0.5)
+    t.play()
+    _advance(0.3)
+    assert_equal(t.value(), 0.0)
+    assert_false(t.has_started())
+    assert_false(t.is_playing())
+    assert_false(t.is_finished())
+
+
+def test_tween_moves_once_its_delay_is_up() raises -> None:
+    var t = Tween(0.0, 100.0, 1.0, delay=0.5)
+    t.play()
+    _advance(0.75)
+    assert_almost_equal(t.value(), 25.0)
+    assert_true(t.has_started())
+    assert_true(t.is_playing())
+
+
+def test_tween_finishes_a_delay_and_a_duration_later() raises -> None:
+    var t = Tween(1.0, delay=0.5)
+    t.play()
+    _advance(1.25)
+    assert_false(t.is_finished())
+    _advance(0.5)
+    assert_true(t.is_finished())
+    assert_true(t.has_started())
+
+
+def test_tween_waits_its_delay_on_every_play() raises -> None:
+    var t = Tween(0.0, 100.0, 1.0, delay=0.5)
+    t.play()
+    _advance(2.0)
+    t.play()
+    _advance(0.25)
+    assert_equal(t.value(), 0.0)
+
+
+def test_tween_loop_waits_its_delay_once() raises -> None:
+    var t = Tween(0.0, 100.0, 1.0, delay=0.5)
+    t.loop()
+    _advance(1.75)
+    assert_almost_equal(t.value(), 25.0)
+
+
+def test_tween_paused_while_waiting_waits_the_rest() raises -> None:
+    var t = Tween(0.0, 100.0, 1.0, delay=0.5)
+    t.play()
+    _advance(0.2)
+    t.pause()
+    assert_true(t.is_paused())
+    _advance(1.0)
+    t.resume()
+    _advance(0.2)
+    assert_false(t.has_started())
+    _advance(0.2)
+    assert_almost_equal(t.value(), 10.0)
+
+
+def test_tween_resume_when_stopped_waits_its_delay() raises -> None:
+    var t = Tween(0.0, 100.0, 1.0, delay=0.5)
+    t.resume()
+    _advance(0.25)
+    assert_false(t.has_started())
+    _advance(0.5)
+    assert_almost_equal(t.value(), 25.0)
+
+
+def test_tween_set_delay_applies_from_the_next_start() raises -> None:
+    var t = Tween(0.0, 100.0, 1.0)
+    t.play()
+    t.set_delay(0.5)
+    _advance(0.25)
+    assert_almost_equal(t.value(), 25.0)
+    t.play()
+    _advance(0.25)
+    assert_equal(t.value(), 0.0)
+    assert_equal(t.delay(), 0.5)
+
+
+def test_tween_duration_only_takes_a_delay() raises -> None:
+    assert_equal(Tween(1.0, Easing.OUT_CUBIC, delay=0.25).delay(), 0.25)
+
+
+# --- Tween: state -------------------------------------------------------------
+
+
+def test_tween_has_not_started_while_stopped() raises -> None:
+    var t = Tween(1.0)
+    assert_false(t.has_started())
+    t.play()
+    _advance(0.5)
+    t.stop()
+    assert_false(t.has_started())
+
+
+def test_tween_has_started_while_paused() raises -> None:
+    var t = Tween(1.0)
+    t.play()
+    _advance(0.5)
+    t.pause()
+    assert_true(t.has_started())
+    assert_true(t.is_paused())
+    assert_false(t.is_playing())
+
+
+def test_tween_is_paused_until_resumed() raises -> None:
+    var t = Tween(1.0)
+    assert_false(t.is_paused())
+    t.play()
+    t.pause()
+    assert_true(t.is_paused())
+    t.resume()
+    assert_false(t.is_paused())
+
+
+def test_tween_stop_and_play_clear_paused() raises -> None:
+    var t = Tween(1.0)
+    t.play()
+    t.pause()
+    t.stop()
+    assert_false(t.is_paused())
+    t.play()
+    t.pause()
+    t.play()
+    assert_false(t.is_paused())
+
+
+def test_tween_does_not_pause_once_finished() raises -> None:
+    var t = Tween(1.0)
+    t.play()
+    _advance(2.0)
+    t.pause()
+    assert_false(t.is_paused())
+
+
 # --- Tween: the clock ----------------------------------------------------------
 
 
@@ -288,8 +431,8 @@ def test_tween_writes_its_public_state() raises -> None:
         String(t),
         (
             "Tween(value=0.0, progress=0.0, start=0.0, end=10.0, duration=2.0,"
-            " curve=Easing.OUT_CUBIC, clock=Clock.SCALED, playing=True,"
-            " finished=False)"
+            " delay=0.0, curve=Easing.OUT_CUBIC, clock=Clock.SCALED,"
+            " started=True, playing=True, paused=False, finished=False)"
         ),
     )
 
