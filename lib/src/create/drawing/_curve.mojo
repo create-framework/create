@@ -177,6 +177,11 @@ def stroke_pieces(
     the bend would fold: each quad's inner edge would run backwards and
     overlap its neighbours. `_unfold` meets those quads' inner corners in
     the one point where the band's inner edge crosses itself instead.
+    Where the edges cross further than `_MITER_LIMIT` half-widths from the
+    joint, or a fold is left and a quad would cross itself (`_untwist`),
+    the joint is built plainly: both quads end square on their own edges,
+    overlapping on the inside, and a wedge from the joint turns the
+    outside. Every piece is convex.
     """
     var path = List[Point](capacity=len(points))
     for p in points:
@@ -236,6 +241,29 @@ def stroke_pieces(
         var turn = incoming.x * directions[j].y - incoming.y * directions[j].x
         var side = 1.0 if turn < 0.0 else -1.0
         inside.append(-side)
+        if _past_mitre_limit(before, after):
+            # Too sharp for the inner corner to meet the edges' crossing
+            # within the limit: the joint is built plainly instead.
+            left_in.append(p)
+            left_out.append(p)
+            right_in.append(p)
+            right_out.append(p)
+            _plain_joint(
+                j,
+                left_in,
+                left_out,
+                right_in,
+                right_out,
+                path,
+                directions,
+                normals,
+                join_piece,
+                out.polygons,
+                half,
+                join,
+                arc_segments,
+            )
+            continue
         var inner = p - _miter(before, after, half) * side
         var mitre = mitred_corner(
             p,
@@ -311,6 +339,22 @@ def stroke_pieces(
         closed,
     )
 
+    _untwist(
+        left_in,
+        left_out,
+        right_in,
+        right_out,
+        path,
+        directions,
+        normals,
+        join_piece,
+        out.polygons,
+        half,
+        join,
+        arc_segments,
+        closed,
+    )
+
     out.quads.reserve(4 * segments)
     for i in range(segments):
         var k = (i + 1) % n
@@ -325,6 +369,140 @@ def stroke_pieces(
             _half_disc(path[n - 1], -normals[segments - 1] * half, half)
         )
     return out^
+
+
+def _untwist(
+    mut left_in: List[Point],
+    mut left_out: List[Point],
+    mut right_in: List[Point],
+    mut right_out: List[Point],
+    path: List[Point],
+    directions: List[Vector],
+    normals: List[Vector],
+    mut join_piece: List[Int],
+    mut polygons: List[List[Point]],
+    half: Float64,
+    join: StrokeJoin,
+    arc_segments: Int,
+    closed: Bool,
+):
+    """Makes every quad of `stroke_pieces`'s band convex. Where a fold is
+    left as `_unfold` leaves it, such as near an open end, a quad's inner
+    edge runs backwards and the quad crosses itself, which no replay can
+    fill. At each end of such a quad, the joint is rebuilt plainly: both
+    quads end square on the segments' own edges, and a convex wedge from
+    the joint, turned by `join`, closes the outside of the turn. The quads
+    overlap on the inside of the turn there, as a fold's pieces do, for the
+    replays to paint once (`strokes_over_itself`). Rebuilding a joint can
+    leave its neighbour's quad crossed, so it goes on until none is; a
+    band of only rebuilt joints is plain rectangles."""
+    var n = len(path)
+    var segments = len(directions)
+    var plain = List[Bool](length=n, fill=False)
+    var changed = True
+    while changed:
+        changed = False
+        for i in range(segments):
+            var k = (i + 1) % n
+            if _is_convex_quad(
+                left_out[i], left_in[k], right_in[k], right_out[i]
+            ):
+                continue
+            for j in [i, k]:
+                if plain[j] or (not closed and (j == 0 or j == n - 1)):
+                    continue
+                plain[j] = True
+                changed = True
+                _plain_joint(
+                    j,
+                    left_in,
+                    left_out,
+                    right_in,
+                    right_out,
+                    path,
+                    directions,
+                    normals,
+                    join_piece,
+                    polygons,
+                    half,
+                    join,
+                    arc_segments,
+                )
+
+
+def _plain_joint(
+    j: Int,
+    mut left_in: List[Point],
+    mut left_out: List[Point],
+    mut right_in: List[Point],
+    mut right_out: List[Point],
+    path: List[Point],
+    directions: List[Vector],
+    normals: List[Vector],
+    mut join_piece: List[Int],
+    mut polygons: List[List[Point]],
+    half: Float64,
+    join: StrokeJoin,
+    arc_segments: Int,
+):
+    """Rebuilds joint `j` of `stroke_pieces`'s band plainly, as `_untwist`
+    describes: each quad's corners there on its own segment's edges, and
+    the outside of the turn closed by a convex wedge from the joint."""
+    var n = len(path)
+    var p = path[j]
+    var before = normals[(j - 1 + n) % n]
+    var after = normals[j]
+    var incoming = directions[(j - 1 + n) % n]
+    left_in[j] = p + before * half
+    right_in[j] = p - before * half
+    left_out[j] = p + after * half
+    right_out[j] = p - after * half
+    var turn = incoming.x * directions[j].y - incoming.y * directions[j].x
+    var side = 1.0 if turn < 0.0 else -1.0
+    var start = p + before * (half * side)
+    var end = p + after * (half * side)
+    var wedge: List[Point] = [p, start]
+    if turn != 0.0 or incoming.dot(directions[j]) < 0.0:
+        var edge = join_corner(
+            p,
+            before * side,
+            after * side,
+            incoming,
+            half,
+            join,
+            FLATTEN_TOLERANCE_PX,
+            arc_segments,
+        )
+        for q in edge:
+            if q != start and q != end:
+                wedge.append(q)
+    wedge.append(end)
+    if join_piece[j] >= 0:
+        polygons[join_piece[j]] = wedge^
+    else:
+        join_piece[j] = len(polygons)
+        polygons.append(wedge^)
+
+
+def _is_convex_quad(a: Point, b: Point, c: Point, d: Point) -> Bool:
+    """Whether the quad through `a`, `b`, `c`, and `d`, in order, turns the
+    same way at every corner, so it neither crosses itself nor dents in.
+    A corner that doesn't turn, as where a quad is a triangle, counts
+    either way."""
+    var corners: List[Point] = [a, b, c, d]
+    var sign = 0.0
+    for i in range(4):
+        var p = corners[i]
+        var q = corners[(i + 1) % 4]
+        var r = corners[(i + 2) % 4]
+        var turn = (q - p).x * (r - q).y - (q - p).y * (r - q).x
+        if turn == 0.0:
+            continue
+        if sign == 0.0:
+            sign = turn
+        elif turn * sign < 0.0:
+            return False
+    return True
 
 
 comptime _MAX_UNFOLD_SEGMENTS = 64
@@ -581,14 +759,19 @@ def _add_dot(
 
 def _miter(before: Vector, after: Vector, half: Float64) -> Vector:
     """The offset to the left edge at a joint between segments with unit
-    normals `before` and `after`, clamped to `_MITER_LIMIT` half-widths:
-    where the two segments' left edges cross, and minus it where their
-    right edges do."""
+    normals `before` and `after`: where the two segments' left edges cross,
+    and minus it where their right edges do. The turn is no sharper than
+    `_past_mitre_limit` allows."""
+    var bisector = before + after
+    bisector /= bisector.magnitude()
+    return bisector * (half / bisector.dot(after))
+
+
+def _past_mitre_limit(before: Vector, after: Vector) -> Bool:
+    """Whether a joint between segments with unit normals `before` and
+    `after` turns so sharply that their edges cross further than
+    `_MITER_LIMIT` half-widths from it, or never, where the path doubles
+    straight back."""
     var bisector = before + after
     var length = bisector.magnitude()
-    if length == 0.0:
-        # The path doubles straight back: no bisector exists.
-        return after * half
-    bisector /= length
-    var reach = half / bisector.dot(after)
-    return bisector * min(reach, _MITER_LIMIT * half)
+    return length == 0.0 or bisector.dot(after) / length * _MITER_LIMIT < 1.0

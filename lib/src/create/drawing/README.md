@@ -282,8 +282,12 @@ from the inside point round from one quad's outer corner to the other's, so it s
 exactly. A mitre longer than `_MITER_LIMIT` half-widths (twice the width, so a corner sharper than
 about 29°) is bevelled, as SVG's default limit does; HTML canvas and Java2D default to 10, about
 11.5°. A turn so slight that the join would lie within `FLATTEN_TOLERANCE_PX` of the mitre's point
-is mitred, so a flattened curve adds no pieces at its many points and only a cusp shows the join.
-The polygon tiler's bands and a dash's middle line turn their corners through the same function, so
+is mitred, so a flattened curve adds no pieces at its many points and only a cusp shows the join. At
+a turn so sharp that the inside crossing lies more than `_MITER_LIMIT` half-widths from the joint,
+both quads end square on their own segment's edges instead, and the join piece starts from the joint
+itself. They overlap on the inside of the turn, and `stroke_pieces` builds a joint the same way
+wherever the folds would otherwise leave a quad crossing itself, so every quad is convex. The
+polygon tiler's bands and a dash's middle line turn their corners through the same function, so
 every kind agrees.
 
 `stroke_pieces(points, width, cap, join, x_axis)` returns the strip as `quads` plus convex

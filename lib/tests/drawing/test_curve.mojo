@@ -9,6 +9,7 @@ from create.geometry.bezier import Bezier
 from create.math.matrix import identity
 from create.math.point import Point
 from create.math.vector import Vector
+from create.math.random import Random
 from create.math.transform import Transform
 from create.color.color import Color
 from create.drawing.style import Style
@@ -24,7 +25,7 @@ from create.drawing._curve import (
     stroke_segment,
 )
 from create.drawing.stroke_cap import StrokeCap
-from create.drawing.stroke_join import StrokeJoin, _MITER_LIMIT
+from create.drawing.stroke_join import StrokeJoin
 from create.drawing._raster import fill_all, fill_convex, fill_quad
 from create.drawing.style import _ResolvedStyle
 
@@ -37,7 +38,9 @@ def _assert_point_near(p: Point, q: Point, tol: Float64 = 1e-9) raises:
 def _assert_joined(pieces: StrokePieces) raises -> Int:
     """Check that each quad's far edge meets the next one's near edge:
     exactly, or in one point on the inside of the turn with a join piece
-    from that point round from the one quad's outer corner to the other's.
+    from that point round from the one quad's outer corner to the other's,
+    or, at a turn past the mitre limit, square on each quad's own edges
+    with a piece from the joint round from one outer corner to the other.
     How many joints have a piece."""
     ref q = pieces.quads
     var joins = 0
@@ -46,7 +49,26 @@ def _assert_joined(pieces: StrokePieces) raises -> Int:
         var right = q[4 * i + 2] == q[4 * (i + 1) + 3]
         if left and right:
             continue
-        assert_true(left or right)
+        if not (left or right):
+            # A plain joint: both quads end on the joint, and the piece
+            # starts there.
+            var joint = q[4 * i + 1] + (q[4 * i + 2] - q[4 * i + 1]) / 2.0
+            var next = q[4 * (i + 1)]
+            _assert_point_near(joint, next + (q[4 * (i + 1) + 3] - next) / 2.0)
+            var plain = False
+            for piece in pieces.polygons:
+                if piece[0] != joint:
+                    continue
+                var last = piece[len(piece) - 1]
+                plain = plain or (
+                    piece[1] == q[4 * i + 1] and last == q[4 * (i + 1)]
+                )
+                plain = plain or (
+                    piece[1] == q[4 * i + 2] and last == q[4 * (i + 1) + 3]
+                )
+            assert_true(plain)
+            joins += 1
+            continue
         var inner = q[4 * i + 1] if left else q[4 * i + 2]
         var start = q[4 * i + 2] if left else q[4 * i + 1]
         var end = q[4 * (i + 1) + 3] if left else q[4 * (i + 1)]
@@ -186,11 +208,17 @@ def test_miter_keeps_both_edges_at_half_width() raises -> None:
     _assert_point_near(corners[2], Point(11.0, -1.0))
 
 
-def test_miter_is_clamped_at_a_sharp_turn() raises -> None:
+def test_a_turn_past_the_mitre_limit_ends_both_quads_square() raises -> None:
+    # The inner edges would cross far beyond the limit, so neither quad
+    # reaches for that crossing: each covers its own segment whole.
     var points: List[Point] = [(0.0, 0.0), (10.0, 0.0), (0.0, 0.1)]
     var corners = stroke_quads(points, 2.0)
-    var reach = (corners[1] - Point(10.0, 0.0)).magnitude()
-    assert_almost_equal(reach, _MITER_LIMIT, atol=1e-9)
+    _assert_point_near(corners[1], Point(10.0, 1.0))
+    _assert_point_near(corners[2], Point(10.0, -1.0))
+    var back = Vector(-10.0, 0.1) / Vector(-10.0, 0.1).magnitude()
+    var normal = Vector(-back.y, back.x)
+    _assert_point_near(corners[4], Point(10.0, 0.0) + normal)
+    _assert_point_near(corners[7], Point(10.0, 0.0) - normal)
 
 
 def test_repeated_points_are_skipped() raises -> None:
@@ -611,6 +639,106 @@ def test_a_ring_joins_its_closing_corner() raises -> None:
     assert_equal(len(pieces.polygons), 4)
     for bevel in pieces.polygons:
         assert_equal(len(bevel), 3)
+
+
+def _is_convex(corners: List[Point]) -> Bool:
+    """Whether `corners`, in order, turn the same way at every corner."""
+    var sign = 0.0
+    for i in range(len(corners)):
+        var a = corners[i]
+        var b = corners[(i + 1) % len(corners)]
+        var c = corners[(i + 2) % len(corners)]
+        var turn = (b - a).x * (c - b).y - (b - a).y * (c - b).x
+        if abs(turn) < 1e-9:
+            continue
+        if sign == 0.0:
+            sign = turn
+        elif turn * sign < 0.0:
+            return False
+    return True
+
+
+def _quad(pieces: StrokePieces, i: Int) -> List[Point]:
+    """The quad of `pieces` whose first corner is `pieces.quads[i]`."""
+    ref q = pieces.quads
+    return [q[i], q[i + 1], q[i + 2], q[i + 3]]
+
+
+def _covers(corners: List[Point], p: Point) -> Bool:
+    """Whether the convex piece `corners` covers `p`, edges included."""
+    var sign = 0.0
+    for i in range(len(corners)):
+        var a = corners[i]
+        var b = corners[(i + 1) % len(corners)]
+        var turn = (b - a).x * (p - a).y - (b - a).y * (p - a).x
+        if abs(turn) < 1e-9:
+            continue
+        if sign == 0.0:
+            sign = turn
+        elif turn * sign < 0.0:
+            return False
+    return True
+
+
+def _distance_to(points: List[Point], p: Point) -> Float64:
+    """How far `p` is from the polyline `points`."""
+    var nearest = Float64.MAX
+    for i in range(len(points) - 1):
+        var a = points[i]
+        var along = points[i + 1] - a
+        var t = (p - a).dot(along) / along.magnitude_squared()
+        var foot = a + along * max(0.0, min(1.0, t))
+        nearest = min(nearest, (p - foot).magnitude())
+    return nearest
+
+
+def test_no_piece_crosses_itself_where_the_path_folds() raises -> None:
+    # Short segments turning sharply fold the band's inside; every quad
+    # and join piece still has to be convex for the replays to fill it.
+    var random = Random(7)
+    for _ in range(300):
+        var points = List[Point]()
+        for _ in range(random.int(3, 7)):
+            points.append(Point(random.float(0, 40), random.float(0, 40)))
+        var width = random.float(4, 34)
+        for join in [StrokeJoin.MITER, StrokeJoin.ROUND, StrokeJoin.BEVEL]:
+            var pieces = stroke_pieces(
+                points, width, StrokeCap.BUTT, join, open=True
+            )
+            for i in range(0, len(pieces.quads), 4):
+                assert_true(_is_convex(_quad(pieces, i)))
+            for piece in pieces.polygons:
+                assert_true(_is_convex(piece))
+
+
+def test_a_round_stroke_covers_its_distance_from_a_spike() raises -> None:
+    # A spike sharper than the mitre limit, and a fold near it. With round
+    # joins and caps, the stroke is every point within half the width of
+    # the path, and nothing further.
+    var points: List[Point] = [
+        (-0.29, 21.23),
+        (23.24, -27.79),
+        (-11.60, 15.66),
+        (18.78, 14.06),
+        (-2.73, 13.35),
+        (-27.94, -21.30),
+    ]
+    var half = 4.18
+    var pieces = stroke_pieces(
+        points, 2.0 * half, StrokeCap.ROUND, StrokeJoin.ROUND
+    )
+    for y in range(-35, 30):
+        for x in range(-35, 30):
+            var p = Point(Float64(x) + 0.5, Float64(y) + 0.5)
+            var distance = _distance_to(points, p)
+            if abs(distance - half) < 0.1:
+                continue
+            var covered = False
+            for i in range(0, len(pieces.quads), 4):
+                covered = covered or _covers(_quad(pieces, i), p)
+            for piece in pieces.polygons:
+                covered = covered or _covers(piece, p)
+            assert_equal(covered, distance < half, String(p))
 
 
 def main() raises:
