@@ -45,6 +45,12 @@ arc, so every offset of the polygon turns its corners as the stroke does.
 A slight turn is mitred whatever the join, which on a rounded polygon's
 many shallow corners looks the same and costs one point each.
 
+A polygon of one loop that doesn't meet itself is mostly tiled more
+cheaply: its offsets are drawn as outlines of their own (`_add_outlines`),
+the loop's edges moved and turned by the join just as the band turns them,
+so they are the band's edges. Where an outline would fold or meet itself
+or the loop, the bands are used.
+
 A shadow's spread offsets the whole polygon first (its `grow`, zero for a
 render call), and so does a stroke alignment: outwards it is the polygon
 or its rim's band, inwards the polygon without it. The fill is the polygon offset by the stroke's width
@@ -150,9 +156,21 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     var outer = grow
     var inner = grow - t
     var edges = List[_Edge]()
+    var layers = _Layers()
+    var outlines = _add_outlines(
+        edges,
+        polygon,
+        outer,
+        inner if t > 0.0 else 0.0,
+        c.paint.stroke_join,
+        sf,
+        layers,
+    )
+    if outlines:
+        _sweep(out, edges, polygon.even_odd, outer, inner, layers, t, True, m)
+        return out^
     for loop in polygon.loops():
         _add_loop(edges, loop, 0)
-    var layers = _Layers()
     var pieces = (List[Line](), List[Line]())
     if outer != 0.0 or t > 0.0:
         pieces = _pieces(shape)
@@ -201,6 +219,25 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
             if not (inner <= -t / 2.0 and p in discs):
                 ends.append(p)
         _add_band(edges, seams, ends, t / 2.0, sf, layers.seams)
+    _sweep(out, edges, polygon.even_odd, outer, inner, layers, t, False, m)
+    return out^
+
+
+def _sweep(
+    mut out: Pieces,
+    mut edges: List[_Edge],
+    even_odd: Bool,
+    outer: Float64,
+    inner: Float64,
+    layers: _Layers,
+    t: Float64,
+    outlines: Bool,
+    m: Transform,
+):
+    """Cut the plane into slabs along `edges` and add each stretch of fill
+    or stroke to `out`, mapped by `m`, as `polygon_quads` describes. Each
+    layer but the polygon's is a band, or with `outlines` the polygon's
+    outline offset by `outer` or `inner` itself."""
 
     def starts_lower(a: _Edge, b: _Edge) -> Bool:
         return a.y0 < b.y0
@@ -279,7 +316,7 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
             ):
                 continue
             var cls = _classify(
-                counts, polygon.even_odd, outer, inner, layers, t > 0.0
+                counts, even_odd, outer, inner, layers, t > 0.0, outlines
             )
             if cls == run_class:
                 continue
@@ -290,8 +327,6 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
             run_class = cls
             run_start = i
         y_lo = y_hi
-
-    return out^
 
 
 @fieldwise_init
@@ -319,32 +354,38 @@ def _classify(
     inner: Float64,
     layers: _Layers,
     stroked: Bool,
+    outlines: Bool,
 ) -> Int:
     """Whether a stretch with these winding counts is fill, stroke, or
     neither: inside the polygon offset by `outer` and, if stroked, inside
     it offset by `inner` and off the seams, or not. The polygon's own count
-    is read by its rule, `even_odd` or nonzero; a band's is always
-    nonzero."""
+    is read by its rule, `even_odd` or nonzero; a band's or an offset
+    outline's (`outlines`) is always nonzero."""
     var inside = counts[0] % 2 != 0 if even_odd else counts[0] != 0
-    if not _offset_holds(inside, counts[layers.outer] != 0, outer):
+    if not _offset_holds(inside, counts[layers.outer] != 0, outer, outlines):
         return _NOTHING
     if not stroked:
         return _FILL
     if layers.seams != 0 and counts[layers.seams] != 0:
         return _STROKE
-    if _offset_holds(inside, counts[layers.inner] != 0, inner):
+    if _offset_holds(inside, counts[layers.inner] != 0, inner, outlines):
         return _FILL
     return _STROKE
 
 
-def _offset_holds(inside: Bool, banded: Bool, offset: Float64) -> Bool:
+def _offset_holds(
+    inside: Bool, counted: Bool, offset: Float64, outlines: Bool
+) -> Bool:
     """Whether a point is inside the polygon offset by `offset`, given
-    whether it is inside the polygon and in the band of that radius."""
+    whether it is inside the polygon and counted in the layer of that
+    offset: its band, or with `outlines` its offset outline."""
+    if offset == 0.0:
+        return inside
+    if outlines:
+        return counted
     if offset > 0.0:
-        return inside or banded
-    if offset < 0.0:
-        return inside and not banded
-    return inside
+        return inside or counted
+    return inside and not counted
 
 
 def _emit(
@@ -366,6 +407,198 @@ def _emit(
         _append_quad(out.fill_quads, a, b, c, d)
     else:
         _append_quad(out.stroke_quads, a, b, c, d)
+
+
+def _add_outlines(
+    mut edges: List[_Edge],
+    polygon: PolygonPayload,
+    outer: Float64,
+    inner: Float64,
+    join: StrokeJoin,
+    sf: Float64,
+    mut layers: _Layers,
+) -> Bool:
+    """Add the edges of a polygon of one loop that doesn't meet itself, and
+    of that loop offset by `outer` and by `inner` (each where not zero), and
+    say so; or add nothing and return false where an offset outline would
+    not be the polygon offset exactly: where it folds or meets itself or
+    another loop. Then the polygon is tiled through its rim's bands
+    instead, which hold everywhere. An offset outline is the edge of the
+    band: its edges moved, met where they cross and turned by `join` where
+    they part, as `_add_rim_band` turns the band's corners. Tiling the few
+    edges of the outlines is much quicker than the many of the bands."""
+    if len(polygon.loop_ends) > 1:
+        return False
+    var loop = List[Point](capacity=len(polygon.vertices))
+    for p in polygon.vertices:
+        if len(loop) == 0 or loop[len(loop) - 1] != p:
+            loop.append(p)
+    if len(loop) > 1 and loop[0] == loop[len(loop) - 1]:
+        _ = loop.pop()
+    if len(loop) < 3:
+        return False
+    var area = _signed_area2(loop)
+    if area == 0.0:
+        return False
+    if area < 0.0:
+        loop.reverse()
+    var loops = List[List[Point]]()
+    loops.append(loop.copy())
+    # Which loop is each offset's, 0 for none.
+    var outer_loop = 0
+    var inner_loop = 0
+    if outer != 0.0:
+        var outline = _offset_loop(loop, outer, join, sf)
+        if not outline:
+            return False
+        outer_loop = len(loops)
+        loops.append(outline.value().copy())
+    if inner != 0.0:
+        var outline = _offset_loop(loop, inner, join, sf)
+        if not outline:
+            return False
+        inner_loop = len(loops)
+        loops.append(outline.value().copy())
+    if _loops_meet(loops):
+        return False
+    _add_loop(edges, loops[0], 0)
+    if outer_loop != 0:
+        layers.outer = layers.next()
+        _add_loop(edges, loops[outer_loop], layers.outer)
+    if inner_loop != 0:
+        layers.inner = layers.next()
+        _add_loop(edges, loops[inner_loop], layers.inner)
+    return True
+
+
+def _offset_loop(
+    loop: List[Point], d: Float64, join: StrokeJoin, sf: Float64
+) -> Optional[List[Point]]:
+    """The counter-clockwise `loop` with every edge moved `d` outwards
+    (inwards if negative), counter-clockwise too: where two moved edges
+    cross, the corner is the point they cross at, and where they part,
+    `join` turns it (`join_corner`). None where that isn't the edge of the
+    band within `d` of the loop: where a moved edge runs backwards, past
+    the point its neighbour crosses it, or the loop turns straight back."""
+    var n = len(loop)
+    var side = 1.0 if d > 0.0 else -1.0
+    var distance = abs(d)
+    var directions = List[Vector](capacity=n)
+    var normals = List[Vector](capacity=n)
+    for i in range(n):
+        var e = loop[(i + 1) % n] - loop[i]
+        e /= e.magnitude()
+        directions.append(e)
+        # The right of a counter-clockwise loop is its outside.
+        normals.append(Vector(e.y, -e.x) * side)
+    var segments = circle_segments(distance * sf)
+    var tolerance = FLATTEN_TOLERANCE_PX / sf
+    var out = List[Point]()
+    # Where each vertex's corner starts in `out`.
+    var firsts = List[Int](capacity=n + 1)
+    for i in range(n):
+        var p = loop[i]
+        var before = normals[(i + n - 1) % n]
+        var after = normals[i]
+        var incoming = directions[(i + n - 1) % n]
+        var outgoing = directions[i]
+        var turn = incoming.x * outgoing.y - incoming.y * outgoing.x
+        firsts.append(len(out))
+        if turn == 0.0:
+            if incoming.dot(outgoing) < 0.0:
+                return None
+            out.append(p + after * distance)
+            continue
+        var towards = incoming.x * before.y - incoming.y * before.x
+        if turn * towards < 0.0:
+            # Moving to the outside of the turn: the edges part.
+            for q in join_corner(
+                p, before, after, incoming, distance, join, tolerance, segments
+            ):
+                out.append(q)
+            continue
+        var bisector = before + after
+        bisector /= bisector.magnitude()
+        out.append(p + bisector * (distance / bisector.dot(after)))
+    firsts.append(len(out))
+    for i in range(n):
+        var last = out[firsts[i + 1] - 1]
+        var next = out[firsts[(i + 1) % n]]
+        if (next - last).dot(directions[i]) < 0.0:
+            return None
+    return out^
+
+
+@fieldwise_init
+struct _Segment(Copyable, ImplicitlyCopyable, Movable):
+    """One edge of a loop, for `_loops_meet`: its ends, its lowest y, and
+    where it lies along which loop."""
+
+    var a: Point
+    var b: Point
+    var low: Float64
+    var high: Float64
+    var loop: Int
+    var index: Int
+
+
+def _loops_meet(loops: List[List[Point]]) -> Bool:
+    """Whether any two edges of the closed `loops` that don't follow one
+    another touch or cross. Edges are taken in order of their lowest point,
+    so each is compared only with those whose height overlaps it."""
+    var segments = List[_Segment]()
+    for k in range(len(loops)):
+        ref loop = loops[k]
+        var n = len(loop)
+        for i in range(n):
+            var a = loop[i]
+            var b = loop[(i + 1) % n]
+            segments.append(_Segment(a, b, min(a.y, b.y), max(a.y, b.y), k, i))
+
+    def lower(s: _Segment, t: _Segment) -> Bool:
+        return s.low < t.low
+
+    sort(segments, lower)
+    for x in range(len(segments)):
+        ref s = segments[x]
+        for z in range(x + 1, len(segments)):
+            ref t = segments[z]
+            if t.low > s.high:
+                break
+            if s.loop == t.loop:
+                var gap = abs(s.index - t.index)
+                if gap <= 1 or gap == len(loops[s.loop]) - 1:
+                    continue
+            if _segments_meet(s.a, s.b, t.a, t.b):
+                return True
+    return False
+
+
+def _segments_meet(a: Point, b: Point, c: Point, d: Point) -> Bool:
+    """Whether segments `a`-`b` and `c`-`d` share a point, ends included."""
+    var d1 = _orient(c, d, a)
+    var d2 = _orient(c, d, b)
+    var d3 = _orient(a, b, c)
+    var d4 = _orient(a, b, d)
+    if ((d1 > 0.0) != (d2 > 0.0) or d1 == 0.0 or d2 == 0.0) and (
+        (d3 > 0.0) != (d4 > 0.0) or d3 == 0.0 or d4 == 0.0
+    ):
+        # Opposite sides both ways, or one on the other's line: they meet
+        # unless all four lie on one line apart.
+        if d1 == 0.0 and d2 == 0.0 and d3 == 0.0 and d4 == 0.0:
+            return max(min(a.x, b.x), min(c.x, d.x)) <= min(
+                max(a.x, b.x), max(c.x, d.x)
+            ) and max(min(a.y, b.y), min(c.y, d.y)) <= min(
+                max(a.y, b.y), max(c.y, d.y)
+            )
+        return True
+    return False
+
+
+def _orient(a: Point, b: Point, c: Point) -> Float64:
+    """Twice the signed area of the triangle `a`, `b`, `c`: positive where
+    it turns counter-clockwise."""
+    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
 
 
 def _add_loop(mut edges: List[_Edge], points: List[Point], layer: Int):

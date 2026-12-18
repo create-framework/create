@@ -366,6 +366,22 @@ def test_grown_polygons_tile_their_minkowski_sum() raises -> None:
         )
 
 
+def test_a_simple_polygon_whose_inset_folds_tiles_its_band() raises -> None:
+    # The short edge's inset runs backwards, so the stroke's inner edge is
+    # not the outline moved in, and the band itself is tiled.
+    var notched = Polygon(
+        (-20.0, -20.0),
+        (20.0, -20.0),
+        (20.0, 20.0),
+        (1.0, 20.0),
+        (0.0, 18.0),
+        (-1.0, 20.0),
+        (-20.0, 20.0),
+    )
+    for grow in [0.0, 3.0, -3.0]:
+        _assert_tiles(notched, Transform(), _stroked(6), grow)
+
+
 def test_shrunk_polygons_tile_their_erosion() raises -> None:
     for p in _polygons():
         _assert_tiles(p, Transform(), _stroked(3), -3.0)
