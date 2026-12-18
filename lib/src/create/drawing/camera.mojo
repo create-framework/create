@@ -1,5 +1,7 @@
+from std.math import exp2
 from std.reflection import SourceLocation, call_location
 from create._stop import _stop
+from create.geometry.rectangle import Rectangle
 from create.math.number import Number
 from create.math.point import Point
 from create.math.transform import Transform
@@ -70,6 +72,61 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         self._zoom = Float64(value)
         self.position += before - self.to_world(about)
 
+    @always_inline
+    def follow(
+        mut self, target: Point, delta: Number, *, half_life: Number = 0.15
+    ):
+        """Move towards `target` for `delta` seconds, smoothly: the camera
+        closes half the gap every `half_life` seconds, so it catches up fast
+        when far behind and gently as it closes in, at the same pace at any
+        frame rate. Call it once a frame, with `app.time.delta`; called twice,
+        it moves twice as far.
+
+        A `half_life` that is not more than 0, or a negative `delta`, stops
+        the program.
+
+        ```mojo
+        # In `update`:
+        canvas.camera.follow(self.player.position, app.time.delta)
+        ```
+        """
+        _check_follow(Float64(delta), Float64(half_life), call_location())
+        self._follow(target, Float64(delta), Float64(half_life))
+
+    @always_inline
+    def follow(
+        mut self,
+        target: Point,
+        delta: Number,
+        *,
+        dead_zone: Rectangle,
+        half_life: Number = 0.15,
+    ):
+        """Follow `target` as `follow` does, but only once it leaves
+        `dead_zone`, a rectangle in screen space: the camera holds still
+        while the target moves inside it, and then follows just far enough to
+        bring it back to the edge. `Rectangle((0, 0), 200, 120)` is a box
+        about the centre of the screen.
+
+        ```mojo
+        # In `update`:
+        canvas.camera.follow(
+            self.player.position,
+            app.time.delta,
+            dead_zone=Rectangle((0, 0), 200, 120),
+        )
+        ```
+        """
+        _check_follow(Float64(delta), Float64(half_life), call_location())
+        var on_screen = self.to_screen(target)
+        var outside = on_screen - dead_zone.closest_point(on_screen)
+        var goal = self.to_world(Point(outside.x, outside.y))
+        self._follow(goal, Float64(delta), Float64(half_life))
+
+    def _follow(mut self, goal: Point, delta: Float64, half_life: Float64):
+        var fraction = 1.0 - exp2(-delta / half_life)
+        self.position = self.position.lerp(goal, fraction)
+
     def rotation(self) -> Float64:
         """How far the view is turned, in radians counter-clockwise."""
         return self._rotation
@@ -130,6 +187,21 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         var offset = (world - self.position).rotate(-self._rotation)
         var scaled = offset * self._zoom
         return Point(scaled.x, scaled.y)
+
+
+def _check_follow(delta: Float64, half_life: Float64, at: SourceLocation):
+    if not half_life > 0:
+        _stop(
+            "Camera.follow",
+            String("half_life must be more than 0, got ", half_life),
+            at,
+        )
+    if not delta >= 0:
+        _stop(
+            "Camera.follow",
+            String("delta must be 0 or more, got ", delta),
+            at,
+        )
 
 
 def _check_zoom(subject: StaticString, zoom: Float64, at: SourceLocation):

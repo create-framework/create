@@ -150,6 +150,16 @@ def test_camera_arguments() raises:
         "camera-set-zoom-about",
         "Camera.set_zoom: zoom must be more than 0, got 0.0",
     )
+    assert_stops(
+        "stops_drawing.mojo",
+        "camera-follow-half-life",
+        "Camera.follow: half_life must be more than 0, got 0.0",
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "camera-follow-delta",
+        "Camera.follow: delta must be 0 or more, got -0.1",
+    )
 
 
 def test_a_nan_that_would_be_kept_stops() raises:

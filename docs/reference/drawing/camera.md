@@ -70,6 +70,50 @@ canvas.camera.set_zoom(
 )
 ```
 
+### `follow`
+
+```mojo
+def follow(
+    mut self,
+    target: Point,
+    delta: Number,
+    *,
+    half_life: Number = SIMD(0.14999999999999999),
+)
+```
+
+Move towards `target` for `delta` seconds, smoothly: the camera closes half the gap every `half_life` seconds, so it catches up fast when far behind and gently as it closes in, at the same pace at any frame rate. Call it once a frame, with `app.time.delta`; called twice, it moves twice as far.
+
+A `half_life` that is not more than 0, or a negative `delta`, stops
+the program.
+
+```mojo
+# In `update`:
+canvas.camera.follow(self.player.position, app.time.delta)
+```
+
+```mojo
+def follow(
+    mut self,
+    target: Point,
+    delta: Number,
+    *,
+    dead_zone: Rectangle,
+    half_life: Number = SIMD(0.14999999999999999),
+)
+```
+
+Follow `target` as `follow` does, but only once it leaves `dead_zone`, a rectangle in screen space: the camera holds still while the target moves inside it, and then follows just far enough to bring it back to the edge. `Rectangle((0, 0), 200, 120)` is a box about the centre of the screen.
+
+```mojo
+# In `update`:
+canvas.camera.follow(
+    self.player.position,
+    app.time.delta,
+    dead_zone=Rectangle((0, 0), 200, 120),
+)
+```
+
 ### `rotation`
 
 ```mojo
