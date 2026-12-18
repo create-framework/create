@@ -51,10 +51,35 @@ Reading a tween back:
   progress bar should show.
 - `is_playing()` is whether it is moving right now, and `is_finished()` whether a `play` has reached
   its end. A looping tween never finishes.
+- `has_started()` is whether it has left its start: true from then on while it plays, while it is
+  paused, and once it finishes, and false while it is stopped or waiting out a delay.
+- `is_paused()` is whether `pause()` is holding it.
 - `duration()` is how many seconds a run takes. `set_duration(seconds)` changes it, even while the
   tween runs: the seconds already run stay the same, so its progress jumps to match.
 
 A duration that isn't more than 0 stops the program: a run has to take some time.
+
+## Waiting before starting
+
+`delay=` makes a tween wait a number of seconds after each `play()`, `loop()`, or `ping_pong()`
+before it moves, holding its start value meanwhile. A looping tween waits once, before its first
+run, not before every one. Giving several tweens different delays and playing them all at once
+starts them one after another:
+
+```mojo
+# In `__init__`, building the `drops` field: each drop falls a tenth of a second after the last.
+var drops = List[Tween]()
+for i in range(5):
+    drops.append(Tween(-50, 400, 0.8, Easing.OUT_BOUNCE, delay=0.1 * Float64(i)))
+
+# In `update`, when the drops should fall:
+for ref drop in self.drops:
+    drop.play()
+```
+
+While a tween waits, `has_started()` is false, so a program can leave the thing it animates undrawn
+until it appears. `delay()` is how long it waits, and `set_delay(seconds)` changes that from the
+next start on. A delay below 0 stops the program.
 
 ## Tweening other things
 

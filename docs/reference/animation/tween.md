@@ -43,6 +43,22 @@ Constructed stopped at `start`: nothing moves until `play`, `loop`, or
 always restarts from the beginning, `pause` freezes where it is, and
 `resume` continues from there.
 
+**Waiting before it starts.** Built with `delay=`, a tween waits that
+many seconds after each `play`, `loop`, or `ping_pong` before it moves,
+holding `start` meanwhile. Delays staggered across several tweens, all
+played at once, start them one after another:
+
+```mojo
+var drops = List[Tween]()
+for i in range(5):
+    drops.append(Tween(0.6, Easing.OUT_BACK, delay=0.25 * Float64(i)))
+...
+for ref drop in drops:  # all at once, each waiting its own delay
+    drop.play()
+```
+
+`has_started` tells a tween still waiting from one under way.
+
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
 ## Fields
@@ -63,10 +79,12 @@ def __init__(
     duration: Number,
     curve: Easing = Easing.LINEAR,
     clock: Clock = Clock.SCALED,
+    *,
+    delay: Number = 0,
 )
 ```
 
-A tween from `start` to `end` over `duration` seconds, timed by `clock`. A `duration` that isn't more than 0 stops the program.
+A tween from `start` to `end` over `duration` seconds, timed by `clock`, waiting `delay` seconds after each start before it moves. A `duration` that isn't more than 0, or a `delay` below 0, stops the program.
 
 ```mojo
 @staticmethod
@@ -75,10 +93,12 @@ def __init__(
     duration: Number,
     curve: Easing = Easing.LINEAR,
     clock: Clock = Clock.SCALED,
+    *,
+    delay: Number = 0,
 )
 ```
 
-A tween from 0 to 1: the fraction `Vector.lerp` and `Color.lerp` take, and the form to reach for when animating anything that is not a plain number. A `duration` that isn't more than 0 stops the program.
+A tween from 0 to 1: the fraction `Vector.lerp` and `Color.lerp` take, and the form to reach for when animating anything that is not a plain number. It waits `delay` seconds after each start before it moves. A `duration` that isn't more than 0, or a `delay` below 0, stops the program.
 
 ## Methods
 
@@ -97,6 +117,22 @@ def set_duration(mut self, seconds: Number)
 ```
 
 Take `seconds` for a full run from now on. A run under way keeps the seconds it has already run, so its `progress` jumps to match: half a second into a one-second run is halfway, and becomes a quarter of the way at two seconds. `seconds` must be more than 0, or the program stops.
+
+### `delay`
+
+```mojo
+def delay(self) -> Float64
+```
+
+Seconds each run waits, holding `start`, before it moves.
+
+### `set_delay`
+
+```mojo
+def set_delay(mut self, seconds: Number)
+```
+
+Wait `seconds` before moving, from the next `play`, `loop`, or `ping_pong` on: a run already started keeps the delay it started with. `seconds` below 0 stops the program.
 
 ### `value`
 
@@ -124,7 +160,7 @@ to 0.
 def play(mut self)
 ```
 
-Run once from the start, holding `end` at the finish.
+Run once from the start, holding `end` at the finish. A tween with a `delay` waits it out first.
 
 ### `loop`
 
@@ -156,7 +192,7 @@ both ends rather than into one.
 def pause(mut self)
 ```
 
-Freeze at the current value. `resume` continues from here.
+Freeze at the current value. `resume` continues from here. Paused while waiting out its delay, it waits the rest after `resume`.
 
 ### `resume`
 
@@ -164,7 +200,7 @@ Freeze at the current value. `resume` continues from here.
 def resume(mut self)
 ```
 
-Continue a paused tween without rewinding. A stopped one starts from the beginning; a finished `play` stays finished.
+Continue a paused tween without rewinding. A stopped one starts from the beginning, delay included; a finished `play` stays finished.
 
 ### `stop`
 
@@ -180,7 +216,23 @@ Halt and rewind, putting `value` back to `start`.
 def is_playing(self) -> Bool
 ```
 
-True while the playhead is advancing: false when stopped, paused, or finished.
+True while the playhead is advancing: false when stopped, waiting out its delay, paused, or finished.
+
+### `has_started`
+
+```mojo
+def has_started(self) -> Bool
+```
+
+True once a run has waited out its delay and left `start`, and still true while it is paused or finished. False while stopped and while waiting: the time to leave something with a delay undrawn.
+
+### `is_paused`
+
+```mojo
+def is_paused(self) -> Bool
+```
+
+True while `pause` holds the tween, until `resume`, `stop`, or another start.
 
 ### `is_finished`
 

@@ -20,6 +20,13 @@ def main() raises:
     elif which == "tween-nan-duration":
         var tween = Tween(1)
         tween.set_duration(Float64(0.0) / 0.0)
+    elif which == "tween-delay":
+        _ = Tween(0, 1, 1, delay=-1)
+    elif which == "tween-fraction-delay":
+        _ = Tween(1, delay=-0.5)
+    elif which == "tween-set-delay":
+        var tween = Tween(1)
+        tween.set_delay(-1)
     elif which == "with-fps":
         _ = Animation([frame]).with(fps=-1)
     elif which == "nan-fps":
