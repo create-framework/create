@@ -14,6 +14,16 @@ headless run sees the real date.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
+## Constants
+
+- `SUNDAY = 0`: What `weekday()` gives on a Sunday.
+- `MONDAY = 1`: What `weekday()` gives on a Monday.
+- `TUESDAY = 2`: What `weekday()` gives on a Tuesday.
+- `WEDNESDAY = 3`: What `weekday()` gives on a Wednesday.
+- `THURSDAY = 4`: What `weekday()` gives on a Thursday.
+- `FRIDAY = 5`: What `weekday()` gives on a Friday.
+- `SATURDAY = 6`: What `weekday()` gives on a Saturday.
+
 ## Fields
 
 - `year: Int`: The full year, such as 2026.
@@ -36,6 +46,50 @@ def now() -> Self
 The current local date and time, in the system's time zone.
 
 ## Methods
+
+### `weekday`
+
+```mojo
+def weekday(self) -> Int
+```
+
+The day of the week, from `DateTime.SUNDAY` (0) to `DateTime.SATURDAY` (6).
+
+```mojo
+# In `update`:
+var day = DateTime.now().weekday()
+if day == DateTime.SATURDAY or day == DateTime.SUNDAY:
+    canvas.text("Weekend!", (0, 0))
+```
+
+A month that isn't from 1 to 12, or a day the month doesn't have,
+stops the program.
+
+### `day_of_year`
+
+```mojo
+def day_of_year(self) -> Int
+```
+
+Which day of its year this is, from 1 (1 January) to 365, or 366 on 31 December of a leap year.
+
+It changes once a day, so it makes a daily seed:
+`Random(now.year * 1000 + now.day_of_year())` gives every player the
+same puzzle today, and a new one tomorrow. A month that isn't from 1
+to 12, or a day the month doesn't have, stops the program.
+
+### `time_of_day`
+
+```mojo
+def time_of_day(self) -> Float64
+```
+
+The seconds since midnight, milliseconds included: from 0 to just under 86,400.
+
+It moves smoothly, so it can drive a clock's hands or a sky that
+follows the real day. `time_of_day() / 3600` is the hour as a
+fraction, such as 14.5 at half past two in the afternoon. An hour,
+minute, second, or millisecond outside its range stops the program.
 
 ### `is_leap_year`
 
