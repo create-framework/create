@@ -96,8 +96,13 @@ loads, which [create-cli](../../cli/README.md)'s `create new` copies into the pr
 finds and copies it is in [How it is organised](../../cli/CONTRIBUTING.md#how-it-is-organised).
 
 - **`MyApp` in `main.mojo`** is replaced with the project's name in PascalCase, such as `MyGame` for
-  `my-game`. `run` is given no title, so the window is titled with the struct's name in words, "My
-  Game". Any other word the template uses, such as `Canvas`, is one a project's name can't take:
+  `my-game`. Any other word the template uses, such as `Canvas`, is one a project's name can't take:
   `create new canvas` names its struct `CanvasApp` instead, so the template still builds.
+- **`run[MyApp](title="{{name}}")`** becomes `run[MyGame]()`, so the window is titled with the
+  struct's name in words, "My Game". Where the struct's name took `App`, the title is kept and
+  filled with the project's name in words: `run[CanvasApp](title="Canvas")`. The title stays in the
+  template for a `create-cli` older than the struct's name, which replaces only `{{name}}`, with the
+  project's name as it is, and leaves `MyApp`: without it, its projects would all open windows
+  titled "My App".
 - **`run-examples` builds and runs the template** along with the examples, so a change to the API
   that breaks the template fails CI here, and is fixed in the same pull request.
