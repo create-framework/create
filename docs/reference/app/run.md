@@ -18,8 +18,9 @@ def run[P: Program](
 Open a window and run `P` in it until it quits.
 
 `title` is the text in the window's title bar. Left out, it is the name
-of the program's struct, so `run[Asteroids]()` opens a window titled
-"Asteroids".
+of the program's struct, split into words where a capital letter or a
+number starts one, so `run[SpaceGame]()` opens a window titled
+"Space Game".
 
 `width`/`height` are the design size: the space the program is
 **authored** in, and the one `canvas.width()`/`height()`, the canvas edges, and
@@ -111,7 +112,7 @@ program.
 def run[P: Program](settings: RunSettings, *, command_line: Bool = True) raises
 ```
 
-Run `P` with `settings` until it quits, in a window titled with the name of the program's struct: `run[Game](settings)` is `run[Game]("Game", settings)`.
+Run `P` with `settings` until it quits, in a window titled with the name of the program's struct in words, as `run`'s `title` is when left out: `run[SpaceGame](settings)` is `run[SpaceGame]("Space Game", settings)`.
 
 A `width` or `height` that isn't more than 0, or a negative `frames`,
 stops the program.
