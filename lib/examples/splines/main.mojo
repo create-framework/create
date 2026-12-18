@@ -58,7 +58,8 @@ struct Splines(Program):
         return -1
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        # No camera, so the mouse is already in the space the points are in.
+        # The camera never moves, so the mouse is in the space the points
+        # are in.
         var mouse = app.input.mouse_position
 
         # A press on a point grabs it; a press anywhere else adds a point there
