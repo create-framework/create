@@ -27,6 +27,24 @@ def test_a_tweens_duration_stays_above_0() raises:
     )
 
 
+def test_a_tweens_delay_is_not_below_0() raises:
+    assert_stops(
+        "stops_animation.mojo",
+        "tween-delay",
+        "Tween: delay must be 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_animation.mojo",
+        "tween-fraction-delay",
+        "Tween: delay must be 0 or more, got -0.5",
+    )
+    assert_stops(
+        "stops_animation.mojo",
+        "tween-set-delay",
+        "Tween.set_delay: delay must be 0 or more, got -1.0",
+    )
+
+
 def test_an_animation_needs_frames() raises:
     assert_stops(
         "stops_animation.mojo",

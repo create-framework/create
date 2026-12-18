@@ -38,8 +38,6 @@ struct Logo(Program):
     var picture: Image
     """`layer` as last read."""
     var count: Int
-    var elapsed: Float64
-    """Seconds since the triangles started to grow."""
     var shown: Float64
     """Seconds the finished logo has been on screen."""
 
@@ -110,8 +108,7 @@ struct Logo(Program):
                     shape=triangles[i].move_by(-Vector(home)),
                     home=home,
                     color=triangle_colors[i],
-                    tween=Tween(duration, curve),
-                    delay=Float64(i) * STAGGER,
+                    tween=Tween(duration, curve, delay=Float64(i) * STAGGER),
                 )
             )
 
@@ -130,7 +127,6 @@ struct Logo(Program):
         self.layer = layer^
         self.picture = picture^
         self.count = 0
-        self.elapsed = 0
         self.shown = 0
 
     @staticmethod
@@ -144,6 +140,7 @@ struct Logo(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # Play the chaos game up to the number of points due by now.
+        var previous = self.count
         var target = Self.points_by(app.time.elapsed)
         if self.count < target:
             # A point on the logo's edge would stick a pixel out past it,
@@ -164,20 +161,14 @@ struct Logo(Program):
             self.count = target
             self.picture = self.layer.snapshot()
 
-        # The triangles' clock starts once enough points are down.
-        if self.count >= GROW_POINTS:
-            self.elapsed += app.time.delta
-
-        # Start each triangle once its delay is up.
-        var landed = True
-        for ref piece in self.pieces:
-            if (
-                self.count >= GROW_POINTS
-                and self.elapsed >= piece.delay
-                and not piece.tween.is_playing()
-                and not piece.tween.is_finished()
-            ):
+        # Once enough points are down, start every triangle: each waits out
+        # its own delay before it grows.
+        if previous < GROW_POINTS and self.count >= GROW_POINTS:
+            for ref piece in self.pieces:
                 piece.tween.play()
+
+        var landed = True
+        for piece in self.pieces:
             landed = landed and piece.tween.is_finished()
 
         # Hold the finished logo on screen a while, then stop recording.
@@ -209,7 +200,7 @@ struct Logo(Program):
             )
 
         for piece in self.pieces:
-            if not piece.tween.is_playing() and not piece.tween.is_finished():
+            if not piece.tween.has_started():
                 continue
             # Eased curves like OUT_BACK run past 1 on the way, so the piece
             # grows a little too big and shrinks back; IN_OUT_BACK dips below
@@ -244,8 +235,6 @@ struct Piece(Copyable):
     """Where its centre sits, and what it grows from."""
     var color: Color
     var tween: Tween
-    var delay: Float64
-    """Seconds after the start before it starts to grow."""
 
 
 def main() raises:
