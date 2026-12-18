@@ -20,7 +20,8 @@ work=$(cd "$work" && pwd -P)
 # the project template a Create package installs.
 template="$work/prefix/share/create/template"
 mkdir -p "$template/assets"
-printf '# A template\nrun[MyApp]("{{name}}")\n' >"$template/main.mojo"
+printf '# A template\nstruct MyApp(Program):\n    def __init__(out self, mut app: App, mut canvas: Canvas):\nrun[MyApp]()\n' \
+    >"$template/main.mojo"
 printf 'not really a png\n' >"$template/assets/logo.png"
 logo="$template/assets/logo.png"
 mkdir "$work/old-create"
@@ -174,7 +175,8 @@ run bogus; fails "an unknown command"; says "unknown command 'bogus'" "an unknow
 fresh new
 run new demo; ok "new"
 [ -f demo/main.mojo ] || fail "new: no main.mojo"
-grep -qF 'run[MyApp]("demo")' demo/main.mojo || fail "new: the title is not the project's name"
+grep -qF 'struct Demo(Program)' demo/main.mojo || fail "new: the struct is not named after the project"
+grep -qF 'run[Demo]()' demo/main.mojo || fail "new: run is not given the project's struct"
 grep -qxF '/build/' demo/.gitignore || fail "new: build/ is not ignored"
 cmp -s demo/assets/logo.png "$logo" || fail "new: no assets/logo.png"
 logged '[--channel][https://conda.modular.com/max]' "new"
@@ -212,12 +214,32 @@ run new -- -odd; ok "new -- -odd"
 
 fresh new-slashes
 run new demo///; ok "new with trailing slashes"
-grep -qF 'run[MyApp]("demo")' demo/main.mojo || fail "trailing slashes: wrong title"
+grep -qF 'struct Demo(' demo/main.mojo || fail "trailing slashes: wrong struct name"
 
-fresh new-quoting
-run new 'my "odd\ project'; ok "new with quotes, a backslash and a space"
-grep -qF 'run[MyApp]("my \"odd\\ project")' "my \"odd\\ project/main.mojo" \
-    || fail "quotes are not escaped in main.mojo: $(grep 'run\[' "my \"odd\\ project/main.mojo")"
+fresh new-struct-names
+# name_struct <path> <struct>: create new <path> names the struct <struct>.
+name_struct() {
+    run new "$1"; ok "new $1"
+    grep -qF "struct $2(Program)" "$1/main.mojo" \
+        || fail "new $1: the struct is not $2: $(grep '^struct' "$1/main.mojo")"
+}
+name_struct my-game MyGame
+name_struct 'my "odd\ project' MyOddProject
+name_struct spaceGame SpaceGame
+name_struct 2048 App2048
+name_struct canvas CanvasApp
+name_struct self SelfApp
+name_struct __ MyApp
+
+fresh new-old-template
+# A Create release before the struct took the project's name titled the
+# window with {{name}}, escaped for a Mojo string.
+mkdir -p "$work/old-template/share/create/template"
+printf 'struct MyApp(Program):\nrun[MyApp]("{{name}}")\n' \
+    >"$work/old-template/share/create/template/main.mojo"
+(export STUB_PREFIX="$work/old-template"; run new 'my "odd\ project'; ok "new with an old template")
+grep -qF 'run[MyOddProject]("my \"odd\\ project")' "my \"odd\\ project/main.mojo" \
+    || fail "the title is not escaped in main.mojo: $(grep 'run\[' "my \"odd\\ project/main.mojo")"
 
 fresh new-empty-dir
 mkdir empty
@@ -227,7 +249,7 @@ fresh new-dot
 mkdir here && cd here
 run new .; ok "new ."
 [ -f main.mojo ] || fail "new .: no main.mojo"
-grep -qF 'run[MyApp]("here")' main.mojo || fail "new .: the title is not the directory's name"
+grep -qF 'struct Here(Program)' main.mojo || fail "new .: the struct is not named after the directory"
 [ -f assets/logo.png ] || fail "new .: no assets/logo.png"
 
 fresh new-old-create
