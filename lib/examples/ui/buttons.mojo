@@ -1,8 +1,7 @@
 """The Buttons page: the four kinds of button, and the same four disabled."""
 
 from create import *
-from halves import halves, state
-from hint import hint, hint_labels
+from halves import LABEL, halves, state
 
 
 def kinds() -> List[Tuple[String, Style, String, String]]:
@@ -21,31 +20,27 @@ struct Buttons(Movable):
     four equal slots of a row beneath a label."""
 
     var buttons: List[WidgetHandle[Button]]
-    var labels: List[WidgetHandle[Label]]
 
     def __init__(out self, mut ui: UI, column: WidgetHandle[Column]):
-        self.labels = [
-            ui.add(Label("Four kinds, for actions of four weights"), column)
-        ]
+        var end = state(ui, column)
+        var label = ui.add(
+            Label("Four kinds, for actions of four weights"), column
+        )
+        ui.set_tooltip(label, LABEL + end)
 
-        # Four equal slots: each starts from nothing and grows alike.
+        # Four equal slots: each starts from nothing and grows alike. A
+        # disabled button's tooltip leaves out what it is for.
         self.buttons = []
         var row = ui.add(Row(), column)
         for kind in kinds():
-            self.buttons.append(
-                ui.add(Button(kind[0], style=kind[1]), row, width=0, grow=1)
+            var button = ui.add(
+                Button(kind[0], style=kind[1]), row, width=0, grow=1
             )
-
-    def hints(self, mut ui: UI, shown: Bool, enabled: Bool):
-        """Give each button its tooltip while `shown`; `enabled` is false
-        for the disabled half."""
-        var all = kinds()
-        for i in range(len(all)):
-            var text = "Button: " + all[i][2]
-            if enabled:
-                text += ", " + all[i][3]
-            hint(ui, self.buttons[i], text + state(enabled), shown)
-        hint_labels(ui, self.labels, shown, state(enabled))
+            var tooltip = "Button: " + kind[2]
+            if ui.is_enabled(column):
+                tooltip += ", " + kind[3]
+            ui.set_tooltip(button, tooltip + end)
+            self.buttons.append(button)
 
 
 struct ButtonsPage(Movable):
@@ -54,19 +49,11 @@ struct ButtonsPage(Movable):
 
     var top: Buttons
     var bottom: Buttons
-    var heading: WidgetHandle[Label]
 
     def __init__(out self, mut ui: UI, page: WidgetHandle[Column]):
         var columns = halves(ui, page)
         self.top = Buttons(ui, columns[0])
         self.bottom = Buttons(ui, columns[1])
-        self.heading = columns[2]
-
-    def hints(self, mut ui: UI, shown: Bool):
-        """Give each widget its tooltip while `shown`."""
-        self.top.hints(ui, shown, True)
-        self.bottom.hints(ui, shown, False)
-        hint_labels(ui, [self.heading], shown, "")
 
     def update(self, ui: UI) -> Optional[String]:
         """What the player did on this page this frame, to show them."""

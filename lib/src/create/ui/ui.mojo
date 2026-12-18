@@ -208,6 +208,7 @@ struct UI(Drawable, Movable):
     var _state_layers: StateLayers
     var _focus_ring: FocusRing
     var _cursors: Bool
+    var _tooltips: Bool
     var _player: Optional[Int]
     var _focused: Optional[Int]
     """The node with focus."""
@@ -290,6 +291,7 @@ struct UI(Drawable, Movable):
         self._state_layers = StateLayers()
         self._focus_ring = FocusRing()
         self._cursors = True
+        self._tooltips = True
 
     # ----------------------------------------------------------- building
 
@@ -916,6 +918,32 @@ struct UI(Drawable, Movable):
         own cursor. `app.window.cursor()` then shows everywhere."""
         self.set_cursors_enabled(False)
 
+    def is_tooltips_enabled(self) -> Bool:
+        """Whether its widgets' tooltips show. Starts on."""
+        return self._tooltips
+
+    def set_tooltips_enabled(mut self, enabled: Bool):
+        """Show every widget's tooltip, or none, keeping each widget's text
+        for when they are switched on again, such as for a setting that
+        turns tooltips off. For a fixed choice, `enable_tooltips()` and
+        `disable_tooltips()` read better.
+
+        ```mojo
+        # In `update`: tooltips show while their box is ticked.
+        self.ui.set_tooltips_enabled(self.ui[self.show_tooltips].checked)
+        ```
+        """
+        self._tooltips = enabled
+
+    def enable_tooltips(mut self):
+        """Show its widgets' tooltips again, as by default."""
+        self.set_tooltips_enabled(True)
+
+    def disable_tooltips(mut self):
+        """Show no tooltips, keeping each widget's text for
+        `enable_tooltips()` to bring back."""
+        self.set_tooltips_enabled(False)
+
     def state_layers(self) -> StateLayers:
         """How far a hovered, pressed, or dragged widget's colour steps."""
         return self._state_layers
@@ -1451,8 +1479,12 @@ struct UI(Drawable, Movable):
         for `_TOOLTIP_DELAY`, unless a press hid it, or else the focused
         widget's while its focus shows from the keyboard or a gamepad.
         `under` is the node whose tooltip the pointer is on, from
-        `_tooltip_under`."""
+        `_tooltip_under`. None shows while tooltips are switched off."""
         self._tip = None
+        if not self._tooltips:
+            # switched on again, the pointer rests a moment before one shows
+            self._tip_node = None
+            return
         var now = app.time.real_elapsed
         var pointed = self._tooltip_of(under)
         var same = Bool(pointed) == Bool(self._tip_node) and (

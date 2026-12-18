@@ -264,7 +264,9 @@ once the pointer has rested on it for `_TOOLTIP_DELAY` by the real clock and no 
 or else the focused node's while its focus shows. It measures the text and places the box below the
 node in the node's own frame, turned with it, or above it where that sticks out of the canvas less
 (`_sticks_out`), then moves it back inside the canvas from side to side. `draw_to` draws it last,
-over the focus ring, its text turned with the box. It never takes part in hit-testing.
+over the focus ring, its text turned with the box. It never takes part in hit-testing. While
+`_tooltips` is off, `set_tooltips_enabled(False)`, `_place_tooltip` leaves `_tip` empty and forgets
+`_tip_node`, so switched on again a tooltip waits for the pointer to rest.
 
 **What is timed wakes an on-demand loop.** In `FrameMode.ON_DEMAND` the loop runs a frame only for
 an event or a request, and three things in `ui` change with time alone, by the real clock. Each asks

@@ -30,7 +30,7 @@ from buttons import ButtonsPage
 from toggles import TogglesPage
 from values import ValuesPage
 from lists import ListsPage
-from hint import hint, hint_labels
+from halves import LABEL
 
 # The menu's panel, tall enough for its tallest page, both halves of it.
 comptime PANEL = Rectangle((0, 0), 500, 640)
@@ -47,7 +47,6 @@ comptime RAISED = Style(
 struct Menu(Program):
     var ui: UI
     var panel: WidgetHandle[Panel]
-    var title: WidgetHandle[Label]
     var tabs: WidgetHandle[Tabs]
     var pages: List[WidgetHandle[Column]]
     var buttons: ButtonsPage
@@ -55,20 +54,24 @@ struct Menu(Program):
     var values: ValuesPage
     var lists: ListsPage
     var message: WidgetHandle[Label]
-    var hints_shown: Bool
 
     def __init__(out self, mut app: App, mut canvas: Canvas):
         app.time.set_frame_mode(FrameMode.ON_DEMAND)
         self.ui = UI()
         self.panel = self.ui.add(Panel(PANEL, style=RAISED))
-        self.title = self.ui.add(
+        self.ui.set_tooltip(
+            self.panel, "Panel: a surface for other widgets to sit on"
+        )
+        var title = self.ui.add(
             Label("Widgets", alignment=Align.CENTER, style=Style(font_size=22)),
             self.panel,
         )
+        self.ui.set_tooltip(title, LABEL)
 
         self.tabs = self.ui.add(
             Tabs(["Buttons", "Toggles", "Values", "Lists"]), self.panel
         )
+        self.ui.set_tooltip(self.tabs, "Tabs: pick the page that shows")
 
         # A column for each tab, all in the same place: only the selected one
         # shows.
@@ -88,26 +91,7 @@ struct Menu(Program):
             Label("", style=Style(text_color=ColorRole.ON_SURFACE_VARIANT)),
             self.panel,
         )
-
-        # Every field is set, so `self` can be used: show the tooltips.
-        self.hints_shown = True
-        self.hints(True)
-
-    def hints(mut self, shown: Bool):
-        """Give every widget its tooltip while `shown`, and none otherwise."""
-        hint(
-            self.ui,
-            self.panel,
-            "Panel: a surface for other widgets to sit on",
-            shown,
-        )
-        hint(self.ui, self.tabs, "Tabs: pick the page that shows", shown)
-        self.buttons.hints(self.ui, shown)
-        self.toggles.hints(self.ui, shown)
-        self.values.hints(self.ui, shown)
-        self.lists.hints(self.ui, shown)
-        hint_labels(self.ui, [self.title, self.message], shown, "")
-        self.hints_shown = shown
+        self.ui.set_tooltip(self.message, LABEL)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # The dark theme switch picks the colours of the canvas, which the
@@ -141,11 +125,9 @@ struct Menu(Program):
                 self.ui[self.message].text = report.value()
                 app.time.request_frame()
 
-        # The Show tooltips checkbox shows or takes away every tooltip.
-        var shown = self.toggles.hints_shown(self.ui)
-        if shown != self.hints_shown:
-            self.hints(shown)
-            app.time.request_frame()
+        # The Show tooltips checkbox switches every tooltip on or off. Its
+        # change is reported above, which asks for the frame that shows it.
+        self.ui.set_tooltips_enabled(self.toggles.tooltips_shown(self.ui))
 
         if self.buttons.quit(self.ui):
             app.window.close()
