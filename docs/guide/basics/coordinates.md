@@ -82,11 +82,10 @@ A camera controls the view in two ways:
   of the world fits across the screen; at 0.5, everything appears half as big, and twice as much
   fits. Set it with `camera.set_zoom(value)`. A zoom that is not more than 0 stops the program.
 
-The camera is the program's own: build it in `__init__`, keep it as a field, and move it whenever
-you like. Then, every frame, hand it to the canvas with `canvas.set_camera(camera)`, before drawing
-the world. From that call on, every render call, and every transform block, draws through it. Like
-the transform, the camera is reset at the end of each frame, which is why it is set every frame
-rather than once.
+Every canvas has a camera, `canvas.camera`, and draws through it: every render call, and every
+transform block, is placed by it. Move it whenever you like, and what you draw after moves with it.
+Unlike the transform, the camera lasts from one frame to the next, so a camera set up in `__init__`
+holds until you move it.
 
 A camera that follows the player is the commonest kind. Setting its position to the player's each
 frame works, but the view then jerks with every sudden move. Moving it a fraction of the way towards
@@ -95,17 +94,15 @@ and gently as it closes in. The fraction is worked out from the time that passed
 follows at the same pace at any frame rate (see [Interpolation](../math/interpolation.md#lerp)):
 
 ```mojo
-# In `__init__`, building the `camera` field:
-var camera = Camera()  # looking at the origin, at zoom 1
-
 # In `update`, with a `player` field that has a `position`:
 var follow = 1 - exp(-5 * app.time.delta)
-self.camera.position = self.camera.position.lerp(self.player.position, follow)
-var zoom = clamp(  # the mouse wheel zooms in and out
-    self.camera.zoom() * (1 + app.input.mouse_wheel.y * 0.1), 0.25, 4.0
+canvas.camera.position = canvas.camera.position.lerp(
+    self.player.position, follow
 )
-self.camera.set_zoom(zoom)
-canvas.set_camera(self.camera)
+var zoom = clamp(  # the mouse wheel zooms in and out
+    canvas.camera.zoom() * (1 + app.input.mouse_wheel.y * 0.1), 0.25, 4.0
+)
+canvas.camera.set_zoom(zoom)
 # Everything drawn from here on is drawn in world coordinates.
 ```
 
@@ -113,16 +110,15 @@ Some things should stay put on the screen while the camera moves, such as the sc
 bar. Draw them inside `with canvas.overlay():`, which suspends the camera for its block:
 
 ```mojo
-# In `update`, with a `camera: Camera` field:
-canvas.set_camera(self.camera)
+# In `update`:
 canvas.image(self.player.image, self.player.position)  # world space
 with canvas.overlay():
     canvas.text("Score: " + String(self.score), (0, canvas.top() - 20))  # screen space
 ```
 
 `app.input.mouse_position` is in screen space, so to find what is under the mouse, convert it into
-the space things were drawn in: `camera.to_world(app.input.mouse_position)` is the point in the
-world, and `canvas.to_local(app.input.mouse_position)` the point in the current transform block,
+the space things were drawn in: `canvas.camera.to_world(app.input.mouse_position)` is the point in
+the world, and `canvas.to_local(app.input.mouse_position)` the point in the current transform block,
 camera included (see [Mouse](../interaction/mouse.md#what-is-under-the-pointer)).
 
 ## Design size and autoscale

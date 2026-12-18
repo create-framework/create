@@ -6,14 +6,20 @@ from create.math.transform import Transform
 from create.math.vector import Vector
 
 
-struct Camera(Copyable, ImplicitlyCopyable, Movable, Writable):
+struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """What part of world space maps onto the screen.
 
     `position` is the world point centred on screen; `zoom` scales around it
-    (1.0 = no scaling). A field the program owns and moves on its own
-    schedule (like `Image` or `Tween`), not something the run loop writes.
-    `canvas.set_camera(camera)` applies it to every render call from that point on;
-    the default identity camera behaves exactly like no camera at all.
+    (1.0 = no scaling). Every canvas has one, `canvas.camera`, which it draws
+    through: the frame's canvas keeps it from one frame to the next, so a
+    camera set up in `__init__` holds until the program moves it. The
+    default camera behaves exactly like no camera at all.
+
+    ```mojo
+    # In `update`:
+    canvas.camera.position = self.player.position
+    canvas.image(self.player.image, self.player.position)  # world space
+    ```
     """
 
     var position: Point
@@ -38,6 +44,12 @@ struct Camera(Copyable, ImplicitlyCopyable, Movable, Writable):
         """Set the scale. A value that is not more than 0 stops the program."""
         _check_zoom("Camera.set_zoom", Float64(value), call_location())
         self._zoom = Float64(value)
+
+    def __eq__(self, other: Self) -> Bool:
+        return self.position == other.position and self._zoom == other._zoom
+
+    def __ne__(self, other: Self) -> Bool:
+        return not self == other
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(

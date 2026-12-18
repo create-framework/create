@@ -146,7 +146,7 @@ def number_params(api):
 # The types that hold state over time, whose methods change them in place.
 STATEFUL = {
     "Tween", "Animator", "Audio", "UI", "Random", "Table", "TableRow",
-    "PixelBuffer", "Canvas", "App", "Window", "Time", "Input",
+    "PixelBuffer", "Canvas", "Camera", "App", "Window", "Time", "Input",
 }
 
 

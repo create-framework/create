@@ -192,8 +192,8 @@ keeping it from `__init__`; see [The window's size](#the-windows-size).)
 - **What `__init__` draws stays under the first `update`'s drawing,** such as paper painted once for
   a sketch that keeps its drawing with the autoclear off (see [The canvas](../drawing/canvas.md)).
 - **The style `__init__` leaves is the style every frame starts from,** the first included: a fill
-  or font set in `__init__` lasts into every `update`. The transform and the camera don't: the first
-  `update` starts without them, as every frame does.
+  or font set in `__init__` lasts into every `update`. The transform doesn't: the first `update`
+  starts without it, as every frame does. The camera lasts, as it does from one frame to the next.
 - **Settings that decide the frame's geometry apply from frame 2** when `__init__` sets them: the
   design size, the autoscale, and the pixel density, which the loop reads before the frame starts.
   Pass them to `run` to have them from frame 1.
@@ -269,7 +269,7 @@ Some things reset every frame, some last until a `with` block ends, and some las
 | What | Lasts | Where it is explained |
 |---|---|---|
 | Style, set with a call named after its `Style` keyword (`canvas.fill`, `canvas.stroke`, `canvas.font`, …) or switched with a verb (`canvas.disable_fill`, `canvas.enable_italic`, …) | In `__init__`, every frame, as the style each frame starts from; in `update`, until the end of the frame | [Style](../drawing/style.md#how-long-a-style-lasts) |
-| The camera, set with `canvas.set_camera` | Until the end of the frame | [Coordinates](coordinates.md#the-camera) |
+| The camera, `canvas.camera` | Until the program moves it, from one frame to the next | [Coordinates](coordinates.md#the-camera) |
 | The transform set with `canvas.translate`, `rotate`, and `scale` | Until the end of the frame, or of the `with canvas.transform():` block around it | [Transforms](../math/transforms.md#transforming-what-you-draw) |
 | Anything set by a `with` block: `canvas.style(...)`, `transform`, `overlay`, `clip` | Until the block ends | [The canvas](../drawing/canvas.md#transforms-and-guards) |
 | The canvas settings: `autoclear`, `antialiasing`, `color_scheme` | Until changed; `color_scheme` from the call on, the others for the whole frame they are set in | [The canvas](../drawing/canvas.md#settings-that-outlive-the-frame) |

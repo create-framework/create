@@ -143,16 +143,16 @@ field or parameter, and don't import `_window` from `canvas.mojo`. Two things su
 boundary:
 
 - `_PersistentCanvasState`: the `Backend` and the `Viewport`, which `_release` moves in and back
-  out, the frame-wide settings a program sets on the canvas: `autoclear`, `color_scheme` and,
-  through the backend, `antialiasing`, and `style`, the style every frame's `Canvas` starts from.
-  `first_step` sets it to the style `__init__` left; nothing writes a later frame's style back, so
-  every frame starts the same way. The transforms, the camera, and the clip are not kept: each
+  out, the frame-wide settings a program sets on the canvas: `autoclear`, `color_scheme`, `camera`
+  and, through the backend, `antialiasing`, and `style`, the style every frame's `Canvas` starts
+  from. `first_step` sets it to the style `__init__` left; nothing writes a later frame's style
+  back, so every frame starts the same way. The transforms and the clip are not kept: each
   `translate` builds on the last, so carried over they would pile up.
 - `App`, in `app`, owned by the loop and home to `window`, `time`, and `input`. The window's
   settings that map the design onto the window reach `Canvas` as plain values, through
   `_set_viewport`, and its letterbox colour as an argument of `_render_letterbox`.
 
-The transform stack, the style, and the camera deliberately don't survive it.
+The transform stack and the frame's style deliberately don't survive it.
 
 A frame-wide setting applies to the whole frame it is set in, because nothing is rasterised until
 present: the loop calls `_render_letterbox` at the end of the frame, and both replays read
@@ -160,6 +160,11 @@ present: the loop calls `_render_letterbox` at the end of the frame, and both re
 read replays at the new level.
 
 The camera is folded into `RenderCommand.transform`; nothing below `Canvas` knows it exists.
+`canvas.camera` is a public field the program assigns without telling the canvas, so the canvas
+keeps a copy of the camera it built `_transform` for, and `_check_camera`, which every reader of
+`_transform` calls first, rebuilds the transform when the two differ. `_release` writes the camera
+back into `_PersistentCanvasState`, the one setting it writes back, since the canvas holds the live
+copy.
 
 **The loop picks the replay, not the backend.** `run` branches on its `backend` argument once, into
 the CPU loop or the GL one, and only the GL loops (`_run_gl`, `_headless_gl`) own a `GLRenderer`:
