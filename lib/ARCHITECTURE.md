@@ -183,6 +183,7 @@ flowchart TD
     animation --> time
     animation --> math
     image --> color
+    image --> math
     audio --> math
     time --> math
     geometry --> math

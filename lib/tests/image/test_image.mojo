@@ -7,6 +7,7 @@ from std.testing import (
     assert_raises,
 )
 from create.color.color import Color
+from create.math.point import Point
 from create._native import (
     DIFFERENT_VERSION,
     Slot,
@@ -624,6 +625,81 @@ def test_a_load_from_another_layout_is_refused() raises -> None:
     assert_equal(error^.take(), DIFFERENT_VERSION)
     assert_false(Bool(image^.take()))
     _ = path^
+
+
+def _quarters() raises -> Image:
+    """A 2 by 2 image: red, green on the top row; blue, white below."""
+    var buffer = PixelBuffer(2, 2)
+    buffer.set(0, 0, Color(255, 0, 0))
+    buffer.set(1, 0, Color(0, 255, 0))
+    buffer.set(0, 1, Color(0, 0, 255))
+    buffer.set(1, 1, Color(255, 255, 255))
+    return Image(buffer^)
+
+
+def test_pixel_under_a_point_at_its_own_size() raises -> None:
+    # Drawn centred on (10, 20), it covers x 9 to 11 and y 19 to 21, y up.
+    var image = _quarters()
+    var at = Point(10, 20)
+    assert_equal(image.pixel(Point(9.5, 20.5), drawn_at=at), Color(255, 0, 0))
+    assert_equal(image.pixel(Point(10.5, 20.5), drawn_at=at), Color(0, 255, 0))
+    assert_equal(image.pixel(Point(9.5, 19.5), drawn_at=at), Color(0, 0, 255))
+    assert_equal(
+        image.pixel(Point(10.5, 19.5), drawn_at=at), Color(255, 255, 255)
+    )
+
+
+def test_pixel_under_a_point_when_stretched() raises -> None:
+    # Drawn 20 by 40 at the origin, each pixel is 10 by 20.
+    var image = _quarters()
+    var at = Point(0, 0)
+    assert_equal(
+        image.pixel(Point(-5, 10), drawn_at=at, width=20, height=40),
+        Color(255, 0, 0),
+    )
+    assert_equal(
+        image.pixel(Point(9, -19), drawn_at=at, width=20, height=40),
+        Color(255, 255, 255),
+    )
+
+
+def test_pixel_under_a_point_covers_the_left_and_top_edges() raises -> None:
+    var image = _quarters()
+    var at = Point(0, 0)
+    assert_equal(
+        image.pixel(Point(-10, 20), drawn_at=at, width=20, height=40),
+        Color(255, 0, 0),
+    )
+    assert_equal(
+        image.pixel(Point(10, 0), drawn_at=at, width=20, height=40),
+        Color.TRANSPARENT,
+    )
+    assert_equal(
+        image.pixel(Point(0, -20), drawn_at=at, width=20, height=40),
+        Color.TRANSPARENT,
+    )
+
+
+def test_pixel_under_a_point_outside_is_transparent() raises -> None:
+    var image = _quarters()
+    var at = Point(0, 0)
+    assert_equal(image.pixel(Point(-1.5, 0), drawn_at=at), Color.TRANSPARENT)
+    assert_equal(image.pixel(Point(0, 1.5), drawn_at=at), Color.TRANSPARENT)
+    var nan = Float64(0.0) / 0.0
+    assert_equal(image.pixel(Point(nan, 0), drawn_at=at), Color.TRANSPARENT)
+
+
+def test_pixel_under_a_point_with_no_size_is_transparent() raises -> None:
+    var image = _quarters()
+    var at = Point(0, 0)
+    assert_equal(
+        image.pixel(Point(0, 0), drawn_at=at, width=0, height=2),
+        Color.TRANSPARENT,
+    )
+    assert_equal(
+        image.pixel(Point(0, 0), drawn_at=at, width=2, height=-1),
+        Color.TRANSPARENT,
+    )
 
 
 def main() raises:
