@@ -1596,13 +1596,13 @@ struct DefaultFill(Program):
         canvas.disable_stroke()
         canvas.rectangle((-20, 0), 16, 16)  # off by default
         canvas.enable_fill()
-        canvas.rectangle((20, 0), 16, 16)  # on, in the default white
+        canvas.rectangle((20, 0), 16, 16)  # on, in the scheme's primary
 
 
-def test_enable_fill_switches_on_the_default_white() raises -> None:
+def test_enable_fill_switches_on_the_schemes_primary() raises -> None:
     var m = run_headless[DefaultFill](100, 100)
     assert_equal(m.pixel(30, 50), Color.BLACK)
-    assert_equal(m.pixel(70, 50), Color.WHITE)
+    assert_equal(m.pixel(70, 50), ColorScheme.dark().primary)
 
 
 struct StrokeSwitching(Program):

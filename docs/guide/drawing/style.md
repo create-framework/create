@@ -19,10 +19,13 @@ frame; set in `update`, until the end of the frame or until the `with` block it 
 
 ## Defaults
 
-**Shapes are not filled by default**, unlike in Processing. A new style has a black stroke, which is
-switched on and 1 unit thick, and a white fill, which is switched off. Text is black. So a shape
-drawn with no style at all is a thin black outline, which shows up on the light grey every frame
-starts with (see [The canvas](canvas.md#the-background)).
+**Shapes are not filled by default**, unlike in Processing. The style every canvas starts with takes
+its colours from the canvas's [colour scheme](#colours-by-role), by role: the stroke, switched on
+and 1 unit thick, and the text are `ColorRole.ON_SURFACE`, and the fill, switched off, is
+`ColorRole.PRIMARY`. So a shape drawn with no style at all is a thin outline in the scheme's text
+colour, which shows up on the scheme's background every frame starts with (see [The
+canvas](canvas.md#the-background)), and `canvas.enable_fill()` fills it in the scheme's primary
+colour. A program that sets no colours of its own is drawn in the scheme, light or dark.
 
 ## Fill, stroke, and text colours
 
@@ -92,7 +95,7 @@ struct Styles(Program):
         canvas.circle((-225, 0), 50)
         with canvas.style(stroke=Color.RED, stroke_thickness=6):
             canvas.circle((-75, 0), 50)  # orange, thick red stroke
-        canvas.circle((75, 0), 50)  # orange, thin black stroke again
+        canvas.circle((75, 0), 50)  # orange, thin stroke in the starting colour again
         canvas.draw(Circle((225, 0), 50), style=self.ring)  # blue, thick stroke
         with canvas.style(self.label):
             canvas.text("Four ways", (0, -120))
@@ -158,19 +161,19 @@ canvas.draw(rect)` does not round `rect`.
 
 **A style can name a colour by what it is for,** with a `ColorRole`, wherever it takes a colour:
 `Style(fill=ColorRole.PRIMARY)`, or `canvas.style(text_color=ColorRole.ON_SURFACE)`. The canvas's
-colour scheme, `canvas.color_scheme()`, says which colour each role is: the light scheme unless set
-with `canvas.set_color_scheme(scheme)`. A role always takes the current scheme's colour, so a style
-follows the scheme when it changes, and what was drawn before keeps its colours. The roles, and the
-schemes, are the ones a `UI`'s widgets are drawn in (see [Themes and
+colour scheme, `canvas.color_scheme()`, says which colour each role is: the dark scheme unless set
+with `canvas.set_color_scheme(scheme)`, or with `run`'s `color_scheme` or the `--light` flag (see
+[Running a program](../basics/programs.md#running-a-program)). A role always takes the current
+scheme's colour, so a style follows the scheme when it changes, and what was drawn before keeps its
+colours. The roles, and the schemes, are the ones a `UI`'s widgets are drawn in (see [Themes and
 styling](../ui/themes.md#colours)):
 
 ```mojo
 # In `__init__`:
-canvas.set_color_scheme(ColorScheme.dark())
+canvas.set_color_scheme(ColorScheme.light())
 
 # In `update`, with a `banner: Style` field built in `__init__` as
 # `Style(fill=ColorRole.PRIMARY, text_color=ColorRole.ON_PRIMARY)`:
-canvas.background(canvas.color_scheme().background)
 with canvas.style(self.banner):
     canvas.rectangle((0, canvas.top() - 30), canvas.width(), 60)
     canvas.text("Level 1", (0, canvas.top() - 30))

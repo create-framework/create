@@ -12,15 +12,12 @@ comptime GRAB_RADIUS = 18.0
 comptime SPEED = 260.0
 """How fast the dot travels along the curve, in design units per second."""
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
-comptime CONTROL_LINE = COLORS.outline_variant
+comptime CONTROL_LINE = ColorRole.OUTLINE_VARIANT
 comptime CURVE = Color.CYAN
 comptime SHADOW = Color(0, 0, 0, 160)
 comptime DOT = Color.GREEN
-comptime ENDPOINT = COLORS.on_surface
-comptime CONTROL = COLORS.on_surface_variant
+comptime ENDPOINT = ColorRole.ON_SURFACE
+comptime CONTROL = ColorRole.ON_SURFACE_VARIANT
 comptime RING = 4.0
 """The background-coloured ring around the dot and the handles."""
 
@@ -76,8 +73,6 @@ struct Beziers(Program):
             self.travelled = 0
         var dot = curve.at_distance(self.travelled)
 
-        canvas.background(BACKGROUND)
-
         # The control polygon: each control's pull on its endpoint.
         canvas.stroke(CONTROL_LINE, thickness=2)
         canvas.line(self.handles[0], self.handles[1])
@@ -98,7 +93,7 @@ struct Beziers(Program):
         # A ring of the background colour parts the dot and the handles from
         # the curve, so their colours never touch the curve's along an edge.
         with canvas.style(
-            stroke=BACKGROUND,
+            stroke=ColorRole.BACKGROUND,
             stroke_thickness=RING,
             stroke_alignment=StrokeAlign.OUTSIDE,
         ):
@@ -111,7 +106,6 @@ struct Beziers(Program):
                 )
                 canvas.circle(self.handles[i], 10 if endpoint else 8)
 
-        canvas.text_color(TEXT)
         canvas.font_size(30)
         canvas.text_alignment(Align.TOP)
         canvas.text("Cubic Bézier", (0, canvas.top() - 38))

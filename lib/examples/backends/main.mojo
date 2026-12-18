@@ -16,12 +16,9 @@ frame. A cycles the antialiasing level, to compare the edges at each.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime CARD = COLORS.surface_container
-comptime TEXT = COLORS.on_surface
-comptime CAPTION = COLORS.on_surface_variant
-comptime OUTLINE = COLORS.on_surface
+comptime CARD = ColorRole.SURFACE_CONTAINER
+comptime CAPTION = ColorRole.ON_SURFACE_VARIANT
+comptime OUTLINE = ColorRole.ON_SURFACE
 
 comptime GRID = Rectangle((0, -30), 720, 440)
 """The area the cards are laid out in, below the header."""
@@ -53,8 +50,6 @@ struct Backends(Program):
             canvas.set_antialiasing(
                 Antialiasing((canvas.antialiasing().value + 1) % 4)
             )
-
-        canvas.background(BACKGROUND)
 
         # Six cards in two rows of three, each with its caption below it.
         var cards = List[Rectangle]()
@@ -92,7 +87,10 @@ struct Backends(Program):
 
         # Translucent fills under a translucent stroke: where a fill blended
         # twice under its own stroke would show.
-        with canvas.style(stroke=OUTLINE.with(alpha=0x99), stroke_thickness=6):
+        with canvas.style(
+            stroke=canvas.color_scheme()[OUTLINE].with(alpha=0x99),
+            stroke_thickness=6,
+        ):
             canvas.fill(Color.CYAN.with(alpha=0x99))
             canvas.circle(centers[1] - Vector(24, 0), 44)
             canvas.fill(Color.MAGENTA.with(alpha=0x99))
@@ -130,7 +128,7 @@ struct Backends(Program):
         canvas.image(self.logo, centers[5], 150, 150)
 
         var backend = "GPU" if self.backend == RenderBackend.GPU else "CPU"
-        with canvas.style(text_color=TEXT, font_size=20):
+        with canvas.style(font_size=20):
             canvas.text_alignment(Align.TOP_LEFT)
             canvas.text(
                 "Render backend: "

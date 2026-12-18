@@ -25,11 +25,13 @@ def _parse(arguments: List[String]) raises -> RunSettings:
 def test_the_defaults_are_the_keywords_of_run() raises -> None:
     assert_equal(
         String(RunSettings()),
-        (
-            "RunSettings(mode=WindowMode.WINDOWED, width=1280, height=720,"
-            " backend=RenderBackend.CPU, resizable=True,"
-            " antialiasing=Antialiasing.MEDIUM, autoscale=Autoscale.FIT,"
-            " headless=False, frames=None)"
+        String(
+            "RunSettings(mode=WindowMode.WINDOWED, width=1280, height=720,",
+            " backend=RenderBackend.CPU, resizable=True,",
+            " antialiasing=Antialiasing.MEDIUM, autoscale=Autoscale.FIT,",
+            " color_scheme=",
+            ColorScheme.dark(),
+            ", headless=False, frames=None)",
         ),
     )
 
@@ -71,6 +73,8 @@ def test_each_flag_sets_its_setting() raises -> None:
             "off",
             "--autoscale",
             "extend",
+            "--color-scheme",
+            "light",
             "--headless",
             "--frames",
             "60",
@@ -78,11 +82,13 @@ def test_each_flag_sets_its_setting() raises -> None:
     )
     assert_equal(
         String(settings),
-        (
-            "RunSettings(mode=WindowMode.BORDERLESS, width=800, height=600,"
-            " backend=RenderBackend.GPU, resizable=False,"
-            " antialiasing=Antialiasing.OFF, autoscale=Autoscale.EXTEND,"
-            " headless=True, frames=60)"
+        String(
+            "RunSettings(mode=WindowMode.BORDERLESS, width=800, height=600,",
+            " backend=RenderBackend.GPU, resizable=False,",
+            " antialiasing=Antialiasing.OFF, autoscale=Autoscale.EXTEND,",
+            " color_scheme=",
+            ColorScheme.light(),
+            ", headless=True, frames=60)",
         ),
     )
 
@@ -102,6 +108,14 @@ def test_shortcuts_name_a_value() raises -> None:
     assert_equal(_parse(["--gpu", "--cpu"]).backend, RenderBackend.CPU)
     assert_equal(_parse(["--fullscreen"]).mode, WindowMode.FULLSCREEN)
     assert_equal(_parse(["--maximized"]).mode, WindowMode.MAXIMIZED)
+    assert_equal(
+        _parse(["--light"]).color_scheme.background,
+        ColorScheme.light().background,
+    )
+    assert_equal(
+        _parse(["--light", "--dark"]).color_scheme.background,
+        ColorScheme.dark().background,
+    )
 
 
 def test_the_last_flag_wins() raises -> None:
@@ -167,6 +181,10 @@ def test_a_bad_value_raises() raises -> None:
     _assert_raises_with(
         ["--autoscale", "stretch"],
         '--autoscale must be one of fit, extend, off, got "stretch"',
+    )
+    _assert_raises_with(
+        ["--color-scheme", "sepia"],
+        '--color-scheme must be one of light, dark, got "sepia"',
     )
     _assert_raises_with(["--width"], "--width needs a value")
 

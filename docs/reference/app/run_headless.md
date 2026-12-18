@@ -9,6 +9,7 @@ def run_headless[P: Program](
     backend: RenderBackend = RenderBackend.CPU,
     antialiasing: Antialiasing = Antialiasing.MEDIUM,
     autoscale: Autoscale = Autoscale.FIT,
+    color_scheme: ColorScheme = ColorScheme.dark(primary=Optional(None), on_primary=Optional(None), secondary=Optional(None), on_secondary=Optional(None), tertiary=Optional(None), on_tertiary=Optional(None), error=Optional(None), on_error=Optional(None), surface=Optional(None), on_surface=Optional(None)),
 ) raises -> Image
 ```
 
@@ -39,7 +40,8 @@ falls back to the CPU backend.
 `antialiasing` is `run`'s, with the same default, and reaches both
 backends as it does in a window.
 
-`autoscale` is `run`'s too: how the design maps onto the framebuffer.
+`autoscale` is `run`'s too: how the design maps onto the framebuffer,
+and so is `color_scheme`: the colours the canvas starts in.
 
 A `width`, `height`, `window_size`, or `frames` that isn't more than 0
 stops the program.
@@ -53,8 +55,8 @@ def run_headless[P: Program](
 
 Run `P` without a window with `settings`, and return the last frame as an `Image`, as `run_headless`'s other form does.
 
-The design size, the frame limit, the backend, the antialiasing, and the
-autoscale are the settings'; `headless` and the window settings are
+The design size, the frame limit, the backend, the antialiasing, the
+autoscale, and the colour scheme are the settings'; `headless` and the window settings are
 ignored. A run whose `frames` is `None` lasts until `app.window.close()`.
 `window_size` is the pixel size of the window the run stands in for, as
 in the other form.

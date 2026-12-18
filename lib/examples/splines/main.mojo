@@ -13,13 +13,10 @@ comptime GRAB_RADIUS = 18.0
 comptime SPEED = 260.0
 """How fast the dot travels along the curve, in design units per second."""
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
 comptime CURVE = Color.CYAN.with(alpha=170)
 comptime SHADOW = Color(0, 0, 0, 160)
 comptime DOT = Color.GREEN
-comptime POINT = COLORS.on_surface
+comptime POINT = ColorRole.ON_SURFACE
 comptime RING = 4.0
 """The background-coloured ring around the dot and the points."""
 
@@ -105,8 +102,6 @@ struct Splines(Program):
             self.travelled = 0
         var dot = spline.at_distance(self.travelled)
 
-        canvas.background(BACKGROUND)
-
         # Translucent, so any joint painted twice would show as a brighter
         # seam; there is none, closed or not.
         with canvas.style(
@@ -121,7 +116,7 @@ struct Splines(Program):
         # A ring of the background colour parts the dot and the points from
         # the curve, so their colours never touch the curve's along an edge.
         with canvas.style(
-            stroke=BACKGROUND,
+            stroke=ColorRole.BACKGROUND,
             stroke_thickness=RING,
             stroke_alignment=StrokeAlign.OUTSIDE,
         ):
@@ -141,7 +136,6 @@ struct Splines(Program):
         else:
             kind = "chordal"
 
-        canvas.text_color(TEXT)
         canvas.font_size(30)
         canvas.text_alignment(Align.TOP)
         canvas.text(

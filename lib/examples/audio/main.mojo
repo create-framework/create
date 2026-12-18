@@ -11,13 +11,10 @@ it, Up and Down set its volume, Left and Right the overall volume.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TRACK = COLORS.outline_variant
+comptime TRACK = ColorRole.OUTLINE_VARIANT
 comptime LEVEL = Color.CYAN
 comptime CHIME = Color.YELLOW
-comptime TEXT = COLORS.on_surface
-comptime HINT = COLORS.on_surface_variant
+comptime HINT = ColorRole.ON_SURFACE_VARIANT
 comptime BAR_WIDTH = 360.0
 comptime VOLUME_STEP = 0.6
 """How far a held arrow key turns a volume, per second."""
@@ -77,12 +74,13 @@ struct AudioDemo(Program):
         if app.input.is_pressed(Key.LEFT):
             self.audio.set_volume(clamp(self.audio.volume() - step, 0, 1))
 
-        canvas.background(BACKGROUND)
-
         # The chime's flash, fading over half a second.
         var since = app.time.elapsed - self.chimed_at
         var flash = clamp(1 - since / 0.5, 0, 1)
-        with canvas.style(fill=TRACK.lerp(CHIME, flash), stroke_enabled=False):
+        with canvas.style(
+            fill=canvas.color_scheme()[TRACK].lerp(CHIME, flash),
+            stroke_enabled=False,
+        ):
             canvas.circle((-250, 40), 40 + 12 * flash)
 
         with canvas.style(text_color=HINT, font_size=18):
@@ -96,7 +94,7 @@ struct AudioDemo(Program):
         else:
             state = "stopped"
 
-        with canvas.style(text_color=TEXT, font_size=26):
+        with canvas.style(font_size=26):
             canvas.text("Ambience " + state, (120, 60))
         with canvas.style(text_color=HINT, font_size=18):
             canvas.text("L: start/stop   P: pause/resume", (120, 20))
@@ -110,9 +108,7 @@ struct AudioDemo(Program):
                 (0, -200),
             )
 
-        with canvas.style(
-            text_color=TEXT, font_size=30, text_alignment=Align.TOP
-        ):
+        with canvas.style(font_size=30, text_alignment=Align.TOP):
             canvas.text("Audio", (0, canvas.top() - 20))
 
 
@@ -129,11 +125,9 @@ def volume_bar(mut canvas: Canvas, label: String, level: Float64, y: Float64):
                 (left, y), w, 14, anchor=Align.LEFT, corner_radius=7
             )
 
-    with canvas.style(
-        text_color=TEXT, font_size=18, text_alignment=Align.RIGHT
-    ):
+    with canvas.style(font_size=18, text_alignment=Align.RIGHT):
         canvas.text(label, (left - 20, y))
-    with canvas.style(text_color=TEXT, font_size=18, text_alignment=Align.LEFT):
+    with canvas.style(font_size=18, text_alignment=Align.LEFT):
         canvas.text(String(Int(level * 100 + 0.5), "%"), (-left + 20, y))
 
 

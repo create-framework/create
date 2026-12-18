@@ -9,11 +9,8 @@ of it, and blue while it only overlaps one.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
-comptime HOVERED = COLORS.on_surface
-comptime CURSOR = COLORS.on_surface
+comptime HOVERED = ColorRole.ON_SURFACE
+comptime CURSOR = ColorRole.ON_SURFACE
 comptime TAB = Color.CYAN
 comptime RING = Color.MAGENTA
 comptime STAR = Color.YELLOW
@@ -49,8 +46,6 @@ struct Shapes(Program):
         var mouse = app.input.mouse_position
         var cursor = Circle(mouse, CURSOR_RADIUS)
 
-        canvas.background(BACKGROUND)
-
         # A shape is filled by its rule, and stroked along every outline, a
         # hole's included.
         var held = False
@@ -59,7 +54,7 @@ struct Shapes(Program):
             ref shape = shapes[i]
             var fill = colors[i].with(alpha=110)
             if shape.contains(mouse):
-                fill = HOVERED.with(alpha=150)
+                fill = canvas.color_scheme()[HOVERED].with(alpha=150)
             with canvas.style(fill=fill, stroke=colors[i], stroke_thickness=4):
                 canvas.draw(shape)
 
@@ -68,7 +63,7 @@ struct Shapes(Program):
             elif shape.overlaps(cursor):
                 overlapping = True
 
-        var cursor_color = CURSOR
+        var cursor_color = canvas.color_scheme()[CURSOR]
         if held:
             cursor_color = HELD
         elif overlapping:
@@ -78,7 +73,6 @@ struct Shapes(Program):
         ):
             canvas.draw(cursor)
 
-        canvas.text_color(TEXT)
         canvas.font_size(30)
         canvas.text_alignment(Align.TOP)
         canvas.text("Shapes", (0, canvas.top() - 38))

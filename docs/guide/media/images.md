@@ -91,6 +91,10 @@ var icon = badge.snapshot()  # an Image, drawn later with canvas.image(icon, pos
 Build one anywhere, `__init__` included, and keep it as a field to draw into across frames. See
 [lib/examples/offscreen](../../../lib/examples/offscreen/main.mojo).
 
+- **It has a colour scheme of its own**, `ColorScheme.light()` unless you give it one, whatever the
+  frame canvas's scheme is. Its starting stroke and text, and every `ColorRole` drawn on it, take
+  their colours from that scheme. To draw in the frame's scheme, such as under `--dark`, pass it in:
+  `Canvas(64, 64, color_scheme=canvas.color_scheme())`.
 - **It starts transparent**, and is never cleared automatically. Its coordinates are the usual ones:
   the origin at its centre, and y increasing upwards.
 - **It is always drawn on the CPU**, whatever the program's backend, though the `Image` it gives can

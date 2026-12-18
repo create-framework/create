@@ -15,9 +15,6 @@ Space deals a new poster.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime PAPER = COLORS.background
-comptime INK = COLORS.on_surface
 comptime WIDTH = 600
 comptime HEIGHT = 840
 comptime MARGIN = 40.0
@@ -53,8 +50,6 @@ struct Poster(Program):
             Color.MAGENTA,
         ]
         var accent = random.choice(accents)
-
-        canvas.background(PAPER)
 
         # A translucent accent shape behind the words.
         with canvas.style(fill=accent.with(alpha=110), stroke_enabled=False):
@@ -108,7 +103,8 @@ struct Poster(Program):
                 canvas.font_weight(random.choice(weights))
                 if random.bool(0.3):
                     canvas.enable_italic()
-                canvas.text_color(accent if random.bool(0.25) else INK)
+                if random.bool(0.25):
+                    canvas.text_color(accent)
 
                 # Measured once, then scaled: text width grows in proportion
                 # to the size, so one measurement says what size fills the
@@ -133,7 +129,6 @@ struct Poster(Program):
         with canvas.style(
             font=self.mono,
             font_size=16,
-            text_color=INK,
             opacity=0.6,
             text_alignment=Align.BOTTOM,
         ):

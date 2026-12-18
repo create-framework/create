@@ -32,9 +32,6 @@ comptime DESIGN_W = 800
 comptime DESIGN_H = 500
 comptime RECORD_SECONDS = 10.0
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
 comptime TRANSPARENT_BACKGROUND = Color.BLACK
 """The background while Shift is held, matching the letterbox bars."""
 comptime RECORDING = Color.RED
@@ -63,7 +60,8 @@ struct Capture(Program):
 
         # A transparent capture leaves the background out whatever its
         # colour; the window turns it black only to show that it will.
-        canvas.background(TRANSPARENT_BACKGROUND if transparent else BACKGROUND)
+        if transparent:
+            canvas.background(TRANSPARENT_BACKGROUND)
 
         # Three circles turning about the centre, with gaps between them
         # where a transparent capture shows through.
@@ -75,7 +73,6 @@ struct Capture(Program):
                 canvas.circle(Point(0, 0) + Vector.from_angle(turn, 80), 60)
 
         with canvas.style(
-            text_color=TEXT,
             font_size=24,
             text_alignment=Align.TOP,
         ):
@@ -84,7 +81,7 @@ struct Capture(Program):
                 (0, canvas.top() - 30),
             )
 
-        with canvas.style(text_color=TEXT, font_size=20):
+        with canvas.style(font_size=20):
             if canvas.is_recording():
                 var label = String("Recording; R to stop, X to discard")
                 # Drawn like everything else, so it is in the recording too.

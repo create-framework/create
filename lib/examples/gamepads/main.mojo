@@ -10,10 +10,6 @@ comptime PLAYERS = 4
 comptime SPEED = 300.0
 comptime MESSAGE_SECONDS = 3.0
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
-
 
 struct Gamepads(Program):
     var positions: List[Point]
@@ -34,8 +30,6 @@ struct Gamepads(Program):
         self.message_until = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        canvas.background(BACKGROUND)
-
         var palette = [
             Color.RED,
             Color.GREEN,
@@ -80,10 +74,8 @@ struct Gamepads(Program):
             var pull = app.input.gamepad_left_trigger(player=i)
             canvas.fill(palette[self.colors[i]])
             canvas.circle(self.positions[i], 30 + 20 * pull)
-            canvas.text_color(TEXT)
             canvas.text(String(i + 1), self.positions[i] + Vector(0, 45))
 
-        canvas.text_color(TEXT)
         canvas.text_alignment(Align.LEFT)
 
         var connected = 0

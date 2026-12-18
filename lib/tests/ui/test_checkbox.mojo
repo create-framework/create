@@ -70,7 +70,7 @@ def test_a_disabled_checkbox_stays_as_it_is() raises -> None:
 
 
 def test_an_empty_box_is_an_outline() raises -> None:
-    var colors = ColorScheme.light()
+    var colors = ColorScheme.dark()
     var canvas = _drawn(Checkbox("Music", _ROW))
     assert_equal(
         canvas.color_at(_BOX + Vector(-8.5, 0.0)), colors.on_surface_variant
@@ -79,14 +79,14 @@ def test_an_empty_box_is_an_outline() raises -> None:
 
 
 def test_a_ticked_box_is_filled_and_ticked() raises -> None:
-    var colors = ColorScheme.light()
+    var colors = ColorScheme.dark()
     var canvas = _drawn(Checkbox("Music", _ROW, checked=True))
     assert_equal(canvas.color_at(_BOX + Vector(-7, 7)), colors.primary)
     assert_equal(canvas.color_at(_TICK), colors.on_primary)
 
 
 def test_a_hovered_checkbox_has_a_halo_behind_its_box() raises -> None:
-    var colors = ColorScheme.light()
+    var colors = ColorScheme.dark()
     for checked in [False, True]:
         var checkbox = Checkbox("Music", _ROW, checked=checked)
         var app = App()
@@ -123,7 +123,7 @@ def test_the_ticked_box_takes_the_boxs_corners() raises -> None:
     var square = _drawn(
         Checkbox("Music", _ROW, checked=True, box=Style(corner_radius=0))
     )
-    assert_equal(square.color_at(corner), ColorScheme.light().primary)
+    assert_equal(square.color_at(corner), ColorScheme.dark().primary)
 
 
 def main() raises:

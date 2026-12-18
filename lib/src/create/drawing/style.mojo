@@ -733,6 +733,18 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
             or Bool(shadow_inset)
         )
 
+    @staticmethod
+    def _starting(colors: ColorScheme) -> Self:
+        """The style a canvas starts from: its colours taken by role from
+        `colors`, so they follow the canvas's scheme. The fill is
+        `ColorRole.PRIMARY`, switched off; the stroke and the text are
+        `ColorRole.ON_SURFACE`."""
+        var style = _ResolvedStyle()
+        style.set_fill_color(ColorRole.PRIMARY, colors)
+        style.set_stroke_color(ColorRole.ON_SURFACE, colors)
+        style.set_text_color(ColorRole.ON_SURFACE, colors)
+        return style^
+
     def apply(mut self, style: Style, colors: ColorScheme):
         """Apply `style`'s parts to this style, its colour roles taken from
         `colors`, as the canvas's style calls of the same names would apply

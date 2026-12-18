@@ -10,13 +10,11 @@ not shift as it ticks.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime FACE = COLORS.surface_container
-comptime TRACK = COLORS.outline_variant
-comptime HAND = COLORS.on_surface
+comptime FACE = ColorRole.SURFACE_CONTAINER
+comptime TRACK = ColorRole.OUTLINE_VARIANT
+comptime HAND = ColorRole.ON_SURFACE
 comptime SECONDS = Color.RED
-comptime HINT = COLORS.on_surface_variant
+comptime HINT = ColorRole.ON_SURFACE_VARIANT
 
 comptime CENTER = Point(-230, 0)
 comptime RADIUS = 200.0
@@ -32,8 +30,6 @@ struct Clock(Program):
         var seconds = Float64(now.second) + Float64(now.millisecond) / 1000
         var minutes = Float64(now.minute) + seconds / 60
         var hours = Float64(now.hour % 12) + minutes / 60
-
-        canvas.background(BACKGROUND)
 
         with canvas.style(fill=FACE, stroke_enabled=False):
             canvas.circle(CENTER, RADIUS)

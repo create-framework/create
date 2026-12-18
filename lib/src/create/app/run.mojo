@@ -1,4 +1,5 @@
 from create.app._window.cpu_window import CPUWindow
+from create.color.color_scheme import ColorScheme
 from create.drawing.antialiasing import Antialiasing
 from create.drawing.autoscale import Autoscale
 from create.drawing.render_backend import RenderBackend
@@ -171,6 +172,7 @@ def run[
     resizable: Bool = True,
     antialiasing: Antialiasing = Antialiasing.MEDIUM,
     autoscale: Autoscale = Autoscale.FIT,
+    color_scheme: ColorScheme = ColorScheme.dark(),
     *,
     command_line: Bool = True,
 ) raises:
@@ -216,6 +218,12 @@ def run[
     (`Antialiasing.MEDIUM` by default, `OFF` for hard pixels). See
     `Antialiasing`.
 
+    `color_scheme` is the colours the canvas starts in: the background each
+    frame is cleared to, the stroke, text, and fill of the style it starts
+    with, and the widgets (`ColorScheme.dark()` by default). The person
+    running the program can pick `--light` or `--dark`; a program that sets
+    its own with `canvas.set_color_scheme` overrides both.
+
     The settings can be kept as a value instead, a `RunSettings`, and given
     to `run`'s other form, which can also run without a window or for a set
     number of frames.
@@ -239,6 +247,7 @@ def run[
             resizable=resizable,
             antialiasing=antialiasing,
             autoscale=autoscale,
+            color_scheme=color_scheme,
         ),
         command_line,
     )
@@ -365,6 +374,7 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     # frame starts unrotated and untranslated.
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
+    state.color_scheme = run.color_scheme
     # The size the program is authored against is always what the caller asked
     # for, never what the display handed back. In fullscreen SDL ignores the
     # requested size, so seeding this from the window would make the design

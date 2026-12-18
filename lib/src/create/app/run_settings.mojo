@@ -3,6 +3,7 @@ from std.sys import argv
 
 from create._stop import _stop
 
+from create.color.color_scheme import ColorScheme
 from create.drawing.antialiasing import Antialiasing
 from create.drawing.autoscale import Autoscale
 from create.drawing.render_backend import RenderBackend
@@ -46,6 +47,10 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
     var autoscale: Autoscale
     """How the design size maps onto the window. `Autoscale.FIT` by
     default."""
+    var color_scheme: ColorScheme
+    """The colours the canvas starts in: the frame's background, the
+    starting style's stroke, text, and fill, and every widget, as
+    `canvas.set_color_scheme` sets them. `ColorScheme.dark()` by default."""
     var headless: Bool
     """Whether to run without a window, as `run_headless` does: time
     advances 16 ms a frame, the input is empty, and the window settings are
@@ -66,6 +71,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
         resizable: Bool = True,
         antialiasing: Antialiasing = Antialiasing.MEDIUM,
         autoscale: Autoscale = Autoscale.FIT,
+        color_scheme: ColorScheme = ColorScheme.dark(),
         headless: Bool = False,
         frames: Optional[Int] = None,
     ):
@@ -76,6 +82,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
         self.resizable = resizable
         self.antialiasing = antialiasing
         self.autoscale = autoscale
+        self.color_scheme = color_scheme
         self.headless = headless
         self.frames = frames
 
@@ -89,6 +96,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
         resizable: Optional[Bool] = None,
         antialiasing: Optional[Antialiasing] = None,
         autoscale: Optional[Autoscale] = None,
+        color_scheme: Optional[ColorScheme] = None,
         headless: Optional[Bool] = None,
         frames: Optional[Int] = None,
     ) -> RunSettings:
@@ -106,6 +114,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
             resizable=resizable.or_else(self.resizable),
             antialiasing=antialiasing.or_else(self.antialiasing),
             autoscale=autoscale.or_else(self.autoscale),
+            color_scheme=color_scheme.or_else(self.color_scheme),
             headless=headless.or_else(self.headless),
             frames=frames if frames else self.frames,
         )
@@ -117,9 +126,10 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
         Each setting has a flag named after its keyword: `--mode
         fullscreen`, `--width 800`, `--height 600`, `--backend gpu`,
         `--resizable false`, `--antialiasing off`, `--autoscale extend`,
-        `--headless`, and `--frames 60`; a flag's value can also follow an
-        `=`, as in `--width=800`. A few shortcuts name a value directly:
-        `--gpu`, `--cpu`, `--fullscreen`, and `--maximized`. When a setting is
+        `--color-scheme light`, `--headless`, and `--frames 60`; a flag's
+        value can also follow an `=`, as in `--width=800`. A few shortcuts
+        name a value directly: `--gpu`, `--cpu`, `--fullscreen`,
+        `--maximized`, `--light`, and `--dark`. When a setting is
         named twice, the last one wins. Arguments it doesn't know
         are left for the program.
 
@@ -166,6 +176,10 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
                 settings.mode = WindowMode.FULLSCREEN
             elif flag == "--maximized":
                 settings.mode = WindowMode.MAXIMIZED
+            elif flag == "--light":
+                settings.color_scheme = ColorScheme.light()
+            elif flag == "--dark":
+                settings.color_scheme = ColorScheme.dark()
             elif (
                 flag == "--mode"
                 or flag == "--width"
@@ -174,6 +188,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
                 or flag == "--resizable"
                 or flag == "--antialiasing"
                 or flag == "--autoscale"
+                or flag == "--color-scheme"
                 or flag == "--frames"
             ):
                 var value: String
@@ -203,6 +218,8 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
             self.antialiasing,
             ", autoscale=",
             self.autoscale,
+            ", color_scheme=",
+            self.color_scheme,
             ", headless=",
             self.headless,
             ", frames=",
@@ -273,6 +290,13 @@ def _apply(mut settings: RunSettings, flag: String, value: String) raises:
             settings.autoscale = Autoscale.OFF
         else:
             _not_one_of(flag, "fit, extend, off", value)
+    elif flag == "--color-scheme":
+        if word == "light":
+            settings.color_scheme = ColorScheme.light()
+        elif word == "dark":
+            settings.color_scheme = ColorScheme.dark()
+        else:
+            _not_one_of(flag, "light, dark", value)
     elif flag == "--width":
         settings.width = _number(flag, value, least=1)
     elif flag == "--height":

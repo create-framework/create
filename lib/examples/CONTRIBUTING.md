@@ -61,15 +61,19 @@ checks this" (see [Lint](../../CONTRIBUTING.md#lint)).
 ### Numbers and colours
 
 - **Name the numbers.** The colours, and the speeds and sizes a reader might tune, are `comptime`
-  constants at the top of the file, named by what they are for: `comptime BACKGROUND =
-  COLORS.background`, `comptime PAN_SPEED = 300.0`. Colours taken in turn, such as a pie chart's
-  slices, are a list declared where they are drawn (`var colors: List[Color] = [...]`).
-- **Colour the subject, and only the subject.** Everything around it (the background, panels,
-  tracks, guides, and text) takes its colour from the UI's default dark scheme, kept as `comptime
-  COLORS = ColorScheme.dark()`. What the example is about is drawn in the logo's colours: pure
-  `Color.RED`, `GREEN`, `BLUE`, `CYAN`, `MAGENTA`, and `YELLOW`. Shadows stay black. (`blending`
-  moves its colours a little towards white, since pure channels make `ADD` and `SCREEN` look the
-  same.) `hello` and `logo` keep their own look.
+  constants at the top of the file, named by what they are for: `comptime HINT =
+  ColorRole.ON_SURFACE_VARIANT`, `comptime PAN_SPEED = 300.0`. Colours taken in turn, such as a pie
+  chart's slices, are a list declared where they are drawn (`var colors: List[Color] = [...]`).
+- **Colour the subject, and only the subject.** Everything around it takes its colour from the
+  canvas's colour scheme, so it follows `--light` and `--dark`. The background, the text, and the
+  stroke need nothing, since the frame is cleared to the scheme's background and the starting style
+  draws in `ON_SURFACE`. Anything else around the subject, such as a panel, a track, or a quieter
+  hint, names its role, `comptime TRACK = ColorRole.OUTLINE_VARIANT`, or reads the scheme where it
+  needs a `Color`, such as `canvas.color_scheme().background.with(alpha=140)`. What the example is
+  about is drawn in the logo's colours: pure `Color.RED`, `GREEN`, `BLUE`, `CYAN`, `MAGENTA`, and
+  `YELLOW`. Shadows stay black. (`blending` moves its colours a little towards white, since pure
+  channels make `ADD` and `SCREEN` look the same.) `hello` keeps the scheme's own look, and `logo`
+  its own colours.
 
 ### Docstring and comments
 

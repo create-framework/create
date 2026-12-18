@@ -53,6 +53,24 @@ def test_it_reads_what_is_drawn() raises -> None:
     assert_equal(canvas.color_at((0, 31)), Color.TRANSPARENT, "off the canvas")
 
 
+def test_it_draws_roles_in_the_light_scheme_by_default() raises -> None:
+    var canvas = Canvas(100, 60, antialiasing=Antialiasing.OFF)
+    canvas.fill(ColorRole.PRIMARY)
+    canvas.rectangle((0, 0), 40, 40)
+    assert_equal(canvas.color_at((0, 0)), ColorScheme.light().primary)
+
+
+def test_it_draws_roles_in_the_scheme_it_is_given() raises -> None:
+    var canvas = Canvas(
+        100, 60, antialiasing=Antialiasing.OFF, color_scheme=ColorScheme.dark()
+    )
+    canvas.enable_fill()  # the starting fill, by role
+    with canvas.style(stroke_thickness=6):
+        canvas.rectangle((0, 0), 40, 40)
+    assert_equal(canvas.color_at((0, 0)), ColorScheme.dark().primary)
+    assert_equal(canvas.color_at((-18, 0)), ColorScheme.dark().on_surface)
+
+
 def test_drawing_after_a_read_lands_on_what_is_there() raises -> None:
     var canvas = _canvas()
     _square(canvas, (-20, 0), Color.BLUE)

@@ -9,12 +9,9 @@ itself.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
 comptime SHAPE = Color.CYAN
 comptime HIT = Color.RED
-comptime GUIDE = COLORS.on_surface_variant
-comptime TEXT = COLORS.on_surface
+comptime GUIDE = ColorRole.ON_SURFACE_VARIANT
 
 
 struct Collisions(Program):
@@ -47,8 +44,6 @@ struct Collisions(Program):
         var mouse = app.input.mouse_position
         self.probe = self.probe.move_to(mouse)
 
-        canvas.background(BACKGROUND)
-
         # Regions: filled, lit while they overlap the probe.
         with canvas.style(stroke_enabled=False):
             canvas.fill(HIT if self.rectangle.overlaps(self.probe) else SHAPE)
@@ -72,7 +67,8 @@ struct Collisions(Program):
             canvas.draw(self.arc)
 
         with canvas.style(
-            fill=TEXT.with(alpha=60), stroke=TEXT, stroke_thickness=2
+            fill=canvas.color_scheme().on_surface.with(alpha=60),
+            stroke_thickness=2,
         ):
             canvas.draw(self.probe)
 
@@ -85,14 +81,10 @@ struct Collisions(Program):
         reach(canvas, self.line, mouse)
         reach(canvas, self.arc, mouse)
 
-        with canvas.style(
-            text_color=TEXT, font_size=30, text_alignment=Align.TOP
-        ):
+        with canvas.style(font_size=30, text_alignment=Align.TOP):
             canvas.text("Collisions", (0, canvas.top() - 38))
 
-        with canvas.style(
-            text_color=TEXT, font_size=18, text_alignment=Align.TOP
-        ):
+        with canvas.style(font_size=18, text_alignment=Align.TOP):
             canvas.text(
                 "Regions light up as they overlap the circle, curves as they"
                 + " cross it; lines run to each shape's closest point",

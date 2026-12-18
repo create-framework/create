@@ -1,8 +1,8 @@
 """The per-frame clear: its default, its opt-out, and its coalescing.
 
 `autoclear` records a clear at the head of every frame, so an unstyled
-sketch renders onto a light surface rather than onto whatever the framebuffer
-happened to hold. Turning it off is what a program that accumulates ink across
+sketch renders onto its colour scheme's background rather than onto whatever
+the framebuffer happened to hold. Turning it off is what a program that accumulates ink across
 frames does, and an opaque `background()` replaces the clear rather than
 stacking a second full-framebuffer paint on it.
 """
@@ -12,6 +12,8 @@ from std.testing import TestSuite, assert_equal, assert_true
 from create import *
 from create.drawing._command import ClearPayload
 from create.drawing.canvas import Canvas, _PersistentCanvasState
+
+comptime _CLEARED = ColorScheme.dark().background
 
 
 struct RendersNothing(Program):
@@ -61,9 +63,51 @@ struct OwnBackground(Program):
         canvas.background(Color.BLUE)
 
 
-def test_a_frame_starts_cleared_to_the_default_gray() raises -> None:
+def test_a_frame_starts_cleared_to_the_schemes_background() raises -> None:
     var m = run_headless[RendersNothing](200, 100)
-    assert_equal(m.pixel(100, 50), Color(200))
+    assert_equal(m.pixel(100, 50), _CLEARED)
+
+
+struct LightFromInit(Program):
+    """Switches to the light scheme in `__init__`, and draws nothing."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.set_color_scheme(ColorScheme.light())
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        pass
+
+
+def test_a_scheme_set_in_init_clears_frame_1_to_its_background() raises -> None:
+    var m = run_headless[LightFromInit](200, 100, frames=1)
+    assert_equal(m.pixel(100, 50), ColorScheme.light().background)
+    m = run_headless[LightFromInit](200, 100, frames=2)
+    assert_equal(m.pixel(100, 50), ColorScheme.light().background)
+
+
+def test_a_scheme_given_to_run_clears_to_its_background() raises -> None:
+    var m = run_headless[RendersNothing](
+        200, 100, color_scheme=ColorScheme.light()
+    )
+    assert_equal(m.pixel(100, 50), ColorScheme.light().background)
+
+
+struct BackgroundByRole(Program):
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(ColorRole.PRIMARY_CONTAINER)
+
+
+def test_a_background_by_role_takes_the_schemes_colour() raises -> None:
+    var m = run_headless[BackgroundByRole](200, 100)
+    assert_equal(m.pixel(100, 50), ColorScheme.dark().primary_container)
 
 
 def test_autoclear_off_leaves_the_buffer_untouched() raises -> None:
@@ -175,7 +219,7 @@ def test_switching_on_mid_frame_clears_under_what_is_drawn() raises -> None:
         canvas.rectangle((0, 0), 20, 20)
     canvas.enable_autoclear()
     assert_equal(canvas.color_at((0, 0)), Color.RED)
-    assert_equal(canvas.color_at((50, 0)), Color(200))
+    assert_equal(canvas.color_at((50, 0)), _CLEARED)
 
 
 def _commands_after_background(gradient: Gradient) raises -> Int:
@@ -242,10 +286,10 @@ struct OffPartway(Program):
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if app.time.frame_count() != 2:
             return
-        assert_equal(canvas.color_at((0, 0)), Color(200), "cleared so far")
+        assert_equal(canvas.color_at((0, 0)), _CLEARED, "cleared so far")
         canvas.disable_autoclear()
         # The read is replayed, not cached: this frame no longer clears.
-        assert_true(canvas.color_at((0, 0)) != Color(200), "read again")
+        assert_true(canvas.color_at((0, 0)) != _CLEARED, "read again")
 
 
 def test_switching_off_partway_through_keeps_the_last_frame() raises -> None:
