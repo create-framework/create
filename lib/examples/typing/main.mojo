@@ -91,7 +91,7 @@ struct Typing(Program):
         # selection fall between the letters drawn below. Given focus every
         # frame, typing keeps going to it, even after a click elsewhere.
         var width = canvas.right() - left
-        self.field.rect = Rectangle(Point(left + width / 2, 0), width, 40)
+        self.field.rect = Rectangle((left, 0), width, 40, anchor=Align.LEFT)
         self.field.enabled = not finished
         self.field.set_focused(not finished)
         self.field.update(app, canvas)

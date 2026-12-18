@@ -52,9 +52,10 @@ struct Player(Copyable, Drawable, Movable):
         """The body, below the head, standing on the feet."""
         var height = Self.HEIGHT - 2 * Self.HEAD_RADIUS - Self.NECK
         return Rectangle(
-            (self.position.x, self.feet() + height / 2),
+            (self.position.x, self.feet()),
             Self.WIDTH,
             height,
+            anchor=Align.BOTTOM,
             corner_radius=10,
         )
 
