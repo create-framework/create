@@ -89,7 +89,9 @@ checks this" (see [Lint](../../CONTRIBUTING.md#lint)).
 loads, which [create-cli](../../cli/README.md)'s `create new` copies into the project. How the tool
 finds and copies it is in [How it is organised](../../cli/CONTRIBUTING.md#how-it-is-organised).
 
-- **`{{name}}` in `main.mojo`** is replaced with the project's name. The placeholder sits inside a
-  string, so the file builds as it is.
+- **`MyApp` in `main.mojo`** is replaced with the project's name in PascalCase, such as `MyGame` for
+  `my-game`. `run` is given no title, so the window is titled with the struct's name in words, "My
+  Game". Any other word the template uses, such as `Canvas`, is one a project's name can't take:
+  `create new canvas` names its struct `CanvasApp` instead, so the template still builds.
 - **`run-examples` builds and runs the template** along with the examples, so a change to the API
   that breaks the template fails CI here, and is fixed in the same pull request.

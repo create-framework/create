@@ -30,7 +30,8 @@ create run
 ```
 
 `create new` makes a pixi project with the `mojo` and `create` packages and a `main.mojo` to start
-from, and `create run` runs it from anywhere inside the project.
+from. Its program's struct is named after the project, `MyProject`, which is also the window's
+title, split into words: "My Project". `create run` runs it from anywhere inside the project.
 
 ## Option 2: plain pixi
 

@@ -19,7 +19,7 @@ fail() {
 [ -f demo/pixi.toml ] || fail "no pixi.toml"
 [ -f demo/main.mojo ] || fail "no main.mojo"
 [ -f demo/assets/logo.png ] || fail "no assets/logo.png"
-grep -qF 'run[MyApp]("demo")' demo/main.mojo || fail "main.mojo does not have the project's name"
+grep -qF 'struct Demo(Program)' demo/main.mojo || fail "main.mojo's struct is not named after the project"
 
 mkdir demo/src
 (cd demo/src && "$create" build) || fail "main.mojo does not build"
