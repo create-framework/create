@@ -108,6 +108,23 @@ struct DateTime(Copyable, ImplicitlyCopyable, Movable, Writable):
         stops the program.
         """
         self._check_date("DateTime.weekday", call_location())
+        return self._weekday()
+
+    @always_inline
+    def day_of_year(self) -> Int:
+        """Which day of its year this is, from 1 (1 January) to 365, or 366
+        on 31 December of a leap year.
+
+        It changes once a day, so it makes a daily seed:
+        `Random(now.year * 1000 + now.day_of_year())` gives every player the
+        same puzzle today, and a new one tomorrow. A month that isn't from 1
+        to 12, or a day the month doesn't have, stops the program.
+        """
+        self._check_date("DateTime.day_of_year", call_location())
+        return self._day_of_year()
+
+    def _weekday(self) -> Int:
+        """`weekday()`, for a date already checked."""
         # Sakamoto's method: January and February count as months of the
         # year before, so a leap day falls at the end of a year.
         var offsets: List[Int] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
@@ -121,17 +138,8 @@ struct DateTime(Copyable, ImplicitlyCopyable, Movable, Writable):
             + self.day
         ) % 7
 
-    @always_inline
-    def day_of_year(self) -> Int:
-        """Which day of its year this is, from 1 (1 January) to 365, or 366
-        on 31 December of a leap year.
-
-        It changes once a day, so it makes a daily seed:
-        `Random(now.year * 1000 + now.day_of_year())` gives every player the
-        same puzzle today, and a new one tomorrow. A month that isn't from 1
-        to 12, or a day the month doesn't have, stops the program.
-        """
-        self._check_date("DateTime.day_of_year", call_location())
+    def _day_of_year(self) -> Int:
+        """`day_of_year()`, for a date already checked."""
         var day = self.day
         for month in range(1, self.month):
             day += _days_in_month(self.year, month)
@@ -152,6 +160,193 @@ struct DateTime(Copyable, ImplicitlyCopyable, Movable, Writable):
             Float64(self.hour * 3600 + self.minute * 60 + self.second)
             + Float64(self.millisecond) / 1000
         )
+
+    @always_inline
+    def format(self, pattern: String) -> String:
+        """This date and time as text, laid out by `pattern`.
+
+        Each code in `pattern` is replaced by a part of the date or time,
+        using the codes of C's `strftime`, and everything else is kept as it
+        is:
+
+        | Code | Gives | Such as |
+        |---|---|---|
+        | `%Y` | The year | `2026` |
+        | `%y` | The year's last two digits | `26` |
+        | `%m` | The month, two digits | `09` |
+        | `%B`, `%b` | The month's name, in full or short | `September`, `Sep` |
+        | `%d` | The day of the month, two digits | `05` |
+        | `%A`, `%a` | The weekday's name, in full or short | `Saturday`, `Sat` |
+        | `%j` | The day of the year, three digits | `248` |
+        | `%H` | The hour from 0 to 23, two digits | `14` |
+        | `%I` | The hour from 1 to 12, two digits | `02` |
+        | `%p` | `AM` or `PM` | `PM` |
+        | `%M` | The minute, two digits | `07` |
+        | `%S` | The second, two digits | `09` |
+        | `%F` | The date, as `%Y-%m-%d` | `2026-09-05` |
+        | `%T` | The time, as `%H:%M:%S` | `14:07:09` |
+        | `%%` | A `%` | `%` |
+
+        A `-` after the `%` leaves out the padding, as in `%-d` for `5` and
+        `%-I` for `2`:
+
+        ```mojo
+        # In `update`:
+        var now = DateTime.now()
+        canvas.text(now.format("%H:%M:%S"), (0, 40))  # 14:07:09
+        canvas.text(now.format("%A %-d %B %Y"), (0, 0))  # Saturday 5 September 2026
+        ```
+
+        The names are English, as `month_names()` and `weekday_names()`
+        give them. A code not in the table, or a field outside its range,
+        stops the program.
+        """
+        self._check_date("DateTime.format", call_location())
+        self._check_time("DateTime.format", call_location())
+        var text = String()
+        var after_percent = False
+        var unpadded = False
+        for piece in pattern.codepoint_slices():
+            if not after_percent:
+                if piece == "%":
+                    after_percent = True
+                else:
+                    text += piece
+                continue
+            if piece == "-" and not unpadded:
+                unpadded = True
+                continue
+            var width = 0 if unpadded else 2
+            if piece == "Y":
+                text += String(self.year)
+            elif piece == "y":
+                text += _padded(self.year % 100, width)
+            elif piece == "m":
+                text += _padded(self.month, width)
+            elif piece == "B":
+                text += DateTime.month_names()[self.month - 1]
+            elif piece == "b":
+                text += DateTime.month_names(short=True)[self.month - 1]
+            elif piece == "d":
+                text += _padded(self.day, width)
+            elif piece == "A":
+                text += DateTime.weekday_names()[self._weekday()]
+            elif piece == "a":
+                text += DateTime.weekday_names(short=True)[self._weekday()]
+            elif piece == "j":
+                text += _padded(self._day_of_year(), 0 if unpadded else 3)
+            elif piece == "H":
+                text += _padded(self.hour, width)
+            elif piece == "I":
+                text += _padded((self.hour + 11) % 12 + 1, width)
+            elif piece == "p":
+                text += "AM" if self.hour < 12 else "PM"
+            elif piece == "M":
+                text += _padded(self.minute, width)
+            elif piece == "S":
+                text += _padded(self.second, width)
+            elif piece == "F":
+                text += String(
+                    self.year,
+                    "-",
+                    _padded(self.month, 2),
+                    "-",
+                    _padded(self.day, 2),
+                )
+            elif piece == "T":
+                text += String(
+                    _padded(self.hour, 2),
+                    ":",
+                    _padded(self.minute, 2),
+                    ":",
+                    _padded(self.second, 2),
+                )
+            elif piece == "%" and not unpadded:
+                text += "%"
+            else:
+                _stop(
+                    "DateTime.format",
+                    String(
+                        "pattern has no code %",
+                        "-" if unpadded else "",
+                        piece,
+                        ', got "',
+                        pattern,
+                        '"',
+                    ),
+                    call_location(),
+                )
+            after_percent = False
+            unpadded = False
+        if after_percent:
+            _stop(
+                "DateTime.format",
+                String(
+                    'pattern must not end in a lone "%", got "', pattern, '"'
+                ),
+                call_location(),
+            )
+        return text^
+
+    @staticmethod
+    def month_names(short: Bool = False) -> List[String]:
+        """The months' names in English, from January to December, or from
+        Jan to Dec when `short`.
+
+        `DateTime.month_names()[now.month - 1]` is this month's name, and
+        `Dropdown(DateTime.month_names(), rect)` lets the player pick one.
+        """
+        if short:
+            return [
+                "Jan",
+                "Feb",
+                "Mar",
+                "Apr",
+                "May",
+                "Jun",
+                "Jul",
+                "Aug",
+                "Sep",
+                "Oct",
+                "Nov",
+                "Dec",
+            ]
+        return [
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+        ]
+
+    @staticmethod
+    def weekday_names(short: Bool = False) -> List[String]:
+        """The weekdays' names in English, from Sunday to Saturday, or from
+        Sun to Sat when `short`.
+
+        They start on Sunday, as `weekday()` counts, so
+        `DateTime.weekday_names()[now.weekday()]` is today's name. A
+        calendar whose weeks start on Monday takes them from index 1, and
+        Sunday last.
+        """
+        if short:
+            return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        return [
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+        ]
 
     @staticmethod
     def is_leap_year(year: Int) -> Bool:
@@ -260,3 +455,11 @@ def _check_month(subject: StaticString, month: Int, at: SourceLocation):
     """Stop the program, naming `subject`, unless `month` is from 1 to 12."""
     if month < 1 or month > 12:
         _stop(subject, String("month must be from 1 to 12, got ", month), at)
+
+
+def _padded(value: Int, width: Int) -> String:
+    """`value` written with zeros in front, to at least `width` digits."""
+    var digits = String(value)
+    while digits.byte_length() < width:
+        digits = "0" + digits
+    return digits^

@@ -56,5 +56,31 @@ def test_time_of_day_needs_each_part_in_range() raises:
     )
 
 
+def test_format_needs_codes_it_knows() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "format-code",
+        'DateTime.format: pattern has no code %Q, got "%H:%Q"',
+    )
+    assert_stops(
+        "stops_time.mojo",
+        "format-lone-percent",
+        'DateTime.format: pattern must not end in a lone "%", got "100%"',
+    )
+
+
+def test_format_needs_every_field_in_range() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "format-month",
+        "DateTime.format: month must be from 1 to 12, got 13",
+    )
+    assert_stops(
+        "stops_time.mojo",
+        "format-second",
+        "DateTime.format: second must be from 0 to 60, got 61",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

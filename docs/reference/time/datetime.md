@@ -91,6 +91,76 @@ follows the real day. `time_of_day() / 3600` is the hour as a
 fraction, such as 14.5 at half past two in the afternoon. An hour,
 minute, second, or millisecond outside its range stops the program.
 
+### `format`
+
+```mojo
+def format(self, pattern: String) -> String
+```
+
+This date and time as text, laid out by `pattern`.
+
+Each code in `pattern` is replaced by a part of the date or time,
+using the codes of C's `strftime`, and everything else is kept as it
+is:
+
+| Code | Gives | Such as |
+|---|---|---|
+| `%Y` | The year | `2026` |
+| `%y` | The year's last two digits | `26` |
+| `%m` | The month, two digits | `09` |
+| `%B`, `%b` | The month's name, in full or short | `September`, `Sep` |
+| `%d` | The day of the month, two digits | `05` |
+| `%A`, `%a` | The weekday's name, in full or short | `Saturday`, `Sat` |
+| `%j` | The day of the year, three digits | `248` |
+| `%H` | The hour from 0 to 23, two digits | `14` |
+| `%I` | The hour from 1 to 12, two digits | `02` |
+| `%p` | `AM` or `PM` | `PM` |
+| `%M` | The minute, two digits | `07` |
+| `%S` | The second, two digits | `09` |
+| `%F` | The date, as `%Y-%m-%d` | `2026-09-05` |
+| `%T` | The time, as `%H:%M:%S` | `14:07:09` |
+| `%%` | A `%` | `%` |
+
+A `-` after the `%` leaves out the padding, as in `%-d` for `5` and
+`%-I` for `2`:
+
+```mojo
+# In `update`:
+var now = DateTime.now()
+canvas.text(now.format("%H:%M:%S"), (0, 40))  # 14:07:09
+canvas.text(now.format("%A %-d %B %Y"), (0, 0))  # Saturday 5 September 2026
+```
+
+The names are English, as `month_names()` and `weekday_names()`
+give them. A code not in the table, or a field outside its range,
+stops the program.
+
+### `month_names`
+
+```mojo
+@staticmethod
+def month_names(short: Bool = False) -> List[String]
+```
+
+The months' names in English, from January to December, or from Jan to Dec when `short`.
+
+`DateTime.month_names()[now.month - 1]` is this month's name, and
+`Dropdown(DateTime.month_names(), rect)` lets the player pick one.
+
+### `weekday_names`
+
+```mojo
+@staticmethod
+def weekday_names(short: Bool = False) -> List[String]
+```
+
+The weekdays' names in English, from Sunday to Saturday, or from Sun to Sat when `short`.
+
+They start on Sunday, as `weekday()` counts, so
+`DateTime.weekday_names()[now.weekday()]` is today's name. A
+calendar whose weeks start on Monday takes them from index 1, and
+Sunday last.
+
 ### `is_leap_year`
 
 ```mojo
