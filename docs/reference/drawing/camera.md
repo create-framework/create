@@ -56,6 +56,20 @@ def set_zoom(mut self, value: Number)
 
 Set the scale. A value that is not more than 0 stops the program.
 
+```mojo
+def set_zoom(mut self, value: Number, *, about: Point)
+```
+
+Set the scale, keeping the world point under the screen point `about` where it is on screen: zooming towards the cursor. A value that is not more than 0 stops the program.
+
+```mojo
+# In `update`: the wheel zooms about the cursor.
+var zoom = canvas.camera.zoom() * pow(1.15, app.input.mouse_wheel.y)
+canvas.camera.set_zoom(
+    clamp(zoom, 0.25, 4.0), about=app.input.mouse_position
+)
+```
+
 ### `rotation`
 
 ```mojo
