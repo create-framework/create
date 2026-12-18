@@ -318,5 +318,45 @@ def test_zooming_without_about_leaves_the_position() raises:
     assert_equal(camera.position, Point(10.0, 5.0))
 
 
+def test_following_for_a_half_life_closes_half_the_gap() raises:
+    var camera = Camera()
+    camera.follow(Point(100.0, -40.0), 0.25, half_life=0.25)
+    _assert_points_close(camera.position, Point(50.0, -20.0))
+
+
+def test_following_is_the_same_at_any_frame_rate() raises:
+    var two_steps = Camera()
+    two_steps.follow(Point(100.0, 0.0), 0.05)
+    two_steps.follow(Point(100.0, 0.0), 0.05)
+    var one_step = Camera()
+    one_step.follow(Point(100.0, 0.0), 0.1)
+    _assert_points_close(two_steps.position, one_step.position)
+
+
+def test_following_for_no_time_stays_put() raises:
+    var camera = Camera(Point(5.0, 5.0))
+    camera.follow(Point(100.0, 0.0), 0)
+    assert_equal(camera.position, Point(5.0, 5.0))
+
+
+def test_a_target_inside_the_dead_zone_leaves_the_camera_still() raises:
+    var camera = Camera(Point(10.0, 0.0))
+    camera.follow(Point(40.0, 20.0), 1.0, dead_zone=Rectangle((0, 0), 100, 60))
+    assert_equal(camera.position, Point(10.0, 0.0))
+
+
+def test_a_target_outside_the_dead_zone_is_followed_to_its_edge() raises:
+    # The target is 30 units right of the zone's edge, at zoom 2: 15 world
+    # units. After a half-life, the camera has moved half of that.
+    var camera = Camera(zoom=2.0)
+    camera.follow(
+        Point(65.0, 0.0),
+        0.15,
+        dead_zone=Rectangle((0, 0), 200, 60),
+        half_life=0.15,
+    )
+    _assert_points_close(camera.position, Point(7.5, 0.0))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

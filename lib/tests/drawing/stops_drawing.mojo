@@ -62,6 +62,14 @@ def main() raises:
     elif which == "camera-set-zoom-about":
         var camera = Camera()
         camera.set_zoom(0, about=Point(1, 1))
+    elif which == "camera-follow-half-life":
+        var camera = Camera()
+        camera.follow(Point(1, 1), 0.1, half_life=0)
+    elif which == "camera-follow-delta":
+        var camera = Camera()
+        camera.follow(
+            Point(1, 1), -0.1, dead_zone=Rectangle(Point(0, 0), 10, 10)
+        )
     elif which == "camera-nan-zoom":
         var camera = Camera()
         camera.set_zoom(Float64(0.0) / 0.0)
