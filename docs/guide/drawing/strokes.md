@@ -86,6 +86,9 @@ canvas.draw(Polygon.star((0, 0), 100, 40, 5))
   the join shows only on its inner edge, at the corners that point inwards, such as a star's inner
   points or the notch of an L. Move the stroke out with `StrokeAlign.CENTER` or `OUTSIDE` to see the
   join on every corner.
+- **Where an outline turns straight back**, as at each end of a flat shape, a `ROUND` join turns a
+  half disc round the end, and `MITER` and `BEVEL` stop the stroke square there, since a mitre that
+  long is always bevelled.
 - **A rounded corner stays as it is.** `corner_radius` rounds the shape itself, fill and stroke, and
   a rounded corner has no sharp turn for the join to change.
 - **A curve turns too gently for the join to show**, except at a cusp, where it turns sharply. A
