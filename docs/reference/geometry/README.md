@@ -6,7 +6,7 @@ Shapes and curves, the traits they share, and the collision tests: each shape's 
 
 | Type | Description |
 |---|---|
-| [`Rectangle`](rectangle.md) | A rectangle, upright unless turned by `rotation`: `center`, `area`, `bounds`, `left`/`right`/`bottom`/`top`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`. |
+| [`Rectangle`](rectangle.md) | A rectangle, upright unless turned by `rotation`: `center`, `area`, `bounds`, `left`/`right`/`bottom`/`top`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`, `with`. |
 | [`Circle`](circle.md) | A circle: `center`, `area`, `diameter`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`. |
 | [`Ellipse`](ellipse.md) | An ellipse, upright unless turned by `rotation`: `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`. |
 | [`Capsule`](capsule.md) | A capsule: every point within `radius` of the segment from `start` to `end`: a rectangle along the segment, capped by a half disc at each end. `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`. |

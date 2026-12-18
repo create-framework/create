@@ -132,6 +132,21 @@ def test_rect_from_corners_of_one_point_is_empty() raises -> None:
     assert_equal(r, Rectangle((5.0, 5.0), 0.0, 0.0))
 
 
+def test_rect_with_corner_radius() raises -> None:
+    var r = Rectangle((1.0, 2.0), 10.0, 6.0, rotation=0.5)
+    assert_equal(
+        r.with(corner_radius=2),
+        Rectangle((1.0, 2.0), 10.0, 6.0, corner_radius=2.0, rotation=0.5),
+    )
+    assert_equal(r.corner_radius, 0.0)
+
+
+def test_rect_with_nothing_keeps_its_radius() raises -> None:
+    var r = Rectangle((0.0, 0.0), 10.0, 6.0, corner_radius=3.0)
+    assert_equal(r.with(), r)
+    assert_equal(r.with(corner_radius=None), r)
+
+
 def test_rect_move_to() raises -> None:
     var r = Rectangle((0.0, 0.0), 10.0, 10.0)
     r = r.move_to((5.0, 5.0))
