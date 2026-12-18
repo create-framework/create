@@ -32,7 +32,7 @@ struct Polygons(Program):
     var dragging: Bool
 
     var grab: Vector
-    """From the mouse to the pentagram's first vertex, while dragging."""
+    """From the mouse to the pentagram's centre, while dragging."""
 
     def __init__(out self, mut app: App, mut canvas: Canvas):
         self.inner_ratio = 0.45
@@ -54,17 +54,16 @@ struct Polygons(Program):
 
         # Held where it was grabbed, so the pentagram doesn't jump to put
         # its middle under the cursor.
-        var first = self.pentagram.vertices[0]
         if app.input.just_pressed(Mouse.LEFT) and self.pentagram.contains(
             mouse
         ):
             self.dragging = True
-            self.grab = first - mouse
+            self.grab = self.pentagram.center() - mouse
 
         if app.input.just_released(Mouse.LEFT):
             self.dragging = False
         if self.dragging:
-            self.pentagram = self.pentagram.move_by(mouse + self.grab - first)
+            self.pentagram = self.pentagram.move_to(mouse + self.grab)
 
         # Regular polygons, three sides to eight; the one under the mouse
         # lights up.
