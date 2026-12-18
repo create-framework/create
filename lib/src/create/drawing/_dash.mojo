@@ -27,7 +27,8 @@ and the seams, running through the inside, dashed where they lie.
 Each dash is then cut to the band the solid stroke covers
 (`dashes_within`), so a dashed stroke is the solid one with gaps: a dash
 as wide as the stroke would otherwise reach past a shape thinner than the
-stroke, or past the end of a flat one.
+stroke, past the end of a flat one, or past a corner where the middle is
+bevelled or rounded.
 
 The pattern's lengths are world units, scaled to device pixels as the
 thickness is (`pixel_scale`); `StrokeDash._resolved` has already turned a
@@ -100,17 +101,24 @@ def dashed_stroke(
     """The dashes of `c`'s stroke (`c.paint._stroke_dashed()`) mapped by the
     device matrix `m`, as convex device pieces."""
     var tangled = False
-    return dashed_stroke(c, m, scale, tangled)
+    var parted = List[Point]()
+    return dashed_stroke(c, m, scale, tangled, parted)
 
 
 def dashed_stroke(
-    c: RenderCommand, m: Transform, scale: Float64, mut tangled: Bool
+    c: RenderCommand,
+    m: Transform,
+    scale: Float64,
+    mut tangled: Bool,
+    mut parted: List[Point],
 ) -> StrokePieces:
     """The dashes of `c`'s stroke, as the other overload gives them, with
     `tangled` set to whether a region's middle line folds back on itself
-    or crosses itself: only then can a dash leave the band between its
-    corners, across a notch (see `dashes_within`)."""
+    or crosses itself, and `parted` to the device corners where its join
+    turns it with points of its own: only there can a dash leave the band
+    between its corners (see `dashes_within`)."""
     tangled = False
+    parted.clear()
     var width = Float64(stroke_thickness_px(c.paint, m, scale))
     var sf = pixel_scale(m, scale)
     # The first `closed` paths are closed, the rest open. `open` keeps an
@@ -134,6 +142,7 @@ def dashed_stroke(
         for local in middles.open:
             paths.append(_mapped_all(m, local))
         tangled = middles.folded or _crosses_itself(paths, closed)
+        parted = _mapped_all(m, middles.parted)
     ref dash = c.paint.stroke_dash
     var pattern = List[Float64](capacity=dash._len())
     for i in range(dash._len()):
@@ -359,6 +368,11 @@ struct _Middles(Movable):
     var folded: Bool
     """Whether moving the outline in dropped a stretch that folded back on
     itself, or the shape is a sector turning more than half round."""
+    var parted: List[Point]
+    """The corners of the outline where its moved edges part and the join
+    turns the middle with points of its own, a bevel's or an arc's. A dash
+    along that join reaches past the corner on the other side, where the
+    band may not go (see `dashes_within`)."""
 
 
 def _region_middles(
@@ -373,11 +387,16 @@ def _region_middles(
             abs(c.payload[SectorPayload].sweep_angle) > TAU / 2.0
         )
         return _Middles(
-            [_region_middle(c, thickness, sf, join)], [], sector_concave
+            [_region_middle(c, thickness, sf, join)],
+            [],
+            sector_concave,
+            List[Point](),
         )
     ref polygon = c.payload[PolygonPayload]
     var d = thickness / 2.0 - polygon.grow
-    var middles = _Middles(List[List[Point]](), List[List[Point]](), False)
+    var middles = _Middles(
+        List[List[Point]](), List[List[Point]](), False, List[Point]()
+    )
     # A flat loop, enclosing nothing, has no rim of its own: its band runs
     # either side of it, and its middle is the loop moved out both ways at
     # once. One inside another loop is a seam of that one's instead.
@@ -394,7 +413,9 @@ def _region_middles(
             loops.append(loop.copy())
         elif d <= 0.0:
             # Inside its edge (`d` above 0) there is nothing to follow.
-            middles.closed.append(_inset(loop, d, join, sf, middles.folded))
+            middles.closed.append(
+                _inset(loop, d, join, sf, middles.folded, middles.parted)
+            )
     if len(loops) == 0:
         return middles^
     var region = _Rings(loops.copy(), even_odd=polygon.even_odd)
@@ -409,14 +430,28 @@ def _region_middles(
                 _signed_area2(loop) > 0.0
             )
             middles.closed.append(
-                _inset(loop, d if towards else -d, join, sf, middles.folded)
+                _inset(
+                    loop,
+                    d if towards else -d,
+                    join,
+                    sf,
+                    middles.folded,
+                    middles.parted,
+                )
             )
         return middles^
     for loop in _chains(pieces[0], rim=True):
         # The inside is on its left: what it encloses if counter-clockwise.
         var towards = _signed_area2(loop) > 0.0
         middles.closed.append(
-            _inset(loop, d if towards else -d, join, sf, middles.folded)
+            _inset(
+                loop,
+                d if towards else -d,
+                join,
+                sf,
+                middles.folded,
+                middles.parted,
+            )
         )
     for var run in _chains(pieces[1], rim=False):
         if len(run) > 3 and run[0] == run[len(run) - 1]:
@@ -673,7 +708,8 @@ def _inset(
 ) -> List[Point]:
     """`points` moved in by `d`, as the other overload moves them."""
     var dropped = False
-    return _inset(points, d, join, sf, dropped)
+    var parted = List[Point]()
+    return _inset(points, d, join, sf, dropped, parted)
 
 
 def _inset(
@@ -682,6 +718,7 @@ def _inset(
     join: StrokeJoin,
     sf: Float64,
     mut dropped: Bool,
+    mut parted: List[Point],
 ) -> List[Point]:
     """The closed outline `points` with every edge moved `d` towards its
     inside (outwards if negative). Where two moved edges cross, the corner
@@ -689,7 +726,8 @@ def _inset(
     times `d`; where they part, `join` turns the corner between them
     (`join_corner`), as a stroke's edge is turned. `sf` is the pixel scale,
     which sets how finely a round join is drawn. Sets `dropped` if it drops
-    a stretch that folded back on itself, and leaves it as it is if not."""
+    a stretch that folded back on itself, and leaves it as it is if not,
+    and adds to `parted` each corner where the join adds points."""
     var path = List[Point](capacity=len(points))
     for p in points:
         if len(path) == 0 or path[len(path) - 1] != p:
@@ -730,18 +768,19 @@ def _inset(
         var back = turn == 0.0 and incoming.dot(directions[i]) < 0.0
         if turn * towards < 0.0 or back:
             # Turning away from the side the edges move to: they part.
-            corners.append(
-                join_corner(
-                    path[i],
-                    before,
-                    after,
-                    incoming,
-                    distance,
-                    join,
-                    tolerance,
-                    segments,
-                )
+            var turned = join_corner(
+                path[i],
+                before,
+                after,
+                incoming,
+                distance,
+                join,
+                tolerance,
+                segments,
             )
+            if len(turned) > 1:
+                parted.append(path[i])
+            corners.append(turned^)
             continue
         var bisector = before + after
         var length = bisector.magnitude()
@@ -837,6 +876,7 @@ def dashes_within(
     band_polygons: List[List[Point]],
     *,
     notched: Bool,
+    parted: List[Point],
 ) -> StrokePieces:
     """`dashes` cut to the solid stroke's band, given as its convex device
     pieces: a dash wholly in the band is kept as it is, and one that leaves
@@ -846,10 +886,12 @@ def dashes_within(
     shape is thinner than the stroke, past an end the band stops at, or
     across a notch narrower than the stroke; there it stops where the
     solid stroke does. `notched` says whether the stroke's middle line
-    folds back or crosses itself in a shape that isn't convex: only then
-    can a dash leave the band between its corners, and only then is each
-    dash cut to check."""
-    var band = _Band(band_quads, band_polygons, notched)
+    folds back or crosses itself in a shape that isn't convex: then any
+    dash can leave the band between its corners, and each is cut to check.
+    Otherwise only a dash over one of the `parted` corners can, where the
+    middle is bevelled or rounded: the dash along that join reaches past
+    the corner, though its own corners lie on the band's edge."""
+    var band = _Band(band_quads, band_polygons, notched, parted)
     var near = List[Int]()
     var src = List[Point]()
     var dst = List[Point]()
@@ -920,6 +962,7 @@ struct _Band(Movable):
     var sides: List[Float64]
     var boxes: List[Tuple[Point, Point]]
     var notched: Bool
+    var parted: List[Point]
     var row_px: Float64
     var row_lo: Int
     var row_starts: List[Int]
@@ -930,8 +973,10 @@ struct _Band(Movable):
         quads: List[Point],
         polygons: List[List[Point]],
         notched: Bool,
+        parted: List[Point],
     ):
         self.notched = notched
+        self.parted = parted.copy()
         self.points = quads.copy()
         self.starts = List[Int](capacity=len(quads) // 4 + len(polygons) + 1)
         for i in range(0, len(quads), 4):
@@ -1019,6 +1064,21 @@ struct _Band(Movable):
                     continue
                 out.append(k)
 
+    def _over_parted(self, dash: List[Point]) -> Bool:
+        """Whether a `parted` corner lies within `dash`'s bounds."""
+        if len(self.parted) == 0:
+            return False
+        var box = _box(dash)
+        for p in self.parted:
+            if (
+                p.x >= box[0].x - _ON_EDGE_PX
+                and p.x <= box[1].x + _ON_EDGE_PX
+                and p.y >= box[0].y - _ON_EDGE_PX
+                and p.y <= box[1].y + _ON_EDGE_PX
+            ):
+                return True
+        return False
+
     def _holds_corners(self, dash: List[Point], near: List[Int]) -> Bool:
         """Whether every corner of `dash` lies in one of the pieces `near`
         it, or within `_ON_EDGE_PX` of one: quick to see, and true of any
@@ -1099,12 +1159,13 @@ struct _Band(Movable):
         caller to keep it whole. The pieces don't overlap, so the band
         holds the dash when their parts of it add up to all of it: its
         corners alone can lie in the band while it crosses a notch, where
-        the band has one (`notched`). `near`, `src`, and `dst`
-        are scratch space."""
+        the band has one (`notched`), or over a `parted` corner. `near`,
+        `src`, and `dst` are scratch space."""
         self.near(dash, near)
         var corners = self._holds_corners(dash, near)
-        if corners and not self.notched:
-            # With no notch for a dash to cross, its corners are enough.
+        if corners and not self.notched and not self._over_parted(dash):
+            # With no notch for a dash to cross and no join for it to
+            # reach past, its corners are enough.
             return True
         if corners:
             # Measured in two reused buffers, so a dash the band holds,
