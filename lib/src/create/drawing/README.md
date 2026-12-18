@@ -418,16 +418,27 @@ width, so a crossing in one corner cuts quads everywhere. Before the sweep, the 
 edges cut where they cross (`_pieces`), the rim's corners and which side of each piece the inside
 is. Each of these reads, for every edge, only the edges near it, sorted into bands across y by
 `_Bands`, so a polygon of many short edges costs about linear time there rather than quadratic.
-Tiling alone (`polygon_quads`, stroked 4 thick, on a Ryzen 5 2600X): ~55 µs per 5-tip star, ~170 µs
-per pentagram, ~750 µs per 40-tip star.
+
+**Offset outlines.** Most polygons are one loop that doesn't meet itself, and their bands' many
+pieces are the slow part. For such a polygon, `_add_outlines` sweeps the polygon's own loop and the
+loop offset by `grow` and by `grow - t` instead, each layer an outline whose inside is the offset
+polygon: a few edges per corner rather than a band's rectangles and wedges. `_offset_loop` moves
+each edge, meets two moved edges where they cross and turns them by the join where they part, as
+`_add_rim_band` turns the band's corners, so the outline is the band's edge and the tiling is the
+same. That holds only while the outline neither folds nor meets itself or another loop, so the
+outlines are given up for the bands where a moved edge runs backwards (`_offset_loop` returns
+`None`), where any two edges of the loops touch or cross (`_loops_meet`), or where the polygon turns
+straight back, has several loops, or crosses itself.
+
+Tiling alone (`polygon_quads`, stroked 4 thick, on a Ryzen 5 2600X): ~7 µs per 5-tip star and ~95 µs
+per 40-tip star through their outlines, and ~185 µs per pentagram through its bands.
 
 A **rounded** polygon (`Polygon.corner_radius`) is flattened by its `shape_command` when recorded,
 through `rounded_vertices`, each fillet as finely as a circle of that radius is drawn at the current
 transform, so every replay, shadow, and clip sees an ordinary polygon. Its fillets add vertices and
-so slabs: tiled as above, ~190 µs per rounded 5-tip star, ~260 µs per rounded pentagram, ~5.5 ms per
-rounded 40-tip star. Drawing a simple polygon's stroke from its inset loop instead of bands would be
-far cheaper, but the inset folds wherever a fillet is tighter than the stroke or a tip or neck is
-thin, which a band never does; that needs a fold check and a band fallback.
+so slabs: tiled as above, ~30 µs per rounded 5-tip star, ~300 µs per rounded pentagram, ~480 µs per
+rounded 40-tip star. Where a fillet is tighter than the stroke, or a tip or neck is thinner, the
+inset folds, and the polygon is tiled through its bands.
 
 A free-form **shape** (`Shape`) is flattened by its `shape_command` when recorded too: each curved
 segment within `FLATTEN_TOLERANCE_PX` at the current transform, each outline one loop of the
