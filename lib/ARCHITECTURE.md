@@ -176,6 +176,7 @@ flowchart TD
     drawing --> image
     drawing --> text
     drawing --> geometry
+    drawing --> time
     drawing --> color
     drawing --> math
     animation --> image

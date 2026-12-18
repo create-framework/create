@@ -11,6 +11,7 @@ from std.testing import (
 from create import *
 from create.app.headless import run_headless
 from create.math.point import Point
+from create.time._run_clock import _set_run_clock
 
 
 struct IdentityCameraRect(Program):
@@ -415,6 +416,84 @@ def test_a_turned_view_keeps_its_bounding_box_inside() raises:
     canvas.camera = Camera(Point(500.0, 500.0), rotation=PI / 2)
     canvas.camera.keep_inside(world, canvas.bounds())
     _assert_points_close(canvas.camera.position, Point(170.0, 50.0))
+
+
+def test_a_shake_moves_the_view_only_while_it_lasts() raises:
+    _set_run_clock(10.0, 10.0)
+    var camera = Camera(Point(5.0, 5.0))
+    var still = camera.to_screen(Point(0, 0))
+    camera.shake(strength=8, seconds=0.5)
+    _set_run_clock(10.1, 10.1)
+    var shaken = camera.to_screen(Point(0, 0))
+    assert_true(shaken.distance(still) > 0.01)
+    assert_true(shaken.distance(still) <= 8.0 * 1.01)
+    # The shake leaves the position alone, and inverts like the rest.
+    assert_equal(camera.position, Point(5.0, 5.0))
+    _assert_points_close(camera.to_world(shaken), Point(0, 0))
+    _assert_points_close(camera.transform().apply(Point(0, 0)), shaken)
+    _set_run_clock(10.5, 10.5)
+    _assert_points_close(camera.to_screen(Point(0, 0)), still)
+    _set_run_clock(0.0, 0.0)
+
+
+def test_the_same_moment_shakes_the_same_way() raises:
+    _set_run_clock(3.0, 3.0)
+    var first = Camera()
+    first.shake(strength=8, seconds=1)
+    var second = Camera()
+    second.shake(strength=8, seconds=1)
+    _set_run_clock(3.37, 3.37)
+    _assert_points_close(
+        first.to_screen(Point(10, 0)), second.to_screen(Point(10, 0))
+    )
+    _set_run_clock(0.0, 0.0)
+
+
+def test_a_weaker_shake_leaves_a_stronger_one_running() raises:
+    _set_run_clock(1.0, 1.0)
+    var camera = Camera()
+    camera.shake(strength=10, seconds=1)
+    var strong = camera
+    _set_run_clock(1.1, 1.1)
+    camera.shake(strength=2, seconds=1)
+    assert_true(camera == strong)
+    camera.shake(strength=20, seconds=1)
+    assert_true(camera != strong)
+    _set_run_clock(0.0, 0.0)
+
+
+def test_an_offscreen_canvas_follows_a_shake_as_time_moves() raises:
+    # The camera's value doesn't change while it shakes, so the canvas has
+    # to notice the clock moving.
+    _set_run_clock(2.0, 2.0)
+    var canvas = Canvas(100, 60, antialiasing=Antialiasing.OFF)
+    canvas.camera.shake(strength=10, seconds=1)
+    var before = canvas.to_screen(Point(0, 0))
+    _set_run_clock(2.2, 2.2)
+    var after = canvas.to_screen(Point(0, 0))
+    assert_true(after.distance(before) > 0.01)
+    _assert_points_close(
+        canvas._current_transform().apply(Point(0, 0)),
+        Point(after.x + 50, 30 - after.y),
+    )
+    _set_run_clock(0.0, 0.0)
+
+
+def test_a_finished_shake_stops_the_canvas_reading_the_clock() raises:
+    # Once the shake is over, the canvas forgets it, so a draw no longer
+    # checks the run's clock.
+    _set_run_clock(4.0, 4.0)
+    var canvas = Canvas(100, 60, antialiasing=Antialiasing.OFF)
+    canvas.camera.shake(strength=10, seconds=1)
+    _set_run_clock(4.5, 4.5)
+    canvas._check_camera()
+    assert_true(canvas.camera._has_shaken())
+    _set_run_clock(5.0, 5.0)
+    canvas._check_camera()
+    assert_true(not canvas.camera._has_shaken())
+    assert_true(canvas.camera == Camera())
+    assert_true(not canvas._camera_changed())
+    _set_run_clock(0.0, 0.0)
 
 
 def main() raises:

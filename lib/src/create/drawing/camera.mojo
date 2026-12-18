@@ -1,4 +1,4 @@
-from std.math import cos, exp2, sin
+from std.math import cos, exp2, floor, sin
 from std.reflection import SourceLocation, call_location
 from create._stop import _stop
 from create.geometry.rectangle import Rectangle
@@ -6,6 +6,7 @@ from create.math.number import Number
 from create.math.point import Point
 from create.math.transform import Transform
 from create.math.vector import Vector
+from create.time._run_clock import _scaled_now
 
 
 struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
@@ -27,6 +28,12 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     var position: Point
     var _zoom: Float64
     var _rotation: Float64
+    var _shake_start: Float64
+    """The run clock's scaled time the shake started at."""
+    var _shake_strength: Float64
+    """How far the shake moves the view at its start, in screen units."""
+    var _shake_seconds: Float64
+    """How long the shake lasts; 0 for no shake."""
 
     @always_inline
     def __init__(
@@ -42,6 +49,9 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         self.position = position
         self._zoom = Float64(zoom)
         self._rotation = Float64(rotation)
+        self._shake_start = 0.0
+        self._shake_strength = 0.0
+        self._shake_seconds = 0.0
 
     def zoom(self) -> Float64:
         """The scale around the camera's position."""
@@ -118,9 +128,12 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         ```
         """
         _check_follow(Float64(delta), Float64(half_life), call_location())
-        var on_screen = self.to_screen(target)
+        # Without the shake, which is no part of where the camera is.
+        var on_screen = self._to_screen(target, Vector(0, 0), 0.0)
         var outside = on_screen - dead_zone.closest_point(on_screen)
-        var goal = self.to_world(Point(outside.x, outside.y))
+        var goal = self._to_world(
+            Point(outside.x, outside.y), Vector(0, 0), 0.0
+        )
         self._follow(goal, Float64(delta), Float64(half_life))
 
     def _follow(mut self, goal: Point, delta: Float64, half_life: Float64):
@@ -194,6 +207,9 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             self.position == other.position
             and self._zoom == other._zoom
             and self._rotation == other._rotation
+            and self._shake_start == other._shake_start
+            and self._shake_strength == other._shake_strength
+            and self._shake_seconds == other._shake_seconds
         )
 
     def __ne__(self, other: Self) -> Bool:
@@ -210,28 +226,166 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             ")",
         )
 
+    @always_inline
+    def shake(mut self, strength: Number, seconds: Number):
+        """Shake the view for `seconds`, starting `strength` screen units
+        out and settling to nothing, with a slight turn. The shake is kept
+        apart from `position`, so it doesn't fight `follow`, and it runs on
+        the run's clock, as a `Tween` does: nothing has to update it, and it
+        stops when the run's time is paused. The same moment always shakes
+        the same way.
+
+        A new shake replaces one still running unless that one is still
+        moving the view further than `strength`. A negative `strength`, or a
+        `seconds` that is not more than 0, stops the program.
+
+        ```mojo
+        # In `update`:
+        if self.player.landed_hard():
+            canvas.camera.shake(strength=8, seconds=0.3)
+        ```
+        """
+        if not Float64(strength) >= 0:
+            _stop(
+                "Camera.shake",
+                String("strength must be 0 or more, got ", Float64(strength)),
+                call_location(),
+            )
+        if not Float64(seconds) > 0:
+            _stop(
+                "Camera.shake",
+                String("seconds must be more than 0, got ", Float64(seconds)),
+                call_location(),
+            )
+        var now = _scaled_now()
+        if self._has_shaken() and self._shake_amplitude(now) > Float64(
+            strength
+        ):
+            return
+        self._shake_start = now
+        self._shake_strength = Float64(strength)
+        self._shake_seconds = Float64(seconds)
+
     def transform(self) -> Transform:
         """The camera as a `Transform` from world space to screen space: it
         moves `position` to the origin, turns the world back by `rotation`,
-        then zooms about it by `zoom`."""
+        zooms about it by `zoom`, then moves it by the shake, if any."""
+        var offset = Vector(0, 0)
+        var turn = 0.0
+        if self._has_shaken():
+            var now = _scaled_now()
+            offset = self._shake_offset(now)
+            turn = self._shake_turn(now)
         return Transform(
-            scale=self._zoom, rotation=-self._rotation
+            translation=offset,
+            scale=self._zoom,
+            rotation=-(self._rotation + turn),
         ) @ Transform(translation=Vector(-self.position.x, -self.position.y))
 
     def to_world(self, screen: Point) -> Point:
         """A screen-space point (`app.input.mouse_position`, say) into world space.
 
         The inverse of `transform()`, done in arithmetic rather than through a
-        general matrix inverse.
+        general matrix inverse. It includes the shake, so it says what is
+        under a screen point as the screen shows it.
         """
-        var offset = Vector(screen.x, screen.y) / self._zoom
-        return self.position + offset.rotate(self._rotation)
+        if not self._has_shaken():
+            return self._to_world(screen, Vector(0, 0), 0.0)
+        var now = _scaled_now()
+        return self._to_world(
+            screen, self._shake_offset(now), self._shake_turn(now)
+        )
 
     def to_screen(self, world: Point) -> Point:
-        """A world-space point into screen space."""
-        var offset = (world - self.position).rotate(-self._rotation)
-        var scaled = offset * self._zoom
-        return Point(scaled.x, scaled.y)
+        """A world-space point into screen space, the shake included."""
+        if not self._has_shaken():
+            return self._to_screen(world, Vector(0, 0), 0.0)
+        var now = _scaled_now()
+        return self._to_screen(
+            world, self._shake_offset(now), self._shake_turn(now)
+        )
+
+    def _to_world(self, screen: Point, offset: Vector, turn: Float64) -> Point:
+        var unscaled = (Vector(screen.x, screen.y) - offset) / self._zoom
+        return self.position + unscaled.rotate(self._rotation + turn)
+
+    def _to_screen(self, world: Point, offset: Vector, turn: Float64) -> Point:
+        var turned = (world - self.position).rotate(-(self._rotation + turn))
+        var moved = turned * self._zoom + offset
+        return Point(moved.x, moved.y)
+
+    def _has_shaken(self) -> Bool:
+        """Whether a shake is running, or has finished but not been forgotten
+        yet: only then does the view depend on the run's clock, which the
+        camera otherwise never reads."""
+        return self._shake_seconds != 0
+
+    def _forget_finished_shake(mut self, now: Float64):
+        """Clear the shake once it has run its course at `now`, so the camera
+        stops reading the run's clock. The canvas calls it whenever it
+        rebuilds its transform."""
+        if (
+            self._has_shaken()
+            and now >= self._shake_start + self._shake_seconds
+        ):
+            self._shake_start = 0.0
+            self._shake_strength = 0.0
+            self._shake_seconds = 0.0
+
+    def _shake_amplitude(self, now: Float64) -> Float64:
+        """How far the shake moves the view at `now`: its strength, falling
+        off with the square of the time left, so it settles gently."""
+        if self._shake_seconds == 0:
+            return 0.0
+        var progress = (now - self._shake_start) / self._shake_seconds
+        if progress < 0 or progress >= 1:
+            return 0.0
+        var left = 1 - progress
+        return self._shake_strength * left * left
+
+    def _shake_offset(self, now: Float64) -> Vector:
+        var amplitude = self._shake_amplitude(now)
+        if amplitude == 0:
+            return Vector(0, 0)
+        var t = (now - self._shake_start) * _SHAKE_FREQUENCY
+        return Vector(_shake_noise(t, 0), _shake_noise(t, 1)) * amplitude
+
+    def _shake_turn(self, now: Float64) -> Float64:
+        var amplitude = self._shake_amplitude(now)
+        if amplitude == 0:
+            return 0.0
+        var t = (now - self._shake_start) * _SHAKE_FREQUENCY
+        return _shake_noise(t, 2) * amplitude * _SHAKE_TURN
+
+
+comptime _SHAKE_FREQUENCY = 20.0
+"""How many times a second the shake changes direction, roughly."""
+comptime _SHAKE_TURN = 0.003
+"""Radians the shake turns the view by, per screen unit of strength."""
+
+
+def _shake_noise(t: Float64, channel: Int) -> Float64:
+    """Smooth noise in -1..1 along `t`, a different curve for each
+    `channel`: random values at whole numbers of `t`, eased between. The
+    values come from a hash, so the same `t` always gives the same value."""
+    var whole = floor(t)
+    var i = Int(whole)
+    var a = _hash_to_unit(i, channel)
+    var b = _hash_to_unit(i + 1, channel)
+    var f = t - whole
+    var eased = f * f * (3 - 2 * f)
+    return a + (b - a) * eased
+
+
+def _hash_to_unit(i: Int, channel: Int) -> Float64:
+    """A value in -1..1 that looks random, the same for the same arguments."""
+    var h = (
+        UInt64(i) * 0x9E3779B97F4A7C15 + UInt64(channel) * 0xBF58476D1CE4E5B9
+    )
+    h = (h ^ (h >> 30)) * 0xBF58476D1CE4E5B9
+    h = (h ^ (h >> 27)) * 0x94D049BB133111EB
+    h = h ^ (h >> 31)
+    return Float64(h >> 11) / Float64(1 << 53) * 2 - 1
 
 
 def _keep_between(value: Float64, low: Float64, high: Float64) -> Float64:
