@@ -15,7 +15,8 @@ Processing](basics/coming-from-processing.md) first: it lists what works differe
   the CPU or GPU backend, which values are fields and which are parameters, how long each lasts, the
   run's settings, the window and its modes, errors and printing, file paths and scenes.
 - [Coordinates](basics/coordinates.md): where things are on the screen, the three spaces (screen,
-  world, and local), the camera and following the player with it, and the design size.
+  world, and local), the camera (following, zooming, turning, shake, and parallax), and the design
+  size.
 - [Coming from Processing](basics/coming-from-processing.md): what works differently from
   Processing, and where the calls you know are.
 
