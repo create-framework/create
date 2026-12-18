@@ -27,7 +27,7 @@ WIDTH = 100
 
 # Generated (docs/reference, from the docstrings) or vendored (agent skills):
 # not written by hand here, so not wrapped.
-EXCLUDED = ("docs/reference/", ".agents/", ".claude/")
+EXCLUDED = ("docs/reference/", ".agents/")
 
 _FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 _LIST_ITEM = re.compile(r"^(\s*)([-+*]|\d{1,9}[.)])( +)(\S.*)$")

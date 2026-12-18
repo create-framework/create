@@ -14,7 +14,7 @@ project's row in the table below links to where its own organisation is describe
 | [assets/](assets/) | The logo and the GIFs, shown by the README and the site and loaded by some examples |
 | [scripts/](scripts/) | What the whole repository uses: the lint (`scripts/lint/`), the scripts that build the site (`docs.py`, `docs_site.py`, `docs_theme/`) and the Markdown wrapper (`wrap_markdown.py`) |
 | [.githooks/](.githooks/), [.github/](.github/) | The git hooks and CI, which check every project (see [Checks](CONTRIBUTING.md#checks)) |
-| `.agents/`, `.claude/`, `.vscode/`, `skills-lock.json` | The agent and editor config |
+| `.agents/`, `.vscode/`, `skills-lock.json` | The agent and editor config |
 | The root's files | The workspace (`pixi.toml`, `pixi.lock`), the site's config (`zensical.toml`), the README, the licence, the contributor and agent docs (`CONTRIBUTING.md`, `ARCHITECTURE.md`, `RELEASING.md`, `AGENTS.md`) and git's own config |
 
 ## What the projects share
