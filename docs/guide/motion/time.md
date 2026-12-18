@@ -211,3 +211,7 @@ canvas.text(String(now.hour) + " o'clock", (0, 0))
 
 It has nothing to do with the run's clock: pausing or scaling time doesn't change it. See
 [lib/examples/clock](../../../lib/examples/clock/main.mojo).
+
+**The calendar's rules** are on `DateTime` too. `DateTime.is_leap_year(year)` says whether a year
+has a 29 February, and `DateTime.days_in_month(year, month)` how many days a month has, from 28
+to 31.

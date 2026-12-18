@@ -10,6 +10,9 @@ platform but is never larger than 64 bytes, so a 16-int buffer covers it.
 """
 
 from std.ffi import external_call
+from std.reflection import SourceLocation, call_location
+
+from create._stop import _stop
 
 comptime _CLOCK_REALTIME: Int32 = 0
 comptime _TM_INTS = 16
@@ -74,6 +77,29 @@ struct DateTime(Copyable, ImplicitlyCopyable, Movable, Writable):
             millisecond=Int(timespec[1]) // 1_000_000,
         )
 
+    @staticmethod
+    def is_leap_year(year: Int) -> Bool:
+        """Whether `year` has 366 days, with a 29 February.
+
+        A year divisible by 4 is a leap year, except a century year, which
+        is one only when divisible by 400: 2028 and 2000 are leap years, and
+        2026 and 1900 aren't.
+        """
+        return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+
+    @staticmethod
+    @always_inline
+    def days_in_month(year: Int, month: Int) -> Int:
+        """How many days `month` of `year` has, from 28 to 31.
+
+        February has 29 in a leap year and 28 otherwise. With the weekday of
+        the 1st, it is what a calendar's grid needs:
+        `DateTime.days_in_month(now.year, now.month)` is how many squares
+        this month fills. A month that isn't from 1 to 12 stops the program.
+        """
+        _check_month("DateTime.days_in_month", month, call_location())
+        return _days_in_month(year, month)
+
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
             "DateTime(year=",
@@ -92,3 +118,18 @@ struct DateTime(Copyable, ImplicitlyCopyable, Movable, Writable):
             self.millisecond,
             ")",
         )
+
+
+def _days_in_month(year: Int, month: Int) -> Int:
+    """How many days `month`, from 1 to 12, of `year` has."""
+    if month == 2:
+        return 29 if DateTime.is_leap_year(year) else 28
+    if month == 4 or month == 6 or month == 9 or month == 11:
+        return 30
+    return 31
+
+
+def _check_month(subject: StaticString, month: Int, at: SourceLocation):
+    """Stop the program, naming `subject`, unless `month` is from 1 to 12."""
+    if month < 1 or month > 12:
+        _stop(subject, String("month must be from 1 to 12, got ", month), at)
