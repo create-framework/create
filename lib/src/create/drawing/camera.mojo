@@ -10,7 +10,7 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """What part of world space maps onto the screen.
 
     `position` is the world point centred on screen; `zoom` scales around it
-    (1.0 = no scaling). Every canvas has one, `canvas.camera`, which it draws
+    (1.0 = no scaling), and `rotation` turns the view about it. Every canvas has one, `canvas.camera`, which it draws
     through: the frame's canvas keeps it from one frame to the next, so a
     camera set up in `__init__` holds until the program moves it. The
     default camera behaves exactly like no camera at all.
@@ -24,16 +24,22 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     var position: Point
     var _zoom: Float64
+    var _rotation: Float64
 
     @always_inline
     def __init__(
-        out self, position: Point = Point(0.0, 0.0), zoom: Number = 1.0
+        out self,
+        position: Point = Point(0.0, 0.0),
+        zoom: Number = 1.0,
+        rotation: Number = 0.0,
     ):
-        """Centre the camera on `position`. A zoom that is not more than 0 stops the program.
+        """Centre the camera on `position`, zoomed by `zoom` and turned by
+        `rotation` radians. A zoom that is not more than 0 stops the program.
         """
         _check_zoom("Camera", Float64(zoom), call_location())
         self.position = position
         self._zoom = Float64(zoom)
+        self._rotation = Float64(rotation)
 
     def zoom(self) -> Float64:
         """The scale around the camera's position."""
@@ -45,23 +51,51 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         _check_zoom("Camera.set_zoom", Float64(value), call_location())
         self._zoom = Float64(value)
 
+    def rotation(self) -> Float64:
+        """How far the view is turned, in radians counter-clockwise."""
+        return self._rotation
+
+    def set_rotation(mut self, radians: Number):
+        """Turn the view to `radians`, counter-clockwise about the camera's
+        position. The world appears to turn the other way, clockwise: set it
+        to a ship's heading less a quarter turn, and the ship always points up
+        the screen.
+
+        ```mojo
+        # In `update`:
+        canvas.camera.set_rotation(self.ship.heading - PI / 2)
+        ```
+        """
+        self._rotation = Float64(radians)
+
     def __eq__(self, other: Self) -> Bool:
-        return self.position == other.position and self._zoom == other._zoom
+        return (
+            self.position == other.position
+            and self._zoom == other._zoom
+            and self._rotation == other._rotation
+        )
 
     def __ne__(self, other: Self) -> Bool:
         return not self == other
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
-            "Camera(position=", self.position, ", zoom=", self._zoom, ")"
+            "Camera(position=",
+            self.position,
+            ", zoom=",
+            self._zoom,
+            ", rotation=",
+            self._rotation,
+            ")",
         )
 
     def transform(self) -> Transform:
         """The camera as a `Transform` from world space to screen space: it
-        moves `position` to the origin, then zooms about it by `zoom`."""
-        return Transform(scale=self._zoom) @ Transform(
-            translation=Vector(-self.position.x, -self.position.y)
-        )
+        moves `position` to the origin, turns the world back by `rotation`,
+        then zooms about it by `zoom`."""
+        return Transform(
+            scale=self._zoom, rotation=-self._rotation
+        ) @ Transform(translation=Vector(-self.position.x, -self.position.y))
 
     def to_world(self, screen: Point) -> Point:
         """A screen-space point (`app.input.mouse_position`, say) into world space.
@@ -69,17 +103,14 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         The inverse of `transform()`, done in arithmetic rather than through a
         general matrix inverse.
         """
-        return Point(
-            screen.x / self._zoom + self.position.x,
-            screen.y / self._zoom + self.position.y,
-        )
+        var offset = Vector(screen.x, screen.y) / self._zoom
+        return self.position + offset.rotate(self._rotation)
 
     def to_screen(self, world: Point) -> Point:
         """A world-space point into screen space."""
-        return Point(
-            (world.x - self.position.x) * self._zoom,
-            (world.y - self.position.y) * self._zoom,
-        )
+        var offset = (world - self.position).rotate(-self._rotation)
+        var scaled = offset * self._zoom
+        return Point(scaled.x, scaled.y)
 
 
 def _check_zoom(subject: StaticString, zoom: Float64, at: SourceLocation):
