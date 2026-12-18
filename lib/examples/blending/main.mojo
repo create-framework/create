@@ -54,10 +54,10 @@ struct Blending(Program):
             var gray = UInt8(i * 255 // (BARS - 1))
             canvas.fill(Color(gray, gray, gray))
             var x0 = canvas.left() + Float64(i) * bar_w
-            canvas.rectangle(
-                ((x0 + canvas.right()) / 2, 0),
-                canvas.right() - x0,
-                canvas.height(),
+            canvas.draw(
+                Rectangle.from_corners(
+                    (x0, canvas.bottom()), (canvas.right(), canvas.top())
+                )
             )
 
         # Three overlapping circles, turning slowly while the cluster swings

@@ -21,10 +21,8 @@ comptime PLATFORM_THICKNESS = 24.0
 comptime WORLD_BOTTOM = GROUND_TOP - 120.0
 """How far down the camera may look: a strip of the ground below its top."""
 comptime WORLD_TOP = 2000.0
-comptime WORLD = Rectangle(
-    (0, (WORLD_BOTTOM + WORLD_TOP) / 2),
-    WORLD_RIGHT - WORLD_LEFT,
-    WORLD_TOP - WORLD_BOTTOM,
+comptime WORLD = Rectangle.from_corners(
+    (WORLD_LEFT, WORLD_BOTTOM), (WORLD_RIGHT, WORLD_TOP)
 )
 """What the camera may show."""
 comptime CAMERA_LEAD = 150.0
@@ -106,14 +104,14 @@ struct Game(Program):
 
 
 def platforms() -> List[Rectangle]:
-    """The ground, then the platforms, left to right. Every shape is placed
-    by its middle, so each top is half a thickness above its position."""
-    var ground_depth = 1000.0
+    """The ground, then the platforms, left to right, each placed by the
+    middle of its top edge."""
     var level: List[Rectangle] = [
         Rectangle(
-            (0, GROUND_TOP - ground_depth / 2),
+            (0, GROUND_TOP),
             WORLD_RIGHT - WORLD_LEFT,
-            ground_depth,
+            1000,
+            anchor=Align.TOP,
         )
     ]
 
@@ -135,9 +133,10 @@ def platforms() -> List[Rectangle]:
     for platform in layout:
         level.append(
             Rectangle(
-                (platform[0], platform[1] - PLATFORM_THICKNESS / 2),
+                (platform[0], platform[1]),
                 platform[2],
                 PLATFORM_THICKNESS,
+                anchor=Align.TOP,
                 corner_radius=6,
             )
         )
