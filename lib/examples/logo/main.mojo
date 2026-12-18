@@ -190,14 +190,8 @@ struct Logo(Program):
             # edges: grow it a little, under their solid insides, so their
             # edges blend into paper alone.
             var gap = Triangle(corner(2, 1), corner(3, 1), corner(3, 2))
-            var middle = gap.center()
-            comptime grow = 1.04
             canvas.fill(PAPER)
-            canvas.triangle(
-                middle + (gap.a - middle) * grow,
-                middle + (gap.b - middle) * grow,
-                middle + (gap.c - middle) * grow,
-            )
+            canvas.draw(gap.scale(1.04, about=gap.center()))
 
         for piece in self.pieces:
             if not piece.tween.has_started():
