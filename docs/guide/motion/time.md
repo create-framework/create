@@ -212,6 +212,11 @@ canvas.text(String(now.hour) + " o'clock", (0, 0))
 It has nothing to do with the run's clock: pausing or scaling time doesn't change it. See
 [lib/examples/clock](../../../lib/examples/clock/main.mojo).
 
+**A `DateTime` can be built by hand**, such as for a countdown's target: `DateTime(2027, 1, 1)` is
+midnight at the start of 2027, and the hour, minute, second, and millisecond can follow the day.
+`now.with(...)` is a copy with some fields changed, so `now.with(hour=0, minute=0, second=0,
+millisecond=0)` is the midnight that started today.
+
 **A reading can say more than its fields:**
 
 - `now.weekday()` is the day of the week, from `DateTime.SUNDAY` (0) to `DateTime.SATURDAY` (6).

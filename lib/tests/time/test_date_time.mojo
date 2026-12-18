@@ -143,5 +143,23 @@ def test_twelve_hour_clock_runs_from_12_to_11() raises -> None:
     assert_equal(noon.format("%I %p"), "12 PM")
 
 
+def test_a_date_alone_is_midnight() raises -> None:
+    var d = DateTime(2027, 1, 1)
+    assert_equal(d.hour, 0)
+    assert_equal(d.minute, 0)
+    assert_equal(d.second, 0)
+    assert_equal(d.millisecond, 0)
+    assert_equal(DateTime(2027, 1, 1, 9, 30).minute, 30)
+
+
+def test_with_changes_only_what_it_names() raises -> None:
+    var d = _afternoon()
+    var midnight = d.with(hour=0, minute=0, second=0)
+    assert_equal(String(midnight), String(DateTime(2026, 9, 5)))
+    assert_equal(d.with(year=2027).year, 2027)
+    assert_equal(d.with(year=2027).day, 5)
+    assert_equal(d.hour, 14)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
