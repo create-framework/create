@@ -20,7 +20,7 @@ from .slider import _CONTROL_WIDTH
 from ._navigation import _Focus, _keys
 from .clickable import Clickable
 from .widget import Widget
-from ._tree_widget import _TreeWidget
+from ._tree_widget import _Changing, _TreeWidget
 from ._kind import _Kind
 from ._standalone import (
     _blank_look_through_library,
@@ -39,6 +39,7 @@ struct TextField(
     Copyable,
     Movable,
     Widget,
+    _Changing,
     _Clickable,
     _Framed,
     _Kind,

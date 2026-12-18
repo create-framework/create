@@ -1455,6 +1455,12 @@ struct UI(Drawable, Movable):
             wheel=Bool(wheel) and wheel.value() == index,
             at=at,
         )
+        if reply.acted:
+            # The program acts on a click or a change after `update`, too
+            # late for this frame's drawing, so ask for the next frame to
+            # show it, which an on-demand loop would otherwise run only for
+            # the next event.
+            app.time.request_frame()
         var scrolled = reply.scrolled
         for child in self._nodes[index].children.copy():
             if self._update_from(

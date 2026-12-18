@@ -1,4 +1,5 @@
-"""Internal: `_TreeWidget`, what a `UI` asks of every widget it keeps."""
+"""Internal: `_TreeWidget`, what a `UI` asks of every widget it keeps, and
+`_Changing`, what it asks of a widget whose value changes."""
 
 from std.reflection import SourceLocation
 from create.app import App
@@ -40,4 +41,14 @@ trait _TreeWidget(Movable):
 
     def _place(mut self, rect: Rectangle):
         """Move it to `rect`, where the layout puts it."""
+        ...
+
+
+trait _Changing:
+    """A widget with a value a person changes, such as a checkbox's tick or
+    a slider's value. After updating one, a `UI` asks whether it changed,
+    to give the program a frame to show what it does in response."""
+
+    def just_changed(self) -> Bool:
+        """Whether its last `update` changed its value."""
         ...

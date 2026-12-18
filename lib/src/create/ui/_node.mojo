@@ -17,7 +17,7 @@ from .picture import Picture
 from ._navigation import _Focus
 from ._frame import _Framed, _from_frame, _turned
 from ._layout import _Placement
-from ._tree_widget import _TreeWidget
+from ._tree_widget import _Changing, _TreeWidget
 from .column import Column
 from .row import Row
 from .space import Space
@@ -353,10 +353,12 @@ struct _Description(Copyable, Movable):
 @fieldwise_init
 struct _Reply(Copyable, Movable):
     """What `_update_widget` gives back: the look of what sits on the node,
-    and whether it was a scroll area that moved."""
+    whether it was a scroll area that moved, and whether the widget was
+    clicked or changed, which the program may act on."""
 
     var theme: _Theme
     var scrolled: Bool
+    var acted: Bool
 
 
 # The only functions that know which kinds of node a tree holds: each
@@ -567,9 +569,9 @@ def _update_widget(
 ) raises -> _Reply:
     """Update `widget` in `theme`; `free` when it is the topmost under the
     pointer, and `wheel` when it is the scroll area the wheel scrolls.
-    Gives back the look of what sits on it, and whether it was a scroll
-    area that moved."""
-    var reply = _Reply(theme.copy(), False)
+    Gives back the look of what sits on it, whether it was a scroll area
+    that moved, and whether it was clicked or changed."""
+    var reply = _Reply(theme.copy(), False, False)
     if widget.isa[Panel]():
         ref panel = widget[Panel]
         panel._update(app, canvas, theme)
@@ -600,6 +602,11 @@ def _update_widget(
                         disabled=disabled,
                         at=at,
                     )
+                    comptime if conforms_to(T, Clickable):
+                        reply.acted = widget[T].just_clicked()
+                    comptime if conforms_to(T, _Changing):
+                        if widget[T].just_changed():
+                            reply.acted = True
                     return reply^
     return reply^
 

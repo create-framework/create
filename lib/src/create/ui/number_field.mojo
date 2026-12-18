@@ -17,7 +17,7 @@ from .text_field import TextField
 from ._pointer import _Clickable, _Pointer
 from .clickable import Clickable
 from .widget import Widget
-from ._tree_widget import _TreeWidget
+from ._tree_widget import _Changing, _TreeWidget
 from ._kind import _Kind
 from ._standalone import _draw_through_library, _update_through_library
 
@@ -31,7 +31,14 @@ the buttons."""
 
 
 struct NumberField(
-    Clickable, Copyable, Movable, Widget, _Clickable, _Kind, _TreeWidget
+    Clickable,
+    Copyable,
+    Movable,
+    Widget,
+    _Changing,
+    _Clickable,
+    _Kind,
+    _TreeWidget,
 ):
     """A number between `minimum` and `maximum`, typed into a field or
     stepped with the − and + buttons beside it, such as a count of players
