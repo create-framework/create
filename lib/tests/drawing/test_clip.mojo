@@ -16,7 +16,7 @@ from create.drawing.render_backend import RenderBackend
 
 comptime _W = 200
 comptime _H = 100
-comptime _CLEARED = ColorScheme.dark().background
+comptime _CLEARED = ColorScheme.light().background
 
 comptime _RECT = 0
 comptime _INVERTED_CIRCLE = 1

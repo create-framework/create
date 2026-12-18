@@ -171,7 +171,7 @@ def test_the_caret_takes_its_own_style() raises -> None:
 
 
 def test_focus_doubles_the_outline_in_primary() raises -> None:
-    var colors = ColorScheme.dark()
+    var colors = ColorScheme.light()
     var resting = _field(False)
     var focused = _field(True)
     assert_equal(resting.color_at(_TOP_EDGE), colors.outline)
@@ -181,7 +181,7 @@ def test_focus_doubles_the_outline_in_primary() raises -> None:
 
 
 def test_it_is_an_outline_that_darkens_when_hovered() raises -> None:
-    var colors = ColorScheme.dark()
+    var colors = ColorScheme.light()
     var app = App()
     point_at(app, (100, 40))  # over it, clear of the text
     var canvas = Canvas(400, 200, antialiasing=Antialiasing.OFF)

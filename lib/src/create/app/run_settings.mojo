@@ -50,7 +50,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
     var color_scheme: ColorScheme
     """The colours the canvas starts in: the frame's background, the
     starting style's stroke, text, and fill, and every widget, as
-    `canvas.set_color_scheme` sets them. `ColorScheme.dark()` by default."""
+    `canvas.set_color_scheme` sets them. `ColorScheme.light()` by default."""
     var headless: Bool
     """Whether to run without a window, as `run_headless` does: time
     advances 16 ms a frame, the input is empty, and the window settings are
@@ -71,7 +71,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
         resizable: Bool = True,
         antialiasing: Antialiasing = Antialiasing.MEDIUM,
         autoscale: Autoscale = Autoscale.FIT,
-        color_scheme: ColorScheme = ColorScheme.dark(),
+        color_scheme: ColorScheme = ColorScheme.light(),
         headless: Bool = False,
         frames: Optional[Int] = None,
     ):

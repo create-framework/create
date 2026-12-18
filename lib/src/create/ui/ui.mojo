@@ -284,7 +284,7 @@ struct UI(Drawable, Movable):
         self._tip = None
         self._reveal = None
         self._color_scheme = None
-        self._canvas_color_scheme = ColorScheme.dark()
+        self._canvas_color_scheme = ColorScheme.light()
         self._styles = ArcPointer(_Styles())
         self._corner_radius = _CORNER_RADIUS
         self._spacing = _SPACING

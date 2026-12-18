@@ -30,7 +30,7 @@ def test_the_defaults_are_the_keywords_of_run() raises -> None:
             " backend=RenderBackend.CPU, resizable=True,",
             " antialiasing=Antialiasing.MEDIUM, autoscale=Autoscale.FIT,",
             " color_scheme=",
-            ColorScheme.dark(),
+            ColorScheme.light(),
             ", headless=False, frames=None)",
         ),
     )
@@ -74,7 +74,7 @@ def test_each_flag_sets_its_setting() raises -> None:
             "--autoscale",
             "extend",
             "--color-scheme",
-            "light",
+            "dark",
             "--headless",
             "--frames",
             "60",
@@ -87,7 +87,7 @@ def test_each_flag_sets_its_setting() raises -> None:
             " backend=RenderBackend.GPU, resizable=False,",
             " antialiasing=Antialiasing.OFF, autoscale=Autoscale.EXTEND,",
             " color_scheme=",
-            ColorScheme.light(),
+            ColorScheme.dark(),
             ", headless=True, frames=60)",
         ),
     )
@@ -109,12 +109,12 @@ def test_shortcuts_name_a_value() raises -> None:
     assert_equal(_parse(["--fullscreen"]).mode, WindowMode.FULLSCREEN)
     assert_equal(_parse(["--maximized"]).mode, WindowMode.MAXIMIZED)
     assert_equal(
-        _parse(["--light"]).color_scheme.background,
-        ColorScheme.light().background,
+        _parse(["--dark"]).color_scheme.background,
+        ColorScheme.dark().background,
     )
     assert_equal(
-        _parse(["--light", "--dark"]).color_scheme.background,
-        ColorScheme.dark().background,
+        _parse(["--dark", "--light"]).color_scheme.background,
+        ColorScheme.light().background,
     )
 
 

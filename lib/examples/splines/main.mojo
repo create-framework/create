@@ -13,9 +13,9 @@ comptime GRAB_RADIUS = 18.0
 comptime SPEED = 260.0
 """How fast the dot travels along the curve, in design units per second."""
 
-comptime CURVE = Color.CYAN.with(alpha=170)
+comptime CURVE = Color.BLUE.with(alpha=170)
 comptime SHADOW = Color(0, 0, 0, 160)
-comptime DOT = Color.GREEN
+comptime DOT = Color.MAGENTA
 comptime POINT = ColorRole.ON_SURFACE
 comptime RING = 4.0
 """The background-coloured ring around the dot and the points."""

@@ -6,7 +6,7 @@ from create import *
 
 comptime GUIDE = ColorRole.ON_SURFACE
 comptime FILL = ColorRole.SURFACE_CONTAINER_HIGHEST
-comptime STROKE = Color.CYAN.with(alpha=150)
+comptime STROKE = Color.BLUE.with(alpha=150)
 
 comptime COLUMN = 400.0
 """How far apart the three columns stand."""

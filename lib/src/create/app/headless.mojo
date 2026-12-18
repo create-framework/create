@@ -34,7 +34,7 @@ def run_headless[
     backend: RenderBackend = RenderBackend.CPU,
     antialiasing: Antialiasing = Antialiasing.MEDIUM,
     autoscale: Autoscale = Autoscale.FIT,
-    color_scheme: ColorScheme = ColorScheme.dark(),
+    color_scheme: ColorScheme = ColorScheme.light(),
 ) raises -> Image:
     """Run `P` without a window for `frames` frames, and return the last
     one as an `Image`, read back with `pixel(x, y)` in image coordinates

@@ -64,7 +64,7 @@ def test_init_draws_under_the_first_update() raises -> None:
     var next = run_headless[DrawsInInit](
         100, 100, 2, antialiasing=Antialiasing.OFF
     )
-    assert_equal(next.pixel(50, 25), ColorScheme.dark().background)
+    assert_equal(next.pixel(50, 25), ColorScheme.light().background)
 
 
 def test_the_style_init_leaves_starts_every_frame() raises -> None:
@@ -100,50 +100,50 @@ def test_transforms_start_fresh_every_frame() raises -> None:
             100, 100, frames, antialiasing=Antialiasing.OFF
         )
         assert_equal(m.pixel(50, 50), Color.RED)
-        assert_equal(m.pixel(80, 50), ColorScheme.dark().background)
+        assert_equal(m.pixel(80, 50), ColorScheme.light().background)
 
 
 struct FillsByRole[toggle: Bool](Program):
-    """Fills by role in `__init__`, before choosing the dark scheme, and
+    """Fills by role in `__init__`, before choosing the light scheme, and
     draws a square in every `update`. If asked, `update` switches to the
-    light scheme on frame 2, after drawing."""
+    dark scheme on frame 2, after drawing."""
 
     var _unused: Int
 
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         canvas.disable_stroke()
         canvas.fill(ColorRole.PRIMARY)
-        canvas.set_color_scheme(ColorScheme.dark())
+        canvas.set_color_scheme(ColorScheme.light())
         self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.rectangle((0, 0), 20, 20)
         comptime if Self.toggle:
             if app.time.frame_count() == 2:
-                canvas.set_color_scheme(ColorScheme.light())
+                canvas.set_color_scheme(ColorScheme.dark())
 
 
 def test_a_role_set_before_the_scheme_takes_the_schemes_colour() raises -> None:
     var m = run_headless[FillsByRole[False]](
         100, 100, 2, antialiasing=Antialiasing.OFF
     )
-    assert_equal(m.pixel(50, 50), ColorScheme.dark().primary)
+    assert_equal(m.pixel(50, 50), ColorScheme.light().primary)
 
 
 def test_a_starting_role_follows_a_new_scheme() raises -> None:
     var m = run_headless[FillsByRole[True]](
         100, 100, 3, antialiasing=Antialiasing.OFF
     )
-    assert_equal(m.pixel(50, 50), ColorScheme.light().primary)
+    assert_equal(m.pixel(50, 50), ColorScheme.dark().primary)
 
 
 struct StrokesByDefault(Program):
-    """Draws a thick outline in the starting style, on the light scheme."""
+    """Draws a thick outline in the starting style, on the dark scheme."""
 
     var _unused: Int
 
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        canvas.set_color_scheme(ColorScheme.light())
+        canvas.set_color_scheme(ColorScheme.dark())
         self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
@@ -155,8 +155,8 @@ def test_the_starting_stroke_is_the_schemes_on_surface() raises -> None:
     var m = run_headless[StrokesByDefault](
         100, 100, 2, antialiasing=Antialiasing.OFF
     )
-    assert_equal(m.pixel(20, 50), ColorScheme.light().on_surface)
-    assert_equal(m.pixel(50, 50), ColorScheme.light().background)
+    assert_equal(m.pixel(20, 50), ColorScheme.dark().on_surface)
+    assert_equal(m.pixel(50, 50), ColorScheme.dark().background)
 
 
 struct CountsFrames(Program):

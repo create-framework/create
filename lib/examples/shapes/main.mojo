@@ -14,7 +14,7 @@ comptime CURSOR = ColorRole.ON_SURFACE
 comptime TAB = Color.CYAN
 comptime RING = Color.MAGENTA
 comptime STAR = Color.YELLOW
-comptime HELD = Color.GREEN
+comptime HELD = Color.RED
 comptime OVERLAPPING = Color.BLUE
 
 comptime CURSOR_RADIUS = 18.0

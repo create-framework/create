@@ -10,10 +10,10 @@ mouse meets it.
 from create import *
 
 comptime GUIDE = ColorRole.OUTLINE
-comptime PATH = Color.CYAN
-comptime TOUCHED = Color.YELLOW
-comptime CLOSED = Color.CYAN.with(alpha=60)
-comptime DOT = Color.GREEN
+comptime PATH = Color.BLUE
+comptime TOUCHED = Color.RED
+comptime CLOSED = Color.BLUE.with(alpha=60)
+comptime DOT = Color.ORANGE
 comptime NEAREST = Color.MAGENTA
 
 comptime THICKNESS = 22.0

@@ -158,7 +158,7 @@ struct Shadows(Program):
             canvas.circle(centers[1], SUBJECT / 2)
 
         with canvas.style(
-            text_color=Color.YELLOW, font_size=120, font_weight=FontWeight.BOLD
+            text_color=Color.ORANGE, font_size=120, font_weight=FontWeight.BOLD
         ):
             canvas.text("Aa", centers[2])
 
@@ -166,7 +166,7 @@ struct Shadows(Program):
         canvas.image(self.logo, centers[3], SUBJECT * 1.4, SUBJECT * 1.4)
 
         with canvas.style(
-            stroke=Color.GREEN, stroke_thickness=16, stroke_cap=StrokeCap.ROUND
+            stroke=Color.BLUE, stroke_thickness=16, stroke_cap=StrokeCap.ROUND
         ):
             canvas.draw(Arc(centers[4], SUBJECT / 2, 0.3, 4))
 

@@ -10,7 +10,7 @@ def run[P: Program](
     resizable: Bool = True,
     antialiasing: Antialiasing = Antialiasing.MEDIUM,
     autoscale: Autoscale = Autoscale.FIT,
-    color_scheme: ColorScheme = ColorScheme.dark(primary=Optional(None), on_primary=Optional(None), secondary=Optional(None), on_secondary=Optional(None), tertiary=Optional(None), on_tertiary=Optional(None), error=Optional(None), on_error=Optional(None), surface=Optional(None), on_surface=Optional(None)),
+    color_scheme: ColorScheme = ColorScheme.light(primary=Optional(None), on_primary=Optional(None), secondary=Optional(None), on_secondary=Optional(None), tertiary=Optional(None), on_tertiary=Optional(None), error=Optional(None), on_error=Optional(None), surface=Optional(None), on_surface=Optional(None)),
     *,
     command_line: Bool = True,
 ) raises
@@ -60,7 +60,7 @@ has no dynamic trait dispatch: each loop calls its own replay directly.
 
 `color_scheme` is the colours the canvas starts in: the background each
 frame is cleared to, the stroke, text, and fill of the style it starts
-with, and the widgets (`ColorScheme.dark()` by default). The person
+with, and the widgets (`ColorScheme.light()` by default). The person
 running the program can pick `--light` or `--dark`; a program that sets
 its own with `canvas.set_color_scheme` overrides both.
 
