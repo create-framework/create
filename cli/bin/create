@@ -220,28 +220,62 @@ mojo_string() {
 }
 
 # Where the Create package installed in the project at <path> keeps the
-# project template: main.mojo and the files it loads, with {{name}} in
-# main.mojo for the project's name. Each Create release ships the template
-# written for it.
+# project template: main.mojo and the files it loads, with MyApp in main.mojo
+# for the program's struct. Each Create release ships the template written for
+# it.
 template_dir() {
     prefix=$(pixi run --manifest-path "$1/pixi.toml" printenv CONDA_PREFIX 2>>"$log") \
         || return 1
     printf '%s/share/create/template\n' "$prefix"
 }
 
-# fill_name <file> <name>: replaces {{name}} in <file> with <name>, escaped
-# for a Mojo string.
-fill_name() {
-    NAME=$(mojo_string "$2") awk '
-        BEGIN { name = ENVIRON["NAME"] }
+# struct_name <name> <file>: <name> in PascalCase, as the name of the program's
+# struct in <file>, the template's main.mojo: its words, the runs of ASCII
+# letters and digits, each with its first letter capitalised, so my-game is
+# MyGame. A name that would start with a digit gets App in front (App2048), and
+# one that is a word <file> already uses, such as Canvas, or a Mojo keyword
+# gets App after it (CanvasApp), since the struct would hide it. A name with no
+# words is MyApp.
+struct_name() {
+    printf '%s\n' "$1" | LC_ALL=C awk -v file="$2" '
         {
-            rest = $0
-            line = ""
-            while ((i = index(rest, "{{name}}")) > 0) {
-                line = line substr(rest, 1, i - 1) name
-                rest = substr(rest, i + 8)
+            count = split($0, words, /[^A-Za-z0-9]+/)
+            for (i = 1; i <= count; i++)
+                name = name toupper(substr(words[i], 1, 1)) substr(words[i], 2)
+        }
+        END {
+            if (name == "") { print "MyApp"; exit }
+            if (name ~ /^[0-9]/) { print "App" name; exit }
+            used["Self"] = used["None"] = used["True"] = used["False"] = 1
+            while ((getline line <file) > 0) {
+                count = split(line, words, /[^A-Za-z0-9_]+/)
+                for (i = 1; i <= count; i++) used[words[i]] = 1
             }
-            print line rest
+            print (name in used) ? name "App" : name
+        }'
+}
+
+# fill_name <file> <name>: names the program's struct in <file> after the
+# project <name>, replacing MyApp. Templates of older Create releases also
+# have {{name}} for the window's title, which gets <name>, escaped for a Mojo
+# string.
+fill_name() {
+    STRUCT=$(struct_name "$2" "$1") NAME=$(mojo_string "$2") awk '
+        BEGIN {
+            with["MyApp"] = ENVIRON["STRUCT"]
+            with["{{name}}"] = ENVIRON["NAME"]
+        }
+        {
+            for (placeholder in with) {
+                rest = $0
+                $0 = ""
+                while ((i = index(rest, placeholder)) > 0) {
+                    $0 = $0 substr(rest, 1, i - 1) with[placeholder]
+                    rest = substr(rest, i + length(placeholder))
+                }
+                $0 = $0 rest
+            }
+            print
         }' "$1" >"$1.new" && mv -- "$1.new" "$1"
 }
 

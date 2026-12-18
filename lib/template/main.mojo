@@ -16,4 +16,4 @@ struct MyApp(Program):
 
 
 def main() raises:
-    run[MyApp]("{{name}}")
+    run[MyApp]()

@@ -69,11 +69,12 @@ every task from the repository's root, not from this folder.
 
 **The project template is Create's.** `create new` adds the newest Mojo and Create, and pixi pins
 the project to the versions it resolved. It then copies the template that Create package installs at
-`share/create/template` in the project's environment, and replaces `{{name}}` in its `main.mojo`
-with the project's name. The template is the library's, in [lib/template/](../lib/template/) (see
-[The project template](../lib/examples/CONTRIBUTING.md#the-project-template)), and the library's CI
-builds it, so each Create release ships one written for it. A Create older than 0.3.1 ships no
-template, and `create new` says so.
+`share/create/template` in the project's environment, and replaces `MyApp` in its `main.mojo` with
+the project's name in PascalCase, the name of the program's struct (`struct_name` says how). The
+template is the library's, in [lib/template/](../lib/template/) (see [The project
+template](../lib/examples/CONTRIBUTING.md#the-project-template)), and the library's CI builds it, so
+each Create release ships one written for it. A Create older than 0.3.1 ships no template, and
+`create new` says so.
 
 ## Building and testing
 
