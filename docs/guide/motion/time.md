@@ -105,7 +105,9 @@ anyway. Widgets ask for the frames they need by themselves, such as a text field
   it, since they are the seconds that actually passed. So `app.time.frame_rate()` reads low while
   little happens, which is true.
 - **A change made after drawing shows from the next frame**, which an on-demand loop runs only for
-  the next event. Ask for it with `app.time.request_frame()`, or make the change before drawing.
+  the next event. Ask for it with `app.time.request_frame()`, or make the change before drawing. A
+  `UI` asks for it itself when a widget is clicked or changed, so a change made in response to one
+  shows at once.
 - **When the window is covered and uncovered**, the loop shows the last image again by itself,
   without running `update`.
 - **A recording runs every frame** while it records, whatever the mode, and so does a run limited to

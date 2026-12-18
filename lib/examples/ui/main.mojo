@@ -112,10 +112,8 @@ struct Menu(Program):
         for report in reports:
             if report:
                 self.ui[self.message].text = report.value()
-                app.time.request_frame()
 
-        # The Show tooltips checkbox switches every tooltip on or off. Its
-        # change is reported above, which asks for the frame that shows it.
+        # The Show tooltips checkbox switches every tooltip on or off.
         self.ui.set_tooltips_enabled(self.toggles.tooltips_shown(self.ui))
 
         if self.buttons.quit(self.ui):
