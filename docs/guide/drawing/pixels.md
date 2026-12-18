@@ -89,5 +89,22 @@ origin is the image's top-left pixel, y increases *downwards*, and x and y are w
 a pixel of an image is not a point on the screen. Reading off the image gives transparent, and
 writing off it does nothing.
 
+**To read the pixel under the mouse**, give `image.pixel` the point and where you drew the image:
+the same position, width, and height you gave `canvas.image`. It works out the image coordinates for
+you. Off the image the pixel is transparent, so one test covers both an empty pixel and the mouse
+being elsewhere:
+
+```mojo
+# In `update`, with an `image` field drawn as `canvas.image(self.image, (0, 0), 200, 200)`:
+var color = self.image.pixel(
+    app.input.mouse_position, drawn_at=(0, 0), width=200, height=200
+)
+if color.alpha > 0:
+    canvas.background(color)
+```
+
+For an image drawn at its own size, leave out the width and height. For one drawn under a transform,
+pass `canvas.to_local(app.input.mouse_position)` instead of the mouse position.
+
 Shapes, text, and gradients go into an image through an offscreen `Canvas` instead (see [Drawing
 into an image](../media/images.md#drawing-into-an-image)).

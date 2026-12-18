@@ -44,18 +44,15 @@ struct Images(Program):
         # the wheel, white leaves them as they are.
         var tint = Color.WHITE
 
-        # From the mouse to a cell of the wheel: measured from its top-left
-        # corner, y down, and scaled from the drawn size to the image's own.
-        var corner = WHEEL_POSITION + Vector(-WHEEL_SIZE / 2, WHEEL_SIZE / 2)
-        var scale = Float64(WHEEL_CELLS) / WHEEL_SIZE
-        var column = Int(floor((app.input.mouse_position.x - corner.x) * scale))
-        var row = Int(floor((corner.y - app.input.mouse_position.y) * scale))
-
-        if 0 <= column < WHEEL_CELLS and 0 <= row < WHEEL_CELLS:
-            var color = self.wheel.pixel(column, row)
-            # Outside the circle the wheel is transparent.
-            if color.alpha > 0:
-                tint = color.with(alpha=255)
+        # Off the wheel, and outside its circle, the pixel is transparent.
+        var color = self.wheel.pixel(
+            app.input.mouse_position,
+            drawn_at=WHEEL_POSITION,
+            width=WHEEL_SIZE,
+            height=WHEEL_SIZE,
+        )
+        if color.alpha > 0:
+            tint = color.with(alpha=255)
 
         canvas.background(BACKGROUND)
 

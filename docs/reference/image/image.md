@@ -10,7 +10,8 @@ Decoded once at load (`Image.load` picks a BMP, PNG, or JPEG decoder by
 file extension), and blitted many times afterwards. `Image(buffer^)`
 takes over the pixels of a `PixelBuffer`, the way to build one pixel by
 pixel; `Image.solid` and `Image.from_rgba` build one without a file, and
-`resize` returns a resampled copy. `pixel` reads one pixel. Since nothing
+`resize` returns a resampled copy. `pixel` reads one pixel, by its column
+and row or under a point where the image is drawn. Since nothing
 changes an image, a backend's cached copy of one is never stale.
 
 Deliberately not a render type: `_raster.blit_image` takes a pixel pointer
@@ -94,6 +95,34 @@ def pixel(self, x: Int, y: Int) -> Color
 ```
 
 The pixel in column `x` of row `y`, counted from the top-left corner: image coordinates, unlike the canvas's. Outside the image it is `Color.TRANSPARENT`.
+
+```mojo
+def pixel(self, point: Point, *, drawn_at: Point) -> Color
+```
+
+The pixel under `point` when the image is drawn centred on `drawn_at` at its own size, as `canvas.image(image, drawn_at)` draws it. Outside the image it is `Color.TRANSPARENT`.
+
+`point` is in the units the image was drawn in: under a transform,
+pass `canvas.to_local(app.input.mouse_position)` rather than the
+mouse position itself.
+
+```mojo
+def pixel(
+    self,
+    point: Point,
+    *,
+    drawn_at: Point,
+    width: Number,
+    height: Number,
+) -> Color
+```
+
+The pixel under `point` when the image is drawn centred on `drawn_at`, stretched to `width` by `height`, as `canvas.image` draws it. Outside the image, or when the width or height is 0 or less, it is `Color.TRANSPARENT`.
+
+`point` is in the units the image was drawn in: under a transform,
+pass `canvas.to_local(app.input.mouse_position)` rather than the
+mouse position itself. Each pixel covers its left and top edges but
+not its right and bottom ones.
 
 ### `resize`
 
