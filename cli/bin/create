@@ -214,11 +214,6 @@ require_platform() {
         || die "Create runs on Linux (x86-64) and macOS (Apple silicon), not on $(uname -s) $(uname -m)"
 }
 
-# <text> as the inside of a Mojo string literal.
-mojo_string() {
-    printf '%s' "$1" | sed 's/[\\"]/\\&/g'
-}
-
 # Where the Create package installed in the project at <path> keeps the
 # project template: main.mojo and the files it loads, with MyApp in main.mojo
 # for the program's struct. Each Create release ships the template written for
@@ -229,21 +224,29 @@ template_dir() {
     printf '%s/share/create/template\n' "$prefix"
 }
 
-# struct_name <name> <file>: <name> in PascalCase, as the name of the program's
-# struct in <file>, the template's main.mojo: its words, the runs of ASCII
-# letters and digits, each with its first letter capitalised, so my-game is
-# MyGame. A name that would start with a digit gets App in front (App2048), and
-# one that is a word <file> already uses, such as Canvas, or a Mojo keyword
-# gets App after it (CanvasApp), since the struct would hide it. A name with no
-# words is MyApp.
-struct_name() {
-    printf '%s\n' "$1" | LC_ALL=C awk -v file="$2" '
+# pascal_case <name>: <name>'s words, the runs of ASCII letters and digits,
+# each with its first letter capitalised and joined, so my-game is MyGame. A
+# name with no words gives nothing.
+pascal_case() {
+    printf '%s\n' "$1" | LC_ALL=C awk '
         {
             count = split($0, words, /[^A-Za-z0-9]+/)
             for (i = 1; i <= count; i++)
                 name = name toupper(substr(words[i], 1, 1)) substr(words[i], 2)
         }
-        END {
+        END { print name }'
+}
+
+# struct_name <name> <file>: the name of the program's struct in <file>, the
+# template's main.mojo: <name> in PascalCase. A name that would start with a
+# digit gets App in front (App2048), and one that is a word <file> already
+# uses, such as Canvas, or a Mojo keyword gets App after it (CanvasApp), since
+# the struct would hide it. MyApp, the placeholder, doesn't count as used. A
+# name with no words is MyApp.
+struct_name() {
+    pascal_case "$1" | LC_ALL=C awk -v file="$2" '
+        {
+            name = $0
             if (name == "") { print "MyApp"; exit }
             if (name ~ /^[0-9]/) { print "App" name; exit }
             used["Self"] = used["None"] = used["True"] = used["False"] = 1
@@ -251,27 +254,79 @@ struct_name() {
                 count = split(line, words, /[^A-Za-z0-9_]+/)
                 for (i = 1; i <= count; i++) used[words[i]] = 1
             }
+            delete used["MyApp"]
             print (name in used) ? name "App" : name
         }'
 }
 
+# words_of <Name>: <Name>, a name in PascalCase, split into words where a
+# capital letter or a number starts one, as run does with a struct's name, so
+# MyGame is "My Game", Asteroids3D "Asteroids 3D", and HTTPServer
+# "HTTP Server".
+words_of() {
+    printf '%s\n' "$1" | LC_ALL=C awk '
+        function upper(c) { return c ~ /[A-Z]/ }
+        function lower(c) { return c ~ /[a-z]/ }
+        function digit(c) { return c ~ /[0-9]/ }
+        {
+            words = substr($0, 1, 1)
+            for (i = 2; i <= length($0); i++) {
+                before = substr($0, i - 1, 1)
+                c = substr($0, i, 1)
+                after = substr($0, i + 1, 1)
+                if ((upper(c) && (lower(before) \
+                        || ((upper(before) || digit(before)) && lower(after)))) \
+                    || (digit(c) && (lower(before) || upper(before))))
+                    words = words " "
+                words = words c
+            }
+            print words
+        }'
+}
+
+# title_name <name>: the window's title for the project <name>: <name> in
+# PascalCase, in words, so my-game and myGame are "My Game". A name with no
+# words is "My App".
+title_name() {
+    pascal=$(pascal_case "$1")
+    words_of "${pascal:-MyApp}"
+}
+
 # fill_name <file> <name>: names the program's struct in <file> after the
-# project <name>, replacing MyApp. Templates of older Create releases also
-# have {{name}} for the window's title, which gets <name>, escaped for a Mojo
-# string.
+# project <name>, replacing MyApp, and fills in {{name}}, the window's title,
+# with <name> in words.
+#
+# The template passes the title as run[MyApp](title="{{name}}"). When the
+# struct's name in words is already that title, which run uses when given
+# none, the title is left out: run[MyGame](). It stays for a struct whose name
+# took App, such as CanvasApp for canvas, so the window is titled "Canvas".
+# {{name}} stays in the template for a create-cli older than the struct's
+# name, which fills only {{name}}, with <name> as it is. Templates of Create
+# releases before then pass it as run[MyApp]("{{name}}"), and their run uses
+# the struct's name without spaces when given no title, so there it is always
+# filled.
 fill_name() {
-    STRUCT=$(struct_name "$2" "$1") NAME=$(mojo_string "$2") awk '
+    fill_struct=$(struct_name "$2" "$1")
+    fill_title=$(title_name "$2")
+    fill_default=
+    [ "$(words_of "$fill_struct")" = "$fill_title" ] && fill_default=1
+    STRUCT=$fill_struct TITLE=$fill_title DEFAULT=$fill_default awk '
         BEGIN {
-            with["MyApp"] = ENVIRON["STRUCT"]
-            with["{{name}}"] = ENVIRON["NAME"]
+            # In order: the first placeholder is replaced before the next.
+            count = 0
+            if (ENVIRON["DEFAULT"] != "") {
+                from[++count] = "(title=\"{{name}}\")"; to[count] = "()"
+            }
+            from[++count] = "{{name}}"; to[count] = ENVIRON["TITLE"]
+            from[++count] = "MyApp"; to[count] = ENVIRON["STRUCT"]
         }
         {
-            for (placeholder in with) {
+            for (p = 1; p <= count; p++) {
                 rest = $0
                 $0 = ""
-                while ((i = index(rest, placeholder)) > 0) {
-                    $0 = $0 substr(rest, 1, i - 1) with[placeholder]
-                    rest = substr(rest, i + length(placeholder))
+                while ((i = index(rest, from[p])) > 0) {
+                    $0 = $0 substr(rest, 1, i - 1) to[p]
+                    rest = substr(rest, i + length(from[p]))
                 }
                 $0 = $0 rest
             }
