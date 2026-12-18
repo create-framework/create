@@ -90,7 +90,11 @@ def join_corner(
     var cross = before.x * along.y - before.y * along.x
     if cross < 0.0:
         turn = -turn
-    var steps = max(Int(ceil(Float64(segments) * abs(turn) / TAU)), 1)
+    # A turn of a whole number of a circle's segments, such as a regular
+    # polygon's, is that many steps: rounding error either way must not
+    # make one more, or two strokers working the same corner apart would
+    # turn it differently.
+    var steps = max(Int(ceil(Float64(segments) * abs(turn) / TAU - 1e-9)), 1)
     var across = Vector(-before.y, before.x)
     var points = List[Point](capacity=steps + 1)
     points.append(start)
