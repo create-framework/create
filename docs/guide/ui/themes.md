@@ -37,7 +37,7 @@ def main() raises:
     run[Menu]("Menu")
 ```
 
-A canvas given no colours has `ColorScheme.dark()`, and every frame starts cleared to its
+A canvas given no colours has `ColorScheme.light()`, and every frame starts cleared to its
 background, so the screen behind the widgets matches them with no `background()` call. To change
 them, such as from a settings screen, set them again: the widgets take the new colours at their next
 `update`. A widget on its own, outside a `UI`, is drawn in the canvas's colours too.

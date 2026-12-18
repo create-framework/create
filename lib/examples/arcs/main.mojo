@@ -5,7 +5,7 @@ clockwise and one counter-clockwise.
 from create import *
 
 comptime TRACK = ColorRole.OUTLINE_VARIANT
-comptime CLOCKWISE = Color.CYAN
+comptime CLOCKWISE = Color.BLUE
 comptime COUNTER = Color.MAGENTA
 
 comptime RING_RADIUS = 140.0

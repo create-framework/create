@@ -96,7 +96,7 @@ def test_its_ring_goes_round_the_chosen_option() raises -> None:
 
 
 def test_the_chosen_option_has_a_dot() raises -> None:
-    var colors = ColorScheme.dark()
+    var colors = ColorScheme.light()
     var group = ChoiceGroup(["Easy", "Normal", "Hard"], _RECT, selected=0)
     var app = App()
     point_at(app, (300, 300))

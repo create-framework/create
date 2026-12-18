@@ -1,8 +1,8 @@
 from create import *
 from scene import Scene
 
-comptime DOT = Color.YELLOW
-comptime PADDLE = Color.CYAN
+comptime DOT = Color.ORANGE
+comptime PADDLE = Color.BLUE
 
 comptime ROUND_LENGTH = 20.0  # seconds
 comptime SPAWN_INTERVAL = 0.4  # seconds between dots

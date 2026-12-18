@@ -8,7 +8,7 @@ from create import *
 comptime HINT = ColorRole.ON_SURFACE_VARIANT
 comptime TRACK = ColorRole.OUTLINE_VARIANT
 comptime ACTIVE_TRACK = ColorRole.OUTLINE
-comptime DOT = Color.CYAN
+comptime DOT = Color.BLUE
 comptime ACTIVE_LABEL = Color.RED
 
 comptime ROW_SPACING = 70.0

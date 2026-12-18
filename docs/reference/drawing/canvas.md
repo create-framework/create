@@ -1427,7 +1427,7 @@ Stop clearing each frame, so what was drawn stays and new ink accumulates over i
 def color_scheme(self) -> ColorScheme
 ```
 
-The colour scheme a style's colour roles are taken from, and the frame is cleared to. `ColorScheme.dark()` unless set, here or with `run`'s `color_scheme`.
+The colour scheme a style's colour roles are taken from, and the frame is cleared to. `ColorScheme.light()` unless set, here or with `run`'s `color_scheme`.
 
 ### `set_color_scheme`
 

@@ -48,7 +48,7 @@ def _run_headless_gl(
     window_size: Optional[Tuple[Int, Int]] = None,
     antialiasing: Antialiasing = Antialiasing.OFF,
     autoscale: Autoscale = Autoscale.FIT,
-    color_scheme: ColorScheme = ColorScheme.dark(),
+    color_scheme: ColorScheme = ColorScheme.light(),
 ) raises -> MemorySurface:
     """Run the program `driver` calls through the GPU backend for `frames`
     frames, and return the last one as a `MemorySurface`.

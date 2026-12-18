@@ -14,7 +14,7 @@ def test_the_default_theme_is_a_fresh_uis() raises -> None:
     assert_equal(default.control_height, fresh.control_height)
     assert_equal(default.surface, fresh.surface)
     assert_equal(default.content, fresh.content)
-    assert_equal(default.colors.primary, ColorScheme.dark().primary)
+    assert_equal(default.colors.primary, ColorScheme.light().primary)
 
 
 def test_a_button_look_follows_its_state() raises -> None:

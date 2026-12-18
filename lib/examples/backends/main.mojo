@@ -108,7 +108,7 @@ struct Backends(Program):
 
         # A fan of hairlines, where edge smoothing differs most.
         var corner = centers[3] - Vector(60, 60)
-        with canvas.style(stroke=Color.GREEN, stroke_thickness=1.5):
+        with canvas.style(stroke=Color.MAGENTA, stroke_thickness=1.5):
             for i in range(9):
                 var direction = Vector.from_angle(Float64(i) * PI / 16, 120)
                 canvas.line(corner, corner + direction)
@@ -121,7 +121,7 @@ struct Backends(Program):
         canvas.circle(centers[4], 46)
 
         with canvas.style(
-            stroke=Color.CYAN, stroke_thickness=6, stroke_cap=StrokeCap.ROUND
+            stroke=Color.BLUE, stroke_thickness=6, stroke_cap=StrokeCap.ROUND
         ):
             canvas.arc(centers[4], 66, self.angle * 1.5, PI)
 

@@ -14,7 +14,7 @@ from create.app.headless import run_headless
 from create.drawing.canvas import _PersistentCanvasState
 from create.drawing.render_backend import RenderBackend
 
-comptime _CLEARED = ColorScheme.dark().background
+comptime _CLEARED = ColorScheme.light().background
 
 
 def _canvas(

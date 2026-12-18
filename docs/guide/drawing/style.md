@@ -161,8 +161,8 @@ canvas.draw(rect)` does not round `rect`.
 
 **A style can name a colour by what it is for,** with a `ColorRole`, wherever it takes a colour:
 `Style(fill=ColorRole.PRIMARY)`, or `canvas.style(text_color=ColorRole.ON_SURFACE)`. The canvas's
-colour scheme, `canvas.color_scheme()`, says which colour each role is: the dark scheme unless set
-with `canvas.set_color_scheme(scheme)`, or with `run`'s `color_scheme` or the `--light` flag (see
+colour scheme, `canvas.color_scheme()`, says which colour each role is: the light scheme unless set
+with `canvas.set_color_scheme(scheme)`, or with `run`'s `color_scheme` or the `--dark` flag (see
 [Running a program](../basics/programs.md#running-a-program)). A role always takes the current
 scheme's colour, so a style follows the scheme when it changes, and what was drawn before keeps its
 colours. The roles, and the schemes, are the ones a `UI`'s widgets are drawn in (see [Themes and

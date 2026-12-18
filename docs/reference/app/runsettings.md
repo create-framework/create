@@ -35,7 +35,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 - `resizable: Bool`: Whether the user can resize the window. `True` by default.
 - `antialiasing: Antialiasing`: How much edges are smoothed. `Antialiasing.MEDIUM` by default.
 - `autoscale: Autoscale`: How the design size maps onto the window. `Autoscale.FIT` by default.
-- `color_scheme: ColorScheme`: The colours the canvas starts in: the frame's background, the starting style's stroke, text, and fill, and every widget, as `canvas.set_color_scheme` sets them. `ColorScheme.dark()` by default.
+- `color_scheme: ColorScheme`: The colours the canvas starts in: the frame's background, the starting style's stroke, text, and fill, and every widget, as `canvas.set_color_scheme` sets them. `ColorScheme.light()` by default.
 - `headless: Bool`: Whether to run without a window, as `run_headless` does: time advances 16 ms a frame, the input is empty, and the window settings are ignored. The run lasts until `app.window.close()`, or until `frames` is reached. `False` by default.
 - `frames: Optional[Int]`: How many frames to run before quitting, with a window or without one, frame 1 (`__init__` and the first `update`) included, or `None` to run until the program quits or the window is closed. `None` by default.
 
@@ -53,7 +53,7 @@ def __init__(
     resizable: Bool = True,
     antialiasing: Antialiasing = Antialiasing.MEDIUM,
     autoscale: Autoscale = Autoscale.FIT,
-    color_scheme: ColorScheme = ColorScheme.dark(primary=Optional(None), on_primary=Optional(None), secondary=Optional(None), on_secondary=Optional(None), tertiary=Optional(None), on_tertiary=Optional(None), error=Optional(None), on_error=Optional(None), surface=Optional(None), on_surface=Optional(None)),
+    color_scheme: ColorScheme = ColorScheme.light(primary=Optional(None), on_primary=Optional(None), secondary=Optional(None), on_secondary=Optional(None), tertiary=Optional(None), on_tertiary=Optional(None), error=Optional(None), on_error=Optional(None), surface=Optional(None), on_surface=Optional(None)),
     headless: Bool = False,
     frames: Optional[Int] = None,
 )
@@ -64,7 +64,7 @@ def __init__(
 ```mojo
 @staticmethod
 def from_arguments(
-    base = RunSettings(mode=WindowMode.WINDOWED, width=Int(1280), height=Int(720), backend=RenderBackend.CPU, resizable=True, antialiasing=Antialiasing.MEDIUM, autoscale=Autoscale.FIT, color_scheme=ColorScheme.dark(primary=Optional(None), on_primary=Optional(None), secondary=Optional(None), on_secondary=Optional(None), tertiary=Optional(None), on_tertiary=Optional(None), error=Optional(None), on_error=Optional(None), surface=Optional(None), on_surface=Optional(None)), headless=False, frames=Optional(None)),
+    base = RunSettings(mode=WindowMode.WINDOWED, width=Int(1280), height=Int(720), backend=RenderBackend.CPU, resizable=True, antialiasing=Antialiasing.MEDIUM, autoscale=Autoscale.FIT, color_scheme=ColorScheme.light(primary=Optional(None), on_primary=Optional(None), secondary=Optional(None), on_secondary=Optional(None), tertiary=Optional(None), on_tertiary=Optional(None), error=Optional(None), on_error=Optional(None), surface=Optional(None), on_surface=Optional(None)), headless=False, frames=Optional(None)),
 ) raises -> Self
 ```
 

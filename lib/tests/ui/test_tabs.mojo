@@ -67,7 +67,7 @@ def test_the_arrows_and_a_gamepad_move_the_selection() raises -> None:
 
 
 def test_the_selected_tab_has_the_indicator() raises -> None:
-    var colors = ColorScheme.dark()
+    var colors = ColorScheme.light()
     var tabs = _tabs()
     var app = App()
     point_at(app, (300, 300))

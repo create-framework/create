@@ -13,7 +13,7 @@ from create import *
 from create.drawing._command import ClearPayload
 from create.drawing.canvas import Canvas, _PersistentCanvasState
 
-comptime _CLEARED = ColorScheme.dark().background
+comptime _CLEARED = ColorScheme.light().background
 
 
 struct RendersNothing(Program):
@@ -68,13 +68,13 @@ def test_a_frame_starts_cleared_to_the_schemes_background() raises -> None:
     assert_equal(m.pixel(100, 50), _CLEARED)
 
 
-struct LightFromInit(Program):
-    """Switches to the light scheme in `__init__`, and draws nothing."""
+struct DarkFromInit(Program):
+    """Switches to the dark scheme in `__init__`, and draws nothing."""
 
     var _unused: Int
 
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        canvas.set_color_scheme(ColorScheme.light())
+        canvas.set_color_scheme(ColorScheme.dark())
         self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
@@ -82,17 +82,17 @@ struct LightFromInit(Program):
 
 
 def test_a_scheme_set_in_init_clears_frame_1_to_its_background() raises -> None:
-    var m = run_headless[LightFromInit](200, 100, frames=1)
-    assert_equal(m.pixel(100, 50), ColorScheme.light().background)
-    m = run_headless[LightFromInit](200, 100, frames=2)
-    assert_equal(m.pixel(100, 50), ColorScheme.light().background)
+    var m = run_headless[DarkFromInit](200, 100, frames=1)
+    assert_equal(m.pixel(100, 50), ColorScheme.dark().background)
+    m = run_headless[DarkFromInit](200, 100, frames=2)
+    assert_equal(m.pixel(100, 50), ColorScheme.dark().background)
 
 
 def test_a_scheme_given_to_run_clears_to_its_background() raises -> None:
     var m = run_headless[RendersNothing](
-        200, 100, color_scheme=ColorScheme.light()
+        200, 100, color_scheme=ColorScheme.dark()
     )
-    assert_equal(m.pixel(100, 50), ColorScheme.light().background)
+    assert_equal(m.pixel(100, 50), ColorScheme.dark().background)
 
 
 struct BackgroundByRole(Program):
@@ -107,7 +107,7 @@ struct BackgroundByRole(Program):
 
 def test_a_background_by_role_takes_the_schemes_colour() raises -> None:
     var m = run_headless[BackgroundByRole](200, 100)
-    assert_equal(m.pixel(100, 50), ColorScheme.dark().primary_container)
+    assert_equal(m.pixel(100, 50), ColorScheme.light().primary_container)
 
 
 def test_autoclear_off_leaves_the_buffer_untouched() raises -> None:

@@ -63,7 +63,7 @@ def test_enter_turns_it_over_with_focus_in_a_ui() raises -> None:
 
 
 def test_it_is_drawn_on_and_off() raises -> None:
-    var colors = ColorScheme.dark()
+    var colors = ColorScheme.light()
     var app = App()
     point_at(app, (300, 300))
     var off = Switch("Music", _RECT)
@@ -83,7 +83,7 @@ def test_it_is_drawn_on_and_off() raises -> None:
 
 
 def test_its_handle_is_rounded_inside_its_track() raises -> None:
-    var colors = ColorScheme.dark()
+    var colors = ColorScheme.light()
     var app = App()
     point_at(app, (300, 300))
     var corner = Point(-68 + 7.5, 7.5)  # inside the handle's square
@@ -102,7 +102,7 @@ def test_its_handle_is_rounded_inside_its_track() raises -> None:
 
 
 def test_a_hovered_switch_steps_its_track_and_keeps_its_handle() raises -> None:
-    var colors = ColorScheme.dark()
+    var colors = ColorScheme.light()
     var app = App()
     point_at(app, (-90, 0))  # over the track
     var on = Switch("Music", _RECT, on=True)
