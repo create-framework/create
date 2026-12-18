@@ -20,7 +20,7 @@ work=$(cd "$work" && pwd -P)
 # the project template a Create package installs.
 template="$work/prefix/share/create/template"
 mkdir -p "$template/assets"
-printf '# A template\nstruct MyApp(Program):\n    def __init__(out self, mut app: App, mut canvas: Canvas):\nrun[MyApp]()\n' \
+printf '# A template\nstruct MyApp(Program):\n    def __init__(out self, mut app: App, mut canvas: Canvas):\nrun[MyApp](title="{{name}}")\n' \
     >"$template/main.mojo"
 printf 'not really a png\n' >"$template/assets/logo.png"
 logo="$template/assets/logo.png"
@@ -176,7 +176,7 @@ fresh new
 run new demo; ok "new"
 [ -f demo/main.mojo ] || fail "new: no main.mojo"
 grep -qF 'struct Demo(Program)' demo/main.mojo || fail "new: the struct is not named after the project"
-grep -qF 'run[Demo]()' demo/main.mojo || fail "new: run is not given the project's struct"
+grep -qF 'run[Demo]()' demo/main.mojo || fail "new: run is not given the project's struct alone"
 grep -qxF '/build/' demo/.gitignore || fail "new: build/ is not ignored"
 cmp -s demo/assets/logo.png "$logo" || fail "new: no assets/logo.png"
 logged '[--channel][https://conda.modular.com/max]' "new"
@@ -217,29 +217,36 @@ run new demo///; ok "new with trailing slashes"
 grep -qF 'struct Demo(' demo/main.mojo || fail "trailing slashes: wrong struct name"
 
 fresh new-struct-names
-# name_struct <path> <struct>: create new <path> names the struct <struct>.
+# name_struct <path> <struct> [<title>]: create new <path> names the struct
+# <struct>, and passes run the title <title>, or none if it is left out.
 name_struct() {
     run new "$1"; ok "new $1"
     grep -qF "struct $2(Program)" "$1/main.mojo" \
         || fail "new $1: the struct is not $2: $(grep '^struct' "$1/main.mojo")"
+    if [ $# -gt 2 ]; then call="run[$2](title=\"$3\")"; else call="run[$2]()"; fi
+    grep -qF "$call" "$1/main.mojo" \
+        || fail "new $1: run is not called as $call: $(grep 'run\[' "$1/main.mojo")"
 }
 name_struct my-game MyGame
 name_struct 'my "odd\ project' MyOddProject
 name_struct spaceGame SpaceGame
-name_struct 2048 App2048
-name_struct canvas CanvasApp
-name_struct self SelfApp
+name_struct Asteroids3D Asteroids3D
+name_struct 2048 App2048 "2048"
+name_struct canvas CanvasApp "Canvas"
+name_struct self SelfApp "Self"
+name_struct my-app MyApp
 name_struct __ MyApp
 
 fresh new-old-template
-# A Create release before the struct took the project's name titled the
-# window with {{name}}, escaped for a Mojo string.
+# A Create release before the struct took the project's name passes the
+# title as run[MyApp]("{{name}}"), and its run titles a window with the
+# struct's name without spaces, so the title is always filled in.
 mkdir -p "$work/old-template/share/create/template"
 printf 'struct MyApp(Program):\nrun[MyApp]("{{name}}")\n' \
     >"$work/old-template/share/create/template/main.mojo"
-(export STUB_PREFIX="$work/old-template"; run new 'my "odd\ project'; ok "new with an old template")
-grep -qF 'run[MyOddProject]("my \"odd\\ project")' "my \"odd\\ project/main.mojo" \
-    || fail "the title is not escaped in main.mojo: $(grep 'run\[' "my \"odd\\ project/main.mojo")"
+(export STUB_PREFIX="$work/old-template"; run new space-game; ok "new with an old template")
+grep -qF 'run[SpaceGame]("Space Game")' space-game/main.mojo \
+    || fail "an old template's title is not filled in: $(grep 'run\[' space-game/main.mojo)"
 
 fresh new-empty-dir
 mkdir empty
