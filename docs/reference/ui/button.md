@@ -17,11 +17,11 @@ var play = Button("Play", Rectangle((0, 0), 160, 48))
 # In `update`:
 self.play.update(app, canvas)
 canvas.draw(self.play)
-if self.play.just_released():
+if self.play.just_clicked():
     self.start()
 ```
 
-`just_released()` is the click: the button let go over it, after being
+`just_clicked()` is the click: the button let go over it, after being
 pressed on it. `just_pressed()` is the press, `is_pressed()` whether it is held,
 and `is_hovered()` whether the pointer is over it.
 
@@ -103,10 +103,10 @@ def is_pressed(self) -> Bool
 
 Whether it is held: pressed on it, and the button not let go since, wherever the pointer has moved. It is not whether a checkbox is ticked or a switch is on: those are `checked` and `on`.
 
-### `just_released`
+### `just_clicked`
 
 ```mojo
-def just_released(self) -> Bool
+def just_clicked(self) -> Bool
 ```
 
 Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space, or a gamepad's south button press as a click does (a button, checkbox, switch, or dropdown) reports that too.

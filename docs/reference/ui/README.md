@@ -35,4 +35,4 @@ The user interface: widgets, such as `Button`, `Checkbox`, `Switch`, `ChoiceGrou
 |---|---|
 | [`Widget`](widget.md) | A value that reacts to input and draws itself: a `Button`, say. |
 | [`Hoverable`](hoverable.md) | A widget the pointer can be over. |
-| [`Clickable`](clickable.md) | A widget the mouse presses. `is_pressed` reports whether it is held. `just_pressed` and `just_released` report events from its most recent `update`. |
+| [`Clickable`](clickable.md) | A widget the mouse presses. `is_pressed` reports whether it is held. `just_pressed` and `just_clicked` report events from its most recent `update`. |

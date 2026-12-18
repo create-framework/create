@@ -108,7 +108,7 @@ def test_a_hidden_part_is_not_drawn_or_clicked() raises -> None:
     ui.hide(card)
     var app = App()
     _click(ui, app, (0, 0))
-    assert_false(ui[ok].just_released())
+    assert_false(ui[ok].just_clicked())
     assert_false(ui.wants_mouse(app))
     var canvas = _canvas()
     canvas.background(Color.WHITE)
@@ -123,12 +123,12 @@ def test_a_button_hidden_as_it_is_clicked_reports_the_click_once() raises -> (
     var ok = ui.add(Button("OK", Rectangle((0, 0), 100, 40)))
     var app = App()
     _click(ui, app, (0, 0))
-    assert_true(ui[ok].just_released())
+    assert_true(ui[ok].just_clicked())
     ui.hide(ok)
     next_frame(app)
     var canvas = _canvas()
     ui.update(app, canvas)
-    assert_false(ui[ok].just_released())  # not again, every frame it is hidden
+    assert_false(ui[ok].just_clicked())  # not again, every frame it is hidden
 
 
 def test_a_hidden_widget_loses_focus_and_tab_skips_it() raises -> None:

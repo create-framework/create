@@ -18,7 +18,7 @@ struct Menu(Program):
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.ui.update(app, canvas)
         canvas.draw(self.ui)
-        if self.ui[self.play].just_released():
+        if self.ui[self.play].just_clicked():
             print("play")
 
 

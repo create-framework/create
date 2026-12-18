@@ -83,7 +83,7 @@ struct Dropdown(
     The list opens below the field, or above it where that leaves more
     room, and shows at most `max_items` at once: the mouse wheel scrolls
     the rest into view. While the list is open, it counts as part of the
-    dropdown: `is_hovered()`, `just_pressed()`, `is_pressed()`, and `just_released()` answer
+    dropdown: `is_hovered()`, `just_pressed()`, `is_pressed()`, and `just_clicked()` answer
     for the field and the list together.
 
     In a `UI`, it works without a mouse too. While it has focus, Enter,

@@ -58,10 +58,10 @@ struct ButtonsPage(Movable):
     def update(self, ui: UI) -> Optional[String]:
         """What the player did on this page this frame, to show them."""
         for button in self.top.buttons:
-            if ui[button].just_released():
+            if ui[button].just_clicked():
                 return "Pressed " + ui[button].text
         return None
 
     def quit(self, ui: UI) -> Bool:
         """Whether the Quit button was clicked this frame."""
-        return ui[self.top.buttons[3]].just_released()
+        return ui[self.top.buttons[3]].just_clicked()

@@ -86,9 +86,8 @@ apart without reading the docs:
     `canvas.fill(...)`, `canvas.stroke(...)`, and `canvas.shadow(...)`. A call for one detail of a
     part, such as `canvas.stroke_cap(...)`, leaves the switch as it was.
 - **Something that happened starts with `just_`:** `input.just_pressed(Key.SPACE)`,
-  `button.just_released()`, `slider.just_changed()`. It is true in the frame it happened in, or
-  after the widget's `update` that saw it, and false after that. `is_pressed` is the held state
-  beside it.
+  `button.just_clicked()`, `slider.just_changed()`. It is true in the frame it happened in, or after
+  the widget's `update` that saw it, and false after that. `is_pressed` is the held state beside it.
 - **`has_` and `wants_` say what something holds or asks for:** `table.has_column("name")`,
   `ui.wants_keyboard(app)`. A relation between two values keeps its own verb: `contains`,
   `overlaps`.

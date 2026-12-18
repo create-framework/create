@@ -35,9 +35,9 @@ def test_a_rounded_buttons_empty_corner_misses_it() raises -> None:
     var button = Button("OK", _PILL, style=_ROUND)
     _clicked(button, _CORNER)
     assert_false(button.is_hovered())
-    assert_false(button.just_released())
+    assert_false(button.just_clicked())
     _clicked(button, Point(40, 0))  # inside the rounding
-    assert_true(button.just_released())
+    assert_true(button.just_clicked())
 
 
 def test_a_turned_rounded_buttons_empty_corner_misses_it() raises -> None:
@@ -47,7 +47,7 @@ def test_a_turned_rounded_buttons_empty_corner_misses_it() raises -> None:
     _clicked(button, Point(-18, 48))
     assert_false(button.is_hovered())
     _clicked(button, Point(0, 40))
-    assert_true(button.just_released())
+    assert_true(button.just_clicked())
 
 
 def test_a_rounded_fields_empty_corner_misses_it() raises -> None:

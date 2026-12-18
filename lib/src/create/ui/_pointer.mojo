@@ -126,5 +126,5 @@ trait _Clickable(Clickable):
     def is_pressed(self) -> Bool:
         return self._pointer_state().held
 
-    def just_released(self) -> Bool:
+    def just_clicked(self) -> Bool:
         return self._pointer_state().clicked()

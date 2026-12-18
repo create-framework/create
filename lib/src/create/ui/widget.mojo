@@ -18,7 +18,7 @@ trait Widget(Drawable):
     # In `update`, with a `play: Button` field:
     self.play.update(app, canvas)
     canvas.draw(self.play)
-    if self.play.just_released():
+    if self.play.just_clicked():
         self.start()
     ```
     """
