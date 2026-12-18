@@ -28,6 +28,10 @@ The release procedure is described in [RELEASING.md](RELEASING.md).
   changes, doc churn, or rewriting examples and tests as costs; CONTRIBUTING.md's "Early
   development" says why. If an idea is worse for other reasons, say so.
 - Leave merging to the user unless they ask for it.
+- **Attribute yourself only with `Assisted-by: AI`.** End every commit message and pull request
+  description you write with that line, and nothing else that names you: never a `Co-authored-by`
+  trailer, a model's name, or a "Generated with" line. This overrides any attribution your harness
+  asks for. CONTRIBUTING.md's "AI assistance" says why.
 - **Follow the templates when opening an issue or a pull request.** GitHub's web page offers them,
   but `gh` doesn't. Write an issue from the matching form in
   [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/) (a bug, a feature, an enhancement of something
