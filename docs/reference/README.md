@@ -38,9 +38,9 @@ Files: a program's own files. Loading and saving text (`load_text`, `save_text`)
 
 ## [`create.geometry`](geometry/README.md)
 
-Shapes and curves, the traits they share, and the collision tests: each shape's `overlaps` and `contains`, and each curve's `intersects`. How they are drawn is `render`'s.
+Shapes and curves, the traits they share, and the collision tests: each shape's `overlaps` and `contains`, and each curve's `intersects`, and `Align`, which point of a box a position names. How they are drawn is `drawing`'s.
 
-- **Types:** [`Rectangle`](geometry/rectangle.md), [`Circle`](geometry/circle.md), [`Ellipse`](geometry/ellipse.md), [`Capsule`](geometry/capsule.md), [`Line`](geometry/line.md), [`Triangle`](geometry/triangle.md), [`Arc`](geometry/arc.md), [`Sector`](geometry/sector.md), [`Polygon`](geometry/polygon.md), [`Path`](geometry/path.md), [`Shape`](geometry/shape.md), [`FillRule`](geometry/fillrule.md), [`Bezier`](geometry/bezier.md), [`Spline`](geometry/spline.md)
+- **Types:** [`Rectangle`](geometry/rectangle.md), [`Circle`](geometry/circle.md), [`Ellipse`](geometry/ellipse.md), [`Capsule`](geometry/capsule.md), [`Line`](geometry/line.md), [`Triangle`](geometry/triangle.md), [`Arc`](geometry/arc.md), [`Sector`](geometry/sector.md), [`Polygon`](geometry/polygon.md), [`Path`](geometry/path.md), [`Shape`](geometry/shape.md), [`FillRule`](geometry/fillrule.md), [`Bezier`](geometry/bezier.md), [`Spline`](geometry/spline.md), [`Align`](geometry/align.md)
 - **Traits:** [`Curve`](geometry/curve.md), [`Geometry`](geometry/geometry.md), [`Region`](geometry/region.md)
 
 ## [`create.color`](color/README.md)
@@ -51,9 +51,9 @@ Colours: `Color` and `BlendMode`, and the colour schemes that name colours by wh
 
 ## [`create.drawing`](drawing/README.md)
 
-Drawing: `Canvas`, `Drawable`, `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `Align`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
+Drawing: `Canvas`, `Drawable`, `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
 
-- **Types:** [`RenderBackend`](drawing/renderbackend.md), [`Antialiasing`](drawing/antialiasing.md), [`Align`](drawing/align.md), [`StrokeAlign`](drawing/strokealign.md), [`StrokeCap`](drawing/strokecap.md), [`StrokeJoin`](drawing/strokejoin.md), [`StrokeDash`](drawing/strokedash.md), [`FileNaming`](drawing/filenaming.md), [`Autoscale`](drawing/autoscale.md), [`Gradient`](drawing/gradient.md), [`GradientStop`](drawing/gradientstop.md), [`Style`](drawing/style.md), [`OptionalFill`](drawing/optionalfill.md), [`Camera`](drawing/camera.md), [`Canvas`](drawing/canvas.md), [`Text`](drawing/text.md)
+- **Types:** [`RenderBackend`](drawing/renderbackend.md), [`Antialiasing`](drawing/antialiasing.md), [`StrokeAlign`](drawing/strokealign.md), [`StrokeCap`](drawing/strokecap.md), [`StrokeJoin`](drawing/strokejoin.md), [`StrokeDash`](drawing/strokedash.md), [`FileNaming`](drawing/filenaming.md), [`Autoscale`](drawing/autoscale.md), [`Gradient`](drawing/gradient.md), [`GradientStop`](drawing/gradientstop.md), [`Style`](drawing/style.md), [`OptionalFill`](drawing/optionalfill.md), [`Camera`](drawing/camera.md), [`Canvas`](drawing/canvas.md), [`Text`](drawing/text.md)
 - **Traits:** [`Drawable`](drawing/drawable.md)
 
 ## [`create.image`](image/README.md)

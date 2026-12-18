@@ -3,9 +3,9 @@
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import App
-from create.geometry import Rectangle
+from create.geometry import Align, Rectangle
 from create.math import Point
-from create.drawing import Align, Canvas, Style, Text
+from create.drawing import Canvas, Style, Text
 from create.drawing.style import _ResolvedStyle
 from create.color.color_scheme import ColorScheme
 from ._theme import _Theme, _replace_look

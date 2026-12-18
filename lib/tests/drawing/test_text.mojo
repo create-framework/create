@@ -6,7 +6,7 @@
 from std.memory import ArcPointer
 from std.testing import TestSuite, assert_equal, assert_true, assert_false
 
-from create.drawing.align import Align
+from create.geometry import Align
 from create.color.color import Color
 from create.text.font_weight import FontWeight
 from create.text.font import (

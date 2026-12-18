@@ -13,8 +13,9 @@ they are not grouped: read them as `width`/`height` and pair them however
 the caller needs.
 
 `position` is the centre, not a corner: consistent with every shape in
-this module and with `canvas.rectangle`. `width`/`height` are the full
-width and height, so `left()`/`right()`/`bottom()`/`top()` are
+this module and with `canvas.rectangle`. Give `anchor=` to place it by
+another point, such as a corner or an edge's midpoint. `width`/`height`
+are the full width and height, so `left()`/`right()`/`bottom()`/`top()` are
 `+-width/2`/`+-height/2` from the centre. Coordinates follow world space: y
 grows upward, so `top()` is `position.y + height/2` and `bottom()` is
 `position.y - height/2`.
@@ -59,10 +60,13 @@ def __init__(
     width: Number,
     height: Number,
     *,
+    anchor: Align = Align.CENTER,
     corner_radius: OptionalNumber = SIMD(0),
     rotation: OptionalNumber = SIMD(0),
 )
 ```
+
+The `width` by `height` rectangle with its `anchor` point at `position`: its centre by default, so `Rectangle((0, 0), 80, 20, anchor=Align.LEFT)` has its left edge's midpoint at the origin and reaches to x = 80. A turned rectangle turns about that point, which stays at `position`. The rectangle keeps its centre as `position`, whichever point placed it.
 
 ## Methods
 

@@ -5,10 +5,10 @@ from std.reflection import call_location
 
 from create.color import Color
 from create.app import App
-from create.geometry import Rectangle
+from create.geometry import Align, Rectangle
 from create.math import OptionalNumber
 from create.drawing.style import _ResolvedStyle
-from create.drawing import Align, Canvas, Style
+from create.drawing import Canvas, Style
 from create.color.color_scheme import ColorScheme
 from ._theme import _PanelLook, _Theme, _replace_look
 from ._frame import _Framed

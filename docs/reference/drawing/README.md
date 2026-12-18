@@ -1,6 +1,6 @@
 # create.drawing
 
-Drawing: `Canvas`, `Drawable`, `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `Align`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
+Drawing: `Canvas`, `Drawable`, `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
 
 ## Types
 
@@ -8,7 +8,6 @@ Drawing: `Canvas`, `Drawable`, `Text`, `Style`, and the type of its `fill=` keyw
 |---|---|
 | [`RenderBackend`](renderbackend.md) | Which renderer draws a run's frames: `run`'s and `run_headless`'s `backend`. |
 | [`Antialiasing`](antialiasing.md) | How smoothly the edges of shapes are drawn. |
-| [`Align`](align.md) | Which point of a box a position names: one value for both axes. |
 | [`StrokeAlign`](strokealign.md) | Where a region's stroke sits against the shape's edge. |
 | [`StrokeCap`](strokecap.md) | How the two open ends of a stroked line or curve are finished. |
 | [`StrokeJoin`](strokejoin.md) | How a stroke turns a corner. |

@@ -5,9 +5,8 @@ row shares out its length, `_across`, where a node sits across it, and
 `_stack_size` and `_stack`, which measure and place what a column or row
 stacks."""
 
-from create.geometry import Rectangle
+from create.geometry import Align, Rectangle
 from create.math import Point
-from create.drawing import Align
 
 from ._frame import _turned, _upright
 
