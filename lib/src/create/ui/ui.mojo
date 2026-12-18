@@ -63,6 +63,7 @@ from ._node import (
 )
 from .space import Space
 from .scroll_area import ScrollArea
+from .tabs import Tabs
 from .text_field import _measure
 from ._theme import (
     _CONTROL_HEIGHT,
@@ -124,7 +125,7 @@ comptime _NOT_A_NODE = (
     " Column, Row, Space or ScrollArea"
 )
 comptime _NOT_A_CONTAINER = (
-    "ui.add adds a widget inside a Panel, Column, Row or ScrollArea only"
+    "ui.add adds a widget inside a Panel, Column, Row, ScrollArea or Tabs only"
 )
 
 
@@ -317,11 +318,12 @@ struct UI(Drawable, Movable):
         width: OptionalNumber = None,
         height: OptionalNumber = None,
         align: Optional[Align] = None,
+        page: Optional[Int] = None,
     ) -> WidgetHandle[W]:
         """Add `widget` inside `parent`: drawn after it and after what was
         added inside it before, and in the look of what it sits on. Only a
-        `Panel`, `Column`, `Row`, or `ScrollArea` can be a parent; anything else
-        doesn't compile.
+        `Panel`, `Column`, `Row`, `ScrollArea`, or `Tabs` can be a parent;
+        anything else doesn't compile.
 
         A widget added with a `rect` of its own is placed by hand, and its
         `rect` is measured from `parent`: its position is how far it is from
@@ -358,9 +360,44 @@ struct UI(Drawable, Movable):
         column, or a `height` in a row, is centred across it unless aligned.
         A negative or NaN `grow`, `width`,
         or `height` stops the program.
+
+        Added to `Tabs`, `widget` is the page of the tab `page` counts from
+        0 at the left, shown beneath the tabs while that tab is selected and
+        hidden while another is, so the tabs switch their pages themselves.
+        Pages stack as in a column, and the tabs and their selected page
+        take room in what the tabs are in as one:
+
+        ```mojo
+        # In `__init__`: two pages, one under each tab.
+        var tabs = ui.add(Tabs(["General", "Audio"]), panel)
+        var general = ui.add(Column(), tabs, page=0)
+        var audio = ui.add(Column(), tabs, page=1)
+        ```
+
+        A widget added to `Tabs` without a `page`, a `page` given for any
+        other parent, or a negative `page` stops the program.
         """
         comptime assert _kind_of[W]() >= 0, _NOT_A_NODE
         comptime assert _holds_widgets[P](), _NOT_A_CONTAINER
+        comptime in_tabs = _kind_of[P]() == Tabs._KIND
+        if in_tabs and not page:
+            _stop(
+                "UI.add",
+                "a widget added to Tabs needs page=, the tab it shows under",
+                call_location(),
+            )
+        if not in_tabs and page:
+            _stop(
+                "UI.add",
+                "page= is for a widget added to Tabs only",
+                call_location(),
+            )
+        if page and page.value() < 0:
+            _stop(
+                "UI.add",
+                String("page must be 0 or more, got ", page.value()),
+                call_location(),
+            )
         if not (  # NaN included
             grow.or_else(0) >= 0
             and width.or_else(0) >= 0
@@ -380,7 +417,7 @@ struct UI(Drawable, Movable):
             )
         var inside = self._index_of(parent, "UI.add", call_location())
         var placement = _Placement(
-            grow.or_else(0), width._value, height._value, align
+            grow.or_else(0), width._value, height._value, align, page
         )
         return self._new_node(widget^, inside, placement^)
 
@@ -456,6 +493,7 @@ struct UI(Drawable, Movable):
                 None,
                 None,
                 0,
+                False,
             )
         else:
             index = len(self._nodes)
@@ -475,6 +513,7 @@ struct UI(Drawable, Movable):
                     None,
                     None,
                     0,
+                    False,
                 )
             )
         self._widgets.put(index, _take_widget(kind, widget))
@@ -726,7 +765,8 @@ struct UI(Drawable, Movable):
         brings it back as it was.
 
         `set_visible` takes a condition; for a fixed choice, `show` and
-        `hide` read better.
+        `hide` read better. A page of `Tabs` shows only while its tab is
+        selected as well.
 
         ```mojo
         # In `update`: the advanced settings show while their box is ticked.
@@ -814,7 +854,7 @@ struct UI(Drawable, Movable):
         var at = Optional[Int](index)
         while at:
             ref node = self._nodes[at.value()]
-            if not node.visible:
+            if not node.shown():
                 return True
             at = node.parent
         return False
@@ -1206,9 +1246,9 @@ struct UI(Drawable, Movable):
         for root in self._roots.copy():
             if self._update_from(root, app, canvas, theme, topmost, wheel, at):
                 scrolled = True
-        # a scroll area the wheel or its thumb moved: its stack goes where
-        # it is drawn this frame
-        if scrolled:
+        # a scroll area the wheel or its thumb moved, or tabs that switched
+        # their page: laid out again, to be drawn so this frame
+        if self._select_pages() or scrolled:
             self._lay_out(canvas)
         self._place_tooltip(app, canvas, pointed)
         self._ask_for_cursor(app)
@@ -1461,12 +1501,16 @@ struct UI(Drawable, Movable):
 
     def _tooltip_of(self, index: Optional[Int]) -> Optional[Int]:
         """The node whose tooltip shows for `index`: it, or the nearest node
-        it is inside that has one."""
+        it is inside that has one. A page of `Tabs` shows that of what the
+        tabs are in, since the tabs' own is for the strip."""
         var at = index
         while at:
-            if self._nodes[at.value()].tooltip:
+            ref node = self._nodes[at.value()]
+            if node.tooltip:
                 return at
-            at = self._nodes[at.value()].parent
+            at = node.parent
+            if at and node.placement.page:
+                at = self._nodes[at.value()].parent
         return None
 
     def _place_tooltip(
@@ -1634,7 +1678,7 @@ struct UI(Drawable, Movable):
             r -= 1
         while pending:
             var index = pending.pop()
-            if not self._nodes[index].visible:
+            if not self._nodes[index].shown():
                 continue  # hidden, with everything inside it
             order.append(index)
             ref children = self._nodes[index].children
@@ -1691,7 +1735,7 @@ struct UI(Drawable, Movable):
         """Draw the node at `index`, then what is inside it, in drawing
         order; what is inside a scroll area only in its window. A hidden
         node is left out, with what is inside it."""
-        if not self._nodes[index].visible:
+        if not self._nodes[index].shown():
             return
         _draw_widget(self._widgets[index], canvas)
         var node = self._describe(index)
@@ -2028,6 +2072,7 @@ struct UI(Drawable, Movable):
         every widget, from what is inside it outwards, then place them, from
         the top level inwards."""
         self._check_tree()
+        _ = self._select_pages()
         _lay_out_tree(
             self._nodes,
             self._widgets,
@@ -2036,6 +2081,23 @@ struct UI(Drawable, Movable):
             canvas,
             self._theme(),
         )
+
+    def _select_pages(mut self) -> Bool:
+        """Show each page of `Tabs` whose tab is selected, and hide the
+        others. Gives back whether any page was shown or hidden."""
+        var changed = False
+        for index in range(len(self._nodes)):
+            if self._nodes[index].removed:
+                continue
+            var page = self._nodes[index].placement.page
+            if not page:
+                continue
+            var tabs = self._nodes[index].parent.value()
+            var unselected = page.value() != self._describe(tabs).selected
+            if self._nodes[index].unselected != unselected:
+                self._nodes[index].unselected = unselected
+                changed = True
+        return changed
 
 
 def _check_setting(

@@ -81,6 +81,7 @@ def _holds_widgets[W: AnyType]() -> Bool:
         or kind == Column._KIND
         or kind == Row._KIND
         or kind == ScrollArea._KIND
+        or kind == Tabs._KIND
     )
 
 
@@ -198,7 +199,8 @@ struct _Node(Movable):
     """Whether the tree lets it and what is inside it react: `ui.set_enabled`
     sets it, apart from each widget's own `enabled`."""
     var visible: Bool
-    """Whether it and what is inside it are shown: `ui.set_visible` sets it."""
+    """Whether it and what is inside it are shown: `ui.set_visible` sets it.
+    See `shown`."""
     var generation: Int
     """How many nodes had been at its place in the list before it."""
     var removed: Bool
@@ -232,6 +234,14 @@ struct _Node(Movable):
     it, set by the library as it keeps the widget: what `ui[handle]` reads,
     without a call into the library. The widget sits on the heap, so the
     address holds until the node is removed. 0 for a removed node."""
+    var unselected: Bool
+    """Whether it is a page of `Tabs` whose tab isn't selected, as of the
+    last layout: hidden, with what is inside it, whatever `visible` says."""
+
+    def shown(self) -> Bool:
+        """Whether it and what is inside it are shown, apart from what it
+        is inside: `visible`, and, for a page of `Tabs`, its tab selected."""
+        return self.visible and not self.unselected
 
 
 comptime _WIDGET = 0
@@ -240,6 +250,7 @@ comptime _COLUMN = 2
 comptime _ROW = 3
 comptime _SPACE = 4
 comptime _SCROLL_AREA = 5
+comptime _TABS = 6
 
 
 @fieldwise_init
@@ -299,6 +310,8 @@ struct _Description(Copyable, Movable):
     var cursor: Optional[Cursor]
     """The cursor it asks for this frame: the hand or the I-beam while it is
     hovered or held, and nothing otherwise."""
+    var selected: Int
+    """The selected tab of `Tabs`, whose pages show: -1 for other kinds."""
 
     def __init__(out self, kind: Int, rect: Rectangle, takes_pointer: Bool):
         self.kind = kind
@@ -324,6 +337,7 @@ struct _Description(Copyable, Movable):
         self.focus_request = None
         self.hit_shapes = []
         self.cursor = None
+        self.selected = -1
 
     def hit(self, point: Point) -> Bool:
         """Whether `point` hits it: inside one of its `hit_shapes`, or its
@@ -413,7 +427,8 @@ def _describe_kind(widget: _Widget) -> _Description:
         return described^
     if widget.isa[Tabs]():
         ref tabs = widget[Tabs]
-        var described = _Description(_WIDGET, tabs.rect, True)
+        var described = _Description(_TABS, tabs.rect, True)
+        described.selected = tabs.selected
         described.cursor = _hand_over(tabs)
         described.focusable = tabs.enabled
         described.hit_shapes = tabs._hit_shapes()

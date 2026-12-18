@@ -38,12 +38,15 @@ struct _Placement(Copyable, Movable):
     var align: Optional[Align]
     """Where it sits across the column or row, in place of the column's or
     row's own `align`."""
+    var page: Optional[Int]
+    """For a page of `Tabs`, the tab it shows under, counted from 0."""
 
     def __init__(out self):
         self.grow = 0
         self.width = None
         self.height = None
         self.align = None
+        self.page = None
 
 
 def _shares(

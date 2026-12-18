@@ -6,18 +6,14 @@ struct Tabs
 
 A row of tabs, one of them selected, for switching between pages of a menu: the selected one's text in the accent colour, with a line beneath it.
 
+In a `UI`, a widget added to the tabs with `page=` is the page of that
+tab, shown beneath them while it is selected:
+
 ```mojo
 # In `__init__`, building the `ui` field: a page for each tab.
 var tabs = ui.add(Tabs(["General", "Audio"]), column)
-var general = ui.add(Column(), column)
-var audio = ui.add(Column(), column)
-ui.hide(audio)
-
-# In `update`: show the selected tab's page.
-if self.ui[self.tabs].just_changed():
-    var selected = self.ui[self.tabs].selected
-    self.ui.set_visible(self.general, selected == 0)
-    self.ui.set_visible(self.audio, selected == 1)
+var general = ui.add(Column(), tabs, page=0)
+var audio = ui.add(Column(), tabs, page=1)
 ```
 
 A click on a tab selects it. In a `UI`, the left and right arrows and
