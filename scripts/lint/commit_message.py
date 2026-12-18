@@ -1,7 +1,9 @@
 """Checks commit messages against CONTRIBUTING.md#commit-messages:
 `<type>(<scope>)!: <Summary>`, the scope one of the library's subpackages under
 lib/src/create/ or a project such as `lib` or `cli`, and the summary
-capitalised, without a full stop.
+capitalised, without a full stop. A commit written with an AI tool's help
+says so with an `Assisted-by: AI` trailer and never names a model or its maker
+as a co-author (CONTRIBUTING.md#ai-assistance).
 
     python -m scripts.lint.commit_message FILE         -> the commit-msg hook
     python -m scripts.lint.commit_message --range A..B -> every commit in a range
@@ -28,6 +30,16 @@ _SUBJECT = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[^)]*)\))?(?P<bang>!)?: 
 _AUTOSQUASH = ("fixup! ", "squash! ", "amend! ")
 _REVERT = re.compile(r'^Revert "(?P<reverted>.*)"$')
 _MERGE = "Merge "
+_SCISSORS = "# ------------------------ >8 ------------------------"
+_CO_AUTHOR = re.compile(r"^co-authored-by:(?P<who>.*)$", re.IGNORECASE)
+# What a co-author trailer written by an AI tool names: the tool, the model, or
+# its maker's no-reply address.
+_AI_CO_AUTHOR = re.compile(
+    r"\b(?:claude|anthropic|chatgpt|openai|codex|copilot|gemini|cursor|aider|devin)\b"
+    r"|<noreply@",
+    re.IGNORECASE,
+)
+AI_DOC = "CONTRIBUTING.md#ai-assistance"
 
 
 # The projects, named by their folder, which a change confined to one of
@@ -46,12 +58,31 @@ def scopes() -> set:
     return packages | set(PROJECTS)
 
 
+def lines_of(message: str) -> list:
+    """The message's lines as git would keep them: without comments, and
+    without the diff `git commit --verbose` adds below the scissors line."""
+    kept = []
+    for line in message.splitlines():
+        if line == _SCISSORS:
+            break
+        if not line.startswith("#"):
+            kept.append(line.rstrip())
+    return kept
+
+
 def subject_of(message: str) -> str:
     """The first line that isn't a comment, as git would keep it."""
-    for line in message.splitlines():
-        if line.strip() and not line.startswith("#"):
-            return line.rstrip()
-    return ""
+    return next((line for line in lines_of(message) if line.strip()), "")
+
+
+def attribution_problems(message: str) -> list:
+    """The co-author trailers in a commit's message that name an AI tool, a
+    model, or its maker, as messages to print."""
+    return [
+        f"{line!r}: write Assisted-by: AI instead of naming an AI model as a co-author"
+        for line in lines_of(message)
+        if (match := _CO_AUTHOR.match(line)) and _AI_CO_AUTHOR.search(match["who"])
+    ]
 
 
 def problems(subject: str, scopes: set, in_hook: bool) -> list:
@@ -102,20 +133,24 @@ def main() -> int:
 
     if arguments.range:
         hashes = git("rev-list", "--reverse", arguments.range).split()
-        subjects = [(h[:8], git("log", "-1", "--format=%s", h).strip()) for h in hashes]
+        messages = [(h[:8], git("log", "-1", "--format=%B", h)) for h in hashes]
         in_hook = False
     elif arguments.file:
-        subjects = [("", subject_of(Path(arguments.file).read_text()))]
+        messages = [("", Path(arguments.file).read_text())]
         in_hook = True
     else:
         parser.error("give a message file or --range")
 
     failed = False
-    for commit, subject in subjects:
+    for commit, message in messages:
+        subject = subject_of(message)
+        where = f"{commit} " if commit else ""
         for problem in problems(subject, allowed, in_hook):
             failed = True
-            where = f"{commit} " if commit else ""
             print(f"{where}{subject!r}: {problem} (see {DOC})")
+        for problem in attribution_problems(message):
+            failed = True
+            print(f"{where}{problem} (see {AI_DOC})")
     return 1 if failed else 0
 
 

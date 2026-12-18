@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.lint.commit_message import problems, scopes, subject_of
+from scripts.lint.commit_message import attribution_problems, problems, scopes, subject_of
 
 SCOPES = {"app", "geometry", "drawing", "ui"}
 
@@ -65,6 +65,41 @@ class CommitMessageTest(unittest.TestCase):
         self.assertIn("lib", allowed)
         self.assertIn("cli", allowed)
         self.assertNotIn("_window", allowed)
+
+
+    def test_the_subject_ignores_a_verbose_commits_diff(self):
+        message = (
+            "\n# ------------------------ >8 ------------------------\n"
+            "diff --git a/x b/x\n"
+        )
+        self.assertEqual(subject_of(message), "")
+
+
+class AttributionTest(unittest.TestCase):
+    def test_assisted_by_ai_passes(self):
+        self.assertEqual(attribution_problems("fix(ui): Fix it\n\nAssisted-by: AI\n"), [])
+
+    def test_a_human_co_author_passes(self):
+        message = "fix(ui): Fix it\n\nCo-authored-by: Ada <123+ada@users.noreply.github.com>\n"
+        self.assertEqual(attribution_problems(message), [])
+
+    def test_an_ai_co_author_fails(self):
+        for trailer in (
+            "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+            "Co-authored-by: Copilot <175728472+Copilot@users.noreply.github.com>",
+            "co-authored-by: Some Model <noreply@example.ai>",
+        ):
+            with self.subTest(trailer):
+                problems = attribution_problems(f"fix(ui): Fix it\n\n{trailer}\n")
+                self.assertIn("Assisted-by: AI", problems[0])
+
+    def test_a_commented_or_diffed_co_author_passes(self):
+        message = (
+            "fix(ui): Fix it\n# Co-Authored-By: Claude <noreply@anthropic.com>\n"
+            "# ------------------------ >8 ------------------------\n"
+            "Co-Authored-By: Claude <noreply@anthropic.com>\n"
+        )
+        self.assertEqual(attribution_problems(message), [])
 
 
 if __name__ == "__main__":

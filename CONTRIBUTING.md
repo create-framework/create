@@ -198,6 +198,24 @@ refactor!: Rename Context to App
 docs: Move the release process to RELEASING.md
 ```
 
+### AI assistance
+
+Contributions are welcome however they were made, including with the help of an AI tool. You are the
+author of what you submit, and responsible for it, as you would be for code written with any other
+tool.
+
+**Say that an AI tool helped, but don't credit it as a co-author.** End the message of a commit that
+an AI tool helped write with the trailer `Assisted-by: AI`, and end the pull request's description
+with the same line. Never name an AI model, or the company that makes it, in a `Co-authored-by`
+trailer: a co-author is a person who contributed to the commit. The `commit-msg` hook and CI refuse
+a `Co-authored-by` trailer that names an AI tool.
+
+```text
+fix(drawing): Clip a rotated image's edge to the frame
+
+Assisted-by: AI
+```
+
 ## Prose style
 
 The user guide is written for someone new to creative coding as much as for someone who knows
