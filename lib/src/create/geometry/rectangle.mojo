@@ -34,7 +34,7 @@ struct Rectangle(
 ):
     """A rectangle, upright unless turned by `rotation`: `center`, `area`,
     `bounds`, `left`/`right`/`bottom`/`top`, `closest_point`, `contains`,
-    `move_to`, `move_by`, `rotate`, `scale`.
+    `move_to`, `move_by`, `rotate`, `scale`, `with`.
 
     Locations are `Point` and displacements `Vector`, throughout this
     module; extents are plain scalars, like `Circle`'s radius. Width and
@@ -326,6 +326,18 @@ struct Rectangle(
         moved.height = self.height * f
         moved.corner_radius = self.corner_radius * f
         return moved^
+
+    def `with`(self, *, corner_radius: OptionalNumber = None) -> Self:
+        """A copy with `corner_radius` changed; left out, it keeps its own.
+
+        ```mojo
+        # In `update`, with a `card: Rectangle` field: drawn rounded.
+        canvas.draw(self.card.with(corner_radius=16))
+        ```
+        """
+        var rounded = self.copy()
+        rounded.corner_radius = corner_radius.or_else(self.corner_radius)
+        return rounded^
 
     def inset(self, amount: Number) -> Rectangle:
         """The rectangle with each side moved in by `amount`, about the same
