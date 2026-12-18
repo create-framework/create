@@ -59,7 +59,7 @@ canvas](../drawing/canvas.md#the-background)). See
 
 | Argument | Default | What it sets |
 |---|---|---|
-| `title` | The name of the program's struct, such as `"Example"` | The text in the window's title bar |
+| `title` | The name of the program's struct in words, so `"Space Game"` for `SpaceGame` | The text in the window's title bar |
 | `mode` | `WindowMode.WINDOWED` | `WINDOWED`, `MAXIMIZED`, `FULLSCREEN`, or `BORDERLESS` |
 | `width`, `height` | `1280`, `720` | The design size, see [Coordinates](coordinates.md#design-size-and-autoscale) |
 | `backend` | `RenderBackend.CPU` | Which renderer draws the frames, below |
