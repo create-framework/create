@@ -39,7 +39,7 @@ from ._curve import (
     stroke_pieces,
     stroke_segment,
 )
-from ._dash import dashed_stroke, dashes_within
+from ._dash import dashed_stroke, dashes_within, is_convex
 from ._blur import PlacedMask
 from ._pieces import Pieces, pieces_shadow_mask
 from ._polygon import polygon_quads
@@ -137,7 +137,8 @@ def _dashed_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     """`c`'s pieces with its stroke dashed: the fill the solid stroke would
     leave, and the dashes along that stroke's middle."""
     var out = Pieces()
-    var dashes = dashed_stroke(c, m, scale)
+    var tangled = False
+    var dashes = dashed_stroke(c, m, scale, tangled)
     if c.payload.isa[LinePayload]() or c.payload.isa[CurvesPayload]():
         out.add_stroke(dashes)
         return out^
@@ -162,9 +163,28 @@ def _dashed_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     out.fill_quads = band.fill_quads.copy()
     out.fill_polygons = band.fill_polygons.copy()
     out.add_stroke(
-        dashes_within(dashes, band.stroke_quads, band.stroke_polygons)
+        dashes_within(
+            dashes,
+            band.stroke_quads,
+            band.stroke_polygons,
+            notched=tangled and not _is_convex_region(c),
+        )
     )
     return out^
+
+
+def _is_convex_region(c: RenderCommand) -> Bool:
+    """Whether the triangle, sector, or polygon `c` is one convex loop,
+    whose band has no notch for a dash to cross even where its middle line
+    folds."""
+    if c.payload.isa[TrianglePayload]():
+        return True
+    if c.payload.isa[SectorPayload]():
+        return abs(c.payload[SectorPayload].sweep_angle) <= TAU / 2.0
+    if c.payload.isa[PolygonPayload]():
+        ref polygon = c.payload[PolygonPayload]
+        return len(polygon.loop_ends) <= 1 and is_convex(polygon.vertices)
+    return False
 
 
 def _thin_outline(
