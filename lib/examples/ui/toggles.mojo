@@ -13,7 +13,9 @@ struct Toggles(Movable):
     var dark: WidgetHandle[Switch]
     var difficulty: WidgetHandle[ChoiceGroup]
 
-    def __init__(out self, mut ui: UI, column: WidgetHandle[Column]):
+    def __init__(
+        out self, mut ui: UI, column: WidgetHandle[Column], dark: Bool
+    ):
         var end = state(ui, column)
         # The choice on the left, and the toggles beside it on the right.
         var row = ui.add(Row(), column)
@@ -35,7 +37,7 @@ struct Toggles(Movable):
         ui.set_tooltip(ui.add(Label("Settings"), right), LABEL + end)
 
         # A switch, for a setting that applies the moment it is turned.
-        self.dark = ui.add(Switch("Dark theme", on=True), right)
+        self.dark = ui.add(Switch("Dark theme", on=dark), right)
         ui.set_tooltip(
             self.dark, "Switch: on or off, by a click, Space or Enter" + end
         )
@@ -56,10 +58,11 @@ struct TogglesPage(Movable):
     var top: Toggles
     var bottom: Toggles
 
-    def __init__(out self, mut ui: UI, page: WidgetHandle[Column]):
+    def __init__(out self, mut ui: UI, page: WidgetHandle[Column], dark: Bool):
+        """The page, its dark theme switch on if `dark`."""
         var columns = halves(ui, page)
-        self.top = Toggles(ui, columns[0])
-        self.bottom = Toggles(ui, columns[1])
+        self.top = Toggles(ui, columns[0], dark)
+        self.bottom = Toggles(ui, columns[1], dark)
 
     def update(self, ui: UI) -> Optional[String]:
         """What the player did on this page this frame, to show them."""

@@ -108,8 +108,8 @@ struct Sectors(Program):
             canvas.draw(slice)
             start = slice.end_angle()
 
-        # The pac-man lights up under the mouse, and its outline turns red while
-        # it touches the ball.
+        # The pac-man is highlighted under the mouse, and its outline turns
+        # red while it touches the ball.
         var body = PACMAN_BODY
         if pacman.contains(mouse):
             body = canvas.color_scheme()[HOVERED]

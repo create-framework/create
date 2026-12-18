@@ -1,5 +1,5 @@
 """Polygons: regular ones from three sides to eight, turning stars, a concave
-U, and a self-crossing pentagram, each lit while the mouse is inside it.
+U, and a self-crossing pentagram, each highlighted while the mouse is inside it.
 
 Up and Down change the stars' inner radius; drag the pentagram onto the U
 to test `overlaps`.
@@ -67,7 +67,7 @@ struct Polygons(Program):
             self.pentagram = self.pentagram.move_to(mouse + self.grab)
 
         # Regular polygons, three sides to eight; the one under the mouse
-        # lights up.
+        # is highlighted.
         var colors: List[Color] = [
             Color.RED,
             Color.YELLOW,

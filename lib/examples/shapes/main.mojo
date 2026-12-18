@@ -1,9 +1,9 @@
 """Shapes: free-form outlines that mix straight lines and curves, and have
 holes. A tab whose top is a curve, a ring with a square hole, and a star that
-crosses itself, each lit while the mouse is inside it.
+crosses itself, each highlighted while the mouse is inside it.
 
 F switches the fill rule, which fills the band inside the star's tips or
-leaves it hollow. The circle at the mouse turns green while a shape holds all
+leaves it hollow. The circle at the mouse turns red while a shape holds all
 of it, and blue while it only overlaps one.
 """
 
@@ -82,7 +82,7 @@ struct Shapes(Program):
             String(
                 "Hover the shapes; F switches the fill rule (now ",
                 self.fill_rule,
-                "); the circle turns green inside a shape, blue on its edge",
+                "); the circle turns red inside a shape, blue on its edge",
             ),
             (0, canvas.top() - 78),
         )
