@@ -124,7 +124,7 @@ def test_every_kind_updates_and_draws_on_its_own() raises -> None:
     canvas.draw(number)
     canvas.draw(dropdown)
     canvas.draw(progress)
-    assert_false(button.just_released())
+    assert_false(button.just_clicked())
     assert_equal(slider.value, 0.5)
 
 

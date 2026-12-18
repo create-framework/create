@@ -100,6 +100,6 @@ struct ListsPage(Movable):
         if ui[self.top.resolution].just_changed():
             return "Resolution: " + ui[self.top.resolution].selected_text()
         for level in self.top.levels:
-            if ui[level].just_released():
+            if ui[level].just_clicked():
                 return "Level: " + ui[level].text
         return None

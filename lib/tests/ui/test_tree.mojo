@@ -44,7 +44,7 @@ def test_a_click_reaches_a_button_in_the_tree() raises -> None:
     next_frame(app)
     release(app, (0, 0))
     ui.update(app, canvas)
-    assert_true(ui[play].just_released())
+    assert_true(ui[play].just_clicked())
 
 
 def test_only_the_topmost_of_two_overlapping_buttons_is_hovered() raises -> (

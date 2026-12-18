@@ -5,7 +5,7 @@ from .hoverable import Hoverable
 
 trait Clickable(Hoverable):
     """A widget the mouse presses. `is_pressed` reports whether it is held.
-    `just_pressed` and `just_released` report events from its most recent
+    `just_pressed` and `just_clicked` report events from its most recent
     `update`."""
 
     def just_pressed(self) -> Bool:
@@ -18,7 +18,7 @@ trait Clickable(Hoverable):
         is ticked or a switch is on: those are `checked` and `on`."""
         ...
 
-    def just_released(self) -> Bool:
+    def just_clicked(self) -> Bool:
         """Whether it was clicked this frame: let go over it, after being
         pressed on it. A press that starts elsewhere doesn't count. In a
         `UI`, a widget that Enter, Space, or a gamepad's south button press

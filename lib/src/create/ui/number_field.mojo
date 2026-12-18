@@ -53,7 +53,7 @@ struct NumberField(
     to `decimals` places. Text that isn't a number puts the value back as
     it was. The − and + buttons step the value by `step`, and so do the up
     and down arrows while the field has focus, and a gamepad's push in a
-    `UI`. `is_hovered()`, `just_pressed()`, `is_pressed()`, and `just_released()` answer for
+    `UI`. `is_hovered()`, `just_pressed()`, `is_pressed()`, and `just_clicked()` answer for
     the field and both buttons together.
 
     Its parts: `container` and `text_style` are the field's, as a text
@@ -201,9 +201,9 @@ struct NumberField(
         self._was_focused = focused
         if enabled:
             var by = 0.0
-            if self._minus.just_released():
+            if self._minus.just_clicked():
                 by = -1
-            elif self._plus.just_released():
+            elif self._plus.just_clicked():
                 by = 1
             elif focused and _keys(app, Action.UI_UP).typed:
                 by = 1

@@ -22,14 +22,14 @@ def test_a_press_and_release_over_it_clicks_it_once() raises -> None:
     button.update(app, canvas)
     assert_true(button.is_hovered())
     assert_false(
-        button.just_pressed() or button.is_pressed() or button.just_released()
+        button.just_pressed() or button.is_pressed() or button.just_clicked()
     )
     next_frame(app)
     press(app, (0, 0))
     button.update(app, canvas)
     assert_true(button.just_pressed())
     assert_true(button.is_pressed())
-    assert_false(button.just_released())
+    assert_false(button.just_clicked())
     next_frame(app)
     button.update(app, canvas)
     assert_false(button.just_pressed())
@@ -37,11 +37,11 @@ def test_a_press_and_release_over_it_clicks_it_once() raises -> None:
     next_frame(app)
     release(app, (0, 0))
     button.update(app, canvas)
-    assert_true(button.just_released())
+    assert_true(button.just_clicked())
     assert_false(button.is_pressed())
     next_frame(app)
     button.update(app, canvas)
-    assert_false(button.just_released())
+    assert_false(button.just_clicked())
 
 
 def test_a_press_that_starts_elsewhere_is_not_a_click() raises -> None:
@@ -56,7 +56,7 @@ def test_a_press_that_starts_elsewhere_is_not_a_click() raises -> None:
     release(app, (0, 0))
     button.update(app, canvas)
     assert_true(button.is_hovered())
-    assert_false(button.just_released())
+    assert_false(button.just_clicked())
 
 
 def test_a_release_away_from_it_is_not_a_click() raises -> None:
@@ -74,7 +74,7 @@ def test_a_release_away_from_it_is_not_a_click() raises -> None:
     next_frame(app)
     release(app, (90, 40))
     button.update(app, canvas)
-    assert_false(button.just_released())
+    assert_false(button.just_clicked())
     assert_false(button.is_pressed())
 
 
@@ -91,7 +91,7 @@ def test_a_disabled_button_reacts_to_nothing() raises -> None:
     next_frame(app)
     release(app, (0, 0))
     button.update(app, canvas)
-    assert_false(button.just_released())
+    assert_false(button.just_clicked())
 
 
 def test_it_looks_hovered_in_the_frame_it_is_hovered() raises -> None:

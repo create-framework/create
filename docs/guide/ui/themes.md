@@ -30,7 +30,7 @@ struct Menu(Program):
         canvas.background(canvas.color_scheme().background)
         self.ui.update(app, canvas)
         canvas.draw(self.ui)
-        if self.ui[self.play].just_released():
+        if self.ui[self.play].just_clicked():
             app.window.close()
 
 

@@ -62,11 +62,11 @@ struct Button(
     # In `update`:
     self.play.update(app, canvas)
     canvas.draw(self.play)
-    if self.play.just_released():
+    if self.play.just_clicked():
         self.start()
     ```
 
-    `just_released()` is the click: the button let go over it, after being
+    `just_clicked()` is the click: the button let go over it, after being
     pressed on it. `just_pressed()` is the press, `is_pressed()` whether it is held,
     and `is_hovered()` whether the pointer is over it.
 

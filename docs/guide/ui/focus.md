@@ -68,7 +68,7 @@ push move the mark in it rather than focus, and Escape or the east button close 
 taking focus away, so the player backs out one step at a time. This holds even when a click opened
 it.
 
-A button pressed with a key or the gamepad reports it as `just_released()`, as a click does, so one
+A button pressed with a key or the gamepad reports it as `just_clicked()`, as a click does, so one
 `if` handles both. A slider steps by its `step`, or by a twentieth of its range without one, and
 always lands on a whole number of steps from its `minimum`.
 
