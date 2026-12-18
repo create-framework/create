@@ -20,6 +20,7 @@ from create.text.font_weight import FontWeight
 from ._surface import MemorySurface
 from ._viewport import Viewport
 from .camera import Camera
+from create.time._run_clock import _scaled_now
 from create.geometry.bezier import Bezier
 from create.geometry.spline import Spline
 from create.geometry import Geometry, Region
@@ -394,6 +395,10 @@ struct Canvas(Movable, _GeometryTarget):
     # field, without telling the canvas, so every reader of `_transform` calls
     # `_check_camera` first, which rebuilds it when the two differ.
     var _cached_camera: Camera
+    # The run clock's time `_transform` was built at: a shaking camera's
+    # transform changes with time while its value doesn't, and an offscreen
+    # canvas outlives the frame.
+    var _cached_time: Float64
     # `_user` is the composition of the matrices the program pushed, mapping
     # local coordinates to world. `_base` maps screen to pixels, `camera`
     # world to screen. Rendering uses the full product; `to_local`/`to_screen`
@@ -423,6 +428,7 @@ struct Canvas(Movable, _GeometryTarget):
         self._base_inv = self._base.inverse()
         self.camera = self._state.camera
         self._cached_camera = self.camera
+        self._cached_time = 0.0
         # The stack starts empty, so the base mapping under the camera is the
         # current transform; user transforms compose on top of it.
         self._user = Transform()
@@ -914,6 +920,9 @@ struct Canvas(Movable, _GeometryTarget):
             self._sync_transform()
 
     def _sync_transform(mut self):
+        if self.camera._has_shaken():
+            self._cached_time = _scaled_now()
+            self.camera._forget_finished_shake(self._cached_time)
         self._user_inv = self._user.inverse()
         var cam_m = self.camera.transform()
         self._transform = self._base @ cam_m @ self._user
@@ -922,15 +931,21 @@ struct Canvas(Movable, _GeometryTarget):
 
     @always_inline
     def _check_camera(mut self):
-        """Rebuild `_transform` if the program moved the camera since it was
-        built. Every reader of `_transform` calls it first."""
-        if self.camera != self._cached_camera:
+        """Rebuild `_transform` if the program moved the camera, or the run's
+        time moved on, since it was built. Every reader of `_transform` calls
+        it first."""
+        if self._camera_changed():
             self._sync_transform()
+
+    def _camera_changed(self) -> Bool:
+        if self.camera != self._cached_camera:
+            return True
+        return self.camera._has_shaken() and _scaled_now() != self._cached_time
 
     def _current_transform(self) -> Transform:
         """`_transform` as `_check_camera` would leave it, for a reader that
         can't rebuild the cache."""
-        if self.camera != self._cached_camera:
+        if self._camera_changed():
             return self._base @ self.camera.transform() @ self._user
         return self._transform
 
