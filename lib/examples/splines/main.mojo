@@ -56,7 +56,7 @@ struct Splines(Program):
 
     def point_under(self, position: Point) -> Int:
         for i in range(len(self.points)):
-            if (position - self.points[i]).magnitude() <= GRAB_RADIUS:
+            if position.distance(self.points[i]) <= GRAB_RADIUS:
                 return i
         return -1
 

@@ -51,10 +51,7 @@ def draw_alignment(mut canvas: Canvas) raises:
             canvas.draw(star)
 
         # Squares side by side, each edge on the next one's.
-        var tiles = List[Rectangle]()
-        for k in range(TILES):
-            var offset = (Float64(k) - Float64(TILES - 1) / 2) * TILE
-            tiles.append(Rectangle((x + offset, row(1)), TILE, TILE))
+        var tiles = Rectangle((x, row(1)), TILE * TILES, TILE).columns(TILES)
         with canvas.style(
             fill=FILL,
             stroke=STROKE,

@@ -35,8 +35,8 @@ struct NoiseDemo(Program):
 
         # A grid of cells shaded from deep water to pale grass. Anchored to the
         # edge methods, so the field fills whatever the canvas reports.
-        var cell_w = (canvas.right() - canvas.left()) / Float64(COLUMNS)
-        var cell_h = (canvas.top() - canvas.bottom()) / Float64(ROWS)
+        var cell_w = canvas.width() / Float64(COLUMNS)
+        var cell_h = canvas.height() / Float64(ROWS)
         for column in range(COLUMNS):
             for row in range(ROWS):
                 var center = Point(
