@@ -840,7 +840,8 @@ def dashes_within(
 ) -> StrokePieces:
     """`dashes` cut to the solid stroke's band, given as its convex device
     pieces: a dash wholly in the band is kept as it is, and one that leaves
-    it keeps only its parts within each piece. A dash runs along the
+    it keeps only its parts within each piece. Every dash is convex, as
+    `stroke_pieces` builds it. A dash runs along the
     band's middle as wide as the band, so it leaves it only where the
     shape is thinner than the stroke, past an end the band stops at, or
     across a notch narrower than the stroke; there it stops where the
@@ -888,11 +889,11 @@ def dashes_within(dashes: StrokePieces, shape: List[Point]) -> StrokePieces:
 
 
 def _add_clipped(mut out: StrokePieces, dash: List[Point], shape: List[Point]):
-    """Add to `out` the parts of `dash` within the convex `shape`."""
-    for subject in _convex_parts(dash, is_convex(dash)):
-        var part = _clip_convex(subject, shape)
-        if len(part) >= 3:
-            out.polygons.append(part^)
+    """Add to `out` the parts of the convex `dash` within the convex
+    `shape`."""
+    var part = _clip_convex(dash, shape)
+    if len(part) >= 3:
+        out.polygons.append(part^)
 
 
 comptime _ROW_PX = 8.0
@@ -1105,12 +1106,7 @@ struct _Band(Movable):
         if corners and not self.notched:
             # With no notch for a dash to cross, its corners are enough.
             return True
-        # Across a notch, a dash that is not convex, such as a strip
-        # twisted where its middle turns sharply back, is cut as the
-        # triangles fanned from its first corner, and never kept whole.
-        var convex = is_convex(dash)
-        var check = convex and corners
-        if check:
+        if corners:
             # Measured in two reused buffers, so a dash the band holds,
             # nearly every one, allocates nothing.
             var covered = 0.0
@@ -1119,19 +1115,14 @@ struct _Band(Movable):
             var whole = abs(_signed_area2(dash))
             if covered >= whole - 2.0 * _ON_EDGE_PX * _perimeter(dash):
                 return True
-        var parts = List[List[Point]]()
-        var subjects = _convex_parts(dash, convex)
         var piece = List[Point]()
         for k in near:
             piece.clear()
             for i in range(self.starts[k], self.starts[k + 1]):
                 piece.append(self.points[i])
-            for ref subject in subjects:
-                var part = _clip_convex(subject, piece)
-                if len(part) >= 3:
-                    parts.append(part^)
-        for i in range(len(parts)):
-            out.polygons.append(parts[i].copy())
+            var part = _clip_convex(dash, piece)
+            if len(part) >= 3:
+                out.polygons.append(part^)
         return False
 
 
@@ -1160,17 +1151,6 @@ def is_convex(points: List[Point]) -> Bool:
         # Turning the same way all round, a crossed outline turns twice.
         turns += atan2(abs(turn), (b - a).dot(c - b))
     return turns < 1.5 * TAU
-
-
-def _convex_parts(points: List[Point], convex: Bool) -> List[List[Point]]:
-    """`points` as convex polygons: itself if `convex`, else the triangles
-    fanned from its first corner."""
-    if convex:
-        return [points.copy()]
-    var out = List[List[Point]](capacity=max(len(points) - 2, 0))
-    for i in range(1, len(points) - 1):
-        out.append([points[0], points[i], points[i + 1]])
-    return out^
 
 
 def _perimeter(points: List[Point]) -> Float64:
