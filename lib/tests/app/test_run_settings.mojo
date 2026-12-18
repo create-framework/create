@@ -15,7 +15,7 @@ from std.subprocess import run as run_command
 
 from _stops import _built
 from create import *
-from create.app.run import _title_of
+from create.app.run import _title_of, _words_of
 
 
 def _parse(arguments: List[String]) raises -> RunSettings:
@@ -236,8 +236,22 @@ def test_a_headless_run_with_no_limit_runs_until_quit() raises -> None:
 def test_a_run_without_a_title_is_titled_with_the_struct_s_name() raises -> (
     None
 ):
-    assert_equal(_title_of[QuitsOnFive](None), "QuitsOnFive")
+    assert_equal(_title_of[QuitsOnFive](None), "Quits On Five")
     assert_equal(_title_of[QuitsOnFive]("Headless"), "Headless")
+
+
+def test_a_struct_s_name_is_split_into_words_for_its_title() raises -> None:
+    assert_equal(_words_of("SpaceGame"), "Space Game")
+    assert_equal(_words_of("Asteroids"), "Asteroids")
+    assert_equal(_words_of("HTTPServer"), "HTTP Server")
+    assert_equal(_words_of("Asteroids3D"), "Asteroids 3D")
+    assert_equal(_words_of("Asteroids3DGame"), "Asteroids 3D Game")
+    assert_equal(_words_of("Level2Boss"), "Level 2 Boss")
+    assert_equal(_words_of("App2048"), "App 2048")
+    assert_equal(_words_of("GUI"), "GUI")
+    assert_equal(_words_of("lowercase"), "lowercase")
+    assert_equal(_words_of("snake_case"), "snake_case")
+    assert_equal(_words_of(""), "")
 
 
 def test_run_takes_settings_without_a_title() raises -> None:
