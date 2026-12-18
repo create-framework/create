@@ -108,10 +108,13 @@ def test_a_point_capsule_covers_its_circle() raises -> None:
                 )
 
 
-def _zero_radius(alignment: StrokeAlign) raises -> Canvas:
+def _zero_radius(
+    alignment: StrokeAlign, join: StrokeJoin = StrokeJoin.MITER
+) raises -> Canvas:
     var canvas = _canvas()
     canvas.stroke(Color.BLACK, 4)
     canvas.stroke_alignment(alignment)
+    canvas.stroke_join(join)
     canvas.capsule((-30, 0), (30, 0), 0)
     return canvas^
 
@@ -132,6 +135,24 @@ def test_zero_radius_strokes_along_its_spine() raises -> None:
     var outside = _zero_radius(StrokeAlign.OUTSIDE)
     assert_equal(outside.color_at((0.5, 3.5)), Color.BLACK)
     assert_true(not _inked(outside, (0.5, 4.5)), "past the outside band")
+
+
+def test_zero_radius_keeps_its_ends_round_whatever_the_join() raises -> None:
+    # Centred, 4 thick: a half disc of radius 2 past each end, as at any
+    # radius.
+    for join in [StrokeJoin.MITER, StrokeJoin.BEVEL, StrokeJoin.ROUND]:
+        var canvas = _zero_radius(StrokeAlign.CENTER, join)
+        assert_equal(canvas.color_at((31.5, 0.5)), Color.BLACK, String(join))
+        assert_true(not _inked(canvas, (31.5, 1.5)), String(join))
+
+
+def test_a_point_with_no_radius_strokes_a_dot() raises -> None:
+    var canvas = _canvas()
+    canvas.stroke(Color.BLACK, 4)
+    canvas.stroke_alignment(StrokeAlign.CENTER)
+    canvas.capsule((0, 0), (0, 0), 0)
+    assert_equal(canvas.color_at((1.5, 0.5)), Color.BLACK)
+    assert_true(not _inked(canvas, (1.5, 1.5)), "past the dot")
 
 
 def test_capsule_clips() raises -> None:

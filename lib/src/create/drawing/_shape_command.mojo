@@ -50,6 +50,7 @@ from ._command import (
     triangle_command,
 )
 from .style import _ResolvedStyle
+from .stroke_join import StrokeJoin
 from ._curve import FLATTEN_TOLERANCE_PX, circle_segments
 from ._transform import pixel_scale
 
@@ -123,10 +124,15 @@ def shape_command(
     """The polygon through the capsule's outline, each half circle in half
     the chords a circle of its radius is drawn with, its gradient spanning
     its bounds. With no radius it is the flat polygon through its spine's
-    ends: nothing inside, but a stroke on or outside its edge runs along
-    the spine, as on a flat rectangle."""
+    ends, or a circle with no radius where they meet: nothing inside, but
+    a stroke on or outside its edge runs along the spine. Its ends stay
+    round whatever the join, as they are at any radius."""
     if c.radius <= 0.0:
-        return polygon_command(transform, style, [c.start, c.end])
+        if c.start == c.end:
+            return circle_command(transform, style, c.start.x, c.start.y, 0.0)
+        var round = style
+        round.stroke_join = StrokeJoin.ROUND
+        return polygon_command(transform, round, [c.start, c.end])
     var steps = max(
         (circle_segments(c.radius * pixel_scale(transform, scale)) + 1) // 2, 2
     )
