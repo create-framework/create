@@ -9,9 +9,9 @@ One frame: the geometry and the rendering API.
 This is the object a program is handed to render a frame with. `width`/`height`
 are the screen extent and `left`/`right`/`bottom`/`top` its edges: use
 those rather than width arithmetic, since the origin is centred and two of
-them are negative. `scale` is the autoscale factor. Screen space is camera-independent: these don't know a
-`Camera` exists, since a program sets one on the canvas's transform, not on
-the geometry it reports.
+them are negative. `scale` is the autoscale factor. These are in screen space, which the
+camera doesn't move: `canvas.camera` changes where the world is drawn,
+not the geometry of the screen.
 
 A `mut` parameter because the program renders on it, and the recording it
 appends to is the frame's whole output. What it does *not* carry is a
@@ -54,6 +54,10 @@ Every pixel write blends source-over, so a fill, stroke, image, glyph, or
 unless `blend_mode` picks another way to combine them.
 
 Implements `Deinitable`, `Movable`.
+
+## Fields
+
+- `camera: Camera`: The camera the canvas draws through: which part of world space the canvas shows. Move it, and what is drawn after moves with it, in the same frame. It lasts from one frame to the next, like the autoclear and the colour scheme, so a camera set up in `__init__` holds until the program moves it. `canvas.overlay()` suspends it for a block.
 
 ## Constructors
 
@@ -317,7 +321,7 @@ def to_screen(self, local: Point) -> Point
 A point in the current transform's frame, in screen space: through the transform, then the camera (none inside `overlay`). Where something drawn at `local` lands on screen.
 
 For its position in world space, ask the camera:
-`camera.to_world(canvas.to_screen(local))`.
+`canvas.camera.to_world(canvas.to_screen(local))`.
 
 ### `clip`
 
@@ -357,21 +361,6 @@ A transform that can't be undone, such as `canvas.scale(0)`, squashes
 every local point onto a line or a point, so no local point answers
 for `screen`: the result is then `Point(nan, nan)`, which no shape
 contains.
-
-### `set_camera`
-
-```mojo
-def set_camera(mut self, camera: Camera)
-```
-
-Set the active camera. Applies to every render call and every nested `transform()` from here on, until changed again or `canvas.overlay()` suspends it, and resets to identity next frame, like the rest of the transform state.
-
-```mojo
-canvas.set_camera(self.camera)
-canvas.image(self.player.position, ...)  # world-space coordinates
-with canvas.overlay():
-    canvas.text("Score: " + str(self.score), (0, canvas.top() - 20))
-```
 
 ### `overlay`
 

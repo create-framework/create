@@ -94,7 +94,7 @@ struct Scene[n: Int](Program):
             canvas.background(Gradient.linear(half, half))
         elif Self.n == CAMERA_BACKGROUND:
             # The camera moves and zooms the world; the background stays put.
-            canvas.set_camera(Camera((50, 20), zoom=3.0))
+            canvas.camera = Camera((50, 20), zoom=3.0)
             canvas.background(_RED_TO_BLUE)
 
 

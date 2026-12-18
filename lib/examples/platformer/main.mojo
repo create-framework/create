@@ -67,7 +67,7 @@ struct Game(Program):
         )
 
         canvas.background(SKY)
-        canvas.set_camera(self.camera)
+        canvas.camera = self.camera
 
         with canvas.style(stroke_enabled=False):
             canvas.fill(GROUND)

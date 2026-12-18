@@ -7,12 +7,18 @@ struct Camera
 What part of world space maps onto the screen.
 
 `position` is the world point centred on screen; `zoom` scales around it
-(1.0 = no scaling). A field the program owns and moves on its own
-schedule (like `Image` or `Tween`), not something the run loop writes.
-`canvas.set_camera(camera)` applies it to every render call from that point on;
-the default identity camera behaves exactly like no camera at all.
+(1.0 = no scaling). Every canvas has one, `canvas.camera`, which it draws
+through: the frame's canvas keeps it from one frame to the next, so a
+camera set up in `__init__` holds until the program moves it. The
+default camera behaves exactly like no camera at all.
 
-Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
+```mojo
+# In `update`:
+canvas.camera.position = self.player.position
+canvas.image(self.player.image, self.player.position)  # world space
+```
+
+Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
 ## Fields
 
@@ -75,3 +81,17 @@ def to_screen(self, world: Point) -> Point
 ```
 
 A world-space point into screen space.
+
+## Special methods
+
+### `__eq__`
+
+```mojo
+def __eq__(self, other: Self) -> Bool
+```
+
+### `__ne__`
+
+```mojo
+def __ne__(self, other: Self) -> Bool
+```

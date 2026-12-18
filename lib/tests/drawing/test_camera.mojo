@@ -1,7 +1,12 @@
 # Camera tests: the matrix composition through run_headless (pixels prove the
 # pipeline), plus Camera's own arithmetic in isolation.
 
-from std.testing import TestSuite, assert_equal, assert_almost_equal
+from std.testing import (
+    TestSuite,
+    assert_almost_equal,
+    assert_equal,
+    assert_true,
+)
 
 from create import *
 from create.app.headless import run_headless
@@ -16,7 +21,7 @@ struct IdentityCameraRect(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_camera(Camera())
+        canvas.camera = Camera()
         canvas.disable_stroke()
         canvas.fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 20.0, 20.0)
@@ -40,7 +45,7 @@ struct PannedCameraRect(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_camera(Camera(Point(20.0, 0.0), 1.0))
+        canvas.camera = Camera(Point(20.0, 0.0), 1.0)
         canvas.disable_stroke()
         canvas.fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 20.0, 20.0)
@@ -62,7 +67,7 @@ struct ZoomedCameraRect(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_camera(Camera(Point(0.0, 0.0), 2.0))
+        canvas.camera = Camera(Point(0.0, 0.0), 2.0)
         canvas.disable_stroke()
         canvas.fill(Color.RED)
         canvas.rectangle((0.0, 0.0), 20.0, 20.0)
@@ -84,7 +89,7 @@ struct OverlayIgnoresCamera(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_camera(Camera(Point(50.0, 0.0), 1.0))
+        canvas.camera = Camera(Point(50.0, 0.0), 1.0)
         canvas.disable_stroke()
         canvas.fill(Color.RED)
         with canvas.overlay():
@@ -107,7 +112,7 @@ struct OverlayRestoresCamera(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_camera(Camera(Point(20.0, 0.0), 1.0))
+        canvas.camera = Camera(Point(20.0, 0.0), 1.0)
         canvas.disable_stroke()
         canvas.fill(Color.RED)
         with canvas.overlay():
@@ -152,6 +157,99 @@ def test_setting_zoom_changes_the_view() raises:
     camera.set_zoom(2)
     assert_equal(camera.zoom(), 2.0)
     assert_equal(camera.to_screen(Point(2, 3)), Point(4, 6))
+
+
+struct CameraSetInInit(Program):
+    """Sets the camera once, in `__init__`, and never again."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+        canvas.camera = Camera(Point(20.0, 0.0), 1.0)
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        canvas.disable_stroke()
+        canvas.fill(Color.RED)
+        canvas.rectangle((0.0, 0.0), 20.0, 20.0)
+
+
+def test_a_camera_set_in_init_lasts_into_later_frames() raises -> None:
+    # Panned 20 units right in `__init__`: the square at the origin lands 20
+    # pixels left of the centre in frame 3 as in frame 1.
+    var m = run_headless[CameraSetInInit](100, 100, frames=3)
+    assert_equal(m.pixel(30, 50), Color.RED)
+    assert_equal(m.pixel(50, 50), Color.BLACK)
+
+
+struct CameraMovedMidFrame(Program):
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        canvas.disable_stroke()
+        canvas.fill(Color.RED)
+        canvas.camera = Camera()
+        canvas.rectangle((0.0, 30.0), 10.0, 10.0)
+        # Moved by assigning a field: the canvas notices at the next draw.
+        canvas.camera.position = Point(20.0, 0.0)
+        canvas.fill(Color.BLUE)
+        canvas.rectangle((0.0, -30.0), 10.0, 10.0)
+
+
+def test_moving_the_camera_mid_frame_moves_only_what_follows() raises -> None:
+    var m = run_headless[CameraMovedMidFrame](100, 100)
+    # The first square, above the centre, is where no camera puts it.
+    assert_equal(m.pixel(50, 20), Color.RED)
+    # The second, below, is 20 pixels left of where it would be.
+    assert_equal(m.pixel(30, 80), Color.BLUE)
+    assert_equal(m.pixel(50, 80), Color.BLACK)
+
+
+struct OverlayRestoresAMovedCamera(Program):
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        canvas.disable_stroke()
+        canvas.fill(Color.RED)
+        canvas.camera = Camera()
+        canvas.rectangle((0.0, 0.0), 1.0, 1.0)  # builds the transform
+        canvas.camera.position = Point(20.0, 0.0)  # not drawn with yet
+        with canvas.overlay():
+            assert_equal(canvas.camera, Camera())
+        assert_equal(canvas.camera.position, Point(20.0, 0.0))
+        canvas.rectangle((0.0, 0.0), 20.0, 20.0)
+
+
+def test_overlay_restores_a_camera_moved_just_before_it() raises -> None:
+    var m = run_headless[OverlayRestoresAMovedCamera](100, 100)
+    assert_equal(m.pixel(30, 50), Color.RED)
+    assert_equal(m.pixel(55, 50), Color.BLACK)
+
+
+def test_an_offscreen_canvas_draws_through_its_camera() raises -> None:
+    var canvas = Canvas(100, 60, antialiasing=Antialiasing.OFF)
+    canvas.camera.position = Point(20.0, 0.0)
+    with canvas.style(fill=Color.RED, stroke_enabled=False):
+        canvas.rectangle((0.0, 0.0), 10.0, 10.0)
+    assert_equal(canvas.color_at((-20.0, 0.0)), Color.RED)
+    assert_equal(canvas.color_at((0.0, 0.0)), Color.TRANSPARENT)
+    # The camera lasts between uses of the canvas.
+    assert_equal(canvas.camera.position, Point(20.0, 0.0))
+
+
+def test_cameras_are_equal_when_their_values_are() raises -> None:
+    assert_true(Camera(Point(1.0, 2.0), 2.0) == Camera(Point(1.0, 2.0), 2.0))
+    assert_true(Camera(Point(1.0, 2.0), 2.0) != Camera(Point(1.0, 2.0), 3.0))
+    assert_true(Camera(Point(1.0, 2.0)) != Camera(Point(1.0, 3.0)))
 
 
 def main() raises:

@@ -36,7 +36,8 @@ rect.move_by(delta)`, `v.normalize()`, `line.split(t)`, `color.with(alpha=a)`. A
 point, colour, or matrix is never changed in place by a method; assign a field to change one. The
 types that change in place are those that hold state over time, and their methods act on that state
 (`tween.play()`, `table.sort(...)`): `Tween`, `Animator`, `Audio`, `UI` and its widgets, `Random`,
-`Table` and its `TableRow`, `PixelBuffer`, `Canvas`, `App` and its `Window`, `Time`, and `Input`.
+`Table` and its `TableRow`, `PixelBuffer`, `Canvas` and its `Camera`, `App` and its `Window`,
+`Time`, and `Input`.
 
 **`x.with(...)` is a copy with some of its parts changed.** A value whose parts a program often
 changes one at a time has a `with` method, such as `color.with(alpha=128)`. Its keywords are the
@@ -64,9 +65,9 @@ apart without reading the docs:
   one detail of a part is a keyword of the part's call: `stroke_thickness` is
   `canvas.stroke(thickness=)`, `shadow_blur` is `canvas.shadow(blur=)`. These are the only writes
   named by a noun. The style is written all through a frame and never read back, so the short name
-  goes to the write, and there is no getter to share it. The camera isn't part of the style, so it
-  keeps `canvas.set_camera`. The lint's `style-calls` rule checks the names and the types against
-  `Style`.
+  goes to the write, and there is no getter to share it. The camera isn't part of the style: it is a
+  field, `canvas.camera`, assigned and moved like any other. The lint's `style-calls` rule checks
+  the names and the types against `Style`.
 - **A yes-or-no state starts with `is_`:** `tween.is_playing()`, `app.window.is_resizable()`,
   `canvas.is_recording()`. So does the read of a setting that is on or off, paired with its `set_`
   method: `app.time.is_paused()` and `app.time.set_paused(paused)`. The two share the setting's

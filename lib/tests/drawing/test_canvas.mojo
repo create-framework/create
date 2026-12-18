@@ -1057,7 +1057,7 @@ struct ZoomedBezier(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_camera(Camera(zoom=8.0))
+        canvas.camera = Camera(zoom=8.0)
         canvas.stroke(Color.WHITE, thickness=1)
         canvas.draw(_zoomed_curve())
 
@@ -1505,7 +1505,7 @@ struct RotatedSectorUnderCamera(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.set_camera(Camera(Point(10.0, 0.0), 2.0))
+        canvas.camera = Camera(Point(10.0, 0.0), 2.0)
         canvas.fill(Color.WHITE)
         canvas.disable_stroke()
         # The upper right quarter turned a quarter: the upper left, in
@@ -1785,7 +1785,7 @@ struct ToWorldRoundTrip(Program):
         # The camera is part of the trip: zoom 2 about (5, 0), then the
         # transform, and back.
         var camera = Camera((5.0, 0.0), zoom=2.0)
-        canvas.set_camera(camera)
+        canvas.camera = camera
         with canvas.transform(Transform(translation=Vector(10.0, 20.0))):
             var screen = canvas.to_screen((0.0, 0.0))
             assert_almost_equal(screen.x, 10.0)

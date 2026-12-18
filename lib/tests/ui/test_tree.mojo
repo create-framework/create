@@ -158,7 +158,7 @@ def test_under_a_camera_the_tree_is_hit_where_it_is_drawn() raises -> None:
     var play = ui.add(Button("Play", Rectangle((300, 0), 100, 40)))
     var app = App()
     var canvas = _canvas()
-    canvas.set_camera(Camera(Point(300, 0)))
+    canvas.camera = Camera(Point(300, 0))
     point_at(app, (0, 0))
     ui.update(app, canvas)
     assert_true(ui[play].is_hovered())
