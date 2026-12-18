@@ -166,6 +166,13 @@ keeps a copy of the camera it built `_transform` for, and `_check_camera`, which
 back into `_PersistentCanvasState`, the one setting it writes back, since the canvas holds the live
 copy.
 
+A camera that has been shaken depends on the run clock (`create.time._run_clock`) while its value
+stays the same, so for such a camera the canvas also records the clock's time it built `_transform`
+at, and `_check_camera` rebuilds the transform when the clock has moved; an offscreen canvas
+outlives the frame. A camera that was never shaken never reads the clock. `canvas.parallax` and
+`canvas.overlay` are guards that swap `camera` for a block, a scaled copy or the identity, and put
+the saved one back on exit.
+
 **The loop picks the replay, not the backend.** `run` branches on its `backend` argument once, into
 the CPU loop or the GL one, and only the GL loops (`_run_gl`, `_headless_gl`) own a `GLRenderer`:
 built after their window, since its GL resources need a current context, and dropped before it. They

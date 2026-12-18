@@ -52,7 +52,9 @@ canvas.camera.position = canvas.camera.position.lerp(self.player, 0.1)
 
 That version follows faster at a higher frame rate, since it takes more steps a second. To make it
 the same at every frame rate, base the fraction on the time that passed: `1 - exp(-5 *
-app.time.delta)` closes the gap at the same rate however often it runs.
+app.time.delta)` closes the gap at the same rate however often it runs. A camera has this built in:
+`canvas.camera.follow(target, app.time.delta)` (see
+[Coordinates](../basics/coordinates.md#following)).
 
 `lerp` for numbers doesn't stop at 0 and 1: a `t` of 2 goes as far past `b` again, and -1 as far
 before `a`. That is sometimes what you want, but if not, keep `t` in range with `clamp` (below). A

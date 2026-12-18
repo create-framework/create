@@ -1,6 +1,6 @@
 """A platformer: a player that runs and double-jumps under gravity across
 platforms, and a camera that follows it through a world wider than the
-screen.
+screen, never shows past the world's edges, and shakes on a hard landing.
 
 A and D or a gamepad's left stick run, W or the south button jumps (again
 in the air); hold it to jump higher. A jump still works for 150 ms after
@@ -18,14 +18,25 @@ comptime WORLD_LEFT = -2400.0
 comptime WORLD_RIGHT = 2400.0
 comptime GROUND_TOP = -240.0
 comptime PLATFORM_THICKNESS = 24.0
+comptime WORLD_BOTTOM = GROUND_TOP - 120.0
+"""How far down the camera may look: a strip of the ground below its top."""
+comptime WORLD_TOP = 2000.0
+comptime WORLD = Rectangle(
+    (0, (WORLD_BOTTOM + WORLD_TOP) / 2),
+    WORLD_RIGHT - WORLD_LEFT,
+    WORLD_TOP - WORLD_BOTTOM,
+)
+"""What the camera may show."""
 comptime CAMERA_LEAD = 150.0
-"""How far above the camera's centre the player climbs before it follows."""
+"""How far above the camera's centre the player is kept, so a jump from the
+ground leaves the view still."""
+comptime HARD_LANDING = 1800.0
+"""Units/s of falling that shake the camera on landing."""
 
 comptime COLORS = ColorScheme.dark()
 comptime SKY = COLORS.background
 comptime GROUND = COLORS.surface_container
 comptime PLATFORM = Color.BLUE
-comptime WALL = COLORS.outline_variant
 comptime PLAYER = Color.RED
 comptime HINT = COLORS.on_surface_variant
 
@@ -34,7 +45,6 @@ struct Game(Program):
     var player: Player
     var platforms: List[Rectangle]
     """The ground first, then the platforms."""
-    var camera: Camera
 
     def __init__(out self, mut app: App, mut canvas: Canvas):
         app.input.bind_axis(
@@ -46,10 +56,13 @@ struct Game(Program):
         app.input.bind("jump", Key.W, Gamepad.SOUTH)
         self.player = Player(Point(0, GROUND_TOP + Player.HEIGHT / 2))
         self.platforms = platforms()
-        self.camera = Camera()
 
     def update(mut self, mut app: App, mut canvas: Canvas):
+        var falling = -self.player.velocity.y
         self.player.update(app, self.platforms)
+        var landed = self.player.velocity.y == 0
+        if landed and falling > HARD_LANDING:
+            canvas.camera.shake(strength=12, seconds=0.35)
 
         # The world's edges are the game's to enforce, not the player's.
         var half_w = Player.WIDTH / 2
@@ -59,15 +72,17 @@ struct Game(Program):
             position.y,
         )
 
-        # Follow the player sideways, and upwards only once it climbs past
-        # the lead, so a jump from the ground leaves the view still.
-        self.camera.position = Point(
-            self.player.position.x,
-            max(0.0, self.player.position.y - CAMERA_LEAD),
+        # Follow a point below the player, and keep the view inside the
+        # world: at the bottom, the world's edge holds the camera still while
+        # the player jumps from the ground.
+        canvas.camera.follow(
+            self.player.position - Vector(0, CAMERA_LEAD),
+            app.time.delta,
+            half_life=0.08,
         )
+        canvas.camera.keep_inside(WORLD, canvas.bounds())
 
         canvas.background(SKY)
-        canvas.camera = self.camera
 
         with canvas.style(stroke_enabled=False):
             canvas.fill(GROUND)
@@ -76,11 +91,6 @@ struct Game(Program):
             canvas.fill(PLATFORM)
             for i in range(1, len(self.platforms)):
                 canvas.draw(self.platforms[i])
-
-            # Walls past either edge, wide enough to fill the view there.
-            canvas.fill(WALL)
-            canvas.rectangle((WORLD_LEFT - 500, 0), 1000, 4000)
-            canvas.rectangle((WORLD_RIGHT + 500, 0), 1000, 4000)
 
             canvas.fill(PLAYER)
             canvas.draw(self.player)
