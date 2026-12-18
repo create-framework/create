@@ -3,16 +3,18 @@ calendar API, only monotonic counters.
 
 `clock_gettime(CLOCK_REALTIME)` fills a `timespec`
 `{ time_t tv_sec; long tv_nsec; }` (two 8-byte fields on 64-bit Linux and
-macOS), and `localtime_r` breaks `tv_sec` into a `struct tm`, whose first six
-fields are 4-byte `int`s: `tm_sec`, `tm_min`, `tm_hour`, `tm_mday`, `tm_mon`
-(0-based), `tm_year` (years since 1900). The rest of `struct tm` differs by
-platform but is never larger than 64 bytes, so a 16-int buffer covers it.
+macOS), and `localtime_r` breaks a `time_t` into a `struct tm`, which
+`mktime` turns back. Its first nine fields are 4-byte `int`s: `tm_sec`,
+`tm_min`, `tm_hour`, `tm_mday`, `tm_mon` (0-based), `tm_year` (years since
+1900), `tm_wday`, `tm_yday`, and `tm_isdst`. The rest of `struct tm` differs
+by platform but is never larger than 64 bytes, so a 16-int buffer covers it.
 """
 
 from std.ffi import external_call
 from std.reflection import SourceLocation, call_location
 
 from create._stop import _stop
+from create.math import Number, floor, is_finite
 
 comptime _CLOCK_REALTIME: Int32 = 0
 comptime _TM_INTS = 16
@@ -22,6 +24,11 @@ comptime _TM_HOUR = 2
 comptime _TM_DAY = 3
 comptime _TM_MONTH = 4
 comptime _TM_YEAR = 5
+comptime _TM_IS_DST = 8
+comptime _MOST_SECONDS = 1e17
+"""The most seconds from 1970, either way, `from_timestamp` hands libc: about
+three billion years, far past any year libc's calendar holds, and well
+inside `Int64`."""
 
 
 struct DateTime(Copyable, ImplicitlyCopyable, Movable, Writable):
@@ -131,19 +138,76 @@ struct DateTime(Copyable, ImplicitlyCopyable, Movable, Writable):
         _ = external_call["clock_gettime", Int32](
             _CLOCK_REALTIME, timespec.unsafe_ptr()
         )
+        return _local(timespec[0], Int(timespec[1]) // 1_000_000).value()
+
+    @staticmethod
+    @always_inline
+    def from_timestamp(seconds: Number) -> Self:
+        """The local date and time `seconds` after the start of 1970 in UTC,
+        the Unix time `timestamp()` gives: what reads a saved timestamp
+        back.
+
+        A fraction of a second is kept as milliseconds. A NaN or infinite
+        `seconds`, or one so far from 1970 that the system's calendar can't
+        give its date, stops the program.
+        """
+        var value = Float64(seconds)
+        if not is_finite(value):
+            _stop(
+                "DateTime.from_timestamp",
+                String("seconds must be a finite number, got ", value),
+                call_location(),
+            )
+        # Rounded, since a fraction such as 0.376 is stored a hair under.
+        var whole = floor(value)
+        var millisecond = Int(round((value - whole) * 1000))
+        if millisecond == 1000:
+            whole += 1
+            millisecond = 0
+        # Past `_MOST_SECONDS`, the year is too large for libc's calendar,
+        # and the conversion to `Int64` could overflow.
+        var local = Optional[DateTime]()
+        if abs(whole) <= _MOST_SECONDS:
+            local = _local(Int64(whole), millisecond)
+        if not local:
+            _stop(
+                "DateTime.from_timestamp",
+                String(
+                    (
+                        "seconds must give a date the system's calendar can"
+                        " hold, got "
+                    ),
+                    value,
+                ),
+                call_location(),
+            )
+        return local.take()
+
+    @always_inline
+    def timestamp(self) -> Float64:
+        """This local date and time as Unix time: the seconds since the start
+        of 1970 in UTC, milliseconds included.
+
+        It is one number that sorts and subtracts as the moments do, so it
+        is what to keep in a save file: `DateTime.from_timestamp` reads it
+        back. `target.timestamp() - now.timestamp()` is the seconds left
+        until `target`, for a countdown. On the night the clocks change, a
+        time the clocks skip is taken as the time an hour later, and a time
+        they repeat as either of the two. A field outside its range stops
+        the program.
+        """
+        self._check_date("DateTime.timestamp", call_location())
+        self._check_time("DateTime.timestamp", call_location())
         var tm = Array[Int32, _TM_INTS](fill=0)
-        _ = external_call["localtime_r", Int](
-            timespec.unsafe_ptr(), tm.unsafe_ptr()
-        )
-        return DateTime(
-            year=Int(tm[_TM_YEAR]) + 1900,
-            month=Int(tm[_TM_MONTH]) + 1,
-            day=Int(tm[_TM_DAY]),
-            hour=Int(tm[_TM_HOUR]),
-            minute=Int(tm[_TM_MINUTE]),
-            second=Int(tm[_TM_SECOND]),
-            millisecond=Int(timespec[1]) // 1_000_000,
-        )
+        tm[_TM_YEAR] = Int32(self.year - 1900)
+        tm[_TM_MONTH] = Int32(self.month - 1)
+        tm[_TM_DAY] = Int32(self.day)
+        tm[_TM_HOUR] = Int32(self.hour)
+        tm[_TM_MINUTE] = Int32(self.minute)
+        tm[_TM_SECOND] = Int32(self.second)
+        tm[_TM_IS_DST] = -1  # whether summer time applies is mktime's to say
+        var seconds = external_call["mktime", Int64](tm.unsafe_ptr())
+        return Float64(seconds) + Float64(self.millisecond) / 1000
 
     @always_inline
     def weekday(self) -> Int:
@@ -516,3 +580,25 @@ def _padded(value: Int, width: Int) -> String:
     while digits.byte_length() < width:
         digits = "0" + digits
     return digits^
+
+
+def _local(seconds: Int64, millisecond: Int) -> Optional[DateTime]:
+    """The local date and time `seconds` of Unix time give, with
+    `millisecond`, or `None` where libc can't break them into a date, such
+    as a year too large for its `int`."""
+    var time = Array[Int64, 1](fill=seconds)
+    var tm = Array[Int32, _TM_INTS](fill=0)
+    var result = external_call["localtime_r", Int](
+        time.unsafe_ptr(), tm.unsafe_ptr()
+    )
+    if result == 0:
+        return None
+    return DateTime(
+        year=Int(tm[_TM_YEAR]) + 1900,
+        month=Int(tm[_TM_MONTH]) + 1,
+        day=Int(tm[_TM_DAY]),
+        hour=Int(tm[_TM_HOUR]),
+        minute=Int(tm[_TM_MINUTE]),
+        second=Int(tm[_TM_SECOND]),
+        millisecond=millisecond,
+    )
