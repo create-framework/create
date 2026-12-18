@@ -82,6 +82,10 @@ def main() raises:
     elif which == "camera-shake-seconds":
         var camera = Camera()
         camera.shake(strength=1, seconds=0)
+    elif which == "canvas-parallax":
+        var canvas = Canvas(10, 10)
+        with canvas.parallax(-1):
+            pass
     elif which == "camera-nan-zoom":
         var camera = Camera()
         camera.set_zoom(Float64(0.0) / 0.0)

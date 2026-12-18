@@ -175,6 +175,11 @@ def test_camera_arguments() raises:
         "camera-shake-seconds",
         "Camera.shake: seconds must be more than 0, got 0.0",
     )
+    assert_stops(
+        "stops_drawing.mojo",
+        "canvas-parallax",
+        "Canvas.parallax: factor must be 0 or more, got -1.0",
+    )
 
 
 def test_a_nan_that_would_be_kept_stops() raises:

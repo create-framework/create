@@ -246,6 +246,29 @@ struct _OverlayGuard[origin: Origin[mut=True]](Movable):
         self._canvas[]._sync_transform()
 
 
+struct _ParallaxGuard[origin: Origin[mut=True]](Movable):
+    """Restores the camera `canvas.parallax` scaled, on scope exit. Only
+    `canvas.parallax` builds one."""
+
+    var _canvas: Pointer[Canvas, Self.origin]
+    var _saved_camera: Camera
+
+    def __init__(
+        out self, *, ref[Self.origin] _canvas: Canvas, _factor: Float64
+    ):
+        self._saved_camera = _canvas.camera
+        _canvas.camera = _canvas.camera._parallax(_factor)
+        _canvas._sync_transform()
+        self._canvas = Pointer(to=_canvas)
+
+    def __enter__(mut self):
+        pass
+
+    def __exit__(mut self):
+        self._canvas[].camera = self._saved_camera
+        self._canvas[]._sync_transform()
+
+
 struct _StyleGuard[origin: Origin[mut=True]](Movable):
     """Restores the style the frame had when the scope was entered.
 
@@ -1027,6 +1050,40 @@ struct Canvas(Movable, _GeometryTarget):
         if not self._user._invertible():
             return Point(nan[DType.float64](), nan[DType.float64]())
         return self._user_inv.apply(self.camera.to_world(screen))
+
+    @always_inline
+    def parallax(mut self, factor: Number) -> _ParallaxGuard[origin_of(self)]:
+        """Draw a `with` block as a layer `factor` times as far as the camera
+        moves: a factor of 0 stays put, as a sky does, 0.5 moves half as far,
+        as distant hills do, 1 is the camera itself, and more than 1 moves
+        further, as a foreground does. The camera's position and shake are
+        scaled by `factor`, its zoom is raised to the power `factor`, and its
+        rotation is kept.
+
+        Restores the camera on exit, including on an early return or a raise,
+        so a change to `canvas.camera` inside the block doesn't last. A
+        negative factor stops the program.
+
+        ```mojo
+        # In `update`:
+        with canvas.parallax(0):
+            canvas.image(self.sky, (0, 0), canvas.width(), canvas.height())
+        with canvas.parallax(0.5):
+            canvas.image(self.hills, (0, -100))
+        canvas.image(self.level, (0, 0))  # the world, through the camera
+        with canvas.parallax(1.5):
+            canvas.image(self.leaves, (0, -200))
+        ```
+        """
+        if not Float64(factor) >= 0:
+            _stop(
+                "Canvas.parallax",
+                String("factor must be 0 or more, got ", Float64(factor)),
+                call_location(),
+            )
+        return _ParallaxGuard[origin_of(self)](
+            _canvas=self, _factor=Float64(factor)
+        )
 
     def overlay(mut self) -> _OverlayGuard[origin_of(self)]:
         """Suspend the camera and any active transform for a `with` block, so
