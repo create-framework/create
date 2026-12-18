@@ -191,13 +191,16 @@ def test_alignment_leaves_a_stroke_off_shape_alone() raises -> None:
     assert_equal(canvas.color_at((20.5, 0)), Color.TRANSPARENT)
 
 
-def _flat_shape(alignment: StrokeAlign) raises -> Canvas:
+def _flat_shape(
+    alignment: StrokeAlign, join: StrokeJoin = StrokeJoin.MITER
+) raises -> Canvas:
     # A shape out along the x axis and back, with no area: 40 long, its
     # stroke 6 thick.
     var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
     canvas.fill(Color.RED)
     canvas.stroke(Color.WHITE, 6)
     canvas.stroke_alignment(alignment)
+    canvas.stroke_join(join)
     canvas.draw(Shape(Path((-20, 0)).line_to((20, 0))))
     return canvas^
 
@@ -218,6 +221,18 @@ def test_a_flat_shape_strokes_along_its_outline() raises -> None:
     assert_equal(outside.color_at((0.5, 5.5)), Color.WHITE)
     assert_equal(outside.color_at((0.5, -5.5)), Color.WHITE)
     assert_equal(outside.color_at((0.5, 6.5)), Color.TRANSPARENT)
+
+
+def test_a_flat_shape_s_ends_take_the_join() raises -> None:
+    # Centred, 6 thick: a round join turns a half disc of radius 3 round
+    # each end; a mitre is too long at a turn straight back, so it is
+    # bevelled, which is no turn at all.
+    var round = _flat_shape(StrokeAlign.CENTER, StrokeJoin.ROUND)
+    assert_equal(round.color_at((21.5, 1.5)), Color.WHITE)
+    assert_equal(round.color_at((22.5, 2.5)), Color.TRANSPARENT)
+    var mitred = _flat_shape(StrokeAlign.CENTER, StrokeJoin.MITER)
+    assert_equal(mitred.color_at((19.5, 0.5)), Color.WHITE)
+    assert_equal(mitred.color_at((20.5, 0.5)), Color.TRANSPARENT)
 
 
 comptime _THIN_KINDS = 8

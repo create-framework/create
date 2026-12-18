@@ -527,6 +527,22 @@ def _rim_corners(
             # Straight on: the rectangles meet flush on both sides.
             corners.append(_RimCorner(p, a, b, False, True))
             continue
+        if (a - b).magnitude() < 1e-9:
+            # Doubled straight back, as at a flat polygon's end or a
+            # spike's tip: the join turns right round the end, on the side
+            # of whatever lies beyond it, as if the polygon filled the
+            # wedge between the pieces whenever it leaves that side empty.
+            var beyond = p - a * (shortest * 1e-4)
+            corners.append(
+                _RimCorner(
+                    p,
+                    a,
+                    b,
+                    not _contains_point_near(shape, bands, beyond),
+                    True,
+                )
+            )
+            continue
         var probe = p + between.normalize() * (shortest * 1e-4)
         corners.append(
             _RimCorner(p, a, b, _contains_point_near(shape, bands, probe), True)
@@ -588,6 +604,10 @@ def _add_rim_band(
         var nb = Vector(-corner.b.y, corner.b.x)
         if nb.dot(corner.a) > 0.0:
             nb = -nb
+        if (corner.a - corner.b).magnitude() < 1e-9:
+            # Doubled back, the pieces lie on top of each other: their
+            # normals point either side of them.
+            nb = -na
         # The wedge between the two half rectangles, closed by the join:
         # the stroke turning round the corner, away from both pieces.
         var p = corner.position
