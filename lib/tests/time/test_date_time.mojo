@@ -90,5 +90,58 @@ def test_time_of_day_counts_seconds_since_midnight() raises -> None:
     assert_equal(d.time_of_day(), 14 * 3600 + 30 * 60 + 15.25)
 
 
+def test_the_names_start_with_january_and_sunday() raises -> None:
+    assert_equal(len(DateTime.month_names()), 12)
+    assert_equal(DateTime.month_names()[8], "September")
+    assert_equal(DateTime.month_names(short=True)[8], "Sep")
+    assert_equal(len(DateTime.weekday_names()), 7)
+    assert_equal(DateTime.weekday_names()[DateTime.SUNDAY], "Sunday")
+    assert_equal(DateTime.weekday_names(short=True)[DateTime.FRIDAY], "Fri")
+
+
+def _afternoon() -> DateTime:
+    return DateTime(
+        year=2026,
+        month=9,
+        day=5,
+        hour=14,
+        minute=7,
+        second=9,
+        millisecond=0,
+    )
+
+
+def test_format_replaces_each_code() raises -> None:
+    var d = _afternoon()
+    assert_equal(d.format("%H:%M:%S"), "14:07:09")
+    assert_equal(d.format("%A %d %B %Y"), "Saturday 05 September 2026")
+    assert_equal(d.format("%a %b %y, day %j"), "Sat Sep 26, day 248")
+    assert_equal(d.format("%I:%M %p"), "02:07 PM")
+    assert_equal(d.format("%F %T"), "2026-09-05 14:07:09")
+    assert_equal(d.format("100%% at %m/%d"), "100% at 09/05")
+    assert_equal(d.format("no codes"), "no codes")
+
+
+def test_a_dash_leaves_out_the_padding() raises -> None:
+    var d = _afternoon()
+    assert_equal(d.format("%-d %B, %-I %p"), "5 September, 2 PM")
+    assert_equal(d.format("%-m/%-d %-H:%-M:%-S"), "9/5 14:7:9")
+    assert_equal(_date(2026, 1, 9).format("%-j %j"), "9 009")
+
+
+def test_twelve_hour_clock_runs_from_12_to_11() raises -> None:
+    assert_equal(_date(2026, 1, 1).format("%I %p"), "12 AM")
+    var noon = DateTime(
+        year=2026,
+        month=1,
+        day=1,
+        hour=12,
+        minute=0,
+        second=0,
+        millisecond=0,
+    )
+    assert_equal(noon.format("%I %p"), "12 PM")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

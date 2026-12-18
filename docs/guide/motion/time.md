@@ -220,6 +220,23 @@ It has nothing to do with the run's clock: pausing or scaling time doesn't chang
 - `now.time_of_day()` is the seconds since midnight, milliseconds included, as a `Float64` that
   moves smoothly, for a clock's hands or a sky that follows the real day.
 
+**`now.format(pattern)` writes a reading as text**, with the codes of C's `strftime`: `%Y` is the
+year, `%m` the month, `%d` the day, `%H`, `%M`, and `%S` the hour, minute, and second, `%A` and `%B`
+the weekday's and the month's names, and `%I` and `%p` the hour on a 12-hour clock with `AM` or
+`PM`. Each number but the year has two digits, with a zero in front where it needs one, and a `-`
+after the `%` leaves the zero out. The API reference for `DateTime.format` lists every code.
+
+```mojo
+# In `update`:
+var now = DateTime.now()
+canvas.text(now.format("%H:%M:%S"), (0, 40))  # 14:07:09
+canvas.text(now.format("%A %-d %B %Y"), (0, 0))  # Saturday 5 September 2026
+```
+
+`DateTime.month_names()` and `DateTime.weekday_names()` are the names as lists, in English, from
+January and from Sunday, such as for a `Dropdown` of months or a calendar's header. Given
+`short=True`, they are three letters long: `Jan`, `Sun`.
+
 These stop the program when the reading has a field outside its range, such as a month of 13 in a
 `DateTime` built by hand.
 
