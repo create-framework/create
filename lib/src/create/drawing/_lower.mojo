@@ -160,17 +160,15 @@ def _dashed_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     var solid = c.copy()
     solid.paint.stroke_dash = StrokeDash.SOLID
     var band = shape_pieces(solid, m, scale)
-    out.fill_quads = band.fill_quads.copy()
-    out.fill_polygons = band.fill_polygons.copy()
-    out.add_stroke(
-        dashes_within(
-            dashes,
-            band.stroke_quads,
-            band.stroke_polygons,
-            notched=tangled and not _is_convex_region(c),
-        )
+    dashes = dashes_within(
+        dashes,
+        band.stroke_quads,
+        band.stroke_polygons,
+        notched=tangled and not _is_convex_region(c),
     )
-    return out^
+    band.clear_stroke()
+    band.add_stroke(dashes)
+    return band^
 
 
 def _is_convex_region(c: RenderCommand) -> Bool:
