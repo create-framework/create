@@ -12,7 +12,7 @@ rollover and report 13:59 at 12:59:59.999. Unlike `app.time`, this is
 the computer's clock, not the run's: it doesn't start at zero, and a
 headless run sees the real date.
 
-Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
+Implements `Comparable`, `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
 ## Constants
 
@@ -259,3 +259,33 @@ February has 29 in a leap year and 28 otherwise. With the weekday of
 the 1st, it is what a calendar's grid needs:
 `DateTime.days_in_month(now.year, now.month)` is how many squares
 this month fills. A month that isn't from 1 to 12 stops the program.
+
+## Special methods
+
+### `__lt__`
+
+```mojo
+def __lt__(self, other: Self) -> Bool
+```
+
+Whether this comes before `other`: `now >= deadline` once the deadline has passed.
+
+Compares the date and time as the clock shows them, from the year
+down to the millisecond. A `DateTime` doesn't keep the time zone's
+offset, so in the hour the clocks repeat when summer time ends, a
+reading from the second pass can come before one from the first. A
+`DateTime` built by hand with a field outside its range, such as an
+hour of 25, compares by its fields rather than by the moment it
+would roll over to.
+
+### `__eq__`
+
+```mojo
+def __eq__(self, other: Self) -> Bool
+```
+
+Whether the two show the same date and time, to the millisecond.
+
+A `DateTime` doesn't keep the time zone's offset, so two moments an
+hour apart, one from each pass through the hour the clocks repeat
+when summer time ends, can be equal.

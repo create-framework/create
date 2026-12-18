@@ -31,7 +31,9 @@ three billion years, far past any year libc's calendar holds, and well
 inside `Int64`."""
 
 
-struct DateTime(Copyable, ImplicitlyCopyable, Movable, Writable):
+struct DateTime(
+    Comparable, Copyable, Equatable, ImplicitlyCopyable, Movable, Writable
+):
     """A calendar date and local time of day, read all at once.
 
     `DateTime.now()` takes one reading, so its fields always agree with each
@@ -538,6 +540,43 @@ struct DateTime(Copyable, ImplicitlyCopyable, Movable, Writable):
                 ),
                 at,
             )
+
+    def __eq__(self, other: Self) -> Bool:
+        """Whether the two show the same date and time, to the millisecond.
+
+        A `DateTime` doesn't keep the time zone's offset, so two moments an
+        hour apart, one from each pass through the hour the clocks repeat
+        when summer time ends, can be equal.
+        """
+        return self._fields() == other._fields()
+
+    def __lt__(self, other: Self) -> Bool:
+        """Whether this comes before `other`: `now >= deadline` once the
+        deadline has passed.
+
+        Compares the date and time as the clock shows them, from the year
+        down to the millisecond. A `DateTime` doesn't keep the time zone's
+        offset, so in the hour the clocks repeat when summer time ends, a
+        reading from the second pass can come before one from the first. A
+        `DateTime` built by hand with a field outside its range, such as an
+        hour of 25, compares by its fields rather than by the moment it
+        would roll over to.
+        """
+        return self._fields() < other._fields()
+
+    def _fields(
+        self,
+    ) -> Tuple[Int, Int, Int, Int, Int, Int, Int]:
+        """The fields, from the year to the millisecond, to compare."""
+        return (
+            self.year,
+            self.month,
+            self.day,
+            self.hour,
+            self.minute,
+            self.second,
+            self.millisecond,
+        )
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
