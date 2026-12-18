@@ -125,7 +125,9 @@ def volume_bar(mut canvas: Canvas, label: String, level: Float64, y: Float64):
         if level > 0:
             canvas.fill(LEVEL)
             var w = BAR_WIDTH * level
-            canvas.rectangle((left + w / 2, y), w, 14, corner_radius=7)
+            canvas.rectangle(
+                (left, y), w, 14, anchor=Align.LEFT, corner_radius=7
+            )
 
     with canvas.style(
         text_color=TEXT, font_size=18, text_alignment=Align.RIGHT

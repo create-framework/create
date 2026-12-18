@@ -62,10 +62,8 @@ struct Pixels(Program):
 
         # The swatch shows the picked colour, with its channels written below
         # it.
-        with canvas.style(
-            fill=picked, stroke=OUTLINE, stroke_thickness=2, corner_radius=16
-        ):
-            canvas.rectangle(SWATCH.position, SWATCH.width, SWATCH.height)
+        with canvas.style(fill=picked, stroke=OUTLINE, stroke_thickness=2):
+            canvas.draw(SWATCH.with(corner_radius=16))
         with canvas.style(
             text_color=TEXT, font_size=20, text_alignment=Align.TOP
         ):

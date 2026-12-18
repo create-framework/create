@@ -72,9 +72,7 @@ struct Backends(Program):
         ]
         with canvas.style(fill=CARD, stroke_enabled=False):
             for card in cards:
-                canvas.rectangle(
-                    card.center(), card.width, card.height, corner_radius=16
-                )
+                canvas.draw(card.with(corner_radius=16))
 
         with canvas.style(text_color=CAPTION, font_size=16):
             for i in range(len(cards)):

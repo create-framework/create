@@ -117,10 +117,11 @@ struct Animations(Program):
 
         # The ground runs from its surface all the way to the bottom edge, so
         # it never floats over the background however tall the window is.
-        var height = GROUND - canvas.bottom()
         canvas.fill(GROUND_COLOR)
-        canvas.rectangle(
-            (0, canvas.bottom() + height / 2), canvas.right() * 2, height
+        canvas.draw(
+            Rectangle.from_corners(
+                (canvas.left(), canvas.bottom()), (canvas.right(), GROUND)
+            )
         )
 
         # Rendered four times the 32x32 source size: pixel art wants to be

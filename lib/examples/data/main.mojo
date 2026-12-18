@@ -68,7 +68,9 @@ struct Data(Program):
             var w = bar_room * row.float("score") / top_score
 
             canvas.fill(self.best if i == 0 else self.bar)
-            canvas.rectangle((bar_start + w / 2, y), w, row_height * 0.7)
+            canvas.rectangle(
+                (bar_start, y), w, row_height * 0.7, anchor=Align.LEFT
+            )
 
             with canvas.style(text_alignment=Align.RIGHT):
                 canvas.text(row.string("name"), (bar_start - 16, y))

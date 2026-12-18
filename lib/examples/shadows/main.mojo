@@ -118,9 +118,7 @@ struct Shadows(Program):
         var tiles = rows[0].columns(3, gap=GAP) + rows[1].columns(3, gap=GAP)
         with canvas.style(fill=TILE, stroke_enabled=False):
             for tile in tiles:
-                canvas.rectangle(
-                    tile.position, tile.width, tile.height, corner_radius=16
-                )
+                canvas.draw(tile.with(corner_radius=16))
 
         ref ui = self.ui
         with canvas.style(
