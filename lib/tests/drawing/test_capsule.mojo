@@ -108,11 +108,30 @@ def test_a_point_capsule_covers_its_circle() raises -> None:
                 )
 
 
-def test_zero_radius_draws_nothing() raises -> None:
+def _zero_radius(alignment: StrokeAlign) raises -> Canvas:
     var canvas = _canvas()
     canvas.stroke(Color.BLACK, 4)
+    canvas.stroke_alignment(alignment)
     canvas.capsule((-30, 0), (30, 0), 0)
-    assert_true(not _inked(canvas, (0.5, 0.5)), "no inside to fill or stroke")
+    return canvas^
+
+
+def test_zero_radius_has_no_inside_to_fill_or_stroke() raises -> None:
+    var canvas = _zero_radius(StrokeAlign.INSIDE)
+    assert_true(not _inked(canvas, (0.5, 0.5)), "on the spine")
+    assert_true(not _inked(canvas, (0.5, 1.5)), "beside the spine")
+
+
+def test_zero_radius_strokes_along_its_spine() raises -> None:
+    # Centred, the 4-thick band runs 2 either side of the spine; outside,
+    # 4 either side.
+    var center = _zero_radius(StrokeAlign.CENTER)
+    assert_equal(center.color_at((0.5, 1.5)), Color.BLACK)
+    assert_equal(center.color_at((0.5, -1.5)), Color.BLACK)
+    assert_true(not _inked(center, (0.5, 2.5)), "past the centred band")
+    var outside = _zero_radius(StrokeAlign.OUTSIDE)
+    assert_equal(outside.color_at((0.5, 3.5)), Color.BLACK)
+    assert_true(not _inked(outside, (0.5, 4.5)), "past the outside band")
 
 
 def test_capsule_clips() raises -> None:

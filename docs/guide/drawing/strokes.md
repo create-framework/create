@@ -35,6 +35,8 @@ The fill always stops where the stroke starts, so with `OUTSIDE` the fill covers
   `overlaps`, and `clip` use.
 - A stroke thick enough to reach the middle of a shape leaves no room for the fill, so it covers the
   whole shape in the stroke's colour.
+- A flat shape, such as a rectangle 0 high or a capsule with no radius, has no inside, so an
+  `INSIDE` stroke draws nothing. A centred or outside stroke still runs along its outline.
 - Shadows and a gradient fill follow the shape, not the stroke, so a gradient spans the true shape
   whatever the alignment.
 

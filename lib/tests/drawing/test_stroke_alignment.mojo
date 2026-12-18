@@ -191,6 +191,35 @@ def test_alignment_leaves_a_stroke_off_shape_alone() raises -> None:
     assert_equal(canvas.color_at((20.5, 0)), Color.TRANSPARENT)
 
 
+def _flat_shape(alignment: StrokeAlign) raises -> Canvas:
+    # A shape out along the x axis and back, with no area: 40 long, its
+    # stroke 6 thick.
+    var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
+    canvas.fill(Color.RED)
+    canvas.stroke(Color.WHITE, 6)
+    canvas.stroke_alignment(alignment)
+    canvas.draw(Shape(Path((-20, 0)).line_to((20, 0))))
+    return canvas^
+
+
+def test_a_flat_shape_has_no_inside_to_stroke() raises -> None:
+    var canvas = _flat_shape(StrokeAlign.INSIDE)
+    assert_equal(canvas.color_at((0.5, 0.5)), Color.TRANSPARENT)
+    assert_equal(canvas.color_at((0.5, -0.5)), Color.TRANSPARENT)
+
+
+def test_a_flat_shape_strokes_along_its_outline() raises -> None:
+    # Centred, the band runs 3 either side of the outline; outside, 6.
+    var center = _flat_shape(StrokeAlign.CENTER)
+    assert_equal(center.color_at((0.5, 2.5)), Color.WHITE)
+    assert_equal(center.color_at((0.5, -2.5)), Color.WHITE)
+    assert_equal(center.color_at((0.5, 3.5)), Color.TRANSPARENT)
+    var outside = _flat_shape(StrokeAlign.OUTSIDE)
+    assert_equal(outside.color_at((0.5, 5.5)), Color.WHITE)
+    assert_equal(outside.color_at((0.5, -5.5)), Color.WHITE)
+    assert_equal(outside.color_at((0.5, 6.5)), Color.TRANSPARENT)
+
+
 def _gradient_at(
     kind: Int, alignment: StrokeAlign, position: Point
 ) raises -> Color:

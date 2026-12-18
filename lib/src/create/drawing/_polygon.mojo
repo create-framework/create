@@ -133,8 +133,9 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     """
     var out = Pieces()
     ref polygon = c.payload[PolygonPayload]
-    # Fewer than three encloses nothing; not even a shadow grows from it.
-    if len(polygon.vertices) < 3:
+    # Two vertices enclose nothing, but a stroke on or outside the edge
+    # still runs along it, as on any flat polygon; one runs along nothing.
+    if len(polygon.vertices) < 2:
         return out^
     var shape = polygon.region()
     var grow = polygon.grow

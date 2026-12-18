@@ -122,10 +122,11 @@ def shape_command(
 ) -> RenderCommand:
     """The polygon through the capsule's outline, each half circle in half
     the chords a circle of its radius is drawn with, its gradient spanning
-    its bounds. With no radius there is no inside, and fewer than three
-    vertices draw nothing."""
+    its bounds. With no radius it is the flat polygon through its spine's
+    ends: nothing inside, but a stroke on or outside its edge runs along
+    the spine, as on a flat rectangle."""
     if c.radius <= 0.0:
-        return polygon_command(transform, style, List[Point]())
+        return polygon_command(transform, style, [c.start, c.end])
     var steps = max(
         (circle_segments(c.radius * pixel_scale(transform, scale)) + 1) // 2, 2
     )
