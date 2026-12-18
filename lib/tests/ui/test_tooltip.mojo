@@ -98,6 +98,41 @@ def test_none_takes_it_away() raises -> None:
     assert_false(Bool(ui._tip))
 
 
+def test_switched_off_none_shows_and_the_text_is_kept() raises -> None:
+    var ui = UI()
+    var play = ui.add(Button("Play", _BUTTON))
+    ui.set_tooltip(play, String("Start a new game"))
+    assert_true(ui.is_tooltips_enabled())
+    ui.disable_tooltips()
+    assert_false(ui.is_tooltips_enabled())
+    var app = App()
+    point_at(app, (0, 0))
+    _frame(ui, app, 0.0)
+    _frame(ui, app, 0.6)
+    assert_false(Bool(ui._tip))
+    assert_false(Bool(app.time._frame_wanted_at))
+    ui.focus(play)
+    _frame(ui, app, 0.7)
+    assert_false(Bool(ui._tip))
+    assert_equal(ui.tooltip(play).value(), "Start a new game")
+
+
+def test_switched_on_again_it_waits_for_the_pointer_to_rest() raises -> None:
+    var ui = UI()
+    var play = ui.add(Button("Play", _BUTTON))
+    ui.set_tooltip(play, String("Start a new game"))
+    ui.set_tooltips_enabled(False)
+    var app = App()
+    point_at(app, (0, 0))
+    _frame(ui, app, 0.0)
+    _frame(ui, app, 1.0)
+    ui.set_tooltips_enabled(True)
+    _frame(ui, app, 1.1)
+    assert_false(Bool(ui._tip))
+    _frame(ui, app, 1.6)
+    assert_true(Bool(ui._tip))
+
+
 def test_it_is_drawn_over_everything_outside_a_scroll_area() raises -> None:
     var ui = UI()
     var window = ui.add(ScrollArea(Rectangle((0, 0), 200, 60)))

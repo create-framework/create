@@ -417,6 +417,9 @@ ui.set_tooltip(difficulty, "How hard the enemies hit")
   label.
 - **A widget with no tooltip of its own** shows the one of the column, row, or panel it is in, so a
   tooltip given to a column shows over every widget in it.
+- **`ui.disable_tooltips()` switches every tooltip off** and `ui.enable_tooltips()` back on, each
+  widget keeping its text meanwhile, such as for a setting that turns tooltips off.
+  `ui.set_tooltips_enabled(shown)` takes a condition, such as whether a box is ticked.
 - **Its look** is set with `ui.set_style(tooltip=...)`: a small box, in the text colour with its
   text in the surface colour unless styled, so it stands out from what it covers.
 
