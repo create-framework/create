@@ -974,6 +974,30 @@ struct Canvas(Movable, _GeometryTarget):
             _canvas=self, _region=capture.command.take(), _invert=invert
         )
 
+    def view(self) -> Rectangle:
+        """The part of world space the canvas shows through its camera, as a
+        rectangle: centred on the camera's position, the screen's size divided
+        by the zoom, and turned with the camera. Test what to draw against it
+        to skip what is off screen.
+
+        It answers in world space whatever transform is current. Inside
+        `overlay`, which suspends the camera, it is the screen, `bounds()`.
+
+        ```mojo
+        # In `update`:
+        for tree in self.trees:
+            if canvas.view().overlaps(tree.bounds()):
+                canvas.draw(tree)
+        ```
+        """
+        var zoom = self.camera.zoom()
+        return Rectangle(
+            self.camera.to_world(self.bounds().center()),
+            self._width / zoom,
+            self._height / zoom,
+            rotation=self.camera.rotation(),
+        )
+
     def to_local(self, screen: Point) -> Point:
         """A screen-space point (`app.input.mouse_position`, say) in the current
         transform's frame: back through the camera (none inside `overlay`),

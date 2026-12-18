@@ -114,6 +114,22 @@ canvas.camera.follow(
 )
 ```
 
+### `keep_inside`
+
+```mojo
+def keep_inside(mut self, world: Rectangle, screen: Rectangle)
+```
+
+Move the camera the least it takes for its view of `screen` to stay inside `world`, so the screen never shows past the world's edges. `screen` is the screen in screen space, `canvas.bounds()`: the camera doesn't know its canvas. Along a side where `world` is smaller than the view, it centres the view on `world` instead. When the view is turned, it keeps the view's upright bounding box inside. Call it after moving the camera.
+
+A turned `world` stops the program.
+
+```mojo
+# In `update`:
+canvas.camera.follow(self.player.position, app.time.delta)
+canvas.camera.keep_inside(self.level, canvas.bounds())
+```
+
 ### `rotation`
 
 ```mojo
