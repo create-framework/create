@@ -65,6 +65,19 @@ def now() -> Self
 
 The current local date and time, in the system's time zone.
 
+### `from_timestamp`
+
+```mojo
+@staticmethod
+def from_timestamp(seconds: Number) -> Self
+```
+
+The local date and time `seconds` after the start of 1970 in UTC, the Unix time `timestamp()` gives: what reads a saved timestamp back.
+
+A fraction of a second is kept as milliseconds. A NaN or infinite
+`seconds`, or one so far from 1970 that the system's calendar can't
+give its date, stops the program.
+
 ## Methods
 
 ### `with`
@@ -89,6 +102,22 @@ This date and time with the fields named changed, and the rest kept.
 midnight that started today, and `now.with(year=now.year + 1)` the
 same moment a year on. The fields are kept as given, as the
 constructor keeps them.
+
+### `timestamp`
+
+```mojo
+def timestamp(self) -> Float64
+```
+
+This local date and time as Unix time: the seconds since the start of 1970 in UTC, milliseconds included.
+
+It is one number that sorts and subtracts as the moments do, so it
+is what to keep in a save file: `DateTime.from_timestamp` reads it
+back. `target.timestamp() - now.timestamp()` is the seconds left
+until `target`, for a countdown. On the night the clocks change, a
+time the clocks skip is taken as the time an hour later, and a time
+they repeat as either of the two. A field outside its range stops
+the program.
 
 ### `weekday`
 

@@ -82,5 +82,48 @@ def test_format_needs_every_field_in_range() raises:
     )
 
 
+def test_from_timestamp_needs_a_finite_number() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "from-timestamp-nan",
+        "DateTime.from_timestamp: seconds must be a finite number, got nan",
+    )
+
+
+def test_from_timestamp_needs_a_date_the_calendar_holds() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "from-timestamp-far",
+        (
+            "DateTime.from_timestamp: seconds must give a date the system's"
+            " calendar can hold, got 1e+30"
+        ),
+    )
+    assert_stops(
+        "stops_time.mojo",
+        "from-timestamp-year",
+        (
+            "DateTime.from_timestamp: seconds must give a date the system's"
+            " calendar can hold, got 9e+16"
+        ),
+    )
+
+
+def test_timestamp_needs_every_field_in_range() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "timestamp-day",
+        (
+            "DateTime.timestamp: day must be from 1 to 30 in month 4 of 2026,"
+            " got 31"
+        ),
+    )
+    assert_stops(
+        "stops_time.mojo",
+        "timestamp-minute",
+        "DateTime.timestamp: minute must be from 0 to 59, got -5",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
