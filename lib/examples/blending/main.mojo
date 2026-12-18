@@ -49,7 +49,7 @@ struct Blending(Program):
         # thin light seam whenever the window scale puts an edge mid-pixel.
         canvas.background(Color.BLACK)
 
-        var bar_w = (canvas.right() - canvas.left()) / Float64(BARS)
+        var bar_w = canvas.width() / Float64(BARS)
         for i in range(BARS):
             var gray = UInt8(i * 255 // (BARS - 1))
             canvas.fill(Color(gray, gray, gray))

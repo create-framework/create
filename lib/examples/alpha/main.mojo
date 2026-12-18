@@ -33,7 +33,7 @@ struct Alpha(Program):
         canvas.rectangle((-185, 20), 300, 240, corner_radius=16)
         canvas.rectangle(CARD, 300, 240, corner_radius=16)
 
-        # OverlAlphaing translucent colours mix where they cross.
+        # Overlapping translucent colours mix where they cross.
         canvas.fill(Color.RED.with(alpha=128))
         canvas.circle((-225, -5), 60)
         canvas.fill(Color.GREEN.with(alpha=128))

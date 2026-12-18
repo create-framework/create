@@ -53,35 +53,35 @@ struct Shadows(Program):
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         # The panel of widgets on the left, each setting one part of the
         # shadow. `update` places the panel, which stacks them.
-        var ui = UI()
-        ui.set_color_scheme(COLORS)
-        var panel = ui.add(Panel())
-        _ = ui.add(Label("Shadows", style=Style(font_size=28)), panel)
-        _ = ui.add(Space(), panel)
+        self.ui = UI()
+        self.ui.set_color_scheme(COLORS)
+        self.panel = self.ui.add(Panel())
+        _ = self.ui.add(Label("Shadows", style=Style(font_size=28)), self.panel)
+        _ = self.ui.add(Space(), self.panel)
 
-        var blur = add_setting(ui, panel, "Blur", BLUR, 0, 40)
-        var spread = add_setting(ui, panel, "Spread", SPREAD, 0, 20)
-        var offset_x = add_setting(ui, panel, "Offset x", OFFSET.x, -20, 20)
-        var offset_y = add_setting(ui, panel, "Offset y", OFFSET.y, -20, 20)
-        var darkness = add_setting(ui, panel, "Darkness", DARKNESS, 0, 255)
+        self.blur = add_setting(self.ui, self.panel, "Blur", BLUR, 0, 40)
+        self.spread = add_setting(self.ui, self.panel, "Spread", SPREAD, 0, 20)
+        self.offset_x = add_setting(
+            self.ui, self.panel, "Offset x", OFFSET.x, -20, 20
+        )
+        self.offset_y = add_setting(
+            self.ui, self.panel, "Offset y", OFFSET.y, -20, 20
+        )
+        self.darkness = add_setting(
+            self.ui, self.panel, "Darkness", DARKNESS, 0, 255
+        )
 
-        _ = ui.add(Space(), panel)
-        var inset = ui.add(Checkbox("Inset"), panel)
-        var follows = ui.add(Checkbox("Follows transform"), panel)
+        _ = self.ui.add(Space(), self.panel)
+        self.inset = self.ui.add(Checkbox("Inset"), self.panel)
+        self.follows_transform = self.ui.add(
+            Checkbox("Follows transform"), self.panel
+        )
 
-        _ = ui.add(Space(), panel)
-        var reset = ui.add(Button("Reset", style=Button.TONAL), panel)
+        _ = self.ui.add(Space(), self.panel)
+        self.reset = self.ui.add(
+            Button("Reset", style=Button.TONAL), self.panel
+        )
 
-        self.ui = ui^
-        self.panel = panel
-        self.blur = blur
-        self.spread = spread
-        self.offset_x = offset_x
-        self.offset_y = offset_y
-        self.darkness = darkness
-        self.inset = inset
-        self.follows_transform = follows
-        self.reset = reset
         self.logo = Image.load("../../../assets/logo/png/logo-light-cutout.png")
         self.angle = 0
 

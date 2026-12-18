@@ -56,7 +56,7 @@ struct Beziers(Program):
         # is let go.
         if app.input.just_pressed(Mouse.LEFT):
             for i in range(len(self.handles)):
-                if (mouse - self.handles[i]).magnitude() <= GRAB_RADIUS:
+                if mouse.distance(self.handles[i]) <= GRAB_RADIUS:
                     self.dragging = i
 
         if app.input.just_released(Mouse.LEFT):

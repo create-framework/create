@@ -56,7 +56,7 @@ struct Data(Program):
         # The rows share the height below the title, and the best score's bar
         # takes all the room the widest label leaves.
         var top_score = self.scores.row(0).float("score")
-        var row_height = (canvas.top() - canvas.bottom() - 160) / Float64(
+        var row_height = (canvas.height() - 160) / Float64(
             self.scores.row_count()
         )
         var bar_start = canvas.left() + 180
