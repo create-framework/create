@@ -27,7 +27,7 @@ struct Arcs(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas):
         # Two progress rings off one tween. Angles count counter-clockwise
-        # from +x because y is up, so the clockwise ring (cyan, like a
+        # from +x because y is up, so the clockwise ring (blue, like a
         # clock's hand) starts at the top and sweeps negatively.
         var sweep = TAU * self.progress.value()
         var clockwise = Point(-200, -20)

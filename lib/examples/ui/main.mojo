@@ -78,7 +78,10 @@ struct Menu(Program):
             pages.append(self.ui.add(Column(), tabs, page=i))
 
         self.buttons = ButtonsPage(self.ui, pages[0])
-        self.toggles = TogglesPage(self.ui, pages[1])
+        # The dark theme switch starts as the run's scheme is, which
+        # `--dark` or `--light` picks.
+        var dark = canvas.color_scheme().background.luminance() < 0.18
+        self.toggles = TogglesPage(self.ui, pages[1], dark)
         self.values = ValuesPage(self.ui, pages[2])
         self.lists = ListsPage(self.ui, pages[3])
 

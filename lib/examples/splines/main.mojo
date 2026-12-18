@@ -103,7 +103,7 @@ struct Splines(Program):
             self.travelled = 0
         var dot = spline.at_distance(self.travelled)
 
-        # Translucent, so any joint painted twice would show as a brighter
+        # Translucent, so any joint painted twice would show as a darker
         # seam; there is none, closed or not.
         with canvas.style(
             stroke=CURVE,
