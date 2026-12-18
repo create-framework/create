@@ -380,6 +380,29 @@ every local point onto a line or a point, so no local point answers
 for `screen`: the result is then `Point(nan, nan)`, which no shape
 contains.
 
+### `parallax`
+
+```mojo
+def parallax(mut self, factor: Number) -> _ParallaxGuard[origin_of(self)]
+```
+
+Draw a `with` block as a layer `factor` times as far as the camera moves: a factor of 0 stays put, as a sky does, 0.5 moves half as far, as distant hills do, 1 is the camera itself, and more than 1 moves further, as a foreground does. The camera's position and shake are scaled by `factor`, its zoom is raised to the power `factor`, and its rotation is kept.
+
+Restores the camera on exit, including on an early return or a raise,
+so a change to `canvas.camera` inside the block doesn't last. A
+negative factor stops the program.
+
+```mojo
+# In `update`:
+with canvas.parallax(0):
+    canvas.image(self.sky, (0, 0), canvas.width(), canvas.height())
+with canvas.parallax(0.5):
+    canvas.image(self.hills, (0, -100))
+canvas.image(self.level, (0, 0))  # the world, through the camera
+with canvas.parallax(1.5):
+    canvas.image(self.leaves, (0, -200))
+```
+
 ### `overlay`
 
 ```mojo

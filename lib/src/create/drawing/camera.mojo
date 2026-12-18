@@ -1,4 +1,4 @@
-from std.math import cos, exp2, floor, sin
+from std.math import cos, exp2, floor, pow, sin
 from std.reflection import SourceLocation, call_location
 from create._stop import _stop
 from create.geometry.rectangle import Rectangle
@@ -313,6 +313,18 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         var turned = (world - self.position).rotate(-(self._rotation + turn))
         var moved = turned * self._zoom + offset
         return Point(moved.x, moved.y)
+
+    def _parallax(self, factor: Float64) -> Camera:
+        """This camera as a layer `factor` times as far away sees it: the
+        position and the shake scaled by `factor`, the zoom raised to it, and
+        the rotation kept. `canvas.parallax` draws through it."""
+        var layer = self
+        layer.position = Point(
+            self.position.x * factor, self.position.y * factor
+        )
+        layer._zoom = pow(self._zoom, factor)
+        layer._shake_strength = self._shake_strength * factor
+        return layer
 
     def _has_shaken(self) -> Bool:
         """Whether a shake is running, or has finished but not been forgotten
