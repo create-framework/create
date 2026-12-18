@@ -73,38 +73,134 @@ A camera shows part of a larger world, and moves over it, as a film camera follo
 a game's world be much bigger than the screen: the level is laid out once, in world coordinates, and
 the camera decides which part of it the player sees.
 
-A camera controls the view in two ways:
+Every canvas has a camera, `canvas.camera`, and draws through it: every render call, and every
+transform block, is placed by it. Move it whenever you like, and what you draw after moves with it.
+Unlike the transform, the camera lasts from one frame to the next, so a camera set up in `__init__`
+holds until you move it.
+
+A camera controls the view in three ways:
 
 - **`position`** is the point of the world shown at the centre of the screen. Moving it moves the
   view: as the camera's position goes right, the world appears to slide left.
 - **`zoom()`** is how much the world is magnified around that point. At 1, the default, one unit of
   the world is one unit on the screen. At 2, everything appears twice as big, so only half as much
   of the world fits across the screen; at 0.5, everything appears half as big, and twice as much
-  fits. Set it with `camera.set_zoom(value)`. A zoom that is not more than 0 stops the program.
+  fits. Set it with `canvas.camera.set_zoom(value)`. A zoom that is not more than 0 stops the
+  program.
+- **`rotation()`** is how far the view is turned about that point, in radians counter-clockwise (see
+  [Angles](../math/angles.md)). Turning the view counter-clockwise makes the world appear to turn
+  clockwise. Set it with `canvas.camera.set_rotation(radians)`.
 
-Every canvas has a camera, `canvas.camera`, and draws through it: every render call, and every
-transform block, is placed by it. Move it whenever you like, and what you draw after moves with it.
-Unlike the transform, the camera lasts from one frame to the next, so a camera set up in `__init__`
-holds until you move it.
+```mojo
+# In `__init__`: start zoomed in on the player.
+canvas.camera = Camera(self.player.position, zoom=2)
+
+# In `update`: a view that turns with a ship, so the ship always points up the screen.
+canvas.camera.position = self.ship.position
+canvas.camera.set_rotation(self.ship.heading - PI / 2)
+```
+
+### Following
 
 A camera that follows the player is the commonest kind. Setting its position to the player's each
-frame works, but the view then jerks with every sudden move. Moving it a fraction of the way towards
-the player each frame instead makes it trail smoothly behind: it catches up quickly when far away,
-and gently as it closes in. The fraction is worked out from the time that passed, so the camera
-follows at the same pace at any frame rate (see [Interpolation](../math/interpolation.md#lerp)):
+frame works, but the view then jerks with every sudden move. `follow` moves the camera part of the
+way towards a target instead, so it trails smoothly behind: it catches up quickly when far away, and
+gently as it closes in. It takes the time that passed, so it follows at the same pace at any frame
+rate:
 
 ```mojo
 # In `update`, with a `player` field that has a `position`:
-var follow = 1 - exp(-5 * app.time.delta)
-canvas.camera.position = canvas.camera.position.lerp(
-    self.player.position, follow
-)
-var zoom = clamp(  # the mouse wheel zooms in and out
-    canvas.camera.zoom() * (1 + app.input.mouse_wheel.y * 0.1), 0.25, 4.0
-)
-canvas.camera.set_zoom(zoom)
-# Everything drawn from here on is drawn in world coordinates.
+canvas.camera.follow(self.player.position, app.time.delta)
 ```
+
+How closely it follows is its `half_life`: the seconds the camera takes to close half the gap to the
+target, 0.15 unless you give one. A smaller half-life follows more tightly, and a larger one more
+lazily. Call `follow` once a frame: called twice, it moves twice as far.
+
+A **dead zone** lets the player move about the middle of the screen without the camera moving at
+all. Give `follow` a rectangle in screen space, and the camera holds still while the target is
+inside it, and follows only once the target leaves, just far enough to bring it back to the edge:
+
+```mojo
+# In `update`: the camera moves only once the player leaves a box about the centre.
+canvas.camera.follow(
+    self.player.position,
+    app.time.delta,
+    dead_zone=Rectangle((0, 0), 300, 200),
+)
+```
+
+To keep the player off-centre, for example lower on the screen so more of what is above shows,
+follow a point beside the player rather than the player: `self.player.position - Vector(0, 150)`
+keeps the player 150 units below the centre.
+
+### Zooming about a point
+
+`set_zoom` zooms about the centre of the screen. Given `about`, a point on the screen, it zooms
+about that point instead, so the world under it stays where it is. Zooming about the mouse lets the
+player zoom towards whatever they point at:
+
+```mojo
+# In `update`: the mouse wheel zooms in and out, towards the pointer.
+var zoom = canvas.camera.zoom() * pow(1.15, app.input.mouse_wheel.y)
+canvas.camera.set_zoom(clamp(zoom, 0.25, 4.0), about=app.input.mouse_position)
+```
+
+### What the camera sees
+
+`canvas.view()` is the part of the world on screen, as a `Rectangle` in world coordinates, turned
+when the camera is. Testing what you draw against it lets you skip what is off screen, which matters
+in a large world full of things:
+
+```mojo
+# In `update`, with a `trees: List[Circle]` field:
+var view = canvas.view()
+for tree in self.trees:
+    if view.overlaps(tree):
+        canvas.draw(tree)
+```
+
+`canvas.camera.keep_inside(world, canvas.bounds())` moves the camera the least it takes for the
+screen never to show past the edges of `world`, a rectangle in world coordinates, such as a level's
+extent. Where the world is smaller than the screen, it centres the screen on the world. Call it
+after moving the camera:
+
+```mojo
+# In `update`, with a `level: Rectangle` field:
+canvas.camera.follow(self.player.position, app.time.delta)
+canvas.camera.keep_inside(self.level, canvas.bounds())
+```
+
+### Shake
+
+`canvas.camera.shake(strength, seconds)` shakes the view, as from an explosion or a hard landing. It
+starts `strength` screen units out and settles to nothing over `seconds`, on its own: you don't have
+to update it. The shake is kept apart from the camera's position, so it doesn't fight `follow`, and
+it runs on the run's time, so pausing the time holds it (see [Time](../motion/time.md)).
+
+```mojo
+# In `update`:
+if self.player.hit:
+    canvas.camera.shake(strength=8, seconds=0.3)
+```
+
+### Parallax
+
+In a side-scrolling game, the background often moves more slowly than the world, as distant hills
+do, which makes the scene look deep. `with canvas.parallax(factor):` draws its block as a layer that
+moves `factor` times as far as the camera: 0 stays put, as a sky does, 0.5 moves half as far, and
+more than 1 moves further than the world, as leaves in the foreground do:
+
+```mojo
+# In `update`:
+with canvas.parallax(0.2):
+    canvas.image(self.mountains, (0, 100))  # far away
+with canvas.parallax(0.6):
+    canvas.image(self.hills, (0, 0))  # nearer
+canvas.image(self.level, (0, 0))  # the world itself
+```
+
+### The screen and the mouse
 
 Some things should stay put on the screen while the camera moves, such as the score and a health
 bar. Draw them inside `with canvas.overlay():`, which suspends the camera for its block:
