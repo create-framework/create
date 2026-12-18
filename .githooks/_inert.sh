@@ -7,7 +7,7 @@
 is_inert() {
     case "$1" in
         *.md | LICENSE | .gitignore | .git-blame-ignore-revs \
-            | .github/ISSUE_TEMPLATE/* | .agents/* | .claude/* | .vscode/* \
+            | .github/ISSUE_TEMPLATE/* | .agents/* | .vscode/* \
             | skills-lock.json) return 0 ;;
     esac
     return 1

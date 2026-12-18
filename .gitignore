@@ -6,6 +6,10 @@
 .vscode/*
 !.vscode/settings.json
 
+# Agent config of a particular tool, such as Claude Code's: personal, like an IDE's.
+# The skills for every agent are in .agents/skills/.
+.claude/
+
 # build artifacts
 *.mojoc
 /build/
