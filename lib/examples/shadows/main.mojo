@@ -195,10 +195,14 @@ def add_setting(
     maximum: Float64,
 ) -> WidgetHandle[Slider]:
     """A line of the panel: `name`, and a slider beside it setting one part
-    of the shadow, in whole steps."""
+    of the shadow, in whole steps. The slider starts from nothing and grows
+    into the room the name leaves, so the line fits the panel at any width.
+    """
     var line = ui.add(Row(), panel)
     _ = ui.add(Label(name), line, width=LABEL_WIDTH)
-    return ui.add(Slider(value, minimum, maximum, step=1), line)
+    return ui.add(
+        Slider(value, minimum, maximum, step=1), line, width=0, grow=1
+    )
 
 
 def main() raises:
