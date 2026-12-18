@@ -35,7 +35,7 @@ _CO_AUTHOR = re.compile(r"^co-authored-by:(?P<who>.*)$", re.IGNORECASE)
 # What a co-author trailer written by an AI tool names: the tool, the model, or
 # its maker's no-reply address.
 _AI_CO_AUTHOR = re.compile(
-    r"\b(?:claude|anthropic|chatgpt|openai|codex|copilot|gemini|cursor|aider|devin)\b"
+    r"\b(?:devin|anthropic|chatgpt|openai|codex|copilot|gemini|cursor|claude|aider)\b"
     r"|<noreply@",
     re.IGNORECASE,
 )
