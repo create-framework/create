@@ -245,6 +245,12 @@ January and from Sunday, such as for a `Dropdown` of months or a calendar's head
 These stop the program when the reading has a field outside its range, such as a month of 13 in a
 `DateTime` built by hand.
 
+**Two readings compare by their date and time**, from the year down to the millisecond, so `if
+DateTime.now() >= self.deadline:` asks whether the deadline has passed, and `==` whether two show
+the same date and time. A `DateTime` doesn't keep the time zone's offset, so in the hour the clocks
+repeat when summer time ends, a reading from the second pass can compare as earlier than one from
+the first.
+
 **`now.timestamp()` is the moment as one number**, its Unix time: the seconds since the start of
 1970 in UTC, milliseconds included. One number sorts and subtracts as the moments do, so it is what
 to keep in a save file, and `DateTime.from_timestamp(seconds)` reads it back as a local date and

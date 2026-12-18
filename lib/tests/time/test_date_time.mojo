@@ -189,5 +189,16 @@ def test_a_timestamp_keeps_its_fraction_as_milliseconds() raises -> None:
     assert_equal(DateTime.from_timestamp(start + 0.9996).second, 1)
 
 
+def test_dates_compare_as_their_moments() raises -> None:
+    var d = _afternoon()
+    assert_true(d == _afternoon())
+    assert_true(d != d.with(millisecond=1))
+    assert_true(d < d.with(millisecond=1))
+    assert_true(d.with(month=8, day=31) < d)
+    assert_true(d.with(year=2027, month=1) > d)
+    assert_true(d <= d and d >= d)
+    assert_false(d < d)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
