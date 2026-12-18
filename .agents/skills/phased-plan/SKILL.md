@@ -32,7 +32,7 @@ If the scope is still unclear after that, ask the user rather than reading on at
 
 ## Where the plan lives
 
-Write the plan into a dedicated plan folder, such as `~/.claude/plans/` for Claude Code, named
+Write the plan into a dedicated plan folder, such as `~/.<harness>/plans/`, named
 after the branch: `<branch>.md`. Don't write it into the repository, or under `/tmp` or any other
 folder that is cleared automatically.
 
