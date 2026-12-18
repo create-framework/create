@@ -14,5 +14,47 @@ def test_days_in_month_needs_a_month() raises:
     )
 
 
+def test_weekday_needs_a_month() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "weekday-month",
+        "DateTime.weekday: month must be from 1 to 12, got 0",
+    )
+
+
+def test_day_of_year_needs_a_day_the_month_has() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "day-of-year-day",
+        (
+            "DateTime.day_of_year: day must be from 1 to 28 in month 2 of 2026,"
+            " got 29"
+        ),
+    )
+
+
+def test_time_of_day_needs_each_part_in_range() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "time-of-day-hour",
+        "DateTime.time_of_day: hour must be from 0 to 23, got 24",
+    )
+    assert_stops(
+        "stops_time.mojo",
+        "time-of-day-minute",
+        "DateTime.time_of_day: minute must be from 0 to 59, got 60",
+    )
+    assert_stops(
+        "stops_time.mojo",
+        "time-of-day-second",
+        "DateTime.time_of_day: second must be from 0 to 60, got -1",
+    )
+    assert_stops(
+        "stops_time.mojo",
+        "time-of-day-millisecond",
+        "DateTime.time_of_day: millisecond must be from 0 to 999, got 1000",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

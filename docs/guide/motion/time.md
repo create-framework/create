@@ -212,6 +212,17 @@ canvas.text(String(now.hour) + " o'clock", (0, 0))
 It has nothing to do with the run's clock: pausing or scaling time doesn't change it. See
 [lib/examples/clock](../../../lib/examples/clock/main.mojo).
 
+**A reading can say more than its fields:**
+
+- `now.weekday()` is the day of the week, from `DateTime.SUNDAY` (0) to `DateTime.SATURDAY` (6).
+- `now.day_of_year()` counts the days from 1 January, which is 1, so it makes a seed that changes
+  once a day: `Random(now.year * 1000 + now.day_of_year())`.
+- `now.time_of_day()` is the seconds since midnight, milliseconds included, as a `Float64` that
+  moves smoothly, for a clock's hands or a sky that follows the real day.
+
+These stop the program when the reading has a field outside its range, such as a month of 13 in a
+`DateTime` built by hand.
+
 **The calendar's rules** are on `DateTime` too. `DateTime.is_leap_year(year)` says whether a year
 has a 29 February, and `DateTime.days_in_month(year, month)` how many days a month has, from 28
 to 31.

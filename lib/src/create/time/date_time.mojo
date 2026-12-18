@@ -35,6 +35,21 @@ struct DateTime(Copyable, ImplicitlyCopyable, Movable, Writable):
     headless run sees the real date.
     """
 
+    comptime SUNDAY = 0
+    """What `weekday()` gives on a Sunday."""
+    comptime MONDAY = 1
+    """What `weekday()` gives on a Monday."""
+    comptime TUESDAY = 2
+    """What `weekday()` gives on a Tuesday."""
+    comptime WEDNESDAY = 3
+    """What `weekday()` gives on a Wednesday."""
+    comptime THURSDAY = 4
+    """What `weekday()` gives on a Thursday."""
+    comptime FRIDAY = 5
+    """What `weekday()` gives on a Friday."""
+    comptime SATURDAY = 6
+    """What `weekday()` gives on a Saturday."""
+
     var year: Int
     """The full year, such as 2026."""
 
@@ -77,6 +92,67 @@ struct DateTime(Copyable, ImplicitlyCopyable, Movable, Writable):
             millisecond=Int(timespec[1]) // 1_000_000,
         )
 
+    @always_inline
+    def weekday(self) -> Int:
+        """The day of the week, from `DateTime.SUNDAY` (0) to
+        `DateTime.SATURDAY` (6).
+
+        ```mojo
+        # In `update`:
+        var day = DateTime.now().weekday()
+        if day == DateTime.SATURDAY or day == DateTime.SUNDAY:
+            canvas.text("Weekend!", (0, 0))
+        ```
+
+        A month that isn't from 1 to 12, or a day the month doesn't have,
+        stops the program.
+        """
+        self._check_date("DateTime.weekday", call_location())
+        # Sakamoto's method: January and February count as months of the
+        # year before, so a leap day falls at the end of a year.
+        var offsets: List[Int] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
+        var y = self.year - 1 if self.month < 3 else self.year
+        return (
+            y
+            + y // 4
+            - y // 100
+            + y // 400
+            + offsets[self.month - 1]
+            + self.day
+        ) % 7
+
+    @always_inline
+    def day_of_year(self) -> Int:
+        """Which day of its year this is, from 1 (1 January) to 365, or 366
+        on 31 December of a leap year.
+
+        It changes once a day, so it makes a daily seed:
+        `Random(now.year * 1000 + now.day_of_year())` gives every player the
+        same puzzle today, and a new one tomorrow. A month that isn't from 1
+        to 12, or a day the month doesn't have, stops the program.
+        """
+        self._check_date("DateTime.day_of_year", call_location())
+        var day = self.day
+        for month in range(1, self.month):
+            day += _days_in_month(self.year, month)
+        return day
+
+    @always_inline
+    def time_of_day(self) -> Float64:
+        """The seconds since midnight, milliseconds included: from 0 to just
+        under 86,400.
+
+        It moves smoothly, so it can drive a clock's hands or a sky that
+        follows the real day. `time_of_day() / 3600` is the hour as a
+        fraction, such as 14.5 at half past two in the afternoon. An hour,
+        minute, second, or millisecond outside its range stops the program.
+        """
+        self._check_time("DateTime.time_of_day", call_location())
+        return (
+            Float64(self.hour * 3600 + self.minute * 60 + self.second)
+            + Float64(self.millisecond) / 1000
+        )
+
     @staticmethod
     def is_leap_year(year: Int) -> Bool:
         """Whether `year` has 366 days, with a 29 February.
@@ -99,6 +175,57 @@ struct DateTime(Copyable, ImplicitlyCopyable, Movable, Writable):
         """
         _check_month("DateTime.days_in_month", month, call_location())
         return _days_in_month(year, month)
+
+    def _check_date(self, subject: StaticString, at: SourceLocation):
+        """Stop the program, naming `subject`, unless the month is from 1 to
+        12 and the day one the month has."""
+        _check_month(subject, self.month, at)
+        var days = _days_in_month(self.year, self.month)
+        if self.day < 1 or self.day > days:
+            _stop(
+                subject,
+                String(
+                    "day must be from 1 to ",
+                    days,
+                    " in month ",
+                    self.month,
+                    " of ",
+                    self.year,
+                    ", got ",
+                    self.day,
+                ),
+                at,
+            )
+
+    def _check_time(self, subject: StaticString, at: SourceLocation):
+        """Stop the program, naming `subject`, unless the hour, minute,
+        second, and millisecond are each in their range."""
+        if self.hour < 0 or self.hour > 23:
+            _stop(
+                subject,
+                String("hour must be from 0 to 23, got ", self.hour),
+                at,
+            )
+        if self.minute < 0 or self.minute > 59:
+            _stop(
+                subject,
+                String("minute must be from 0 to 59, got ", self.minute),
+                at,
+            )
+        if self.second < 0 or self.second > 60:
+            _stop(
+                subject,
+                String("second must be from 0 to 60, got ", self.second),
+                at,
+            )
+        if self.millisecond < 0 or self.millisecond > 999:
+            _stop(
+                subject,
+                String(
+                    "millisecond must be from 0 to 999, got ", self.millisecond
+                ),
+                at,
+            )
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
