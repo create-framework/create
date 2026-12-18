@@ -14,6 +14,16 @@ def main() raises:
         _ = DateTime(2026, 0, 1, 0, 0, 0, 0).weekday()
     elif which == "day-of-year-day":
         _ = DateTime(2026, 2, 29, 0, 0, 0, 0).day_of_year()
+    elif which == "from-timestamp-nan":
+        _ = DateTime.from_timestamp(Float64(0.0) / 0.0)
+    elif which == "from-timestamp-far":
+        _ = DateTime.from_timestamp(1e30)
+    elif which == "from-timestamp-year":
+        _ = DateTime.from_timestamp(9e16)  # year 2.85 billion, past an int
+    elif which == "timestamp-day":
+        _ = DateTime(2026, 4, 31).timestamp()
+    elif which == "timestamp-minute":
+        _ = DateTime(2026, 4, 30, 0, -5).timestamp()
     elif which == "format-code":
         _ = DateTime(2026, 1, 1, 0, 0, 0, 0).format("%H:%Q")
     elif which == "format-lone-percent":

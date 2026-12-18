@@ -245,6 +245,17 @@ January and from Sunday, such as for a `Dropdown` of months or a calendar's head
 These stop the program when the reading has a field outside its range, such as a month of 13 in a
 `DateTime` built by hand.
 
+**`now.timestamp()` is the moment as one number**, its Unix time: the seconds since the start of
+1970 in UTC, milliseconds included. One number sorts and subtracts as the moments do, so it is what
+to keep in a save file, and `DateTime.from_timestamp(seconds)` reads it back as a local date and
+time. The difference of two is the seconds between them, such as for a countdown:
+
+```mojo
+# In `update`, with a `new_year: DateTime` field set to `DateTime(2027, 1, 1)`:
+var left = self.new_year.timestamp() - DateTime.now().timestamp()
+canvas.text(String(Int(left / 86400)) + " days to go", (0, 0))
+```
+
 **The calendar's rules** are on `DateTime` too. `DateTime.is_leap_year(year)` says whether a year
 has a 29 February, and `DateTime.days_in_month(year, month)` how many days a month has, from 28
 to 31.

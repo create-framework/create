@@ -161,5 +161,33 @@ def test_with_changes_only_what_it_names() raises -> None:
     assert_equal(d.hour, 14)
 
 
+def test_a_timestamp_reads_back_as_the_same_moment() raises -> None:
+    var d = DateTime(2026, 9, 5, 14, 7, 9, 250)
+    assert_equal(String(DateTime.from_timestamp(d.timestamp())), String(d))
+    var now = DateTime.now()
+    assert_equal(String(DateTime.from_timestamp(now.timestamp())), String(now))
+
+
+def test_timestamps_count_seconds() raises -> None:
+    # January, when no clocks change.
+    var day = (
+        DateTime(2027, 1, 13).timestamp() - DateTime(2027, 1, 12).timestamp()
+    )
+    assert_equal(day, 86400.0)
+    var later = DateTime(2027, 1, 12, 0, 0, 1, 500).timestamp()
+    assert_equal(later - DateTime(2027, 1, 12).timestamp(), 1.5)
+
+
+def test_a_timestamp_keeps_its_fraction_as_milliseconds() raises -> None:
+    var start = DateTime(2027, 1, 12).timestamp()
+    var d = DateTime.from_timestamp(start + 2.75)
+    assert_equal(d.second, 2)
+    assert_equal(d.millisecond, 750)
+    for millisecond in range(1000):
+        var back = DateTime.from_timestamp(start + Float64(millisecond) / 1000)
+        assert_equal(back.millisecond, millisecond)
+    assert_equal(DateTime.from_timestamp(start + 0.9996).second, 1)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
