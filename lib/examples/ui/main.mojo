@@ -9,8 +9,8 @@ tooltip saying what kind it is, shown while Show tooltips is ticked.
 Each page is built in a file of its own (`buttons.mojo`, `toggles.mojo`,
 `values.mojo`, and `lists.mojo`), as a struct that adds its widgets to the
 `UI` and reports what the player did to them. This file builds the panel,
-the tabs, and a column for each page, shows the selected tab's page, and
-shows what the pages report in a line at the foot.
+the tabs, and a column for each tab's page, which the tabs show while it is
+selected, and shows what the pages report in a line at the foot.
 
 A menu changes only when the player does something, so it runs frames only
 then (`FrameMode.ON_DEMAND`): while nothing happens, it uses no CPU.
@@ -47,8 +47,6 @@ comptime RAISED = Style(
 struct Menu(Program):
     var ui: UI
     var panel: WidgetHandle[Panel]
-    var tabs: WidgetHandle[Tabs]
-    var pages: List[WidgetHandle[Column]]
     var buttons: ButtonsPage
     var toggles: TogglesPage
     var values: ValuesPage
@@ -68,22 +66,21 @@ struct Menu(Program):
         )
         self.ui.set_tooltip(title, LABEL)
 
-        self.tabs = self.ui.add(
+        var tabs = self.ui.add(
             Tabs(["Buttons", "Toggles", "Values", "Lists"]), self.panel
         )
-        self.ui.set_tooltip(self.tabs, "Tabs: pick the page that shows")
+        self.ui.set_tooltip(tabs, "Tabs: pick the page that shows")
 
-        # A column for each tab, all in the same place: only the selected one
-        # shows.
-        self.pages = List[WidgetHandle[Column]]()
+        # A column for each tab, its page: the tabs show the selected one
+        # beneath them.
+        var pages = List[WidgetHandle[Column]]()
         for i in range(4):
-            self.pages.append(self.ui.add(Column(), self.panel))
-            self.ui.set_visible(self.pages[i], i == 0)
+            pages.append(self.ui.add(Column(), tabs, page=i))
 
-        self.buttons = ButtonsPage(self.ui, self.pages[0])
-        self.toggles = TogglesPage(self.ui, self.pages[1])
-        self.values = ValuesPage(self.ui, self.pages[2])
-        self.lists = ListsPage(self.ui, self.pages[3])
+        self.buttons = ButtonsPage(self.ui, pages[0])
+        self.toggles = TogglesPage(self.ui, pages[1])
+        self.values = ValuesPage(self.ui, pages[2])
+        self.lists = ListsPage(self.ui, pages[3])
 
         # What the pages report, at the foot of the panel whatever the page.
         _ = self.ui.add(Space(), self.panel, grow=1)
@@ -104,14 +101,6 @@ struct Menu(Program):
 
         self.ui.update(app, canvas)
         canvas.draw(self.ui)
-
-        # Show the selected tab's page. The menu is already drawn, so ask for
-        # another frame to show it at once.
-        if self.ui[self.tabs].just_changed():
-            var selected = self.ui[self.tabs].selected
-            for i in range(len(self.pages)):
-                self.ui.set_visible(self.pages[i], i == selected)
-            app.time.request_frame()
 
         # Each page reports what the player did to it, if anything.
         var reports = [

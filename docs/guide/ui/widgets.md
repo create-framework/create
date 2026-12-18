@@ -93,8 +93,8 @@ the widget.
   dropdown for a longer list, and a column of checkboxes to choose several.
 - **Tabs** switch between pages of a menu. The tabs share the width equally, and the selected one's
   text is in the accent colour, with a line beneath it. A click selects a tab, and in a `UI` the
-  left and right arrows and a gamepad's push move the selection while it has focus. Tabs only report
-  which is selected: show each tab's page with `ui.set_visible`, as [Switching
+  left and right arrows and a gamepad's push move the selection while it has focus. In a `UI`, each
+  tab can have a page that shows while it is selected, as [Switching
   pages](#switching-pages-with-tabs) shows.
 - **A dropdown** chooses one of many options, such as a screen resolution, where a choice group
   would take too much room. A click on its field opens a list of the options; a click on one chooses
@@ -344,26 +344,26 @@ for name in ["Forest", "Caves", "Castle", "Sky", "Moon"]:
 
 ### Switching pages with tabs
 
-**Give each tab a page and show only the selected one.** Put a column for each page in the same
-place, under the tabs, and hide all but the first. When the tabs report a change, show the selected
-tab's page and hide the others. A hidden page takes no room, so each page is laid out where the
-first one was:
+**Add each tab's page to the tabs, with `page=`.** `ui.add(Column(), tabs, page=0)` adds the page of
+the first tab. The selected tab's page shows beneath the tabs and the others are hidden, so the tabs
+switch their pages themselves, in the same frame a tab is clicked:
 
 ```mojo
-# In `__init__`, building the `ui` field and keeping the handles:
+# In `__init__`, building the `ui` field:
 var tabs = ui.add(Tabs(["General", "Audio"]), column)
-var general = ui.add(Column(), column)
+var general = ui.add(Column(), tabs, page=0)
 _ = ui.add(TextField(placeholder="Your name"), general)
-var audio = ui.add(Column(), column)
+var audio = ui.add(Column(), tabs, page=1)
 _ = ui.add(Slider(0.8, 0, 1), audio)
-ui.hide(audio)
-
-# In `update`, after the tree's `update`:
-if self.ui[self.tabs].just_changed():
-    var selected = self.ui[self.tabs].selected
-    self.ui.set_visible(self.general, selected == 0)
-    self.ui.set_visible(self.audio, selected == 1)
 ```
+
+- **The tabs and their selected page take room as one** in what the tabs are in, the page a gap
+  beneath the strip. A hidden page takes no room, so a short page leaves room below it. Tabs given a
+  `grow` give the room it brings to the page.
+- **A page belongs to its tabs**: hiding, disabling, or removing the tabs does the same to their
+  pages. `ui.set_visible` can still hide a page, which then stays hidden while its tab is selected.
+- **A widget added to `Tabs` needs a `page`**, and a `page` given for any other parent, or a
+  negative one, stops the program.
 
 ## Turning widgets
 

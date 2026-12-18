@@ -72,10 +72,11 @@ def add[W: Copyable, P: Copyable](
     width: OptionalNumber = None,
     height: OptionalNumber = None,
     align: Optional[Align] = None,
+    page: Optional[Int] = None,
 ) -> WidgetHandle[W]
 ```
 
-Add `widget` inside `parent`: drawn after it and after what was added inside it before, and in the look of what it sits on. Only a `Panel`, `Column`, `Row`, or `ScrollArea` can be a parent; anything else doesn't compile.
+Add `widget` inside `parent`: drawn after it and after what was added inside it before, and in the look of what it sits on. Only a `Panel`, `Column`, `Row`, `ScrollArea`, or `Tabs` can be a parent; anything else doesn't compile.
 
 A widget added with a `rect` of its own is placed by hand, and its
 `rect` is measured from `parent`: its position is how far it is from
@@ -112,6 +113,22 @@ column's or row's own `align`, and a widget given a `width` in a
 column, or a `height` in a row, is centred across it unless aligned.
 A negative or NaN `grow`, `width`,
 or `height` stops the program.
+
+Added to `Tabs`, `widget` is the page of the tab `page` counts from
+0 at the left, shown beneath the tabs while that tab is selected and
+hidden while another is, so the tabs switch their pages themselves.
+Pages stack as in a column, and the tabs and their selected page
+take room in what the tabs are in as one:
+
+```mojo
+# In `__init__`: two pages, one under each tab.
+var tabs = ui.add(Tabs(["General", "Audio"]), panel)
+var general = ui.add(Column(), tabs, page=0)
+var audio = ui.add(Column(), tabs, page=1)
+```
+
+A widget added to `Tabs` without a `page`, a `page` given for any
+other parent, or a negative `page` stops the program.
 
 ### `get`
 
@@ -155,7 +172,8 @@ def set_visible[W: Copyable](mut self, handle: WidgetHandle[W], visible: Bool)
 Show the widget `handle` names, and everything inside it, or hide them: a hidden part of the tree isn't drawn, takes no room in a column or row, reacts to nothing, takes no focus, and lets go of focus it has. Its widgets keep their fields, so showing it again brings it back as it was.
 
 `set_visible` takes a condition; for a fixed choice, `show` and
-`hide` read better.
+`hide` read better. A page of `Tabs` shows only while its tab is
+selected as well.
 
 ```mojo
 # In `update`: the advanced settings show while their box is ticked.

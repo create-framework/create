@@ -132,22 +132,25 @@ answers differ for every kind. The public API never shows the `Variant`: `ui.add
 `WidgetHandle[W]`, and `ui[handle]` is a reference to the `W` inside it.
 
 **A hidden node is skipped, and a removed one frees its place.** `ui.set_visible` (or `ui.show` and
-`ui.hide`) sets a node's `visible`, and every walk of the tree leaves a hidden node out along with
-what is inside it: `_drawing_order`, which hit-testing, focus, and drawing go by, and layout, where
-a hidden node takes no slot. `update` still updates a hidden node, as a disabled one, so it lets go
-of the mouse and reports no click while hidden. `ui.remove` takes a node and what is inside it off
-their parent, swaps each widget for a `Space` so it lets go of what it held, and frees its place in
-`_nodes` for the next node added. Each node counts its `generation`, how many nodes had its place
-before it, and a `WidgetHandle` carries the one it was made for, so `_index_of`, which every handle
-goes through, stops the program when a handle outlives its widget rather than reaching the node that
-took its place. A handle also carries its `UI`'s identity, the address of the heap cell `_identity`,
-which stays put when the `UI` is moved, so a handle used on another `UI` stops the program too. What
-`ui.add` takes is checked when the program is compiled: the widget must be a kind `_Widget` holds,
-and a parent a panel, column, row, or scroll area (`_holds_widgets`). `_check_tree` asserts that the
-links agree, at every layout and around every removal: walking down from the roots reaches each node
-in use exactly once, each child names its parent, a root has none, and a removed node is free and
-linked to nothing. Its message names the first link that disagrees (`_tree_fault`), worked out only
-when the assert fails.
+`ui.hide`) sets a node's `visible`. A page of `Tabs`, added with `page=` (`_Placement.page`), is
+also hidden while its tab isn't selected: `_select_pages` sets its `unselected` at every layout, and
+`update` lays out again in the frame a tab is selected, so the new page is drawn at once.
+`_Node.shown()` says whether a node is neither, and every walk of the tree leaves a hidden node out
+along with what is inside it: `_drawing_order`, which hit-testing, focus, and drawing go by, and
+layout, where a hidden node takes no slot. `update` still updates a hidden node, as a disabled one,
+so it lets go of the mouse and reports no click while hidden. `ui.remove` takes a node and what is
+inside it off their parent, swaps each widget for a `Space` so it lets go of what it held, and frees
+its place in `_nodes` for the next node added. Each node counts its `generation`, how many nodes had
+its place before it, and a `WidgetHandle` carries the one it was made for, so `_index_of`, which
+every handle goes through, stops the program when a handle outlives its widget rather than reaching
+the node that took its place. A handle also carries its `UI`'s identity, the address of the heap
+cell `_identity`, which stays put when the `UI` is moved, so a handle used on another `UI` stops the
+program too. What `ui.add` takes is checked when the program is compiled: the widget must be a kind
+`_Widget` holds, and a parent a panel, column, row, or scroll area (`_holds_widgets`). `_check_tree`
+asserts that the links agree, at every layout and around every removal: walking down from the roots
+reaches each node in use exactly once, each child names its parent, a root has none, and a removed
+node is free and linked to nothing. Its message names the first link that disagrees (`_tree_fault`),
+worked out only when the assert fails.
 
 `Slider.step` is a public field. An invalid step stops the program when the slider is updated. Both
 `Slider.update` and `UI.update` pass the program's call location to the check.
@@ -199,6 +202,9 @@ in its column or row: a `width` or `height` given there replaces the measured on
 row places it from that. A node added with no size (`_UNSIZED`) is marked `sized_by_ui` and given
 its preferred size every frame, unless its parent places it. A column, row, panel, or scroll area
 places only such children: a node added with a size of its own is placed by hand, and takes no room.
+Tabs with pages measure as a column of their strip and the selected page; `_split_tabs` gives the
+strip the top of their room at the height it prefers, and the page the room a gap beneath it, which
+`_place_stack` fills as a column does.
 
 **A child placed by hand is measured from its parent.** `ui.add` with a sized widget, and
 `ui.place`, keep a node's rect in `_Node.local`: an offset from its parent's centre, in the parent's
