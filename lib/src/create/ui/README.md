@@ -26,7 +26,7 @@ rules.
 | `widget.mojo` | `Widget`, the trait every widget value shares: `update`, then drawn with `canvas.draw` |
 | `hoverable.mojo`, `clickable.mojo` | `Hoverable` and `Clickable`, what can be asked of a widget after its `update` |
 | `_pointer.mojo` | `_Pointer`, what the mouse did to a widget value: hovered, held, dragged this frame, and this frame's press and click, mouse or keyboard, kept between its `update`s; `_Clickable`, which answers `Clickable`'s queries from a widget's `_Pointer`, so each widget writes them only as `_pointer_state` |
-| `_tree_widget.mojo` | `_TreeWidget`, what a `UI` asks of each widget it updates, measures, and places through one branch: `_update`, `_measure`, and `_place`, with the same signature in every widget |
+| `_tree_widget.mojo` | `_TreeWidget`, what a `UI` asks of each widget it updates, measures, and places through one branch: `_update`, `_measure`, and `_place`, with the same signature in every widget; `_Changing`, a widget whose value a person changes, asked after its update whether it `just_changed` |
 | `checkbox.mojo` | `Checkbox`, a widget value that owns whether it is ticked; its box, tick, and text placement |
 | `switch.mojo` | `Switch`, a widget value that owns whether it is on; its track and handle, its text placed as a checkbox's is |
 | `choice_group.mojo` | `ChoiceGroup`, a widget value that owns which option is chosen; its options' rows, circles, and the halo behind the one under the pointer |
@@ -281,6 +281,12 @@ focused, enabled `TextField` for when its caret next turns on or off (a second a
 then every half second), `_place_tooltip` for when a pending tooltip is due, and `_navigate` for a
 held gamepad direction's next repeat (`_PadRepeat.next`), held on the d-pad or the stick alike. A
 program can't see these wake-ups, which is why the guide has a program draw its `UI` every `update`.
+
+**A widget clicked or changed asks for the next frame.** The program acts on a click or a change
+after `update`, usually after drawing too, so what it does shows only in the next frame. After each
+widget's update, `_update_widget` reports in `_Reply.acted` whether it was clicked (`Clickable`) or
+its value changed (`_Changing`), and `update` calls `app.time.request_frame()` when one was, so an
+on-demand loop runs that frame at once rather than at the next event.
 
 **The cursor is asked for, not set.** `_describe` gives each widget's `cursor` for this frame: the
 hand while a clickable widget or a scroll area's thumb is hovered or held, the I-beam while a text
