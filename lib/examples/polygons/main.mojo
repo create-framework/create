@@ -44,7 +44,8 @@ struct Polygons(Program):
         canvas.disable_stroke()
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        # No camera, so the mouse is already in the space the shapes are in.
+        # The camera never moves, so the mouse is in the space the shapes
+        # are in.
         var mouse = app.input.mouse_position
 
         if app.input.is_pressed(Key.UP):
