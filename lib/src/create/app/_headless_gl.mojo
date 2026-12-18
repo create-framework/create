@@ -15,6 +15,7 @@ from create.app._window import GLWindow
 
 from create.drawing._gl import GL
 from create.drawing._gl_target import _GLTarget
+from create.color.color_scheme import ColorScheme
 from create.drawing.antialiasing import Antialiasing
 from create.drawing.autoscale import Autoscale
 from create.drawing._gl_backend import GLRenderer
@@ -47,6 +48,7 @@ def _run_headless_gl(
     window_size: Optional[Tuple[Int, Int]] = None,
     antialiasing: Antialiasing = Antialiasing.OFF,
     autoscale: Autoscale = Autoscale.FIT,
+    color_scheme: ColorScheme = ColorScheme.dark(),
 ) raises -> MemorySurface:
     """Run the program `driver` calls through the GPU backend for `frames`
     frames, and return the last one as a `MemorySurface`.
@@ -71,6 +73,7 @@ def _run_headless_gl(
     var gl = GLRenderer()
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
+    state.color_scheme = color_scheme
     var app = App()
     app.window.set_design_size(width, height)
     app.window.set_autoscale(autoscale)

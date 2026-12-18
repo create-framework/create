@@ -7,8 +7,6 @@ outwards and fade.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
 
 comptime GROWTH = 1.01
 """How much larger the last frame is drawn back each frame."""
@@ -26,7 +24,6 @@ struct Feedback(Program):
         self.last = None
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        canvas.background(BACKGROUND)
         if self.last:
             # The last frame, a little larger, faded by a translucent
             # background: a trail that drifts outwards.
@@ -36,7 +33,7 @@ struct Feedback(Program):
                 canvas.width() * GROWTH,
                 canvas.height() * GROWTH,
             )
-            canvas.background(BACKGROUND.with(alpha=FADE))
+            canvas.background(canvas.color_scheme().background.with(alpha=FADE))
 
         var t = app.time.elapsed
         var colors: List[Color] = [Color.RED, Color.GREEN, Color.BLUE]

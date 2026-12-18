@@ -222,6 +222,7 @@ def run_gl(
     var gl = GLRenderer()
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = settings.antialiasing
+    state.color_scheme = settings.color_scheme
     var app = App()
     app.window.set_design_size(width, height)
     app.window.set_autoscale(settings.autoscale)

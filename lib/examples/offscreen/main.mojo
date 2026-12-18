@@ -9,10 +9,8 @@ stay while the frame under them is redrawn every frame. C clears the layer.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime HINT = COLORS.on_surface_variant
-comptime BACKDROP = COLORS.outline_variant
+comptime HINT = ColorRole.ON_SURFACE_VARIANT
+comptime BACKDROP = ColorRole.OUTLINE_VARIANT
 comptime PAINT_FROM = Color.CYAN
 comptime PAINT_TO = Color.MAGENTA
 
@@ -80,8 +78,6 @@ struct Offscreen(Program):
             self.strokes = self.layer.snapshot()
 
         # The frame under the layer, redrawn every frame.
-        canvas.background(BACKGROUND)
-
         with canvas.style(
             fill_enabled=False, stroke=BACKDROP, stroke_thickness=2
         ):

@@ -1,7 +1,5 @@
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-
 
 struct Menu(Movable):
     """Two buttons, one under the other, in a `UI` of their own: the first
@@ -14,7 +12,6 @@ struct Menu(Movable):
     def __init__(out self, first: String, second: String, area: Rectangle):
         """The buttons stacked in `area`, which they share."""
         var ui = UI()
-        ui.set_color_scheme(COLORS)
         var column = ui.add(Column(area))
         self.first = ui.add(Button(first), column)
         self.second = ui.add(Button(second, style=Button.TONAL), column)

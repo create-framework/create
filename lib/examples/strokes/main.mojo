@@ -12,7 +12,7 @@ gamepad's d-pad works too.
 """
 
 from create import *
-from look import BACKGROUND, COLORS, HEIGHT, WIDTH
+from look import HEIGHT, WIDTH
 from caps import draw_caps
 from joins import draw_joins
 from alignment import draw_alignment
@@ -27,16 +27,12 @@ struct Strokes(Program):
     var tabs: WidgetHandle[Tabs]
 
     def __init__(out self, mut app: App, mut canvas: Canvas):
-        # The tabs take their colours from the canvas's scheme, which lasts
-        # until it is changed.
-        canvas.set_color_scheme(COLORS)
         var ui = UI()
         var tabs = ui.add(Tabs(["Caps", "Joins", "Alignment", "Dashes"], TABS))
         self.ui = ui^
         self.tabs = tabs
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        canvas.background(BACKGROUND)
         self.ui.update(app, canvas)
         canvas.draw(self.ui)
 

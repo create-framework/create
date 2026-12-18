@@ -325,6 +325,10 @@ struct Quiet(Program):
             app.window.set_letterbox_color(app.window.letterbox_color())
         elif self.kind == 6:
             canvas.disable_autoclear()
+        elif self.kind == 7:
+            canvas.set_color_scheme(canvas.color_scheme())
+        elif self.kind == 8:
+            canvas.set_color_scheme(ColorScheme.dark())
 
 
 def _drew(kind: Int) raises -> Bool:
@@ -348,10 +352,15 @@ def test_drawing_and_frame_settings_count_as_drawing() raises -> None:
     assert_true(_drew(3))  # the antialiasing
     assert_true(_drew(4))  # a new letterbox colour
     assert_true(_drew(6))  # the autoclear switched
+    assert_true(_drew(8))  # a scheme with another background
 
 
 def test_setting_the_letterbox_colour_it_has_draws_nothing() raises -> None:
     assert_false(_drew(5))
+
+
+def test_setting_the_colour_scheme_it_has_draws_nothing() raises -> None:
+    assert_false(_drew(7))
 
 
 def test_a_kept_frame_leaves_the_last_image() raises -> None:

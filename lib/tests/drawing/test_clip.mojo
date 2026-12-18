@@ -16,7 +16,7 @@ from create.drawing.render_backend import RenderBackend
 
 comptime _W = 200
 comptime _H = 100
-comptime _GRAY = Color(200)
+comptime _CLEARED = ColorScheme.dark().background
 
 comptime _RECT = 0
 comptime _INVERTED_CIRCLE = 1
@@ -130,51 +130,51 @@ def _check(scene: Int, m: Image) raises:
     if scene == _RECT:
         assert_equal(_at(m, 0, 0), Color.RED, name)
         assert_equal(_at(m, 15, 5), Color.RED, name)
-        assert_equal(_at(m, 30, 0), _GRAY, name + ": outside, not cleared")
-        assert_equal(_at(m, 0, 15), _GRAY, name)
+        assert_equal(_at(m, 30, 0), _CLEARED, name + ": outside, not cleared")
+        assert_equal(_at(m, 0, 15), _CLEARED, name)
     elif scene == _INVERTED_CIRCLE:
-        assert_equal(_at(m, 0, 0), _GRAY, name + ": the hole")
-        assert_equal(_at(m, 12, 12), _GRAY, name)
+        assert_equal(_at(m, 0, 0), _CLEARED, name + ": the hole")
+        assert_equal(_at(m, 12, 12), _CLEARED, name)
         assert_equal(_at(m, 50, 0), Color.BLUE, name)
         assert_equal(_at(m, 0, 40), Color.BLUE, name)
         assert_equal(_at(m, 18, 18), Color.BLUE, name + ": past the rim")
     elif scene == _NESTED:
         assert_equal(_at(m, 0, 0), Color.RED, name + ": inside both")
-        assert_equal(_at(m, 40, 0), _GRAY, name + ": outer only")
+        assert_equal(_at(m, 40, 0), _CLEARED, name + ": outer only")
         assert_equal(_at(m, -40, 0), Color.BLUE, name + ": inner closed")
-        assert_equal(_at(m, -70, 0), _GRAY, name + ": outer still on")
-        assert_equal(_at(m, 0, 30), _GRAY, name)
+        assert_equal(_at(m, -70, 0), _CLEARED, name + ": outer still on")
+        assert_equal(_at(m, 0, 30), _CLEARED, name)
     elif scene == _ROTATED:
         # A diamond, |x| + |y| < 28.3, not the upright square.
         assert_equal(_at(m, 25, 0), Color.RED, name)
         assert_equal(_at(m, 0, -25), Color.RED, name)
         assert_equal(_at(m, 10, 10), Color.RED, name)
-        assert_equal(_at(m, 16, 16), _GRAY, name + ": a square's corner")
+        assert_equal(_at(m, 16, 16), _CLEARED, name + ": a square's corner")
     elif scene == _FROZEN:
         assert_equal(_at(m, 0, 0), Color.RED, name + ": the clip stayed")
-        assert_equal(_at(m, 30, 0), _GRAY, name + ": the rect moved")
+        assert_equal(_at(m, 30, 0), _CLEARED, name + ": the rect moved")
     elif scene == _WEDGE:
         assert_equal(_at(m, 0, 10), Color.RED, name)
         assert_equal(_at(m, 5, 5), Color.RED, name)
-        assert_equal(_at(m, 0, -10), _GRAY, name + ": below the sector")
-        assert_equal(_at(m, 20, 20), _GRAY, name + ": beside the triangle")
+        assert_equal(_at(m, 0, -10), _CLEARED, name + ": below the sector")
+        assert_equal(_at(m, 20, 20), _CLEARED, name + ": beside the triangle")
     elif scene == _PAINTS:
-        assert_true(_at(m, 0, 0) != _GRAY, name + ": inside")
+        assert_true(_at(m, 0, 0) != _CLEARED, name + ": inside")
         for y in range(-_H // 2 + 1, _H // 2):
             for x in range(-_W // 2, _W // 2):
                 var outside = x < -21 or x > 20 or y < -11 or y > 11
                 if outside and x < 80:
                     assert_equal(
                         _at(m, x, y),
-                        _GRAY,
+                        _CLEARED,
                         name + ": at " + String(x) + ", " + String(y),
                     )
     else:
         assert_equal(_at(m, 15, -15), Color.RED, name)
         assert_equal(_at(m, -15, 15), Color.RED, name)
         assert_equal(_at(m, -15, -15), Color.RED, name)
-        assert_equal(_at(m, 15, 15), _GRAY, name + ": the notch")
-        assert_equal(_at(m, 40, 0), _GRAY, name)
+        assert_equal(_at(m, 15, 15), _CLEARED, name + ": the notch")
+        assert_equal(_at(m, 40, 0), _CLEARED, name)
 
 
 def _all[backend: RenderBackend]() raises -> List[Image]:
@@ -265,7 +265,7 @@ def test_a_cpu_clip_edge_is_antialiased_like_a_fill() raises -> None:
                 filled.pixel(x, y),
                 "at " + String(x) + ", " + String(y),
             )
-            if c != _GRAY and c != Color.RED:
+            if c != _CLEARED and c != Color.RED:
                 partial += 1
     assert_true(partial > 40, "the rim is soft")
 
@@ -273,7 +273,7 @@ def test_a_cpu_clip_edge_is_antialiased_like_a_fill() raises -> None:
     for y in range(_H):
         for x in range(_W):
             var c = hard.pixel(x, y)
-            assert_true(c == _GRAY or c == Color.RED, "off stays hard")
+            assert_true(c == _CLEARED or c == Color.RED, "off stays hard")
 
 
 def test_rows_keep_part_of_an_edge_pixel() raises -> None:

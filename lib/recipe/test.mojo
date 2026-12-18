@@ -21,7 +21,7 @@ def _windowed_entry_point() raises:
 
 def main() raises:
     var image = run_headless[Smoke](320, 240)
-    var clear = Color(200, 200, 200)
+    var clear = ColorScheme.dark().background
     if image.pixel(5, 5) != clear:
         raise Error("the frame was not cleared")
     var inked = 0

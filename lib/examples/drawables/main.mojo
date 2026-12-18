@@ -10,11 +10,9 @@ it and rocks it.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime CAPTION = COLORS.on_surface_variant
-comptime TITLE = COLORS.on_surface
-comptime WINDOW = COLORS.on_surface
+comptime CAPTION = ColorRole.ON_SURFACE_VARIANT
+comptime TITLE = ColorRole.ON_SURFACE
+comptime WINDOW = ColorRole.ON_SURFACE
 
 comptime SPACING = 260.0
 """How far apart the rockets stand, in design units."""
@@ -31,8 +29,6 @@ struct Drawables(Program):
         self.rocket = Rocket()
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        canvas.background(BACKGROUND)
-
         for i in range(3):
             # Each rocket rocks a little out of step with the last.
             var phase = app.time.elapsed * 2 + Float64(i) * 1.3
@@ -55,7 +51,7 @@ struct Drawables(Program):
                 else:
                     with canvas.style(
                         fill=Color.YELLOW,
-                        stroke=BACKGROUND,
+                        stroke=ColorRole.BACKGROUND,
                         stroke_thickness=4,
                         stroke_alignment=StrokeAlign.CENTER,
                     ):

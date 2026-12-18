@@ -7,9 +7,6 @@ from create import *
 comptime COLUMNS = 80
 comptime ROWS = 60
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
 comptime WATER = Color.BLUE
 comptime GRASS = Color.GREEN
 
@@ -30,7 +27,6 @@ struct NoiseDemo(Program):
         canvas.disable_stroke()
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        canvas.background(BACKGROUND)
         var t = app.time.elapsed
 
         # A grid of cells shaded from deep water to pale grass. Anchored to the

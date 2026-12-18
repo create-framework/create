@@ -68,8 +68,6 @@ from ._text import NO_WRAP
 from ._transform import pixel_scale, text_pixel_scale
 
 
-comptime _AUTOCLEAR_COLOR = Color(200)
-
 # The library's entry points a canvas calls, by type; each takes the canvas's
 # address first and an error `String`'s last, and returns whether it worked.
 # See `create/_native.mojo`.
@@ -174,8 +172,8 @@ struct _PersistentCanvasState(Movable):
         self._backend = BackendHandle()
         self._view = Viewport()
         self.autoclear = True
-        self.color_scheme = ColorScheme.light()
-        self.style = _ResolvedStyle()
+        self.color_scheme = ColorScheme.dark()
+        self.style = _ResolvedStyle._starting(self.color_scheme)
         self.camera = Camera()
         self.drew = True
         self.letterbox_color = Color.BLACK
@@ -467,7 +465,7 @@ struct Canvas(Movable, _GeometryTarget):
         # place, and so a program's own `background()` can coalesce with it.
         if self._state.autoclear:
             self._state._backend[].buffer.open_with_clear(
-                clear_command(_AUTOCLEAR_COLOR)
+                clear_command(self._state.color_scheme.background)
             )
         ref buffer = self._state._backend[].buffer
         buffer.opened_at = buffer.recorded
@@ -493,6 +491,7 @@ struct Canvas(Movable, _GeometryTarget):
         *,
         pixel_scale: Number = 1.0,
         antialiasing: Antialiasing = Antialiasing.MEDIUM,
+        color_scheme: Optional[ColorScheme] = None,
     ) raises:
         """An offscreen canvas of `width` by `height` screen units, with
         `pixel_scale` pixels to the unit: `pixel_scale=canvas.pixel_scale()` matches the
@@ -502,6 +501,11 @@ struct Canvas(Movable, _GeometryTarget):
         Screen space as on the frame canvas: origin centred, y up. Always
         rasterised on the CPU, whatever backend the program runs on; what
         comes out of it is an `Image`, which any canvas can draw.
+
+        Its colour roles and starting style come from a scheme of its own,
+        `color_scheme`, or `ColorScheme.light()` when none is given, whatever
+        the frame canvas's is. To draw in the frame's, pass
+        `color_scheme=canvas.color_scheme()`.
         """
         # The library checks the size and builds the canvas, stopping the
         # program over a mistake, naming this line: its checks' messages and
@@ -524,6 +528,8 @@ struct Canvas(Movable, _GeometryTarget):
         check(ok, error^)
         var made = canvas^.take()
         self = made.take()
+        if color_scheme:
+            self.set_color_scheme(color_scheme.value())
 
     @staticmethod
     def _check_new(
@@ -1243,8 +1249,8 @@ struct Canvas(Movable, _GeometryTarget):
         """Discard everything drawn so far, back to how the canvas started.
 
         An offscreen canvas is transparent again. The frame canvas starts
-        the frame over: opened with the clear to grey 200 while the
-        autoclear is on, or from the last frame's pixels while it is off.
+        the frame over: opened with the clear to the colour scheme's
+        background while the autoclear is on, or from the last frame's pixels while it is off.
         Style, transform, camera, and settings are untouched (this undoes
         drawing, not state), and inside a `clip` block the clip still
         applies to what is drawn next. To paint over what is there instead,
@@ -1253,7 +1259,7 @@ struct Canvas(Movable, _GeometryTarget):
         self._state._backend[].discard()
         if self._state.autoclear and not self._offscreen():
             self._state._backend[].buffer.open_with_clear(
-                clear_command(_AUTOCLEAR_COLOR)
+                clear_command(self._state.color_scheme.background)
             )
 
     def background(mut self, color: Color):
@@ -1269,6 +1275,17 @@ struct Canvas(Movable, _GeometryTarget):
         stacking on it, so opening `update` with this costs one clear, not two.
         """
         self._state._backend[].buffer.record_clear(clear_command(color))
+
+    def background(mut self, role: ColorRole):
+        """Paint the whole framebuffer in the colour scheme's colour for
+        `role`, as `background(color)` paints it in a colour:
+        `canvas.background(ColorRole.SURFACE_CONTAINER)`.
+
+        The frame already opens cleared to the scheme's background, so
+        `ColorRole.BACKGROUND` is needed only to paint over what was drawn,
+        such as after the autoclear was switched off.
+        """
+        self.background(self._state.color_scheme[role])
 
     def background(mut self, gradient: Gradient):
         """Paint the whole framebuffer with `gradient`: a sky, a vignette.
@@ -2544,14 +2561,15 @@ struct Canvas(Movable, _GeometryTarget):
         self._state._backend[].buffer.recorded += 1
 
     def is_autoclear_enabled(self) -> Bool:
-        """Whether frames open with the clear to grey 200. On unless set."""
+        """Whether frames open with the clear to the colour scheme's
+        background. On unless set."""
         return self._state.autoclear
 
     def set_autoclear_enabled(mut self, enabled: Bool):
         """Switch the clear each frame opens with off or back on.
 
-        On by default, clearing to grey 200 so the default style is visible
-        on a program that never calls `background()`. Off lets ink
+        On by default, clearing to the colour scheme's background, so a
+        program that never calls `background()` is drawn on it. Off lets ink
         accumulate across frames, on either backend.
 
         A frame-wide setting: it applies to this whole frame, wherever in it
@@ -2567,12 +2585,12 @@ struct Canvas(Movable, _GeometryTarget):
         if self._offscreen():
             return
         self._state._backend[].buffer.set_autoclear(
-            enabled, clear_command(_AUTOCLEAR_COLOR)
+            enabled, clear_command(self._state.color_scheme.background)
         )
 
     def enable_autoclear(mut self):
-        """Open every frame cleared to grey 200 again, as by default. A
-        frame-wide setting, like `set_autoclear_enabled`."""
+        """Open every frame cleared to the colour scheme's background again,
+        as by default. A frame-wide setting, like `set_autoclear_enabled`."""
         self.set_autoclear_enabled(True)
 
     def disable_autoclear(mut self):
@@ -2582,33 +2600,48 @@ struct Canvas(Movable, _GeometryTarget):
         self.set_autoclear_enabled(False)
 
     def color_scheme(self) -> ColorScheme:
-        """The colour scheme a style's colour roles are taken from. The
-        light one unless set."""
+        """The colour scheme a style's colour roles are taken from, and the
+        frame is cleared to. `ColorScheme.dark()` unless set, here or with
+        `run`'s `color_scheme`."""
         return self._state.color_scheme
 
     def set_color_scheme(mut self, scheme: ColorScheme):
         """Take a style's colour roles, such as `ColorRole.PRIMARY`, from
-        `scheme` from now on, and draw a `UI` and a widget in it unless they
-        are given colours of their own.
+        `scheme` from now on, clear each frame to its background, and draw a
+        `UI` and a widget in it unless they are given colours of their own.
 
-        A colour set by role, in the style or in the style every frame
-        starts from, takes the new scheme's colour, so the order of this
-        call and the style calls in `__init__` doesn't matter. What was
-        drawn before this call keeps its colours. It lasts until changed, so
-        set it once in `__init__`:
+        The style a canvas starts with takes its colours by role: the
+        stroke and the text are `ColorRole.ON_SURFACE`, and the fill, off
+        until switched on, `ColorRole.PRIMARY`. So a program that sets no
+        colours of its own is drawn in the scheme, and this one call turns
+        all of it light or dark:
 
         ```mojo
         # In `__init__`:
-        canvas.set_color_scheme(ColorScheme.dark())
+        canvas.set_color_scheme(ColorScheme.light())
 
         # In `update`:
-        canvas.background(canvas.color_scheme().background)
-        with canvas.style(fill=ColorRole.PRIMARY):
-            canvas.circle((0, 0), 40)  # the dark scheme's primary colour
+        canvas.enable_fill()
+        canvas.circle((0, 0), 40)  # the light scheme's primary, outlined
         ```
+
+        A colour set by role, in the style or in the style every frame
+        starts from, takes the new scheme's colour, so the order of this
+        call and the style calls in `__init__` doesn't matter. The frame's
+        opening clear takes the new background too, unless a `background()`
+        has replaced it. What was drawn before this call keeps its colours.
+        It lasts until changed, so set it once in `__init__`.
         """
+        # The opening clear holds the old scheme's background, so a scheme
+        # with the same background leaves it, and the frame, as they are:
+        # setting the scheme every frame draws nothing.
+        var recolor = scheme.background != self._state.color_scheme.background
         self._state.color_scheme = scheme
         self._style._resolve_roles(scheme)
+        if recolor and self._state.autoclear and not self._offscreen():
+            self._state._backend[].buffer.recolor_autoclear(
+                clear_command(scheme.background)
+            )
 
     def font(mut self, font: Font):
         """Draw the next text in `font`, a face from `Font.load`.

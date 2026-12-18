@@ -9,9 +9,7 @@ it.
 """
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime TEXT = COLORS.on_surface
-comptime OUTLINE = COLORS.on_surface
+comptime OUTLINE = ColorRole.ON_SURFACE
 comptime SHADOW = Color(0, 0, 0, 90)
 
 
@@ -23,11 +21,12 @@ struct Gradients(Program):
     def __init__(out self, mut app: App, mut canvas: Canvas):
         # Built once: a gradient keeps its stops and ramp for as long as it
         # lives, so the GPU uploads it once.
+        var colors = canvas.color_scheme()
         var sky = Gradient.linear(
             [
-                (0, COLORS.surface_container_lowest),
-                (0.55, COLORS.surface_container),
-                (1, COLORS.surface_container_highest),
+                (0, colors.surface_container_lowest),
+                (0.55, colors.surface_container),
+                (1, colors.surface_container_highest),
             ]
         )
 
@@ -115,7 +114,7 @@ struct Gradients(Program):
         ):
             canvas.circle((150, -140), 120)
 
-        with canvas.style(text_color=TEXT, font_size=18):
+        with canvas.style(font_size=18):
             canvas.text("Linear", (-450, 30))
             canvas.text("Radial", (-220, 30))
             canvas.text("Diagonal", (0, 30))

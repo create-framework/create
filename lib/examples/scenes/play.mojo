@@ -1,9 +1,6 @@
 from create import *
 from scene import Scene
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
 comptime DOT = Color.YELLOW
 comptime PADDLE = Color.CYAN
 
@@ -94,8 +91,6 @@ struct Play(Movable):
         return Scene.PLAY
 
     def draw(self, mut canvas: Canvas):
-        canvas.background(BACKGROUND)
-
         with canvas.style(fill=DOT, stroke_enabled=False):
             for dot in self.dots:
                 canvas.circle(dot, DOT_RADIUS)
@@ -103,17 +98,13 @@ struct Play(Movable):
         with canvas.style(fill=PADDLE, stroke_enabled=False):
             canvas.draw(self.paddle)
 
-        with canvas.style(
-            text_color=TEXT, font_size=24, text_alignment=Align.TOP_LEFT
-        ):
+        with canvas.style(font_size=24, text_alignment=Align.TOP_LEFT):
             canvas.text(
                 "Score: " + String(self.score),
                 (canvas.left() + 20, canvas.top() - 20),
             )
 
-        with canvas.style(
-            text_color=TEXT, font_size=24, text_alignment=Align.TOP_RIGHT
-        ):
+        with canvas.style(font_size=24, text_alignment=Align.TOP_RIGHT):
             canvas.text(
                 String(Int(ceiling(max(self.time_left, 0)))) + " s",
                 (canvas.right() - 20, canvas.top() - 20),

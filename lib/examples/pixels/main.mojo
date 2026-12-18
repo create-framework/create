@@ -7,11 +7,8 @@ anywhere to pick a colour.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
-comptime HINT = COLORS.on_surface_variant
-comptime OUTLINE = COLORS.outline
+comptime HINT = ColorRole.ON_SURFACE_VARIANT
+comptime OUTLINE = ColorRole.OUTLINE
 
 comptime SPECTRUM = Rectangle((-180, 20), 400, 320)
 comptime SWATCH = Rectangle((240, 90), 180, 180)
@@ -47,8 +44,6 @@ struct Pixels(Program):
         self.shade = shade^
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        canvas.background(BACKGROUND)
-
         # What there is to pick from.
         with canvas.style(stroke_enabled=False):
             canvas.fill(self.hues)
@@ -64,9 +59,7 @@ struct Pixels(Program):
         # it.
         with canvas.style(fill=picked, stroke=OUTLINE, stroke_thickness=2):
             canvas.draw(SWATCH.with(corner_radius=16))
-        with canvas.style(
-            text_color=TEXT, font_size=20, text_alignment=Align.TOP
-        ):
+        with canvas.style(font_size=20, text_alignment=Align.TOP):
             canvas.text(
                 "Red: "
                 + String(picked.red)

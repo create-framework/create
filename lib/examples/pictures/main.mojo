@@ -12,11 +12,8 @@ room a box leaves, and which part of it `COVER` keeps.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_background
 comptime OUTLINE = Style(
-    fill_enabled=False, stroke=COLORS.outline, stroke_thickness=1
+    fill_enabled=False, stroke=ColorRole.OUTLINE, stroke_thickness=1
 )
 """The box each picture is placed in, drawn so the room left shows."""
 
@@ -64,8 +61,6 @@ struct Pictures(Program):
         )
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        canvas.background(BACKGROUND)
-
         self.tabs.update(app, canvas)
         canvas.draw(self.tabs)
         var alignments = [Align.TOP_LEFT, Align.CENTER, Align.BOTTOM_RIGHT]
@@ -86,7 +81,7 @@ struct Pictures(Program):
             self.pictures[i].update(app, canvas)
             canvas.draw(self.pictures[i])
             canvas.draw(box, style=OUTLINE)
-            with canvas.style(text_color=TEXT, text_alignment=Align.CENTER):
+            with canvas.style(text_alignment=Align.CENTER):
                 canvas.text(
                     String(self.pictures[i].scaling),
                     (x, -LONG_SIDE / 2 - 40),

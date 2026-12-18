@@ -8,11 +8,8 @@ every part of a render call at once.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime PANEL = COLORS.surface_container
-comptime TEXT = COLORS.on_surface
-comptime HINT = COLORS.on_surface_variant
+comptime PANEL = ColorRole.SURFACE_CONTAINER
+comptime HINT = ColorRole.ON_SURFACE_VARIANT
 comptime CARD = Point(200, 20)
 
 
@@ -26,8 +23,6 @@ struct Alpha(Program):
         canvas.disable_stroke()
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        canvas.background(BACKGROUND)
-
         # A panel behind each demonstration.
         canvas.fill(PANEL)
         canvas.rectangle((-185, 20), 300, 240, corner_radius=16)
@@ -48,14 +43,13 @@ struct Alpha(Program):
         with canvas.style(opacity=opacity):
             with canvas.style(
                 fill=Color.MAGENTA,
-                stroke=TEXT,
                 stroke_thickness=6,
             ):
                 canvas.rectangle(CARD, 220, 170, corner_radius=18)
 
             canvas.image(self.logo, CARD + Vector(0, 20), 100, 100)
 
-            with canvas.style(text_color=TEXT, font_size=22):
+            with canvas.style(font_size=22):
                 canvas.text(
                     String("Opacity ", round(opacity, 2)),
                     CARD - Vector(0, 55),

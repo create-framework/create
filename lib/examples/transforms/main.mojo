@@ -7,14 +7,12 @@ drawn in.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
 comptime SUN = Color.YELLOW
 comptime HOVERED_SUN = Color.RED
-comptime ORBIT = COLORS.outline_variant
+comptime ORBIT = ColorRole.OUTLINE_VARIANT
 comptime PLANET = Color.BLUE
-comptime MOON = COLORS.on_surface_variant
-comptime HUB = COLORS.outline_variant
+comptime MOON = ColorRole.ON_SURFACE_VARIANT
+comptime HUB = ColorRole.OUTLINE_VARIANT
 comptime COOL = Color.CYAN
 comptime WARM = Color.MAGENTA
 
@@ -25,8 +23,6 @@ struct Transforms(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas):
         var elapsed = app.time.elapsed
-
-        canvas.background(BACKGROUND)
 
         var planet_angle = elapsed * TAU / 10
         var moon_angle = elapsed * TAU / 3.5

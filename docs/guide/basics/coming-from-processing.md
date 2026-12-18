@@ -12,8 +12,13 @@ These look like Processing but behave differently, and each one catches people o
   counter-clockwise. See [Coordinates](coordinates.md#creates-coordinate-system).
 - **Every shape is positioned by its centre**, rectangles and images included, as if
   `rectMode(CENTER)` and `imageMode(CENTER)` were always on.
-- **Shapes are not filled by default.** A shape drawn with no style is a black outline; call
+- **Shapes are not filled by default.** A shape drawn with no style is a thin outline; call
   `canvas.fill(...)` to fill it. See [Style](../drawing/style.md#defaults).
+- **A sketch starts in a colour scheme, dark unless set.** Every frame is cleared to the scheme's
+  background, and the stroke, the text, and the fill (once switched on) take the scheme's colours,
+  so a sketch with no colours of its own turns light with
+  `canvas.set_color_scheme(ColorScheme.light())` or `--light`. See
+  [Style](../drawing/style.md#colours-by-role).
 - **`fill` doesn't colour text.** Text has its own colour, `canvas.text_color(...)`.
 - **A stroke sits inside the shape's edge** by default, not centred on it, so a stroked shape is
   exactly as big as its numbers say. `canvas.stroke_alignment(StrokeAlign.CENTER)` gives

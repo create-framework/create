@@ -112,13 +112,15 @@ scenes](../basics/programs.md#multiple-scenes)).
 
 ## The background
 
-Every frame starts cleared to light grey, `Color(200)`. A shape drawn in the default style is a thin
-black outline (see [Style](style.md#defaults)), so it shows up on the grey. `canvas.background()`
-paints the frame another colour. It paints over everything drawn before it in the frame, so call it
-before anything else you draw:
+Every frame starts cleared to the colour scheme's background, `canvas.color_scheme().background`: a
+near-black grey in the dark scheme, which is the default, and a near-white one in the light scheme.
+A shape drawn in the default style is a thin outline in the scheme's text colour (see
+[Style](style.md#defaults)), so it shows up on the background in either scheme.
+`canvas.background()` paints the frame another colour. It paints over everything drawn before it in
+the frame, so call it before anything else you draw:
 
-- A translucent `background()` blends over that grey, not over the last frame, so fading trails need
-  the autoclear off (below). An opaque one costs nothing extra: it replaces the clear.
+- A translucent `background()` blends over that clear, not over the last frame, so fading trails
+  need the autoclear off (below). An opaque one costs nothing extra: it replaces the clear.
 - `canvas.disable_autoclear()` switches the clear off, so ink accumulates from frame to frame, as in
   a painting program. It applies to the whole frame it is called in, wherever in `update` it is
   called, and lasts until changed, so set it once in `__init__`. Resizing the window starts the
@@ -141,7 +143,8 @@ long](../basics/programs.md#what-lasts-how-long). The canvas settings are:
 - `set_autoclear_enabled`, above.
 - `set_antialiasing`, below.
 - `set_color_scheme`, the colour scheme a style's colour roles are taken from, and widgets are drawn
-  in (see [Style](style.md#colours-by-role)), `ColorScheme.light()` by default.
+  in, and the frame is cleared to (see [Style](style.md#colours-by-role)), `ColorScheme.dark()` by
+  default.
 
 Read these settings with `is_autoclear_enabled()`, `antialiasing()`, and `color_scheme()`. The clear
 and antialiasing apply to the whole frame they are set in. The colour scheme applies to what is

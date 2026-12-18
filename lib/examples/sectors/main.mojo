@@ -6,11 +6,8 @@ Drag the ball into the pac-man's mouth and let go as it shuts.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
 comptime PACMAN_BODY = Color.YELLOW
-comptime HOVERED = COLORS.on_surface
+comptime HOVERED = ColorRole.ON_SURFACE
 comptime HIT = Color.RED
 comptime SHADOW = Color(0, 0, 0, 170)
 comptime BALL = Color.BLUE
@@ -88,8 +85,6 @@ struct Sectors(Program):
             ):
                 self.respawn_in = RESPAWN
 
-        canvas.background(BACKGROUND)
-
         # A pie chart: slices laid clockwise from the top. The one under the
         # mouse slides out along the middle of its sweep.
         # Each slice's share of the whole, and its colour.
@@ -101,7 +96,7 @@ struct Sectors(Program):
             Color.GREEN,
             Color.YELLOW,
         ]
-        canvas.stroke(BACKGROUND, thickness=3)
+        canvas.stroke(ColorRole.BACKGROUND, thickness=3)
         var start = PI / 2.0
         for i in range(len(shares)):
             var slice = Sector(PIE, PIE_RADIUS, start, -TAU * shares[i])
@@ -116,12 +111,12 @@ struct Sectors(Program):
         # it touches the ball.
         var body = PACMAN_BODY
         if pacman.contains(mouse):
-            body = HOVERED
+            body = canvas.color_scheme()[HOVERED]
 
         var hit = not eaten and pacman.overlaps(self.ball)
         with canvas.style(
             fill=body,
-            stroke=HIT if hit else BACKGROUND,
+            stroke=HIT if hit else canvas.color_scheme().background,
             stroke_thickness=6,
             shadow=SHADOW,
             shadow_offset=Vector(8, -12),
@@ -134,7 +129,6 @@ struct Sectors(Program):
             canvas.fill(BALL)
             canvas.draw(self.ball)
 
-        canvas.text_color(TEXT)
         canvas.font_size(30)
         canvas.text_alignment(Align.TOP)
         canvas.text("Sectors", (0, canvas.top() - 38))

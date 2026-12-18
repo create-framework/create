@@ -8,13 +8,9 @@ from create import *
 comptime LINES = 24
 comptime LINE_HEIGHT = 28.0
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime PANEL = COLORS.surface_container
-comptime TEXT = COLORS.on_surface
+comptime PANEL = ColorRole.SURFACE_CONTAINER
 comptime STRIPE = Color.CYAN
 comptime OTHER_STRIPE = Color.MAGENTA
-comptime FOG = COLORS.background.with(alpha=140)
 
 
 struct Clipping(Program):
@@ -26,7 +22,6 @@ struct Clipping(Program):
         self.window = Polygon.star((200, 0), 170, 75, 5)
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        canvas.background(BACKGROUND)
         var t = app.time.elapsed
 
         # A list scrolling through a panel: rows enter and leave at its edges.
@@ -35,7 +30,6 @@ struct Clipping(Program):
 
         with canvas.clip(self.panel):
             var scroll = (t * 40) % (LINES * LINE_HEIGHT)
-            canvas.text_color(TEXT)
             for i in range(LINES * 2):
                 var y = 200 - Float64(i) * LINE_HEIGHT + scroll
                 canvas.text(
@@ -54,7 +48,7 @@ struct Clipping(Program):
 
         # Fog with a hole in it, wherever the mouse is.
         with canvas.clip(Circle(app.input.mouse_position, 120), invert=True):
-            canvas.background(FOG)
+            canvas.background(canvas.color_scheme().background.with(alpha=140))
 
 
 def main() raises:

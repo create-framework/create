@@ -31,12 +31,10 @@ ground leaves the view still."""
 comptime HARD_LANDING = 1800.0
 """Units/s of falling that shake the camera on landing."""
 
-comptime COLORS = ColorScheme.dark()
-comptime SKY = COLORS.background
-comptime GROUND = COLORS.surface_container
+comptime GROUND = ColorRole.SURFACE_CONTAINER
 comptime PLATFORM = Color.BLUE
 comptime PLAYER = Color.RED
-comptime HINT = COLORS.on_surface_variant
+comptime HINT = ColorRole.ON_SURFACE_VARIANT
 
 
 struct Game(Program):
@@ -79,8 +77,6 @@ struct Game(Program):
             half_life=0.08,
         )
         canvas.camera.keep_inside(WORLD, canvas.bounds())
-
-        canvas.background(SKY)
 
         with canvas.style(stroke_enabled=False):
             canvas.fill(GROUND)

@@ -14,11 +14,9 @@ Follows transform turns the turning triangle's shadow with it.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TILE = COLORS.surface_container_highest
+comptime TILE = ColorRole.SURFACE_CONTAINER_HIGHEST
 """Lighter than the background, so the shadows show against it."""
-comptime CAPTION = COLORS.on_surface_variant
+comptime CAPTION = ColorRole.ON_SURFACE_VARIANT
 comptime SHADOW = Color.BLACK
 
 comptime MARGIN = 24.0
@@ -54,7 +52,6 @@ struct Shadows(Program):
         # The panel of widgets on the left, each setting one part of the
         # shadow. `update` places the panel, which stacks them.
         self.ui = UI()
-        self.ui.set_color_scheme(COLORS)
         self.panel = self.ui.add(Panel())
         _ = self.ui.add(Label("Shadows", style=Style(font_size=28)), self.panel)
         _ = self.ui.add(Space(), self.panel)
@@ -97,8 +94,6 @@ struct Shadows(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.angle += TURN_SPEED * app.time.delta
-
-        canvas.background(BACKGROUND)
 
         # The panel takes the left quarter of the screen, and the tiles the
         # rest.

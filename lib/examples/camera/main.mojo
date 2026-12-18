@@ -13,10 +13,7 @@ the view inside the world, and S shakes the camera.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TILE_COLOR = COLORS.surface_container_high
-comptime TEXT = COLORS.on_surface
+comptime TILE_COLOR = ColorRole.SURFACE_CONTAINER_HIGH
 comptime PLAYER = Color.RED
 comptime FAR_LAYER = Color.BLUE
 comptime NEAR_LAYER = Color.GREEN
@@ -106,8 +103,6 @@ struct CameraDemo(Program):
         if app.input.just_pressed(Key.R):
             canvas.camera.set_rotation(0)
 
-        canvas.background(BACKGROUND)
-
         # Two layers behind the world, seen through the gaps between its
         # tiles. The far one moves least as the camera moves.
         with canvas.parallax(FAR_FACTOR):
@@ -154,9 +149,7 @@ struct CameraDemo(Program):
                 ):
                     canvas.draw(DEAD_ZONE)
 
-            with canvas.style(
-                text_color=TEXT, font_size=16, text_alignment=Align.TOP
-            ):
+            with canvas.style(font_size=16, text_alignment=Align.TOP):
                 canvas.text(
                     "The arrows move, the wheel zooms, Q/E turn, R turns back",
                     (0, canvas.top() - 12),

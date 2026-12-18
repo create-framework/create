@@ -70,6 +70,7 @@ def __init__(
     *,
     pixel_scale: Number = SIMD(1),
     antialiasing: Antialiasing = Antialiasing.MEDIUM,
+    color_scheme: Optional[ColorScheme] = None,
 ) raises
 ```
 
@@ -78,6 +79,11 @@ An offscreen canvas of `width` by `height` screen units, with `pixel_scale` pixe
 Screen space as on the frame canvas: origin centred, y up. Always
 rasterised on the CPU, whatever backend the program runs on; what
 comes out of it is an `Image`, which any canvas can draw.
+
+Its colour roles and starting style come from a scheme of its own,
+`color_scheme`, or `ColorScheme.light()` when none is given, whatever
+the frame canvas's is. To draw in the frame's, pass
+`color_scheme=canvas.color_scheme()`.
 
 ## Methods
 
@@ -563,8 +569,8 @@ def clear(mut self)
 Discard everything drawn so far, back to how the canvas started.
 
 An offscreen canvas is transparent again. The frame canvas starts
-the frame over: opened with the clear to grey 200 while the
-autoclear is on, or from the last frame's pixels while it is off.
+the frame over: opened with the clear to the colour scheme's
+background while the autoclear is on, or from the last frame's pixels while it is off.
 Style, transform, camera, and settings are untouched (this undoes
 drawing, not state), and inside a `clip` block the clip still
 applies to what is drawn next. To paint over what is there instead,
@@ -586,6 +592,16 @@ what they were fading.
 
 An opaque colour replaces the autoclear rather than
 stacking on it, so opening `update` with this costs one clear, not two.
+
+```mojo
+def background(mut self, role: ColorRole)
+```
+
+Paint the whole framebuffer in the colour scheme's colour for `role`, as `background(color)` paints it in a colour: `canvas.background(ColorRole.SURFACE_CONTAINER)`.
+
+The frame already opens cleared to the scheme's background, so
+`ColorRole.BACKGROUND` is needed only to paint over what was drawn,
+such as after the autoclear was switched off.
 
 ```mojo
 def background(mut self, gradient: Gradient)
@@ -1366,7 +1382,7 @@ those drawn before the call, and lasts until changed. `run`'s
 def is_autoclear_enabled(self) -> Bool
 ```
 
-Whether frames open with the clear to grey 200. On unless set.
+Whether frames open with the clear to the colour scheme's background. On unless set.
 
 ### `set_autoclear_enabled`
 
@@ -1376,8 +1392,8 @@ def set_autoclear_enabled(mut self, enabled: Bool)
 
 Switch the clear each frame opens with off or back on.
 
-On by default, clearing to grey 200 so the default style is visible
-on a program that never calls `background()`. Off lets ink
+On by default, clearing to the colour scheme's background, so a
+program that never calls `background()` is drawn on it. Off lets ink
 accumulate across frames, on either backend.
 
 A frame-wide setting: it applies to this whole frame, wherever in it
@@ -1395,7 +1411,7 @@ starts transparent; it is only read back. For a fixed choice,
 def enable_autoclear(mut self)
 ```
 
-Open every frame cleared to grey 200 again, as by default. A frame-wide setting, like `set_autoclear_enabled`.
+Open every frame cleared to the colour scheme's background again, as by default. A frame-wide setting, like `set_autoclear_enabled`.
 
 ### `disable_autoclear`
 
@@ -1411,7 +1427,7 @@ Stop clearing each frame, so what was drawn stays and new ink accumulates over i
 def color_scheme(self) -> ColorScheme
 ```
 
-The colour scheme a style's colour roles are taken from. The light one unless set.
+The colour scheme a style's colour roles are taken from, and the frame is cleared to. `ColorScheme.dark()` unless set, here or with `run`'s `color_scheme`.
 
 ### `set_color_scheme`
 
@@ -1419,23 +1435,29 @@ The colour scheme a style's colour roles are taken from. The light one unless se
 def set_color_scheme(mut self, scheme: ColorScheme)
 ```
 
-Take a style's colour roles, such as `ColorRole.PRIMARY`, from `scheme` from now on, and draw a `UI` and a widget in it unless they are given colours of their own.
+Take a style's colour roles, such as `ColorRole.PRIMARY`, from `scheme` from now on, clear each frame to its background, and draw a `UI` and a widget in it unless they are given colours of their own.
 
-A colour set by role, in the style or in the style every frame
-starts from, takes the new scheme's colour, so the order of this
-call and the style calls in `__init__` doesn't matter. What was
-drawn before this call keeps its colours. It lasts until changed, so
-set it once in `__init__`:
+The style a canvas starts with takes its colours by role: the
+stroke and the text are `ColorRole.ON_SURFACE`, and the fill, off
+until switched on, `ColorRole.PRIMARY`. So a program that sets no
+colours of its own is drawn in the scheme, and this one call turns
+all of it light or dark:
 
 ```mojo
 # In `__init__`:
-canvas.set_color_scheme(ColorScheme.dark())
+canvas.set_color_scheme(ColorScheme.light())
 
 # In `update`:
-canvas.background(canvas.color_scheme().background)
-with canvas.style(fill=ColorRole.PRIMARY):
-    canvas.circle((0, 0), 40)  # the dark scheme's primary colour
+canvas.enable_fill()
+canvas.circle((0, 0), 40)  # the light scheme's primary, outlined
 ```
+
+A colour set by role, in the style or in the style every frame
+starts from, takes the new scheme's colour, so the order of this
+call and the style calls in `__init__` doesn't matter. The frame's
+opening clear takes the new background too, unless a `background()`
+has replaced it. What was drawn before this call keeps its colours.
+It lasts until changed, so set it once in `__init__`.
 
 ### `font`
 

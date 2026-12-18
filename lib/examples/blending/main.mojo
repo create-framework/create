@@ -13,9 +13,6 @@ Space cycles the modes.
 from create import *
 
 comptime BARS = 8
-comptime COLORS = ColorScheme.dark()
-comptime TEXT = COLORS.on_surface
-comptime PANEL = COLORS.background.with(alpha=180)
 
 
 struct Blending(Program):
@@ -84,10 +81,9 @@ struct Blending(Program):
                 )
 
         # A plain panel behind the label, so it reads over any bar.
-        canvas.fill(PANEL)
+        canvas.fill(canvas.color_scheme().background.with(alpha=180))
         canvas.rectangle((0, canvas.bottom() + 60), 360, 100)
 
-        canvas.text_color(TEXT)
         canvas.font_size(28)
         canvas.text(String(self.mode), (0, canvas.bottom() + 75))
         canvas.font_size(18)

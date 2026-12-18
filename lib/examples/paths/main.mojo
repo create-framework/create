@@ -9,10 +9,7 @@ mouse meets it.
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
-comptime GUIDE = COLORS.outline
+comptime GUIDE = ColorRole.OUTLINE
 comptime PATH = Color.CYAN
 comptime TOUCHED = Color.YELLOW
 comptime CLOSED = Color.CYAN.with(alpha=60)
@@ -86,8 +83,6 @@ struct Paths(Program):
         var cursor = Circle(mouse, CURSOR_RADIUS)
         var nearest = self.path.closest_point(mouse)
 
-        canvas.background(BACKGROUND)
-
         # Closed, the same pieces are a shape's outline: the line back to the
         # start is added, and the inside is filled.
         if self.closed:
@@ -116,7 +111,6 @@ struct Paths(Program):
             canvas.fill(DOT)
             canvas.circle(dot, 9)
 
-        canvas.text_color(TEXT)
         canvas.font_size(30)
         canvas.text_alignment(Align.TOP)
         canvas.text("Paths", (0, canvas.top() - 38))

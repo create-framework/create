@@ -4,11 +4,8 @@ spaced evenly down the page."""
 
 from create import *
 
-comptime COLORS = ColorScheme.dark()
-comptime BACKGROUND = COLORS.background
-comptime TEXT = COLORS.on_surface
-comptime GUIDE = COLORS.on_surface
-comptime FILL = COLORS.surface_container_highest
+comptime GUIDE = ColorRole.ON_SURFACE
+comptime FILL = ColorRole.SURFACE_CONTAINER_HIGHEST
 comptime STROKE = Color.CYAN.with(alpha=150)
 
 comptime COLUMN = 400.0
@@ -50,5 +47,5 @@ def row(i: Int) -> Float64:
 
 def title(mut canvas: Canvas, i: Int, text: String):
     """Title column `i` with `text`."""
-    with canvas.style(text_color=TEXT, font_size=18):
+    with canvas.style(font_size=18):
         canvas.text(text, (column(i), TITLE))
