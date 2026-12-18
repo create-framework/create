@@ -1,4 +1,4 @@
-from std.testing import TestSuite, assert_equal, assert_true
+from std.testing import TestSuite, assert_equal, assert_false, assert_true
 from create.time.date_time import DateTime
 
 
@@ -32,6 +32,21 @@ def test_prints_in_keyword_form() raises -> None:
             " second=30, millisecond=250)"
         ),
     )
+
+
+def test_a_leap_year_is_every_fourth_but_most_centuries() raises -> None:
+    assert_true(DateTime.is_leap_year(2028))
+    assert_true(DateTime.is_leap_year(2000))
+    assert_false(DateTime.is_leap_year(2026))
+    assert_false(DateTime.is_leap_year(1900))
+
+
+def test_days_in_month_follow_the_calendar() raises -> None:
+    var days: List[Int] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    for month in range(1, 13):
+        assert_equal(DateTime.days_in_month(2026, month), days[month - 1])
+    assert_equal(DateTime.days_in_month(2028, 2), 29)
+    assert_equal(DateTime.days_in_month(1900, 2), 28)
 
 
 def main() raises:
