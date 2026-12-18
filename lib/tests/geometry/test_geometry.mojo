@@ -114,6 +114,24 @@ def test_rect_anchor_turns_about_the_point() raises -> None:
     assert_equal(r.rotation, PI / 2.0)
 
 
+def test_rect_from_corners() raises -> None:
+    var r = Rectangle.from_corners((-2.0, 1.0), (8.0, 7.0))
+    assert_equal(r, Rectangle((3.0, 4.0), 10.0, 6.0))
+
+
+def test_rect_from_corners_in_either_order() raises -> None:
+    # The other diagonal, given backwards, spans the same rectangle.
+    assert_equal(
+        Rectangle.from_corners((8.0, 1.0), (-2.0, 7.0)),
+        Rectangle.from_corners((-2.0, 1.0), (8.0, 7.0)),
+    )
+
+
+def test_rect_from_corners_of_one_point_is_empty() raises -> None:
+    var r = Rectangle.from_corners((5.0, 5.0), (5.0, 5.0))
+    assert_equal(r, Rectangle((5.0, 5.0), 0.0, 0.0))
+
+
 def test_rect_move_to() raises -> None:
     var r = Rectangle((0.0, 0.0), 10.0, 10.0)
     r = r.move_to((5.0, 5.0))

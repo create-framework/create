@@ -108,6 +108,18 @@ struct Rectangle(
                 to_center = to_center.rotate(self.rotation)
             self.position = position + to_center
 
+    @staticmethod
+    def from_corners(a: Point, b: Point) -> Self:
+        """The upright rectangle with `a` and `b` at opposite corners, in
+        either order: `Rectangle.from_corners((0, 0), (80, 20))` spans x from
+        0 to 80 and y from 0 to 20, as `from_corners((80, 20), (0, 0))`
+        does."""
+        return Rectangle(
+            Point((a.x + b.x) / 2.0, (a.y + b.y) / 2.0),
+            abs(b.x - a.x),
+            abs(b.y - a.y),
+        )
+
     def __eq__(self, other: Rectangle) -> Bool:
         return (
             self.position == other.position
