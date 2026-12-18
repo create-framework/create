@@ -427,16 +427,22 @@ each edge, meets two moved edges where they cross and turns them by the join whe
 `_add_rim_band` turns the band's corners, so the outline is the band's edge and the tiling is the
 same. That holds only while the outline neither folds nor meets itself or another loop, so the
 outlines are given up for the bands where a moved edge runs backwards (`_offset_loop` returns
-`None`), where any two edges of the loops touch or cross (`_loops_meet`), or where the polygon turns
-straight back, has several loops, or crosses itself.
+`None`), or where any two edges of the loops touch or cross (`_loops_meet`).
 
-Tiling alone (`polygon_quads`, stroked 4 thick, on a Ryzen 5 2600X): ~7 µs per 5-tip star and ~95 µs
-per 40-tip star through their outlines, and ~185 µs per pentagram through its bands.
+A polygon that crosses itself or has several loops gets the same once its edges are cut (`_pieces`):
+`_rim_loops` joins the rim's pieces end to end into loops, each turned to run with the inside on its
+left, and those are offset, while the seams keep their centred band. Every end of the rim must meet
+exactly two pieces, and the offsets of two loops must lie one inside the other just as the loops do:
+a thin ring's hole moved outwards can go round its outer loop moved inwards without crossing it,
+which would count the fill backwards.
+
+Tiling alone (`polygon_quads`, stroked 4 thick, on a Ryzen 5 2600X): ~7 µs per 5-tip star, ~95 µs
+per 40-tip star, and ~80 µs per pentagram, most of it cutting its edges.
 
 A **rounded** polygon (`Polygon.corner_radius`) is flattened by its `shape_command` when recorded,
 through `rounded_vertices`, each fillet as finely as a circle of that radius is drawn at the current
 transform, so every replay, shadow, and clip sees an ordinary polygon. Its fillets add vertices and
-so slabs: tiled as above, ~30 µs per rounded 5-tip star, ~300 µs per rounded pentagram, ~480 µs per
+so slabs: tiled as above, ~30 µs per rounded 5-tip star, ~130 µs per rounded pentagram, ~480 µs per
 rounded 40-tip star. Where a fillet is tighter than the stroke, or a tip or neck is thinner, the
 inset folds, and the polygon is tiled through its bands.
 
