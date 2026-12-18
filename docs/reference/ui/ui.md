@@ -316,6 +316,43 @@ def disable_cursors(mut self)
 
 Leave the cursor alone over widgets, for a game that draws its own cursor. `app.window.cursor()` then shows everywhere.
 
+### `is_tooltips_enabled`
+
+```mojo
+def is_tooltips_enabled(self) -> Bool
+```
+
+Whether its widgets' tooltips show. Starts on.
+
+### `set_tooltips_enabled`
+
+```mojo
+def set_tooltips_enabled(mut self, enabled: Bool)
+```
+
+Show every widget's tooltip, or none, keeping each widget's text for when they are switched on again, such as for a setting that turns tooltips off. For a fixed choice, `enable_tooltips()` and `disable_tooltips()` read better.
+
+```mojo
+# In `update`: tooltips show while their box is ticked.
+self.ui.set_tooltips_enabled(self.ui[self.show_tooltips].checked)
+```
+
+### `enable_tooltips`
+
+```mojo
+def enable_tooltips(mut self)
+```
+
+Show its widgets' tooltips again, as by default.
+
+### `disable_tooltips`
+
+```mojo
+def disable_tooltips(mut self)
+```
+
+Show no tooltips, keeping each widget's text for `enable_tooltips()` to bring back.
+
 ### `state_layers`
 
 ```mojo
