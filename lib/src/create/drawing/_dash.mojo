@@ -24,6 +24,11 @@ way whole. Otherwise the middle follows the solid band piece by piece, as
 side, joined into loops with the inside on their left and moved that way,
 and the seams, running through the inside, dashed where they lie.
 
+Each dash is then cut to the band the solid stroke covers
+(`dashes_within`), so a dashed stroke is the solid one with gaps: a dash
+as wide as the stroke would otherwise reach past a shape thinner than the
+stroke, or past the end of a flat one.
+
 The pattern's lengths are world units, scaled to device pixels as the
 thickness is (`pixel_scale`); `StrokeDash._resolved` has already turned a
 preset into lengths when the command was recorded.
@@ -38,7 +43,13 @@ from create.geometry._fillet import (
     triangle_corner_radius,
 )
 from create.geometry import Line
-from create.geometry._rings import _inside, _pieces, _Rings, _winding
+from create.geometry._rings import (
+    _contains_point,
+    _inside,
+    _pieces,
+    _Rings,
+    _winding,
+)
 from create.math import TAU
 from create.math.transform import Transform
 from create.math.point import Point
@@ -345,13 +356,32 @@ def _region_middles(
         return _Middles([_region_middle(c, thickness, sf, join)], [])
     ref polygon = c.payload[PolygonPayload]
     var d = thickness / 2.0 - polygon.grow
-    var region = polygon.region()
-    var pieces = _pieces[inside_left=True](region)
     var middles = _Middles(List[List[Point]](), List[List[Point]]())
+    # A flat loop, enclosing nothing, has no rim of its own: its band runs
+    # either side of it, and its middle is the loop moved out both ways at
+    # once. One inside another loop is a seam of that one's instead.
+    var flat = List[List[Point]]()
+    var loops = List[List[Point]]()
+    for loop in polygon.loops():
+        if _encloses_nothing(loop):
+            flat.append(loop.copy())
+        else:
+            loops.append(loop.copy())
+    var others = _Rings(loops.copy(), even_odd=polygon.even_odd)
+    for loop in flat:
+        if len(loops) > 0 and _contains_point(others, _midpoint(loop)):
+            loops.append(loop.copy())
+        elif d <= 0.0:
+            # Inside its edge (`d` above 0) there is nothing to follow.
+            middles.closed.append(_inset(loop, d, join, sf))
+    if len(loops) == 0:
+        return middles^
+    var region = _Rings(loops.copy(), even_odd=polygon.even_odd)
+    var pieces = _pieces[inside_left=True](region)
     if _uncut(region, pieces[0], pieces[1]):
         # No edge is cut, so each loop has the inside on one side all
         # along, and keeps its own start and direction.
-        for loop in polygon.loops():
+        for loop in loops:
             # `_inset` moves a loop towards what it encloses, which for a
             # hole is the region's outside: a hole is moved the other way.
             var towards = _inside_on_left(region, loop) == (
@@ -370,6 +400,29 @@ def _region_middles(
         else:
             middles.open.append(run^)
     return middles^
+
+
+def _encloses_nothing(loop: List[Point]) -> Bool:
+    """Whether the closed loop through `loop` has no inside at all: every
+    piece of it has the outside on both sides. One with any signed area
+    winds round something, which is quick to see."""
+    if _signed_area2(loop) != 0.0:
+        return False
+    var pieces = _pieces[inside_left=True](
+        _Rings([loop.copy()], even_odd=False)
+    )
+    return len(pieces[0]) == 0 and len(pieces[1]) == 0
+
+
+def _midpoint(loop: List[Point]) -> Point:
+    """The middle of the loop's first edge with any length, or its first
+    point if none has."""
+    for i in range(len(loop)):
+        var a = loop[i]
+        var b = loop[(i + 1) % len(loop)]
+        if a != b:
+            return a + (b - a) * 0.5
+    return loop[0]
 
 
 def _uncut(region: _Rings, rim: List[Line], seams: List[Line]) -> Bool:
@@ -489,16 +542,23 @@ def _region_middle(
 ) -> List[Point]:
     """The middle of the region `c`'s stroke, a closed outline in local
     units with no repeat of its first point: the shape's edge moved in by
-    half of `thickness` (local units), its corners turned by `join`. `sf`
-    is the pixel scale, which sets how finely a curve is flattened."""
+    half of `thickness` (local units), its corners turned by `join`. A
+    rectangle, a circle, or a triangle thinner than the stroke is moved in
+    only halfway to its middle, so the dashes still cover it once cut to
+    the band (`dashes_within`). `sf` is the pixel scale, which sets how
+    finely a curve is flattened."""
     var half = thickness / 2.0
     if c.payload.isa[RectPayload]():
         ref rect = c.payload[RectPayload]
+        # No further in than halfway to the middle of the shorter side, so
+        # a stroke thicker than the rectangle still has a middle to dash.
+        var inset = min(half, min(rect.w, rect.h) / 4.0)
         var r = max(
-            rect_corner_radius(rect.corner_radius, rect.w, rect.h) - half, 0.0
+            rect_corner_radius(rect.corner_radius, rect.w, rect.h) - inset,
+            0.0,
         )
-        var hw = max(rect.w / 2.0 - half, 0.0)
-        var hh = max(rect.h / 2.0 - half, 0.0)
+        var hw = rect.w / 2.0 - inset
+        var hh = rect.h / 2.0 - inset
         var x = rect.center.x
         var y = rect.center.y
         # From the top-left corner, counter-clockwise.
@@ -511,7 +571,11 @@ def _region_middle(
         return rounded_vertices(corners, r, _step(r * sf))
     if c.payload.isa[CirclePayload]():
         ref circle = c.payload[CirclePayload]
-        return _circle(circle.center, max(circle.r - half, 0.0), 0.0, 1.0, sf)
+        # No further in than halfway to the centre, so a stroke thicker
+        # than the circle still has a middle to dash, as wide as the band.
+        return _circle(
+            circle.center, max(circle.r - half, circle.r / 2.0), 0.0, 1.0, sf
+        )
     if c.payload.isa[TrianglePayload]():
         ref triangle = c.payload[TrianglePayload]
         var g = triangle.corners.copy()
@@ -525,11 +589,9 @@ def _region_middle(
         var perimeter = (
             (b - a).magnitude() + (d - b).magnitude() + (a - d).magnitude()
         )
-        # No further in than the incircle's centre, where it would turn
-        # inside out.
-        var inset = (
-            min(half, 2.0 * area / perimeter) if perimeter > 0.0 else 0.0
-        )
+        # No further in than halfway to the incircle's centre, so a
+        # stroke thicker than the triangle still has a middle to dash.
+        var inset = min(half, area / perimeter) if perimeter > 0.0 else 0.0
         _grow_triangle(g, -inset)
         var corners: List[Point] = [
             Point(g[0], g[1]),
@@ -597,7 +659,7 @@ def _inset(
     if len(path) > 1 and path[0] == path[len(path) - 1]:
         _ = path.pop()
     var n = len(path)
-    if n < 3 or d == 0.0:
+    if n < 2 or d == 0.0:
         return path^
     var area = 0.0
     for i in range(n):
@@ -626,7 +688,9 @@ def _inset(
         var incoming = directions[(i + n - 1) % n]
         var turn = incoming.x * directions[i].y - incoming.y * directions[i].x
         var towards = incoming.x * before.y - incoming.y * before.x
-        if turn * towards < 0.0:
+        # Doubled straight back, the edges part right round the end.
+        var back = turn == 0.0 and incoming.dot(directions[i]) < 0.0
+        if turn * towards < 0.0 or back:
             # Turning away from the side the edges move to: they part.
             corners.append(
                 join_corner(
@@ -674,4 +738,268 @@ def _inset(
     for i in kept:
         for p in corners[i]:
             out.append(p)
+    return out^
+
+
+def dashes_within(
+    dashes: StrokePieces,
+    band_quads: List[Point],
+    band_polygons: List[List[Point]],
+) -> StrokePieces:
+    """`dashes` cut to the solid stroke's band, given as its convex device
+    pieces: a dash wholly in the band is kept as it is, and one that leaves
+    it keeps only its parts within each piece. A dash runs along the
+    band's middle as wide as the band, so it leaves it only where the
+    shape is thinner than the stroke, or past an end the band stops at;
+    there it stops where the solid stroke does."""
+    var band = _Band(band_quads, band_polygons)
+    var near = List[Int]()
+    var out = StrokePieces()
+    var dash = List[Point](capacity=4)
+    for i in range(0, len(dashes.quads), 4):
+        dash.clear()
+        for j in range(4):
+            dash.append(dashes.quads[i + j])
+        band.near(dash, near)
+        if band.holds(dash, near):
+            for p in dash:
+                out.quads.append(p)
+        else:
+            band.add_within(out, dash, near)
+    for polygon in dashes.polygons:
+        band.near(polygon, near)
+        if band.holds(polygon, near):
+            out.polygons.append(polygon.copy())
+        else:
+            band.add_within(out, polygon, near)
+    return out^
+
+
+def dashes_within(dashes: StrokePieces, shape: List[Point]) -> StrokePieces:
+    """`dashes` cut to the convex device outline `shape`: the band of a
+    shape thinner than its stroke, which the stroke covers whole."""
+    var out = StrokePieces()
+    for i in range(0, len(dashes.quads), 4):
+        var part = _clip_convex(
+            [
+                dashes.quads[i],
+                dashes.quads[i + 1],
+                dashes.quads[i + 2],
+                dashes.quads[i + 3],
+            ],
+            shape,
+        )
+        if len(part) >= 3:
+            out.polygons.append(part^)
+    for dash in dashes.polygons:
+        var part = _clip_convex(dash, shape)
+        if len(part) >= 3:
+            out.polygons.append(part^)
+    return out^
+
+
+comptime _ROW_PX = 8.0
+"""The least height of a row of `_Band`'s index, in device pixels."""
+
+comptime _MAX_ROWS = 256
+"""The most rows `_Band`'s index has: a taller band has taller rows, so a
+shape far bigger than the screen costs no more to index."""
+
+comptime _ON_EDGE_PX = 1e-3
+"""How far outside a band piece, in device pixels, a dash's corner may lie
+and still count as in it: a dash's edge and the band's are worked out
+apart, so one on the other may land a rounding error off it."""
+
+
+struct _Band(Movable):
+    """A stroke's band as convex device pieces, indexed by rows of
+    `row_px`, so finding the pieces near a dash looks at few. Piece `k`
+    is `points[starts[k]:starts[k + 1]]`, `sides[k]` the way round it
+    runs (1 counter-clockwise, -1 clockwise, 0 for no area)."""
+
+    var points: List[Point]
+    var starts: List[Int]
+    var sides: List[Float64]
+    var boxes: List[Tuple[Point, Point]]
+    var row_px: Float64
+    var row_lo: Int
+    var row_starts: List[Int]
+    var row_pieces: List[Int]
+
+    def __init__(out self, quads: List[Point], polygons: List[List[Point]]):
+        self.points = quads.copy()
+        self.starts = List[Int](capacity=len(quads) // 4 + len(polygons) + 1)
+        for i in range(0, len(quads), 4):
+            self.starts.append(i)
+        for polygon in polygons:
+            self.starts.append(len(self.points))
+            for p in polygon:
+                self.points.append(p)
+        var count = len(self.starts)
+        self.starts.append(len(self.points))
+        self.sides = List[Float64](capacity=count)
+        self.boxes = List[Tuple[Point, Point]](capacity=count)
+        var y_lo = Float64.MAX
+        var y_hi = -Float64.MAX
+        for k in range(count):
+            var a = self.starts[k]
+            var b = self.starts[k + 1]
+            var area = 0.0
+            var box_lo = self.points[a]
+            var box_hi = self.points[a]
+            for i in range(a, b):
+                var p = self.points[i]
+                var q = self.points[i + 1 if i + 1 < b else a]
+                area += p.x * q.y - q.x * p.y
+                box_lo = Point(min(box_lo.x, p.x), min(box_lo.y, p.y))
+                box_hi = Point(max(box_hi.x, p.x), max(box_hi.y, p.y))
+            self.sides.append(
+                1.0 if area > 0.0 else (-1.0 if area < 0.0 else 0.0)
+            )
+            self.boxes.append((box_lo, box_hi))
+            y_lo = min(y_lo, box_lo.y)
+            y_hi = max(y_hi, box_hi.y)
+        var row_px = max(_ROW_PX, (y_hi - y_lo) / Float64(_MAX_ROWS - 1))
+        var lo = _row(y_lo, row_px) if count > 0 else 0
+        var hi = _row(y_hi, row_px) if count > 0 else 0
+        self.row_px = row_px
+        self.row_lo = lo
+        # Row `r`'s pieces are `row_pieces[row_starts[r]:row_starts[r + 1]]`:
+        # counted, then placed.
+        var rows = hi - lo + 1 if count > 0 else 0
+        self.row_starts = List[Int](length=rows + 1, fill=0)
+        for k in range(count):
+            for r in range(
+                _row(self.boxes[k][0].y, self.row_px),
+                _row(self.boxes[k][1].y, self.row_px) + 1,
+            ):
+                self.row_starts[r - lo + 1] += 1
+        for r in range(rows):
+            self.row_starts[r + 1] += self.row_starts[r]
+        var filled = self.row_starts.copy()
+        self.row_pieces = List[Int](length=self.row_starts[rows], fill=0)
+        for k in range(count):
+            for r in range(
+                _row(self.boxes[k][0].y, self.row_px),
+                _row(self.boxes[k][1].y, self.row_px) + 1,
+            ):
+                self.row_pieces[filled[r - lo]] = k
+                filled[r - lo] += 1
+
+    def near(self, dash: List[Point], mut out: List[Int]):
+        """Set `out` to the pieces with area whose bounds meet `dash`'s,
+        each once."""
+        out.clear()
+        var rows = len(self.row_starts) - 1
+        if rows <= 0:
+            return
+        var box = _box(dash)
+        var first = max(_row(box[0].y, self.row_px) - self.row_lo, 0)
+        var last = min(_row(box[1].y, self.row_px) - self.row_lo, rows - 1)
+        for r in range(first, last + 1):
+            for i in range(self.row_starts[r], self.row_starts[r + 1]):
+                var k = self.row_pieces[i]
+                ref b = self.boxes[k]
+                # A piece spanning rows is met in each: keep it in the
+                # first row both share.
+                if r > first and _row(b[0].y, self.row_px) - self.row_lo < r:
+                    continue
+                if (
+                    self.sides[k] == 0.0
+                    or b[0].x > box[1].x
+                    or b[1].x < box[0].x
+                    or b[0].y > box[1].y
+                    or b[1].y < box[0].y
+                ):
+                    continue
+                out.append(k)
+
+    def holds(self, dash: List[Point], near: List[Int]) -> Bool:
+        """Whether every corner of `dash` lies in one of the pieces `near`
+        it, or within `_ON_EDGE_PX` of one."""
+        for p in dash:
+            var found = False
+            for k in near:
+                if self._has(k, p):
+                    found = True
+                    break
+            if not found:
+                return False
+        return True
+
+    def _has(self, k: Int, p: Point) -> Bool:
+        var a = self.starts[k]
+        var b = self.starts[k + 1]
+        var side = self.sides[k]
+        for i in range(a, b):
+            var q = self.points[i]
+            var edge = self.points[i + 1 if i + 1 < b else a] - q
+            var length = edge.magnitude()
+            if (
+                length > 0.0
+                and side * _cross(edge, p - q) < -_ON_EDGE_PX * length
+            ):
+                return False
+        return True
+
+    def add_within(
+        self, mut out: StrokePieces, dash: List[Point], near: List[Int]
+    ):
+        """Add to `out` the parts of the convex `dash` within each of the
+        pieces `near` it."""
+        for k in near:
+            var piece = List[Point](
+                capacity=self.starts[k + 1] - self.starts[k]
+            )
+            for i in range(self.starts[k], self.starts[k + 1]):
+                piece.append(self.points[i])
+            var part = _clip_convex(dash, piece)
+            if len(part) >= 3:
+                out.polygons.append(part^)
+
+
+def _row(y: Float64, row_px: Float64) -> Int:
+    """The index row `y` falls in, rows `row_px` high."""
+    return Int(floor(y / row_px))
+
+
+def _box(points: List[Point]) -> Tuple[Point, Point]:
+    """The lowest and highest corner of `points`' bounds."""
+    var lo = points[0]
+    var hi = points[0]
+    for p in points:
+        lo = Point(min(lo.x, p.x), min(lo.y, p.y))
+        hi = Point(max(hi.x, p.x), max(hi.y, p.y))
+    return (lo, hi)
+
+
+def _clip_convex(subject: List[Point], clip: List[Point]) -> List[Point]:
+    """The convex polygon `subject` cut to the convex polygon `clip`, each
+    in order round its edge either way: kept on the inner side of every
+    edge of `clip` in turn. Empty, or fewer than three points, where they
+    don't overlap."""
+    var area = _signed_area2(clip)
+    if area == 0.0:
+        return List[Point]()
+    var side = 1.0 if area > 0.0 else -1.0
+    var out = subject.copy()
+    var n = len(clip)
+    for i in range(n):
+        if len(out) == 0:
+            break
+        var a = clip[i]
+        var edge = clip[(i + 1) % n] - a
+        if edge.x == 0.0 and edge.y == 0.0:
+            continue
+        var input = out^
+        out = List[Point](capacity=len(input) + 1)
+        for j in range(len(input)):
+            var p = input[j]
+            var q = input[(j + 1) % len(input)]
+            var dp = side * _cross(edge, p - a)
+            var dq = side * _cross(edge, q - a)
+            if dp >= 0.0:
+                out.append(p)
+            if (dp >= 0.0) != (dq >= 0.0):
+                out.append(p + (q - p) * (dp / (dp - dq)))
     return out^

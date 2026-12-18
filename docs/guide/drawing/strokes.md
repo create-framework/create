@@ -147,6 +147,8 @@ A few more details:
 - **Lengths are measured along the middle of the stroke**, after `stroke_alignment` has placed it.
   The fill still meets the stroke's inner edge, so a gap shows what is behind the shape; with
   `OUTSIDE` the fill lies under the gaps.
+- **A dash never leaves the solid stroke.** Each covers what the solid stroke would there, so on a
+  shape thinner than the stroke, the dashes stop at its far edge, as the solid stroke does.
 - **Shadows:** a stroke alone casts its dashes, while a filled shape casts its whole silhouette,
   gaps included.
 - A pattern that repeats in less than a pixel on the screen couldn't be seen, so it is drawn solid.

@@ -39,7 +39,7 @@ from ._curve import (
     stroke_pieces,
     stroke_segment,
 )
-from ._dash import dashed_stroke
+from ._dash import dashed_stroke, dashes_within
 from ._blur import PlacedMask
 from ._pieces import Pieces, pieces_shadow_mask
 from ._polygon import polygon_quads
@@ -136,21 +136,79 @@ def shape_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
 def _dashed_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     """`c`'s pieces with its stroke dashed: the fill the solid stroke would
     leave, and the dashes along that stroke's middle."""
-    var out: Pieces
+    var out = Pieces()
+    var dashes = dashed_stroke(c, m, scale)
+    if c.payload.isa[LinePayload]() or c.payload.isa[CurvesPayload]():
+        out.add_stroke(dashes)
+        return out^
+    # A region's dashes are cut to the band its solid stroke covers, so
+    # none leaves it where the shape is thinner than the stroke.
     if c.payload.isa[RectPayload]() or c.payload.isa[CirclePayload]():
-        out = Pieces()
         if c.paint._fill_visible():
             var fill = _eroded_outline(c, m, scale)
             if len(fill) > 0:
                 out.fill_polygons.append(fill^)
-    elif c.payload.isa[LinePayload]() or c.payload.isa[CurvesPayload]():
-        out = Pieces()
+        # Thicker than the stroke, the shape keeps its dashes in the band
+        # on their own; thinner, the band is the whole convex shape.
+        var outline = _thin_outline(c, m, scale)
+        if len(outline) > 0:
+            out.add_stroke(dashes_within(dashes, outline))
+        else:
+            out.add_stroke(dashes)
+        return out^
+    var solid = c.copy()
+    solid.paint.stroke_dash = StrokeDash.SOLID
+    var band = shape_pieces(solid, m, scale)
+    out.fill_quads = band.fill_quads.copy()
+    out.fill_polygons = band.fill_polygons.copy()
+    out.add_stroke(
+        dashes_within(dashes, band.stroke_quads, band.stroke_polygons)
+    )
+    return out^
+
+
+def _thin_outline(
+    c: RenderCommand, m: Transform, scale: Float64
+) -> List[Point]:
+    """The rectangle or circle `c`'s outline mapped by `m`, flattened as
+    finely as each replay draws it, if its stroke is thicker than the
+    shape leaves room for, so it covers it whole; else empty."""
+    var sf = pixel_scale(m, scale)
+    var t = Float64(stroke_thickness_px(c.paint, m, scale)) / sf
+    var local: List[Point]
+    if c.payload.isa[RectPayload]():
+        ref rect = c.payload[RectPayload]
+        if 2.0 * t <= min(rect.w, rect.h):
+            return List[Point]()
+        var r = rect_corner_radius(rect.corner_radius, rect.w, rect.h)
+        var hw = rect.w / 2.0
+        var hh = rect.h / 2.0
+        var x = rect.center.x
+        var y = rect.center.y
+        var corners: List[Point] = [
+            Point(x - hw, y + hh),
+            Point(x - hw, y - hh),
+            Point(x + hw, y - hh),
+            Point(x + hw, y + hh),
+        ]
+        local = rounded_vertices(
+            corners, r, TAU / Float64(circle_segments(r * sf))
+        )
     else:
-        var solid = c.copy()
-        solid.paint.stroke_dash = StrokeDash.SOLID
-        out = shape_pieces(solid, m, scale)
-        out.clear_stroke()
-    out.add_stroke(dashed_stroke(c, m, scale))
+        ref circle = c.payload[CirclePayload]
+        if t <= circle.r:
+            return List[Point]()
+        var n = circle_segments(circle.r * sf)
+        local = List[Point](capacity=n)
+        for i in range(n):
+            local.append(
+                circle.center
+                + Vector.from_angle(TAU * Float64(i) / Float64(n)) * circle.r
+            )
+    var out = List[Point](capacity=len(local))
+    for p in local:
+        var q = m._apply_xy(p.x, p.y)
+        out.append(Point(q[0], q[1]))
     return out^
 
 

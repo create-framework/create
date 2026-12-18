@@ -593,6 +593,73 @@ def test_a_shape_s_dashes_run_along_the_middle_of_a_seam() raises -> None:
     assert_equal(canvas.color_at((0.5, -25.5)), Color.TRANSPARENT)
 
 
+def _dashed_flat(alignment: StrokeAlign) raises -> Canvas:
+    # A shape out along the x axis and back, with no area, its stroke 4
+    # thick: outside, the band runs 4 either side of it.
+    var canvas = _canvas()
+    canvas.stroke_alignment(alignment)
+    canvas.stroke_dash(StrokeDash(10, 10))
+    canvas.draw(Shape(Path((-100, 0)).line_to((100, 0))))
+    return canvas^
+
+
+def _row_marks(mut canvas: Canvas, y: Float64) raises -> Tuple[Bool, Bool]:
+    """Whether the row at `y` holds stroke, and whether it holds a gap,
+    along the flat shape."""
+    var stroke = False
+    var gap = False
+    for i in range(200):
+        if canvas.color_at((Float64(i) - 99.5, y)) == Color.WHITE:
+            stroke = True
+        else:
+            gap = True
+    return (stroke, gap)
+
+
+def test_a_flat_shape_is_dashed_along_its_outline() raises -> None:
+    var outside = _dashed_flat(StrokeAlign.OUTSIDE)
+    var marks = _row_marks(outside, 2.5)
+    assert_true(marks[0], "dashes")
+    assert_true(marks[1], "gaps")
+    # Past its end, the band stops square, and so do the dashes.
+    assert_equal(outside.color_at((101.5, 2.5)), Color.TRANSPARENT)
+
+
+def test_a_flat_shape_has_no_inside_to_dash() raises -> None:
+    var inside = _dashed_flat(StrokeAlign.INSIDE)
+    assert_false(_row_marks(inside, 0.5)[0])
+    assert_false(_row_marks(inside, 1.5)[0])
+
+
+def test_dashes_wider_than_the_shape_stay_inside_it() raises -> None:
+    # Each shape is 4 high along the x axis, its stroke 20 thick: the
+    # solid stroke covers it whole, and each dash is cut to it.
+    for kind in range(7):
+        var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
+        canvas.fill(Color.RED)
+        canvas.stroke(Color.WHITE, 20)
+        canvas.stroke_dash(StrokeDash(10, 2))
+        if kind == 0:
+            canvas.rectangle((0, 0), 60, 4)
+        elif kind == 1:
+            canvas.rectangle((0, 0), 60, 0)
+        elif kind == 2:
+            canvas.circle((0, 0), 2)
+        elif kind == 3:
+            canvas.capsule((-30, 0), (30, 0), 2)
+        elif kind == 4:
+            canvas.triangle((-30, -2), (30, -2), (0, 2))
+        elif kind == 5:
+            canvas.polygon((-30, -2), (30, -2), (30, 2), (-30, 2))
+        else:
+            canvas.sector((-40, 0), 80, -0.03, 0.06)
+        var name = "thin shape " + String(kind)
+        if kind != 1:
+            assert_equal(canvas.color_at((0.5, 0.5)), Color.WHITE, name)
+        assert_equal(canvas.color_at((0.5, 3.5)), Color.TRANSPARENT, name)
+        assert_equal(canvas.color_at((0.5, 8.5)), Color.TRANSPARENT, name)
+
+
 def test_a_dashed_region_casts_a_dashed_ring() raises -> None:
     var canvas = _canvas()
     canvas.disable_fill()
