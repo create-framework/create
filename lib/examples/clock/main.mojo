@@ -1,7 +1,8 @@
 """A clock: the computer's time, as hands and as text.
 
 `DateTime.now()` is read once a frame, so every hand and digit shows the
-same instant. The face is made of `Line`s, and the seconds sweep round it as
+same instant: `time_of_day` turns the hands, and `format` writes the time
+and the date. The face is made of `Line`s, and the seconds sweep round it as
 an `Arc`. Beside it, the time in a bold weight and the date in italic;
 digits are narrower and wider in the packaged font, so each is centred in a
 cell as wide as the widest, measured with `text_width`, and the time does
@@ -26,10 +27,13 @@ struct Clock(Program):
         pass
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        # How far round each hand is, as a fraction of a turn, from the
+        # seconds since midnight.
         var now = DateTime.now()
-        var seconds = Float64(now.second) + Float64(now.millisecond) / 1000
-        var minutes = Float64(now.minute) + seconds / 60
-        var hours = Float64(now.hour % 12) + minutes / 60
+        var time = now.time_of_day()
+        var second_hand = time % 60 / 60
+        var minute_hand = time % 3600 / 3600
+        var hour_hand = time % 43200 / 43200
 
         with canvas.style(fill=FACE, stroke_enabled=False):
             canvas.circle(CENTER, RADIUS)
@@ -42,7 +46,7 @@ struct Clock(Program):
         with canvas.style(
             stroke=SECONDS, stroke_thickness=8, stroke_cap=StrokeCap.ROUND
         ):
-            canvas.arc(CENTER, RADIUS + 16, PI / 2, -TAU * seconds / 60)
+            canvas.arc(CENTER, RADIUS + 16, PI / 2, -TAU * second_hand)
 
         # Sixty ticks, every fifth longer and heavier: the hours.
         for i in range(60):
@@ -65,29 +69,23 @@ struct Clock(Program):
         with canvas.style(
             stroke=HAND, stroke_thickness=10, stroke_cap=StrokeCap.ROUND
         ):
-            canvas.draw(hand(hours / 12, RADIUS * 0.5))
+            canvas.draw(hand(hour_hand, RADIUS * 0.5))
 
         with canvas.style(
             stroke=HAND, stroke_thickness=6, stroke_cap=StrokeCap.ROUND
         ):
-            canvas.draw(hand(minutes / 60, RADIUS * 0.75))
+            canvas.draw(hand(minute_hand, RADIUS * 0.75))
 
         with canvas.style(
             stroke=SECONDS, stroke_thickness=2, stroke_cap=StrokeCap.ROUND
         ):
-            canvas.draw(hand(seconds / 60, RADIUS * 0.85))
+            canvas.draw(hand(second_hand, RADIUS * 0.85))
 
         with canvas.style(fill=SECONDS, stroke_enabled=False):
             canvas.circle(CENTER, 8)
 
         # The time, bold, in cells as wide as the widest digit.
-        var time = String(
-            two_digits(now.hour),
-            ":",
-            two_digits(now.minute),
-            ":",
-            two_digits(now.second),
-        )
+        var digits = now.format("%H:%M:%S")
         with canvas.style(
             text_color=HAND, font_size=84, font_weight=FontWeight.BOLD
         ):
@@ -98,7 +96,7 @@ struct Clock(Program):
             var colon = canvas.text_width(":")
             var widths = List[Float64]()
             var total = 0.0
-            for character in time.codepoint_slices():
+            for character in digits.codepoint_slices():
                 var width = colon if character == ":" else cell
                 widths.append(width)
                 total += width
@@ -106,43 +104,12 @@ struct Clock(Program):
             # Each character centred in its cell, left to right.
             var x = TEXT_X - total / 2
             var i = 0
-            for character in time.codepoint_slices():
+            for character in digits.codepoint_slices():
                 canvas.text(String(character), (x + widths[i] / 2, 40))
                 x += widths[i]
                 i += 1
 
-        var days: List[String] = [
-            "Sunday",
-            "Monday",
-            "Tuesday",
-            "Wednesday",
-            "Thursday",
-            "Friday",
-            "Saturday",
-        ]
-        var months: List[String] = [
-            "January",
-            "February",
-            "March",
-            "April",
-            "May",
-            "June",
-            "July",
-            "August",
-            "September",
-            "October",
-            "November",
-            "December",
-        ]
-        var date = String(
-            days[weekday(now.year, now.month, now.day)],
-            " ",
-            now.day,
-            " ",
-            months[now.month - 1],
-            " ",
-            now.year,
-        )
+        var date = now.format("%A %-d %B %Y")
         with canvas.style(text_color=HAND, font_size=28, italic=True):
             canvas.text(date, (TEXT_X, -30))
 
@@ -150,13 +117,6 @@ struct Clock(Program):
             text_color=HINT, font_size=18, font_weight=FontWeight.LIGHT
         ):
             canvas.text("DateTime.now(), read once a frame", (TEXT_X, -80))
-
-
-def weekday(year: Int, month: Int, day: Int) -> Int:
-    """0 for Sunday to 6 for Saturday (Sakamoto's method)."""
-    var offsets: List[Int] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
-    var y = year - 1 if month < 3 else year
-    return (y + y // 4 - y // 100 + y // 400 + offsets[month - 1] + day) % 7
 
 
 def clock_angle(fraction: Float64) -> Float64:
@@ -168,10 +128,6 @@ def clock_angle(fraction: Float64) -> Float64:
 def hand(fraction: Float64, length: Float64) -> Line:
     var angle = clock_angle(fraction)
     return Line(CENTER, CENTER + Vector.from_angle(angle, length))
-
-
-def two_digits(value: Int) -> String:
-    return String("0", value) if value < 10 else String(value)
 
 
 def main() raises:
