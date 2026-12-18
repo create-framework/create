@@ -1,4 +1,4 @@
-from std.math import exp2
+from std.math import cos, exp2, sin
 from std.reflection import SourceLocation, call_location
 from create._stop import _stop
 from create.geometry.rectangle import Rectangle
@@ -127,6 +127,51 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         var fraction = 1.0 - exp2(-delta / half_life)
         self.position = self.position.lerp(goal, fraction)
 
+    @always_inline
+    def keep_inside(mut self, world: Rectangle, screen: Rectangle):
+        """Move the camera the least it takes for its view of `screen` to
+        stay inside `world`, so the screen never shows past the world's
+        edges. `screen` is the screen in screen space, `canvas.bounds()`:
+        the camera doesn't know its canvas. Along a side where `world` is
+        smaller than the view, it centres the view on `world` instead. When
+        the view is turned, it keeps the view's upright bounding box inside.
+        Call it after moving the camera.
+
+        A turned `world` stops the program.
+
+        ```mojo
+        # In `update`:
+        canvas.camera.follow(self.player.position, app.time.delta)
+        canvas.camera.keep_inside(self.level, canvas.bounds())
+        ```
+        """
+        if world.rotation != 0.0:
+            _stop(
+                "Camera.keep_inside",
+                String(
+                    "world must not be turned, got rotation=", world.rotation
+                ),
+                call_location(),
+            )
+        var width = screen.width / self._zoom
+        var height = screen.height / self._zoom
+        var c = abs(cos(self._rotation))
+        var s = abs(sin(self._rotation))
+        var half_width = (width * c + height * s) / 2
+        var half_height = (width * s + height * c) / 2
+        self.position = Point(
+            _keep_between(
+                self.position.x,
+                world.left() + half_width,
+                world.right() - half_width,
+            ),
+            _keep_between(
+                self.position.y,
+                world.bottom() + half_height,
+                world.top() - half_height,
+            ),
+        )
+
     def rotation(self) -> Float64:
         """How far the view is turned, in radians counter-clockwise."""
         return self._rotation
@@ -187,6 +232,14 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         var offset = (world - self.position).rotate(-self._rotation)
         var scaled = offset * self._zoom
         return Point(scaled.x, scaled.y)
+
+
+def _keep_between(value: Float64, low: Float64, high: Float64) -> Float64:
+    """`value` clamped to `low`..`high`, or their midpoint when there is no
+    room between them."""
+    if low > high:
+        return (low + high) / 2
+    return min(max(value, low), high)
 
 
 def _check_follow(delta: Float64, half_life: Float64, at: SourceLocation):

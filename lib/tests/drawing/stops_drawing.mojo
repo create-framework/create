@@ -70,6 +70,12 @@ def main() raises:
         camera.follow(
             Point(1, 1), -0.1, dead_zone=Rectangle(Point(0, 0), 10, 10)
         )
+    elif which == "camera-keep-inside-turned":
+        var camera = Camera()
+        camera.keep_inside(
+            Rectangle(Point(0, 0), 100, 100, rotation=1),
+            Rectangle(Point(0, 0), 10, 10),
+        )
     elif which == "camera-nan-zoom":
         var camera = Camera()
         camera.set_zoom(Float64(0.0) / 0.0)

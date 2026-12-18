@@ -160,6 +160,11 @@ def test_camera_arguments() raises:
         "camera-follow-delta",
         "Camera.follow: delta must be 0 or more, got -0.1",
     )
+    assert_stops(
+        "stops_drawing.mojo",
+        "camera-keep-inside-turned",
+        "Camera.keep_inside: world must not be turned, got rotation=1.0",
+    )
 
 
 def test_a_nan_that_would_be_kept_stops() raises:
