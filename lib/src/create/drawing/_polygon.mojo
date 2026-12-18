@@ -45,11 +45,14 @@ arc, so every offset of the polygon turns its corners as the stroke does.
 A slight turn is mitred whatever the join, which on a rounded polygon's
 many shallow corners looks the same and costs one point each.
 
-A polygon of one loop that doesn't meet itself is mostly tiled more
-cheaply: its offsets are drawn as outlines of their own (`_add_outlines`),
-the loop's edges moved and turned by the join just as the band turns them,
-so they are the band's edges. Where an outline would fold or meet itself
-or the loop, the bands are used.
+Most polygons are tiled more cheaply: the rim's offsets are drawn as
+outlines of their own, its edges moved and turned by the join just as the
+band turns them, so they are the band's edges. A polygon of one loop that
+doesn't meet itself is offset as it is (`_add_outlines`), before its rim
+is even cut; any other has its rim joined into loops (`_rim_loops`) and
+offset, and only its seams banded. Where an outline would fold, meet
+itself or another loop, or lie round another that its loop doesn't, the
+rim's bands are used.
 
 A shadow's spread offsets the whole polygon first (its `grow`, zero for a
 render call), and so does a stroke alignment: outwards it is the polygon
@@ -177,6 +180,43 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     ref rim = pieces[0]
     ref seams = pieces[1]
     var bands = _Bands(shape)
+    if outer != 0.0 or t > 0.0:
+        # A polygon that crosses itself or has holes: its rim offset as
+        # outlines where they hold, and only its seams banded.
+        var outline_edges = List[_Edge]()
+        var outline_layers = _Layers()
+        var loops = _rim_loops(rim, shape, bands)
+        if len(loops) > 0 and _add_offset_outlines(
+            outline_edges,
+            loops,
+            outer,
+            inner if t > 0.0 else 0.0,
+            c.paint.stroke_join,
+            sf,
+            outline_layers,
+        ):
+            if t > 0.0 and len(seams) > 0:
+                outline_layers.seams = outline_layers.next()
+                _add_band(
+                    outline_edges,
+                    seams,
+                    _ends(seams),
+                    t / 2.0,
+                    sf,
+                    outline_layers.seams,
+                )
+            _sweep(
+                out,
+                outline_edges,
+                polygon.even_odd,
+                outer,
+                inner,
+                outline_layers,
+                t,
+                True,
+                m,
+            )
+            return out^
     var rim_corners = _rim_corners(rim, shape, bands)
     # Corners that get a whole disc in a rim band, whichever side it is on.
     var discs = List[Point]()
@@ -442,33 +482,142 @@ def _add_outlines(
         return False
     if area < 0.0:
         loop.reverse()
-    var loops = List[List[Point]]()
-    loops.append(loop.copy())
-    # Which loop is each offset's, 0 for none.
-    var outer_loop = 0
-    var inner_loop = 0
+    return _add_offset_outlines(edges, [loop^], outer, inner, join, sf, layers)
+
+
+def _add_offset_outlines(
+    mut edges: List[_Edge],
+    loops: List[List[Point]],
+    outer: Float64,
+    inner: Float64,
+    join: StrokeJoin,
+    sf: Float64,
+    mut layers: _Layers,
+) -> Bool:
+    """Add the edges of `loops`, each running with the inside on its left,
+    and of every loop offset by `outer` and by `inner` (each where not
+    zero), and say so; or add nothing and return false where an offset
+    outline folds, any two loops' edges touch or cross, or the offsets of
+    two loops don't lie one in the other as the loops do, such as a hole's
+    grown round all of a thin ring's shrunk outer loop."""
+    var all = loops.copy()
+    var outer_start = len(all)
     if outer != 0.0:
-        var outline = _offset_loop(loop, outer, join, sf)
-        if not outline:
-            return False
-        outer_loop = len(loops)
-        loops.append(outline.value().copy())
+        for loop in loops:
+            var outline = _offset_loop(loop, outer, join, sf)
+            if not outline:
+                return False
+            all.append(outline.value().copy())
+    var inner_start = len(all)
     if inner != 0.0:
-        var outline = _offset_loop(loop, inner, join, sf)
-        if not outline:
-            return False
-        inner_loop = len(loops)
-        loops.append(outline.value().copy())
-    if _loops_meet(loops):
+        for loop in loops:
+            var outline = _offset_loop(loop, inner, join, sf)
+            if not outline:
+                return False
+            all.append(outline.value().copy())
+    if _loops_meet(all):
         return False
-    _add_loop(edges, loops[0], 0)
-    if outer_loop != 0:
+    for start in range(len(loops), len(all), len(loops)):
+        for i in range(len(loops)):
+            for j in range(len(loops)):
+                if i != j and _encloses(loops[j], loops[i][0]) != _encloses(
+                    all[start + j], all[start + i][0]
+                ):
+                    return False
+    for k in range(len(loops)):
+        _add_loop(edges, all[k], 0)
+    if outer != 0.0:
         layers.outer = layers.next()
-        _add_loop(edges, loops[outer_loop], layers.outer)
-    if inner_loop != 0:
+        for k in range(outer_start, inner_start):
+            _add_loop(edges, all[k], layers.outer)
+    if inner != 0.0:
         layers.inner = layers.next()
-        _add_loop(edges, loops[inner_loop], layers.inner)
+        for k in range(inner_start, len(all)):
+            _add_loop(edges, all[k], layers.inner)
     return True
+
+
+def _encloses(loop: List[Point], p: Point) -> Bool:
+    """Whether the closed `loop` goes round `p` an odd number of times."""
+    var inside = False
+    var n = len(loop)
+    for i in range(n):
+        var a = loop[i]
+        var b = loop[(i + 1) % n]
+        if (a.y > p.y) != (b.y > p.y):
+            var x = a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x)
+            if x > p.x:
+                inside = not inside
+    return inside
+
+
+def _rim_loops(
+    rim: List[Line], shape: _Rings, bands: _Bands
+) -> List[List[Point]]:
+    """The pieces of `rim` joined end to end into closed loops, each turned
+    to run with the inside on its left; empty unless every end is where
+    exactly two pieces meet, so the rim is the edge of what it encloses."""
+    var ends = List[_End](capacity=2 * len(rim))
+    for i in range(len(rim)):
+        ends.append(_End(rim[i].start, 2 * i))
+        ends.append(_End(rim[i].end, 2 * i + 1))
+
+    def before(a: _End, b: _End) -> Bool:
+        if a.point.x != b.point.x:
+            return a.point.x < b.point.x
+        if a.point.y != b.point.y:
+            return a.point.y < b.point.y
+        return a.number < b.number
+
+    sort(ends, before)
+    # The end each end meets: the one other end at its point.
+    var partner = List[Int](length=len(ends), fill=-1)
+    var k = 0
+    while k < len(ends):
+        if (
+            k + 1 >= len(ends)
+            or ends[k + 1].point != ends[k].point
+            or (k + 2 < len(ends) and ends[k + 2].point == ends[k].point)
+            or ends[k].number // 2 == ends[k + 1].number // 2
+        ):
+            return List[List[Point]]()
+        partner[ends[k].number] = ends[k + 1].number
+        partner[ends[k + 1].number] = ends[k].number
+        k += 2
+    var loops = List[List[Point]]()
+    var used = List[Bool](length=len(rim), fill=False)
+    for first in range(len(rim)):
+        if used[first]:
+            continue
+        var loop = List[Point]()
+        # Walk from the piece's start to its end, then on through the
+        # piece meeting that end, until back at the first.
+        var piece = first
+        var leaving = 2 * first + 1
+        while not used[piece]:
+            used[piece] = True
+            var arriving = leaving ^ 1
+            loop.append(
+                rim[piece].start if arriving % 2 == 0 else rim[piece].end
+            )
+            var next = partner[leaving]
+            piece = next // 2
+            leaving = next ^ 1
+        if piece != first:
+            return List[List[Point]]()
+        # The inside is on the left of every piece or of none.
+        var a = loop[0]
+        var along = loop[1] - a
+        var probe = (
+            a
+            + along * 0.5
+            + Vector(-along.y, along.x)
+            * (1e-4 * min(1.0, along.magnitude()) / along.magnitude())
+        )
+        if not _contains_point_near(shape, bands, probe):
+            loop.reverse()
+        loops.append(loop^)
+    return loops^
 
 
 def _offset_loop(
@@ -511,9 +660,19 @@ def _offset_loop(
             continue
         var towards = incoming.x * before.y - incoming.y * before.x
         if turn * towards < 0.0:
-            # Moving to the outside of the turn: the edges part.
+            # Moving to the outside of the turn: the edges part. The join is
+            # worked out from the corner as `_add_rim_band` works it, so
+            # the two turn every corner through the very same points.
+            var a = (loop[(i + n - 1) % n] - p).normalize()
+            var b = (loop[(i + 1) % n] - p).normalize()
+            var na = Vector(-a.y, a.x)
+            if na.dot(b) > 0.0:
+                na = -na
+            var nb = Vector(-b.y, b.x)
+            if nb.dot(a) > 0.0:
+                nb = -nb
             for q in join_corner(
-                p, before, after, incoming, distance, join, tolerance, segments
+                p, na, nb, -(a + b), distance, join, tolerance, segments
             ):
                 out.append(q)
             continue

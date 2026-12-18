@@ -467,6 +467,22 @@ def _mitred(thickness: Float64) -> _ResolvedStyle:
     )
 
 
+def test_a_ring_thinner_than_its_stroke_is_all_stroke() raises -> None:
+    # 10 wide and stroked 7 inside: the hole moved out by 7 goes round the
+    # outer loop moved in by 7 without crossing it, and the ring is stroke
+    # throughout, none of it fill.
+    var q = _ring(_mitred(7), even_odd=True)
+    assert_true(abs(_area(q.stroke_quads) - 1200.0) < 1e-6)
+    assert_equal(len(q.fill_quads), 0)
+
+
+def test_a_pentagram_tiles_its_band_through_its_rim() raises -> None:
+    # Its rim is a simple star and its seams the inner pentagon's sides:
+    # the rim's offsets are outlines, the seams banded.
+    for grow in [0.0, 2.0, -2.0]:
+        _assert_tiles(_pentagram(), Transform(), _stroked(3), grow)
+
+
 def test_a_polygon_of_two_loops_reads_each_loop() raises -> None:
     var c = polygon_command(
         Transform(),
