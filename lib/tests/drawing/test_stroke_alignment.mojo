@@ -220,6 +220,41 @@ def test_a_flat_shape_strokes_along_its_outline() raises -> None:
     assert_equal(outside.color_at((0.5, 6.5)), Color.TRANSPARENT)
 
 
+comptime _THIN_KINDS = 8
+
+
+def _thin(mut canvas: Canvas, kind: Int) raises:
+    """A shape 4 high along the x axis, its middle at the origin."""
+    if kind == 0:
+        canvas.rectangle((0, 0), 60, 4)
+    elif kind == 1:
+        canvas.rectangle((0, 0), 60, 4, corner_radius=1)
+    elif kind == 2:
+        canvas.draw(Rectangle((0, 0), 60, 4, rotation=0.0001))
+    elif kind == 3:
+        canvas.circle((0, 0), 2)
+    elif kind == 4:
+        canvas.capsule((-30, 0), (30, 0), 2)
+    elif kind == 5:
+        canvas.triangle((-30, -2), (30, -2), (0, 2))
+    elif kind == 6:
+        canvas.polygon((-30, -2), (30, -2), (30, 2), (-30, 2))
+    else:
+        canvas.sector((-40, 0), 80, -0.03, 0.06)
+
+
+def test_a_stroke_wider_than_the_shape_stays_inside_it() raises -> None:
+    for kind in range(_THIN_KINDS):
+        var canvas = Canvas(100, 100, antialiasing=Antialiasing.OFF)
+        canvas.fill(Color.RED)
+        canvas.stroke(Color.WHITE, 20)
+        _thin(canvas, kind)
+        var name = "thin shape " + String(kind)
+        assert_equal(canvas.color_at((0.5, 0.5)), Color.WHITE, name)
+        assert_equal(canvas.color_at((0.5, 3.5)), Color.TRANSPARENT, name)
+        assert_equal(canvas.color_at((0.5, 8.5)), Color.TRANSPARENT, name)
+
+
 def _gradient_at(
     kind: Int, alignment: StrokeAlign, position: Point
 ) raises -> Color:

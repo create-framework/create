@@ -269,7 +269,7 @@ def _affine_row_span(
     or shear is many orders of magnitude above this threshold, so treating
     smaller values as zero costs no legitimate case.
     """
-    if col_lo >= col_hi:
+    if col_lo >= col_hi or lo > hi:
         return (col_lo, col_lo - 1)
     if abs(step) < 1e-9:
         if v0 < lo or v0 > hi:
@@ -1586,6 +1586,17 @@ struct CpuReplay(Movable):
             var sw = 0
             if c.paint._stroke_visible():
                 sw = stroke_thickness_px(c.paint, m, scale)
+            if 2 * sw >= iw or 2 * sw >= ih:
+                # Thicker than the rectangle: all stroke, nothing to fill.
+                if sw > 0:
+                    fill_pixels(
+                        s, x0, y0, x0 + iw, y0 + ih, c.paint.stroke_color
+                    )
+                elif c.paint._fill_visible():
+                    fill_pixels(
+                        s, x0, y0, x0 + iw, y0 + ih, scratch.fill_paint(c, m)
+                    )
+                return
             if c.paint._fill_visible():
                 fill_pixels(
                     s,
