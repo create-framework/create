@@ -66,7 +66,7 @@ struct CameraDemo(Program):
             self.markers.clear()
 
         canvas.background(BACKGROUND)
-        canvas.set_camera(self.camera)
+        canvas.camera = self.camera
 
         # World content: a strip of posts stretching far past what any single
         # screen shows, and a marker at the world origin.

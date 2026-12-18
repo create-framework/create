@@ -17,7 +17,7 @@ if app.input.just_pressed(Mouse.LEFT):  # the left button went down this frame
     self.selected = self.hovered
 if app.input.is_pressed(Mouse.RIGHT):  # the right button is held
     # Drag the world: `mouse_movement` is in screen units, so undo the zoom.
-    self.camera.position = self.camera.position - app.input.mouse_movement / self.camera.zoom()
+    canvas.camera.position -= app.input.mouse_movement / canvas.camera.zoom()
 ```
 
 `app.input.mouse_button` is the most recently pressed button, or `Mouse.NONE` before any.
@@ -101,16 +101,16 @@ Two clicks within one frame are two `PRESS` events, each with its own `position`
 transform. To find what is under the pointer, turn its position into the space the thing was drawn
 in:
 
-- `camera.to_world(app.input.mouse_position)` is the point in the world under the pointer, when a
-  `Camera` is set.
+- `canvas.camera.to_world(app.input.mouse_position)` is the point in the world under the pointer,
+  through the canvas's camera.
 - `canvas.to_local(app.input.mouse_position)`, called inside a `canvas.transform` block, is the
   point in that block's own coordinates, with the camera and the transform both taken into account.
 
 Then ask the shape whether it holds the point, with `contains`:
 
 ```mojo
-# In `update`, with a `camera: Camera` field and a `button: Rectangle` in the world:
-var pointer = self.camera.to_world(app.input.mouse_position)
+# In `update`, with a `button: Rectangle` field in the world:
+var pointer = canvas.camera.to_world(app.input.mouse_position)
 if self.button.contains(pointer) and app.input.just_pressed(Mouse.LEFT):
     self.start_game()
 ```

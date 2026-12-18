@@ -130,7 +130,7 @@ struct _PersistentCanvasState(Movable):
     frame.
 
     It also holds the frame-wide settings a program sets once and keeps
-    (the autoclear, the colour scheme, and the antialiasing), so they can be
+    (the autoclear, the colour scheme, the antialiasing, and the camera), so they can be
     set in `__init__` and last until changed, and the style every frame
     starts from: the one `__init__` left. A style call in `update` lasts
     only until the end of its frame, since nothing writes the frame's style
@@ -157,6 +157,9 @@ struct _PersistentCanvasState(Movable):
     var style: _ResolvedStyle
     """The style every frame starts from: the one `__init__` left, which
     `first_step` keeps. The defaults until then."""
+    var camera: Camera
+    """The camera the next frame's canvas starts with: the one the last
+    frame's canvas had, which `Canvas._release` writes back."""
     var drew: Bool
     """Whether the last frame's program drew anything, as `Canvas._drew`
     says, set by the loop's `step`. A windowed loop in
@@ -172,6 +175,7 @@ struct _PersistentCanvasState(Movable):
         self.autoclear = True
         self.color_scheme = ColorScheme.light()
         self.style = _ResolvedStyle()
+        self.camera = Camera()
         self.drew = True
         self.letterbox_color = Color.BLACK
 
@@ -223,32 +227,22 @@ struct _OverlayGuard[origin: Origin[mut=True]](Movable):
     var _canvas: Pointer[Canvas, Self.origin]
     var _saved_camera: Camera
     var _saved_user: Transform
-    var _saved_user_inv: Transform
-    var _saved_transform: Transform
-    var _saved_transform_inv: Transform
 
     def __init__(out self, *, ref[Self.origin] _canvas: Canvas):
-        self._saved_camera = _canvas._camera
+        self._saved_camera = _canvas.camera
         self._saved_user = _canvas._user
-        self._saved_user_inv = _canvas._user_inv
-        self._saved_transform = _canvas._transform
-        self._saved_transform_inv = _canvas._transform_inv
-        _canvas._camera = Camera()
+        _canvas.camera = Camera()
         _canvas._user = Transform()
-        _canvas._user_inv = Transform()
-        _canvas._transform = _canvas._base.copy()
-        _canvas._transform_inv = _canvas._base_inv.copy()
+        _canvas._sync_transform()
         self._canvas = Pointer(to=_canvas)
 
     def __enter__(mut self):
         pass
 
     def __exit__(mut self):
-        self._canvas[]._camera = self._saved_camera
+        self._canvas[].camera = self._saved_camera
         self._canvas[]._user = self._saved_user
-        self._canvas[]._user_inv = self._saved_user_inv
-        self._canvas[]._transform = self._saved_transform
-        self._canvas[]._transform_inv = self._saved_transform_inv
+        self._canvas[]._sync_transform()
 
 
 struct _StyleGuard[origin: Origin[mut=True]](Movable):
@@ -326,9 +320,9 @@ struct Canvas(Movable, _GeometryTarget):
     This is the object a program is handed to render a frame with. `width`/`height`
     are the screen extent and `left`/`right`/`bottom`/`top` its edges: use
     those rather than width arithmetic, since the origin is centred and two of
-    them are negative. `scale` is the autoscale factor. Screen space is camera-independent: these don't know a
-    `Camera` exists, since a program sets one on the canvas's transform, not on
-    the geometry it reports.
+    them are negative. `scale` is the autoscale factor. These are in screen space, which the
+    camera doesn't move: `canvas.camera` changes where the world is drawn,
+    not the geometry of the screen.
 
     A `mut` parameter because the program renders on it, and the recording it
     appends to is the frame's whole output. What it does *not* carry is a
@@ -381,12 +375,27 @@ struct Canvas(Movable, _GeometryTarget):
     var _style: _ResolvedStyle
     var _base: Transform
     var _base_inv: Transform
-    # Camera is per-frame too, and for the same reason as style: it resets to
-    # identity every frame, so `render` sets one explicitly each time it wants
-    # one rather than it leaking from the last frame that set it.
-    var _camera: Camera
+    var camera: Camera
+    """The camera the canvas draws through: which part of world space the
+    canvas shows. Move it, and what is drawn after moves with it, in the same
+    frame. It lasts from one frame to the next, like the autoclear and the
+    colour scheme, so a camera set up in `__init__` holds until the program
+    moves it. `canvas.overlay()` suspends it for a block.
+
+    ```mojo
+    # In `update`:
+    canvas.camera.position = self.player.position
+    canvas.image(self.level, (0, 0))  # world space, through the camera
+    with canvas.overlay():
+        canvas.text("Score: " + String(self.score), (0, canvas.top() - 20))
+    ```
+    """
+    # The camera `_transform` was built for. A program assigns `camera` as a
+    # field, without telling the canvas, so every reader of `_transform` calls
+    # `_check_camera` first, which rebuilds it when the two differ.
+    var _cached_camera: Camera
     # `_user` is the composition of the matrices the program pushed, mapping
-    # local coordinates to world. `_base` maps screen to pixels, `_camera`
+    # local coordinates to world. `_base` maps screen to pixels, `camera`
     # world to screen. Rendering uses the full product; `to_local`/`to_screen`
     # stop at screen space, the space of `app.input.mouse_position` and `color_at`, so a
     # program never sees the window's pixel mapping it did not ask for.
@@ -412,14 +421,16 @@ struct Canvas(Movable, _GeometryTarget):
         self._style._resolve_roles(self._state.color_scheme)
         self._base = self._view.base_matrix()
         self._base_inv = self._base.inverse()
-        self._camera = Camera()
-        # The stack starts empty, so the base mapping is the current transform;
-        # user transforms compose on top of it.
+        self.camera = self._state.camera
+        self._cached_camera = self.camera
+        # The stack starts empty, so the base mapping under the camera is the
+        # current transform; user transforms compose on top of it.
         self._user = Transform()
         self._user_inv = Transform()
         self._transform = self._base
         self._transform_inv = self._base_inv
         self._transform_stack = List[Transform]()
+        self._sync_transform()
         self._state._backend[].begin_frame(
             self._base, self._width, self._height
         )
@@ -434,17 +445,16 @@ struct Canvas(Movable, _GeometryTarget):
 
     def _keep_style_and_reset_transform(mut self):
         """Keep the style as the one every frame starts from, and return the
-        camera and the transforms to how a frame starts, keeping what was
-        drawn: between `__init__` and frame 1's `update`, which share this
+        transforms to how a frame starts, keeping what was drawn and the
+        camera: between `__init__` and frame 1's `update`, which share this
         canvas, so that `update` starts from the style `__init__` left and
-        from no transform in frame 1 as in every later frame."""
+        from no transform in frame 1 as in every later frame. The camera
+        `__init__` set holds, as it does from one frame to the next."""
         self._state.style = self._style
-        self._camera = Camera()
         self._user = Transform()
         self._user_inv = Transform()
-        self._transform = self._base
-        self._transform_inv = self._base_inv
         self._transform_stack = List[Transform]()
+        self._sync_transform()
 
     @always_inline
     def __init__(
@@ -535,12 +545,15 @@ struct Canvas(Movable, _GeometryTarget):
         Consumes the canvas, so the recording is complete before the loop
         presents it: nothing can append to a frame that is being replayed.
 
-        Nothing is written back. `self._view` is this frame's copy of a mapping
-        the loop re-derives every frame, and the settings a program sets on
-        the canvas that outlive the frame are written to `_state` directly,
-        so there is no merge to get wrong here.
+        Only the camera is written back: it is a field the program assigns,
+        so the canvas holds the live copy. `self._view` is this frame's copy
+        of a mapping the loop re-derives every frame, and the other settings
+        a program sets on the canvas that outlive the frame are written to
+        `_state` directly.
         """
-        return self._state^
+        var state = self._state^
+        state.camera = self.camera
+        return state^
 
     def width(self) -> Float64:
         """The width in screen units, `right() - left()`: the design width
@@ -902,9 +915,24 @@ struct Canvas(Movable, _GeometryTarget):
 
     def _sync_transform(mut self):
         self._user_inv = self._user.inverse()
-        var cam_m = self._camera.transform()
+        var cam_m = self.camera.transform()
         self._transform = self._base @ cam_m @ self._user
         self._transform_inv = self._user_inv @ cam_m.inverse() @ self._base_inv
+        self._cached_camera = self.camera
+
+    @always_inline
+    def _check_camera(mut self):
+        """Rebuild `_transform` if the program moved the camera since it was
+        built. Every reader of `_transform` calls it first."""
+        if self.camera != self._cached_camera:
+            self._sync_transform()
+
+    def _current_transform(self) -> Transform:
+        """`_transform` as `_check_camera` would leave it, for a reader that
+        can't rebuild the cache."""
+        if self.camera != self._cached_camera:
+            return self._base @ self.camera.transform() @ self._user
+        return self._transform
 
     def to_screen(self, local: Point) -> Point:
         """A point in the current transform's frame, in screen space: through
@@ -912,9 +940,9 @@ struct Canvas(Movable, _GeometryTarget):
         something drawn at `local` lands on screen.
 
         For its position in world space, ask the camera:
-        `camera.to_world(canvas.to_screen(local))`.
+        `canvas.camera.to_world(canvas.to_screen(local))`.
         """
-        return (self._camera.transform() @ self._user).apply(local)
+        return (self.camera.transform() @ self._user).apply(local)
 
     def clip[
         S: Region
@@ -939,6 +967,7 @@ struct Canvas(Movable, _GeometryTarget):
 
         Closes on exit, including on an early return or a raise.
         """
+        self._check_camera()
         var capture = RegionCapture(self._transform, self._scale)
         draw_geometry(shape, capture)
         return _ClipGuard[origin_of(self)](
@@ -958,23 +987,7 @@ struct Canvas(Movable, _GeometryTarget):
         """
         if not self._user._invertible():
             return Point(nan[DType.float64](), nan[DType.float64]())
-        return self._user_inv.apply(self._camera.to_world(screen))
-
-    def set_camera(mut self, camera: Camera):
-        """Set the active camera. Applies to every render call and every nested
-        `transform()` from here on, until changed again or `canvas.overlay()`
-        suspends it, and resets to identity next frame, like the rest of the
-        transform state.
-
-        ```mojo
-        canvas.set_camera(self.camera)
-        canvas.image(self.player.position, ...)  # world-space coordinates
-        with canvas.overlay():
-            canvas.text("Score: " + str(self.score), (0, canvas.top() - 20))
-        ```
-        """
-        self._camera = camera
-        self._sync_transform()
+        return self._user_inv.apply(self.camera.to_world(screen))
 
     def overlay(mut self) -> _OverlayGuard[origin_of(self)]:
         """Suspend the camera and any active transform for a `with` block, so
@@ -2119,46 +2132,55 @@ struct Canvas(Movable, _GeometryTarget):
     # its shape.
 
     def _rectangle(mut self, r: Rectangle):
+        self._check_camera()
         self._state._backend[].buffer.record(
             shape_command(r, self._transform, self._style, self._scale)
         )
 
     def _circle(mut self, c: Circle):
+        self._check_camera()
         self._state._backend[].buffer.record(
             shape_command(c, self._transform, self._style, self._scale)
         )
 
     def _ellipse(mut self, e: Ellipse):
+        self._check_camera()
         self._state._backend[].buffer.record(
             shape_command(e, self._transform, self._style, self._scale)
         )
 
     def _capsule(mut self, c: Capsule):
+        self._check_camera()
         self._state._backend[].buffer.record(
             shape_command(c, self._transform, self._style, self._scale)
         )
 
     def _triangle(mut self, t: Triangle):
+        self._check_camera()
         self._state._backend[].buffer.record(
             shape_command(t, self._transform, self._style, self._scale)
         )
 
     def _sector(mut self, s: Sector):
+        self._check_camera()
         self._state._backend[].buffer.record(
             shape_command(s, self._transform, self._style, self._scale)
         )
 
     def _polygon(mut self, p: Polygon):
+        self._check_camera()
         self._state._backend[].buffer.record(
             shape_command(p, self._transform, self._style, self._scale)
         )
 
     def _shape(mut self, p: Shape):
+        self._check_camera()
         self._state._backend[].buffer.record(
             shape_command(p, self._transform, self._style, self._scale)
         )
 
     def _line(mut self, l: Line):
+        self._check_camera()
         # Recorded only when it would render: a stroke-less line is the one
         # shape with nothing left to paint, so the command would be pure
         # overhead.
@@ -2169,6 +2191,7 @@ struct Canvas(Movable, _GeometryTarget):
         )
 
     def _curves(mut self, curves: List[Bezier], *, open: Bool):
+        self._check_camera()
         # Recorded only when it would render, as `line` is; no curves, no
         # stroke.
         if not self._style.stroke_enabled or len(curves) == 0:
@@ -2208,6 +2231,7 @@ struct Canvas(Movable, _GeometryTarget):
             )
         except:
             id = 0  # unreachable: the library is open, it built the backend
+        self._check_camera()
         self._state._backend[].buffer.record(
             image_command(
                 self._transform,
@@ -2552,7 +2576,7 @@ struct Canvas(Movable, _GeometryTarget):
         """The pixels per unit text is laid out at under the current
         transform, as the replays lay it out, so a measured string wraps
         where a drawn one does."""
-        return text_pixel_scale(self._transform, self._scale)
+        return text_pixel_scale(self._current_transform(), self._scale)
 
     def _measure_width(self, text: String, wrap: Float64) raises -> Float64:
         return self._measure(text, wrap, height=False)
@@ -2636,6 +2660,7 @@ struct Canvas(Movable, _GeometryTarget):
     def _text(mut self, text: String, position: Point, wrap: Float64):
         if self._style.text_color.alpha == 0:
             return
+        self._check_camera()
         # Deferred whole. Nothing about the layout is decided here: the
         # advances, the line breaks, the alignment, and the baseline all come
         # out of the font, which the backend owns, so they are resolved at

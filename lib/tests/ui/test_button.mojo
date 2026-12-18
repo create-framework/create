@@ -112,9 +112,7 @@ def test_under_a_camera_it_is_hit_where_it_is_drawn() raises -> None:
     var button = Button("OK", Rectangle((300, 0), 100, 40))
     var app = App()
     var canvas = _canvas()
-    canvas.set_camera(
-        Camera(Point(300, 0))
-    )  # the button at the screen's centre
+    canvas.camera = Camera(Point(300, 0))  # the button at the screen's centre
     point_at(app, (0, 0))
     button.update(app, canvas)
     assert_true(button.is_hovered())

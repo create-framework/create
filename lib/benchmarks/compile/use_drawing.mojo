@@ -113,7 +113,7 @@ def exercise() raises:
     # Guards: style, transform, clip, and overlay blocks, and a camera.
     var camera = Camera((10, 0), zoom=2)
     camera.set_zoom(1.5)
-    canvas.set_camera(camera)
+    canvas.camera = camera
     with canvas.style(fill=Color.GREEN, stroke_enabled=False, opacity=0.5):
         canvas.circle(origin, 5)
     with canvas.style(style):

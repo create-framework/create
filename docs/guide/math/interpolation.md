@@ -47,7 +47,7 @@ camera trail behind the player:
 
 ```mojo
 # In `update`: close 10% of the gap to the player every frame.
-self.camera.position = self.camera.position.lerp(self.player, 0.1)
+canvas.camera.position = canvas.camera.position.lerp(self.player, 0.1)
 ```
 
 That version follows faster at a higher frame rate, since it takes more steps a second. To make it

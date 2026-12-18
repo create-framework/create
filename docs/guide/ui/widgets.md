@@ -217,8 +217,7 @@ camera moves is updated and drawn inside `canvas.overlay()`, which suspends the 
 above a treasure chest is drawn without it, under the camera, and moves and zooms with the world:
 
 ```mojo
-# In `update`, with `menu: UI` and `chest_ui: UI` fields and a `camera: Camera`:
-canvas.set_camera(self.camera)
+# In `update`, with `menu: UI` and `chest_ui: UI` fields:
 self.chest_ui.update(app, canvas)  # in the world, through the camera
 canvas.draw(self.chest_ui)
 with canvas.overlay():  # on the screen, whatever the camera is doing
