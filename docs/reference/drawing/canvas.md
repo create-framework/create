@@ -349,6 +349,24 @@ included; the letterbox is not. The clip's edge is the edge
 
 Closes on exit, including on an early return or a raise.
 
+### `view`
+
+```mojo
+def view(self) -> Rectangle
+```
+
+The part of world space the canvas shows through its camera, as a rectangle: centred on the camera's position, the screen's size divided by the zoom, and turned with the camera. Test what to draw against it to skip what is off screen.
+
+It answers in world space whatever transform is current. Inside
+`overlay`, which suspends the camera, it is the screen, `bounds()`.
+
+```mojo
+# In `update`:
+for tree in self.trees:
+    if canvas.view().overlaps(tree.bounds()):
+        canvas.draw(tree)
+```
+
 ### `to_local`
 
 ```mojo

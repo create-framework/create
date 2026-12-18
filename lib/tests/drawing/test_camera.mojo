@@ -358,5 +358,64 @@ def test_a_target_outside_the_dead_zone_is_followed_to_its_edge() raises:
     _assert_points_close(camera.position, Point(7.5, 0.0))
 
 
+def _offscreen() raises -> Canvas:
+    """100 by 60 screen units: the view at zoom 1."""
+    return Canvas(100, 60, antialiasing=Antialiasing.OFF)
+
+
+def test_the_view_is_the_screen_through_the_camera() raises:
+    var canvas = _offscreen()
+    var view = canvas.view()
+    assert_equal(view.position, Point(0, 0))
+    assert_equal(view.width, 100.0)
+    assert_equal(view.height, 60.0)
+    canvas.camera = Camera(Point(30.0, -10.0), zoom=2.0, rotation=0.5)
+    view = canvas.view()
+    _assert_points_close(view.position, Point(30.0, -10.0))
+    assert_almost_equal(view.width, 50.0)
+    assert_almost_equal(view.height, 30.0)
+    assert_almost_equal(view.rotation, 0.5)
+
+
+def test_the_view_inside_an_overlay_is_the_screen() raises:
+    var canvas = _offscreen()
+    canvas.camera = Camera(Point(30.0, -10.0), zoom=2.0)
+    with canvas.overlay():
+        var view = canvas.view()
+        assert_equal(view.position, Point(0, 0))
+        assert_equal(view.width, 100.0)
+
+
+def test_keeping_inside_the_world_stops_at_each_edge() raises:
+    var canvas = _offscreen()
+    var world = Rectangle(Point(0, 0), 400, 200)  # -200..200 by -100..100
+    canvas.camera.position = Point(500.0, 0.0)
+    canvas.camera.keep_inside(world, canvas.bounds())
+    assert_equal(canvas.camera.position, Point(150.0, 0.0))
+    canvas.camera.position = Point(-500.0, -500.0)  # a corner
+    canvas.camera.keep_inside(world, canvas.bounds())
+    assert_equal(canvas.camera.position, Point(-150.0, -70.0))
+    canvas.camera.position = Point(20.0, 10.0)  # already inside
+    canvas.camera.keep_inside(world, canvas.bounds())
+    assert_equal(canvas.camera.position, Point(20.0, 10.0))
+
+
+def test_a_world_smaller_than_the_view_is_centred() raises:
+    var canvas = _offscreen()
+    var world = Rectangle(Point(40, 0), 60, 400)  # narrower than 100
+    canvas.camera.position = Point(-300.0, 0.0)
+    canvas.camera.keep_inside(world, canvas.bounds())
+    assert_equal(canvas.camera.position, Point(40.0, 0.0))
+
+
+def test_a_turned_view_keeps_its_bounding_box_inside() raises:
+    # A quarter turn swaps the view's width and height.
+    var canvas = _offscreen()
+    var world = Rectangle(Point(0, 0), 400, 200)
+    canvas.camera = Camera(Point(500.0, 500.0), rotation=PI / 2)
+    canvas.camera.keep_inside(world, canvas.bounds())
+    _assert_points_close(canvas.camera.position, Point(170.0, 50.0))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
