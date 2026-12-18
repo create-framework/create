@@ -68,6 +68,15 @@ def __init__(
 
 The `width` by `height` rectangle with its `anchor` point at `position`: its centre by default, so `Rectangle((0, 0), 80, 20, anchor=Align.LEFT)` has its left edge's midpoint at the origin and reaches to x = 80. A turned rectangle turns about that point, which stays at `position`. The rectangle keeps its centre as `position`, whichever point placed it.
 
+### `from_corners`
+
+```mojo
+@staticmethod
+def from_corners(a: Point, b: Point) -> Self
+```
+
+The upright rectangle with `a` and `b` at opposite corners, in either order: `Rectangle.from_corners((0, 0), (80, 20))` spans x from 0 to 80 and y from 0 to 20, as `from_corners((80, 20), (0, 0))` does.
+
 ## Methods
 
 ### `center`
