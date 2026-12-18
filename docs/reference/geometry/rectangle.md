@@ -4,7 +4,7 @@
 struct Rectangle
 ```
 
-A rectangle, upright unless turned by `rotation`: `center`, `area`, `bounds`, `left`/`right`/`bottom`/`top`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
+A rectangle, upright unless turned by `rotation`: `center`, `area`, `bounds`, `left`/`right`/`bottom`/`top`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`, `with`.
 
 Locations are `Point` and displacements `Vector`, throughout this
 module; extents are plain scalars, like `Circle`'s radius. Width and
@@ -215,6 +215,19 @@ def scale(self, factor: Number, *, about: Point) -> Self
 ```
 
 It scaled evenly by `factor` about `about`: its width, height, and corner radius, and its distance from `about`. A factor below 0 scales as 0, collapsing it onto `about`; this one is unchanged.
+
+### `with`
+
+```mojo
+def with(self, *, corner_radius: OptionalNumber = None) -> Self
+```
+
+A copy with `corner_radius` changed; left out, it keeps its own.
+
+```mojo
+# In `update`, with a `card: Rectangle` field: drawn rounded.
+canvas.draw(self.card.with(corner_radius=16))
+```
 
 ### `inset`
 

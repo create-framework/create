@@ -124,6 +124,9 @@ which stays at `position`. Either way the rectangle's own `position` is its cent
 **`Rectangle.from_corners(a, b)` builds the upright rectangle between two points,** at opposite
 corners in either order, such as where a drag started and where the mouse is now.
 
+**`rect.with(corner_radius=…)` is the rectangle rounded differently,** and otherwise the same, so a
+rectangle kept for layout can be drawn rounded: `canvas.draw(card.with(corner_radius=16))`.
+
 **A rectangle can be cut into smaller ones,** to lay things out without working out each centre:
 
 - `rect.inset(amount)` is the rectangle with each side moved in by `amount`, about the same centre,
