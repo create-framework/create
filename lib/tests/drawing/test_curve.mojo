@@ -7,6 +7,7 @@ from std.testing import (
 
 from create.geometry.bezier import Bezier
 from create.math.matrix import identity
+from create.math import PI
 from create.math.point import Point
 from create.math.vector import Vector
 from create.math.random import Random
@@ -24,6 +25,7 @@ from create.drawing._curve import (
     stroke_quads,
     stroke_segment,
 )
+from create.drawing._join import join_corner
 from create.drawing.stroke_cap import StrokeCap
 from create.drawing.stroke_join import StrokeJoin
 from create.drawing._raster import fill_all, fill_convex, fill_quad
@@ -739,6 +741,20 @@ def test_a_round_stroke_covers_its_distance_from_a_spike() raises -> None:
             for piece in pieces.polygons:
                 covered = covered or _covers(piece, p)
             assert_equal(covered, distance < half, String(p))
+
+
+def test_a_round_join_of_whole_segments_takes_that_many_steps() raises -> None:
+    # A quarter turn is 3 of a 12-segment circle's steps. Off by a rounding
+    # error either way, as two strokers working a corner apart may find it,
+    # it is still 3, so they turn it through the same points.
+    for error in [-1e-13, 0.0, 1e-13]:
+        var before = Vector.from_angle(0.3, 1.0)
+        var after = Vector.from_angle(0.3 + PI / 2.0 + error, 1.0)
+        var along = Vector(before.y, -before.x)
+        var arc = join_corner(
+            Point(0, 0), before, after, along, 2.0, StrokeJoin.ROUND, 0.0, 12
+        )
+        assert_equal(len(arc), 4)
 
 
 def main() raises:
