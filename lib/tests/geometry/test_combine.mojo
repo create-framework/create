@@ -212,6 +212,37 @@ def test_merges_chain() raises -> None:
     assert_equal(_corner_count(merged), 4)
 
 
+def test_merge_keeps_the_curves() raises -> None:
+    var merged = Circle((0, 0), 100).merge(Circle((100, 0), 100))
+    var curves = 0
+    for outline in merged._outlines:
+        for segment in outline.segments:
+            if not segment.straight:
+                curves += 1
+    # Each circle is four quarter arcs, two of them cut where they cross.
+    assert_true(curves >= 8 and curves <= 12)
+    # The corners lie where the circles cross, within the flattening.
+    var corner = merged._outlines[0].start
+    for outline in merged._outlines:
+        for segment in outline.segments:
+            var p = segment.curve.end
+            if abs(p.x - 50) < 1:
+                corner = p
+    assert_almost_equal(corner.x, 50, atol=0.02)
+    assert_almost_equal(abs(corner.y), sqrt(100.0 * 100 - 50 * 50), atol=0.02)
+
+
+def test_merge_keeps_a_straight_edge_straight() raises -> None:
+    var merged = _square(0, 0).merge(Circle((50, 0), 30))
+    var straight = 0
+    for outline in merged._outlines:
+        for segment in outline.segments:
+            if segment.straight:
+                straight += 1
+    # The sides of the square away from the circle stay straight lines.
+    assert_true(straight >= 3)
+
+
 # merge without the overlap
 
 

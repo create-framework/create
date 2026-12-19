@@ -20,6 +20,11 @@ steps:
 5. **Chain.** The kept pieces are joined end to end into loops, which
    make the new shape.
 
+Every flattened edge remembers the curve it was cut from, and how far
+along it, so a run of kept pieces from one curve becomes that part of the
+curve again, and the result keeps its curves rather than many short
+lines.
+
 Outer loops run counter-clockwise and holes clockwise, and loops only
 touch, never cross, so the even-odd and nonzero rules fill the result
 alike.
@@ -27,9 +32,11 @@ alike.
 
 from std.math import atan2, max, min
 from create.math import Point, Vector
+from .bezier import Bezier, _INTERSECT_PRECISION
 from .fill_rule import FillRule
 from .region import Region
 from .shape import Shape
+from ._outline import _Segment
 from ._rings import _Bands, _Rings
 from ._shared import _closest_on_segment, _cross, _orientation, _winds
 
@@ -70,19 +77,86 @@ struct _Op(Equatable, ImplicitlyCopyable, Movable):
 
 
 def _combine[A: Region, B: Region](a: A, b: B, op: _Op) -> Shape:
-    """`a` and `b` combined by `op` into a new shape of straight edges,
-    each curve flattened as a `Shape`'s tests follow it."""
-    return _overlay(_rings_of(a), _rings_of(b), op)
+    """`a` and `b` combined by `op` into a new shape; see the module's
+    docstring."""
+    return _overlay(_Flat.of(a), _Flat.of(b), op)
 
 
-def _rings_of[R: Region](r: R) -> _Rings:
-    """`r`'s outlines flattened, under its own fill rule: a `Shape`'s
-    own, and the nonzero rule for every other region, which is filled
-    solid as a `Polygon` is."""
-    comptime if R == Shape:
-        return rebind[Shape](r)._flat.copy()
-    else:
-        return Shape(r, fill_rule=FillRule.NONZERO)._flat.copy()
+struct _Flat(Movable):
+    """A region's outlines flattened into loops of straight edges, and
+    where each edge came from: edge `i`, from point `i` to the next, lies
+    along `curves[sources[i]]` from `t0s[i]` to `t1s[i]`, or is straight
+    where `sources[i]` is -1."""
+
+    var rings: _Rings
+    var curves: List[Bezier]
+    var sources: List[Int]
+    var t0s: List[Float64]
+    var t1s: List[Float64]
+
+    def __init__(out self, *, even_odd: Bool):
+        self.rings = _Rings(even_odd=even_odd)
+        self.curves = List[Bezier]()
+        self.sources = List[Int]()
+        self.t0s = List[Float64]()
+        self.t1s = List[Float64]()
+
+    @staticmethod
+    def of[R: Region](r: R) -> _Flat:
+        """`r`'s outlines flattened, as a `Shape`'s tests flatten them,
+        under its own fill rule: a `Shape`'s own, and the nonzero rule for
+        every other region, which is filled solid as a `Polygon` is."""
+        comptime if R == Shape:
+            return _Flat._of_shape(rebind[Shape](r))
+        else:
+            return _Flat._of_shape(Shape(r, fill_rule=FillRule.NONZERO))
+
+    @staticmethod
+    def _of_shape(shape: Shape) -> _Flat:
+        var flat = _Flat(even_odd=shape.fill_rule() == FillRule.EVEN_ODD)
+        for outline in shape._outlines:
+            flat.begin_loop(outline.start)
+            for segment in outline.segments:
+                if segment.straight:
+                    flat.append_point(segment.curve.end, -1, 0.0, 0.0)
+                    continue
+                var c = segment.curve
+                var source = len(flat.curves)
+                flat.curves.append(c)
+                var points = c.flatten(_INTERSECT_PRECISION * c._size())
+                var n = Float64(len(points) - 1)
+                for k in range(1, len(points)):
+                    flat.append_point(
+                        points[k],
+                        source,
+                        Float64(k - 1) / n,
+                        Float64(k) / n,
+                    )
+        return flat^
+
+    def begin_loop(mut self, p: Point):
+        """Start a new loop at `p`; the edge back to it, closing the loop,
+        is straight."""
+        self.rings.begin_loop(p)
+        self.sources.append(-1)
+        self.t0s.append(0.0)
+        self.t1s.append(0.0)
+
+    def append_point(mut self, p: Point, source: Int, t0: Float64, t1: Float64):
+        """Add `p` to the last loop, the edge to it from the point before
+        lying along curve `source` from `t0` to `t1`."""
+        var i = len(self.rings.points) - 1
+        self.sources[i] = source
+        self.t0s[i] = t0
+        self.t1s[i] = t1
+        self.rings.append_point(p)
+        self.sources.append(-1)
+        self.t0s.append(0.0)
+        self.t1s.append(0.0)
+
+    def t_at(self, i: Int, s: Float64) -> Float64:
+        """How far along its curve edge `i` is, a fraction `s` along it."""
+        return self.t0s[i] + (self.t1s[i] - self.t0s[i]) * s
 
 
 struct _Vertex(Comparable, ImplicitlyCopyable, Movable):
@@ -117,18 +191,35 @@ struct _Vertex(Comparable, ImplicitlyCopyable, Movable):
 struct _Piece(Comparable, ImplicitlyCopyable, Movable):
     """A piece of an edge, by the ids of its ends, the lower first.
     `forward` says whether its edge runs from `low` to `high`; `parent` is
-    the edge it was cut from."""
+    the edge it was cut from. It lies along curve `source` from `t_low`
+    at `low` to `t_high` at `high`, or is straight where `source` is -1.
+    """
 
     var low: Int
     var high: Int
     var forward: Bool
     var parent: Int
+    var source: Int
+    var t_low: Float64
+    var t_high: Float64
 
-    def __init__(out self, low: Int, high: Int, forward: Bool, parent: Int):
+    def __init__(
+        out self,
+        low: Int,
+        high: Int,
+        forward: Bool,
+        parent: Int,
+        source: Int,
+        t_low: Float64,
+        t_high: Float64,
+    ):
         self.low = low
         self.high = high
         self.forward = forward
         self.parent = parent
+        self.source = source
+        self.t_low = t_low
+        self.t_high = t_high
 
     def same_place(self, other: Self) -> Bool:
         """Whether the two lie on each other."""
@@ -161,16 +252,16 @@ def _snap(p: Point, grid: Float64) -> Point:
     return Point(round(p.x / grid) * grid, round(p.y / grid) * grid)
 
 
-def _loops(rings: _Rings) -> List[List[Point]]:
-    """Each of `rings`' loops as its points, in order."""
-    var loops = List[List[Point]]()
+def _loops(rings: _Rings) -> List[List[Int]]:
+    """Each of `rings`' loops as the indices of its points, in order."""
+    var loops = List[List[Int]]()
     var n = len(rings.points)
     var i = 0
     while i < n:
-        var loop = List[Point]()
+        var loop = List[Int]()
         var j = i
         while True:
-            loop.append(rings.points[j])
+            loop.append(j)
             var next = rings.nexts[j]
             if next <= j:
                 break
@@ -180,22 +271,45 @@ def _loops(rings: _Rings) -> List[List[Point]]:
     return loops^
 
 
-def _add_snapped(mut into: _Rings, rings: _Rings, grid: Float64):
-    """Add `rings`' loops to `into`, snapped to `grid`, leaving out points
-    that snap onto the one before, and loops left with fewer than two."""
-    for loop in _loops(rings):
+def _add_snapped(mut into: _Flat, flat: _Flat, grid: Float64):
+    """Add `flat`'s loops and curves to `into`, snapped to `grid`, leaving
+    out points that snap onto the one before, and loops left with fewer
+    than two."""
+    var offset = len(into.curves)
+    for c in flat.curves:
+        into.curves.append(c)
+    for loop in _loops(flat.rings):
+        # Each kept point, and the point whose edge it now begins.
         var kept = List[Point]()
-        for p in loop:
-            var q = _snap(p, grid)
-            if len(kept) == 0 or kept[len(kept) - 1] != q:
-                kept.append(q)
+        var edges = List[Int]()
+        for i in loop:
+            var q = _snap(flat.rings.points[i], grid)
+            if len(kept) > 0 and kept[len(kept) - 1] == q:
+                edges[len(edges) - 1] = i
+                continue
+            kept.append(q)
+            edges.append(i)
         while len(kept) > 1 and kept[len(kept) - 1] == kept[0]:
             _ = kept.pop()
+            _ = edges.pop()
         if len(kept) < 2:
             continue
         into.begin_loop(kept[0])
         for k in range(1, len(kept)):
-            into.append_point(kept[k])
+            var e = edges[k - 1]
+            var source = flat.sources[e]
+            into.append_point(
+                kept[k],
+                source + offset if source >= 0 else -1,
+                flat.t0s[e],
+                flat.t1s[e],
+            )
+        var last = edges[len(edges) - 1]
+        var closing = len(into.rings.points) - 1
+        if flat.sources[last] >= 0:
+            into.sources[closing] = flat.sources[last] + offset
+            into.t0s[closing] = flat.t0s[last]
+            into.t1s[closing] = flat.t1s[last]
 
 
 def _ends_inside(p: Point, a: Point, b: Point, grid: Float64) -> Bool:
@@ -234,14 +348,18 @@ def _cut_pair(
             cuts[j].append(x)
 
 
-def _pieces_of(e_start: Point, e_end: Point, cuts: List[Point]) -> List[Point]:
+def _pieces_of(
+    e_start: Point, e_end: Point, cuts: List[Point]
+) -> Tuple[List[Point], List[Float64]]:
     """The points along the edge from `e_start` to `e_end`, its cuts
-    between them in order, each once."""
+    between them in order, each once, and how far along the edge each is,
+    as a fraction."""
     var d = e_end - e_start
+    var length_squared = d.magnitude_squared()
     var along = List[Float64]()
     var points = List[Point]()
     for c in cuts:
-        var t = (c - e_start).dot(d)
+        var t = (c - e_start).dot(d) / length_squared
         # Insertion sort: an edge is cut at few points.
         var k = len(along)
         along.append(t)
@@ -253,12 +371,15 @@ def _pieces_of(e_start: Point, e_end: Point, cuts: List[Point]) -> List[Point]:
         along[k] = t
         points[k] = c
     var result: List[Point] = [e_start]
-    for p in points:
-        if result[len(result) - 1] != p:
-            result.append(p)
+    var fractions: List[Float64] = [0.0]
+    for k in range(len(points)):
+        if result[len(result) - 1] != points[k]:
+            result.append(points[k])
+            fractions.append(min(max(along[k], 0.0), 1.0))
     if result[len(result) - 1] != e_end:
         result.append(e_end)
-    return result^
+        fractions.append(1.0)
+    return (result^, fractions^)
 
 
 def _vertex_id(vertices: List[_Vertex], p: Point) -> Int:
@@ -281,14 +402,14 @@ def _is_inside(winding: Int, even_odd: Bool) -> Bool:
     return winding != 0
 
 
-def _overlay(a: _Rings, b: _Rings, op: _Op) -> Shape:
+def _overlay(a: _Flat, b: _Flat, op: _Op) -> Shape:
     """The shape `op` makes of `a` and `b`; see the module's docstring."""
     # Snap, to a grid about 1e-10 of the largest coordinate, a power of 2
     # so a coordinate already on it, such as a whole number, stays put.
     var size = 0.0
-    for p in a.points:
+    for p in a.rings.points:
         size = max(size, max(abs(p.x), abs(p.y)))
-    for p in b.points:
+    for p in b.rings.points:
         size = max(size, max(abs(p.x), abs(p.y)))
     if size == 0.0:
         return Shape()
@@ -298,10 +419,11 @@ def _overlay(a: _Rings, b: _Rings, op: _Op) -> Shape:
     while grid >= size * 2.0:
         grid /= 2.0
     grid /= Float64(1 << 34)
-    var edges = _Rings(even_odd=False)
-    _add_snapped(edges, a, grid)
-    var a_count = len(edges.points)
-    _add_snapped(edges, b, grid)
+    var flat = _Flat(even_odd=False)
+    _add_snapped(flat, a, grid)
+    var a_count = len(flat.rings.points)
+    _add_snapped(flat, b, grid)
+    ref edges = flat.rings
     var n = len(edges.points)
     if n == 0:
         return Shape()
@@ -338,13 +460,15 @@ def _overlay(a: _Rings, b: _Rings, op: _Op) -> Shape:
 
     # Number the points, and list the pieces by the ids of their ends.
     var runs = List[List[Point]](capacity=n)
+    var fractions = List[List[Float64]](capacity=n)
     var vertices = List[_Vertex]()
     for i in range(n):
         var e = edges._edge(i)
         var run = _pieces_of(e.start, e.end, cuts[i])
-        for p in run:
+        for p in run[0]:
             vertices.append(_Vertex(p))
-        runs.append(run^)
+        runs.append(run[0].copy())
+        fractions.append(run[1].copy())
     sort(vertices)
     var unique = 0
     for i in range(len(vertices)):
@@ -355,18 +479,20 @@ def _overlay(a: _Rings, b: _Rings, op: _Op) -> Shape:
         _ = vertices.pop()
     var pieces = List[_Piece]()
     for i in range(n):
+        var source = flat.sources[i]
         for k in range(len(runs[i]) - 1):
             var s = _vertex_id(vertices, runs[i][k])
             var t = _vertex_id(vertices, runs[i][k + 1])
+            var t_s = flat.t_at(i, fractions[i][k])
+            var t_t = flat.t_at(i, fractions[i][k + 1])
             if s < t:
-                pieces.append(_Piece(s, t, True, i))
+                pieces.append(_Piece(s, t, True, i, source, t_s, t_t))
             elif t < s:
-                pieces.append(_Piece(t, s, False, i))
+                pieces.append(_Piece(t, s, False, i, source, t_t, t_s))
     sort(pieces)
 
     # Classify each group of pieces lying on each other.
-    var from_ids = List[Int]()
-    var to_ids = List[Int]()
+    var kept = _Kept()
     var first = 0
     while first < len(pieces):
         var last = first
@@ -416,56 +542,124 @@ def _overlay(a: _Rings, b: _Rings, op: _Op) -> Shape:
             right_a = winding_a
             right_b = winding_b
         var left = op.inside(
-            _is_inside(left_a, a.even_odd), _is_inside(left_b, b.even_odd)
+            _is_inside(left_a, a.rings.even_odd),
+            _is_inside(left_b, b.rings.even_odd),
         )
         var right = op.inside(
-            _is_inside(right_a, a.even_odd), _is_inside(right_b, b.even_odd)
+            _is_inside(right_a, a.rings.even_odd),
+            _is_inside(right_b, b.rings.even_odd),
         )
+        ref piece = pieces[first]
         if left and not right:
-            from_ids.append(pieces[first].low)
-            to_ids.append(pieces[first].high)
+            kept.add(
+                piece.low, piece.high, piece.source, piece.t_low, piece.t_high
+            )
         elif right and not left:
-            from_ids.append(pieces[first].high)
-            to_ids.append(pieces[first].low)
+            kept.add(
+                piece.high, piece.low, piece.source, piece.t_high, piece.t_low
+            )
         first = last + 1
 
-    return _chain(vertices, from_ids, to_ids)
+    return _chain(vertices, kept, flat.curves)
 
 
-def _chain(
-    vertices: List[_Vertex], from_ids: List[Int], to_ids: List[Int]
-) -> Shape:
-    """The kept pieces, each from `from_ids[k]` to `to_ids[k]`, joined
-    into loops, as a shape."""
-    var count = len(from_ids)
+struct _Kept(Movable):
+    """The pieces kept for the result, each running from vertex
+    `from_ids[k]` to `to_ids[k]` with the inside on its left, along curve
+    `sources[k]` from `t_from[k]` to `t_to[k]`, or straight where
+    `sources[k]` is -1."""
+
+    var from_ids: List[Int]
+    var to_ids: List[Int]
+    var sources: List[Int]
+    var t_from: List[Float64]
+    var t_to: List[Float64]
+
+    def __init__(out self):
+        self.from_ids = List[Int]()
+        self.to_ids = List[Int]()
+        self.sources = List[Int]()
+        self.t_from = List[Float64]()
+        self.t_to = List[Float64]()
+
+    def add(
+        mut self,
+        from_id: Int,
+        to_id: Int,
+        source: Int,
+        t_from: Float64,
+        t_to: Float64,
+    ):
+        self.from_ids.append(from_id)
+        self.to_ids.append(to_id)
+        self.sources.append(source)
+        self.t_from.append(t_from)
+        self.t_to.append(t_to)
+
+
+@fieldwise_init
+struct _Run(Copyable, ImplicitlyCopyable, Movable):
+    """Kept pieces joined end to end into one piece of the result: a
+    straight line from vertex `from_id` to `to_id`, or, where `source` is
+    a curve's index, that curve from `t_from` to `t_to`."""
+
+    var from_id: Int
+    var to_id: Int
+    var source: Int
+    var t_from: Float64
+    var t_to: Float64
+
+
+def _continues(run: _Run, next: _Run, vertices: List[_Vertex]) -> Bool:
+    """Whether `next`, beginning where `run` ends, carries it on: both
+    straight and running straight on, or both along one curve, the same
+    way, from where `run` stops."""
+    if run.source == -1 and next.source == -1:
+        return _runs_straight(
+            vertices[run.from_id].point,
+            vertices[run.to_id].point,
+            vertices[next.to_id].point,
+        )
+    return (
+        run.source == next.source
+        and run.t_to == next.t_from
+        and (run.t_from < run.t_to) == (next.t_from < next.t_to)
+    )
+
+
+def _chain(vertices: List[_Vertex], kept: _Kept, curves: List[Bezier]) -> Shape:
+    """The kept pieces joined into loops, as a shape."""
+    var count = len(kept.from_ids)
     var outgoing = List[List[Int]](capacity=len(vertices))
     for _ in range(len(vertices)):
         outgoing.append(List[Int]())
     for k in range(count):
-        outgoing[from_ids[k]].append(k)
+        outgoing[kept.from_ids[k]].append(k)
     var used = List[Bool](length=count, fill=False)
     var shape = Shape()
     for start in range(count):
         if used[start]:
             continue
         used[start] = True
-        var loop: List[Point] = [vertices[from_ids[start]].point]
+        var loop: List[Int] = [start]
         var current = start
         var closed = False
         while True:
-            var at = to_ids[current]
-            if at == from_ids[start]:
+            var at = kept.to_ids[current]
+            if at == kept.from_ids[start]:
                 closed = True
                 break
             # Of the ways on, take the one turning furthest left, so loops
             # that touch at a point come apart there.
-            var heading = vertices[at].point - vertices[from_ids[current]].point
+            var heading = (
+                vertices[at].point - vertices[kept.from_ids[current]].point
+            )
             var best = -1
             var best_turn = 0.0
             for k in outgoing[at]:
                 if used[k]:
                     continue
-                var way = vertices[to_ids[k]].point - vertices[at].point
+                var way = vertices[kept.to_ids[k]].point - vertices[at].point
                 var turn = atan2(_cross(heading, way), heading.dot(way))
                 if best == -1 or turn > best_turn:
                     best = k
@@ -473,17 +667,84 @@ def _chain(
             if best == -1:
                 break
             used[best] = True
-            loop.append(vertices[at].point)
+            loop.append(best)
             current = best
-        if not closed:
-            continue
-        var corners = _corners(loop)
-        if len(corners) < 3:
-            continue
-        shape._begin_at(corners[0])
-        for k in range(1, len(corners)):
-            shape._line_to(corners[k])
+        if closed and len(loop) >= 3:
+            _add_loop(shape, loop, vertices, kept, curves)
     return shape^
+
+
+def _add_loop(
+    mut shape: Shape,
+    loop: List[Int],
+    vertices: List[_Vertex],
+    kept: _Kept,
+    curves: List[Bezier],
+):
+    """Add the loop of kept pieces `loop` to `shape` as one outline: each
+    run of pieces along one curve as that part of the curve, and each run
+    of straight pieces running straight on as one line."""
+    var runs = List[_Run]()
+    for k in loop:
+        var run = _Run(
+            kept.from_ids[k],
+            kept.to_ids[k],
+            kept.sources[k],
+            kept.t_from[k],
+            kept.t_to[k],
+        )
+        if len(runs) > 0 and _continues(runs[len(runs) - 1], run, vertices):
+            ref last = runs[len(runs) - 1]
+            last.to_id = run.to_id
+            last.t_to = run.t_to
+        else:
+            runs.append(run)
+    # The loop may begin partway along a run: join its two ends.
+    while len(runs) > 1 and _continues(runs[len(runs) - 1], runs[0], vertices):
+        var last = runs.pop()
+        runs[0].from_id = last.from_id
+        runs[0].t_from = last.t_from
+
+    shape._begin_at(vertices[runs[0].from_id].point)
+    for k in range(len(runs)):
+        ref run = runs[k]
+        var end = vertices[run.to_id].point
+        if run.source == -1 or run.t_from == run.t_to:
+            # The outline closes itself with a straight edge.
+            if k < len(runs) - 1:
+                shape._line_to(end)
+            continue
+        var part = _part_of(
+            curves[run.source],
+            run.t_from,
+            run.t_to,
+            vertices[run.from_id].point,
+            end,
+        )
+        shape._add(_Segment(part, False))
+
+
+def _part_of(
+    curve: Bezier, t_from: Float64, t_to: Float64, start: Point, end: Point
+) -> Bezier:
+    """`curve` from `t_from` to `t_to`, run backwards when `t_to` comes
+    first, its ends moved onto `start` and `end`: the points the flattened
+    pieces ran between, which lie within the flattening of the curve."""
+    var low = min(t_from, t_to)
+    var high = max(t_from, t_to)
+    var part = curve
+    if high < 1.0:
+        part = part.split(high)[0]
+    if low > 0.0:
+        part = part.split(low / high)[1]
+    if t_from > t_to:
+        part = Bezier(part.end, part.control2, part.control1, part.start)
+    return Bezier(
+        start,
+        part.control1 + (start - part.start),
+        part.control2 + (end - part.end),
+        end,
+    )
 
 
 def _runs_straight(a: Point, b: Point, c: Point) -> Bool:
@@ -492,28 +753,3 @@ def _runs_straight(a: Point, b: Point, c: Point) -> Bool:
     var u = b - a
     var v = c - b
     return _cross(u, v) == 0.0 and u.dot(v) > 0.0
-
-
-def _corners(loop: List[Point]) -> List[Point]:
-    """`loop` without the points where it runs straight on, which the
-    splitting left."""
-    var kept = List[Point]()
-    for p in loop:
-        while len(kept) >= 2 and _runs_straight(
-            kept[len(kept) - 2], kept[len(kept) - 1], p
-        ):
-            _ = kept.pop()
-        kept.append(p)
-    while len(kept) >= 3 and _runs_straight(
-        kept[len(kept) - 2], kept[len(kept) - 1], kept[0]
-    ):
-        _ = kept.pop()
-    var start = 0
-    while len(kept) - start >= 3 and _runs_straight(
-        kept[len(kept) - 1], kept[start], kept[start + 1]
-    ):
-        start += 1
-    var corners = List[Point](capacity=len(kept) - start)
-    for k in range(start, len(kept)):
-        corners.append(kept[k])
-    return corners^
