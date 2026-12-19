@@ -25,6 +25,7 @@ where the ring has to follow a rotated edge.
 """
 
 from std.math import abs, ceil, cos, max, min, sin, sqrt
+from std.memory import bitcast
 from create.math import PI
 
 from create.math.transform import Transform
@@ -55,14 +56,24 @@ from ._shadow import (
 from ._transform import pixel_scale, stroke_thickness_px
 from create.color.color import Color
 
-comptime _VERTEX_FLOATS = 13
-"""`x, y, u, v, r, g, b, a, mode, s0, s1, s2, s3`: one interleaved vertex.
+comptime _VERTEX_FLOATS = 10
+"""`x, y, u, v, rgba, mode, s0, s1, s2, s3`: one interleaved vertex, 40 bytes.
+
+`rgba` is the colour's four bytes in one slot, red first in memory, which the
+attribute layout reads as four normalised bytes: the same values in the
+shader as four floats would give, in a quarter of the space.
 
 `s0..s3` are per-mode shape parameters, zero for every mode that ignores
 them. They exist for blurred shadows, whose coverage the fragment shader
 computes from quantities that vary affinely across a triangle (edge
 distances, a position relative to a centre), so the rasteriser's
 interpolation evaluates them exactly."""
+comptime _COLOR = 4
+"""The slot of a vertex's `rgba`."""
+comptime _MODE = 5
+"""The slot of a vertex's `mode`."""
+comptime _SHAPE = 6
+"""The slot of a vertex's `s0`; `s1..s3` follow it."""
 
 comptime MODE_SOLID: Float32 = 0.0
 """Colour only: the fragment shader takes this branch without sampling, so a
@@ -118,13 +129,20 @@ def _arc_segments(radius_px: Float64, span: Float64) -> Int:
 
 
 struct VertexBuffer(Movable):
-    """The frame's triangles, interleaved and ready to upload.
+    """The frame's triangles, as interleaved vertices and the indices that
+    join them, ready to upload.
 
-    One reused `List[Float32]`: `clear()` keeps the capacity, so a steady
-    frame allocates nothing after the first.
+    A quad is four vertices and six indices, and a fan shares its centre and
+    each point of its rim rather than every triangle repeating its corners:
+    a circle's fan of `n` triangles is `n + 2` vertices rather than `3n`.
+
+    Two reused lists: `clear()` keeps their capacity, so a steady frame
+    allocates nothing after the first.
     """
 
     var data: List[Float32]
+    var indices: List[UInt32]
+    """Three a triangle, each a vertex's index in `data`."""
     var _circles: List[List[SIMD[DType.float64, 2]]]
     """The unit circle cut into `n` segments, at index `n`: the cosine and
     sine of each of its `n + 1` points, the last the first again. Worked out
@@ -133,6 +151,7 @@ struct VertexBuffer(Movable):
 
     def __init__(out self):
         self.data = List[Float32]()
+        self.indices = List[UInt32]()
         self._circles = List[List[SIMD[DType.float64, 2]]]()
 
     def cut_unit_circle(mut self, n: Int):
@@ -150,12 +169,32 @@ struct VertexBuffer(Movable):
             self._circles[n] = points^
 
     def clear(mut self):
-        """Drop the vertices, keep the allocation."""
+        """Drop the vertices and indices, keep the allocations."""
         self.data.clear()
+        self.indices.clear()
 
     def count(self) -> Int:
         """Vertices, not floats."""
         return len(self.data) // _VERTEX_FLOATS
+
+    def index_count(self) -> Int:
+        """Indices: three a triangle."""
+        return len(self.indices)
+
+    def join(mut self, a: Int, b: Int, c: Int):
+        """The triangle through vertices `a`, `b`, and `c`."""
+        var at = len(self.indices)
+        self.indices.resize(unsafe_uninit_length=at + 3)
+        var p = self.indices.unsafe_ptr().unsafe_offset(at)
+        p.unsafe_store(UInt32(a))
+        p.unsafe_offset(1).unsafe_store(UInt32(b))
+        p.unsafe_offset(2).unsafe_store(UInt32(c))
+
+    def join_quad(mut self, first: Int):
+        """The quad through the four vertices from `first` on, in order
+        around its edge, as two triangles."""
+        self.join(first, first + 1, first + 2)
+        self.join(first, first + 2, first + 3)
 
     def push(
         mut self,
@@ -170,35 +209,31 @@ struct VertexBuffer(Movable):
         s2: Float64 = 0.0,
         s3: Float64 = 0.0,
     ):
-        """One vertex, already in device pixels.
+        """One vertex, already in device pixels, joined to nothing yet:
+        its index is `count()` before the push.
 
         The list grows once and the floats are stored behind it, rather
         than appended one by one: an append checks the capacity each time,
-        and thirteen checks a vertex measured as most of the cost of
+        and a check for each float measured as most of the cost of
         building a frame's vertices.
         """
         var at = len(self.data)
         self.data.resize(unsafe_uninit_length=at + _VERTEX_FLOATS)
         var p = self.data.unsafe_ptr().unsafe_offset(at)
-        var rgba = (
-            SIMD[DType.uint8, 4](
-                color.red, color.green, color.blue, color.alpha
-            ).cast[DType.float32]()
-            / 255.0
+        var rgba = SIMD[DType.uint8, 4](
+            color.red, color.green, color.blue, color.alpha
         )
         p.unsafe_store(Float32(x))
         p.unsafe_offset(1).unsafe_store(Float32(y))
         p.unsafe_offset(2).unsafe_store(Float32(u))
         p.unsafe_offset(3).unsafe_store(Float32(v))
-        p.unsafe_offset(4).unsafe_store(rgba[0])
-        p.unsafe_offset(5).unsafe_store(rgba[1])
-        p.unsafe_offset(6).unsafe_store(rgba[2])
-        p.unsafe_offset(7).unsafe_store(rgba[3])
-        p.unsafe_offset(8).unsafe_store(mode)
-        p.unsafe_offset(9).unsafe_store(Float32(s0))
-        p.unsafe_offset(10).unsafe_store(Float32(s1))
-        p.unsafe_offset(11).unsafe_store(Float32(s2))
-        p.unsafe_offset(12).unsafe_store(Float32(s3))
+        # The four bytes as one float's bits, red first in memory.
+        p.unsafe_offset(_COLOR).unsafe_store(bitcast[DType.float32, 1](rgba))
+        p.unsafe_offset(_MODE).unsafe_store(mode)
+        p.unsafe_offset(_SHAPE).unsafe_store(Float32(s0))
+        p.unsafe_offset(_SHAPE + 1).unsafe_store(Float32(s1))
+        p.unsafe_offset(_SHAPE + 2).unsafe_store(Float32(s2))
+        p.unsafe_offset(_SHAPE + 3).unsafe_store(Float32(s3))
 
     def triangle(
         mut self,
@@ -212,9 +247,11 @@ struct VertexBuffer(Movable):
     ):
         """A solid triangle. `MODE_SOLID` never samples, so the UVs are
         unread and left at the origin."""
+        var first = self.count()
         self.push(ax, ay, 0.0, 0.0, color, MODE_SOLID)
         self.push(bx, by, 0.0, 0.0, color, MODE_SOLID)
         self.push(cx, cy, 0.0, 0.0, color, MODE_SOLID)
+        self.join(first, first + 1, first + 2)
 
     def quad(
         mut self,
@@ -229,8 +266,12 @@ struct VertexBuffer(Movable):
         color: Color,
     ):
         """A solid quad as two triangles, corners in order around the edge."""
-        self.triangle(x0, y0, x1, y1, x2, y2, color)
-        self.triangle(x0, y0, x2, y2, x3, y3, color)
+        var first = self.count()
+        self.push(x0, y0, 0.0, 0.0, color, MODE_SOLID)
+        self.push(x1, y1, 0.0, 0.0, color, MODE_SOLID)
+        self.push(x2, y2, 0.0, 0.0, color, MODE_SOLID)
+        self.push(x3, y3, 0.0, 0.0, color, MODE_SOLID)
+        self.join_quad(first)
 
 
 def _mapped_quad(
@@ -272,14 +313,15 @@ def _corner_fan(
     `span` is a parameter rather than a fixed quarter turn."""
     var step = span / Float64(n)
     var centre = m._apply_xy(ccx, ccy)
-    # Each point ends one segment and starts the next, so it is worked out
-    # once and carried over.
-    var p0 = m._apply_xy(ccx + cos(angle0) * r, ccy + sin(angle0) * r)
-    for i in range(n):
-        var a1 = angle0 + Float64(i + 1) * step
-        var p1 = m._apply_xy(ccx + cos(a1) * r, ccy + sin(a1) * r)
-        vb.triangle(centre[0], centre[1], p0[0], p0[1], p1[0], p1[1], color)
-        p0 = p1
+    # The centre and each point of the rim are one vertex, shared by the
+    # triangles that meet there.
+    var first = vb.count()
+    vb.push(centre[0], centre[1], 0.0, 0.0, color, MODE_SOLID)
+    for i in range(n + 1):
+        var a = angle0 + Float64(i) * step
+        var p = m._apply_xy(ccx + cos(a) * r, ccy + sin(a) * r)
+        vb.push(p[0], p[1], 0.0, 0.0, color, MODE_SOLID)
+    _join_fan(vb, first, n)
 
 
 def _corner_ring_fan(
@@ -300,21 +342,35 @@ def _corner_ring_fan(
         _corner_fan(vb, m, ccx, ccy, r_outer, angle0, PI / 2.0, n, color)
         return
     var step = (PI / 2.0) / Float64(n)
-    # Each pair of points ends one segment and starts the next, so it is
-    # worked out once and carried over.
-    var c0 = cos(angle0)
-    var s0 = sin(angle0)
-    var o0 = m._apply_xy(ccx + c0 * r_outer, ccy + s0 * r_outer)
-    var i0 = m._apply_xy(ccx + c0 * r_inner, ccy + s0 * r_inner)
+    # Each point of either arc is one vertex, shared by the quads that meet
+    # there: inner then outer, at each of the `n + 1` steps.
+    var first = vb.count()
+    for i in range(n + 1):
+        var a = angle0 + Float64(i) * step
+        var c = cos(a)
+        var s = sin(a)
+        var inner = m._apply_xy(ccx + c * r_inner, ccy + s * r_inner)
+        var outer = m._apply_xy(ccx + c * r_outer, ccy + s * r_outer)
+        vb.push(inner[0], inner[1], 0.0, 0.0, color, MODE_SOLID)
+        vb.push(outer[0], outer[1], 0.0, 0.0, color, MODE_SOLID)
+    _join_ring(vb, first, n)
+
+
+def _join_fan(mut vb: VertexBuffer, first: Int, n: Int):
+    """Join the `n` triangles of a fan whose centre, then the `n + 1` points
+    of its rim, were pushed from `first` on."""
     for i in range(n):
-        var a1 = angle0 + Float64(i + 1) * step
-        var c1 = cos(a1)
-        var s1 = sin(a1)
-        var o1 = m._apply_xy(ccx + c1 * r_outer, ccy + s1 * r_outer)
-        var i1 = m._apply_xy(ccx + c1 * r_inner, ccy + s1 * r_inner)
-        vb.quad(i0[0], i0[1], o0[0], o0[1], o1[0], o1[1], i1[0], i1[1], color)
-        o0 = o1
-        i0 = i1
+        vb.join(first, first + 1 + i, first + 2 + i)
+
+
+def _join_ring(mut vb: VertexBuffer, first: Int, n: Int):
+    """Join the `n` quads of a ring whose `n + 1` pairs of points, inner
+    then outer, were pushed from `first` on."""
+    for i in range(n):
+        var at = first + 2 * i
+        # inner, outer, the next outer, the next inner: around the quad
+        vb.join(at, at + 1, at + 3)
+        vb.join(at, at + 3, at + 2)
 
 
 def _rounded_rect_fill(
@@ -405,9 +461,9 @@ def _shade_fill(
         vb.data[at + 3] = Float32(
             mapping.v[0] * x + mapping.v[1] * y + mapping.v[2]
         )
-        vb.data[at + 8] = MODE_GRADIENT
-        vb.data[at + 9] = 1.0 if mapping.radial else 0.0
-        vb.data[at + 10] = Float32(ramp_row)
+        vb.data[at + _MODE] = MODE_GRADIENT
+        vb.data[at + _SHAPE] = 1.0 if mapping.radial else 0.0
+        vb.data[at + _SHAPE + 1] = Float32(ramp_row)
 
 
 def emit_rect(
@@ -554,40 +610,28 @@ def emit_circle(
     # The fan first, then the ring, so the fan's vertices are one run for
     # `_shade_fill`.
     var first = vb.count()
-    # Each point ends one segment and starts the next, so it is worked out
-    # once and carried over, in the fan and in the ring.
+    # The centre and each point of the rim are one vertex, shared by the
+    # triangles that meet there, in the fan and in the ring.
     vb.cut_unit_circle(n)
     if fill_on:
-        var p0 = m._apply_xy(cx + fill_r, cy)
-        for i in range(n):
-            var u = vb._circles[n][i + 1]
-            var p1 = m._apply_xy(cx + u[0] * fill_r, cy + u[1] * fill_r)
-            vb.triangle(
-                centre[0], centre[1], p0[0], p0[1], p1[0], p1[1], fill_c
-            )
-            p0 = p1
+        vb.push(centre[0], centre[1], 0.0, 0.0, fill_c, MODE_SOLID)
+        for i in range(n + 1):
+            var u = vb._circles[n][i]
+            var p = m._apply_xy(cx + u[0] * fill_r, cy + u[1] * fill_r)
+            vb.push(p[0], p[1], 0.0, 0.0, fill_c, MODE_SOLID)
+        _join_fan(vb, first, n)
         if shaded:
             _shade_fill(vb, first, c, ramp_row)
     if stroked:
-        var o0 = m._apply_xy(cx + r, cy)
-        var i0 = m._apply_xy(cx + inner, cy)
-        for i in range(n):
-            var u = vb._circles[n][i + 1]
-            var o1 = m._apply_xy(cx + u[0] * r, cy + u[1] * r)
-            var i1 = m._apply_xy(cx + u[0] * inner, cy + u[1] * inner)
-            vb.quad(
-                i0[0],
-                i0[1],
-                o0[0],
-                o0[1],
-                o1[0],
-                o1[1],
-                i1[0],
-                i1[1],
-                c.paint.stroke_color,
-            )
-            o0 = o1
-            i0 = i1
+        var ring = vb.count()
+        var sc = c.paint.stroke_color
+        for i in range(n + 1):
+            var u = vb._circles[n][i]
+            var p = m._apply_xy(cx + u[0] * inner, cy + u[1] * inner)
+            var q = m._apply_xy(cx + u[0] * r, cy + u[1] * r)
+            vb.push(p[0], p[1], 0.0, 0.0, sc, MODE_SOLID)
+            vb.push(q[0], q[1], 0.0, 0.0, sc, MODE_SOLID)
+        _join_ring(vb, ring, n)
 
 
 def emit_pieces(
@@ -633,7 +677,7 @@ def emit_masked_pieces(
         var at = i * _VERTEX_FLOATS
         vb.data[at + 2] = Float32((Float64(vb.data[at]) - x) / w)
         vb.data[at + 3] = Float32((Float64(vb.data[at + 1]) - y) / h)
-        vb.data[at + 8] = MODE_SILHOUETTE
+        vb.data[at + _MODE] = MODE_SILHOUETTE
 
 
 def emit_plain_triangle(
@@ -654,17 +698,15 @@ def emit_plain_triangle(
 
 
 def _emit_convex(mut vb: VertexBuffer, corners: List[Point], color: Color):
-    """The convex polygon `corners` as a fan of triangles."""
+    """The convex polygon `corners` as a fan of triangles from its first
+    corner, each corner one vertex."""
+    if len(corners) < 3:
+        return
+    var first = vb.count()
+    for p in corners:
+        vb.push(p.x, p.y, 0.0, 0.0, color, MODE_SOLID)
     for i in range(1, len(corners) - 1):
-        vb.triangle(
-            corners[0].x,
-            corners[0].y,
-            corners[i].x,
-            corners[i].y,
-            corners[i + 1].x,
-            corners[i + 1].y,
-            color,
-        )
+        vb.join(first, first + i, first + i + 1)
 
 
 def _emit_quads(mut vb: VertexBuffer, corners: List[Point], color: Color):
@@ -736,24 +778,24 @@ def emit_image(
         var p = image_corners(
             m, image.center.x, image.center.y, image.w, image.h
         )
+        var first = vb.count()
         vb.push(p[0].x, p[0].y, 0.0, 0.0, tint, mode)
         vb.push(p[1].x, p[1].y, 1.0, 0.0, tint, mode)
         vb.push(p[2].x, p[2].y, 1.0, 1.0, tint, mode)
-        vb.push(p[0].x, p[0].y, 0.0, 0.0, tint, mode)
-        vb.push(p[2].x, p[2].y, 1.0, 1.0, tint, mode)
         vb.push(p[3].x, p[3].y, 0.0, 1.0, tint, mode)
+        vb.join_quad(first)
         return
     var r = upright_rect(m, image.center.x, image.center.y, image.w, image.h)
     var x0 = Float64(r.x - pad)
     var y0 = Float64(r.y - pad)
     var x1 = Float64(r.x + r.width + pad)
     var y1 = Float64(r.y + r.height + pad)
+    var first = vb.count()
     vb.push(x0, y0, 0.0, 0.0, tint, mode)
     vb.push(x1, y0, 1.0, 0.0, tint, mode)
     vb.push(x1, y1, 1.0, 1.0, tint, mode)
-    vb.push(x0, y0, 0.0, 0.0, tint, mode)
-    vb.push(x1, y1, 1.0, 1.0, tint, mode)
     vb.push(x0, y1, 0.0, 1.0, tint, mode)
+    vb.join_quad(first)
 
 
 def emit_silhouette_mask(
@@ -770,12 +812,12 @@ def emit_silhouette_mask(
     device pixels. `MODE_SILHOUETTE` scales `color`'s alpha by the sampled
     alpha, as for a blurred mask; `MODE_TEXTURE` draws the texture's
     pixels, as for an inset shadow's layer."""
+    var first = vb.count()
     vb.push(x, y, 0.0, 0.0, color, mode)
     vb.push(x + w, y, 1.0, 0.0, color, mode)
     vb.push(x + w, y + h, 1.0, 1.0, color, mode)
-    vb.push(x, y, 0.0, 0.0, color, mode)
-    vb.push(x + w, y + h, 1.0, 1.0, color, mode)
     vb.push(x, y + h, 0.0, 1.0, color, mode)
+    vb.join_quad(first)
 
 
 def emit_glyph(
@@ -802,12 +844,12 @@ def emit_glyph(
     bilinear read there would blend in the next texel, spreading faint ink
     into pixels `blit_glyph` leaves blank.
     """
+    var first = vb.count()
     vb.push(x, y, u0, v0, color, MODE_MASK, 1.0)
     vb.push(x + w, y, u1, v0, color, MODE_MASK, 1.0)
     vb.push(x + w, y + h, u1, v1, color, MODE_MASK, 1.0)
-    vb.push(x, y, u0, v0, color, MODE_MASK, 1.0)
-    vb.push(x + w, y + h, u1, v1, color, MODE_MASK, 1.0)
     vb.push(x, y + h, u0, v1, color, MODE_MASK, 1.0)
+    vb.join_quad(first)
 
 
 def emit_mapped_glyph(
@@ -831,12 +873,12 @@ def emit_mapped_glyph(
     var b = m._apply_xy(x + w, y)
     var c = m._apply_xy(x + w, y + h)
     var d = m._apply_xy(x, y + h)
+    var first = vb.count()
     vb.push(a[0], a[1], u0, v0, color, MODE_MASK)
     vb.push(b[0], b[1], u1, v0, color, MODE_MASK)
     vb.push(c[0], c[1], u1, v1, color, MODE_MASK)
-    vb.push(a[0], a[1], u0, v0, color, MODE_MASK)
-    vb.push(c[0], c[1], u1, v1, color, MODE_MASK)
     vb.push(d[0], d[1], u0, v1, color, MODE_MASK)
+    vb.join_quad(first)
 
 
 def _emit_region(
@@ -901,10 +943,10 @@ def emit_inset_shadow(mut vb: VertexBuffer, c: RenderCommand, scale: Float64):
         var l = sminv._apply_xy(Float64(vb.data[at]), Float64(vb.data[at + 1]))
         vb.data[at + 2] = Float32((l[0] - g[0]) * k)
         vb.data[at + 3] = Float32((l[1] - g[1]) * k)
-        vb.data[at + 8] = MODE_INSET_BOX
-        vb.data[at + 9] = Float32(g[2] * k)
-        vb.data[at + 10] = Float32(g[3] * k)
-        vb.data[at + 11] = Float32(g[4] * k)
+        vb.data[at + _MODE] = MODE_INSET_BOX
+        vb.data[at + _SHAPE] = Float32(g[2] * k)
+        vb.data[at + _SHAPE + 1] = Float32(g[3] * k)
+        vb.data[at + _SHAPE + 2] = Float32(g[4] * k)
 
 
 def emit_blurred_shadow(
@@ -956,9 +998,8 @@ def emit_blurred_shadow(
         for i in range(4):
             xs[i] = g[0] + along[i] * ux + across[i] * uy
             ys[i] = g[1] + along[i] * uy - across[i] * ux
-    # Two triangles: corners 0, 1, 2 and 0, 2, 3.
-    for t in range(6):
-        var i = t if t < 3 else (0 if t == 3 else t - 2)
+    var first = vb.count()
+    for i in range(4):
         var x = xs[i]
         var y = ys[i]
         var p = m._apply_xy(x, y)
@@ -1020,3 +1061,4 @@ def emit_blurred_shadow(
                     0.0,
                     0.0,
                 )
+    vb.join_quad(first)

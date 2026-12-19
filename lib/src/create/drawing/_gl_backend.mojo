@@ -1,4 +1,4 @@
-"""The GPU half of `Backend`: a frame's commands as batched `glDrawArrays`.
+"""The GPU half of `Backend`: a frame's commands as batched `glDrawElements`.
 
 The split with `_tessellate.mojo` is deliberate and load-bearing: *where* a
 triangle goes is arithmetic and is decided there, testable with no context and
@@ -57,6 +57,7 @@ from ._command import (
 from ._gl import (
     GL,
     GL_ARRAY_BUFFER,
+    GL_ELEMENT_ARRAY_BUFFER,
     GL_BLEND,
     GL_CLAMP_TO_EDGE,
     GL_COLOR_ATTACHMENT0,
@@ -112,6 +113,7 @@ from ._gl import (
     GL_TRIANGLES,
     GL_UNPACK_ALIGNMENT,
     GL_UNSIGNED_BYTE,
+    GL_UNSIGNED_INT,
     GL_VERTEX_SHADER,
     _Bytes,
     _Address,
@@ -184,9 +186,10 @@ from create.drawing.gradient import Gradient, _RAMP_SIZE
 comptime _PAINTED = 0x80
 """The stencil bit `GLRenderer._once` marks a painted sample with: the top
 of the 8 every target has, so the clip's levels keep the 7 below it."""
-comptime _VERTEX_FLOATS = 13
+comptime _VERTEX_FLOATS = 10
 """Mirrors `_tessellate._VERTEX_FLOATS`, which the attribute layout below
-unpacks into five attributes."""
+unpacks into five attributes: the colour is four normalised bytes in one
+slot."""
 
 comptime _RAMP_ROWS = 256
 """Gradient ramps the ramp texture holds at once, one per row. A frame with
@@ -622,6 +625,8 @@ struct GLRenderer(Movable):
     var gl: GL
     var vao: UInt32
     var vbo: UInt32
+    var ebo: UInt32
+    """The index buffer: three indices into `vbo` a triangle."""
     var program: UInt32
     var u_viewport: Int32
     var u_premultiply: Int32
@@ -672,7 +677,7 @@ struct GLRenderer(Movable):
     var bound: UInt32
     """What is on texture unit 1 (the image unit) right now. Kept across
     frames, since nothing else in the library binds there. A batch is one
-    `glDrawArrays`, so replacing it has to flush first; the atlas on unit 0 is
+    `glDrawElements`, so replacing it has to flush first; the atlas on unit 0 is
     never replaced and so never forces one."""
     var vertices: VertexBuffer
     var clip: Int
@@ -710,6 +715,7 @@ struct GLRenderer(Movable):
         self.program = _link(self.gl)
         self.vao = _gen_object(self.gl.gen_vertex_arrays)
         self.vbo = _gen_object(self.gl.gen_buffers)
+        self.ebo = _gen_object(self.gl.gen_buffers)
         self.viewport_w = 0
         self.viewport_h = 0
         self.clip = 0
@@ -766,6 +772,7 @@ struct GLRenderer(Movable):
             self.resolved.value().delete(self.gl)
         self.gl.delete_program(self.program)
         _delete_object(self.gl.delete_buffers, self.vbo)
+        _delete_object(self.gl.delete_buffers, self.ebo)
         _delete_object(self.gl.delete_vertex_arrays, self.vao)
         _delete_object(self.gl.delete_textures, self.atlas)
         _delete_object(self.gl.delete_textures, self.ramps)
@@ -787,12 +794,17 @@ struct GLRenderer(Movable):
         self.gl.enable_vertex_attrib_array(0)
         self.gl.vertex_attrib_pointer(1, 2, GL_FLOAT, GL_FALSE, stride, 8)
         self.gl.enable_vertex_attrib_array(1)
-        self.gl.vertex_attrib_pointer(2, 4, GL_FLOAT, GL_FALSE, stride, 16)
+        # The colour's four bytes, each normalised to 0-1 as it is read.
+        self.gl.vertex_attrib_pointer(
+            2, 4, GL_UNSIGNED_BYTE, GL_TRUE, stride, 16
+        )
         self.gl.enable_vertex_attrib_array(2)
-        self.gl.vertex_attrib_pointer(3, 1, GL_FLOAT, GL_FALSE, stride, 32)
+        self.gl.vertex_attrib_pointer(3, 1, GL_FLOAT, GL_FALSE, stride, 20)
         self.gl.enable_vertex_attrib_array(3)
-        self.gl.vertex_attrib_pointer(4, 4, GL_FLOAT, GL_FALSE, stride, 36)
+        self.gl.vertex_attrib_pointer(4, 4, GL_FLOAT, GL_FALSE, stride, 24)
         self.gl.enable_vertex_attrib_array(4)
+        # The element buffer's binding is the VAO's, so it is bound once here.
+        self.gl.bind_buffer(GL_ELEMENT_ARRAY_BUFFER, self.ebo)
 
     def _setup_atlas(mut self) raises:
         """A single-channel coverage atlas, allocated blank.
@@ -1823,18 +1835,25 @@ struct GLRenderer(Movable):
     def _flush(mut self) raises:
         """Upload what has accumulated and render it as one batch.
 
-        One `glBufferData` per batch rather than an orphan followed by a
-        `glBufferSubData`: respecifying the whole store *is* the orphan, so
-        the two-call version was doing the same thing twice, and dropping it
-        measured identical (1.03-1.13 ms either way on the bench sketch).
+        One `glBufferData` for the vertices and one for the indices per
+        batch, rather than an orphan followed by a `glBufferSubData`:
+        respecifying the whole store *is* the orphan, so the two-call
+        version was doing the same thing twice, and dropping it measured
+        identical (1.03-1.13 ms either way on the bench sketch).
         """
-        var count = self.vertices.count()
+        var count = self.vertices.index_count()
         if count == 0:
             return
         var size = len(self.vertices.data) * 4
         var src = Int(self.vertices.data.unsafe_ptr())
         self.gl.bind_buffer(GL_ARRAY_BUFFER, self.vbo)
         self.gl.buffer_data(GL_ARRAY_BUFFER, Int64(size), src, GL_STREAM_DRAW)
-        self.gl.draw_arrays(GL_TRIANGLES, 0, Int32(count))
+        self.gl.buffer_data(
+            GL_ELEMENT_ARRAY_BUFFER,
+            Int64(count * 4),
+            Int(self.vertices.indices.unsafe_ptr()),
+            GL_STREAM_DRAW,
+        )
+        self.gl.draw_elements(GL_TRIANGLES, Int32(count), GL_UNSIGNED_INT, 0)
         self.vertices.clear()
         self.draw_calls += 1

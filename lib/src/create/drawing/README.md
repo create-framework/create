@@ -939,10 +939,13 @@ A frame of many small, cheap commands gains least: every tile walks the whole co
 
 ## GPU path (OpenGL 3.3)
 
-`_tessellate.mojo` bakes each command's transform into its vertices (13 × `Float32`: `x, y, u, v, r,
-g, b, a, mode, s0, s1, s2, s3`), so everything accumulates into one buffer and flushes as one
-`glBufferData` + `glDrawArrays`. `s0..s3` are per-mode shape parameters, zero where unused; they
-only ever hold quantities affine across a triangle, so interpolation evaluates them exactly.
+`_tessellate.mojo` bakes each command's transform into its vertices (40 bytes: `x, y, u, v` as
+`Float32`, the colour as four bytes the shader reads normalised, then `mode, s0, s1, s2, s3` as
+`Float32`), so everything accumulates into one buffer and flushes as one `glBufferData` of the
+vertices, one of their indices, and a `glDrawElements`. A quad is four vertices and six indices, and
+a fan shares its centre and each point of its rim, so a circle of `n` segments is `n + 2` vertices
+rather than `3n`. `s0..s3` are per-mode shape parameters, zero where unused; they only ever hold
+quantities affine across a triangle, so interpolation evaluates them exactly.
 
 | Mode | Value | Fragment |
 |---|---|---|
