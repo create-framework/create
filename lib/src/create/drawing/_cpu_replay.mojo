@@ -160,9 +160,12 @@ def _blurred_shadow[
     var minv = m.inverse()
     var color = sh.paint.shadow_color
     var full = Float64(color.alpha)
-    # Four pixels' coverage at a time, a lane each.
-    comptime lanes = 4
-    var offsets = SIMD[DType.float64, lanes](0.5, 1.5, 2.5, 3.5)
+    # Eight pixels' coverage at a time, a lane each: a round cap's
+    # integral fills a register of `Float32` lanes.
+    comptime lanes = 8
+    var offsets = SIMD[DType.float64, lanes](
+        0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5
+    )
     for py in range(max(b[1], s._row_lo), min(b[3], s._row_hi)):
         var row = py * s.width * 4
         var run = -1

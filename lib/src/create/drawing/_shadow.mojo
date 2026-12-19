@@ -298,7 +298,9 @@ lane."""
 
 
 @always_inline
-def gaussian_cdf[w: SIMDLength, //](x: Lanes[w]) -> Lanes[w]:
+def gaussian_cdf[
+    dtype: DType, w: SIMDLength, //
+](x: SIMD[dtype, w]) -> SIMD[dtype, w] where dtype.is_floating_point():
     """The standard normal CDF: the share of a unit Gaussian left of `x`.
 
     Abramowitz and Stegun 7.1.26 for `erf`, good to 1.5e-7: GLSL has no
@@ -312,7 +314,7 @@ def gaussian_cdf[w: SIMDLength, //](x: Lanes[w]) -> Lanes[w]:
         return 1.0
     if low.reduce_and():
         return 0.0
-    var z = abs(x) / sqrt(2.0)
+    var z = abs(x) * 0.7071067811865476  # over sqrt(2)
     var t = 1.0 / (1.0 + 0.3275911 * z)
     var poly = t * (
         0.254829592
@@ -324,7 +326,9 @@ def gaussian_cdf[w: SIMDLength, //](x: Lanes[w]) -> Lanes[w]:
     )
     var erf = 1.0 - poly * exp(-z * z)
     var cdf = x.ge(0.0).select(0.5 * (1.0 + erf), 0.5 * (1.0 - erf))
-    return high.select(Lanes[w](1.0), low.select(Lanes[w](0.0), cdf))
+    return high.select(
+        SIMD[dtype, w](1.0), low.select(SIMD[dtype, w](0.0), cdf)
+    )
 
 
 @always_inline
@@ -407,7 +411,11 @@ comptime _CAP_WEIGHTS: Array[Float64, 4] = [
 
 
 @always_inline
-def _small_sin_cos[w: SIMDLength, //](x: Lanes[w]) -> Tuple[Lanes[w], Lanes[w]]:
+def _small_sin_cos[
+    dtype: DType, w: SIMDLength, //
+](x: SIMD[dtype, w]) -> Tuple[
+    SIMD[dtype, w], SIMD[dtype, w]
+] where dtype.is_floating_point():
     """`sin(x)` and `cos(x)` for `|x|` at most π/4, by their Taylor series to
     double precision: `std.math`'s go through the C library one lane at a
     time, which these don't."""
@@ -435,7 +443,12 @@ def _small_sin_cos[w: SIMDLength, //](x: Lanes[w]) -> Tuple[Lanes[w], Lanes[w]]:
 
 def _cap_coverage[
     w: SIMDLength, //
-](px: Lanes[w], py: Lanes[w], core_half: Float64, radius: Float64) -> Lanes[w]:
+](
+    px: SIMD[DType.float32, w],
+    py: SIMD[DType.float32, w],
+    core_half: Float32,
+    radius: Float32,
+) -> SIMD[DType.float32, w]:
     """The blurred half disc capping a capsule's core at `x = core_half`,
     reaching right; every length over sigma.
 
@@ -452,6 +465,10 @@ def _cap_coverage[
     `mid`, `a0 + half` and `a0 + 3 · half`, follow from `a0`'s, which are
     `lo` and `sqrt(1 - lo²)`: only the two `asin` calls are left to the C
     library.
+
+    In `Float32`, as the GPU works it out: a lane's `exp` costs a third of
+    a `Float64`'s, and the integral's error, a few parts in ten million,
+    stays far below an 8-bit channel's step.
     """
     var base = gaussian_cdf(core_half - px)
     # Clamped into asin's domain, so a lane with nothing to add still
@@ -475,26 +492,26 @@ def _cap_coverage[
     # Three times `half`, by the triple-angle formulas.
     var h3_sin = h_sin * (3.0 - 4.0 * h_sin * h_sin)
     var h3_cos = h_cos * (4.0 * h_cos * h_cos - 3.0)
-    var mid_sin: Array[Lanes[w], 2] = [
+    var mid_sin: Array[SIMD[DType.float32, w], 2] = [
         a0_sin * h_cos + a0_cos * h_sin,
         a0_sin * h3_cos + a0_cos * h3_sin,
     ]
-    var mid_cos: Array[Lanes[w], 2] = [
+    var mid_cos: Array[SIMD[DType.float32, w], 2] = [
         a0_cos * h_cos - a0_sin * h_sin,
         a0_cos * h3_cos - a0_sin * h3_sin,
     ]
-    var sum = Lanes[w](0.0)
+    var sum = SIMD[DType.float32, w](0.0)
     comptime for i in range(4):
         comptime node = _CAP_NODES[i]
         comptime weight = _CAP_WEIGHTS[i]
-        var step = _small_sin_cos(half * node)
+        var step = _small_sin_cos(half * Float32(node))
         var step_sin = step[0]
         var step_cos = step[1]
         comptime for panel in range(2):
             comptime for sign in range(2):
                 # sin and cos of `mid ± half · node`.
-                var a_sin: Lanes[w]
-                var a_cos: Lanes[w]
+                var a_sin: SIMD[DType.float32, w]
+                var a_cos: SIMD[DType.float32, w]
                 comptime if sign == 0:
                     a_sin = (
                         mid_sin[panel] * step_cos + mid_cos[panel] * step_sin
@@ -514,8 +531,8 @@ def _cap_coverage[
                 var u = t - py
                 var across = exp(-0.5 * u * u) * _INV_SQRT_TAU
                 var along = gaussian_cdf(core_half + reach - px) - base
-                sum += weight * across * along * reach
-    return live.select(sum * half, Lanes[w](0.0))
+                sum += Float32(weight) * across * along * reach
+    return live.select(sum * half, SIMD[DType.float32, w](0.0))
 
 
 comptime _INV_SQRT_TAU = 0.3989422804014327
@@ -539,11 +556,12 @@ def capsule_coverage[
     var core = box_coverage(
         core_half + px, core_half - px, radius + py, radius - py
     )
-    return (
-        core
-        + _cap_coverage(px, py, core_half, radius)
-        + _cap_coverage(-px, py, core_half, radius)
-    )
+    var x = px.cast[DType.float32]()
+    var y = py.cast[DType.float32]()
+    var h = Float32(core_half)
+    var r = Float32(radius)
+    var caps = _cap_coverage(x, y, h, r) + _cap_coverage(-x, y, h, r)
+    return core + caps.cast[DType.float64]()
 
 
 # --- Blurred silhouettes -----------------------------------------------------
