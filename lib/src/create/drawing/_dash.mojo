@@ -115,8 +115,10 @@ def dashed_stroke(
     """The dashes of `c`'s stroke, as the other overload gives them, with
     `tangled` set to whether a region's middle line folds back on itself
     or crosses itself, and `parted` to the device corners where its join
-    turns it with points of its own: only there can a dash leave the band
-    between its corners (see `dashes_within`)."""
+    turns it with points of its own and a dash may reach past it: one
+    along the join stroked as any other, not as the band's wedge, or a cap
+    beside it. Only there can a dash leave the band between its corners
+    (see `dashes_within`)."""
     tangled = False
     parted.clear()
     var width = Float64(stroke_thickness_px(c.paint, m, scale))
@@ -126,6 +128,7 @@ def dashed_stroke(
     var closed = 0
     var open = False
     var paths = List[List[Point]]()
+    var pivots = List[List[Int]]()
     if c.payload.isa[LinePayload]():
         ref line = c.payload[LinePayload]
         paths.append([_mapped(m, line.start), _mapped(m, line.end)])
@@ -143,13 +146,25 @@ def dashed_stroke(
             paths.append(_mapped_all(m, local))
         tangled = middles.folded or _crosses_itself(paths, closed)
         parted = _mapped_all(m, middles.parted)
+        pivots = middles.pivots.copy()
+    # Whether a dash may reach past each corner: so for every corner until
+    # a loop's pivots show its dashes are wedges there, and again where one
+    # isn't. A cap reaches past a corner from a dash ending beside it.
+    var loose = List[Bool](length=len(parted), fill=True)
+    if c.paint.stroke_cap == StrokeCap.BUTT:
+        for turns in pivots:
+            for k in turns:
+                if k >= 0:
+                    loose[k] = False
     ref dash = c.paint.stroke_dash
     var pattern = List[Float64](capacity=dash._len())
     for i in range(dash._len()):
         pattern.append(dash._length(i) * sf)
     var out = StrokePieces()
+    while len(pivots) < len(paths):
+        pivots.append(List[Int]())
     for k in range(len(paths)):
-        var pieces = dash_path(
+        var pieces = _dash_path(
             paths[k],
             k < closed,
             pattern,
@@ -158,13 +173,18 @@ def dashed_stroke(
             c.paint.stroke_cap,
             c.paint.stroke_join,
             device_x_axis(m),
-            fit=dash._fit,
-            open=open,
+            dash._fit,
+            open,
+            pivots[k],
+            parted,
+            loose,
         )
-        for q in pieces.quads:
-            out.quads.append(q)
-        for polygon in pieces.polygons:
-            out.polygons.append(polygon.copy())
+        _add_pieces(out, pieces)
+    var corners = parted^
+    parted = List[Point]()
+    for k in range(len(corners)):
+        if loose[k]:
+            parted.append(corners[k])
     return out^
 
 
@@ -199,6 +219,45 @@ def dash_path(
     `open` keeps an open path that ends where it starts from being stroked
     as a ring, solid or as one dash.
     """
+    var loose = List[Bool]()
+    return _dash_path(
+        points,
+        closed,
+        pattern,
+        offset,
+        width,
+        cap,
+        join,
+        axis,
+        fit,
+        open,
+        List[Int](),
+        List[Point](),
+        loose,
+    )
+
+
+def _dash_path(
+    points: List[Point],
+    closed: Bool,
+    pattern: List[Float64],
+    offset: Float64,
+    width: Float64,
+    cap: StrokeCap,
+    join: StrokeJoin,
+    axis: Vector,
+    fit: Bool,
+    open: Bool,
+    pivots: List[Int],
+    centres: List[Point],
+    mut loose: List[Bool],
+) -> StrokePieces:
+    """`points` dashed as `dash_path` dashes them. `pivots` holds for each
+    segment from `points[i]` the index in `centres` of the corner it turns
+    about, or -1, as `_inset` gives them: a dash's stretch along such a
+    turn is the wedge from the corner out twice as far (`_add_dash`).
+    Sets `loose[k]` where a dash along corner `k`'s turn is stroked as any
+    other instead."""
     var path = points.copy()
     if closed and len(path) > 0:
         path.append(path[0])
@@ -213,12 +272,14 @@ def dash_path(
         or total < _MIN_PERIOD_PX
         or path_length / total > Float64(_MAX_DASHES)
     ):
+        _loosen(pivots, loose)
         return stroke_pieces(path, width, cap, join, axis, open=open)
     var lengths = pattern.copy()
     var start = offset
     if fit and len(lengths) == 2:
         var gap = _fitted(lengths[0], lengths[1], path_length, closed)
         if gap <= 0.0:
+            _loosen(pivots, loose)
             return stroke_pieces(path, width, cap, join, axis, open=open)
         lengths[1] = gap
         total = lengths[0] + gap
@@ -237,12 +298,15 @@ def dash_path(
 
     var out = StrokePieces()
     var run = List[Point]()
+    # The pivot of each of `run`'s segments.
+    var turns = List[Int]()
     if on and len(path) > 0:
         run.append(path[0])
     # A closed path that starts in a dash holds that dash back, to join the
     # one the path ends in.
     var holding = closed and on
     var first = List[Point]()
+    var first_turns = List[Int]()
     var first_direction = Vector(1.0, 0.0)
     var direction = Vector(1.0, 0.0)
     var travelled = 0.0
@@ -253,6 +317,7 @@ def dash_path(
         if length == 0.0:
             continue
         direction = segment / length
+        var pivot = pivots[i] if i < len(pivots) else -1
         var position = 0.0
         var last = path_length - travelled - length < _SNAP_PX
         # Every switch between dash and gap inside this segment.
@@ -269,37 +334,67 @@ def dash_path(
                 a + direction * position
             )
             if on:
-                _extend(run, p)
+                _extend(run, turns, p, pivot)
                 if holding:
                     first = run^
+                    first_turns = turns^
                     first_direction = direction
                     holding = False
                 else:
-                    _add_dash(out, run, width, cap, join, direction, open)
+                    _add_dash(
+                        out,
+                        run,
+                        turns,
+                        centres,
+                        loose,
+                        width,
+                        cap,
+                        join,
+                        direction,
+                        open,
+                    )
                 run = List[Point]()
+                turns = List[Int]()
             else:
                 run = [p]
+                turns = List[Int]()
             on = not on
             k = (k + 1) % n
             remaining = lengths[k]
         remaining -= length - position
         travelled += length
         if on:
-            _extend(run, path[i + 1])
+            _extend(run, turns, path[i + 1], pivot)
     if fit and not closed and not on and remaining < _SNAP_PX:
         # The fitted pattern's last dash starts on the end itself, which
         # rounding can leave just past it: a dot there, as fitting meant.
         run = [path[len(path) - 1]]
+        turns = List[Int]()
         on = True
     if len(first) > 0:
         if on:
             # The last dash runs on round the start into the first.
-            for p in first:
-                _extend(run, p)
+            for j in range(len(first)):
+                _extend(
+                    run, turns, first[j], first_turns[j - 1] if j > 0 else -1
+                )
         else:
-            _add_dash(out, first, width, cap, join, first_direction, open)
+            _add_dash(
+                out,
+                first,
+                first_turns,
+                centres,
+                loose,
+                width,
+                cap,
+                join,
+                first_direction,
+                open,
+            )
     if on and len(run) > 0:
-        _add_dash(out, run, width, cap, join, direction, open)
+        _add_dash(
+            out, run, turns, centres, loose, width, cap, join, direction, open
+        )
     return out^
 
 
@@ -320,16 +415,22 @@ def _fitted(
     return (path_length - Float64(count) * on) / Float64(count - 1)
 
 
-def _extend(mut run: List[Point], p: Point):
-    """Add `p` to `run` unless it is within `_SNAP_PX` of the last point."""
+def _extend(mut run: List[Point], mut turns: List[Int], p: Point, pivot: Int):
+    """Add `p` to `run` unless it is within `_SNAP_PX` of the last point,
+    and `pivot` to `turns` for the segment it ends."""
     if len(run) > 0 and (p - run[len(run) - 1]).magnitude() < _SNAP_PX:
         return
+    if len(run) > 0:
+        turns.append(pivot)
     run.append(p)
 
 
 def _add_dash(
     mut out: StrokePieces,
     run: List[Point],
+    turns: List[Int],
+    centres: List[Point],
+    mut loose: List[Bool],
     width: Float64,
     cap: StrokeCap,
     join: StrokeJoin,
@@ -338,8 +439,91 @@ def _add_dash(
 ):
     """Stroke one dash, the polyline `run`, into `out`; a dot is turned
     along `direction`, the path's where it lies, and `open` keeps a dash
-    that ends where it starts from being a ring."""
-    var pieces = stroke_pieces(run, width, cap, join, direction, open=open)
+    that ends where it starts from being a ring.
+
+    `turns` holds the pivot of each of `run`'s segments (see `dash_path`).
+    A stretch of segments turning about the corner `centres[k]` runs
+    halfway across the band, which there is the sector from the corner out
+    to twice as far, so that stretch is the wedge of the sector between
+    its ends: stroked like the rest, its inner edge would reach a little
+    past the corner, and its outer edge past the band's. The wedge ends
+    square across the dash, so only a `BUTT` end may lie on one; a dash
+    stroked as any other instead sets `loose` for its corners."""
+    var plain = True
+    for k in turns:
+        if k >= 0:
+            plain = False
+    var last = len(turns) - 1
+    if (
+        plain
+        or (not open and len(run) >= 4 and run[0] == run[len(run) - 1])
+        or (cap != StrokeCap.BUTT and (turns[0] >= 0 or turns[last] >= 0))
+    ):
+        _loosen(turns, loose)
+        _add_pieces(
+            out, stroke_pieces(run, width, cap, join, direction, open=open)
+        )
+        return
+    var start = 0
+    while start <= last:
+        var end = start
+        while end < last and turns[end + 1] == turns[start]:
+            end += 1
+        if turns[start] < 0:
+            var straight = List[Point](capacity=end - start + 2)
+            for i in range(start, end + 2):
+                straight.append(run[i])
+            _add_pieces(
+                out,
+                stroke_pieces(
+                    straight,
+                    width,
+                    cap,
+                    join,
+                    direction,
+                    open=True,
+                    cap_start=start == 0,
+                    cap_end=end == last,
+                ),
+            )
+        else:
+            var corner = centres[turns[start]]
+            var wedge = List[Point](capacity=end - start + 3)
+            wedge.append(corner)
+            for i in range(start, end + 2):
+                wedge.append(corner + (run[i] - corner) * 2.0)
+            _add_wedge(out, wedge^)
+        start = end + 1
+
+
+def _add_wedge(mut out: StrokePieces, var wedge: List[Point]):
+    """Add the wedge from the corner `wedge[0]` round the rest to `out`,
+    halved where it turns half round or more, so each piece is convex."""
+    var n = len(wedge)
+    var corner = wedge[0]
+    if n > 3:
+        var turn = _cross(wedge[1] - corner, wedge[2] - corner)
+        if turn * _cross(wedge[1] - corner, wedge[n - 1] - corner) <= 0.0:
+            var middle = n // 2
+            var second = List[Point](capacity=n - middle + 1)
+            second.append(corner)
+            for i in range(middle, n):
+                second.append(wedge[i])
+            wedge.resize(middle + 1, corner)
+            out.polygons.append(wedge^)
+            out.polygons.append(second^)
+            return
+    out.polygons.append(wedge^)
+
+
+def _loosen(turns: List[Int], mut loose: List[Bool]):
+    """Set `loose` for every corner `turns` names."""
+    for k in turns:
+        if k >= 0:
+            loose[k] = True
+
+
+def _add_pieces(mut out: StrokePieces, pieces: StrokePieces):
     for p in pieces.quads:
         out.quads.append(p)
     for polygon in pieces.polygons:
@@ -373,6 +557,10 @@ struct _Middles(Movable):
     turns the middle with points of its own, a bevel's or an arc's. A dash
     along that join reaches past the corner on the other side, where the
     band may not go (see `dashes_within`)."""
+    var pivots: List[List[Int]]
+    """For each `closed` loop, the index in `parted` of the corner each of
+    its segments turns about, or -1 (see `_inset`); empty where the band's
+    edge doesn't run through those corners, and for a loop of a seam."""
 
 
 def _region_middles(
@@ -391,12 +579,22 @@ def _region_middles(
             [],
             sector_concave,
             List[Point](),
+            [List[Int]()],
         )
     ref polygon = c.payload[PolygonPayload]
     var d = thickness / 2.0 - polygon.grow
     var middles = _Middles(
-        List[List[Point]](), List[List[Point]](), False, List[Point]()
+        List[List[Point]](),
+        List[List[Point]](),
+        False,
+        List[Point](),
+        List[List[Int]](),
     )
+    # The band's edge runs through the outline's corners when the middle
+    # lies halfway across it from the outline: the stroke wholly inside
+    # or outside. Only then is a dash along a join the band's sector.
+    var pivoted = abs(d) * 2.0 == thickness
+    var pivots = List[Int]()
     # A flat loop, enclosing nothing, has no rim of its own: its band runs
     # either side of it, and its middle is the loop moved out both ways at
     # once. One inside another loop is a seam of that one's instead.
@@ -414,8 +612,11 @@ def _region_middles(
         elif d <= 0.0:
             # Inside its edge (`d` above 0) there is nothing to follow.
             middles.closed.append(
-                _inset(loop, d, join, sf, middles.folded, middles.parted)
+                _inset(
+                    loop, d, join, sf, middles.folded, middles.parted, pivots
+                )
             )
+            middles.pivots.append(pivots.copy() if pivoted else List[Int]())
     if len(loops) == 0:
         return middles^
     var region = _Rings(loops.copy(), even_odd=polygon.even_odd)
@@ -437,8 +638,10 @@ def _region_middles(
                     sf,
                     middles.folded,
                     middles.parted,
+                    pivots,
                 )
             )
+            middles.pivots.append(pivots.copy() if pivoted else List[Int]())
         return middles^
     for loop in _chains(pieces[0], rim=True):
         # The inside is on its left: what it encloses if counter-clockwise.
@@ -451,12 +654,15 @@ def _region_middles(
                 sf,
                 middles.folded,
                 middles.parted,
+                pivots,
             )
         )
+        middles.pivots.append(pivots.copy() if pivoted else List[Int]())
     for var run in _chains(pieces[1], rim=False):
         if len(run) > 3 and run[0] == run[len(run) - 1]:
             _ = run.pop()
             middles.closed.append(run^)
+            middles.pivots.append(List[Int]())
         else:
             middles.open.append(run^)
     return middles^
@@ -720,6 +926,21 @@ def _inset(
     mut dropped: Bool,
     mut parted: List[Point],
 ) -> List[Point]:
+    """`points` moved in by `d`, as the other overload moves them, without
+    the pivots."""
+    var pivots = List[Int]()
+    return _inset(points, d, join, sf, dropped, parted, pivots)
+
+
+def _inset(
+    points: List[Point],
+    d: Float64,
+    join: StrokeJoin,
+    sf: Float64,
+    mut dropped: Bool,
+    mut parted: List[Point],
+    mut pivots: List[Int],
+) -> List[Point]:
     """The closed outline `points` with every edge moved `d` towards its
     inside (outwards if negative). Where two moved edges cross, the corner
     is the one point they cross at, mitred no further than `_MITER_LIMIT`
@@ -727,7 +948,13 @@ def _inset(
     (`join_corner`), as a stroke's edge is turned. `sf` is the pixel scale,
     which sets how finely a round join is drawn. Sets `dropped` if it drops
     a stretch that folded back on itself, and leaves it as it is if not,
-    and adds to `parted` each corner where the join adds points."""
+    and adds to `parted` each corner where the join adds points.
+
+    A join is turned halfway along the one `join_corner` turns `2 * d` out:
+    the far edge of a band `2 * d` wide, which a stroke's band turns
+    through the very same points. Sets `pivots[i]` to the index in
+    `parted` of the corner the segment from point `i` to the next turns
+    about, or -1 for a segment along a moved edge."""
     var path = List[Point](capacity=len(points))
     for p in points:
         if len(path) == 0 or path[len(path) - 1] != p:
@@ -736,6 +963,7 @@ def _inset(
         _ = path.pop()
     var n = len(path)
     if n < 2 or d == 0.0:
+        pivots = List[Int](length=n, fill=-1)
         return path^
     var area = 0.0
     for i in range(n):
@@ -754,10 +982,12 @@ def _inset(
         e /= e.magnitude()
         directions.append(e)
         normals.append(Vector(-e.y, e.x) * side)
-    var segments = circle_segments(distance * sf)
+    var segments = circle_segments(2.0 * distance * sf)
     var tolerance = FLATTEN_TOLERANCE_PX / sf
-    # Each vertex's moved corner: one point, or the join's stretch of edge.
+    # Each vertex's moved corner: one point, or the join's stretch of edge,
+    # and the index in `parted` of a corner the join turns about.
     var corners = List[List[Point]](capacity=n)
+    var pivot = List[Int](length=n, fill=-1)
     for i in range(n):
         var before = normals[(i + n - 1) % n]
         var after = normals[i]
@@ -768,17 +998,21 @@ def _inset(
         var back = turn == 0.0 and incoming.dot(directions[i]) < 0.0
         if turn * towards < 0.0 or back:
             # Turning away from the side the edges move to: they part.
-            var turned = join_corner(
+            var far = join_corner(
                 path[i],
                 before,
                 after,
                 incoming,
-                distance,
+                2.0 * distance,
                 join,
                 tolerance,
                 segments,
             )
+            var turned = List[Point](capacity=len(far))
+            for q in far:
+                turned.append(path[i] + (q - path[i]) * 0.5)
             if len(turned) > 1:
+                pivot[i] = len(parted)
                 parted.append(path[i])
             corners.append(turned^)
             continue
@@ -814,9 +1048,12 @@ def _inset(
     if len(kept) < n:
         dropped = True
     var out = List[Point]()
+    pivots.clear()
     for i in kept:
-        for p in corners[i]:
-            out.append(p)
+        ref corner = corners[i]
+        for j in range(len(corner)):
+            out.append(corner[j])
+            pivots.append(pivot[i] if j + 1 < len(corner) else -1)
     return out^
 
 
