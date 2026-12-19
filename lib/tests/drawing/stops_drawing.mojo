@@ -25,6 +25,12 @@ def main() raises:
         _ = Canvas(10, 10, pixel_scale=Float64(0.0) / 0.0)
     elif which == "image-scale":
         canvas.save_image(pixel_scale=0)
+    elif which == "image-region-scale":
+        canvas.save_image(Rectangle((0, 0), 2, 3), pixel_scale=0)
+    elif which == "image-turned":
+        canvas.save_image(Rectangle((0, 0), 2, 3, rotation=1))
+    elif which == "image-size":
+        canvas.save_image(Rectangle((0, 0), 1, 2), pixel_scale=0.25)
     elif which == "snapshot-scale":
         _ = canvas.snapshot(pixel_scale=0)
     elif which == "snapshot-turned":
@@ -50,6 +56,12 @@ def main() raises:
         canvas.start_recording(fps=0)
     elif which == "record-scale":
         canvas.start_recording(pixel_scale=0)
+    elif which == "record-region-scale":
+        canvas.start_recording(Rectangle((0, 0), 2, 3), pixel_scale=0)
+    elif which == "record-turned":
+        canvas.start_recording(Rectangle((0, 0), 2, 3, rotation=1))
+    elif which == "record-size":
+        canvas.start_recording(Rectangle((0, 0), 1, 2), pixel_scale=0.25)
     elif which == "dash-odd":
         _ = StrokeDash(1, 2, 3)
     elif which == "dash-long":

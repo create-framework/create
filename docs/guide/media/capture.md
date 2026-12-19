@@ -45,6 +45,27 @@ Every call saves a file, so a frame can be saved more than once, such as a previ
 larger `pixel_scale`. On an offscreen canvas both save what it has drawn so far too (see [Drawing
 into an image](images.md#drawing-into-an-image)).
 
+### Saving part of the screen
+
+**A rectangle before the path saves only what is inside it**, such as one panel, or the play area
+without the score beside it. The rectangle is in screen space, as `snapshot`'s is (see
+[Pixels](../drawing/pixels.md#reading-the-screen)), and the file is the rectangle's size times
+`pixel_scale`:
+
+```mojo
+# In `update`, once the frame is drawn: P saves the left half of the screen at twice its size.
+if app.input.just_pressed(Key.P):
+    var left_half = Rectangle(
+        (canvas.left(), 0), canvas.width() / 2, canvas.height(), anchor=Align.LEFT
+    )
+    canvas.save_image(left_half, "left-half.png", pixel_scale=2.0)
+```
+
+Everything else about `save_image` holds for a part of the screen too. The rectangle must be
+upright, and cover at least one pixel at that `pixel_scale`; otherwise the program stops. Where the
+rectangle reaches past the edge of the screen, the frame has nothing, so the file is transparent
+there with `transparent=True`, and black without it.
+
 ### When a save fails
 
 **Saving can fail**, such as when the folder has been deleted, the disk is full, or the program may
@@ -167,6 +188,16 @@ See [lib/examples/capture](../../../lib/examples/capture/main.mojo).
           self.message = String("Recording not saved: ", e)
   self.was_recording = canvas.is_recording()
   ```
+- **A rectangle before the path records only what is inside it**, as `save_image`'s does (see
+  [Saving part of the screen](#saving-part-of-the-screen)). It is the rectangle the call gives for
+  the whole recording, so it doesn't follow anything that moves. A smaller area also makes recording
+  cheaper:
+
+  ```mojo
+  # In `update`, with a `panel: Rectangle` field: R records the panel for three seconds.
+  if app.input.just_pressed(Key.R):
+      canvas.start_recording(self.panel, "panel.gif", seconds=3)
+  ```
 - **It keeps to the run's clock:** it captures a frame `fps` times a second of the run's time (at
   most 50). On a display faster than that, some frames are skipped, and a frame that took long to
   draw is shown for longer in the GIF, so the GIF plays at the speed the program ran.
@@ -187,5 +218,6 @@ See [lib/examples/capture](../../../lib/examples/capture/main.mojo).
   slow to draw slows it down further.
 - `start_recording` raises if it can't open the output file, and `stop_recording` if it can't finish
   it, which deletes the unfinished file. Recording on an offscreen canvas, giving a path without the
-  `.gif` ending, or giving both `seconds` and `frames` stops the program. Each of `seconds`,
-  `frames`, `fps`, and `pixel_scale` must be more than 0, and `fps` must be at most 50.
+  `.gif` ending, giving both `seconds` and `frames`, or a rectangle that is turned or covers less
+  than a pixel stops the program. Each of `seconds`, `frames`, `fps`, and `pixel_scale` must be more
+  than 0, and `fps` must be at most 50.

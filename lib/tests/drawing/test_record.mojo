@@ -43,6 +43,18 @@ struct Recorder[scenario: Int](Program):
             canvas.start_recording(_path(Self.scenario))
         elif Self.scenario == 10:
             canvas.start_recording("/dev/null/capture.gif")
+        elif Self.scenario == 11:
+            # The top-left corner, the green square in its top-left quarter.
+            canvas.start_recording(
+                Rectangle((canvas.left() + 8, canvas.top() - 8), 16, 16),
+                _path(11),
+                frames=2,
+            )
+        elif Self.scenario == 12:
+            # Centred on the right edge, so half past the screen.
+            canvas.start_recording(
+                Rectangle((canvas.right(), 0), 16, 16), _path(12), frames=2
+            )
         self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
@@ -291,6 +303,23 @@ def test_scale_sets_the_recordings_size() raises -> None:
     var gif = decode_gif(_path(5))
     assert_equal(gif.width, _WIDTH // 2)
     assert_equal(gif.height, _HEIGHT // 2)
+
+
+def test_a_region_recording_holds_only_the_region() raises -> None:
+    _ = run_headless[Recorder[11]](_WIDTH, _HEIGHT, 10)
+    var gif = decode_gif(_path(11))
+    assert_equal(gif.width, 16)
+    assert_equal(gif.height, 16)
+    assert_equal(len(gif.frames), 2)
+    assert_equal(_rgb(gif, 0, 2, 2), (0, 255, 0))
+    assert_equal(_rgb(gif, 0, 12, 12)[2], 100)  # the background
+
+
+def test_a_region_recording_is_black_past_the_screen() raises -> None:
+    _ = run_headless[Recorder[12]](_WIDTH, _HEIGHT, 10)
+    var gif = decode_gif(_path(12))
+    assert_equal(_rgb(gif, 0, 4, 8)[2], 100)  # the background
+    assert_equal(_rgb(gif, 0, 12, 8), (0, 0, 0))
 
 
 def test_with_the_autoclear_off_a_recording_keeps_what_the_screen_keeps() raises -> (

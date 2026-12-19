@@ -44,7 +44,7 @@ from create.math.vector import Vector
 from create.math.transform import Transform
 from create.image.image import Image
 from create.animation.animator import Animator
-from ._backend import Backend, _seed
+from ._backend import Backend, _clear_off_screen, _seed
 from ._backend_handle import BackendHandle
 from create._native import Slot, address, at, check, entry
 from ._captures import _Recording
@@ -85,7 +85,7 @@ the `Optional[Canvas]` to build it into and of the error `String`;
 differ."""
 comptime _Snapshot = def(Int, Int, Float64, Int, Int, Int) thin abi("C") -> Bool
 comptime _SaveImage = def(
-    Int, Int, Bool, Int, Float64, Bool, Int, Int
+    Int, Int, Bool, Int, Int, Float64, Bool, Int, Int
 ) thin abi("C") -> Bool
 comptime _Measure = def(Int, Int, Float64, Bool, Int, Int) thin abi("C") -> Bool
 comptime _InternImage = def(Int, Int) thin abi("C") -> Int
@@ -110,6 +110,8 @@ struct _RecordingRequest(Movable):
     """Whether the program gave a path."""
     var naming: Optional[FileNaming]
     var at: SourceLocation
+    var region: Optional[Rectangle]
+    """The region recorded, or `None` for the whole screen."""
     var seconds: OptionalNumber
     var frames: Optional[Int]
     var fps: Float64
@@ -1361,6 +1363,49 @@ struct Canvas(Movable, _GeometryTarget):
             _caller_relative(path.or_else("image.png")),
             Bool(path),
             naming,
+            None,
+            Float64(pixel_scale),
+            transparent,
+            call_location(),
+        )
+
+    @always_inline
+    def save_image(
+        mut self,
+        region: Rectangle,
+        path: Optional[String] = None,
+        pixel_scale: Number = 1.0,
+        transparent: Bool = False,
+        *,
+        naming: Optional[FileNaming] = None,
+    ) raises:
+        """Save what this frame has drawn inside `region` as a PNG of
+        `region.width * pixel_scale` by `region.height * pixel_scale`
+        pixels.
+
+        Everything the whole-frame `save_image` says applies, with the
+        region in place of the screen. `region` is in screen space, as
+        `snapshot`'s is, so it is always upright. A turned region, a scale
+        that is not more than 0, or a size that rounds to fewer than one
+        pixel on either side stops the program. Outside the screen the file
+        is transparent, or black unless `transparent` is set.
+
+        ```mojo
+        # In `update`, once the frame is drawn: the top-left quarter.
+        var quarter = Rectangle(
+            (canvas.left(), canvas.top()),
+            canvas.width() / 2,
+            canvas.height() / 2,
+            anchor=Align.TOP_LEFT,
+        )
+        canvas.save_image(quarter, "quarter.png")
+        ```
+        """
+        self._save_image(
+            _caller_relative(path.or_else("image.png")),
+            Bool(path),
+            naming,
+            region,
             Float64(pixel_scale),
             transparent,
             call_location(),
@@ -1371,14 +1416,16 @@ struct Canvas(Movable, _GeometryTarget):
         path: String,
         given: Bool,
         naming: Optional[FileNaming],
+        region: Optional[Rectangle],
         pixel_scale: Float64,
         transparent: Bool,
         at: SourceLocation,
     ) raises:
         """`save_image`, to a path already resolved, `given` whether the
-        program gave it. The library checks `pixel_scale`, stopping the
-        program over a mistake in it, naming `at`, and then names the file
-        as `naming` says."""
+        program gave it, of `region`, or of the whole screen when it is
+        `None`. The library checks `region` and `pixel_scale`, stopping the
+        program over a mistake in them, naming `at`, and then names the
+        file as `naming` says."""
         # The location crosses in a slot, as in `UI.update`.
         var location = Slot(at)
         var error = Slot(String())
@@ -1387,6 +1434,7 @@ struct Canvas(Movable, _GeometryTarget):
             address(path),
             given,
             address(naming),
+            address(region),
             pixel_scale,
             transparent,
             location.address(),
@@ -1396,24 +1444,30 @@ struct Canvas(Movable, _GeometryTarget):
         check(ok, error^)
 
     def _save_image_here(
-        mut self, path: String, pixel_scale: Float64, transparent: Bool
+        mut self,
+        path: String,
+        region: Optional[Rectangle],
+        pixel_scale: Float64,
+        transparent: Bool,
     ) raises:
         """`_save_image`, in the library."""
+        var area = region.or_else(self.bounds())
         if self._offscreen():
-            var mem = self._read_offscreen(self.bounds(), pixel_scale)
+            var mem = self._read_offscreen(area, pixel_scale)
             mem.save(path, opaque=not transparent)
             return
-        var capture = Viewport()
-        # The design size, not the window's: under `EXTEND` that is the
-        # extended space, which is exactly the area the program drew into.
-        capture.autoscale = Autoscale.FIT
-        capture.set_design(self._width, self._height)
-        var pw = Int(self._width * pixel_scale + 0.5)
-        var ph = Int(self._height * pixel_scale + 0.5)
-        capture.set_size(pw, ph)
+        var capture = _capture_area(area, pixel_scale)
         var mem = self._state._backend[].capture(
-            pw, ph, capture.scale, capture.base_matrix(), transparent
+            capture.width,
+            capture.height,
+            capture.scale,
+            capture.to_target,
+            transparent,
         )
+        if region:
+            # A clear paints the whole capture, which may reach past the
+            # screen, where the frame has nothing.
+            _clear_off_screen(mem, capture.to_target, self._width, self._height)
         mem.save(path, opaque=not transparent)
 
     def color_at(mut self, position: Point) raises -> Color:
@@ -1526,33 +1580,6 @@ struct Canvas(Movable, _GeometryTarget):
         check(ok, error^)
         var shot = image^.take()
         return shot.take()
-
-    def _check_snapshot(
-        self, region: Rectangle, pixel_scale: Float64, at: SourceLocation
-    ):
-        """Stop the program unless `snapshot` can take `region` at
-        `pixel_scale`, naming `at`: in the library."""
-        _check_pixel_scale("Canvas.snapshot", pixel_scale, at)
-        if region.rotation != 0.0:
-            _stop(
-                "Canvas.snapshot",
-                String("region must be upright, got ", region),
-                at,
-            )
-        if not (
-            region.width * pixel_scale + 0.5 >= 1
-            and region.height * pixel_scale + 0.5 >= 1
-        ):
-            _stop(
-                "Canvas.snapshot",
-                String(
-                    "region must cover at least one pixel, got region=",
-                    region,
-                    ", pixel_scale=",
-                    pixel_scale,
-                ),
-                at,
-            )
 
     def _snapshot_here(
         mut self, region: Rectangle, pixel_scale: Float64
@@ -1771,6 +1798,51 @@ struct Canvas(Movable, _GeometryTarget):
             Bool(path),
             naming,
             call_location(),
+            None,
+            seconds,
+            frames,
+            Float64(fps),
+            Float64(pixel_scale),
+            dither,
+            transparent,
+        )
+
+    @always_inline
+    def start_recording(
+        mut self,
+        region: Rectangle,
+        path: Optional[String] = None,
+        *,
+        naming: Optional[FileNaming] = None,
+        seconds: OptionalNumber = None,
+        frames: Optional[Int] = None,
+        fps: Number = 30.0,
+        pixel_scale: Number = 1.0,
+        dither: Bool = False,
+        transparent: Bool = False,
+    ) raises:
+        """Record what the frames from this one on draw inside `region` as
+        an animated GIF at `path`, `region.width * pixel_scale` by
+        `region.height * pixel_scale` pixels.
+
+        Everything the whole-screen `start_recording` says applies, with
+        the region in place of the screen. Each frame is what
+        `save_image(region)` would save. The region is the one given here
+        for the whole recording: it doesn't follow anything that moves.
+        Fewer pixels make a recording cheaper, so a small region slows a
+        heavy scene down less than the whole screen does.
+
+        `region` is in screen space, as `snapshot`'s is, so it is always
+        upright. A turned region, or a size that rounds to fewer than one
+        pixel on either side, stops the program. Outside the screen the
+        recording is transparent, or black unless `transparent` is set.
+        """
+        self._start_recording(
+            _caller_relative(path.or_else("recording.gif")),
+            Bool(path),
+            naming,
+            call_location(),
+            region,
             seconds,
             frames,
             Float64(fps),
@@ -1782,6 +1854,7 @@ struct Canvas(Movable, _GeometryTarget):
     def _check_recording(
         self,
         path: String,
+        region: Optional[Rectangle],
         seconds: OptionalNumber,
         frames: Optional[Int],
         fps: Float64,
@@ -1826,7 +1899,10 @@ struct Canvas(Movable, _GeometryTarget):
                 String("fps must be more than 0 and at most 50, got ", fps),
                 at,
             )
-        _check_pixel_scale(subject, scale, at)
+        if region:
+            _check_region(subject, region.value(), scale, at)
+        else:
+            _check_pixel_scale(subject, scale, at)
 
     def _start_recording(
         mut self,
@@ -1834,6 +1910,7 @@ struct Canvas(Movable, _GeometryTarget):
         given: Bool,
         naming: Optional[FileNaming],
         at: SourceLocation,
+        region: Optional[Rectangle],
         seconds: OptionalNumber,
         frames: Optional[Int],
         fps: Float64,
@@ -1842,7 +1919,8 @@ struct Canvas(Movable, _GeometryTarget):
         transparent: Bool,
     ) raises:
         """`start_recording`, to a path already resolved, `given` whether
-        the program gave it. The library checks the arguments and stops the
+        the program gave it, of `region`, or of the whole screen when it is
+        `None`. The library checks the arguments and stops the
         program over a mistake in them, naming `at`: the checks' messages
         would otherwise be compiled into the program. Only then does it name
         the file as `naming` says."""
@@ -1851,6 +1929,7 @@ struct Canvas(Movable, _GeometryTarget):
             given,
             naming,
             at,
+            region,
             seconds,
             frames,
             fps,
@@ -1868,6 +1947,7 @@ struct Canvas(Movable, _GeometryTarget):
     def _start_recording_here(
         mut self,
         path: String,
+        region: Optional[Rectangle],
         seconds: OptionalNumber,
         frames: Optional[Int],
         fps: Float64,
@@ -1876,20 +1956,16 @@ struct Canvas(Movable, _GeometryTarget):
         transparent: Bool,
     ) raises:
         """`_start_recording`, in the library."""
-        var capture = Viewport()
-        capture.autoscale = Autoscale.FIT
-        capture.set_design(self._width, self._height)
-        var pw = Int(self._width * scale + 0.5)
-        var ph = Int(self._height * scale + 0.5)
-        capture.set_size(pw, ph)
+        var capture = _capture_area(region.or_else(self.bounds()), scale)
         var max_slots = Optional[Int]()
         if seconds:
             max_slots = Int(ceil(seconds.value() * fps - 1e-9))
         self._state._backend[].captures.start_recording(
             _Recording(
-                GifWriter(path, pw, ph),
+                GifWriter(path, capture.width, capture.height),
                 capture.scale,
-                capture.base_matrix(),
+                capture.to_target,
+                Bool(region),
                 fps,
                 dither,
                 transparent,
@@ -2808,3 +2884,67 @@ def _check_pixel_scale(
         _stop(
             subject, String("pixel_scale must be more than 0, got ", scale), at
         )
+
+
+def _check_region(
+    subject: StaticString,
+    region: Rectangle,
+    pixel_scale: Float64,
+    at: SourceLocation,
+):
+    """Stop the program unless `subject` can capture `region` at
+    `pixel_scale`, naming `at`: in the library. The scale is checked
+    first, since the region's size is measured with it."""
+    _check_pixel_scale(subject, pixel_scale, at)
+    if region.rotation != 0.0:
+        _stop(subject, String("region must be upright, got ", region), at)
+    if not (
+        region.width * pixel_scale + 0.5 >= 1
+        and region.height * pixel_scale + 0.5 >= 1
+    ):
+        _stop(
+            subject,
+            String(
+                "region must cover at least one pixel, got region=",
+                region,
+                ", pixel_scale=",
+                pixel_scale,
+            ),
+            at,
+        )
+
+
+@fieldwise_init
+struct _CaptureArea(ImplicitlyCopyable):
+    """Where a capture of a region of the screen puts its pixels."""
+
+    var width: Int
+    var height: Int
+    var scale: Float64
+    """Pixels per screen unit: the fallback for commands whose transform
+    is not uniform, as the live frame's autoscale factor is."""
+    var to_target: Transform
+    """Screen space to the capture's pixels."""
+
+
+def _capture_area(region: Rectangle, pixel_scale: Float64) -> _CaptureArea:
+    """The pixels `save_image` and `start_recording` capture `region` into,
+    `pixel_scale` to the unit: the region fitted to its rounded pixel size
+    as `Autoscale.FIT` fits the design to a window, and centred on it.
+
+    For the whole screen the region is the design size, not the window's:
+    under `EXTEND` that is the extended space, exactly the area drawn into.
+    """
+    var width = Int(region.width * pixel_scale + 0.5)
+    var height = Int(region.height * pixel_scale + 0.5)
+    var scale = min(
+        Float64(width) / region.width, Float64(height) / region.height
+    )
+    var to_target = (
+        Transform(
+            translation=Vector(Float64(width) / 2.0, Float64(height) / 2.0)
+        )
+        @ Transform(scale_x=scale, scale_y=-scale)
+        @ Transform(translation=Vector(-region.position.x, -region.position.y))
+    )
+    return _CaptureArea(width, height, scale, to_target)

@@ -2510,6 +2510,89 @@ def test_save_image_can_keep_the_background_clear() raises -> None:
     assert_equal(img.pixel(10, 10), Color(0, 0, 0, 0))
 
 
+comptime _IMG_REGION = "/tmp/mojo_create_test_save_image_region.png"
+
+
+struct SaveImageRegion[scale: Float64](Program):
+    """Saves the 40x40 region centred on (10, 0) at `scale`, from x = -10
+    to 30: the whole red square, from x = -10 to 10, in the region's left
+    half, and black to its right."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        _scene(canvas)
+        canvas.save_image(
+            Rectangle((10.0, 0.0), 40.0, 40.0),
+            _IMG_REGION,
+            pixel_scale=Self.scale,
+        )
+
+
+def test_save_image_of_a_region_is_the_regions_size() raises -> None:
+    _ = run_headless[SaveImageRegion[1.0]](200, 100, 1, window_size=(640, 480))
+    var img = _saved(_IMG_REGION)
+    assert_equal(img.width(), 40)
+    assert_equal(img.height(), 40)
+    _ = run_headless[SaveImageRegion[2.0]](200, 100, 1, window_size=(640, 480))
+    img = _saved(_IMG_REGION)
+    assert_equal(img.width(), 80)
+    assert_equal(img.height(), 80)
+
+
+def test_save_image_of_a_region_holds_only_the_region() raises -> None:
+    _ = run_headless[SaveImageRegion[1.0]](200, 100, 1, window_size=(640, 480))
+    var img = _saved(_IMG_REGION)
+    # The square covers the region's x in [0, 20) and y in [10, 30).
+    assert_equal(img.pixel(1, 20), Color.RED)
+    assert_equal(img.pixel(18, 11), Color.RED)
+    assert_equal(img.pixel(18, 28), Color.RED)
+    assert_equal(img.pixel(30, 20), Color.BLACK)
+    assert_equal(img.pixel(10, 3), Color.BLACK)
+
+
+struct SaveImageRegionPastEdge[transparent: Bool](Program):
+    """Fills a white rectangle twice the screen's size, then saves the
+    40x20 region centred on the screen's right edge."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        with canvas.style(fill=Color.WHITE, stroke_enabled=False):
+            canvas.rectangle((0.0, 0.0), 400.0, 200.0)
+        canvas.save_image(
+            Rectangle((canvas.right(), 0.0), 40.0, 20.0),
+            _IMG_REGION,
+            transparent=Self.transparent,
+        )
+
+
+def test_save_image_of_a_region_is_clear_past_the_screen() raises -> None:
+    _ = run_headless[SaveImageRegionPastEdge[True]](
+        200, 100, 1, window_size=(640, 480)
+    )
+    var img = _saved(_IMG_REGION)
+    assert_equal(img.pixel(5, 10), Color.WHITE)
+    # The rectangle reaches past the screen, but the frame has nothing there.
+    assert_equal(img.pixel(35, 10), Color(0, 0, 0, 0))
+
+
+def test_save_image_of_a_region_is_black_past_the_screen() raises -> None:
+    _ = run_headless[SaveImageRegionPastEdge[False]](
+        200, 100, 1, window_size=(640, 480)
+    )
+    var img = _saved(_IMG_REGION)
+    assert_equal(img.pixel(5, 10), Color.WHITE)
+    assert_equal(img.pixel(35, 10), Color.BLACK)
+
+
 comptime _IMG_BEFORE = "/tmp/mojo_create_test_save_image_before.png"
 comptime _IMG_AFTER = "/tmp/mojo_create_test_save_image_after.png"
 comptime _IMG_KEPT = "/tmp/mojo_create_test_save_image_kept.png"

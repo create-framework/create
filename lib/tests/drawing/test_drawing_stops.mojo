@@ -35,6 +35,29 @@ def test_image_arguments() raises:
         "image-scale",
         "Canvas.save_image: pixel_scale must be more than 0, got 0.0",
     )
+    assert_stops(
+        "stops_drawing.mojo",
+        "image-region-scale",
+        "Canvas.save_image: pixel_scale must be more than 0, got 0.0",
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "image-turned",
+        (
+            "Canvas.save_image: region must be upright, got"
+            " Rectangle(position=Point(0.0, 0.0), width=2.0, height=3.0,"
+            " rotation=1.0)"
+        ),
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "image-size",
+        (
+            "Canvas.save_image: region must cover at least one pixel, got"
+            " region=Rectangle(position=Point(0.0, 0.0), width=1.0,"
+            " height=2.0), pixel_scale=0.25"
+        ),
+    )
 
 
 def test_snapshot_arguments() raises:
@@ -118,6 +141,29 @@ def test_record_arguments() raises:
         "stops_drawing.mojo",
         "record-scale",
         "Canvas.start_recording: pixel_scale must be more than 0, got 0.0",
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "record-region-scale",
+        "Canvas.start_recording: pixel_scale must be more than 0, got 0.0",
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "record-turned",
+        (
+            "Canvas.start_recording: region must be upright, got"
+            " Rectangle(position=Point(0.0, 0.0), width=2.0, height=3.0,"
+            " rotation=1.0)"
+        ),
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "record-size",
+        (
+            "Canvas.start_recording: region must cover at least one pixel,"
+            " got region=Rectangle(position=Point(0.0, 0.0), width=1.0,"
+            " height=2.0), pixel_scale=0.25"
+        ),
     )
 
 

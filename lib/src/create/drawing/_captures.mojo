@@ -119,6 +119,9 @@ struct _Recording(Movable):
     var capture_base: Transform
     """Design space to the capture's pixels; composed with each frame's own
     `screen_inv` at present, so a resized window records the same."""
+    var cropped: Bool
+    """Whether this records a region rather than the whole screen: a
+    region can reach past the screen, where each frame is cleared."""
     var fps: Float64
     var dither: Bool
     var transparent: Bool
@@ -161,6 +164,7 @@ struct _Recording(Movable):
         var writer: GifWriter,
         scale: Float64,
         capture_base: Transform,
+        cropped: Bool,
         fps: Float64,
         dither: Bool,
         transparent: Bool,
@@ -172,6 +176,7 @@ struct _Recording(Movable):
         self.writer = writer^
         self.scale = scale
         self.capture_base = capture_base
+        self.cropped = cropped
         self.fps = fps
         self.dither = dither
         self.transparent = transparent

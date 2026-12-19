@@ -35,6 +35,7 @@ from create.drawing.antialiasing import Antialiasing
 from create.drawing.canvas import (
     Canvas,
     _check_pixel_scale,
+    _check_region,
     _RecordingRequest,
     intern_image,
 )
@@ -140,8 +141,11 @@ def create_canvas_snapshot(
     error: Int,
 ) abi("C") -> Bool:
     ref shot = at[Canvas](canvas)
-    shot._check_snapshot(
-        at[Rectangle](region), pixel_scale, at[SourceLocation](location)
+    _check_region(
+        "Canvas.snapshot",
+        at[Rectangle](region),
+        pixel_scale,
+        at[SourceLocation](location),
     )
     try:
         at[Optional[Image]](image) = shot._snapshot_here(
@@ -159,19 +163,27 @@ def create_canvas_save_image(
     path: Int,
     given: Bool,
     naming: Int,
+    region: Int,
     pixel_scale: Float64,
     transparent: Bool,
     location: Int,
     error: Int,
 ) abi("C") -> Bool:
-    _check_pixel_scale(
-        "Canvas.save_image", pixel_scale, at[SourceLocation](location)
-    )
+    comptime subject = "Canvas.save_image"
+    ref area = at[Optional[Rectangle]](region)
+    if area:
+        _check_region(
+            subject, area.value(), pixel_scale, at[SourceLocation](location)
+        )
+    else:
+        _check_pixel_scale(subject, pixel_scale, at[SourceLocation](location))
     try:
         var named = _capture_path_here(
             at[String](path), given, at[Optional[FileNaming]](naming)
         )
-        at[Canvas](canvas)._save_image_here(named, pixel_scale, transparent)
+        at[Canvas](canvas)._save_image_here(
+            named, area, pixel_scale, transparent
+        )
         return True
     except e:
         at[String](error) = String(e)
@@ -206,7 +218,7 @@ def create_canvas_start_recording(
 ) abi("C") -> Bool:
     ref r = at[_RecordingRequest](request)
     at[Canvas](canvas)._check_recording(
-        r.path, r.seconds, r.frames, r.fps, r.scale, r.at
+        r.path, r.region, r.seconds, r.frames, r.fps, r.scale, r.at
     )
     try:
         # A failure the last recording kept is reported before this one
@@ -214,6 +226,7 @@ def create_canvas_start_recording(
         at[Canvas](canvas)._state._backend[].captures.raise_failure()
         at[Canvas](canvas)._start_recording_here(
             _capture_path_here(r.path, r.given, r.naming),
+            r.region,
             r.seconds,
             r.frames,
             r.fps,
