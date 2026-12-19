@@ -178,7 +178,7 @@ def fill_span[
     out of the loop rather than left to `blend`, and both branches process
     four pixels (16 bytes) at a time through `SIMD`: the opaque path stores
     the colour four times over without reading the pixels back, and the
-    alpha path widens both source and destination to `uint32`
+    alpha path widens both source and destination to `uint16`
     lanes, computes `(src*a + dst*ia) // 255` across all sixteen bytes at
     once, and narrows back. The source vector's alpha lane carries `255`
     rather than `c.alpha`, which is what makes one blend formula correct for
@@ -294,9 +294,7 @@ def _fill_run[
     """`fill_span`'s loops, for a run already inside the clip."""
     var px = s.px
     var mode = s._blend_mode
-    var one = SIMD[DType.uint8, 4](c.red, c.green, c.blue, 255)
-    var two = one.join(one)
-    var src = two.join(two).cast[DType.uint32]()
+    var src = _lanes_of(c)
     var i = 0
     if c.alpha == 255 and mode == BlendMode.NORMAL:
         # Opaque: stored outright, with nothing to read back.
@@ -305,7 +303,7 @@ def _fill_run[
             px.unsafe_store[width=16](offset=off + i * 4, val=bytes)
             i += 4
     else:
-        var a = SIMD[DType.uint32, 16](UInt32(c.alpha))
+        var a = SIMD[DType.uint16, 16](UInt16(c.alpha))
         while i + 4 <= count:
             _composite_lanes(px, off + i * 4, src, a, mode)
             i += 4
@@ -320,8 +318,8 @@ def _composite_lanes[
 ](
     px: Pointer[UInt8, o],
     off: Int,
-    src: SIMD[DType.uint32, 16],
-    a: SIMD[DType.uint32, 16],
+    src: SIMD[DType.uint16, 16],
+    a: SIMD[DType.uint16, 16],
     mode: BlendMode,
 ):
     """Composite four pixels at byte offset `off`, each as `blend` would.
@@ -333,14 +331,26 @@ def _composite_lanes[
     see `test_fill_span_alpha_matches_over_exhaustively`. It holds only
     over opaque pixels, so four that aren't all opaque go through
     `Color.over` one at a time. Any other mode goes through `_blend_lanes`.
-    A pixel whose alpha is 0 is left as it is, as `blend` leaves it.
-    `fill_span` and `_shade_span` both composite through this, so neither
-    open-codes it.
+    The lanes are 16 bits wide, enough for the lerp's `255 * 255`, so a
+    register holds twice the pixels it would at 32; `_blend_lanes` needs
+    more, and widens.
+    A pixel whose alpha is 0 is left as it is, as `blend` leaves it, and
+    four opaque ones under `NORMAL` are stored outright, with nothing to read
+    back. `fill_span`, `_shade_span`, and the blits all composite through
+    this, so none open-codes it.
     """
+    if mode == BlendMode.NORMAL and a.reduce_min() == 255:
+        px.unsafe_store[width=16](offset=off, val=src.cast[DType.uint8]())
+        return
     var bytes = px.unsafe_load[width=16](offset=off)
     if mode != BlendMode.NORMAL:
         var dst = bytes.cast[DType.uint32]()
-        var out = a.eq(0).select(dst, _blend_lanes[16](src, dst, a, mode))
+        var out = a.eq(0).select(
+            dst,
+            _blend_lanes[16](
+                src.cast[DType.uint32](), dst, a.cast[DType.uint32](), mode
+            ),
+        )
         px.unsafe_store[width=16](offset=off, val=out.cast[DType.uint8]())
         return
     # Every byte but the alphas set, so OR-ing it into four pixels leaves
@@ -349,8 +359,8 @@ def _composite_lanes[
     comptime for k in range(3, 16, 4):
         colors_set[k] = 0
     if (bytes | colors_set).reduce_and() == 255:
-        var dst = bytes.cast[DType.uint32]()
-        var ia = SIMD[DType.uint32, 16](255) - a
+        var dst = bytes.cast[DType.uint16]()
+        var ia = SIMD[DType.uint16, 16](255) - a
         var out = ((src * a + dst * ia) // 255).cast[DType.uint8]()
         px.unsafe_store[width=16](offset=off, val=out)
         return
@@ -509,6 +519,23 @@ def _spread[dtype: DType](four: SIMD[dtype, 4]) -> SIMD[dtype, 16]:
     return lanes
 
 
+@always_inline
+def _alphas(bytes: SIMD[DType.uint8, 16]) -> SIMD[DType.uint16, 16]:
+    """Each of four RGBA pixels' alpha in all four of that pixel's lanes."""
+    return bytes.shuffle[
+        3, 3, 3, 3, 7, 7, 7, 7, 11, 11, 11, 11, 15, 15, 15, 15
+    ]().cast[DType.uint16]()
+
+
+@always_inline
+def _lanes_of(c: Color) -> SIMD[DType.uint16, 16]:
+    """`c`'s colour channels four times over, widened, with `255` in the
+    alpha lanes: `_composite_lanes`'s `src`."""
+    var one = SIMD[DType.uint8, 4](c.red, c.green, c.blue, 255)
+    var two = one.join(one)
+    return two.join(two).cast[DType.uint16]()
+
+
 def _shade_gradient[
     o: Origin[mut=True]
 ](s: Surface[o], off: Int, count: Int, shader: _Shader, cover: Int):
@@ -548,7 +575,7 @@ def _shade_gradient[
     var alpha_lane = SIMD[DType.bool, 16](fill=False)
     comptime for k in range(3, 16, 4):
         alpha_lane[k] = True
-    var full = SIMD[DType.uint32, 16](255)
+    var full = SIMD[DType.uint16, 16](255)
     var i = 0
     while i + 4 <= count:
         # The four centres' parameters, by the code that works out one.
@@ -583,13 +610,13 @@ def _shade_gradient[
             .cast[DType.int32]()
         )
         var bytes = _dithered[16](lo, hi, fraction, thresholds).cast[
-            DType.uint32
+            DType.uint16
         ]()
         var a = _spread(
-            SIMD[DType.uint32, 4](bytes[3], bytes[7], bytes[11], bytes[15])
+            SIMD[DType.uint16, 4](bytes[3], bytes[7], bytes[11], bytes[15])
         )
         if cover < 255:
-            a = a * UInt32(cover) // 255
+            a = a * UInt16(cover) // 255
         var o2 = off + i * 4
         if mode == BlendMode.NORMAL and a.reduce_min() == 255:
             px.unsafe_store[width=16](offset=o2, val=bytes.cast[DType.uint8]())
@@ -1094,11 +1121,69 @@ def _blit_image[
     var columns = _footprints(sw, dw) if minified else List[Int]()
     var rows = _footprints(sh, dh) if minified else List[Int]()
 
+    # Four texels at a time, for a 1:1 blit with no clip to test pixel by
+    # pixel: `_composite_lanes` mixes each as `blend` would.
+    var alpha_lane = SIMD[DType.bool, 16](fill=False)
+    comptime for k in range(3, 16, 4):
+        alpha_lane[k] = True
+    var tint_lanes = _lanes_of(tint)
+    var silhouette_lanes = _lanes_of(t)
+    var faded = tint.alpha != 255
+    # Every byte but the alphas set, so OR-ing it into four texels leaves
+    # all 255 only if all four are opaque.
+    var colors_set = SIMD[DType.uint8, 16](255)
+    comptime for k in range(3, 16, 4):
+        colors_set[k] = 0
+    var copies = (
+        not silhouetted
+        and not recolored
+        and not faded
+        and s._blend_mode == BlendMode.NORMAL
+    )
+
     for row in range(row_lo, row_hi):
         var dst_row_off = (y0 + row) * W * 4
         if one_to_one:
             var src_row_off = row * sw * 4
-            for col in range(col_lo, col_hi):
+            var col_mid = col_lo
+            comptime if not clipped:
+                while col_mid + 4 <= col_hi:
+                    var bytes = sp.unsafe_load[width=16](
+                        offset=src_row_off + col_mid * 4
+                    )
+                    if copies and (bytes | colors_set).reduce_and() == 255:
+                        # Four opaque texels, untinted: copied outright.
+                        s.px.unsafe_store[width=16](
+                            offset=dst_row_off + (x0 + col_mid) * 4, val=bytes
+                        )
+                        col_mid += 4
+                        continue
+                    var a = _alphas(bytes)
+                    if a.reduce_or() != 0:
+                        var rgb: SIMD[DType.uint16, 16]
+                        if silhouetted:
+                            # `_silhouette`, four at a time.
+                            rgb = silhouette_lanes
+                            a = (UInt16(t.alpha) * a + 127) // 255
+                        else:
+                            # `_tinted`, four at a time.
+                            rgb = alpha_lane.select(
+                                SIMD[DType.uint16, 16](255),
+                                bytes.cast[DType.uint16](),
+                            )
+                            if recolored:
+                                rgb = (rgb * tint_lanes + 127) // 255
+                            if faded:
+                                a = a * UInt16(tint.alpha) // 255
+                        _composite_lanes(
+                            s.px,
+                            dst_row_off + (x0 + col_mid) * 4,
+                            rgb,
+                            a,
+                            s._blend_mode,
+                        )
+                    col_mid += 4
+            for col in range(col_mid, col_hi):
                 var src_off = src_row_off + col * 4
                 var sa = sp[unsafe_offset=src_off + 3]
                 if sa == 0:
@@ -1449,10 +1534,28 @@ def _blit_alpha[
     if row_lo >= row_hi or col_lo >= col_hi:
         return
 
+    var rgb = _lanes_of(c)
     for row in range(row_lo, row_hi):
         var dst_row_off = (y0 + row) * W * 4
         var src_row_off = row * width
-        for col in range(col_lo, col_hi):
+        var col_mid = col_lo
+        # Four pixels at a time, with no clip to test pixel by pixel:
+        # `_composite_lanes` mixes each as `blend` would.
+        comptime if not clipped:
+            while col_mid + 4 <= col_hi:
+                var cov = gp.unsafe_load[width=4](
+                    offset=src_row_off + col_mid
+                ).cast[DType.uint16]()
+                if cov.reduce_or() != 0:
+                    _composite_lanes(
+                        s.px,
+                        dst_row_off + (x0 + col_mid) * 4,
+                        rgb,
+                        _spread(cov * UInt16(ca) // 255),
+                        s._blend_mode,
+                    )
+                col_mid += 4
+        for col in range(col_mid, col_hi):
             var cov = Int(gp[unsafe_offset=src_row_off + col])
             if cov == 0:
                 continue

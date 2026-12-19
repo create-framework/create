@@ -11,7 +11,10 @@ from create.drawing._raster import (
     FillPaint,
     _color_key,
     _kept,
+    _silhouette,
+    _tinted,
     _shade_span,
+    blit_alpha,
     blit_alpha_mapped,
     blit_image_mapped,
     blend,
@@ -30,6 +33,7 @@ from create.drawing._surface import MemorySurface, Surface
 from create.drawing._image_mapping import image_mapping, mask_mapping
 from create.image.image import Image
 from create.image.pixel_buffer import PixelBuffer
+from create.math.random import Random
 
 
 def _filled(width: Int, height: Int, c: Color) raises -> MemorySurface:
@@ -1073,6 +1077,129 @@ def test_a_gradient_span_paints_what_each_pixel_samples() raises -> None:
                                     x,
                                 ),
                             )
+
+
+def _under(opaque: Bool) raises -> MemorySurface:
+    """16x5 pixels, all opaque or `_mixed_under`'s mix."""
+    if opaque:
+        return _filled(16, 5, Color(200, 150, 50))
+    return _mixed_under(16, 5)
+
+
+def test_blit_image_one_to_one_matches_blend() raises -> None:
+    # An 11-texel row blits as two groups of four and a tail of three: each
+    # pixel must come out as `blend` gives it, under every blend mode, tint,
+    # and silhouette, over opaque and translucent pixels.
+    comptime SW = 11
+    comptime SH = 3
+    var rng = Random(5)
+    var src = List[UInt8](length=SW * SH * 4, fill=0)
+    for i in range(SW * SH * 4):
+        src[i] = UInt8(rng.int(0, 255))
+    for i in range(0, SW * SH, 3):
+        src[i * 4 + 3] = 0 if i % 2 == 0 else 255
+    var tints = [
+        Color.WHITE,
+        Color(200, 100, 50),
+        Color(255, 255, 255, 128),
+        Color(90, 200, 160, 77),
+    ]
+    for mode in _modes():
+        for opaque in [True, False]:
+            for kind in range(len(tints) + 1):
+                var silhouette: Optional[Color] = None
+                var tint = Color.WHITE
+                if kind == len(tints):
+                    silhouette = Color(20, 30, 40, 150)
+                else:
+                    tint = tints[kind]
+                var recolored = (
+                    tint.red != 255 or tint.green != 255 or tint.blue != 255
+                )
+                var got = _under(opaque)
+                blit_image(
+                    got.surface()._with_blend_mode(mode),
+                    src.unsafe_ptr(),
+                    SW,
+                    SH,
+                    1,
+                    1,
+                    SW,
+                    SH,
+                    silhouette,
+                    tint,
+                )
+                var want = _under(opaque)
+                for y in range(SH):
+                    for x in range(SW):
+                        var i = (y * SW + x) * 4
+                        if src[i + 3] == 0:
+                            continue
+                        var texel = Color(
+                            src[i], src[i + 1], src[i + 2], src[i + 3]
+                        )
+                        blend(
+                            want.surface()._with_blend_mode(mode),
+                            ((y + 1) * 16 + x + 1) * 4,
+                            _silhouette(
+                                silhouette.value(), texel.alpha
+                            ) if silhouette else _tinted(
+                                texel, tint, recolored
+                            ),
+                        )
+                for y in range(5):
+                    for x in range(16):
+                        assert_equal(
+                            got.pixel(x, y),
+                            want.pixel(x, y),
+                            String(mode, " case ", kind, " at ", x, ",", y),
+                        )
+
+
+def test_blit_alpha_matches_blend() raises -> None:
+    # As `test_blit_image_one_to_one_matches_blend`, for a coverage mask.
+    comptime W = 11
+    comptime H = 3
+    var rng = Random(6)
+    var mask = List[UInt8](length=W * H, fill=0)
+    for i in range(W * H):
+        mask[i] = UInt8([0, 255, rng.int(1, 254)][rng.int(0, 2)])
+    for mode in _modes():
+        for opaque in [True, False]:
+            for c in [Color(240, 200, 30), Color(30, 90, 250, 140)]:
+                var got = _under(opaque)
+                blit_alpha(
+                    got.surface()._with_blend_mode(mode),
+                    mask.unsafe_ptr(),
+                    W,
+                    H,
+                    1,
+                    1,
+                    c,
+                )
+                var want = _under(opaque)
+                for y in range(H):
+                    for x in range(W):
+                        var cov = Int(mask[y * W + x])
+                        if cov == 0:
+                            continue
+                        blend(
+                            want.surface()._with_blend_mode(mode),
+                            ((y + 1) * 16 + x + 1) * 4,
+                            Color(
+                                c.red,
+                                c.green,
+                                c.blue,
+                                UInt8(cov * Int(c.alpha) // 255),
+                            ),
+                        )
+                for y in range(5):
+                    for x in range(16):
+                        assert_equal(
+                            got.pixel(x, y),
+                            want.pixel(x, y),
+                            String(mode, " ", c, " at ", x, ",", y),
+                        )
 
 
 def main() raises:
