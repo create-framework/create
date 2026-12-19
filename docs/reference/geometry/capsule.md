@@ -184,6 +184,22 @@ The result's outlines are straight lines: a curved edge is cut
 into short ones, close to within a ten-thousandth of the curve's
 own size, as a `Shape`'s tests follow it.
 
+### `subtract`
+
+```mojo
+def subtract[S: Region](self, other: S) -> Shape
+```
+
+A new shape of the part of this one outside `other`, any shape: `other` cut out of it. Where `other` lies wholly inside, it leaves a hole; where it covers this one, nothing is left. Neither shape is changed.
+
+```mojo
+var moon = Circle((0, 0), 100).subtract(Circle((40, 20), 90))
+```
+
+The result's outlines are straight lines: a curved edge is cut
+into short ones, close to within a ten-thousandth of the curve's
+own size, as a `Shape`'s tests follow it.
+
 ## Special methods
 
 ### `__eq__`
