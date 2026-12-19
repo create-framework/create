@@ -121,6 +121,26 @@ struct CrossingStrokes[before: Int, clipped_first: Bool](Program):
         canvas.bezier((0, -40), (0, 60), (0, -60), (0, 40))
 
 
+struct ClipsOneAfterAnother(Program):
+    """A band across the top of a 100 x 100 frame clipped and drawn into,
+    then one across the bottom clipped and the whole frame filled red under
+    it."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.WHITE)
+        canvas.fill(Color.WHITE)
+        with canvas.clip(Rectangle((0, 35), 100, 20)):
+            canvas.rectangle((0, 35), 100, 20)
+        canvas.fill(Color.RED)
+        with canvas.clip(Rectangle((0, -35), 100, 20)):
+            canvas.rectangle((0, 0), 100, 100)
+
+
 struct TextAndImage(Program):
     var _unused: Int
 
@@ -561,6 +581,24 @@ def _strokes_over_themselves_composite_once_each(mut win: GLWindow) raises:
     _crossing_strokes_composite[0, True](win)
 
 
+def _a_clip_change_clears_the_last_clip(mut win: GLWindow) raises:
+    # The stencil is cleared only where the last clip drew into it, so a
+    # clip elsewhere must not let anything through where that one was.
+    var frame = _gpu_frame[ClipsOneAfterAnother](win, 100, 100)
+    assert_true(
+        _near(frame.pixel(50, 15), Color.WHITE),
+        String("the first clip's band, got ") + String(frame.pixel(50, 15)),
+    )
+    assert_true(
+        _near(frame.pixel(50, 50), Color.WHITE),
+        String("between the bands, got ") + String(frame.pixel(50, 50)),
+    )
+    assert_true(
+        _near(frame.pixel(50, 85), Color.RED),
+        String("the second clip's band, got ") + String(frame.pixel(50, 85)),
+    )
+
+
 def _text_and_an_image_keep_their_units(mut win: GLWindow) raises:
     # Text (glyph atlas, unit 0) and an image (an image slot's unit) in one
     # frame must not displace each other.
@@ -732,6 +770,7 @@ def test_gl_batching_behaviours() raises -> None:
     _check[_two_images_both_blit](win, failures)
     _check[_images_share_a_batch_until_the_slots_run_out](win, failures)
     _check[_strokes_over_themselves_composite_once_each](win, failures)
+    _check[_a_clip_change_clears_the_last_clip](win, failures)
     _check[_text_and_an_image_keep_their_units](win, failures)
     _check[_a_full_vertex_buffer_is_reused](win, failures)
     _check[_blend_modes_match_the_cpu](win, failures)

@@ -107,6 +107,7 @@ comptime GL_FRAMEBUFFER_COMPLETE: UInt32 = 0x8CD5
 comptime GL_PACK_ALIGNMENT: UInt32 = 0x0D05
 comptime GL_STENCIL_BUFFER_BIT: UInt32 = 0x00000400
 comptime GL_STENCIL_TEST: UInt32 = 0x0B90
+comptime GL_SCISSOR_TEST: UInt32 = 0x0C11
 comptime GL_EQUAL: UInt32 = 0x0202
 comptime GL_NOTEQUAL: UInt32 = 0x0205
 comptime GL_KEEP: UInt32 = 0x1E00
@@ -299,6 +300,7 @@ struct GL(Movable):
     var get_error: _GetError
     var get_integerv: _GetIntegerv
     var viewport: _Viewport
+    var scissor: _Viewport
     var clear_color: _ClearColor
     var clear: _Clear
     var enable: _Enable
@@ -384,6 +386,7 @@ struct GL(Movable):
         self.get_error = _bind[_GetError](lib, "glGetError")
         self.get_integerv = _bind[_GetIntegerv](lib, "glGetIntegerv")
         self.viewport = _bind[_Viewport](lib, "glViewport")
+        self.scissor = _bind[_Viewport](lib, "glScissor")
         self.clear_color = _bind[_ClearColor](lib, "glClearColor")
         self.clear = _bind[_Clear](lib, "glClear")
         self.enable = _bind[_Enable](lib, "glEnable")
