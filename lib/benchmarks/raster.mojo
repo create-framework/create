@@ -27,7 +27,13 @@ from std.time import perf_counter_ns
 from create import *
 from create.drawing._cpu_replay import _TILE_ROWS, _Scratch
 from create.drawing._pool import _Pool, thread_count
-from create.drawing._raster import blit_image, fill_all, fill_pixels, fill_quad
+from create.drawing._raster import (
+    blit_alpha,
+    blit_image,
+    fill_all,
+    fill_pixels,
+    fill_quad,
+)
 from create.drawing._curve import stroke_segment
 from create.drawing._surface import MemorySurface
 
@@ -114,6 +120,53 @@ def image_bench():
     t1 = perf_counter_ns()
     report("image blit, downscaled 4x    ", t0, t1)
 
+    t0 = perf_counter_ns()
+    for _ in range(REPS):
+        var s = mem.surface()
+        for row in range(0, H - SH, 66):
+            for col in range(0, W - SW, 66):
+                blit_image(s, sp, SW, SH, col, row, SW, SH)
+    t1 = perf_counter_ns()
+    report("image blit, 1:1 opaque       ", t0, t1)
+
+    # A sprite: an opaque disc with a soft rim, transparent outside it.
+    var sprite = List[UInt8](length=SW * SH * 4, fill=0)
+    var pp = sprite.unsafe_ptr()
+    for y in range(SH):
+        for x in range(SW):
+            var dx = Float64(x) - 31.5
+            var dy = Float64(y) - 31.5
+            var d = (dx * dx + dy * dy) ** 0.5
+            var a = max(0.0, min(1.0, 30.0 - d))
+            var i = (y * SW + x) * 4
+            pp[unsafe_offset=i] = 80
+            pp[unsafe_offset=i + 1] = 200
+            pp[unsafe_offset=i + 2] = 120
+            pp[unsafe_offset=i + 3] = UInt8(Int(a * 255.0 + 0.5))
+
+    t0 = perf_counter_ns()
+    for _ in range(REPS):
+        var s = mem.surface()
+        for row in range(0, H - SH, 66):
+            for col in range(0, W - SW, 66):
+                blit_image(s, pp, SW, SH, col, row, SW, SH)
+    t1 = perf_counter_ns()
+    report("image blit, 1:1 sprite       ", t0, t1)
+
+    # A glyph-like coverage mask: the sprite's alpha alone.
+    var mask = List[UInt8](length=SW * SH, fill=0)
+    for i in range(SW * SH):
+        mask[i] = sprite[i * 4 + 3]
+    var mp = mask.unsafe_ptr()
+    t0 = perf_counter_ns()
+    for _ in range(REPS):
+        var s = mem.surface()
+        for row in range(0, H - SH, 66):
+            for col in range(0, W - SW, 66):
+                blit_alpha(s, mp, SW, SH, col, row, Color(240, 240, 240, 230))
+    t1 = perf_counter_ns()
+    report("alpha mask blit              ", t0, t1)
+
 
 def line_bench():
     var mem = MemorySurface(W, H)
@@ -148,6 +201,8 @@ def cases() -> List[String]:
         "20 stroked circles r133",
         "200 gradient rects",
         "60 text lines",
+        "200 shadowed rects",
+        "200 shadowed lines",
     ]
 
 
@@ -195,6 +250,18 @@ def draw_case(mut canvas: Canvas, kind: Int) raises:
                 )
             )
             canvas.rectangle((x, y), rng.float(40.0, 160.0), 60)
+    elif kind == 7 or kind == 8:
+        canvas.shadow(color=Color(0, 0, 0, 120), blur=12)
+        canvas.fill(Color(200, 60, 60))
+        canvas.stroke(Color(240, 240, 240), 4)
+        canvas.stroke_cap(StrokeCap.ROUND)
+        for _ in range(200):
+            var x = rng.float(-600.0, 600.0)
+            var y = rng.float(-330.0, 330.0)
+            if kind == 7:
+                canvas.rectangle((x, y), rng.float(20.0, 80.0), 40)
+            else:
+                canvas.line((x, y), (x + rng.float(20.0, 80.0), y + 30.0))
     else:
         canvas.fill(Color.WHITE)
         canvas.font_size(16)
