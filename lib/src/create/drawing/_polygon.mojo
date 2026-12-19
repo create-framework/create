@@ -66,6 +66,7 @@ from std.math import cos, max, min, nan, sin, sqrt
 from create.math import TAU
 
 from create.geometry import Line
+from create.geometry._collider import _segment_distance_squared
 from create.geometry._rings import (
     _Bands,
     _contains_point_near,
@@ -496,8 +497,8 @@ def _add_offset_outlines(
 ) -> Bool:
     """Add the edges of `loops`, each running with the inside on its left,
     and of every loop offset by `outer` and by `inner` (each where not
-    zero), and say so; or add nothing and return false where an offset
-    outline folds, any two loops' edges touch or cross, or the offsets of
+    zero, and where the loop keeps anything moved that far), and say so;
+    or add nothing and return false where an offset outline folds, any two loops' edges touch or cross, or the offsets of
     two loops don't lie one in the other as the loops do, such as a hole's
     grown round all of a thin ring's shrunk outer loop."""
     var all = loops.copy()
@@ -520,7 +521,13 @@ def _add_offset_outlines(
     for start in range(len(loops), len(all), len(loops)):
         for i in range(len(loops)):
             for j in range(len(loops)):
-                if i != j and _encloses(loops[j], loops[i][0]) != _encloses(
+                if (
+                    i == j
+                    or len(all[start + i]) == 0
+                    or len(all[start + j]) == 0
+                ):
+                    continue
+                if _encloses(loops[j], loops[i][0]) != _encloses(
                     all[start + j], all[start + i][0]
                 ):
                     return False
@@ -626,9 +633,17 @@ def _offset_loop(
     """The counter-clockwise `loop` with every edge moved `d` outwards
     (inwards if negative), counter-clockwise too: where two moved edges
     cross, the corner is the point they cross at, and where they part,
-    `join` turns it (`join_corner`). None where that isn't the edge of the
-    band within `d` of the loop: where a moved edge runs backwards, past
-    the point its neighbour crosses it, or the loop turns straight back."""
+    `join` turns it (`join_corner`).
+
+    A short edge beside a sharp corner, moved towards the inside of its
+    turn, can run backwards: it then has no part in the band's edge, so it
+    is left out, and the corners either side of it meet (`_meet`). A loop
+    too thin to keep anything moved that far in gives an empty outline.
+    None where that isn't the edge of the band within `d` of the loop:
+    where the corners either side of a backwards edge don't meet, or meet
+    inside the band, as where the loop narrows to less than `d` across and
+    its outline would split in two, or where the loop turns straight
+    back."""
     var n = len(loop)
     var side = 1.0 if d > 0.0 else -1.0
     var distance = abs(d)
@@ -642,9 +657,10 @@ def _offset_loop(
         normals.append(Vector(e.y, -e.x) * side)
     var segments = circle_segments(distance * sf)
     var tolerance = FLATTEN_TOLERANCE_PX / sf
-    var out = List[Point]()
-    # Where each vertex's corner starts in `out`.
-    var firsts = List[Int](capacity=n + 1)
+    # The corner each edge starts at, after the edge before it: one point
+    # where the two moved edges cross, or the join's points where they
+    # part.
+    var corners = List[List[Point]](capacity=n)
     for i in range(n):
         var p = loop[i]
         var before = normals[(i + n - 1) % n]
@@ -652,11 +668,10 @@ def _offset_loop(
         var incoming = directions[(i + n - 1) % n]
         var outgoing = directions[i]
         var turn = incoming.x * outgoing.y - incoming.y * outgoing.x
-        firsts.append(len(out))
         if turn == 0.0:
             if incoming.dot(outgoing) < 0.0:
                 return None
-            out.append(p + after * distance)
+            corners.append([p + after * distance])
             continue
         var towards = incoming.x * before.y - incoming.y * before.x
         if turn * towards < 0.0:
@@ -671,21 +686,345 @@ def _offset_loop(
             var nb = Vector(-b.y, b.x)
             if nb.dot(a) > 0.0:
                 nb = -nb
-            for q in join_corner(
-                p, na, nb, -(a + b), distance, join, tolerance, segments
-            ):
-                out.append(q)
+            corners.append(
+                join_corner(
+                    p, na, nb, -(a + b), distance, join, tolerance, segments
+                )
+            )
             continue
         var bisector = before + after
         bisector /= bisector.magnitude()
-        out.append(p + bisector * (distance / bisector.dot(after)))
-    firsts.append(len(out))
+        corners.append([p + bisector * (distance / bisector.dot(after))])
+
+    # Leave out each edge that runs backwards, its neighbours meeting
+    # where their moved lines cross, until none does. Edges are left out in
+    # the order they vanish as the offset grows from 0 to `d`, which
+    # `_vanishes_at` estimates from where each corner's first and last
+    # points are at 0 (`first_at_zero`, `last_at_zero`): left out in
+    # another order, an edge could take with it a corner that an edge
+    # vanishing sooner would have moved.
+    var nexts = List[Int](capacity=n)
+    var prevs = List[Int](capacity=n)
     for i in range(n):
-        var last = out[firsts[i + 1] - 1]
-        var next = out[firsts[(i + 1) % n]]
-        if (next - last).dot(directions[i]) < 0.0:
+        nexts.append((i + 1) % n)
+        prevs.append((i + n - 1) % n)
+    var first_at_zero = loop.copy()
+    var last_at_zero = loop.copy()
+    var alive = List[Bool](length=n, fill=True)
+    var count = n
+    # A version for each edge, so that an event queued before the edge's
+    # corners last changed is skipped.
+    var versions = List[Int](length=n, fill=0)
+    var events = List[_Vanish]()
+    for i in range(n):
+        var when = _vanishes_at(
+            corners[i],
+            corners[nexts[i]],
+            last_at_zero[i],
+            first_at_zero[nexts[i]],
+            directions[i],
+        )
+        if when:
+            _push(events, _Vanish(when.value(), i, 0))
+    while len(events) > 0:
+        var event = _pop(events)
+        var i = event.edge
+        if not alive[i] or event.version != versions[i]:
+            continue
+        if count <= 3:
+            # A triangle turned inside out: the loop is too thin to keep
+            # anything moved this far in.
+            return List[Point]()
+        var next = nexts[i]
+        var before = prevs[i]
+        # Leaving the edge out, the way into it and the way out of it meet
+        # where they first cross.
+        var met = _meet(
+            corners[i],
+            directions[before],
+            corners[next],
+            directions[next],
+            tolerance,
+        )
+        if not met:
             return None
+        ref meeting = met.value()
+        # Where the crossing is at 0: where the unmoved lines cross, or on a
+        # join, the join's own corner, where the join shrinks to.
+        var zero: Point
+        if meeting.on_start:
+            zero = first_at_zero[i]
+        elif meeting.on_end:
+            zero = last_at_zero[next]
+        else:
+            zero = _lines_cross(
+                loop[before], directions[before], loop[next], directions[next]
+            ).or_else(loop[next])
+        first_at_zero[next] = first_at_zero[i] if meeting.on_start else zero
+        if not meeting.on_end:
+            last_at_zero[next] = zero
+        alive[i] = False
+        count -= 1
+        nexts[before] = next
+        prevs[next] = before
+        corners[next] = meeting.points.copy()
+        for k in [before, next]:
+            versions[k] += 1
+            var when = _vanishes_at(
+                corners[k],
+                corners[nexts[k]],
+                last_at_zero[k],
+                first_at_zero[nexts[k]],
+                directions[k],
+            )
+            if when:
+                _push(events, _Vanish(when.value(), k, versions[k]))
+
+    var out = List[Point]()
+    if count == n:
+        # No edge was left out: every corner is the edge of the band.
+        for corner in corners:
+            for q in corner:
+                out.append(q)
+        return out^
+    var first = 0
+    while not alive[first]:
+        first += 1
+    var i = first
+    while True:
+        for q in corners[i]:
+            out.append(q)
+        i = nexts[i]
+        if i == first:
+            break
+    # The band's edge lies `distance` from the loop and no nearer, give or
+    # take a join's chords, which lie inside its arc by up to about
+    # `tolerance`. A corner nearer the loop is not on it: as where the loop
+    # narrows to less than `distance` across, and its outline would split
+    # in two, or where `_vanishes_at`, which only estimates, put the edges
+    # in the wrong order.
+    var rows = _EdgeRows(loop, distance)
+    if not rows.all_clear(out, loop, distance - 2.0 * tolerance):
+        return None
     return out^
+
+
+@fieldwise_init
+struct _Vanish(Copyable, ImplicitlyCopyable, Movable):
+    """When an edge of `_offset_loop`'s outline vanishes, as a fraction of
+    the offset, and the edge's version when that was worked out."""
+
+    var when: Float64
+    var edge: Int
+    var version: Int
+
+
+def _vanishes_at(
+    start: List[Point],
+    end: List[Point],
+    start_at_zero: Point,
+    end_at_zero: Point,
+    direction: Vector,
+) -> Optional[Float64]:
+    """How far through the offset an edge from the corner `start` to the
+    corner `end` vanishes, from 0 to 1, taking its length along `direction`
+    to change evenly from its length between the corners' points at 0;
+    None where it doesn't run backwards."""
+    var moved = (end[0] - start[len(start) - 1]).dot(direction)
+    if moved >= 0.0:
+        return None
+    var unmoved = (end_at_zero - start_at_zero).dot(direction)
+    if unmoved <= 0.0:
+        return 0.0
+    return unmoved / (unmoved - moved)
+
+
+def _push(mut heap: List[_Vanish], event: _Vanish):
+    """Add `event` to `heap`, a binary heap with the soonest at its root."""
+    heap.append(event)
+    var k = len(heap) - 1
+    while k > 0:
+        var parent = (k - 1) // 2
+        if heap[parent].when <= heap[k].when:
+            break
+        heap.swap_elements(parent, k)
+        k = parent
+
+
+def _pop(mut heap: List[_Vanish]) -> _Vanish:
+    """Take the soonest event from `heap`, which isn't empty."""
+    var top = heap[0]
+    var last = heap.pop()
+    if len(heap) == 0:
+        return top
+    heap[0] = last
+    var k = 0
+    while True:
+        var child = 2 * k + 1
+        if child >= len(heap):
+            break
+        if child + 1 < len(heap) and heap[child + 1].when < heap[child].when:
+            child += 1
+        if heap[k].when <= heap[child].when:
+            break
+        heap.swap_elements(k, child)
+        k = child
+    return top
+
+
+@fieldwise_init
+struct _Met(Copyable, Movable):
+    """The corner `_meet` leaves, and whether its crossing is on the joins
+    of the corners it met, so that its points are kept."""
+
+    var points: List[Point]
+    var on_start: Bool
+    """Whether the crossing is on the start's join."""
+    var on_end: Bool
+    """Whether the crossing is on the end's join."""
+
+
+def _meet(
+    start: List[Point],
+    before: Vector,
+    end: List[Point],
+    after: Vector,
+    tolerance: Float64,
+) -> Optional[_Met]:
+    """The corner left where an edge running backwards is left out of an
+    outline. The way into the edge, along the moved line of the edge before
+    it (which runs along `before`) and then through the points of `start`,
+    the corner the edge starts at, is met with the way out of it, through
+    the points of `end`, the corner it ends at, and then along the moved
+    line of the edge after it (which runs along `after`). They meet where
+    they first cross, keeping as little of either as they can: the way
+    in's points up to the crossing, the crossing, and the way out's points
+    after it. None where they don't cross, or come within `tolerance` of
+    crossing."""
+    # Each part of a way is a point, a direction, and a range of multiples
+    # of the direction: 0 to 1 for a segment, and for a line, back from the
+    # corner's first point or on from its last. A corner of one point is
+    # where the two moved lines cross, and moves along both as the offset
+    # grows, so there the line runs both ways.
+    var inf = Float64.MAX
+    for a in range(-1, len(start) - 1):
+        var p = start[0] if a < 0 else start[a]
+        var u = before if a < 0 else start[a + 1] - start[a]
+        var s_low = 0.0
+        var s_high = 1.0
+        if a < 0:
+            s_low = -inf
+            s_high = inf if len(start) == 1 else 0.0
+        for b in range(len(end) - 1, -1, -1):
+            var line = b == len(end) - 1
+            var q = end[b]
+            var v = after if line else end[b + 1] - end[b]
+            var t_low = 0.0
+            var t_high = 1.0
+            if line:
+                t_low = -inf if len(end) == 1 else 0.0
+                t_high = inf
+            var across = u.x * v.y - u.y * v.x
+            if across == 0.0:
+                continue
+            var w = q - p
+            var s = (w.x * v.y - w.y * v.x) / across
+            var t = (w.x * u.y - w.y * u.x) / across
+            if s < s_low or s > s_high or t < t_low or t > t_high:
+                continue
+            var kept = List[Point]()
+            for j in range(a + 1):
+                kept.append(start[j])
+            kept.append(p + u * s)
+            for j in range(b + 1, len(end)):
+                kept.append(end[j])
+            return _Met(kept^, a >= 0, not line)
+    # A join's chords lie inside its arc, by up to `tolerance`, so the other
+    # way can pass just outside them where the arcs would cross. Then the
+    # ways meet where one's end comes within `tolerance` of the other.
+    var last = start[len(start) - 1]
+    for a in range(len(start) - 1):
+        var d2 = _segment_distance_squared(end[0], start[a], start[a + 1])
+        if d2 <= tolerance * tolerance:
+            var kept = List[Point]()
+            for j in range(a + 1):
+                kept.append(start[j])
+            for q in end:
+                kept.append(q)
+            return _Met(kept^, True, True)
+    for b in range(len(end) - 1):
+        var d2 = _segment_distance_squared(last, end[b], end[b + 1])
+        if d2 <= tolerance * tolerance:
+            var kept = start.copy()
+            for j in range(b + 1, len(end)):
+                kept.append(end[j])
+            return _Met(kept^, True, True)
+    return None
+
+
+struct _EdgeRows(Movable):
+    """A loop's edges sorted into rows across y, each edge in every row its
+    height reaches, so that the edges near a point are found by reading
+    the few rows near it."""
+
+    var low: Float64
+    var height: Float64
+    var rows: List[List[Int]]
+
+    def __init__(out self, loop: List[Point], height: Float64):
+        """Rows at least `height` high, and no more of them than edges."""
+        var n = len(loop)
+        var low = loop[0].y
+        var high = loop[0].y
+        for p in loop:
+            low = min(low, p.y)
+            high = max(high, p.y)
+        self.low = low
+        self.height = max(height, (high - low) / Float64(n))
+        var count = Int((high - low) / self.height) + 1
+        self.rows = List[List[Int]](capacity=count)
+        for _ in range(count):
+            self.rows.append(List[Int]())
+        for i in range(n):
+            var a = loop[i].y
+            var b = loop[(i + 1) % n].y
+            for k in range(self.row(min(a, b)), self.row(max(a, b)) + 1):
+                self.rows[k].append(i)
+
+    def row(self, y: Float64) -> Int:
+        """The row that holds `y`, the nearest one if it is outside them
+        all."""
+        var k = Int((y - self.low) / self.height)
+        return min(max(k, 0), len(self.rows) - 1)
+
+    def all_clear(
+        self, points: List[Point], loop: List[Point], distance: Float64
+    ) -> Bool:
+        """Whether every one of `points` lies at least `distance` from every
+        edge of `loop`."""
+        var n = len(loop)
+        var limit = distance * distance
+        for p in points:
+            for k in range(
+                self.row(p.y - distance), self.row(p.y + distance) + 1
+            ):
+                for i in self.rows[k]:
+                    var d2 = _segment_distance_squared(
+                        p, loop[i], loop[(i + 1) % n]
+                    )
+                    if d2 < limit:
+                        return False
+        return True
+
+
+def _lines_cross(p: Point, u: Vector, q: Point, v: Vector) -> Optional[Point]:
+    """Where the line through `p` along `u` crosses the one through `q`
+    along `v`; None where they run side by side."""
+    var across = u.x * v.y - u.y * v.x
+    if across == 0.0:
+        return None
+    var w = q - p
+    return p + u * ((w.x * v.y - w.y * v.x) / across)
 
 
 @fieldwise_init
