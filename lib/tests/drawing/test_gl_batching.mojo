@@ -92,6 +92,35 @@ struct ManyImages[count: Int](Program):
             canvas.image(self.images[i], (-65 + 10 * i, 0), 8, 8)
 
 
+struct CrossingStrokes[before: Int, clipped_first: Bool](Program):
+    """Two translucent strokes, each doubling back over itself along an
+    axis, crossing at the centre of a 200 x 100 frame. First come `before`
+    other translucent strokes in the bottom-left corner, and, when
+    `clipped_first`, a rectangle drawn under a clip."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.WHITE)
+        canvas.disable_fill()
+        canvas.stroke(Color(255, 0, 0, 128), thickness=10)
+        canvas.stroke_cap(StrokeCap.BUTT)
+        for _ in range(Self.before):
+            canvas.bezier((-95, -45), (-75, -45), (-95, -45), (-85, -45))
+        comptime if Self.clipped_first:
+            with canvas.clip(Rectangle((80, 40), 20, 20)):
+                canvas.fill(Color.BLUE)
+                canvas.rectangle((80, 40), 30, 30)
+            canvas.disable_fill()
+        # Each control point overshoots the far end, so the curve runs past
+        # it and back over itself.
+        canvas.bezier((-40, 0), (60, 0), (-60, 0), (40, 0))
+        canvas.bezier((0, -40), (0, 60), (0, -60), (0, 40))
+
+
 struct TextAndImage(Program):
     var _unused: Int
 
@@ -492,6 +521,46 @@ def _images_share_a_batch_until_the_slots_run_out(mut win: GLWindow) raises:
         )
 
 
+def _crossing_strokes_composite[
+    before: Int, clipped_first: Bool
+](mut win: GLWindow) raises:
+    var frame = _gpu_frame[CrossingStrokes[before, clipped_first]](
+        win, 200, 100
+    )
+    var label = String("crossing strokes after ", before, " strokes")
+    comptime if clipped_first:
+        label += " and a clip"
+    # Half-transparent red over white once, then again.
+    var once = Color(255, 127, 127)
+    var twice = Color(255, 63, 63)
+    for x in [110, 130, 70]:
+        assert_true(
+            _near(frame.pixel(x, 50), once),
+            String(label, ": a stroke over itself at x=", x, ", got ")
+            + String(frame.pixel(x, 50)),
+        )
+    assert_true(
+        _near(frame.pixel(100, 30), once),
+        String(label, ": the second stroke over itself, got ")
+        + String(frame.pixel(100, 30)),
+    )
+    assert_true(
+        _near(frame.pixel(100, 50), twice),
+        String(label, ": the two strokes' crossing, got ")
+        + String(frame.pixel(100, 50)),
+    )
+
+
+def _strokes_over_themselves_composite_once_each(mut win: GLWindow) raises:
+    # A translucent stroke that overlaps itself paints each sample once, but
+    # two such strokes still composite over each other where they cross:
+    # before any other, after more than the stencil has values to tell
+    # them apart by, and after a clip has used the stencil.
+    _crossing_strokes_composite[0, False](win)
+    _crossing_strokes_composite[300, False](win)
+    _crossing_strokes_composite[0, True](win)
+
+
 def _text_and_an_image_keep_their_units(mut win: GLWindow) raises:
     # Text (glyph atlas, unit 0) and an image (an image slot's unit) in one
     # frame must not displace each other.
@@ -662,6 +731,7 @@ def test_gl_batching_behaviours() raises -> None:
     _check[_a_clear_mid_frame_flushes_the_batch](win, failures)
     _check[_two_images_both_blit](win, failures)
     _check[_images_share_a_batch_until_the_slots_run_out](win, failures)
+    _check[_strokes_over_themselves_composite_once_each](win, failures)
     _check[_text_and_an_image_keep_their_units](win, failures)
     _check[_a_full_vertex_buffer_is_reused](win, failures)
     _check[_blend_modes_match_the_cpu](win, failures)

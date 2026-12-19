@@ -271,9 +271,11 @@ twice would show (`strokes_over_itself`: a curve's or a dashed stroke that is tr
 blend `NORMAL`). The CPU's antialiased replay always merges a shape's coverage before blending; the
 CPU merges such a command's coverage on a grid of 1 without antialiasing too, rather than filling
 its pieces straight onto the frame. The GPU draws its pieces in a batch of their own through the
-stencil's top bit (`GLRenderer._once`): a sample is painted only if it isn't marked yet, and marks
-it, and the marks are cleared after. An opaque `NORMAL` stroke painted twice looks the same, so it
-batches with everything else.
+stencil (`GLRenderer._once`): a sample is painted only if it isn't marked yet, and marks it. Under a
+clip the mark is the stencil's top bit, cleared after each stroke. Without one, each stroke marks
+with a value of its own, from 1 to 255, so the marks need clearing only when the values run out,
+rather than a clear of the whole stencil for every stroke. An opaque `NORMAL` stroke painted twice
+looks the same, so it batches with everything else.
 
 **Joins.** At each joint the neighbouring quads meet on the inside of the turn in the one point
 where their edges cross, and the outside is turned by `stroke_join` through `join_corner`
