@@ -21,6 +21,7 @@ from create._path import _read_text_file, _write_text_file
 from create.audio.sound import Sound
 from create.data.json import JSON, _JSON_LAYOUT
 from create.data.table import Table, _TABLE_LAYOUT
+from create.data.xml import XML, _XML_LAYOUT
 from create.app._driver import _Driver, _RunSettings
 from create.app.app import App
 from create.app.headless import _run_headless
@@ -409,6 +410,51 @@ def create_json_save(
         return False
     try:
         at[JSON](json)._save(at[String](path), indent)
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_xml_load(
+    path: Int, xml: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != _XML_LAYOUT:
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Optional[XML]](xml) = XML._load(at[String](path))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_xml_parse(
+    text: Int, xml: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != _XML_LAYOUT:
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Optional[XML]](xml) = XML._parse_here(at[String](text))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_xml_save(
+    xml: Int, path: Int, indent: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != _XML_LAYOUT:
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[XML](xml)._save(at[String](path), indent)
         return True
     except e:
         at[String](error) = String(e)

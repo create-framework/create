@@ -75,6 +75,7 @@ page:
 | [files](../docs/guide/data/files.md) | the `files` package: `load_text` and `save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` and the save folder, atomic saves, file paths and `source_path` |
 | [tables](../docs/guide/data/tables.md) | `Table` and `TableRow` (CSV/TSV): reading, saving, finding, counting, and removing rows and columns |
 | [json](../docs/guide/data/json.md) | `JSON`, `JSONKind`: reading, editing, building a document, missing fields |
+| [xml](../docs/guide/data/xml.md) | `XML`: attributes and child elements, `find_all`, text and mixed content, what a file may hold, building and saving a document |
 | [angles](../docs/guide/math/angles.md) | radians, `PI`/`TAU`, `sin`/`cos`, `Point.angle_to`, `Vector.angle`, and `atan2`, `degrees`/`radians` |
 | [transforms](../docs/guide/math/transforms.md) | `Transform`, `canvas.translate`/`rotate`/`scale`, `with canvas.transform()`, `@`, `apply`, `inverse`, and `Matrix` |
 | [interpolation](../docs/guide/math/interpolation.md) | `lerp`, `inverse_lerp`, `map`, `clamp`, `smoothstep`, `wrap`, and the other scalar helpers, and the maths functions (`sqrt`, `floor`/`ceiling`, `exp`, `log` and its `base`, `is_nan`/`is_infinite`/`is_finite`) |

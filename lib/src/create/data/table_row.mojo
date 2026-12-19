@@ -3,6 +3,7 @@
 from std.memory import ArcPointer
 
 from ._header import _Header, _check_column_index
+from ._text import _bool_text, _text_bool, _text_float, _text_int
 
 
 struct TableRow(Copyable, Movable):
@@ -138,42 +139,10 @@ struct TableRow(Copyable, Movable):
         return _check_column_index(column, count)
 
     def _float(self, index: Int, column: String) raises -> Float64:
-        var text = self._cell(index)
-        try:
-            return atof(text.strip())
-        except:
-            raise Error(
-                'column "' + column + '" must hold a number, got "' + text + '"'
-            )
+        return _text_float(self._cell(index), String('column "', column, '"'))
 
     def _int(self, index: Int, column: String) raises -> Int:
-        var text = self._cell(index)
-        try:
-            return Int(String(text.strip()))
-        except:
-            raise Error(
-                'column "',
-                column,
-                '" must hold a whole number, got "',
-                text,
-                '"',
-            )
+        return _text_int(self._cell(index), String('column "', column, '"'))
 
     def _bool(self, index: Int, column: String) raises -> Bool:
-        var text = self._cell(index)
-        var folded = String(text.strip()).lower()
-        if folded == "true" or folded == "1":
-            return True
-        if folded == "false" or folded == "0":
-            return False
-        raise Error(
-            'column "'
-            + column
-            + '" must hold true or false, got "'
-            + text
-            + '"'
-        )
-
-
-def _bool_text(value: Bool) -> String:
-    return "true" if value else "false"
+        return _text_bool(self._cell(index), String('column "', column, '"'))

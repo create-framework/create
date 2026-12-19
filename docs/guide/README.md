@@ -87,6 +87,8 @@ first: it lists what works differently, so you can avoid common mistakes.
   and removing rows.
 - [JSON](data/json.md): reading, changing, and saving JSON files, building a document from nothing,
   and missing fields.
+- [XML](data/xml.md): reading, changing, and saving XML files, elements and attributes, text, and
+  building a document from nothing.
 
 ## [Maths](math/README.md)
 

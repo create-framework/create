@@ -15,3 +15,14 @@ def main() raises:
         Table(["a"]).save("unused.csv", separator="::")
     elif which == "indent":
         JSON.object().save("unused.json", indent=-1)
+    elif which == "xml-indent":
+        XML("a").save("unused.xml", indent=-1)
+    elif which == "xml-name":
+        _ = XML("1st")
+    elif which == "xml-append":
+        _ = XML("a").append("two words")
+    elif which == "xml-set":
+        XML("a").set("x=", 1)
+    elif which == "xml-remove":
+        var a = XML("a")
+        a.remove(XML("b"))

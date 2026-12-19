@@ -124,6 +124,7 @@ These look like Processing but behave differently, and each one catches people o
 | `loadImage(path)` | `Image.load(path)` (see [Images](../media/images.md)) |
 | `image(img, x, y)` | `canvas.image(img, (x, y))`, centred |
 | `loadTable`, `loadJSONObject` | `Table.load`, `JSON.load` (see [Tables](../data/tables.md) and [JSON](../data/json.md)) |
+| `loadXML`, `getChild`, `getChildren`, `getInt`, `setString`, `addChild` | `XML.load`, `child`, `children`, `int`, `set`, `append` (see [XML](../data/xml.md)) |
 | `loadStrings(path)`, `saveStrings(path, lines)` | `load_text(path).split("\n")`, `save_text(path, text)` (see [Files](../data/files.md)) |
 | `listPaths(path)` | `list_folder(path)`, full paths in natural order |
 | `sketchPath(path)`, `dataPath(path)` | `source_path(path)`, resolved against the calling source file (see [File paths](../data/files.md#file-paths)) |
