@@ -83,9 +83,11 @@ comptime MODE_MASK: Float32 = 1.0
 1 for an upright glyph, which reads its texel whole (see `emit_glyph`), and
 0 for a turned one, which reads the atlas bilinearly."""
 comptime MODE_TEXTURE: Float32 = 2.0
-"""Image: the sampled RGBA multiplies the vertex colour."""
+"""Image: the sampled RGBA multiplies the vertex colour. `s0` is the image
+slot the texture is on (`GLRenderer._bind`)."""
 comptime MODE_SILHOUETTE: Float32 = 3.0
-"""Image shadow: the vertex colour, its alpha scaled by the sampled alpha."""
+"""Image shadow: the vertex colour, its alpha scaled by the sampled alpha.
+`s0` is the image slot, as for `MODE_TEXTURE`."""
 comptime MODE_SHADOW_BOX: Float32 = 4.0
 """Blurred rectangle, rounded rectangle, circle, or butt- or square-capped
 line shadow: `uv` is the
@@ -659,9 +661,10 @@ def emit_masked_pieces(
     y: Float64,
     w: Float64,
     h: Float64,
+    slot: Int = 0,
 ):
     """`pieces`, fill and stroke alike, in `color`, its alpha scaled by a
-    mask on the image unit that lies one texel a pixel over the device rect
+    mask on image slot `slot` that lies one texel a pixel over the device rect
     at `(x, y)`, `w` x `h`: an inset shadow's interior drawn again through
     how much of it the silhouette leaves uncovered. Each vertex samples the
     mask at its own device position, which interpolation carries exactly
@@ -678,6 +681,7 @@ def emit_masked_pieces(
         vb.data[at + 2] = Float32((Float64(vb.data[at]) - x) / w)
         vb.data[at + 3] = Float32((Float64(vb.data[at + 1]) - y) / h)
         vb.data[at + _MODE] = MODE_SILHOUETTE
+        vb.data[at + _SHAPE] = Float32(slot)
 
 
 def emit_plain_triangle(
@@ -754,7 +758,11 @@ def emit_letterbox(
 
 
 def emit_image(
-    mut vb: VertexBuffer, c: RenderCommand, scale: Float64, pad: Int = 0
+    mut vb: VertexBuffer,
+    c: RenderCommand,
+    scale: Float64,
+    pad: Int = 0,
+    slot: Int = 0,
 ):
     """One textured quad. Upright, it is the CPU replay's device rect
     (`upright_rect`), grown by `pad` pixels on every side: the margin a
@@ -763,6 +771,8 @@ def emit_image(
     is the image's four mapped corners; `pad` is then 0, since such a
     blurred silhouette is a device mask (`image_shadow_mask`) drawn by
     `emit_silhouette_mask` instead.
+
+    The image's texture is on image slot `slot`.
 
     `v` grows with device y, which grows downward, so row 0 of the image
     lands at the top of the quad and the image is not flipped.
@@ -779,10 +789,10 @@ def emit_image(
             m, image.center.x, image.center.y, image.w, image.h
         )
         var first = vb.count()
-        vb.push(p[0].x, p[0].y, 0.0, 0.0, tint, mode)
-        vb.push(p[1].x, p[1].y, 1.0, 0.0, tint, mode)
-        vb.push(p[2].x, p[2].y, 1.0, 1.0, tint, mode)
-        vb.push(p[3].x, p[3].y, 0.0, 1.0, tint, mode)
+        vb.push(p[0].x, p[0].y, 0.0, 0.0, tint, mode, Float64(slot))
+        vb.push(p[1].x, p[1].y, 1.0, 0.0, tint, mode, Float64(slot))
+        vb.push(p[2].x, p[2].y, 1.0, 1.0, tint, mode, Float64(slot))
+        vb.push(p[3].x, p[3].y, 0.0, 1.0, tint, mode, Float64(slot))
         vb.join_quad(first)
         return
     var r = upright_rect(m, image.center.x, image.center.y, image.w, image.h)
@@ -791,10 +801,10 @@ def emit_image(
     var x1 = Float64(r.x + r.width + pad)
     var y1 = Float64(r.y + r.height + pad)
     var first = vb.count()
-    vb.push(x0, y0, 0.0, 0.0, tint, mode)
-    vb.push(x1, y0, 1.0, 0.0, tint, mode)
-    vb.push(x1, y1, 1.0, 1.0, tint, mode)
-    vb.push(x0, y1, 0.0, 1.0, tint, mode)
+    vb.push(x0, y0, 0.0, 0.0, tint, mode, Float64(slot))
+    vb.push(x1, y0, 1.0, 0.0, tint, mode, Float64(slot))
+    vb.push(x1, y1, 1.0, 1.0, tint, mode, Float64(slot))
+    vb.push(x0, y1, 0.0, 1.0, tint, mode, Float64(slot))
     vb.join_quad(first)
 
 
@@ -806,17 +816,18 @@ def emit_silhouette_mask(
     h: Float64,
     color: Color,
     mode: Float32 = MODE_SILHOUETTE,
+    slot: Int = 0,
 ):
-    """One quad in device pixels over a whole texture on the image unit,
+    """One quad in device pixels over a whole texture on image slot `slot`,
     placed where `blit_alpha` would put it, so texels land one-to-one on
     device pixels. `MODE_SILHOUETTE` scales `color`'s alpha by the sampled
     alpha, as for a blurred mask; `MODE_TEXTURE` draws the texture's
     pixels, as for an inset shadow's layer."""
     var first = vb.count()
-    vb.push(x, y, 0.0, 0.0, color, mode)
-    vb.push(x + w, y, 1.0, 0.0, color, mode)
-    vb.push(x + w, y + h, 1.0, 1.0, color, mode)
-    vb.push(x, y + h, 0.0, 1.0, color, mode)
+    vb.push(x, y, 0.0, 0.0, color, mode, Float64(slot))
+    vb.push(x + w, y, 1.0, 0.0, color, mode, Float64(slot))
+    vb.push(x + w, y + h, 1.0, 1.0, color, mode, Float64(slot))
+    vb.push(x, y + h, 0.0, 1.0, color, mode, Float64(slot))
     vb.join_quad(first)
 
 

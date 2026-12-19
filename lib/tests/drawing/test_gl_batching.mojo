@@ -70,6 +70,28 @@ struct TwoImages(Program):
         canvas.image(b, (20, 0), 16, 16)
 
 
+def _many_images_color(i: Int) -> Color:
+    """The colour of `ManyImages`'s image `i`, a different one for each."""
+    return Color(UInt8(i * 19), UInt8(255 - i * 19), 128)
+
+
+struct ManyImages[count: Int](Program):
+    """`count` different images in a row, 10 units apart, the first centred
+    at x = -65."""
+
+    var images: List[Image]
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.images = List[Image]()
+        for i in range(Self.count):
+            self.images.append(Image.solid(2, 2, _many_images_color(i)))
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        for i in range(Self.count):
+            canvas.image(self.images[i], (-65 + 10 * i, 0), 8, 8)
+
+
 struct TextAndImage(Program):
     var _unused: Int
 
@@ -436,8 +458,8 @@ def _a_clear_mid_frame_flushes_the_batch(mut win: GLWindow) raises:
 
 
 def _two_images_both_blit(mut win: GLWindow) raises:
-    # A second distinct image texture in one frame forces a batch break on the
-    # bind — both images must still blit correctly.
+    # Two images in one frame sample two image slots of one batch, and each
+    # must blit its own pixels.
     var two_images = _gpu_frame[TwoImages](win, 64, 64)
     assert_equal(
         two_images.pixel(12, 32), Color(255, 0, 255), "two images: first"
@@ -447,9 +469,32 @@ def _two_images_both_blit(mut win: GLWindow) raises:
     )
 
 
+def _images_share_a_batch_until_the_slots_run_out(mut win: GLWindow) raises:
+    # Each image takes an image slot of its own, so as many images as there
+    # are slots ride in one batch, one more breaks it once, and every image
+    # still blits its own pixels.
+    assert_equal(
+        _gpu_draw_calls[ManyImages[12]](win),
+        _gpu_draw_calls[ManyImages[1]](win),
+        "12 images: extra draw calls",
+    )
+    assert_equal(
+        _gpu_draw_calls[ManyImages[13]](win),
+        _gpu_draw_calls[ManyImages[1]](win) + 1,
+        "13 images: expected one extra draw call",
+    )
+    var frame = _gpu_frame[ManyImages[13]](win, 140, 20)
+    for i in range(13):
+        assert_equal(
+            frame.pixel(5 + 10 * i, 10),
+            _many_images_color(i),
+            String("13 images: image ", i),
+        )
+
+
 def _text_and_an_image_keep_their_units(mut win: GLWindow) raises:
-    # Text (glyph atlas, unit 0) and an image (unit 1) in one frame must not
-    # displace each other.
+    # Text (glyph atlas, unit 0) and an image (an image slot's unit) in one
+    # frame must not displace each other.
     var text_and_image = _gpu_frame[TextAndImage](win, 100, 100)
     assert_equal(
         text_and_image.pixel(20, 50),
@@ -511,13 +556,13 @@ def _blurred_text_adds_no_draw_calls(mut win: GLWindow) raises:
     )
 
 
-def _a_blurred_image_breaks_the_batch_once(mut win: GLWindow) raises:
-    # A blurred image shadow samples a mask texture of its own, so switching
-    # from it to the image breaks the batch exactly once.
+def _a_blurred_image_rides_in_the_batch(mut win: GLWindow) raises:
+    # A blurred image shadow samples a mask texture of its own, on an image
+    # slot beside the image's, so it adds no draw call.
     assert_equal(
         _gpu_draw_calls[BlurredImage[True]](win),
-        _gpu_draw_calls[BlurredImage[False]](win) + 1,
-        "blurred image shadow: expected one extra draw call",
+        _gpu_draw_calls[BlurredImage[False]](win),
+        "blurred image shadow: extra draw calls",
     )
 
 
@@ -531,14 +576,14 @@ def _a_bezier_rides_in_the_batch(mut win: GLWindow) raises:
     )
 
 
-def _a_blurred_bezier_breaks_the_batch_once(mut win: GLWindow) raises:
-    # A blurred Bézier shadow samples a mask texture made for the frame, so it
-    # breaks the batch once — and that texture is freed with the frame, not left
-    # behind by each one.
+def _a_blurred_bezier_rides_in_the_batch(mut win: GLWindow) raises:
+    # A blurred Bézier shadow samples a mask texture made for the frame, on
+    # an image slot, so it adds no draw call — and that texture is freed with
+    # the frame, not left behind by each one.
     assert_equal(
         _gpu_draw_calls[BlurredBezier[True]](win),
-        _gpu_draw_calls[BlurredBezier[False]](win) + 1,
-        "blurred bezier shadow: expected one extra draw call",
+        _gpu_draw_calls[BlurredBezier[False]](win),
+        "blurred bezier shadow: extra draw calls",
     )
     assert_equal(
         _texture_growth[BlurredBezier[True]](win, 100),
@@ -616,14 +661,15 @@ def test_gl_batching_behaviours() raises -> None:
     var failures = List[String]()
     _check[_a_clear_mid_frame_flushes_the_batch](win, failures)
     _check[_two_images_both_blit](win, failures)
+    _check[_images_share_a_batch_until_the_slots_run_out](win, failures)
     _check[_text_and_an_image_keep_their_units](win, failures)
     _check[_a_full_vertex_buffer_is_reused](win, failures)
     _check[_blend_modes_match_the_cpu](win, failures)
     _check[_blurred_shapes_add_no_draw_calls](win, failures)
     _check[_blurred_text_adds_no_draw_calls](win, failures)
-    _check[_a_blurred_image_breaks_the_batch_once](win, failures)
+    _check[_a_blurred_image_rides_in_the_batch](win, failures)
     _check[_a_bezier_rides_in_the_batch](win, failures)
-    _check[_a_blurred_bezier_breaks_the_batch_once](win, failures)
+    _check[_a_blurred_bezier_rides_in_the_batch](win, failures)
     _check[_gradients_ride_in_the_batch](win, failures)
     _check[_a_full_ramp_texture_starts_over](win, failures)
     _check[_a_full_glyph_atlas_starts_over](win, failures)
