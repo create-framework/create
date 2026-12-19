@@ -4,7 +4,7 @@
 struct Shape
 ```
 
-The free-form shape, whose outlines mix straight lines and curves, and may have holes: a letter, a keyhole, a ring with a cut-out. `add`, `with`, `merge`, `area`, `bounds`, `center`, `closest_point`, `contains`, `overlaps`, `move_to`, `move_by`, `rotate`, `scale`.
+The free-form shape, whose outlines mix straight lines and curves, and may have holes: a letter, a keyhole, a ring with a cut-out. `add`, `with`, `merge`, `subtract`, `area`, `bounds`, `center`, `closest_point`, `contains`, `overlaps`, `move_to`, `move_by`, `rotate`, `scale`.
 
 An outline is built as a `Path` and closed into a shape, and more
 outlines are added to it, so the calls chain:
@@ -213,6 +213,22 @@ With `keep_overlap=False`, the part they share is cut out: a point
 is inside only when it is inside one of them but not both. Where
 one lies inside the other, that leaves a hole the shape of the
 inner one.
+
+The result's outlines are straight lines: a curved edge is cut
+into short ones, close to within a ten-thousandth of the curve's
+own size, as a `Shape`'s tests follow it.
+
+### `subtract`
+
+```mojo
+def subtract[S: Region](self, other: S) -> Shape
+```
+
+A new shape of the part of this one outside `other`, any shape: `other` cut out of it. Where `other` lies wholly inside, it leaves a hole; where it covers this one, nothing is left. Neither shape is changed.
+
+```mojo
+var moon = Circle((0, 0), 100).subtract(Circle((40, 20), 90))
+```
 
 The result's outlines are straight lines: a curved edge is cut
 into short ones, close to within a ten-thousandth of the curve's

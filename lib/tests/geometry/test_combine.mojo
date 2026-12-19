@@ -259,5 +259,54 @@ def test_merge_without_overlap_of_two_circles_leaves_out_their_lens() raises -> 
     assert_false(merged.contains(Point(50, 0)))
 
 
+# subtract
+
+
+def test_subtract_cuts_a_corner_off_a_square() raises -> None:
+    var cut = _square(0, 0).subtract(_square(50, 50))
+    assert_equal(cut.area(), 7500.0)
+    assert_equal(_corner_count(cut), 6)
+    assert_false(cut.contains(Point(25, 25)))
+    assert_true(cut.contains(Point(-40, -40)))
+    assert_false(cut.contains(Point(90, 90)))
+
+
+def test_subtract_of_a_shape_inside_leaves_a_hole() raises -> None:
+    var cut = _square(0, 0).subtract(_square(0, 0, 40))
+    assert_equal(cut.area(), 10000.0 - 1600.0)
+    assert_equal(len(cut._outlines), 2)
+    assert_false(cut.contains(Point(0, 0)))
+    assert_true(cut.contains(Point(40, 0)))
+
+
+def test_subtract_of_a_covering_shape_leaves_nothing() raises -> None:
+    assert_equal(len(_square(0, 0, 40).subtract(_square(0, 0))._outlines), 0)
+    var square = _square(0, 0)
+    assert_equal(len(square.subtract(square)._outlines), 0)
+
+
+def test_subtract_of_a_shape_apart_or_beside_changes_nothing() raises -> None:
+    var apart = _square(0, 0).subtract(_square(300, 0))
+    assert_equal(apart.area(), 10000.0)
+    var beside = _square(0, 0).subtract(_square(100, 0))
+    assert_equal(beside.area(), 10000.0)
+    assert_equal(_corner_count(beside), 4)
+
+
+def test_subtract_makes_a_crescent_from_two_circles() raises -> None:
+    var moon = Circle((0, 0), 100).subtract(Circle((100, 0), 100))
+    var expected = PI * 100 * 100 - _lens(100, 100)
+    assert_almost_equal(moon.area(), expected, rtol=1e-3)
+    assert_false(moon.contains(Point(50, 0)))
+    assert_true(moon.contains(Point(-90, 0)))
+
+
+def test_subtract_depends_on_the_order() raises -> None:
+    var a = _square(0, 0)
+    var b = _square(50, 0, 50)
+    assert_equal(a.subtract(b).area(), 8750.0)
+    assert_equal(b.subtract(a).area(), 1250.0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

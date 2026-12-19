@@ -43,6 +43,8 @@ struct _Op(Equatable, ImplicitlyCopyable, Movable):
     """Inside either."""
     comptime MERGE_WITHOUT_OVERLAP = _Op(1)
     """Inside one but not the other."""
+    comptime SUBTRACT = _Op(2)
+    """Inside the first but not the second."""
 
     def __init__(out self, value: Int):
         self.value = value
@@ -58,6 +60,8 @@ struct _Op(Equatable, ImplicitlyCopyable, Movable):
         or not, is inside the result."""
         if self == _Op.MERGE_WITHOUT_OVERLAP:
             return in_a != in_b
+        if self == _Op.SUBTRACT:
+            return in_a and not in_b
         return in_a or in_b
 
 

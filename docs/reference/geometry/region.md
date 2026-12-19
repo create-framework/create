@@ -6,7 +6,7 @@ trait Region
 
 Geometry with an inside: `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, and `Shape`: what `overlaps` and `contains` take, and what `canvas.clip` takes. A curve has no inside, so it is not one.
 
-Any two combine into a new `Shape` with `merge`.
+Any two combine into a new `Shape` with `merge` and `subtract`.
 
 Implements `Copyable`, `Deinitable`, `Geometry`, `Movable`.
 
@@ -54,6 +54,22 @@ With `keep_overlap=False`, the part they share is cut out: a point
 is inside only when it is inside one of them but not both. Where
 one lies inside the other, that leaves a hole the shape of the
 inner one.
+
+The result's outlines are straight lines: a curved edge is cut
+into short ones, close to within a ten-thousandth of the curve's
+own size, as a `Shape`'s tests follow it.
+
+### `subtract`
+
+```mojo
+def subtract[S: Region](self, other: S) -> Shape
+```
+
+A new shape of the part of this one outside `other`, any shape: `other` cut out of it. Where `other` lies wholly inside, it leaves a hole; where it covers this one, nothing is left. Neither shape is changed.
+
+```mojo
+var moon = Circle((0, 0), 100).subtract(Circle((40, 20), 90))
+```
 
 The result's outlines are straight lines: a curved edge is cut
 into short ones, close to within a ten-thousandth of the curve's
