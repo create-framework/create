@@ -6,8 +6,8 @@ trait Region
 
 Geometry with an inside: `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, and `Shape`: what `overlaps` and `contains` take, and what `canvas.clip` takes. A curve has no inside, so it is not one.
 
-Any two combine into a new `Shape` with `merge`, `subtract`, and
-`clip`.
+Any two combine into a new `Shape` with `merge`, `xor`, `subtract`,
+and `clip`, and any one is cut in two along a curve with `cut`.
 
 Implements `Copyable`, `Deinitable`, `Geometry`, `Movable`.
 
@@ -108,3 +108,31 @@ The result keeps the curves: each curved edge is the part of the
 curve it came from. A corner where two edges cross is found on the
 curves flattened, as a `Shape`'s tests follow them, so it lies
 within a ten-thousandth of the curve's own size of the crossing.
+
+### `cut`
+
+```mojo
+def cut[C: Curve](self, curve: C) -> Tuple[Shape, Shape]
+```
+
+Two new shapes, this one cut in two along `curve`, any curve, a `Path` included: the part on the curve's left and the part on its right, as you travel from its start to its end. The cut edges follow the curve, so a cut along an arc leaves arcs. Neither the shape nor the curve is changed.
+
+```mojo
+var halves = Circle((0, 0), 50).cut(Line((-80, -20), (80, 20)))
+var top = halves[0].move_by(Vector(0, 4))
+var bottom = halves[1].move_by(Vector(0, -4))
+```
+
+Where the curve crosses the shape more than once, each side may
+come apart into several pieces, which stay outlines of the one
+shape: a wave across a rectangle leaves pieces on both sides. The
+curve cuts only as far as it reaches: a piece it doesn't cut off,
+because the curve misses it or ends inside it, goes whole to the
+side of the curve its centre is on, leaving the other shape empty
+if nothing else is cut. A hole the curve misses stays in its piece.
+
+The result keeps the curves: each curved edge is the part of the
+curve it came from. A corner where the curve crosses an edge is
+found on both flattened, as a `Shape`'s tests follow them, so it
+lies within a ten-thousandth of the curve's own size of the
+crossing.

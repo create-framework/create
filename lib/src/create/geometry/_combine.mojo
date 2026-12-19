@@ -33,6 +33,7 @@ alike.
 from std.math import atan2, max, min
 from create.math import Point, Vector
 from .bezier import Bezier, _INTERSECT_PRECISION
+from .curve import Curve
 from .fill_rule import FillRule
 from .region import Region
 from .shape import Shape
@@ -79,7 +80,26 @@ struct _Op(Equatable, ImplicitlyCopyable, Movable):
 def _combine[A: Region, B: Region](a: A, b: B, op: _Op) -> Shape:
     """`a` and `b` combined by `op` into a new shape; see the module's
     docstring."""
-    return _overlay(_Flat.of(a), _Flat.of(b), op)
+    var overlay = _overlay(_Flat.of(a), _Flat.of(b))
+    var kept = _Kept()
+    for g in overlay.groups:
+        var left = op.inside(g.left_a, g.left_b)
+        var right = op.inside(g.right_a, g.right_b)
+        if left and not right:
+            _ = kept.add(g.low, g.high, g.source, g.t_low, g.t_high)
+        elif right and not left:
+            _ = kept.add(g.high, g.low, g.source, g.t_high, g.t_low)
+    var shape = Shape()
+    var traced = _trace(overlay.vertices, kept)
+    ref loops = traced[0]
+    ref closed = traced[1]
+    for i in range(len(loops)):
+        if len(loops[i]) < 3 and closed[i]:
+            continue
+        _add_loop(
+            shape, loops[i], closed[i], overlay.vertices, kept, overlay.curves
+        )
+    return shape^
 
 
 struct _Flat(Movable):
@@ -117,22 +137,68 @@ struct _Flat(Movable):
         for outline in shape._outlines:
             flat.begin_loop(outline.start)
             for segment in outline.segments:
-                if segment.straight:
-                    flat.append_point(segment.curve.end, -1, 0.0, 0.0)
-                    continue
-                var c = segment.curve
-                var source = len(flat.curves)
-                flat.curves.append(c)
-                var points = c.flatten(_INTERSECT_PRECISION * c._size())
-                var n = Float64(len(points) - 1)
-                for k in range(1, len(points)):
-                    flat.append_point(
-                        points[k],
-                        source,
-                        Float64(k - 1) / n,
-                        Float64(k) / n,
-                    )
+                flat.append_segment(segment)
         return flat^
+
+    @staticmethod
+    def of_curve[C: Curve](curve: C) -> _Flat:
+        """`curve` flattened as a `Shape`'s tests flatten it, as one loop
+        that runs along it and back again, so it winds round no point. An
+        edge running the way the curve goes has `t0s[i] < t1s[i]`, straight
+        or not, and one running back the other way round."""
+        var along = _Flat(even_odd=False)
+        var shape = Shape(curve)
+        ref outlines = shape._outlines
+        if len(outlines) == 0:
+            return along^
+        along.begin_loop(outlines[0].start)
+        for segment in outlines[0].segments:
+            along.append_segment(segment)
+        # `along` is the way there; its last edge, back to the start, is
+        # not part of the curve.
+        var points = along.rings.points.copy()
+        var flat = _Flat(even_odd=False)
+        flat.curves = along.curves.copy()
+        flat.begin_loop(points[0])
+        for k in range(1, len(points)):
+            flat.append_point(
+                points[k],
+                along.sources[k - 1],
+                along.t0s[k - 1],
+                along.t1s[k - 1],
+            )
+        # The way back, ending with the edge back to the start, which
+        # closes the loop.
+        for k in range(len(points) - 2, 0, -1):
+            flat.append_point(
+                points[k], along.sources[k], along.t1s[k], along.t0s[k]
+            )
+        if len(points) > 1:
+            var closing = len(flat.rings.points) - 1
+            flat.sources[closing] = along.sources[0]
+            flat.t0s[closing] = along.t1s[0]
+            flat.t1s[closing] = along.t0s[0]
+        return flat^
+
+    def append_segment(mut self, segment: _Segment):
+        """Add `segment`, flattened, to the last loop: its end alone if
+        straight, as a fraction 0 to 1 along it, else points along its
+        curve."""
+        if segment.straight:
+            self.append_point(segment.curve.end, -1, 0.0, 1.0)
+            return
+        var c = segment.curve
+        var source = len(self.curves)
+        self.curves.append(c)
+        var points = c.flatten(_INTERSECT_PRECISION * c._size())
+        var n = Float64(len(points) - 1)
+        for k in range(1, len(points)):
+            self.append_point(
+                points[k],
+                source,
+                Float64(k - 1) / n,
+                Float64(k) / n,
+            )
 
     def begin_loop(mut self, p: Point):
         """Start a new loop at `p`; the edge back to it, closing the loop,
@@ -306,10 +372,10 @@ def _add_snapped(mut into: _Flat, flat: _Flat, grid: Float64):
             )
         var last = edges[len(edges) - 1]
         var closing = len(into.rings.points) - 1
-        if flat.sources[last] >= 0:
-            into.sources[closing] = flat.sources[last] + offset
-            into.t0s[closing] = flat.t0s[last]
-            into.t1s[closing] = flat.t1s[last]
+        var source = flat.sources[last]
+        into.sources[closing] = source + offset if source >= 0 else -1
+        into.t0s[closing] = flat.t0s[last]
+        into.t1s[closing] = flat.t1s[last]
 
 
 def _ends_inside(p: Point, a: Point, b: Point, grid: Float64) -> Bool:
@@ -412,8 +478,9 @@ def _power_of_two_near(x: Float64) -> Float64:
     return p
 
 
-def _overlay(a: _Flat, b: _Flat, op: _Op) -> Shape:
-    """The shape `op` makes of `a` and `b`; see the module's docstring."""
+def _overlay(a: _Flat, b: _Flat) -> _Overlay:
+    """`a` and `b` split where they cross and grouped where they lie on
+    each other; see the module's docstring."""
     # Snap to a grid about 1e-10 of the shapes' size, the size of the box
     # around them both, so shapes far from the origin are snapped as
     # finely as shapes near it. The grid is never finer than a few steps
@@ -430,7 +497,7 @@ def _overlay(a: _Flat, b: _Flat, op: _Op) -> Shape:
         hi = Point(max(hi.x, p.x), max(hi.y, p.y))
     var size = max(hi.x - lo.x, hi.y - lo.y)
     if not (size > 0.0):
-        return Shape()
+        return _Overlay()
     var largest = max(max(abs(lo.x), abs(lo.y)), max(abs(hi.x), abs(hi.y)))
     var grid = max(
         _power_of_two_near(size) / Float64(1 << 34),
@@ -443,7 +510,7 @@ def _overlay(a: _Flat, b: _Flat, op: _Op) -> Shape:
     ref edges = flat.rings
     var n = len(edges.points)
     if n == 0:
-        return Shape()
+        return _Overlay()
     var bands = _Bands(edges)
 
     # Split every edge where another crosses it or ends on it.
@@ -509,7 +576,7 @@ def _overlay(a: _Flat, b: _Flat, op: _Op) -> Shape:
     sort(pieces)
 
     # Classify each group of pieces lying on each other.
-    var kept = _Kept()
+    var overlay = _Overlay()
     var first = 0
     while first < len(pieces):
         var last = first
@@ -519,12 +586,16 @@ def _overlay(a: _Flat, b: _Flat, op: _Op) -> Shape:
             last += 1
         var delta_a = 0
         var delta_b = 0
+        var along_b = 0
         for k in range(first, last + 1):
-            var step = 1 if pieces[k].forward else -1
-            if pieces[k].parent < a_count:
+            ref p = pieces[k]
+            var step = 1 if p.forward else -1
+            if p.parent < a_count:
                 delta_a += step
             else:
                 delta_b += step
+                if p.t_low != p.t_high:
+                    along_b = 1 if p.t_low < p.t_high else -1
         var low = vertices[pieces[first].low].point
         var high = vertices[pieces[first].high].point
         var middle = low.lerp(high, 0.5)
@@ -558,26 +629,63 @@ def _overlay(a: _Flat, b: _Flat, op: _Op) -> Shape:
             left_b = winding_b + delta_b
             right_a = winding_a
             right_b = winding_b
-        var left = op.inside(
-            _is_inside(left_a, a.rings.even_odd),
-            _is_inside(left_b, b.rings.even_odd),
-        )
-        var right = op.inside(
-            _is_inside(right_a, a.rings.even_odd),
-            _is_inside(right_b, b.rings.even_odd),
-        )
         ref piece = pieces[first]
-        if left and not right:
-            kept.add(
-                piece.low, piece.high, piece.source, piece.t_low, piece.t_high
+        overlay.groups.append(
+            _Group(
+                piece.low,
+                piece.high,
+                piece.source,
+                piece.t_low,
+                piece.t_high,
+                _is_inside(left_a, a.rings.even_odd),
+                _is_inside(right_a, a.rings.even_odd),
+                _is_inside(left_b, b.rings.even_odd),
+                _is_inside(right_b, b.rings.even_odd),
+                along_b,
             )
-        elif right and not left:
-            kept.add(
-                piece.high, piece.low, piece.source, piece.t_high, piece.t_low
-            )
+        )
         first = last + 1
 
-    return _chain(vertices, kept, flat.curves)
+    overlay.vertices = vertices^
+    overlay.curves = flat.curves.copy()
+    return overlay^
+
+
+@fieldwise_init
+struct _Group(Copyable, ImplicitlyCopyable, Movable):
+    """Pieces lying on each other, as one piece from vertex `low` to
+    `high`, along curve `source` from `t_low` at `low` to `t_high` at
+    `high`, or straight where `source` is -1, and whether each region's
+    inside is on its left and on its right, looking from `low` to `high`.
+    `along_b` is 1 where a piece of the second region runs from `low` to
+    `high` with its `t` rising, -1 where it runs the other way, and 0
+    where none of the second region's pieces lies there."""
+
+    var low: Int
+    var high: Int
+    var source: Int
+    var t_low: Float64
+    var t_high: Float64
+    var left_a: Bool
+    var right_a: Bool
+    var left_b: Bool
+    var right_b: Bool
+    var along_b: Int
+
+
+struct _Overlay(Movable):
+    """Two regions' edges split where they cross: the points they meet at,
+    the curves the edges came from, and each group of pieces lying on each
+    other, classified."""
+
+    var vertices: List[_Vertex]
+    var curves: List[Bezier]
+    var groups: List[_Group]
+
+    def __init__(out self):
+        self.vertices = List[_Vertex]()
+        self.curves = List[Bezier]()
+        self.groups = List[_Group]()
 
 
 struct _Kept(Movable):
@@ -591,6 +699,9 @@ struct _Kept(Movable):
     var sources: List[Int]
     var t_from: List[Float64]
     var t_to: List[Float64]
+    var twins: List[Int]
+    """The piece lying on each one the other way round, kept as well, or
+    -1."""
 
     def __init__(out self):
         self.from_ids = List[Int]()
@@ -598,6 +709,7 @@ struct _Kept(Movable):
         self.sources = List[Int]()
         self.t_from = List[Float64]()
         self.t_to = List[Float64]()
+        self.twins = List[Int]()
 
     def add(
         mut self,
@@ -606,12 +718,31 @@ struct _Kept(Movable):
         source: Int,
         t_from: Float64,
         t_to: Float64,
-    ):
+    ) -> Int:
+        """Keep the piece, and say which it is."""
         self.from_ids.append(from_id)
         self.to_ids.append(to_id)
         self.sources.append(source)
         self.t_from.append(t_from)
         self.t_to.append(t_to)
+        self.twins.append(-1)
+        return len(self.from_ids) - 1
+
+    def add_both_ways(
+        mut self,
+        from_id: Int,
+        to_id: Int,
+        source: Int,
+        t_from: Float64,
+        t_to: Float64,
+    ) -> Tuple[Int, Int]:
+        """Keep the piece and its twin, run the other way round, and say
+        which they are."""
+        var there = self.add(from_id, to_id, source, t_from, t_to)
+        var back = self.add(to_id, from_id, source, t_to, t_from)
+        self.twins[there] = back
+        self.twins[back] = there
+        return (there, back)
 
 
 @fieldwise_init
@@ -644,8 +775,12 @@ def _continues(run: _Run, next: _Run, vertices: List[_Vertex]) -> Bool:
     )
 
 
-def _chain(vertices: List[_Vertex], kept: _Kept, curves: List[Bezier]) -> Shape:
-    """The kept pieces joined into loops, as a shape."""
+def _trace(
+    vertices: List[_Vertex], kept: _Kept
+) -> Tuple[List[List[Int]], List[Bool]]:
+    """The kept pieces joined into loops, each round one face of the
+    pieces, with the face on its left: each loop as the pieces in order,
+    and whether it closed."""
     var count = len(kept.from_ids)
     var outgoing = List[List[Int]](capacity=len(vertices))
     for _ in range(len(vertices)):
@@ -653,7 +788,8 @@ def _chain(vertices: List[_Vertex], kept: _Kept, curves: List[Bezier]) -> Shape:
     for k in range(count):
         outgoing[kept.from_ids[k]].append(k)
     var used = List[Bool](length=count, fill=False)
-    var shape = Shape()
+    var loops = List[List[Int]]()
+    var closed_loops = List[Bool]()
     for start in range(count):
         if used[start]:
             continue
@@ -663,24 +799,29 @@ def _chain(vertices: List[_Vertex], kept: _Kept, curves: List[Bezier]) -> Shape:
         var closed = False
         while True:
             var at = kept.to_ids[current]
-            if at == kept.from_ids[start]:
-                closed = True
-                break
             # Of the ways on, take the one turning furthest left, so loops
-            # that touch at a point come apart there.
+            # that touch at a point come apart there. Going back along the
+            # piece's twin is the way on only where there is no other.
             var heading = (
                 vertices[at].point - vertices[kept.from_ids[current]].point
             )
             var best = -1
             var best_turn = 0.0
             for k in outgoing[at]:
-                if used[k]:
+                if used[k] and k != start:
                     continue
-                var way = vertices[kept.to_ids[k]].point - vertices[at].point
-                var turn = atan2(_cross(heading, way), heading.dot(way))
+                var turn = -4.0
+                if k != kept.twins[current]:
+                    var way = (
+                        vertices[kept.to_ids[k]].point - vertices[at].point
+                    )
+                    turn = atan2(_cross(heading, way), heading.dot(way))
                 if best == -1 or turn > best_turn:
                     best = k
                     best_turn = turn
+            if best == start:
+                closed = True
+                break
             if best == -1:
                 # A piece too many or too few was kept at `at`, as can
                 # happen where edges lie almost on each other.
@@ -688,12 +829,13 @@ def _chain(vertices: List[_Vertex], kept: _Kept, curves: List[Bezier]) -> Shape:
             used[best] = True
             loop.append(best)
             current = best
-        # A chain that can't be closed is closed with a straight edge
-        # rather than dropped, so a numerical slip leaves a sliver at worst
-        # instead of losing a part of the shape.
-        if len(loop) >= (3 if closed else 2):
-            _add_loop(shape, loop, closed, vertices, kept, curves)
-    return shape^
+        # A chain that can't be closed is kept, to be closed with a
+        # straight edge rather than dropped, so a numerical slip leaves a
+        # sliver at worst instead of losing a part of the shape.
+        if closed or len(loop) >= 2:
+            loops.append(loop^)
+            closed_loops.append(closed)
+    return (loops^, closed_loops^)
 
 
 def _add_loop(
