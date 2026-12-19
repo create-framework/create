@@ -4,7 +4,7 @@
 struct Shape
 ```
 
-The free-form shape, whose outlines mix straight lines and curves, and may have holes: a letter, a keyhole, a ring with a cut-out. `add`, `with`, `merge`, `xor`, `subtract`, `area`, `bounds`, `center`, `closest_point`, `contains`, `overlaps`, `move_to`, `move_by`, `rotate`, `scale`.
+The free-form shape, whose outlines mix straight lines and curves, and may have holes: a letter, a keyhole, a ring with a cut-out. `add`, `with`, `merge`, `xor`, `subtract`, `clip`, `area`, `bounds`, `center`, `closest_point`, `contains`, `overlaps`, `move_to`, `move_by`, `rotate`, `scale`.
 
 An outline is built as a `Path` and closed into a shape, and more
 outlines are added to it, so the calls chain:
@@ -240,6 +240,25 @@ A new shape of the part of this one outside `other`, any shape: `other` cut out 
 ```mojo
 var moon = Circle((0, 0), 100).subtract(Circle((40, 20), 90))
 ```
+
+The result's outlines are straight lines: a curved edge is cut
+into short ones, close to within a ten-thousandth of the curve's
+own size, as a `Shape`'s tests follow it.
+
+### `clip`
+
+```mojo
+def clip[S: Region](self, other: S) -> Shape
+```
+
+A new shape of the part of this one inside `other`, any shape: what they share, which is what `canvas.clip(other)` would let through of this one when drawn. Shapes that don't overlap leave nothing. Neither shape is changed.
+
+```mojo
+var seen = Circle((-60, 0), 100).clip(Circle((60, 0), 100))
+```
+
+To keep the part outside `other` instead, as `canvas.clip` does
+with `invert`, use `subtract`.
 
 The result's outlines are straight lines: a curved edge is cut
 into short ones, close to within a ten-thousandth of the curve's

@@ -12,7 +12,8 @@ trait Region(Geometry):
     take, and what `canvas.clip` takes. A curve has no inside, so it is
     not one.
 
-    Any two combine into a new `Shape` with `merge` and `subtract`."""
+    Any two combine into a new `Shape` with `merge`, `subtract`, and
+    `clip`."""
 
     def area(self) -> Float64:
         """How much room it covers, in square units, its rounded corners
@@ -77,3 +78,21 @@ trait Region(Geometry):
         into short ones, close to within a ten-thousandth of the curve's
         own size, as a `Shape`'s tests follow it."""
         return _combine(self, other, _Op.SUBTRACT)
+
+    def clip[S: Region](self, other: S) -> Shape:
+        """A new shape of the part of this one inside `other`, any shape:
+        what they share, which is what `canvas.clip(other)` would let
+        through of this one when drawn. Shapes that don't overlap leave
+        nothing. Neither shape is changed.
+
+        ```mojo
+        var seen = Circle((-60, 0), 100).clip(Circle((60, 0), 100))
+        ```
+
+        To keep the part outside `other` instead, as `canvas.clip` does
+        with `invert`, use `subtract`.
+
+        The result's outlines are straight lines: a curved edge is cut
+        into short ones, close to within a ten-thousandth of the curve's
+        own size, as a `Shape`'s tests follow it."""
+        return _combine(self, other, _Op.CLIP)
