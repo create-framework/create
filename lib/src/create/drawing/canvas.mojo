@@ -2116,7 +2116,7 @@ struct Canvas(Movable, _GeometryTarget):
         composites once, except at a sharp cusp, where it may overlap slightly.
 
         A blurred shadow is blurred afresh every frame (it cannot be cached
-        like an image's), and on the GPU costs one extra draw call.
+        like an image's), and on the GPU uploaded as a texture each frame.
         """
         self.draw(Bezier(start, control1, control2, end))
 

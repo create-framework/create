@@ -1041,7 +1041,7 @@ are mitred and caps share the end's edge, so a translucent stroke
 composites once, except at a sharp cusp, where it may overlap slightly.
 
 A blurred shadow is blurred afresh every frame (it cannot be cached
-like an image's), and on the GPU costs one extra draw call.
+like an image's), and on the GPU uploaded as a texture each frame.
 
 ### `spline`
 

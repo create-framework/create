@@ -8,12 +8,14 @@ here decides geometry.
 **One batch spans as many commands as it can.** The vertex buffer accumulates
 across commands and is flushed only when something makes a shared draw call
 impossible: an opaque `ClearPayload` (which resets the framebuffer, so earlier
-vertices must already have landed), a *second* image texture (a blurred
-image shadow's mask counts: it is a texture of its own), a change of
-`BlendMode` (blend state is per draw call), and the end of the frame. Solids, glyphs, and one image share a batch because they sample
-different things: the atlas is permanently on texture unit 0 and images go on
-unit 1, so an image between two glyphs costs no rebind and text rendered over an
-image (the obvious way to write a HUD) costs no break either. That is the
+vertices must already have landed), more distinct image textures than there
+are image units (`_IMAGE_SLOTS`; a blurred image shadow's mask counts: it is
+a texture of its own), a change of `BlendMode` (blend state is per draw
+call), and the end of the frame. Solids, glyphs, and images share a batch
+because they sample different things: the atlas is permanently on texture
+unit 0 and images go on units of their own, each vertex naming its unit, so
+an image between two glyphs costs no rebind and text rendered over an image
+(the obvious way to write a HUD) costs no break either. That is the
 whole point of baking the
 transform per vertex rather than passing it as a uniform: a per-command
 uniform would force a draw call per command and there would be no batching to
@@ -103,7 +105,6 @@ from ._gl import (
     GL_STREAM_DRAW,
     GL_TRUE,
     GL_TEXTURE0,
-    GL_TEXTURE1,
     GL_TEXTURE2,
     GL_TEXTURE_2D,
     GL_TEXTURE_MAG_FILTER,
@@ -191,6 +192,16 @@ comptime _VERTEX_FLOATS = 10
 unpacks into five attributes: the colour is four normalised bytes in one
 slot."""
 
+comptime _IMAGE_SLOTS = 12
+"""Image textures one batch can sample, each on a texture unit of its own,
+from `_FIRST_IMAGE_UNIT` on. OpenGL 3.3 promises 16 units to the fragment
+shader: the atlas, the ramps, and the upload unit take three of them."""
+comptime _FIRST_IMAGE_UNIT = 3
+"""The texture unit of image slot 0."""
+comptime _UPLOAD_UNIT = 1
+"""The texture unit a new texture is bound to while it is uploaded: one no
+batch samples, so an upload never forces a flush."""
+
 comptime _RAMP_ROWS = 256
 """Gradient ramps the ramp texture holds at once, one per row. A frame with
 more distinct gradients than this flushes and starts the texture over, so it
@@ -255,7 +266,7 @@ in float v_mode;
 in vec4 v_shape;
 
 uniform sampler2D u_atlas;
-uniform sampler2D u_image;
+uniform sampler2D u_images[12];
 uniform sampler2D u_ramp;
 uniform int u_premultiply;
 uniform vec2 u_viewport;
@@ -267,6 +278,26 @@ const float BAYER[16] = float[16](
 );
 
 out vec4 frag_color;
+
+// The texel of the image on slot `slot`, a vertex's `s0`: a sampler array
+// is indexed by constants alone in GLSL 3.30, so each slot is a branch.
+vec4 image_texel(float slot, vec2 uv) {
+    int k = int(slot + 0.5);
+    if (k < 6) {
+        if (k == 0) return texture(u_images[0], uv);
+        if (k == 1) return texture(u_images[1], uv);
+        if (k == 2) return texture(u_images[2], uv);
+        if (k == 3) return texture(u_images[3], uv);
+        if (k == 4) return texture(u_images[4], uv);
+        return texture(u_images[5], uv);
+    }
+    if (k == 6) return texture(u_images[6], uv);
+    if (k == 7) return texture(u_images[7], uv);
+    if (k == 8) return texture(u_images[8], uv);
+    if (k == 9) return texture(u_images[9], uv);
+    if (k == 10) return texture(u_images[10], uv);
+    return texture(u_images[11], uv);
+}
 
 // Blurred shadow coverage: `_shadow.mojo`'s functions, term for term.
 float gaussian_cdf(float x) {
@@ -354,9 +385,11 @@ void main() {
             : texture(u_atlas, v_uv).r;
         frag_color = vec4(v_color.rgb, v_color.a * coverage);
     } else if (v_mode < 2.5) {
-        frag_color = v_color * texture(u_image, v_uv);
+        frag_color = v_color * image_texel(v_shape.x, v_uv);
     } else if (v_mode < 3.5) {
-        frag_color = vec4(v_color.rgb, v_color.a * texture(u_image, v_uv).a);
+        frag_color = vec4(
+            v_color.rgb, v_color.a * image_texel(v_shape.x, v_uv).a
+        );
     } else if (v_mode > 8.5) {
         float c = capsule_coverage(v_uv, v_shape.x, v_shape.y);
         frag_color = vec4(v_color.rgb, v_color.a * max(c, 0.0));
@@ -659,9 +692,7 @@ struct GLRenderer(Movable):
     var shadow_textures: Dict[Int, UInt32]
     """Blurred image silhouettes as textures, keyed by `shadow_mask_key`
     like the CPU's `CpuReplay.shadow_masks`. Each is a texture of its own on
-    the image unit, so a blurred image shadow costs a draw call per
-    distinct mask it switches to, where a hard one samples the image's own
-    texture and costs none."""
+    an image slot, where a hard shadow samples the image's own texture."""
     var frame_textures: List[UInt32]
     """Textures used for one frame only (blurred curve shadows, whose masks
     have no stable key to cache by) deleted once the frame's last batch has
@@ -674,11 +705,12 @@ struct GLRenderer(Movable):
     var ramp_gradients: List[Gradient]
     """The gradient whose ramp each row holds, in row order. Kept across
     frames, so a gradient built once in `__init__` uploads once."""
-    var bound: UInt32
-    """What is on texture unit 1 (the image unit) right now. Kept across
-    frames, since nothing else in the library binds there. A batch is one
-    `glDrawElements`, so replacing it has to flush first; the atlas on unit 0 is
-    never replaced and so never forces one."""
+    var bound: List[UInt32]
+    """What is on each image slot's texture unit right now. Kept across
+    frames, since nothing else in the library binds there."""
+    var batch_slots: Int
+    """The image slots the batch so far samples, a bit each: a slot not
+    among them may take another texture without a flush."""
     var vertices: VertexBuffer
     var clip: Int
     """The clip id the stencil holds and tests now, or 0 with the test
@@ -732,7 +764,8 @@ struct GLRenderer(Movable):
         self.ramps = _gen_object(self.gl.gen_textures)
         self.ramp_rows = Dict[Int, List[Int]]()
         self.ramp_gradients = List[Gradient]()
-        self.bound = 0
+        self.bound = List[UInt32](length=_IMAGE_SLOTS, fill=0)
+        self.batch_slots = 0
         self.vertices = VertexBuffer()
         self.draw_calls = 0
         self.frame = None
@@ -755,7 +788,10 @@ struct GLRenderer(Movable):
         self.gl.use_program(self.program)
         self.gl.bind_vertex_array(self.vao)
         self._sampler_unit("u_atlas", 0)
-        self._sampler_unit("u_image", 1)
+        for k in range(_IMAGE_SLOTS):
+            self._sampler_unit(
+                "u_images[" + String(k) + "]", Int32(_FIRST_IMAGE_UNIT + k)
+            )
         self._sampler_unit("u_ramp", 2)
 
         self.gl.enable(GL_BLEND)
@@ -1087,9 +1123,7 @@ struct GLRenderer(Movable):
         self._apply_clip(0, clips, images, text, width, height, scale)
         self._flush()
         for name in self.frame_textures:
-            _delete_object(self.gl.delete_textures, name)
-            if name == self.bound:
-                self.bound = 0
+            self._delete_texture(name)
         self.frame_textures.clear()
 
     def _command(
@@ -1153,7 +1187,7 @@ struct GLRenderer(Movable):
             )
             if uncovered:
                 ref placed = uncovered.value()
-                self._frame_texture(placed.mask)
+                var slot = self._frame_texture(placed.mask)
                 emit_masked_pieces(
                     self.vertices,
                     interior_pieces(c, c.transform, scale),
@@ -1162,6 +1196,7 @@ struct GLRenderer(Movable):
                     Float64(placed.y),
                     Float64(placed.mask.width),
                     Float64(placed.mask.height),
+                    slot,
                 )
 
     def _one(
@@ -1442,8 +1477,8 @@ struct GLRenderer(Movable):
         self.shelf_x += g.width + _ATLAS_PAD
         self.shelf_h = max(self.shelf_h, g.height)
 
-        # An upload targets whatever is bound, so name the atlas's unit; an
-        # image may well be current on unit 1.
+        # An upload targets whatever is bound, so name the atlas's unit; a
+        # texture may well be current on the upload unit.
         ref mask = text.glyph_mask(g.key)
         self.gl.active_texture(GL_TEXTURE0)
         self.gl.pixel_storei(GL_UNPACK_ALIGNMENT, 1)
@@ -1461,15 +1496,35 @@ struct GLRenderer(Movable):
         self.glyphs[g.key] = rect
         return rect
 
-    def _bind(mut self, name: UInt32) raises:
-        """Put `name` on the image unit, flushing first if that replaces a
-        texture the batch so far is sampling."""
-        if name == self.bound:
-            return
-        self._flush()
-        self.gl.active_texture(GL_TEXTURE1)
+    def _bind(mut self, name: UInt32) raises -> Int:
+        """The image slot `name` is on, putting it on one the batch so far
+        doesn't sample if it is on none, and flushing first only if the
+        batch samples every slot."""
+        for k in range(_IMAGE_SLOTS):
+            if self.bound[k] == name:
+                self.batch_slots |= 1 << k
+                return k
+        var slot = -1
+        for k in range(_IMAGE_SLOTS):
+            if not (self.batch_slots >> k) & 1:
+                slot = k
+                break
+        if slot < 0:
+            self._flush()
+            slot = 0
+        self.gl.active_texture(GL_TEXTURE0 + UInt32(_FIRST_IMAGE_UNIT + slot))
         self.gl.bind_texture(GL_TEXTURE_2D, name)
-        self.bound = name
+        self.bound[slot] = name
+        self.batch_slots |= 1 << slot
+        return slot
+
+    def _delete_texture(mut self, name: UInt32):
+        """Delete texture `name`, no longer on any slot. The batch must not
+        sample it: delete it after a flush."""
+        _delete_object(self.gl.delete_textures, name)
+        for k in range(_IMAGE_SLOTS):
+            if self.bound[k] == name:
+                self.bound[k] = 0
 
     def _image(
         mut self,
@@ -1480,8 +1535,8 @@ struct GLRenderer(Movable):
         var id = c.payload[ImagePayload].image
         if id not in images:
             return
-        self._bind(self._texture(id, images))
-        emit_image(self.vertices, c, scale)
+        var slot = self._bind(self._texture(id, images))
+        emit_image(self.vertices, c, scale, slot=slot)
 
     def _texture(
         mut self, id: Int, images: Dict[Int, _InternedImage]
@@ -1489,18 +1544,10 @@ struct GLRenderer(Movable):
         """The GL texture for a backend image id, uploaded on first use."""
         if id in self.textures:
             return self.textures[id]
-        # Uploading rebinds unit 1 itself, ahead of `_bind`'s own check, so
-        # whatever the batch so far is sampling from unit 1 must be flushed
-        # here, or it silently gets rendered under this new texture instead.
-        self._flush()
         ref img = images[id]
         var name = self._upload(
             img.width, img.height, Int(img.pixels[].unsafe_ptr()), GL_LINEAR
         )
-        # The bind above went behind `_bind`'s back; tell it what is current.
-        # Nothing was batched against the old binding: `_image` calls this
-        # through `_bind`, which flushed first.
-        self.bound = name
         self.textures[id] = name
         return name
 
@@ -1508,10 +1555,7 @@ struct GLRenderer(Movable):
         """Delete the textures of backend images the cache has dropped."""
         for id in ids:
             if id in self.textures:
-                var name = self.textures[id]
-                _delete_object(self.gl.delete_textures, name)
-                if name == self.bound:
-                    self.bound = 0
+                self._delete_texture(self.textures[id])
                 _ = self.textures.pop(id)
 
     def _image_shadow(
@@ -1546,22 +1590,19 @@ struct GLRenderer(Movable):
         var dh = r.height
         var sigma = Float64(blur) / 2.0
         var key = shadow_mask_key(image.image, dw, dh, blur)
-        if key in self.shadow_textures:
-            self._bind(self.shadow_textures[key])
-        else:
-            # Uploading rebinds the image unit, so whatever the batch so far
-            # samples there has to land first, as in `_texture`.
-            self._flush()
+        if key not in self.shadow_textures:
             if len(self.shadow_textures) >= SHADOW_MASK_LIMIT:
+                # The batch so far may sample a mask about to be deleted.
+                self._flush()
                 for ref entry in self.shadow_textures.items():
-                    _delete_object(self.gl.delete_textures, entry.value)
+                    self._delete_texture(entry.value)
                 self.shadow_textures.clear()
             ref img = images[image.image]
             var mask = blur_image_alpha(
                 img.pixels[].unsafe_ptr(), img.width, img.height, dw, dh, sigma
             )
             # White with the mask in alpha: `MODE_SILHOUETTE` reads only
-            # alpha, and RGBA keeps every texture on the image unit alike.
+            # alpha, and RGBA keeps every texture on the image slots alike.
             var rgba = List[UInt8](
                 length=mask.width * mask.height * 4, fill=255
             )
@@ -1573,9 +1614,9 @@ struct GLRenderer(Movable):
                 mask.width, mask.height, Int(rgba.unsafe_ptr()), GL_NEAREST
             )
             _ = rgba^
-            self.bound = name
             self.shadow_textures[key] = name
-        emit_image(self.vertices, c, scale, blur_reach(sigma))
+        var slot = self._bind(self.shadow_textures[key])
+        emit_image(self.vertices, c, scale, blur_reach(sigma), slot)
 
     def _mask_shadow(mut self, placed: PlacedMask, color: Color) raises:
         """A shadow built as a mask: a blurred curve's, sector's, or
@@ -1584,7 +1625,7 @@ struct GLRenderer(Movable):
         ref mask = placed.mask
         if mask.width == 0 or mask.height == 0:
             return
-        self._frame_texture(mask)
+        var slot = self._frame_texture(mask)
         emit_silhouette_mask(
             self.vertices,
             Float64(placed.x),
@@ -1592,6 +1633,7 @@ struct GLRenderer(Movable):
             Float64(mask.width),
             Float64(mask.height),
             color,
+            slot=slot,
         )
 
     def _layer(mut self, layer: PlacedSurface) raises:
@@ -1601,7 +1643,7 @@ struct GLRenderer(Movable):
         ref pixels = layer.pixels
         if pixels.width == 0 or pixels.height == 0:
             return
-        self._frame_texture(pixels.data, pixels.width, pixels.height)
+        var slot = self._frame_texture(pixels.data, pixels.width, pixels.height)
         emit_silhouette_mask(
             self.vertices,
             Float64(layer.x),
@@ -1610,39 +1652,39 @@ struct GLRenderer(Movable):
             Float64(pixels.height),
             Color.WHITE,
             MODE_TEXTURE,
+            slot,
         )
 
-    def _frame_texture(mut self, mask: BlurredMask) raises:
-        """`mask` as a texture on the image unit for this frame only: white,
-        the mask in alpha, so `MODE_SILHOUETTE` reads it."""
+    def _frame_texture(mut self, mask: BlurredMask) raises -> Int:
+        """`mask` as a texture on an image slot for this frame only, and
+        that slot: white, the mask in alpha, so `MODE_SILHOUETTE` reads
+        it."""
         var rgba = List[UInt8](length=mask.width * mask.height * 4, fill=255)
         for i in range(mask.width * mask.height):
             rgba[i * 4 + 3] = mask.pixels[i]
-        self._frame_texture(rgba, mask.width, mask.height)
+        return self._frame_texture(rgba, mask.width, mask.height)
 
     def _frame_texture(
         mut self, rgba: List[UInt8], width: Int, height: Int
-    ) raises:
-        """The `width` x `height` RGBA pixels `rgba` as a texture on the
-        image unit, bound, and deleted after the frame's final flush. Texels
-        land one-to-one on device pixels, so nearest sampling reads each
-        exactly."""
-        # Uploading rebinds the image unit; see `_image_shadow`.
-        self._flush()
+    ) raises -> Int:
+        """The `width` x `height` RGBA pixels `rgba` as a texture on an
+        image slot, and that slot; the texture is deleted after the frame's
+        final flush. Texels land one-to-one on device pixels, so nearest
+        sampling reads each exactly."""
         var name = self._upload(
             width, height, Int(rgba.unsafe_ptr()), GL_NEAREST
         )
-        self.bound = name
         self.frame_textures.append(name)
+        return self._bind(name)
 
     def _upload(
         mut self, width: Int, height: Int, pixels: Int, filter: Int32
     ) raises -> UInt32:
         """A new RGBA texture of the `width` x `height` pixels at address
-        `pixels`, left bound on the image unit. The caller flushes first and
-        records the binding in `bound`."""
+        `pixels`, uploaded on `_UPLOAD_UNIT`, which no batch samples, so
+        nothing need be flushed first; `_bind` puts it on an image slot."""
         var name = _gen_object(self.gl.gen_textures)
-        self.gl.active_texture(GL_TEXTURE1)
+        self.gl.active_texture(GL_TEXTURE0 + UInt32(_UPLOAD_UNIT))
         self.gl.bind_texture(GL_TEXTURE_2D, name)
         self.gl.pixel_storei(GL_UNPACK_ALIGNMENT, 1)
         self.gl.tex_image_2d(
@@ -1855,5 +1897,6 @@ struct GLRenderer(Movable):
             GL_STREAM_DRAW,
         )
         self.gl.draw_elements(GL_TRIANGLES, Int32(count), GL_UNSIGNED_INT, 0)
+        self.batch_slots = 0
         self.vertices.clear()
         self.draw_calls += 1

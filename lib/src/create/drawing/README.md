@@ -796,8 +796,8 @@ Both replays handle a command's shadow around the command itself, in the command
   their shadows are large, and the integral costs a dozen-odd `exp` a pixel. A Bézier's, sector's,
   or polygon's pieces are rasterised into a mask and blurred too (`shape_shadow_mask`, through
   `pieces_shadow_mask`), but **uncached**: they have no stable id to key by, so each blurred Bézier,
-  sector, or polygon shadow costs one blur per frame, and on the GPU one texture upload plus one
-  draw call; the textures are deleted after the frame's final flush.
+  sector, or polygon shadow costs one blur per frame, and on the GPU one texture upload; the
+  textures are deleted after the frame's final flush.
 - **Inset** (`casts_inset_shadow`), *with* the command: the shadow colour wherever the silhouette
   (the interior moved by the shadow transform, shrunk by the spread, and blurred) leaves the
   interior uncovered. It is composited in the same pass as the command, never over the finished
@@ -959,13 +959,17 @@ quantities affine across a triangle, so interpolation evaluates them exactly.
 | `MODE_GRADIENT` | 8 | Gradient fill: `uv` the device mapping, `s0` radial, `s1` ramp row; samples unit 2, dithers |
 | `MODE_SHADOW_CAPSULE` | 9 | Blurred round-capped line shadow: `s0` the core's half-length, `s1` the radius |
 
-A batch breaks only on an opaque clear, a second distinct unit-1 texture, a `BlendMode` change, a
-clip change (see Clips), or frame end. The glyph atlas is on texture unit 0, images on unit 1, and
-gradient ramps on unit 2, which is never rebound, so gradients batch with anything; refilling the
-ramp texture flushes once. A blurred image shadow's mask is its own unit-1 texture, so a shadowed
-image costs one extra draw call, and interleaving several costs one per switch; a blurred Bézier,
-sector, or polygon shadow likewise costs one. Blurred text shadows live in the atlas and cost none.
-Per frame, only the viewport is written, and only on resize.
+A batch breaks only on an opaque clear, more distinct image textures than there are image slots
+(`_IMAGE_SLOTS`, 12), a `BlendMode` change, a clip change (see Clips), or frame end. The glyph atlas
+is on texture unit 0 and gradient ramps on unit 2, neither ever rebound, so text and gradients batch
+with anything; refilling the ramp texture flushes once. Images go on the image slots, units 3 to 14,
+and an image vertex names its slot in `s0`; the shader picks the slot's sampler in a branch, since
+GLSL 3.30 indexes a sampler array by constants alone. `GLRenderer._bind` keeps a texture on its slot
+across frames, and puts a new one on a slot the batch doesn't sample yet, so a batch flushes only
+when it already samples all twelve. A texture is uploaded on unit 1, which no batch samples, so an
+upload needs no flush either. A blurred image shadow's mask, and a blurred Bézier's, sector's, or
+polygon's, are textures on slots of their own like any image's. Blurred text shadows live in the
+atlas. Per frame, only the viewport is written, and only on resize.
 
 Before optimising: `pixi run benchmark frame` measures ~6 ms/frame at 1920x1080 (vsync off); the
 vertex list stops reallocating after frame 1; orphan-then-`glBufferSubData` measured identical to
