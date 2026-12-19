@@ -933,24 +933,6 @@ def _faded(texel: UInt8, alpha: UInt8) -> UInt8:
 
 
 @always_inline
-def _texel[
-    so: Origin
-](src: Pointer[UInt8, so], off: Int, tint: Color, recolored: Bool) -> Color:
-    """The texel at `off`, multiplied by `tint`: its colour channels only if
-    `recolored`, its alpha always."""
-    return _tinted(
-        Color(
-            src[unsafe_offset=off],
-            src[unsafe_offset=off + 1],
-            src[unsafe_offset=off + 2],
-            src[unsafe_offset=off + 3],
-        ),
-        tint,
-        recolored,
-    )
-
-
-@always_inline
 def _tinted(c: Color, tint: Color, recolored: Bool) -> Color:
     """`c` multiplied by `tint`: its colour channels only if `recolored`, its
     alpha always."""
@@ -973,35 +955,83 @@ def _averaged[
     x_hi: Int,
     y_lo: Int,
     y_hi: Int,
-) -> Color:
+) -> SIMD[DType.uint8, 4]:
     """The average of the texels in columns `x_lo..<x_hi` and rows
-    `y_lo..<y_hi` of the `sw`-wide RGBA buffer at `src`: what a device pixel
-    covering them all shows. Each texel's colour counts by its alpha, so a
-    transparent texel's colour, often black, never darkens an opaque
-    neighbour; the alpha is the plain average."""
-    var r = 0
-    var g = 0
-    var b = 0
-    var a = 0
+    `y_lo..<y_hi` of the `sw`-wide RGBA buffer at `src`, as RGBA bytes:
+    what a device pixel covering them all shows. Each texel's colour counts
+    by its alpha, so a transparent texel's colour, often black, never
+    darkens an opaque neighbour; the alpha is the plain average.
+
+    Each product is at most 65,025, and the rounding term `_averaged_in`
+    adds before dividing at most 127.5 a texel, so up to 32,960 texels
+    sum in `Int32` lanes, which convert to `Float64` in one instruction; a
+    larger footprint sums in `UInt64` instead."""
+    if (x_hi - x_lo) * (y_hi - y_lo) <= 32960:
+        return _averaged_in[DType.int32](src, sw, x_lo, x_hi, y_lo, y_hi)
+    return _averaged_in[DType.uint64](src, sw, x_lo, x_hi, y_lo, y_hi)
+
+
+@always_inline
+def _averaged_in[
+    dtype: DType, so: Origin
+](
+    src: Pointer[UInt8, so],
+    sw: Int,
+    x_lo: Int,
+    x_hi: Int,
+    y_lo: Int,
+    y_hi: Int,
+) -> SIMD[DType.uint8, 4]:
+    """`_averaged`, summing in `dtype` lanes, wide enough for the
+    footprint.
+
+    A texel's three products and its alpha add up in one vector, four
+    texels of a row at a time, their products in 16 bits. The four
+    divisions round to nearest as one `Float64` division, which is exact
+    here: a quotient is at most 255, and one that isn't whole is at least
+    `1 / a` short of the next whole number, far more than a `Float64`'s
+    rounding step at 255."""
+    var alpha_lane = SIMD[DType.bool, 16](fill=False)
+    comptime for k in range(3, 16, 4):
+        alpha_lane[k] = True
+    var keep_alpha = SIMD[dtype, 4](0, 0, 0, 1)
+    var sums = SIMD[dtype, 4](0)
     for y in range(y_lo, y_hi):
         var off = (y * sw + x_lo) * 4
-        for _ in range(x_lo, x_hi):
-            var ta = Int(src[unsafe_offset=off + 3])
-            r += Int(src[unsafe_offset=off]) * ta
-            g += Int(src[unsafe_offset=off + 1]) * ta
-            b += Int(src[unsafe_offset=off + 2]) * ta
-            a += ta
+        var x = x_lo
+        var fours = SIMD[dtype, 16](0)
+        while x + 4 <= x_hi:
+            var bytes = src.unsafe_load[width=16](offset=off)
+            # r, g, and b times the alpha, and the alpha times one.
+            var weights = alpha_lane.select(
+                SIMD[DType.uint16, 16](1), _alphas(bytes)
+            )
+            fours += (bytes.cast[DType.uint16]() * weights).cast[dtype]()
+            off += 16
+            x += 4
+        sums += (
+            fours.slice[4, offset=0]()
+            + fours.slice[4, offset=4]()
+            + fours.slice[4, offset=8]()
+            + fours.slice[4, offset=12]()
+        )
+        while x < x_hi:
+            var texel = src.unsafe_load[width=4](offset=off).cast[dtype]()
+            sums += texel * keep_alpha.eq(1).select(
+                keep_alpha, SIMD[dtype, 4](texel[3])
+            )
             off += 4
+            x += 1
+    var a = sums[3]
     if a == 0:
-        return Color(0, 0, 0, 0)
-    var n = (x_hi - x_lo) * (y_hi - y_lo)
-    var half = a // 2
-    return Color(
-        UInt8((r + half) // a),
-        UInt8((g + half) // a),
-        UInt8((b + half) // a),
-        UInt8((a + n // 2) // n),
+        return SIMD[DType.uint8, 4](0)
+    var n = Scalar[dtype]((x_hi - x_lo) * (y_hi - y_lo))
+    var half = SIMD[dtype, 4](a // 2, a // 2, a // 2, n // 2)
+    var by = SIMD[dtype, 4](a, a, a, n)
+    var quotient = floor(
+        (sums + half).cast[DType.float64]() / by.cast[DType.float64]()
     )
+    return quotient.cast[DType.int32]().cast[DType.uint8]()
 
 
 def _footprints(source: Int, device: Int) -> List[Int]:
@@ -1051,6 +1081,99 @@ def blit_image[
     else:
         _blit_image[clipped=False](
             s, src, sw, sh, x0, y0, dw, dh, silhouette, tint
+        )
+
+
+struct _TexelPaint(Copyable, ImplicitlyCopyable, Movable):
+    """How `_blit_image` paints a texel: tinted (`_tinted`), or as the
+    image's silhouette in `silhouette`'s colour (`_silhouette`), composited
+    by `mode`; four texels at a time through `_composite_lanes`, or one at a
+    time through `blend`, with the same result."""
+
+    var tint: Color
+    var silhouette: Color
+    var silhouetted: Bool
+    var recolored: Bool
+    var faded: Bool
+    var mode: BlendMode
+    var copies: Bool
+    """Untinted, under `NORMAL`: four opaque texels are copied outright."""
+    var tint_lanes: SIMD[DType.uint16, 16]
+    var silhouette_lanes: SIMD[DType.uint16, 16]
+
+    def __init__(
+        out self,
+        tint: Color,
+        silhouette: Color,
+        silhouetted: Bool,
+        recolored: Bool,
+        mode: BlendMode,
+    ):
+        self.tint = tint
+        self.silhouette = silhouette
+        self.silhouetted = silhouetted
+        self.recolored = recolored
+        self.faded = tint.alpha != 255
+        self.mode = mode
+        self.copies = (
+            not silhouetted
+            and not recolored
+            and not self.faded
+            and mode == BlendMode.NORMAL
+        )
+        self.tint_lanes = _lanes_of(tint)
+        self.silhouette_lanes = _lanes_of(silhouette)
+
+    @always_inline
+    def composite[
+        o: Origin[mut=True]
+    ](self, s: Surface[o], off: Int, bytes: SIMD[DType.uint8, 16]):
+        """Paint four RGBA texels into the four pixels at byte offset
+        `off`, with no clip to test."""
+        # Every byte but the alphas set, so OR-ing it into four texels
+        # leaves all 255 only if all four are opaque.
+        var colors_set = SIMD[DType.uint8, 16](255)
+        comptime for k in range(3, 16, 4):
+            colors_set[k] = 0
+        if self.copies and (bytes | colors_set).reduce_and() == 255:
+            s.px.unsafe_store[width=16](offset=off, val=bytes)
+            return
+        var a = _alphas(bytes)
+        if a.reduce_or() == 0:
+            return
+        var rgb: SIMD[DType.uint16, 16]
+        if self.silhouetted:
+            # `_silhouette`, four at a time.
+            rgb = self.silhouette_lanes
+            a = (UInt16(self.silhouette.alpha) * a + 127) // 255
+        else:
+            # `_tinted`, four at a time.
+            rgb = colors_set.eq(0).select(
+                SIMD[DType.uint16, 16](255), bytes.cast[DType.uint16]()
+            )
+            if self.recolored:
+                rgb = (rgb * self.tint_lanes + 127) // 255
+            if self.faded:
+                a = a * UInt16(self.tint.alpha) // 255
+        _composite_lanes(s.px, off, rgb, a, self.mode)
+
+    @always_inline
+    def composite_one[
+        o: Origin[mut=True], //, clipped: Bool
+    ](self, s: Surface[o], off: Int, bytes: SIMD[DType.uint8, 4]):
+        """Paint one RGBA texel into the pixel at byte offset `off`,
+        through `blend`: under a clip, or at the end of a row."""
+        var texel = Color(bytes[0], bytes[1], bytes[2], bytes[3])
+        if texel.alpha == 0:
+            return
+        blend[clipped=clipped, windowed=False](
+            s,
+            off,
+            _silhouette(
+                self.silhouette, texel.alpha
+            ) if self.silhouetted else _tinted(
+                texel, self.tint, self.recolored
+            ),
         )
 
 
@@ -1121,114 +1244,110 @@ def _blit_image[
     var columns = _footprints(sw, dw) if minified else List[Int]()
     var rows = _footprints(sh, dh) if minified else List[Int]()
 
-    # Four texels at a time, for a 1:1 blit with no clip to test pixel by
-    # pixel: `_composite_lanes` mixes each as `blend` would.
-    var alpha_lane = SIMD[DType.bool, 16](fill=False)
-    comptime for k in range(3, 16, 4):
-        alpha_lane[k] = True
-    var tint_lanes = _lanes_of(tint)
-    var silhouette_lanes = _lanes_of(t)
-    var faded = tint.alpha != 255
-    # Every byte but the alphas set, so OR-ing it into four texels leaves
-    # all 255 only if all four are opaque.
-    var colors_set = SIMD[DType.uint8, 16](255)
-    comptime for k in range(3, 16, 4):
-        colors_set[k] = 0
-    var copies = (
-        not silhouetted
-        and not recolored
-        and not faded
-        and s._blend_mode == BlendMode.NORMAL
-    )
-
+    var paint = _TexelPaint(tint, t, silhouetted, recolored, s._blend_mode)
+    var column_spans = columns.unsafe_ptr()
+    var row_spans = rows.unsafe_ptr()
     for row in range(row_lo, row_hi):
         var dst_row_off = (y0 + row) * W * 4
+        var src_row_off = row * sw * 4
+        var y_lo = 0
+        var y_hi = 0
+        if minified:
+            y_lo = row_spans[unsafe_offset=row * 2]
+            y_hi = row_spans[unsafe_offset=row * 2 + 1]
+        elif not one_to_one:
+            src_row_off = (row * sh // dh) * sw * 4
+        var src_col = col_lo * sw // dw
+        var err = (col_lo * sw) % dw
+        # Each pixel's texel, then the pixels composited four at a time
+        # (`_TexelPaint.composite`), the row's last few, and every pixel
+        # under a clip, one at a time. A 1:1 row reads its texels
+        # straight; an enlarged one walks the nearest-neighbour columns; a
+        # shrunk one averages each footprint. Each has a loop of its own,
+        # so none tests the others' cases per pixel.
+        var col = col_lo
         if one_to_one:
-            var src_row_off = row * sw * 4
-            var col_mid = col_lo
             comptime if not clipped:
-                while col_mid + 4 <= col_hi:
-                    var bytes = sp.unsafe_load[width=16](
-                        offset=src_row_off + col_mid * 4
+                while col + 4 <= col_hi:
+                    paint.composite(
+                        s,
+                        dst_row_off + (x0 + col) * 4,
+                        sp.unsafe_load[width=16](offset=src_row_off + col * 4),
                     )
-                    if copies and (bytes | colors_set).reduce_and() == 255:
-                        # Four opaque texels, untinted: copied outright.
-                        s.px.unsafe_store[width=16](
-                            offset=dst_row_off + (x0 + col_mid) * 4, val=bytes
-                        )
-                        col_mid += 4
-                        continue
-                    var a = _alphas(bytes)
-                    if a.reduce_or() != 0:
-                        var rgb: SIMD[DType.uint16, 16]
-                        if silhouetted:
-                            # `_silhouette`, four at a time.
-                            rgb = silhouette_lanes
-                            a = (UInt16(t.alpha) * a + 127) // 255
-                        else:
-                            # `_tinted`, four at a time.
-                            rgb = alpha_lane.select(
-                                SIMD[DType.uint16, 16](255),
-                                bytes.cast[DType.uint16](),
-                            )
-                            if recolored:
-                                rgb = (rgb * tint_lanes + 127) // 255
-                            if faded:
-                                a = a * UInt16(tint.alpha) // 255
-                        _composite_lanes(
-                            s.px,
-                            dst_row_off + (x0 + col_mid) * 4,
-                            rgb,
-                            a,
-                            s._blend_mode,
-                        )
-                    col_mid += 4
-            for col in range(col_mid, col_hi):
-                var src_off = src_row_off + col * 4
-                var sa = sp[unsafe_offset=src_off + 3]
-                if sa == 0:
-                    continue
-                blend[clipped=clipped, windowed=False](
+                    col += 4
+            while col < col_hi:
+                paint.composite_one[clipped](
                     s,
                     dst_row_off + (x0 + col) * 4,
-                    _silhouette(t, sa) if silhouetted else _texel(
-                        sp, src_off, tint, recolored
+                    sp.unsafe_load[width=4](offset=src_row_off + col * 4),
+                )
+                col += 1
+        elif minified:
+            comptime if not clipped:
+                while col + 4 <= col_hi:
+                    var texels = Array[SIMD[DType.uint8, 4], 4](fill=0)
+                    comptime for k in range(4):
+                        texels[k] = _averaged(
+                            sp,
+                            sw,
+                            column_spans[unsafe_offset=(col + k) * 2],
+                            column_spans[unsafe_offset=(col + k) * 2 + 1],
+                            y_lo,
+                            y_hi,
+                        )
+                    paint.composite(
+                        s,
+                        dst_row_off + (x0 + col) * 4,
+                        texels[0]
+                        .join(texels[1])
+                        .join(texels[2].join(texels[3])),
+                    )
+                    col += 4
+            while col < col_hi:
+                paint.composite_one[clipped](
+                    s,
+                    dst_row_off + (x0 + col) * 4,
+                    _averaged(
+                        sp,
+                        sw,
+                        column_spans[unsafe_offset=col * 2],
+                        column_spans[unsafe_offset=col * 2 + 1],
+                        y_lo,
+                        y_hi,
                     ),
                 )
-        elif minified:
-            var y_lo = rows[row * 2]
-            var y_hi = rows[row * 2 + 1]
-            for col in range(col_lo, col_hi):
-                var texel = _averaged(
-                    sp, sw, columns[col * 2], columns[col * 2 + 1], y_lo, y_hi
-                )
-                if texel.alpha != 0:
-                    blend[clipped=clipped, windowed=False](
-                        s,
-                        dst_row_off + (x0 + col) * 4,
-                        _silhouette(t, texel.alpha) if silhouetted else _tinted(
-                            texel, tint, recolored
-                        ),
-                    )
+                col += 1
         else:
-            var src_row_off = (row * sh // dh) * sw * 4
-            var src_col = col_lo * sw // dw
-            var err = (col_lo * sw) % dw
-            for col in range(col_lo, col_hi):
-                var src_off = src_row_off + src_col * 4
-                var sa = sp[unsafe_offset=src_off + 3]
-                if sa != 0:
-                    blend[clipped=clipped, windowed=False](
+            comptime if not clipped:
+                while col + 4 <= col_hi:
+                    var texels = Array[SIMD[DType.uint8, 4], 4](fill=0)
+                    comptime for k in range(4):
+                        texels[k] = sp.unsafe_load[width=4](
+                            offset=src_row_off + src_col * 4
+                        )
+                        err += sw
+                        while err >= dw:
+                            err -= dw
+                            src_col += 1
+                    paint.composite(
                         s,
                         dst_row_off + (x0 + col) * 4,
-                        _silhouette(t, sa) if silhouetted else _texel(
-                            sp, src_off, tint, recolored
-                        ),
+                        texels[0]
+                        .join(texels[1])
+                        .join(texels[2].join(texels[3])),
                     )
+                    col += 4
+            while col < col_hi:
+                paint.composite_one[clipped](
+                    s,
+                    dst_row_off + (x0 + col) * 4,
+                    sp.unsafe_load[width=4](offset=src_row_off + src_col * 4),
+                )
                 err += sw
                 while err >= dw:
                     err -= dw
                     src_col += 1
+                col += 1
 
 
 @always_inline
@@ -1354,9 +1473,10 @@ def _blit_image_mapped[
                 if minified:
                     var span_u = _footprint(u, reach_u, sw)
                     var span_v = _footprint(v, reach_v, sh)
-                    texel = _averaged(
+                    var bytes = _averaged(
                         src, sw, span_u[0], span_u[1], span_v[0], span_v[1]
                     )
+                    texel = Color(bytes[0], bytes[1], bytes[2], bytes[3])
                 else:
                     var tu = min(max(Int(u), 0), sw - 1)
                     var tv = min(max(Int(v), 0), sh - 1)
