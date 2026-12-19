@@ -1,6 +1,6 @@
 # create.ui
 
-The user interface: widgets, such as `Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Label`, `Picture` (sized by `Scaling`), `Panel`, `Slider`, `ProgressBar`, `TextField`, `NumberField`, and `Dropdown`, which are values a program keeps, updates, and draws with `canvas.draw`, and the traits they share (`Widget`, `Hoverable`, `Clickable`); `UI`, which keeps widgets together, lays them out with `Column`, `Row`, and `Space` and scrolls them with `ScrollArea`, reached through `WidgetHandle`s; and the settings a `UI` draws them with, `StateLayers` and `FocusRing`.
+User interface: widgets, such as `Button`, `Slider`, and `TextField`, which a program keeps, updates, and draws with `canvas.draw`; and `UI`, which keeps widgets together and lays them out in `Column`s and `Row`s.
 
 ## Types
 
