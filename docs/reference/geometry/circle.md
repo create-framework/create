@@ -146,6 +146,24 @@ def scale(self, factor: Number, *, about: Point) -> Self
 
 It scaled evenly by `factor` about `about`: its radius, and its distance from `about`. A factor below 0 scales as 0, collapsing it onto `about`; this one is unchanged.
 
+### `merge`
+
+```mojo
+def merge[S: Region](self, other: S) -> Shape
+```
+
+A new shape covering both this and `other`, any shape: every point inside either is inside it, and where they overlap they become one, with no seam between them. Shapes that don't touch stay apart, as separate outlines of the one shape. Neither shape is changed.
+
+```mojo
+var keyhole = Circle((0, 40), 40).merge(
+    Triangle((0, 40), (-40, -60), (40, -60))
+)
+```
+
+The result's outlines are straight lines: a curved edge is cut
+into short ones, close to within a ten-thousandth of the curve's
+own size, as a `Shape`'s tests follow it.
+
 ## Special methods
 
 ### `__eq__`
