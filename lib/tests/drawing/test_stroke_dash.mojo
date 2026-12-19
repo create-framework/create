@@ -14,8 +14,11 @@ from std.testing import (
 )
 
 from create import *
-from create.drawing._dash import dash_path
+from create.drawing._command import polygon_command
+from create.drawing._dash import dash_path, dashed_stroke, dashes_within
+from create.drawing._lower import shape_pieces
 from create.drawing.style import _ResolvedStyle
+from create.math.transform import Transform
 
 
 def _canvas() raises -> Canvas:
@@ -709,18 +712,21 @@ def test_dashes_stay_in_the_stroke_across_a_notch() raises -> None:
                     )
 
 
-def _waisted(join: StrokeJoin, dashed: Bool) raises -> Canvas:
+def _waisted(
+    join: StrokeJoin, cap: StrokeCap, dashed: Bool, dash: Float64 = 28.96
+) raises -> Canvas:
     # A shape pinched in at two dents, stroked 16 thick inside. At each dent
     # the dashes' middle line is bevelled or rounded, and a dash along that
-    # join reaches past the dent, though its corners lie on the shape's
-    # edges either side.
+    # join, or a cap beside it, reaches past the dent, though its corners
+    # lie on the shape's edges either side.
     var canvas = Canvas(140, 140, antialiasing=Antialiasing.OFF)
     canvas.translate(Vector(0.0137, 0.0291))
     canvas.disable_fill()
     canvas.stroke(Color.WHITE, 16)
     canvas.stroke_join(join)
+    canvas.stroke_cap(cap)
     if dashed:
-        canvas.stroke_dash(StrokeDash(28.96, 9.04))
+        canvas.stroke_dash(StrokeDash(dash, 38.0 - dash))
     canvas.polygon(
         (8.23, -1.39),
         (15.61, 9.94),
@@ -736,23 +742,66 @@ def _waisted(join: StrokeJoin, dashed: Bool) raises -> Canvas:
 
 def test_dashes_stay_in_the_stroke_round_a_dent() raises -> None:
     for join in [StrokeJoin.BEVEL, StrokeJoin.ROUND, StrokeJoin.MITER]:
-        var solid_canvas = _waisted(join, False)
-        var dashed_canvas = _waisted(join, True)
-        var solid = solid_canvas.snapshot()
-        var dashed = dashed_canvas.snapshot()
-        for y in range(140):
-            for x in range(140):
-                if (
-                    dashed.pixel(x, y) == Color.WHITE
-                    and solid.pixel(x, y) != Color.WHITE
-                ):
-                    raise Error(
-                        String(join)
-                        + ": a dash outside the stroke at column "
-                        + String(x)
-                        + ", row "
-                        + String(y)
-                    )
+        for cap in [StrokeCap.BUTT, StrokeCap.SQUARE, StrokeCap.ROUND]:
+            # Dashes of many lengths, so some end beside each dent.
+            for step in range(12):
+                var dash = 4.0 + 2.0 * Float64(step)
+                var solid_canvas = _waisted(join, cap, False)
+                var dashed_canvas = _waisted(join, cap, True, dash)
+                var solid = solid_canvas.snapshot()
+                var dashed = dashed_canvas.snapshot()
+                for y in range(140):
+                    for x in range(140):
+                        if (
+                            dashed.pixel(x, y) == Color.WHITE
+                            and solid.pixel(x, y) != Color.WHITE
+                        ):
+                            raise Error(
+                                String(join)
+                                + ", "
+                                + String(cap)
+                                + ", dashes "
+                                + String(dash)
+                                + ": a dash outside the stroke at column "
+                                + String(x)
+                                + ", row "
+                                + String(y)
+                            )
+
+
+def test_a_dash_round_a_dent_is_the_band_s_own_wedge() raises -> None:
+    # Stroked inside, the band round each of a star's dents is a wedge
+    # from the dent, and a dash there is that wedge: wholly in the band, so
+    # nothing is cut, and no dent is left for the dashes to be checked at.
+    for join in [StrokeJoin.ROUND, StrokeJoin.BEVEL]:
+        var style = _ResolvedStyle()
+        style.stroke_thickness = 6
+        style.stroke_join = join
+        var solid = polygon_command(
+            Transform(),
+            style,
+            Polygon.star((0, 0), 40, 18, 7).vertices.copy(),
+        )
+        style.stroke_dash = StrokeDash(12, 6)
+        var c = polygon_command(
+            Transform(),
+            style,
+            Polygon.star((0, 0), 40, 18, 7).vertices.copy(),
+        )
+        var tangled = False
+        var parted = List[Point]()
+        var dashes = dashed_stroke(c, Transform(), 1.0, tangled, parted)
+        assert_equal(len(parted), 0, String(join))
+        var band = shape_pieces(solid, Transform(), 1.0)
+        var kept = dashes_within(
+            dashes,
+            band.stroke_quads,
+            band.stroke_polygons,
+            notched=tangled,
+            parted=parted,
+        )
+        assert_equal(len(kept.quads), len(dashes.quads), String(join))
+        assert_equal(len(kept.polygons), len(dashes.polygons), String(join))
 
 
 def _dented(dashed: Bool) raises -> Canvas:

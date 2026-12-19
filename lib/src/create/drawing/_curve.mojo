@@ -148,6 +148,8 @@ def stroke_pieces(
     axis: Vector = Vector(1.0, 0.0),
     *,
     open: Bool = False,
+    cap_start: Bool = True,
+    cap_end: Bool = True,
 ) -> StrokePieces:
     """The `width`-thick band along the polyline `points`, as quads (four
     corners each, in order around the quad's edge, quad after quad), the
@@ -165,13 +167,14 @@ def stroke_pieces(
     The two open ends are finished by `cap`: `BUTT` flush, `SQUARE` with
     the end quads pushed out by half the width, `ROUND` with a half disc
     each, which starts and ends on exactly the end quad's two corners so
-    the two share that edge. A polyline that ends where it starts, around
-    at least three distinct points, is a ring instead, unless it is `open`:
-    it has no ends, and its last quad meets its first at a joint like any
-    other. Repeated
-    points are skipped. A polyline of no length is a dot under `ROUND` (one
-    disc), a square turned to `axis` (the local x axis in device space)
-    under `SQUARE`, and nothing under `BUTT`.
+    the two share that edge. An end without `cap_start` or `cap_end` is
+    flush whatever `cap` is, to meet a piece built apart. A polyline that
+    ends where it starts, around at least three distinct points, is a ring
+    instead, unless it is `open`: it has no ends, and its last quad meets
+    its first at a joint like any other. Repeated points are skipped. A
+    polyline of no length is a dot under `ROUND` (one disc), a square
+    turned to `axis` (the local x axis in device space) under `SQUARE`,
+    and nothing under `BUTT`.
 
     Where the path bends more tightly than half the width, the inside of
     the bend would fold: each quad's inner edge would run backwards and
@@ -202,8 +205,10 @@ def stroke_pieces(
     var n = len(path)
     var segments = n if closed else n - 1
     if not closed and cap == StrokeCap.SQUARE:
-        path[0] = _pushed_out(path[0], path[1], half)
-        path[n - 1] = _pushed_out(path[n - 1], path[n - 2], half)
+        if cap_start:
+            path[0] = _pushed_out(path[0], path[1], half)
+        if cap_end:
+            path[n - 1] = _pushed_out(path[n - 1], path[n - 2], half)
     var directions = List[Vector](capacity=segments)
     var normals = List[Vector](capacity=segments)
     for i in range(segments):
@@ -364,10 +369,12 @@ def stroke_pieces(
         out.quads.append(right_out[i])
 
     if not closed and cap == StrokeCap.ROUND:
-        out.polygons.append(_half_disc(path[0], normals[0] * half, half))
-        out.polygons.append(
-            _half_disc(path[n - 1], -normals[segments - 1] * half, half)
-        )
+        if cap_start:
+            out.polygons.append(_half_disc(path[0], normals[0] * half, half))
+        if cap_end:
+            out.polygons.append(
+                _half_disc(path[n - 1], -normals[segments - 1] * half, half)
+            )
     return out^
 
 
