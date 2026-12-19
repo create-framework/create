@@ -888,13 +888,14 @@ checks that, pixel for pixel, for every kind of command.
 - **Prepare, then draw.** `CpuReplay.replay` runs in two steps. `_prepare`, on the calling thread,
   builds everything the frame's commands are drawn from beside their own fields, as a `_Frame`: each
   clip's rows (`_ClipRows`), and for each command a `_Prepared` holding its laid-out glyphs, its
-  blurred shadow masks, and its inset layer. A cached image shadow mask is held as a share of the
-  cache's `ArcPointer`, so emptying the cache part-way through a frame loses none. Then `_draw`
-  draws a window of rows from the `_Frame`. It changes nothing but the window's pixels and a
-  `_Scratch`, the working memory of one thread, so the tiles share the glyph cache, the images, the
-  masks, and the clip rows read-only, and each thread has a scratch of its own, kept on `CpuReplay`
-  between frames. A new feature that builds or caches something keeps it in `_prepare`, not in
-  `_draw`.
+  blurred shadow masks, its inset layer, and the pieces a shape is cut into (`shape_pieces`), which
+  for a polygon of many edges cost far more to cut than to fill. A cached image shadow mask is held
+  as a share of the cache's `ArcPointer`, so emptying the cache part-way through a frame loses none.
+  Then `_draw` draws a window of rows from the `_Frame`. It changes nothing but the window's pixels
+  and a `_Scratch`, the working memory of one thread, so the tiles share the glyph cache, the
+  images, the masks, and the clip rows read-only, and each thread has a scratch of its own, kept on
+  `CpuReplay` between frames. A new feature that builds or caches something keeps it in `_prepare`,
+  not in `_draw`.
 - **Binning.** `_prepare` also gives each command the rows it can write, and `_draw` skips a command
   whose rows miss the tile's (`_Prepared.misses`). A shape's or an image's rows are its local box
   mapped onto the device (`shape_rows`), widened by `ROW_MARGIN` for an antialiased edge and a
