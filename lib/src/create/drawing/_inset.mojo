@@ -143,9 +143,12 @@ def _analytic_uncovered(
     var height = y1 - y0
     var sminv = sm.inverse()
     var out = List[UInt8](length=width * height, fill=255)
-    # Blurred, four pixels' coverage at a time, a lane each.
-    comptime lanes = 4
-    var offsets = SIMD[DType.float64, lanes](0.5, 1.5, 2.5, 3.5)
+    # Blurred, eight pixels' coverage at a time, a lane each, as the
+    # replay's shadows do.
+    comptime lanes = 8
+    var offsets = SIMD[DType.float64, lanes](
+        0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5
+    )
     var o = out.unsafe_ptr()
     for y in range(height):
         if blur > 0:
