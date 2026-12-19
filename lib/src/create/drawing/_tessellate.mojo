@@ -125,9 +125,29 @@ struct VertexBuffer(Movable):
     """
 
     var data: List[Float32]
+    var _circles: List[List[SIMD[DType.float64, 2]]]
+    """The unit circle cut into `n` segments, at index `n`: the cosine and
+    sine of each of its `n + 1` points, the last the first again. Worked out
+    on first use, so a circle costs no trigonometry after the first of its
+    segment count."""
 
     def __init__(out self):
         self.data = List[Float32]()
+        self._circles = List[List[SIMD[DType.float64, 2]]]()
+
+    def cut_unit_circle(mut self, n: Int):
+        """Make `_circles[n]` the `n + 1` points of the unit circle cut
+        into `n` segments, counter-clockwise from `(1, 0)`, as `(cos, sin)`
+        pairs, unless it already is."""
+        while len(self._circles) <= n:
+            self._circles.append(List[SIMD[DType.float64, 2]]())
+        if len(self._circles[n]) == 0:
+            var step = 2.0 * PI / Float64(n)
+            var points = List[SIMD[DType.float64, 2]](capacity=n + 1)
+            for i in range(n + 1):
+                var a = Float64(i) * step
+                points.append(SIMD[DType.float64, 2](cos(a), sin(a)))
+            self._circles[n] = points^
 
     def clear(mut self):
         """Drop the vertices, keep the allocation."""
@@ -252,12 +272,14 @@ def _corner_fan(
     `span` is a parameter rather than a fixed quarter turn."""
     var step = span / Float64(n)
     var centre = m._apply_xy(ccx, ccy)
+    # Each point ends one segment and starts the next, so it is worked out
+    # once and carried over.
+    var p0 = m._apply_xy(ccx + cos(angle0) * r, ccy + sin(angle0) * r)
     for i in range(n):
-        var a0 = angle0 + Float64(i) * step
         var a1 = angle0 + Float64(i + 1) * step
-        var p0 = m._apply_xy(ccx + cos(a0) * r, ccy + sin(a0) * r)
         var p1 = m._apply_xy(ccx + cos(a1) * r, ccy + sin(a1) * r)
         vb.triangle(centre[0], centre[1], p0[0], p0[1], p1[0], p1[1], color)
+        p0 = p1
 
 
 def _corner_ring_fan(
@@ -278,14 +300,21 @@ def _corner_ring_fan(
         _corner_fan(vb, m, ccx, ccy, r_outer, angle0, PI / 2.0, n, color)
         return
     var step = (PI / 2.0) / Float64(n)
+    # Each pair of points ends one segment and starts the next, so it is
+    # worked out once and carried over.
+    var c0 = cos(angle0)
+    var s0 = sin(angle0)
+    var o0 = m._apply_xy(ccx + c0 * r_outer, ccy + s0 * r_outer)
+    var i0 = m._apply_xy(ccx + c0 * r_inner, ccy + s0 * r_inner)
     for i in range(n):
-        var a0 = angle0 + Float64(i) * step
         var a1 = angle0 + Float64(i + 1) * step
-        var o0 = m._apply_xy(ccx + cos(a0) * r_outer, ccy + sin(a0) * r_outer)
-        var o1 = m._apply_xy(ccx + cos(a1) * r_outer, ccy + sin(a1) * r_outer)
-        var i0 = m._apply_xy(ccx + cos(a0) * r_inner, ccy + sin(a0) * r_inner)
-        var i1 = m._apply_xy(ccx + cos(a1) * r_inner, ccy + sin(a1) * r_inner)
+        var c1 = cos(a1)
+        var s1 = sin(a1)
+        var o1 = m._apply_xy(ccx + c1 * r_outer, ccy + s1 * r_outer)
+        var i1 = m._apply_xy(ccx + c1 * r_inner, ccy + s1 * r_inner)
         vb.quad(i0[0], i0[1], o0[0], o0[1], o1[0], o1[1], i1[0], i1[1], color)
+        o0 = o1
+        i0 = i1
 
 
 def _rounded_rect_fill(
@@ -506,7 +535,6 @@ def emit_circle(
         return
     var sf = pixel_scale(m, scale)
     var n = circle_segments(r * sf)
-    var step = 2.0 * PI / Float64(n)
 
     var inner = r - Float64(stroke_thickness_px(c.paint, m, scale)) / sf
     var stroked = c.paint._stroke_visible() and inner > 0.0
@@ -526,29 +554,27 @@ def emit_circle(
     # The fan first, then the ring, so the fan's vertices are one run for
     # `_shade_fill`.
     var first = vb.count()
+    # Each point ends one segment and starts the next, so it is worked out
+    # once and carried over, in the fan and in the ring.
+    vb.cut_unit_circle(n)
     if fill_on:
+        var p0 = m._apply_xy(cx + fill_r, cy)
         for i in range(n):
-            var a0 = Float64(i) * step
-            var a1 = Float64(i + 1) * step
-            var p0 = m._apply_xy(cx + cos(a0) * fill_r, cy + sin(a0) * fill_r)
-            var p1 = m._apply_xy(cx + cos(a1) * fill_r, cy + sin(a1) * fill_r)
+            var u = vb._circles[n][i + 1]
+            var p1 = m._apply_xy(cx + u[0] * fill_r, cy + u[1] * fill_r)
             vb.triangle(
                 centre[0], centre[1], p0[0], p0[1], p1[0], p1[1], fill_c
             )
+            p0 = p1
         if shaded:
             _shade_fill(vb, first, c, ramp_row)
     if stroked:
+        var o0 = m._apply_xy(cx + r, cy)
+        var i0 = m._apply_xy(cx + inner, cy)
         for i in range(n):
-            var a0 = Float64(i) * step
-            var a1 = Float64(i + 1) * step
-            var c0 = cos(a0)
-            var s0 = sin(a0)
-            var c1 = cos(a1)
-            var s1 = sin(a1)
-            var o0 = m._apply_xy(cx + c0 * r, cy + s0 * r)
-            var o1 = m._apply_xy(cx + c1 * r, cy + s1 * r)
-            var i0 = m._apply_xy(cx + c0 * inner, cy + s0 * inner)
-            var i1 = m._apply_xy(cx + c1 * inner, cy + s1 * inner)
+            var u = vb._circles[n][i + 1]
+            var o1 = m._apply_xy(cx + u[0] * r, cy + u[1] * r)
+            var i1 = m._apply_xy(cx + u[0] * inner, cy + u[1] * inner)
             vb.quad(
                 i0[0],
                 i0[1],
@@ -560,6 +586,8 @@ def emit_circle(
                 i1[1],
                 c.paint.stroke_color,
             )
+            o0 = o1
+            i0 = i1
 
 
 def emit_pieces(
