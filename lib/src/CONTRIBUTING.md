@@ -157,7 +157,8 @@ and `Input`, `Canvas`, `Random`), nor a `UI` with its widgets and the layout pie
 (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where its widget is,
 `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font` prints as it
 is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON` prints as
-compact JSON text, its own source form; `Table` and `TableRow` are containers and not printable.
+compact JSON text, its own source form, and `XML` as compact XML text; `Table` and `TableRow` are
+containers and not printable.
 
 ## Failures and error messages
 

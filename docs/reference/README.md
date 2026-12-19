@@ -82,9 +82,9 @@ Sound: `Sound` (the asset), `Audio` (the playback device) and `Playback` (one pl
 
 ## [`create.data`](data/README.md)
 
-Data files: `Table` and `TableRow` for CSV and TSV, and `JSON`.
+Data files: `Table` and `TableRow` for CSV and TSV, `JSON`, and `XML`.
 
-- **Types:** [`Table`](data/table.md), [`TableRow`](data/tablerow.md), [`JSON`](data/json.md), [`JSONKind`](data/jsonkind.md)
+- **Types:** [`Table`](data/table.md), [`TableRow`](data/tablerow.md), [`JSON`](data/json.md), [`JSONKind`](data/jsonkind.md), [`XML`](data/xml.md)
 
 ## [`create.ui`](ui/README.md)
 

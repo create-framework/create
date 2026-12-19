@@ -31,5 +31,33 @@ def test_negative_json_indent_stops() raises:
     )
 
 
+def test_xml_stops() raises:
+    assert_stops(
+        "stops_data.mojo",
+        "xml-indent",
+        "XML.save: indent must be 0 or more, got -1",
+    )
+    assert_stops(
+        "stops_data.mojo",
+        "xml-name",
+        'XML: name must be an XML name, got "1st"',
+    )
+    assert_stops(
+        "stops_data.mojo",
+        "xml-append",
+        'XML.append: name must be an XML name, got "two words"',
+    )
+    assert_stops(
+        "stops_data.mojo",
+        "xml-set",
+        'XML.set: name must be an XML name, got "x="',
+    )
+    assert_stops(
+        "stops_data.mojo",
+        "xml-remove",
+        "XML.remove: element must be a child of this one, got <b>",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

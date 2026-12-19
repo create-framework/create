@@ -37,6 +37,17 @@ def exercise() raises:
     var player = save["player"].detach()
     print(player)
 
+    var map = XML.parse('<map width="20"><layer name="ground"/></map>')
+    var width = map.int("width")
+    for layer in map.children("layer"):
+        print(layer.string("name"), layer.text())
+    var scores = XML("scores")
+    var entry = scores.append("score")
+    entry.set("name", "Ada")
+    entry.set("points", 1200)
+    entry.set_text("first")
+    print(width, len(map.find_all("layer")), map.has_child("layer"), scores)
+
     var table = Table.parse("name,score\nAda,120\nGrace,95\nAlan,140")
     table.add_row(["Linus", "80"])
     ref row = table.add_row()
@@ -62,6 +73,8 @@ def exercise() raises:
     if len(argv()) > 99:  # never true: no file is read or written
         var loaded = JSON.load("config.json")
         loaded.save("config.json")
+        var tiles = XML.load("map.tmx")
+        tiles.save("map.tmx")
         var scores = Table.load("scores.csv")
         scores.save("scores.csv")
 

@@ -75,6 +75,7 @@ nav = [
       "guide/data/files.md",
       "guide/data/tables.md",
       "guide/data/json.md",
+      "guide/data/xml.md",
     ] },
     { "Maths" = [
       "guide/math/index.md",

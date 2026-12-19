@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE map SYSTEM "map.dtd" [
+  <!-- a subset, which is skipped -->
+]>
+<!-- A small Tiled map. -->
+<map version="1.10" width="20" height="15" infinite="0">
+  <tileset firstgid="1" source="tiles.tsx"/>
+  <layer id="1" name="ground" visible="true">
+    <data encoding="csv">1,2,3</data>
+  </layer>
+  <layer id="2" name="trees &amp; rocks" opacity="0.5">
+    <data encoding="csv">4,5,6</data>
+  </layer>
+  <objectgroup name="spawns">
+    <object x="32" y="48"/>
+  </objectgroup>
+</map>

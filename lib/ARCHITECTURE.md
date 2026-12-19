@@ -21,7 +21,7 @@ internals](#package-internals).
 | `text` | `lib/src/create/text/` | `Font`, `FontWeight`, and the packaged Noto faces |
 | `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device), `Playback` |
 | `animation` | `lib/src/create/animation/` | The playheads: `Tween`, and `Animation` (a sprite's frames) with its `Animator` |
-| `data` | `lib/src/create/data/` | `Table`/`TableRow` (CSV/TSV), `JSON`, `JSONKind` |
+| `data` | `lib/src/create/data/` | `Table`/`TableRow` (CSV/TSV), `JSON`, `JSONKind`, `XML` |
 | `files` | `lib/src/create/files/` | A program's own files: reading and saving text, folders, `save_path`, and `source_path` |
 | `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Number`, `Random`, `Noise`, easing, and the maths functions, which take a `Number` |
 | `color` | `lib/src/create/color/` | `Color`, `BlendMode`, and the colour schemes and roles a style can name |
@@ -260,8 +260,8 @@ run native`), and a program calls into it. That machinery is:
 - a widget's own update, drawing, and look, for a widget used outside a `UI` (`widget.update`,
   `canvas.draw(widget)`, and its constructor);
 - every loader and save: reading and decoding an `Image`, an `Animation`'s frames, a `Font`, a
-  `Sound`, parsing and saving `JSON` and a `Table`, and `load_text` and `save_text`. The program
-  resolves the path, where the calling line is known, and the library reads the file.
+  `Sound`, parsing and saving `JSON`, `XML`, and a `Table`, and `load_text` and `save_text`. The
+  program resolves the path, where the calling line is known, and the library reads the file.
 
 The reason is build time. A program is compiled from source, along with every function in Create it
 reaches. If this machinery were compiled into each program, it would make even small programs
