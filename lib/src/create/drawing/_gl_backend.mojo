@@ -78,6 +78,7 @@ from ._gl import (
     GL_DECR,
     GL_DST_COLOR,
     GL_EQUAL,
+    GL_NOTEQUAL,
     GL_FALSE,
     GL_FLOAT,
     GL_FRAGMENT_SHADER,
@@ -85,6 +86,7 @@ from ._gl import (
     GL_FUNC_REVERSE_SUBTRACT,
     GL_INCR,
     GL_INVERT,
+    GL_REPLACE,
     GL_INFO_LOG_LENGTH,
     GL_KEEP,
     GL_LINEAR,
@@ -719,6 +721,11 @@ struct GLRenderer(Movable):
     var clip_depth: Int
     """How many levels of clips the stencil holds for `clip`: the value a
     pixel inside it holds, 0 with no clip."""
+    var tag: Int
+    """The stencil value the last stroke `_once` drew without a clip marked
+    its samples with, 1 to 255; 0 when the stencil may hold anything else,
+    such as a clip's levels or the last frame's tags, so the next such
+    stroke clears it first."""
     var draw_calls: Int
     """Batches flushed by the last `render`. Read by the bench example and the
     Phase 8 performance work; it costs one increment a batch."""
@@ -752,6 +759,7 @@ struct GLRenderer(Movable):
         self.viewport_h = 0
         self.clip = 0
         self.clip_depth = 0
+        self.tag = 0
         self.atlas = _gen_object(self.gl.gen_textures)
         self.glyphs = Dict[Int, _AtlasRect]()
         self.shelf_x = _ATLAS_PAD
@@ -1093,6 +1101,7 @@ struct GLRenderer(Movable):
 
         self.vertices.clear()
         self.draw_calls = 0
+        self.tag = 0
         for ref c in cmds:
             # A command that covers nothing under its transform is skipped
             # before anything is set or aligned for it, as `CpuReplay._one`
@@ -1771,6 +1780,7 @@ struct GLRenderer(Movable):
         self._flush()
         self.clip = id
         self.clip_depth = 0
+        self.tag = 0
         if id == 0:
             self.gl.disable(GL_STENCIL_TEST)
             return
@@ -1811,7 +1821,27 @@ struct GLRenderer(Movable):
         a batch of its own, a piece paints only samples inside the clip and
         not yet marked, and marks them. The marks are cleared after, leaving
         the clip's levels in the low bits as they were.
+
+        Without a clip, the stencil holds nothing else, so each such stroke
+        marks its samples with a value of its own instead (`tag`), and
+        paints only samples that don't hold it yet. The marks then need no
+        clearing after each stroke, which cost a clear of the whole
+        stencil: only once every 255 strokes, when the values run out.
         """
+        if self.clip == 0:
+            self._flush()
+            if self.tag == 0 or self.tag == 255:
+                self.gl.clear(GL_STENCIL_BUFFER_BIT)
+                self.tag = 0
+            self.tag += 1
+            self.gl.enable(GL_STENCIL_TEST)
+            self.gl.stencil_func(GL_NOTEQUAL, Int32(self.tag), 0xFF)
+            self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_REPLACE)
+            emit_pieces(self.vertices, c, pieces, row)
+            self._flush()
+            self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_KEEP)
+            self.gl.disable(GL_STENCIL_TEST)
+            return
         debug_assert(
             self.clip_depth < _PAINTED,
             "the clip is nested too deeply to leave the stencil's top bit",
