@@ -112,6 +112,10 @@ from ._gl import (
     GL_TEXTURE_MAG_FILTER,
     GL_TEXTURE_MIN_FILTER,
     GL_TEXTURE_WRAP_S,
+    GL_TEXTURE_SWIZZLE_A,
+    GL_TEXTURE_SWIZZLE_B,
+    GL_TEXTURE_SWIZZLE_G,
+    GL_TEXTURE_SWIZZLE_R,
     GL_TEXTURE_WRAP_T,
     GL_TRIANGLES,
     GL_UNPACK_ALIGNMENT,
@@ -1666,12 +1670,17 @@ struct GLRenderer(Movable):
 
     def _frame_texture(mut self, mask: BlurredMask) raises -> Int:
         """`mask` as a texture on an image slot for this frame only, and
-        that slot: white, the mask in alpha, so `MODE_SILHOUETTE` reads
-        it."""
-        var rgba = List[UInt8](length=mask.width * mask.height * 4, fill=255)
-        for i in range(mask.width * mask.height):
-            rgba[i * 4 + 3] = mask.pixels[i]
-        return self._frame_texture(rgba, mask.width, mask.height)
+        that slot. It is uploaded one byte a texel and read as white with
+        the mask in alpha, so `MODE_SILHOUETTE` reads it."""
+        var name = self._upload(
+            mask.width,
+            mask.height,
+            Int(mask.pixels.unsafe_ptr()),
+            GL_NEAREST,
+            alpha_only=True,
+        )
+        self.frame_textures.append(name)
+        return self._bind(name)
 
     def _frame_texture(
         mut self, rgba: List[UInt8], width: Int, height: Int
@@ -1687,11 +1696,18 @@ struct GLRenderer(Movable):
         return self._bind(name)
 
     def _upload(
-        mut self, width: Int, height: Int, pixels: Int, filter: Int32
+        mut self,
+        width: Int,
+        height: Int,
+        pixels: Int,
+        filter: Int32,
+        alpha_only: Bool = False,
     ) raises -> UInt32:
         """A new RGBA texture of the `width` x `height` pixels at address
         `pixels`, uploaded on `_UPLOAD_UNIT`, which no batch samples, so
-        nothing need be flushed first; `_bind` puts it on an image slot."""
+        nothing need be flushed first; `_bind` puts it on an image slot.
+        With `alpha_only`, `pixels` holds one byte a texel, read as white
+        with that byte in alpha: a quarter of the upload."""
         var name = _gen_object(self.gl.gen_textures)
         self.gl.active_texture(GL_TEXTURE0 + UInt32(_UPLOAD_UNIT))
         self.gl.bind_texture(GL_TEXTURE_2D, name)
@@ -1699,14 +1715,22 @@ struct GLRenderer(Movable):
         self.gl.tex_image_2d(
             GL_TEXTURE_2D,
             0,
-            GL_RGBA8,
+            GL_R8 if alpha_only else GL_RGBA8,
             Int32(width),
             Int32(height),
             0,
-            GL_RGBA,
+            GL_RED if alpha_only else GL_RGBA,
             GL_UNSIGNED_BYTE,
             pixels,
         )
+        if alpha_only:
+            var one = Int32(GL_ONE)
+            self.gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, one)
+            self.gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_G, one)
+            self.gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, one)
+            self.gl.tex_parameteri(
+                GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, Int32(GL_RED)
+            )
         self.gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter)
         self.gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter)
         self.gl.tex_parameteri(
