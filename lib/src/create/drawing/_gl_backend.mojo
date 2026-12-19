@@ -36,6 +36,7 @@ translucent one is a full-drawable quad in the batch, which blends, and an
 """
 
 from std.collections import Dict, Optional
+from std.math import ceil, floor
 from std.memory import unsafe_memcpy
 
 from create._bytes import cstr
@@ -103,6 +104,7 @@ from ._gl import (
     GL_RED,
     GL_SRC_ALPHA,
     GL_STENCIL_BUFFER_BIT,
+    GL_SCISSOR_TEST,
     GL_STENCIL_TEST,
     GL_STREAM_DRAW,
     GL_TRUE,
@@ -730,6 +732,14 @@ struct GLRenderer(Movable):
     its samples with, 1 to 255; 0 when the stencil may hold anything else,
     such as a clip's levels or the last frame's tags, so the next such
     stroke clears it first."""
+    var stencil_box: SIMD[DType.float32, 4]
+    """The device pixels, as `(x0, y0, x1, y1)`, the stencil may hold
+    anything but 0 in: what was drawn into it since its last clear, which
+    clears only this box. The whole frame when that is unknown, at the
+    start of a `render`."""
+    var stencil_writes: Bool
+    """Whether batches are drawn into the stencil now, so each flush grows
+    `stencil_box` by what it draws."""
     var draw_calls: Int
     """Batches flushed by the last `render`. Read by the bench example and the
     Phase 8 performance work; it costs one increment a batch."""
@@ -764,6 +774,8 @@ struct GLRenderer(Movable):
         self.clip = 0
         self.clip_depth = 0
         self.tag = 0
+        self.stencil_box = SIMD[DType.float32, 4](0.0)
+        self.stencil_writes = False
         self.atlas = _gen_object(self.gl.gen_textures)
         self.glyphs = Dict[Int, _AtlasRect]()
         self.shelf_x = _ATLAS_PAD
@@ -1106,6 +1118,10 @@ struct GLRenderer(Movable):
         self.vertices.clear()
         self.draw_calls = 0
         self.tag = 0
+        # The last frame's marks, or another renderer's, may be anywhere.
+        self.stencil_box = SIMD[DType.float32, 4](
+            0.0, 0.0, Float32(width), Float32(height)
+        )
         for ref c in cmds:
             # A command that covers nothing under its transform is skipped
             # before anything is set or aligned for it, as `CpuReplay._one`
@@ -1814,8 +1830,9 @@ struct GLRenderer(Movable):
             chain.append(at)
             at = clips[at - 1].parent
         self.gl.enable(GL_STENCIL_TEST)
-        self.gl.clear(GL_STENCIL_BUFFER_BIT)
+        self._clear_stencil()
         self.gl.color_mask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE)
+        self.stencil_writes = True
         for depth in range(1, len(chain) + 1):
             ref level = clips[chain[len(chain) - depth] - 1]
             self.gl.stencil_func(GL_EQUAL, Int32(depth - 1), 0xFF)
@@ -1832,6 +1849,7 @@ struct GLRenderer(Movable):
             if covers_pixels(level.region):
                 self._one(level.region, images, text, width, height, scale)
             self._flush()
+        self.stencil_writes = False
         self.gl.color_mask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE)
         self.clip_depth = len(chain)
         self.gl.stencil_func(GL_EQUAL, Int32(self.clip_depth), 0xFF)
@@ -1855,14 +1873,16 @@ struct GLRenderer(Movable):
         if self.clip == 0:
             self._flush()
             if self.tag == 0 or self.tag == 255:
-                self.gl.clear(GL_STENCIL_BUFFER_BIT)
+                self._clear_stencil()
                 self.tag = 0
             self.tag += 1
             self.gl.enable(GL_STENCIL_TEST)
             self.gl.stencil_func(GL_NOTEQUAL, Int32(self.tag), 0xFF)
             self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_REPLACE)
             emit_pieces(self.vertices, c, pieces, row)
+            self.stencil_writes = True
             self._flush()
+            self.stencil_writes = False
             self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_KEEP)
             self.gl.disable(GL_STENCIL_TEST)
             return
@@ -1877,12 +1897,45 @@ struct GLRenderer(Movable):
         self.gl.stencil_mask(UInt32(_PAINTED))
         self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_INVERT)
         emit_pieces(self.vertices, c, pieces, row)
+        var marked = self.vertices.bounds()
         self._flush()
-        self.gl.clear(GL_STENCIL_BUFFER_BIT)
+        self._clear_stencil_in(marked)
         self.gl.stencil_mask(0xFF)
         self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_KEEP)
         if self.clip == 0:
             self.gl.disable(GL_STENCIL_TEST)
+
+    def _clear_stencil(mut self):
+        """Clear the stencil wherever it may hold anything (`stencil_box`),
+        and note that it holds nothing."""
+        self._clear_stencil_in(self.stencil_box)
+        self.stencil_box = SIMD[DType.float32, 4](
+            Float32.MAX, Float32.MAX, -Float32.MAX, -Float32.MAX
+        )
+
+    def _clear_stencil_in(mut self, box: SIMD[DType.float32, 4]):
+        """Clear the stencil, through its write mask, over the device pixels
+        `(x0, y0, x1, y1)` `box` touches, and a pixel round them: a clear of
+        the whole stencil, at a clip change or a stroke that overlaps
+        itself, measured as a fifth of a frame of many small clips."""
+        if box[0] > box[2] or box[1] > box[3]:
+            return
+        var x0 = max(Int(floor(box[0])) - 1, 0)
+        var y0 = max(Int(floor(box[1])) - 1, 0)
+        var x1 = min(Int(ceil(box[2])) + 1, self.viewport_w)
+        var y1 = min(Int(ceil(box[3])) + 1, self.viewport_h)
+        if x0 >= x1 or y0 >= y1:
+            return
+        # GL counts rows from the bottom.
+        self.gl.scissor(
+            Int32(x0),
+            Int32(self.viewport_h - y1),
+            Int32(x1 - x0),
+            Int32(y1 - y0),
+        )
+        self.gl.enable(GL_SCISSOR_TEST)
+        self.gl.clear(GL_STENCIL_BUFFER_BIT)
+        self.gl.disable(GL_SCISSOR_TEST)
 
     def _blend_mode(mut self, mode: BlendMode) raises:
         """Set the GL blend state for `mode`, flushing first if that changes
@@ -1940,6 +1993,14 @@ struct GLRenderer(Movable):
         var count = self.vertices.index_count()
         if count == 0:
             return
+        if self.stencil_writes:
+            var box = self.vertices.bounds()
+            self.stencil_box = SIMD[DType.float32, 4](
+                min(self.stencil_box[0], box[0]),
+                min(self.stencil_box[1], box[1]),
+                max(self.stencil_box[2], box[2]),
+                max(self.stencil_box[3], box[3]),
+            )
         var size = len(self.vertices.data) * 4
         var src = Int(self.vertices.data.unsafe_ptr())
         self.gl.bind_buffer(GL_ARRAY_BUFFER, self.vbo)

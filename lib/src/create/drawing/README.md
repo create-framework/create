@@ -510,15 +510,17 @@ the same shape cover the same pixels:
     built in full before the first command so it never reallocates under them.
 - **GPU:** the stencil buffer. When `c.clip` differs from what the stencil holds,
   `GLRenderer._apply_clip` flushes, clears the stencil, and draws the chain outermost first through
-  `_one` with colour writes off. Level `d` increments the pixels at `d − 1` that its region covers.
-  An inverted level increments everything at `d − 1`, then decrements its region. Draws then test
-  `EQUAL` to the depth. `glClear` ignores the stencil, so a clipped opaque clear is a quad. The
-  window requests 8 stencil bits; `_GLTarget` and the multisampled target attach a depth-stencil
-  renderbuffer. Under multisampling the stencil is per sample, so a GPU clip's edge is antialiased
-  like a shape's, as the CPU's is by coverage. The levels use the stencil's low 7 bits: its top bit
-  marks what a stroke that overlaps itself has painted (see Curves). Disabling `GL_MULTISAMPLE`
-  while writing the stencil would make it hard by the spec, but Mesa's llvmpipe then leaves part of
-  each interior pixel's samples unmarked, so don't retry it without checking on that driver.
+  `_one` with colour writes off. Every clear of the stencil is scissored to the box its writes since
+  the last clear cover (`stencil_box`, grown by each batch drawn into it), rather than the whole
+  frame. Level `d` increments the pixels at `d − 1` that its region covers. An inverted level
+  increments everything at `d − 1`, then decrements its region. Draws then test `EQUAL` to the
+  depth. `glClear` ignores the stencil, so a clipped opaque clear is a quad. The window requests 8
+  stencil bits; `_GLTarget` and the multisampled target attach a depth-stencil renderbuffer. Under
+  multisampling the stencil is per sample, so a GPU clip's edge is antialiased like a shape's, as
+  the CPU's is by coverage. The levels use the stencil's low 7 bits: its top bit marks what a stroke
+  that overlaps itself has painted (see Curves). Disabling `GL_MULTISAMPLE` while writing the
+  stencil would make it hard by the spec, but Mesa's llvmpipe then leaves part of each interior
+  pixel's samples unmarked, so don't retry it without checking on that driver.
 - Cost: on the GPU, a clip change is a flush plus one draw per level of its chain. On the CPU, each
   clip is one rasterisation of its region per frame (per capture too), plus an index lookup per
   span.

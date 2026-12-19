@@ -183,6 +183,18 @@ struct VertexBuffer(Movable):
         """Indices: three a triangle."""
         return len(self.indices)
 
+    def bounds(self) -> SIMD[DType.float32, 4]:
+        """The smallest box holding every vertex, as `(x0, y0, x1, y1)`:
+        empty, `x0 > x1`, when there are none."""
+        var low = SIMD[DType.float32, 2](Float32.MAX)
+        var high = SIMD[DType.float32, 2](-Float32.MAX)
+        var p = self.data.unsafe_ptr()
+        for i in range(len(self.data) // _VERTEX_FLOATS):
+            var at = p.unsafe_offset(i * _VERTEX_FLOATS).unsafe_load[width=2]()
+            low = min(low, at)
+            high = max(high, at)
+        return low.join(high)
+
     def join(mut self, a: Int, b: Int, c: Int):
         """The triangle through vertices `a`, `b`, and `c`."""
         var at = len(self.indices)
