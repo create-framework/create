@@ -671,6 +671,38 @@ never replaces an earlier one.
 A relative `path` is resolved against the directory of the calling
 source file, not the working directory, as `Image.load`'s is.
 
+```mojo
+def save_image(
+    mut self,
+    region: Rectangle,
+    path: Optional[String] = None,
+    pixel_scale: Number = SIMD(1),
+    transparent: Bool = False,
+    *,
+    naming: Optional[FileNaming] = None,
+) raises
+```
+
+Save what this frame has drawn inside `region` as a PNG of `region.width * pixel_scale` by `region.height * pixel_scale` pixels.
+
+Everything the whole-frame `save_image` says applies, with the
+region in place of the screen. `region` is in screen space, as
+`snapshot`'s is, so it is always upright. A turned region, a scale
+that is not more than 0, or a size that rounds to fewer than one
+pixel on either side stops the program. Outside the screen the file
+is transparent, or black unless `transparent` is set.
+
+```mojo
+# In `update`, once the frame is drawn: the top-left quarter.
+var quarter = Rectangle(
+    (canvas.left(), canvas.top()),
+    canvas.width() / 2,
+    canvas.height() / 2,
+    anchor=Align.TOP_LEFT,
+)
+canvas.save_image(quarter, "quarter.png")
+```
+
 ### `color_at`
 
 ```mojo
@@ -852,6 +884,36 @@ saved as `recording-0001.gif`, `recording-0002.gif`, and so on.
 
 A relative `path` is resolved against the directory of the calling
 source file, as `save_image`'s is.
+
+```mojo
+def start_recording(
+    mut self,
+    region: Rectangle,
+    path: Optional[String] = None,
+    *,
+    naming: Optional[FileNaming] = None,
+    seconds: OptionalNumber = None,
+    frames: Optional[Int] = None,
+    fps: Number = SIMD(30),
+    pixel_scale: Number = SIMD(1),
+    dither: Bool = False,
+    transparent: Bool = False,
+) raises
+```
+
+Record what the frames from this one on draw inside `region` as an animated GIF at `path`, `region.width * pixel_scale` by `region.height * pixel_scale` pixels.
+
+Everything the whole-screen `start_recording` says applies, with
+the region in place of the screen. Each frame is what
+`save_image(region)` would save. The region is the one given here
+for the whole recording: it doesn't follow anything that moves.
+Fewer pixels make a recording cheaper, so a small region slows a
+heavy scene down less than the whole screen does.
+
+`region` is in screen space, as `snapshot`'s is, so it is always
+upright. A turned region, or a size that rounds to fewer than one
+pixel on either side, stops the program. Outside the screen the
+recording is transparent, or black unless `transparent` is set.
 
 ### `stop_recording`
 

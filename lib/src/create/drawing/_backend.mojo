@@ -329,6 +329,8 @@ struct Backend(Movable):
         recording.window = window
         var first = not recording.seeded
         recording.seeded = True
+        var cropped = recording.cropped
+        var capture_base = recording.capture_base
         if not accumulate or restarted:
             mem.data = List[UInt8](length=mem.width * mem.height * 4, fill=0)
         if accumulate and first and seed:
@@ -352,6 +354,8 @@ struct Backend(Movable):
                 skip_letterbox=True,
                 skip_clear=transparent,
             )
+        if cropped:
+            _clear_off_screen(mem, capture_base, self.screen_w, self.screen_h)
         if slot:
             self.captures.add_frame(mem, slot.value())
         if self.captures.recording:
