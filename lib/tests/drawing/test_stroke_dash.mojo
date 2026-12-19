@@ -15,7 +15,12 @@ from std.testing import (
 
 from create import *
 from create.drawing._command import polygon_command
-from create.drawing._dash import dash_path, dashed_stroke, dashes_within
+from create.drawing._dash import (
+    _Corner,
+    dash_path,
+    dashed_stroke,
+    dashes_within,
+)
 from create.drawing._lower import shape_pieces
 from create.drawing.style import _ResolvedStyle
 from create.math.transform import Transform
@@ -789,7 +794,7 @@ def test_a_dash_round_a_dent_is_the_band_s_own_wedge() raises -> None:
             Polygon.star((0, 0), 40, 18, 7).vertices.copy(),
         )
         var tangled = False
-        var parted = List[Point]()
+        var parted = List[_Corner]()
         var dashes = dashed_stroke(c, Transform(), 1.0, tangled, parted)
         assert_equal(len(parted), 0, String(join))
         var band = shape_pieces(solid, Transform(), 1.0)
@@ -804,35 +809,29 @@ def test_a_dash_round_a_dent_is_the_band_s_own_wedge() raises -> None:
         assert_equal(len(kept.polygons), len(dashes.polygons), String(join))
 
 
-def _dented(dashed: Bool) raises -> Canvas:
-    # A shape with a dent, stroked 16 thick inside with square caps. Nearly
-    # without gaps, so one dash ends just short of the dent, where its cap
-    # reaches past it over less area than a dash's rounding error allows
-    # along all its edge.
+def _capped(
+    var corners: List[Point], join: StrokeJoin, dash: Optional[Float64]
+) raises -> Canvas:
+    # A shape stroked 16 thick inside with square caps, dashed nearly
+    # without gaps if `dash` is given.
     var canvas = Canvas(140, 140, antialiasing=Antialiasing.OFF)
     canvas.translate(Vector(0.0137, 0.0291))
     canvas.disable_fill()
     canvas.stroke(Color.WHITE, 16)
     canvas.stroke_alignment(StrokeAlign.INSIDE)
-    canvas.stroke_join(StrokeJoin.ROUND)
+    canvas.stroke_join(join)
     canvas.stroke_cap(StrokeCap.SQUARE)
-    if dashed:
-        canvas.stroke_dash(StrokeDash(13.660870345123671, 0.0005))
-    canvas.polygon(
-        (32.46295153541582, -5.345817137915218),
-        (15.31898880375305, 20.69367570640035),
-        (-10.27969174045115, 40.75696191962495),
-        (-12.460657700780821, 2.8967098455275635),
-        (-28.61325050504203, -8.187560429815967),
-        (1.7695906088111366, -42.4160005639777),
-        (5.446856493587689, -6.510760018138991),
-    )
+    if dash:
+        canvas.stroke_dash(StrokeDash(dash.value(), 0.0005))
+    canvas.draw(Polygon(corners^))
     return canvas^
 
 
-def test_a_cap_beside_a_dent_stays_in_the_stroke() raises -> None:
-    var solid_canvas = _dented(False)
-    var dashed_canvas = _dented(True)
+def _assert_capped_dashes_in_the_stroke(
+    corners: List[Point], join: StrokeJoin, dash: Float64
+) raises:
+    var solid_canvas = _capped(corners.copy(), join, None)
+    var dashed_canvas = _capped(corners.copy(), join, dash)
     var solid = solid_canvas.snapshot()
     var dashed = dashed_canvas.snapshot()
     for y in range(140):
@@ -847,6 +846,66 @@ def test_a_cap_beside_a_dent_stays_in_the_stroke() raises -> None:
                     + ", row "
                     + String(y)
                 )
+
+
+def test_a_cap_beside_a_dent_stays_in_the_stroke() raises -> None:
+    # One dash ends just short of a dent, where its cap reaches past it
+    # over less area than a dash's rounding error allows along all its
+    # edge.
+    _assert_capped_dashes_in_the_stroke(
+        [
+            Point(32.46295153541582, -5.345817137915218),
+            Point(15.31898880375305, 20.69367570640035),
+            Point(-10.27969174045115, 40.75696191962495),
+            Point(-12.460657700780821, 2.8967098455275635),
+            Point(-28.61325050504203, -8.187560429815967),
+            Point(1.7695906088111366, -42.4160005639777),
+            Point(5.446856493587689, -6.510760018138991),
+        ],
+        StrokeJoin.ROUND,
+        13.660870345123671,
+    )
+
+
+def test_a_cap_beside_a_mitred_dent_stays_in_the_stroke() raises -> None:
+    # The dent at (16.2, 17.8) turns so little that its round join is
+    # drawn as a mitre. A cap reaching past it crosses the hole in the
+    # middle of the thick stroke, its corners on the band either side.
+    _assert_capped_dashes_in_the_stroke(
+        [
+            Point(37.261621400330654, -2.0253146435509652),
+            Point(16.189156774923465, 17.761259170711615),
+            Point(-1.0912844260357184, 41.84214218101022),
+            Point(-24.47964853694399, 32.983565754463505),
+            Point(-14.151195407950093, 8.440987398326541),
+            Point(-10.992483669726978, -4.412990050080022),
+            Point(-14.709920368384589, -27.286720940022207),
+            Point(2.151864244836268, -24.27744062880349),
+            Point(10.953506061571586, -9.625222062430591),
+        ],
+        StrokeJoin.ROUND,
+        17.851689848969144,
+    )
+
+
+def test_a_cap_across_a_bevel_stays_in_the_stroke() raises -> None:
+    # A dash's piece reaches past the bevel at the dent (8.3, -4.9) from
+    # well away from it: the dent itself lies outside the piece's bounds.
+    _assert_capped_dashes_in_the_stroke(
+        [
+            Point(36.069844929934725, -7.591338791078987),
+            Point(14.920813433835908, 15.429604097179544),
+            Point(2.737114680138478, 39.33064691885453),
+            Point(-17.442911112505158, 22.28320479819247),
+            Point(-26.383481689801243, 9.601572157426201),
+            Point(-42.75561917842393, -12.41754266656928),
+            Point(-21.12873393154252, -23.47993031984996),
+            Point(-0.26131633154774236, -12.109479689706241),
+            Point(8.307833614771068, -4.911375047207088),
+        ],
+        StrokeJoin.BEVEL,
+        3.723040105503274,
+    )
 
 
 def test_a_dashed_region_casts_a_dashed_ring() raises -> None:
