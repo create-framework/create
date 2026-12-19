@@ -10,6 +10,7 @@ from create.drawing._coverage import CoverageScratch, composite_coverage
 from create.drawing._raster import (
     FillPaint,
     _color_key,
+    _footprints,
     _kept,
     _silhouette,
     _tinted,
@@ -1086,10 +1087,47 @@ def _under(opaque: Bool) raises -> MemorySurface:
     return _mixed_under(16, 5)
 
 
-def test_blit_image_one_to_one_matches_blend() raises -> None:
-    # An 11-texel row blits as two groups of four and a tail of three: each
-    # pixel must come out as `blend` gives it, under every blend mode, tint,
-    # and silhouette, over opaque and translucent pixels.
+def _reference_texel(
+    src: List[UInt8], sw: Int, sh: Int, dw: Int, dh: Int, x: Int, y: Int
+) -> Color:
+    """Device pixel `(x, y)`'s texel in an `sw` x `sh` image drawn `dw` x
+    `dh`, worked out one channel at a time: the nearest texel, or the
+    alpha-weighted average of a shrunk image's footprint."""
+    if dw >= sw and dh >= sh:
+        var i = ((y * sh // dh) * sw + x * sw // dw) * 4
+        return Color(src[i], src[i + 1], src[i + 2], src[i + 3])
+    var columns = _footprints(sw, dw)
+    var rows = _footprints(sh, dh)
+    var r = 0
+    var g = 0
+    var b = 0
+    var a = 0
+    for ty in range(rows[y * 2], rows[y * 2 + 1]):
+        for tx in range(columns[x * 2], columns[x * 2 + 1]):
+            var i = (ty * sw + tx) * 4
+            var ta = Int(src[i + 3])
+            r += Int(src[i]) * ta
+            g += Int(src[i + 1]) * ta
+            b += Int(src[i + 2]) * ta
+            a += ta
+    if a == 0:
+        return Color(0, 0, 0, 0)
+    var n = (columns[x * 2 + 1] - columns[x * 2]) * (
+        rows[y * 2 + 1] - rows[y * 2]
+    )
+    return Color(
+        UInt8((r + a // 2) // a),
+        UInt8((g + a // 2) // a),
+        UInt8((b + a // 2) // a),
+        UInt8((a + n // 2) // n),
+    )
+
+
+def test_blit_image_matches_blend() raises -> None:
+    # An 11x3 image drawn 1:1, enlarged, and shrunk, so rows split into
+    # groups of four and a tail: each pixel must come out as `blend` gives
+    # it, under every blend mode, tint, and silhouette, over opaque and
+    # translucent pixels.
     comptime SW = 11
     comptime SH = 3
     var rng = Random(5)
@@ -1104,56 +1142,98 @@ def test_blit_image_one_to_one_matches_blend() raises -> None:
         Color(255, 255, 255, 128),
         Color(90, 200, 160, 77),
     ]
-    for mode in _modes():
-        for opaque in [True, False]:
-            for kind in range(len(tints) + 1):
-                var silhouette: Optional[Color] = None
-                var tint = Color.WHITE
-                if kind == len(tints):
-                    silhouette = Color(20, 30, 40, 150)
-                else:
-                    tint = tints[kind]
-                var recolored = (
-                    tint.red != 255 or tint.green != 255 or tint.blue != 255
-                )
-                var got = _under(opaque)
-                blit_image(
-                    got.surface()._with_blend_mode(mode),
-                    src.unsafe_ptr(),
-                    SW,
-                    SH,
-                    1,
-                    1,
-                    SW,
-                    SH,
-                    silhouette,
-                    tint,
-                )
-                var want = _under(opaque)
-                for y in range(SH):
-                    for x in range(SW):
-                        var i = (y * SW + x) * 4
-                        if src[i + 3] == 0:
-                            continue
-                        var texel = Color(
-                            src[i], src[i + 1], src[i + 2], src[i + 3]
-                        )
-                        blend(
-                            want.surface()._with_blend_mode(mode),
-                            ((y + 1) * 16 + x + 1) * 4,
-                            _silhouette(
-                                silhouette.value(), texel.alpha
-                            ) if silhouette else _tinted(
-                                texel, tint, recolored
-                            ),
-                        )
-                for y in range(5):
-                    for x in range(16):
-                        assert_equal(
-                            got.pixel(x, y),
-                            want.pixel(x, y),
-                            String(mode, " case ", kind, " at ", x, ",", y),
-                        )
+    var sizes: List[Tuple[Int, Int]] = [(SW, SH), (14, 4), (5, 2), (3, 1)]
+    for size in sizes:
+        var dw = size[0]
+        var dh = size[1]
+        for mode in _modes():
+            for opaque in [True, False]:
+                for kind in range(len(tints) + 1):
+                    var silhouette: Optional[Color] = None
+                    var tint = Color.WHITE
+                    if kind == len(tints):
+                        silhouette = Color(20, 30, 40, 150)
+                    else:
+                        tint = tints[kind]
+                    var recolored = (
+                        tint.red != 255 or tint.green != 255 or tint.blue != 255
+                    )
+                    var got = _under(opaque)
+                    blit_image(
+                        got.surface()._with_blend_mode(mode),
+                        src.unsafe_ptr(),
+                        SW,
+                        SH,
+                        1,
+                        1,
+                        dw,
+                        dh,
+                        silhouette,
+                        tint,
+                    )
+                    var want = _under(opaque)
+                    for y in range(dh):
+                        for x in range(dw):
+                            var texel = _reference_texel(
+                                src, SW, SH, dw, dh, x, y
+                            )
+                            if texel.alpha == 0:
+                                continue
+                            blend(
+                                want.surface()._with_blend_mode(mode),
+                                ((y + 1) * 16 + x + 1) * 4,
+                                _silhouette(
+                                    silhouette.value(), texel.alpha
+                                ) if silhouette else _tinted(
+                                    texel, tint, recolored
+                                ),
+                            )
+                    for y in range(5):
+                        for x in range(16):
+                            assert_equal(
+                                got.pixel(x, y),
+                                want.pixel(x, y),
+                                String(
+                                    dw,
+                                    "x",
+                                    dh,
+                                    " ",
+                                    mode,
+                                    " case ",
+                                    kind,
+                                    " at ",
+                                    x,
+                                    ",",
+                                    y,
+                                ),
+                            )
+
+
+def test_blit_image_shrunk_to_a_pixel_averages_every_texel() raises -> None:
+    # 40,000 bright, nearly opaque texels under one pixel: their sums pass
+    # what `Int32` lanes hold, so the average goes through the wider sums,
+    # and must still be exact.
+    comptime SIZE = 200
+    var rng = Random(8)
+    var src = List[UInt8](length=SIZE * SIZE * 4, fill=0)
+    for i in range(SIZE * SIZE * 4):
+        src[i] = UInt8(rng.int(240, 255))
+    var got = MemorySurface(1, 1)
+    blit_image(got.surface(), src.unsafe_ptr(), SIZE, SIZE, 0, 0, 1, 1)
+    var want = MemorySurface(1, 1)
+    blend(want.surface(), 0, _reference_texel(src, SIZE, SIZE, 1, 1, 0, 0))
+    assert_equal(got.pixel(0, 0), want.pixel(0, 0))
+
+
+def test_blit_image_shrunk_sums_without_wrapping() raises -> None:
+    # A row of white, opaque texels under one pixel, at the most `Int32`
+    # lanes sum and just past it: the sums with their rounding term must
+    # not wrap.
+    for count in [32960, 32961, 33025]:
+        var src = List[UInt8](length=count * 4, fill=255)
+        var got = MemorySurface(1, 1)
+        blit_image(got.surface(), src.unsafe_ptr(), count, 1, 0, 0, 1, 1)
+        assert_equal(got.pixel(0, 0), Color.WHITE, String(count))
 
 
 def test_blit_alpha_matches_blend() raises -> None:

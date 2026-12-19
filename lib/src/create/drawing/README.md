@@ -502,8 +502,8 @@ the same shape cover the same pixels:
     `_blend_clipped`). Keep them there: a recursive or larger `fill_span` stops inlining and cost
     circles ~40%.
   - `blit_image`/`blit_alpha` check for a clip once and pass `blend[clipped=False]`, because the
-    per-pixel test alone cost an image blit ~15%. Unclipped, a 1:1 image and a coverage mask
-    composite four pixels at a time through `_composite_lanes`, as `fill_span` does.
+    per-pixel test alone cost an image blit ~15%. Unclipped, an upright image at any size and a
+    coverage mask composite four pixels at a time through `_composite_lanes`, as `fill_span` does.
   - The rows live in a local `List` that the surfaces point into untracked (`MutUntrackedOrigin`),
     built in full before the first command so it never reallocates under them.
 - **GPU:** the stencil buffer. When `c.clip` differs from what the stencil holds,
