@@ -1,0 +1,76 @@
+"""Combining shapes: one shape, built up from circles at the mouse and cut
+down by them.
+
+Left click merges a circle into the shape, and Shift and left click merges
+one without the part they overlap. Right click subtracts a circle; the part
+it would take is filled in magenta under the mouse, and each cut's size is
+measured by clipping the shape to the circle. C clears the shape.
+"""
+
+from create import *
+
+comptime FILL = Color.CYAN
+comptime OUTLINE = Color.BLUE
+comptime BRUSH = Color.MAGENTA
+
+comptime BRUSH_RADIUS = 60.0
+comptime OUTLINE_THICKNESS = 3.0
+
+
+struct Combining(Program):
+    var shape: Shape
+    var last_cut: Float64
+    """How much the last cut took away, in square units."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas):
+        self.shape = Shape()
+        self.last_cut = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas):
+        var brush = Circle(app.input.mouse_position, BRUSH_RADIUS)
+
+        # Combine only on a click, and keep the result: combining costs
+        # far more than drawing.
+        if app.input.just_pressed(Mouse.LEFT):
+            var keep_overlap = not app.input.is_pressed(Key.SHIFT)
+            self.shape = self.shape.merge(brush, keep_overlap=keep_overlap)
+        if app.input.just_pressed(Mouse.RIGHT):
+            self.last_cut = self.shape.clip(brush).area()
+            self.shape = self.shape.subtract(brush)
+        if app.input.just_pressed(Key.C):
+            self.shape = Shape()
+            self.last_cut = 0
+
+        with canvas.style(
+            fill=FILL, stroke=OUTLINE, stroke_thickness=OUTLINE_THICKNESS
+        ):
+            canvas.draw(self.shape)
+
+        # What a right click here would take: the brush, drawn only inside
+        # the shape.
+        with canvas.clip(self.shape):
+            with canvas.style(fill=BRUSH, stroke_enabled=False):
+                canvas.draw(brush)
+        with canvas.style(fill_enabled=False, stroke=BRUSH, stroke_thickness=2):
+            canvas.draw(brush)
+
+        canvas.text(
+            (
+                "Left click merges a circle, Shift and left click without the"
+                " overlap, right click subtracts one. C clears."
+            ),
+            (0, canvas.top() - 40),
+        )
+        canvas.text(
+            String(
+                "Area: ",
+                Int(self.shape.area()),
+                " square units. Last cut: ",
+                Int(self.last_cut),
+            ),
+            (0, canvas.top() - 80),
+        )
+
+
+def main() raises:
+    run[Combining]()

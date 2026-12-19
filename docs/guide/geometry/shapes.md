@@ -406,6 +406,9 @@ prints as `line_to` calls, one for each corner.
 time grows with the number of corners, so combine shapes when they change, such as when a player
 clicks, and keep the result in a field, rather than combining them again every frame.
 
+See [lib/examples/combining](../../../lib/examples/combining/main.mojo), which builds a shape up
+from circles at the mouse and cuts it down again.
+
 ## The `Geometry` and `Region` traits
 
 The shapes share traits, so every shape answers the same methods, and a function can take any of
