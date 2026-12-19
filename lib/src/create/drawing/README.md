@@ -427,9 +427,24 @@ loop offset by `grow` and by `grow - t` instead, each layer an outline whose ins
 polygon: a few edges per corner rather than a band's rectangles and wedges. `_offset_loop` moves
 each edge, meets two moved edges where they cross and turns them by the join where they part, as
 `_add_rim_band` turns the band's corners, so the outline is the band's edge and the tiling is the
-same. That holds only while the outline neither folds nor meets itself or another loop, so the
-outlines are given up for the bands where a moved edge runs backwards (`_offset_loop` returns
-`None`), or where any two edges of the loops touch or cross (`_loops_meet`).
+same. That holds only while the outline neither folds nor meets itself or another loop.
+
+A short edge moved inwards can run backwards, as at a shallow dent in a curve's flattened arc.
+`_offset_loop` then leaves it out, and the way into it (the moved line of the edge before it, then
+the corner it starts at) meets the way out of it (the corner it ends at, then the moved line of the
+edge after it) where they first cross (`_meet`). Edges are left out in the order they vanish as the
+offset grows, which `_vanishes_at` estimates from where their corners are at no offset and at the
+whole of it: left out in another order, an edge can take with it a corner that an edge vanishing
+sooner would have moved. Since the order is only estimated, an outline that left out any edge is
+checked: every corner must lie the offset from the loop and no nearer, give or take a join's chords
+(`_EdgeRows` finds the edges near each corner). A loop worn down to a triangle that still has an
+edge running backwards is too thin to keep anything, and its outline is empty.
+
+The outlines are given up for the bands where the ways into and out of a backwards edge don't cross,
+where a corner lies nearer the loop than the offset, as where the loop narrows to less than the
+offset across and its outline would split in two, or where any two edges of the loops touch or cross
+(`_loops_meet`). A bevel's chord lies well inside the offset at a sharp corner, so a bevelled
+outline that left out an edge there is given up too.
 
 A polygon that crosses itself or has several loops gets the same once its edges are cut (`_pieces`):
 `_rim_loops` joins the rim's pieces end to end into loops, each turned to run with the inside on its
@@ -888,13 +903,14 @@ checks that, pixel for pixel, for every kind of command.
 - **Prepare, then draw.** `CpuReplay.replay` runs in two steps. `_prepare`, on the calling thread,
   builds everything the frame's commands are drawn from beside their own fields, as a `_Frame`: each
   clip's rows (`_ClipRows`), and for each command a `_Prepared` holding its laid-out glyphs, its
-  blurred shadow masks, and its inset layer. A cached image shadow mask is held as a share of the
-  cache's `ArcPointer`, so emptying the cache part-way through a frame loses none. Then `_draw`
-  draws a window of rows from the `_Frame`. It changes nothing but the window's pixels and a
-  `_Scratch`, the working memory of one thread, so the tiles share the glyph cache, the images, the
-  masks, and the clip rows read-only, and each thread has a scratch of its own, kept on `CpuReplay`
-  between frames. A new feature that builds or caches something keeps it in `_prepare`, not in
-  `_draw`.
+  blurred shadow masks, its inset layer, and the pieces a shape is cut into (`shape_pieces`), which
+  for a polygon of many edges cost far more to cut than to fill. A cached image shadow mask is held
+  as a share of the cache's `ArcPointer`, so emptying the cache part-way through a frame loses none.
+  Then `_draw` draws a window of rows from the `_Frame`. It changes nothing but the window's pixels
+  and a `_Scratch`, the working memory of one thread, so the tiles share the glyph cache, the
+  images, the masks, and the clip rows read-only, and each thread has a scratch of its own, kept on
+  `CpuReplay` between frames. A new feature that builds or caches something keeps it in `_prepare`,
+  not in `_draw`.
 - **Binning.** `_prepare` also gives each command the rows it can write, and `_draw` skips a command
   whose rows miss the tile's (`_Prepared.misses`). A shape's or an image's rows are its local box
   mapped onto the device (`shape_rows`), widened by `ROW_MARGIN` for an antialiased edge and a

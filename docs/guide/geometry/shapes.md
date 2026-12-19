@@ -19,7 +19,7 @@ There are eight:
 | `Triangle` | A triangle through three points | `Triangle(a, b, c, corner_radius=)` |
 | `Sector` | A slice of a circle, like a slice of pie | `Sector(position, radius, start_angle, sweep_angle, corner_radius=)` |
 | `Polygon` | Any outline of straight edges | `Polygon(vertex, vertex, …, corner_radius=)`, `Polygon.regular(…)`, `Polygon.star(…)` |
-| `Shape` | Outlines of straight lines and curves, which can have holes | `Path(start).line_to(…).bezier_to(…).close()`, `Shape(shape)` |
+| `Shape` | Outlines of straight lines and curves, which can have holes | `Path(start).line_to(…).bezier_to(…).close()`, `Shape(shape)`, or two shapes combined, `a.merge(b)`, `a.subtract(b)`, or `a.clip(b)` |
 
 Every shape is positioned by its centre (see [Coordinates](../basics/coordinates.md)), and angles
 are in radians, counter-clockwise from the positive x axis (see [Angles](../math/angles.md)). Like
@@ -333,6 +333,83 @@ such as the ring above. Every shape, the `Polygon` included, can be made a shape
 
 See [lib/examples/shapes](../../../lib/examples/shapes/main.mojo).
 
+## Combining shapes
+
+**Any two shapes combine into a new `Shape`.** A keyhole is a circle and a triangle merged into one
+outline, and a crescent moon is a circle with another taken out of it. The result is a `Shape` like
+any other, so you can draw it, test it with `contains` and `overlaps`, measure it with `area`, and
+combine it again. Neither of the shapes you start from changes.
+
+| Call | Keeps |
+|---|---|
+| `a.merge(b)` | Everything in `a` or `b`: the two become one outline where they overlap |
+| `a.merge(b, keep_overlap=False)` | Everything in `a` or `b`, except where they overlap |
+| `a.subtract(b)` | The part of `a` outside `b`: `b` cut out of `a` |
+| `a.clip(b)` | The part of `a` inside `b`: what the two share |
+
+```mojo
+# In `__init__`, building the `keyhole` field:
+var keyhole = Circle((0, 40), 40).merge(Triangle((0, 40), (-40, -60), (40, -60)))
+```
+
+Drawing two overlapping shapes one after the other looks like one shape only while both are filled
+with one solid colour. With a stroke, the edge of the shape drawn second crosses the first, and with
+a translucent fill, the overlap is darker. A merged shape has one outline round both, so its stroke
+runs only round the outside, and its fill is even.
+
+**`keep_overlap=False` cuts out the part two shapes share**, so a point is inside when it is inside
+one of them but not both. Two circles side by side, overlapping a little, become two crescents
+facing each other across a hollow lens, and a shape merged with one inside it becomes a ring:
+
+```mojo
+# In `__init__`, building the `crescents` field:
+var crescents = Circle((-30, 0), 60).merge(Circle((30, 0), 60), keep_overlap=False)
+```
+
+**`subtract` cuts one shape out of another.** It is the only one of these whose order matters:
+`a.subtract(b)` keeps what is left of `a`, and `b` itself is gone. A crescent moon is a circle with
+a slightly smaller one cut out, a little off-centre:
+
+```mojo
+# In `__init__`, building the `moon` field:
+var moon = Circle((0, 0), 100).subtract(Circle((40, 20), 90))
+```
+
+A shape cut out of the middle of another leaves a hole, and one that covers it leaves an empty
+shape, with no outlines and an area of 0.
+
+**`clip` keeps only what two shapes share**, such as the part of a level both of a character's eyes
+can see. It keeps what `canvas.clip(b)` would let through of `a` when drawing it (see
+[Clipping](../drawing/canvas.md#clipping)), but as a shape you can keep and test. To keep the part
+outside `b` instead, as `canvas.clip` does with `invert=True`, use `subtract`:
+
+```mojo
+# In `update`, with `left_eye` and `right_eye` fields, each a `Sector`, and `player` and `alarm` fields:
+var seen = self.left_eye.clip(self.right_eye)
+if seen.contains(self.player.position):
+    self.alarm = True
+```
+
+Shapes that don't overlap, or only touch, share nothing, so `clip` gives an empty shape.
+
+**Every shape takes part, on either side**: a `Rectangle` merges with a `Circle`, a `Polygon` with a
+`Shape`, and so on, since the operations belong to the `Region` trait (see
+[below](#the-geometry-and-region-traits)). Shapes that don't touch stay apart, as separate outlines
+of the one shape, and holes stay holes.
+
+**The result keeps the curves.** Each curved edge of the result is the part of the curve it came
+from, so two circles merged give an outline of arcs, which prints as `bezier_to` calls. Where two
+edges cross, the corner is found on the curves cut into short straight lines, as a shape's tests
+follow them (see [Drawing and testing a shape](#drawing-and-testing-a-shape)), so it lies within a
+ten-thousandth of the curve's own size of where they really cross.
+
+**Combining costs more than drawing.** Two circles take about half a millisecond to merge, and the
+time grows with the number of corners, so combine shapes when they change, such as when a player
+clicks, and keep the result in a field, rather than combining them again every frame.
+
+See [lib/examples/combining](../../../lib/examples/combining/main.mojo), which builds a shape up
+from circles at the mouse and cuts it down again.
+
 ## The `Geometry` and `Region` traits
 
 The shapes share traits, so every shape answers the same methods, and a function can take any of
@@ -345,7 +422,8 @@ which any of the others can become:
   scales about), and `move_by`, `move_to`, `rotate`, and `scale` (see [Moving, turning, and
   scaling](#moving-turning-and-scaling)).
 - **`Region`**, which the eight shapes conform to, and which `canvas.clip` takes: `area`,
-  `contains(point)`, and `overlaps`.
+  `contains(point)`, `overlaps`, `merge`, `subtract`, and `clip` (see [Combining
+  shapes](#combining-shapes)).
 
 The other tests between two pieces of geometry (`contains(shape)` and `intersects`) are not trait
 methods, but methods written separately for each pair (see [Collisions](collisions.md)).
