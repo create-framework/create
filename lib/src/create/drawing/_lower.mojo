@@ -39,7 +39,7 @@ from ._curve import (
     stroke_pieces,
     stroke_segment,
 )
-from ._dash import dashed_stroke, dashes_within, is_convex
+from ._dash import _Corner, dashed_stroke, dashes_within, is_convex
 from ._blur import PlacedMask
 from ._pieces import Pieces, pieces_shadow_mask
 from ._polygon import polygon_quads
@@ -138,7 +138,7 @@ def _dashed_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     leave, and the dashes along that stroke's middle."""
     var out = Pieces()
     var tangled = False
-    var parted = List[Point]()
+    var parted = List[_Corner]()
     var dashes = dashed_stroke(c, m, scale, tangled, parted)
     if c.payload.isa[LinePayload]() or c.payload.isa[CurvesPayload]():
         out.add_stroke(dashes)
