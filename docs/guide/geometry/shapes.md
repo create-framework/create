@@ -19,7 +19,7 @@ There are eight:
 | `Triangle` | A triangle through three points | `Triangle(a, b, c, corner_radius=)` |
 | `Sector` | A slice of a circle, like a slice of pie | `Sector(position, radius, start_angle, sweep_angle, corner_radius=)` |
 | `Polygon` | Any outline of straight edges | `Polygon(vertex, vertex, …, corner_radius=)`, `Polygon.regular(…)`, `Polygon.star(…)` |
-| `Shape` | Outlines of straight lines and curves, which can have holes | `Path(start).line_to(…).bezier_to(…).close()`, `Shape(shape)`, or two shapes combined, `a.merge(b)`, `a.subtract(b)`, or `a.clip(b)` |
+| `Shape` | Outlines of straight lines and curves, which can have holes | `Path(start).line_to(…).bezier_to(…).close()`, `Shape(shape)`, two shapes combined, `a.merge(b)`, `a.subtract(b)`, or `a.clip(b)`, or a shape cut in two along a curve, `a.cut(curve)` |
 
 Every shape is positioned by its centre (see [Coordinates](../basics/coordinates.md)), and angles
 are in radians, counter-clockwise from the positive x axis (see [Angles](../math/angles.md)). Like
@@ -411,6 +411,45 @@ clicks, and keep the result in a field, rather than combining them again every f
 See [lib/examples/combining](../../../lib/examples/combining/main.mojo), which builds a shape up
 from circles at the mouse and cuts it down again.
 
+## Cutting a shape along a curve
+
+**`cut` cuts a shape in two along a curve**, such as a fruit where the player's swipe crossed it, a
+rock along a crack, or a piece of land along a river. It takes any curve, a `Line`, `Arc`, `Bezier`,
+`Spline`, or `Path`, and gives two new `Shape`s: the part on the curve's left, and the part on its
+right, as you travel from the curve's start to its end. Each is a shape like any other, so you can
+move, turn, draw, and test the pieces apart from each other:
+
+```mojo
+# In `update`, after the player swipes from `start` to `end` across the `fruit` field, with a
+# `pieces` field, a `List[Shape]`:
+var halves = self.fruit.cut(Line(start, end))
+self.pieces.append(halves[0].move_by(Vector(-4, 0)))
+self.pieces.append(halves[1].move_by(Vector(4, 0)))
+```
+
+The two shapes come back together, as a `Tuple`: `halves[0]` is the left and `halves[1]` the right.
+Swap the curve's start and end, and the two swap.
+
+**The cut follows the curve exactly**, so a cut along an arc leaves arcs rather than short straight
+lines, and the shape keeps its own curves too, as when combining shapes.
+
+**A curve that crosses the shape more than once** leaves more than two pieces, but still two shapes:
+each piece goes to the side of the curve it is on, as one of the outlines of that side's shape. A
+wave across a rectangle, in and out through the top, leaves two pieces above it, in the left shape,
+and one below.
+
+**A curve cuts only as far as it reaches.** A swipe that stops inside the shape, or misses it, cuts
+nothing off, so the shape goes whole to the side of the curve its centre is on, and the other shape
+is empty, with no outlines and an area of 0. The same goes for any piece a curve doesn't cut off,
+such as a ring cut through one wall only, which opens but stays one piece.
+
+**Holes stay where they are.** A line through the middle of a ring cuts it into two arches, and one
+that misses the hole leaves it in the piece it is in.
+
+**A closed curve cuts out what it goes round.** An `Arc` all the way round, inside a rectangle,
+leaves the disc in one shape and the rectangle with a hole in it in the other: the disc on the left
+when the arc runs counter-clockwise.
+
 ## The `Geometry` and `Region` traits
 
 The shapes share traits, so every shape answers the same methods, and a function can take any of
@@ -424,7 +463,8 @@ which any of the others can become:
   scaling](#moving-turning-and-scaling)).
 - **`Region`**, which the eight shapes conform to, and which `canvas.clip` takes: `area`,
   `contains(point)`, `overlaps`, `merge`, `xor`, `subtract`, and `clip` (see [Combining
-  shapes](#combining-shapes)).
+  shapes](#combining-shapes)), and `cut` (see [Cutting a shape along a
+  curve](#cutting-a-shape-along-a-curve)).
 
 The other tests between two pieces of geometry (`contains(shape)` and `intersects`) are not trait
 methods, but methods written separately for each pair (see [Collisions](collisions.md)).
