@@ -4,7 +4,8 @@ down by them.
 Left click merges a circle into the shape, and Shift and left click merges
 one without the part they overlap. Right click subtracts a circle; the part
 it would take is filled in magenta under the mouse, and each cut's size is
-measured by clipping the shape to the circle. C clears the shape.
+measured by clipping the shape to the circle. The scroll wheel makes the
+circle larger or smaller, and C clears the shape.
 """
 
 from create import *
@@ -14,6 +15,9 @@ comptime OUTLINE = Color.BLUE
 comptime BRUSH = Color.MAGENTA
 
 comptime BRUSH_RADIUS = 60.0
+comptime SMALLEST_BRUSH = 10.0
+comptime LARGEST_BRUSH = 300.0
+comptime GROWTH_PER_NOTCH = 1.1
 comptime OUTLINE_THICKNESS = 3.0
 
 
@@ -24,14 +28,20 @@ struct Combining(Program):
     frame."""
     var last_cut: Float64
     """How much the last cut took away, in square units."""
+    var radius: Float64
+    """The brush's radius, which the scroll wheel changes."""
 
     def __init__(out self, mut app: App, mut canvas: Canvas):
         self.shape = Shape()
         self.area = 0
         self.last_cut = 0
+        self.radius = BRUSH_RADIUS
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        var brush = Circle(app.input.mouse_position, BRUSH_RADIUS)
+        # Each notch of the wheel grows the brush, or shrinks it, by a tenth.
+        self.radius *= GROWTH_PER_NOTCH**app.input.mouse_wheel.y
+        self.radius = min(max(self.radius, SMALLEST_BRUSH), LARGEST_BRUSH)
+        var brush = Circle(app.input.mouse_position, self.radius)
 
         # Combine only on a click, and keep the result: combining costs
         # far more than drawing. So does measuring the area.
@@ -66,7 +76,8 @@ struct Combining(Program):
         canvas.text(
             (
                 "Left click merges a circle, Shift and left click without the"
-                " overlap, right click subtracts one. C clears."
+                " overlap, right click subtracts one. Scroll to resize, C"
+                " clears."
             ),
             (0, canvas.top() - 40),
         )
