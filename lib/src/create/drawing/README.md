@@ -502,7 +502,8 @@ the same shape cover the same pixels:
     `_blend_clipped`). Keep them there: a recursive or larger `fill_span` stops inlining and cost
     circles ~40%.
   - `blit_image`/`blit_alpha` check for a clip once and pass `blend[clipped=False]`, because the
-    per-pixel test alone cost an image blit ~15%.
+    per-pixel test alone cost an image blit ~15%. Unclipped, a 1:1 image and a coverage mask
+    composite four pixels at a time through `_composite_lanes`, as `fill_span` does.
   - The rows live in a local `List` that the surfaces point into untracked (`MutUntrackedOrigin`),
     built in full before the first command so it never reallocates under them.
 - **GPU:** the stencil buffer. When `c.clip` differs from what the stencil holds,
@@ -565,10 +566,10 @@ inside `blit_image_mapped` (see Images).
   `_Scratch`, the working memory of one drawing thread: checked `List` access cost as much as the
   compositing did.
 
-Cost (`pixi run benchmark raster`, 1920×1080, on one thread): 2000 small alpha circles ~7.4 ms off,
-~22 ms `MEDIUM`; 20 stroked circles of radius 200 ~4.9 / 10.8 ms. Small shapes are nearly all edge,
+Cost (`pixi run benchmark raster`, 1920×1080, on one thread): 2000 small alpha circles ~4.9 ms off,
+~17.6 ms `MEDIUM`; 20 stroked circles of radius 133 ~2.2 / 8.4 ms. Small shapes are nearly all edge,
 so they pay most. Drawn in tiles on 12 threads (see [Tiles and threads](#tiles-and-threads)), the
-same frames take ~2.4 / 5.7 ms and ~1.1 / 2.5 ms. These are the CPU's costs: the GPU's multisampling
+same frames take ~2.1 / 6.3 ms and ~0.6 / 2.2 ms. These are the CPU's costs: the GPU's multisampling
 costs it little.
 
 ## Reads
@@ -776,26 +777,27 @@ Both replays handle a command's shadow around the command itself, in the command
 - **Outer** (`casts_outer_shadow`), *before* the command. Blur is quantised to whole device pixels
   (`Int(shadow_blur * pixel_scale + 0.5)`) by both backends identically; 0 replays
   `shadow_command(c, scale)` through the normal dispatch. Otherwise shapes and lines evaluate
-  `BlurredSilhouette` coverage analytically (CPU per pixel over the reach; GPU one quad in
-  `MODE_SHADOW_BOX`/`MODE_SHADOW_EDGES`), and text and images blur a mask (`_blur.mojo`): glyph
-  masks are keyed by blur in the glyph cache and packed into the atlas; image masks are cached per
-  `shadow_mask_key` in `CpuReplay.shadow_masks` (CPU) and `GLRenderer.shadow_textures` (GPU), both
-  dropped whole at `SHADOW_MASK_LIMIT`. On the CPU every mask and inset layer a frame needs is built
-  before its first command is drawn (`CpuReplay._prepare`), and the frame holds a share of each
-  cached mask, so emptying the cache part-way through a frame loses none of them. That caching holds
-  while the image is upright. Under a rotation, shear, or mirror the mask depends on the whole
-  transform, so `image_shadow_mask` builds it each frame, uncached like a Bézier's (below). A line's
-  silhouette is its box, lengthened by half the thickness at each end for `SQUARE`, and a capsule
-  (radius half the thickness) for `ROUND`, blurred by `capsule_coverage`: the core's box exactly,
-  each cap a 16-node integral across it (`MODE_SHADOW_CAPSULE` on the GPU). A line doesn't use the
-  rounded-box coverage, which is a single step across the outline that ignores the far edge. That
-  step is fine for a shape that is wide compared with sigma, but a thin stroke's whole width is
-  within a sigma or two of both edges, so its shadow came out several times too dark. Circles and
-  rounded rectangles keep that step: their shadows are large, and the integral costs a dozen-odd
-  `exp` a pixel. A Bézier's, sector's, or polygon's pieces are rasterised into a mask and blurred
-  too (`shape_shadow_mask`, through `pieces_shadow_mask`), but **uncached**: they have no stable id
-  to key by, so each blurred Bézier, sector, or polygon shadow costs one blur per frame, and on the
-  GPU one texture upload plus one draw call; the textures are deleted after the frame's final flush.
+  `BlurredSilhouette` coverage analytically (CPU four pixels at a time over the reach, a `SIMD` lane
+  each; GPU one quad in `MODE_SHADOW_BOX`/`MODE_SHADOW_EDGES`), and text and images blur a mask
+  (`_blur.mojo`): glyph masks are keyed by blur in the glyph cache and packed into the atlas; image
+  masks are cached per `shadow_mask_key` in `CpuReplay.shadow_masks` (CPU) and
+  `GLRenderer.shadow_textures` (GPU), both dropped whole at `SHADOW_MASK_LIMIT`. On the CPU every
+  mask and inset layer a frame needs is built before its first command is drawn
+  (`CpuReplay._prepare`), and the frame holds a share of each cached mask, so emptying the cache
+  part-way through a frame loses none of them. That caching holds while the image is upright. Under
+  a rotation, shear, or mirror the mask depends on the whole transform, so `image_shadow_mask`
+  builds it each frame, uncached like a Bézier's (below). A line's silhouette is its box, lengthened
+  by half the thickness at each end for `SQUARE`, and a capsule (radius half the thickness) for
+  `ROUND`, blurred by `capsule_coverage`: the core's box exactly, each cap a 16-node integral across
+  it (`MODE_SHADOW_CAPSULE` on the GPU). A line doesn't use the rounded-box coverage, which is a
+  single step across the outline that ignores the far edge. That step is fine for a shape that is
+  wide compared with sigma, but a thin stroke's whole width is within a sigma or two of both edges,
+  so its shadow came out several times too dark. Circles and rounded rectangles keep that step:
+  their shadows are large, and the integral costs a dozen-odd `exp` a pixel. A Bézier's, sector's,
+  or polygon's pieces are rasterised into a mask and blurred too (`shape_shadow_mask`, through
+  `pieces_shadow_mask`), but **uncached**: they have no stable id to key by, so each blurred Bézier,
+  sector, or polygon shadow costs one blur per frame, and on the GPU one texture upload plus one
+  draw call; the textures are deleted after the frame's final flush.
 - **Inset** (`casts_inset_shadow`), *with* the command: the shadow colour wherever the silhouette
   (the interior moved by the shadow transform, shrunk by the spread, and blurred) leaves the
   interior uncovered. It is composited in the same pass as the command, never over the finished
@@ -923,12 +925,14 @@ Costs (`pixi run benchmark raster`, on 6 cores and 12 threads, one thread agains
 
 | Frame | 1920×1080 | 2560×1440 |
 |---|---|---|
-| 2000 alpha circles, `OFF` | 7.4 → 2.4 ms (×3.1) | 11.9 → 3.0 ms (×3.9) |
-| 2000 alpha circles, `MEDIUM` | 22.0 → 5.7 ms (×3.8) | 29.8 → 7.5 ms (×4.0) |
-| 2000 alpha triangles, `MEDIUM` | 35.0 → 7.6 ms (×4.6) | 46.2 → 8.4 ms (×5.5) |
-| 20 stroked circles, `MEDIUM` | 10.8 → 2.5 ms (×4.3) | 17.3 → 3.3 ms (×5.3) |
-| 200 gradient rectangles, `MEDIUM` | 44.3 → 7.4 ms (×6.0) | 71.5 → 10.9 ms (×6.6) |
-| 60 lines of text, `OFF` | 1.9 → 0.9 ms (×2.1) | 3.7 → 1.0 ms (×3.9) |
+| 2000 alpha circles, `OFF` | 4.9 → 2.1 ms (×2.3) | 9.6 → 2.6 ms (×3.6) |
+| 2000 alpha circles, `MEDIUM` | 17.6 → 6.3 ms (×2.8) | 25.9 → 7.2 ms (×3.6) |
+| 2000 alpha triangles, `MEDIUM` | 27.1 → 8.0 ms (×3.4) | 40.5 → 9.1 ms (×4.5) |
+| 20 stroked circles, `MEDIUM` | 8.4 → 2.2 ms (×3.8) | 13.1 → 2.9 ms (×4.6) |
+| 200 gradient rectangles, `MEDIUM` | 39.5 → 8.1 ms (×4.9) | 64.0 → 9.8 ms (×6.5) |
+| 60 lines of text, `OFF` | 1.2 → 0.7 ms (×1.7) | 2.8 → 0.9 ms (×3.0) |
+| 200 shadowed rectangles, `OFF` | 91.8 → 14.6 ms (×6.3) | 160.9 → 22.7 ms (×7.1) |
+| 200 shadowed round-capped lines, `OFF` | 569 → 92 ms (×6.2) | 991 → 152 ms (×6.5) |
 
 A frame of many small, cheap commands gains least: every tile walks the whole command list, and
 `_prepare` runs on one thread. A frame that is costly per pixel, such as gradients, gains most.
