@@ -63,10 +63,12 @@ comptime GL_FUNC_ADD: UInt32 = 0x8006
 comptime GL_FUNC_REVERSE_SUBTRACT: UInt32 = 0x800B
 
 comptime GL_ARRAY_BUFFER: UInt32 = 0x8892
+comptime GL_ELEMENT_ARRAY_BUFFER: UInt32 = 0x8893
 comptime GL_STREAM_DRAW: UInt32 = 0x88E0
 
 comptime GL_FLOAT: UInt32 = 0x1406
 comptime GL_UNSIGNED_BYTE: UInt32 = 0x1401
+comptime GL_UNSIGNED_INT: UInt32 = 0x1405
 comptime GL_TRIANGLES: UInt32 = 0x0004
 
 comptime GL_VERTEX_SHADER: UInt32 = 0x8B31
@@ -203,6 +205,9 @@ comptime _ActiveTexture = def(UInt32) thin abi("C") -> None
 comptime _PixelStorei = def(UInt32, Int32) thin abi("C") -> None
 
 comptime _DrawArrays = def(UInt32, Int32, Int32) thin abi("C") -> None
+comptime _DrawElements = def(UInt32, Int32, UInt32, _Address) thin abi(
+    "C"
+) -> None
 comptime _GenFramebuffers = def(Int32, _UInts) thin abi("C") -> None
 comptime _BindFramebuffer = def(UInt32, UInt32) thin abi("C") -> None
 comptime _DeleteFramebuffers = def(Int32, _UInts) thin abi("C") -> None
@@ -338,6 +343,7 @@ struct GL(Movable):
     var pixel_storei: _PixelStorei
 
     var draw_arrays: _DrawArrays
+    var draw_elements: _DrawElements
     var gen_framebuffers: _GenFramebuffers
     var bind_framebuffer: _BindFramebuffer
     var delete_framebuffers: _DeleteFramebuffers
@@ -433,6 +439,7 @@ struct GL(Movable):
         self.pixel_storei = _bind[_PixelStorei](lib, "glPixelStorei")
 
         self.draw_arrays = _bind[_DrawArrays](lib, "glDrawArrays")
+        self.draw_elements = _bind[_DrawElements](lib, "glDrawElements")
         self.gen_framebuffers = _bind[_GenFramebuffers](
             lib, "glGenFramebuffers"
         )
