@@ -33,7 +33,7 @@ from ._lower import (
     shape_pieces,
     shape_shadow_mask,
 )
-from ._pieces import fill_pieces
+from ._pieces import Pieces, fill_pieces
 from ._blur import (
     SHADOW_MASK_LIMIT,
     BlurredMask,
@@ -605,6 +605,15 @@ def _rounded_rect_row_span(
     return (lo, hi)
 
 
+def _drawn_as_pieces(c: RenderCommand) -> Bool:
+    """Whether `_shape_pixels` draws the shape `c` as the pieces
+    `shape_pieces` cuts it into, rather than by a rasteriser of its own."""
+    var dashed = c.paint._stroke_dashed()
+    if c.payload.isa[RectPayload]() or c.payload.isa[CirclePayload]():
+        return dashed
+    return not is_plain_triangle(c)
+
+
 struct _Prepared(Movable):
     """What a command is drawn from besides its own fields, made by
     `CpuReplay._prepare_commands` before the frame's first command is drawn: its text
@@ -628,6 +637,11 @@ struct _Prepared(Movable):
     var uncovered: Optional[ArcPointer[PlacedMask]]
     """How much of a region's or a curve's interior its inset shadow's
     silhouette leaves uncovered (`inset_uncovered`)."""
+    var pieces: Optional[ArcPointer[Pieces]]
+    """A shape's convex pieces (`shape_pieces`), cut once for the frame
+    rather than once for every window of rows it is drawn in: cutting a
+    polygon of many edges costs far more than filling its pieces. Only
+    for a shape drawn as pieces with no inset shadow."""
     var row_lo: Int
     var row_hi: Int
     """The device rows the command can write, shadows included, half-open
@@ -641,6 +655,7 @@ struct _Prepared(Movable):
         self.cached_shadow = None
         self.inset_layer = None
         self.uncovered = None
+        self.pieces = None
         self.row_lo = Int.MAX
         self.row_hi = Int.MIN
 
@@ -1204,6 +1219,12 @@ struct CpuReplay(Movable):
             # A shape, an image, a clear, or the letterbox: the inset shadow
             # of a region or a curve stays inside it.
             p.reach(shape_rows(c, m, scale))
+            if c.is_shape() and _drawn_as_pieces(c):
+                # Cut as `_shape` would cut it: on the antialiasing grid.
+                var g = Float64(self.antialiasing._cpu_grid())
+                p.pieces = ArcPointer(
+                    shape_pieces(c, Transform(scale=g) @ m, scale * g)
+                )
 
     def _prepare_image_shadow(
         mut self,
@@ -1395,7 +1416,11 @@ struct CpuReplay(Movable):
             else:
                 fill_all(t, c.paint.fill_color)
         elif c.is_shape():
-            self._shape(scratch, t, c, scale, m)
+            # A shadow is its own command, so it cuts its own pieces.
+            if as_shadow:
+                self._shape(scratch, t, c, scale, m)
+            else:
+                self._shape(scratch, t, c, scale, m, prepared.pieces)
         elif c.payload.isa[ImagePayload]():
             self._image(res, t, c, scale, m)
         elif c.payload.isa[TextPayload]():
@@ -1469,8 +1494,10 @@ struct CpuReplay(Movable):
         c: RenderCommand,
         scale: Float64,
         m: Transform,
+        pieces: Optional[ArcPointer[Pieces]] = None,
     ) raises:
-        """Draw the shape `c`, antialiased at `antialiasing`.
+        """Draw the shape `c`, antialiased at `antialiasing`, from `pieces`
+        when `_prepare` cut them.
 
         Antialiased, the shape is drawn by its own rasteriser onto a
         recording surface `grid` times finer, its device mapping and pixel
@@ -1485,7 +1512,7 @@ struct CpuReplay(Movable):
         """
         var grid = self.antialiasing._cpu_grid()
         if (grid == 1 and not strokes_over_itself(c)) or s._recording:
-            self._shape_pixels(scratch, s, c, scale, m)
+            self._shape_pixels(scratch, s, c, scale, m, pieces)
             return
         var runs = scratch.coverage_runs^
         scratch.coverage_runs = List[Int]()
@@ -1498,7 +1525,9 @@ struct CpuReplay(Movable):
             ._within_rows(s._row_lo * grid, s._row_hi * grid)
         )
         var g = Float64(grid)
-        self._shape_pixels(scratch, fine, c, scale * g, Transform(scale=g) @ m)
+        self._shape_pixels(
+            scratch, fine, c, scale * g, Transform(scale=g) @ m, pieces
+        )
         var coverage = scratch.coverage^
         scratch.coverage = CoverageScratch()
         # The one paint the per-pixel runs take: a region's fill, or a
@@ -1519,10 +1548,12 @@ struct CpuReplay(Movable):
         c: RenderCommand,
         scale: Float64,
         m: Transform,
+        prepared: Optional[ArcPointer[Pieces]] = None,
     ) raises:
         """Draw the shape `c` by pixel centres: a rectangle or a circle by
         its own rasteriser, a plain triangle in one pass, every other kind
-        as the pieces `shape_pieces` cuts it into: a dashed stroke too."""
+        as the pieces `shape_pieces` cuts it into: a dashed stroke too.
+        `prepared`, when given, is those pieces, already cut."""
         var dashed = c.paint._stroke_dashed()
         if c.payload.isa[RectPayload]() and not dashed:
             self._rect(scratch, s, c, scale, m)
@@ -1544,22 +1575,36 @@ struct CpuReplay(Movable):
                     p3[1],
                     scratch.fill_paint(c, m),
                 )
+        elif prepared:
+            self._pieces(scratch, s, c, m, prepared.value()[])
         else:
-            var pieces = shape_pieces(c, m, scale)
-            if pieces.has_fill():
-                fill_pieces(
-                    s,
-                    pieces.fill_quads,
-                    pieces.fill_polygons,
-                    scratch.fill_paint(c, m),
-                )
-            if pieces.has_stroke():
-                fill_pieces(
-                    s,
-                    pieces.stroke_quads,
-                    pieces.stroke_polygons,
-                    scratch.stroke_paint(c),
-                )
+            self._pieces(scratch, s, c, m, shape_pieces(c, m, scale))
+
+    def _pieces[
+        o: Origin[mut=True]
+    ](
+        self,
+        scratch: _Scratch,
+        s: Surface[o],
+        c: RenderCommand,
+        m: Transform,
+        pieces: Pieces,
+    ):
+        """Fill `c`'s pieces, its fill's and its stroke's."""
+        if pieces.has_fill():
+            fill_pieces(
+                s,
+                pieces.fill_quads,
+                pieces.fill_polygons,
+                scratch.fill_paint(c, m),
+            )
+        if pieces.has_stroke():
+            fill_pieces(
+                s,
+                pieces.stroke_quads,
+                pieces.stroke_polygons,
+                scratch.stroke_paint(c),
+            )
 
     def _rect[
         o: Origin[mut=True]
