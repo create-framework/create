@@ -1,0 +1,265 @@
+/* The site's own styles, on top of the theme's. zensical.toml lists this
+   file under extra_css, and scripts/docs.py copies it in. */
+
+/* Text a little smaller than the theme's 0.75rem. Headings, code, and tables
+   are sized relative to it, so they follow. */
+.md-typeset {
+  font-size: 0.675rem;
+}
+
+/* Start the page and its table of contents closer to the header. */
+.md-main__inner {
+  margin-top: 0;
+}
+
+/* The repository's slot beside the search is empty, since zensical.toml
+   names no repository. */
+.md-header__source {
+  display: none;
+}
+
+@media screen and (min-width: 76.25em) {
+  .md-search__button {
+    width: 10.5rem;
+  }
+}
+
+/* The search field without its magnifying glass, its text starting where
+   the icon did. */
+.md-search__button::before {
+  display: none;
+}
+
+[dir="ltr"] .md-search__button {
+  padding-left: 0.6rem;
+}
+
+/* The logo for a dark background, whose black edges would vanish there. */
+[data-md-color-scheme="slate"] .md-logo img {
+  content: url("../assets/logo/png/logo-light-cutout-trim.png");
+}
+
+/* One bar on a wide screen, the only one that shows the tabs: the logo and
+   the site's name at the window's left edge, the toggle for the colour
+   scheme and the search at its right, and between them the tabs over the
+   page's text column and the version selector over the "On this page"
+   sidebar. The first tab, underline and all, starts where the text does,
+   past the 12.1rem navigation sidebar and the text's 1.2rem margin. The
+   version selector, which the theme's script adds after the site's name on
+   the published site, starts where the sidebar's text does, 11.3rem from
+   the right of the page's 61rem column. zensical.toml's navigation.tabs.sticky puts the tabs in the
+   header, and this lays them over its row rather than in a second one under
+   it. The header keeps the site's name rather than turning to the page's
+   title on scrolling. */
+@media screen and (min-width: 76.25em) {
+  .md-header {
+    display: grid;
+    box-shadow: 0 0.05rem 0 var(--md-default-fg-color--lightest);
+  }
+
+  /* Both rows share the grid's one cell. The header's row spans the whole
+     window, the tabs' row the page's column. */
+  .md-header > .md-header__inner,
+  .md-header > .md-tabs {
+    grid-area: 1 / 1;
+  }
+
+  .md-header > .md-header__inner {
+    max-width: none;
+    margin: 0;
+  }
+
+  /* The logo and the name read as one, half a rem apart. */
+  .md-header__button.md-logo {
+    padding: 0.2rem;
+    margin-right: 0;
+  }
+
+  .md-header__button.md-logo img {
+    height: 1.4rem;
+  }
+
+  .md-header__title {
+    margin-left: 0.3rem;
+    font-size: 1.1rem;
+  }
+
+  .md-header__title--active .md-header__topic {
+    z-index: 0;
+    pointer-events: auto;
+    opacity: 1;
+    transform: none;
+  }
+
+  .md-header__topic + .md-header__topic {
+    display: none;
+  }
+
+  /* Unpositioned, so the version selector is placed against the header. */
+  .md-header__title > .md-header__ellipsis,
+  .md-header__topic:first-child {
+    position: static;
+  }
+
+  .md-version {
+    position: absolute;
+    top: 0;
+    left: calc(max(0px, (100% - 61rem) / 2) + min(100%, 61rem) - 11.3rem);
+    display: flex;
+    align-items: center;
+    font-size: 0.7rem;
+  }
+
+  /* The theme indents the current version 1.4rem, and the list under it
+     0.8rem plus each entry's 0.6rem, so their text lines up. Without the
+     indent, the list moves left by as much, its text still in line. */
+  [dir="ltr"] .md-version__current {
+    margin-left: 0;
+  }
+
+  [dir="ltr"] .md-version__list {
+    margin-left: -0.6rem;
+  }
+
+  .md-tabs,
+  .md-tabs__list {
+    pointer-events: none;
+  }
+
+  /* Each tab a little wider than its word, underline and all, 2rem from the
+     next. */
+  [dir="ltr"] .md-tabs__list {
+    gap: 2rem;
+    margin-left: 13.3rem;
+  }
+
+  .md-tabs__item {
+    padding: 0 0.2rem;
+    pointer-events: auto;
+  }
+
+  .md-tabs__link {
+    margin-top: 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .md-header--lifted ~ .md-container .md-sidebar {
+    top: 2.4rem;
+  }
+
+  .md-header--lifted ~ .md-container .md-typeset :target {
+    --md-scroll-margin: 3.6rem;
+  }
+}
+
+/* Room between the end of a page and the footer. */
+.md-content__inner {
+  margin-bottom: 3rem;
+}
+
+/* A slim footer spanning the window, its credit at the left edge, in line
+   with the header's logo. */
+.md-footer-meta__inner {
+  max-width: none;
+  padding: 0.1rem 0.2rem;
+  margin: 0;
+}
+
+.md-copyright {
+  padding: 0.2rem 0;
+}
+
+/* Draw the theme's floating surfaces solid rather than as frosted glass. */
+.md-header,
+.md-sidebar--primary,
+.md-sidebar--secondary .md-sidebar-button,
+.md-top,
+.md-typeset .tabbed-button {
+  background-color: var(--md-default-bg-color);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* The scrims behind an open menu or dialog stay see-through, unblurred. */
+.md-overlay,
+.md-consent__overlay {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Colours ------------------------------------------------------------------
+
+   The site wears Create's own colours: the roles of ColorScheme.light() and
+   ColorScheme.dark() (lib/src/create/color/color_scheme.mojo), one set per
+   scheme, which the theme's variables then take from. The triplets are the
+   same colours as red, green, and blue, for the variables the theme reads
+   that way. */
+
+[data-md-color-scheme="default"] {
+  --create-primary: #3a5bc7;
+  --create-on-primary: #ffffff;
+  --create-primary-container: #dce4ff;
+  --create-tertiary: #1d7279;
+  --create-background: #f8f9fc;
+  --create-on-surface: #1a1c20;
+  --create-on-surface-variant: #434852;
+  --create-surface-container: #eceef2;
+  --create-surface-container-high: #e6e8ed;
+  --create-outline: #737883;
+  --create-outline-variant: #c3c7d0;
+  --create-background-rgb: 248 249 252;
+  --create-on-surface-rgb: 26 28 32;
+  --create-surface-container-rgb: 236 238 242;
+}
+
+[data-md-color-scheme="slate"] {
+  --create-primary: #a9beff;
+  --create-on-primary: #0e2766;
+  --create-primary-container: #2c4497;
+  --create-tertiary: #8cd3d8;
+  --create-background: #111318;
+  --create-on-surface: #e2e4ea;
+  --create-on-surface-variant: #c3c7d0;
+  --create-surface-container: #1d1f25;
+  --create-surface-container-high: #282a2f;
+  --create-outline: #8d919b;
+  --create-outline-variant: #43474f;
+  --create-background-rgb: 17 19 24;
+  --create-on-surface-rgb: 226 228 234;
+  --create-surface-container-rgb: 29 31 37;
+}
+
+[data-md-color-scheme] {
+  --md-default-fg-color: var(--create-on-surface);
+  --md-default-fg-color--light: var(--create-on-surface-variant);
+  --md-default-fg-color--lighter: var(--create-outline);
+  --md-default-fg-color--lightest: var(--create-surface-container-high);
+  --md-default-bg-color: var(--create-background);
+  --md-default-bg-color--light: color-mix(in srgb, var(--create-background) 70%, transparent);
+  --md-default-bg-color--lighter: color-mix(in srgb, var(--create-background) 30%, transparent);
+  --md-default-bg-color--lightest: color-mix(in srgb, var(--create-background) 12%, transparent);
+
+  --md-primary-fg-color: var(--create-primary);
+  --md-primary-fg-color--light: var(--create-primary);
+  --md-primary-fg-color--dark: var(--create-primary);
+  --md-primary-bg-color: var(--create-on-primary);
+  --md-accent-fg-color: var(--create-tertiary);
+  --md-accent-fg-color--transparent: color-mix(in srgb, var(--create-tertiary) 10%, transparent);
+  --md-typeset-a-color: var(--create-primary);
+  --md-typeset-mark-color: var(--create-primary-container);
+
+  --md-code-fg-color: var(--create-on-surface);
+  --md-code-bg-color: var(--create-surface-container);
+  --md-code-bg-color--light: color-mix(in srgb, var(--create-surface-container) 70%, transparent);
+  --md-code-bg-color--lighter: color-mix(in srgb, var(--create-surface-container) 30%, transparent);
+
+  --md-typeset-table-color: var(--create-outline-variant);
+  --md-typeset-table-color--light: var(--create-surface-container);
+  --md-footer-bg-color: var(--create-surface-container);
+  --md-footer-bg-color--dark: var(--create-surface-container-high);
+
+  --color-foreground: var(--create-on-surface-rgb);
+  --color-background: var(--create-background-rgb);
+  --color-background-subtle: var(--create-surface-container-rgb);
+  --color-backdrop: var(--create-background-rgb);
+}

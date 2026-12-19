@@ -10,12 +10,12 @@
 site_name = "Create"
 site_description = "A creative coding library for Mojo, inspired by Processing."
 site_url = "https://create-framework.org/"
-repo_url = "https://github.com/create-framework/create"
-repo_name = "create-framework/create"
 docs_dir = "build/docs/pages"
+extra_css = ["docs/site.css"]
+extra_javascript = ["docs/site.js"]
 site_dir = "build/docs/site"
 nav = [
-  { "Home" = "index.md" },
+  { "Home page" = "index.md" },
   { "User guide" = [
     "guide/index.md",
     { "Basics" = [
@@ -99,6 +99,7 @@ features = [
   "navigation.instant",
   "navigation.path",
   "navigation.tabs",
+  "navigation.tabs.sticky",
   "navigation.top",
   "navigation.tracking",
   "search.highlight",

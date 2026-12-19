@@ -18,8 +18,10 @@ Nothing here is written by hand twice: the pages are this repo's own.
   are grouped in turn: constants, fields, constructors (`__init__` and the
   static methods returning `Self`), methods, and special methods (the other
   dunders).
-- The site's index.md is the README; guide/ is docs/guide and reference/ is
-  docs/reference, each folder's README.md its index.md.
+- The site's index.md is the README, without the logo and title it opens
+  with, which the site's header shows, and with a heading in place of the
+  divider under its note; guide/ is docs/guide and reference/
+  is docs/reference, each folder's README.md its index.md.
 
 The reference's pages are generated, so its navigation is too: the site's
 config is zensical.toml with the reference added to its nav, written to
@@ -89,6 +91,8 @@ def main() -> None:
             staged[str(page.relative_to(ROOT))] = str(path)
     for source, target in staged.items():
         text = (ROOT / source).read_text()
+        if source == "README.md":
+            text = without_banner(text)
         write(PAGES / target, Links(source, target, staged, commit).rewrite(text))
 
     nav = [staged["docs/reference/README.md"]]
@@ -96,6 +100,24 @@ def main() -> None:
         paths = [staged[f"docs/reference/{p}"] for p in pages]
         nav.append({f"create.{name}": paths})
     write_config(nav)
+
+
+def without_banner(readme: str) -> str:
+    """Returns the README as the site's home page. The centred logo and
+    title it opens with give way to a title only screen readers see, since
+    the site's header shows both, and without a title of its own the page
+    would get its nav entry's in large type. The divider under the note that
+    follows them gives way to a heading, which also heads the page's "On
+    this page"."""
+    text, found = re.subn(
+        r"\A<p align=\"center\">.*?</h1>\n(\n> [^\n]*\n)\n---\n",
+        r'<h1 class="md-visually-hidden">Create</h1>\n\1\n## What is Create?\n',
+        readme,
+        flags=re.S,
+    )
+    if not found:
+        sys.exit("scripts/docs.py: the README no longer opens with its banner")
+    return text
 
 
 def write_reference() -> list:
@@ -144,10 +166,34 @@ def write_config(reference: list) -> None:
     its nav, its paths made relative to where the copy is written."""
     config = tomllib.loads((ROOT / "zensical.toml").read_text())
     project = config["project"]
+    copy_look(project, PAGES)
     for key in ("docs_dir", "site_dir"):
         project[key] = os.path.relpath(ROOT / project[key], OUT)
     project["nav"].append({"API reference": reference})
     (OUT / "zensical.toml").write_text(tomli_w.dumps(config))
+
+
+def copy_look(project: dict, pages: Path) -> None:
+    """Copies the files of this checkout that the config's project names
+    into the pages, at their repo paths, as a page's image is, since no page
+    links them: the theme's logo and favicon, the extra stylesheets and
+    scripts, and each file a stylesheet names with url(), relative to the
+    stylesheet. scripts/docs_site.py copies them into every version it
+    builds, so each wears this checkout's look."""
+    theme = project["theme"]
+    paths = [
+        theme["logo"],
+        theme["favicon"],
+        *project["extra_css"],
+        *project["extra_javascript"],
+    ]
+    for stylesheet in project["extra_css"]:
+        folder = (ROOT / stylesheet).parent
+        for url in CSS_URL.findall((ROOT / stylesheet).read_text()):
+            paths.append((folder / url).resolve().relative_to(ROOT))
+    for path in paths:
+        (pages / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / path, pages / path)
 
 
 def run_mojo_doc() -> dict:
@@ -160,6 +206,9 @@ def run_mojo_doc() -> dict:
 
 
 # Links -----------------------------------------------------------------------
+
+# A file a stylesheet names, as url("...").
+CSS_URL = re.compile(r"""url\("([^"]+)"\)""")
 
 # A Markdown link or image target, and an HTML src/href attribute.
 MARKDOWN_LINK = re.compile(r"(\]\()([^)\s]+)(\))")

@@ -30,6 +30,8 @@ from pathlib import Path
 
 import tomli_w
 
+from docs import copy_look
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build" / "docs"
 PUBLISHED = OUT / "published"
@@ -49,6 +51,11 @@ REDIRECT = """<!doctype html>
 <script>location.replace("latest/" + location.search + location.hash)</script>
 <a href="latest/">Redirecting to the latest release's documentation.</a>
 """
+
+# The config's keys that make the site's look, which every version takes from
+# this checkout: the theme (its features, palette, and logo), the extra
+# stylesheets and scripts, and the repository the header links, if any.
+LOOK = ("theme", "extra_css", "extra_javascript", "repo_url", "repo_name")
 
 # Put first in the root 404 page: a path in neither version is one from
 # before the site was versioned, so it is looked up again in latest/.
@@ -127,13 +134,22 @@ def build(tree: Path, version: str, env: Mapping[str, str]) -> None:
     # The copy sits in build/docs, and its paths are relative to it.
     versioned = tree / "build" / "docs" / "zensical.versioned.toml"
     site = source.parent / project["site_dir"]
+    pages = project["docs_dir"]
     for key in ("docs_dir", "site_dir"):
         project[key] = os.path.relpath(
             source.parent / project[key], versioned.parent
         )
     # Where the site is published is this checkout's say, not the tree's.
     project["site_url"] = SITE_URL
+    # So is its look, so every version looks alike whichever release it is.
+    look = tomllib.loads((ROOT / "zensical.toml").read_text())["project"]
+    for key in LOOK:
+        if key in look:
+            project[key] = look[key]
+        else:
+            project.pop(key, None)
     project["theme"]["custom_dir"] = str(THEME)
+    copy_look(project, source.parent / pages)
     project.setdefault("extra", {})["version"] = {
         "provider": "mike",
         "default": LATEST,
