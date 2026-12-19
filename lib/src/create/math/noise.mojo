@@ -157,7 +157,9 @@ struct Noise(Copyable, Movable, Writable):
         return t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
 
     def _hash(self, i: Int) -> Int:
-        return Int(self._permutation[i & 255])
+        # The mask keeps the read inside the table's 256 entries, so it skips
+        # `List`'s bounds check, which cost noise as much as its arithmetic.
+        return Int(self._permutation.unsafe_ptr()[unsafe_offset=i & 255])
 
     @staticmethod
     def _gradient1(hash: Int, x: Float64) -> Float64:
