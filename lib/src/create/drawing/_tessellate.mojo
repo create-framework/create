@@ -150,20 +150,35 @@ struct VertexBuffer(Movable):
         s2: Float64 = 0.0,
         s3: Float64 = 0.0,
     ):
-        """One vertex, already in device pixels."""
-        self.data.append(Float32(x))
-        self.data.append(Float32(y))
-        self.data.append(Float32(u))
-        self.data.append(Float32(v))
-        self.data.append(Float32(Int(color.red)) / 255.0)
-        self.data.append(Float32(Int(color.green)) / 255.0)
-        self.data.append(Float32(Int(color.blue)) / 255.0)
-        self.data.append(Float32(Int(color.alpha)) / 255.0)
-        self.data.append(mode)
-        self.data.append(Float32(s0))
-        self.data.append(Float32(s1))
-        self.data.append(Float32(s2))
-        self.data.append(Float32(s3))
+        """One vertex, already in device pixels.
+
+        The list grows once and the floats are stored behind it, rather
+        than appended one by one: an append checks the capacity each time,
+        and thirteen checks a vertex measured as most of the cost of
+        building a frame's vertices.
+        """
+        var at = len(self.data)
+        self.data.resize(unsafe_uninit_length=at + _VERTEX_FLOATS)
+        var p = self.data.unsafe_ptr().unsafe_offset(at)
+        var rgba = (
+            SIMD[DType.uint8, 4](
+                color.red, color.green, color.blue, color.alpha
+            ).cast[DType.float32]()
+            / 255.0
+        )
+        p.unsafe_store(Float32(x))
+        p.unsafe_offset(1).unsafe_store(Float32(y))
+        p.unsafe_offset(2).unsafe_store(Float32(u))
+        p.unsafe_offset(3).unsafe_store(Float32(v))
+        p.unsafe_offset(4).unsafe_store(rgba[0])
+        p.unsafe_offset(5).unsafe_store(rgba[1])
+        p.unsafe_offset(6).unsafe_store(rgba[2])
+        p.unsafe_offset(7).unsafe_store(rgba[3])
+        p.unsafe_offset(8).unsafe_store(mode)
+        p.unsafe_offset(9).unsafe_store(Float32(s0))
+        p.unsafe_offset(10).unsafe_store(Float32(s1))
+        p.unsafe_offset(11).unsafe_store(Float32(s2))
+        p.unsafe_offset(12).unsafe_store(Float32(s3))
 
     def triangle(
         mut self,
