@@ -382,6 +382,25 @@ def test_a_simple_polygon_whose_inset_folds_tiles_its_band() raises -> None:
         _assert_tiles(notched, Transform(), _stroked(6), grow)
 
 
+def test_an_inset_whose_edges_vanish_tiles_its_band() raises -> None:
+    # Moved in by the stroke, several of the jagged loop's edges run
+    # backwards and are left out, one after another: the inner edge must
+    # still keep the stroke's width from every edge of the loop.
+    var jagged = Polygon(
+        (8.98, 1.64),
+        (8.6, 1.57),
+        (0.23, 7.9),
+        (-3.04, 9.42),
+        (-2.9, 7.96),
+        (-3.4, 6.03),
+        (-7.41, 2.73),
+        (-8.25, -2.07),
+        (-0.58, -8.23),
+        (4.61, -6.05),
+    )
+    _assert_tiles(jagged, Transform(scale=2.8), _stroked(3.59))
+
+
 def test_shrunk_polygons_tile_their_erosion() raises -> None:
     for p in _polygons():
         _assert_tiles(p, Transform(), _stroked(3), -3.0)
