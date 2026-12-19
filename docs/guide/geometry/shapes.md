@@ -343,6 +343,7 @@ combine it again. Neither of the shapes you start from changes.
 | Call | Keeps |
 |---|---|
 | `a.merge(b)` | Everything in `a` or `b`: the two become one outline where they overlap |
+| `a.merge(b, keep_overlap=False)` | Everything in `a` or `b`, except where they overlap |
 
 ```mojo
 # In `__init__`, building the `keyhole` field:
@@ -353,6 +354,15 @@ Drawing two overlapping shapes one after the other looks like one shape only whi
 with one solid colour. With a stroke, the edge of the shape drawn second crosses the first, and with
 a translucent fill, the overlap is darker. A merged shape has one outline round both, so its stroke
 runs only round the outside, and its fill is even.
+
+**`keep_overlap=False` cuts out the part two shapes share**, so a point is inside when it is inside
+one of them but not both. Two circles side by side, overlapping a little, become two crescents
+facing each other across a hollow lens, and a shape merged with one inside it becomes a ring:
+
+```mojo
+# In `__init__`, building the `crescents` field:
+var crescents = Circle((-30, 0), 60).merge(Circle((30, 0), 60), keep_overlap=False)
+```
 
 **Every shape takes part, on either side**: a `Rectangle` merges with a `Circle`, a `Polygon` with a
 `Shape`, and so on, since the operations belong to the `Region` trait (see

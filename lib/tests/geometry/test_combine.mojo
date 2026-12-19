@@ -212,5 +212,52 @@ def test_merges_chain() raises -> None:
     assert_equal(_corner_count(merged), 4)
 
 
+# merge without the overlap
+
+
+def test_merge_without_overlap_cuts_out_what_two_squares_share() raises -> None:
+    var merged = _square(0, 0).merge(_square(50, 50), keep_overlap=False)
+    assert_equal(merged.area(), 15000.0)
+    assert_false(merged.contains(Point(25, 25)))
+    assert_true(merged.contains(Point(-40, -40)))
+    assert_true(merged.contains(Point(90, 90)))
+
+
+def test_merge_without_overlap_of_a_shape_inside_another_is_a_ring() raises -> (
+    None
+):
+    var merged = _square(0, 0).merge(_square(0, 0, 40), keep_overlap=False)
+    assert_equal(merged.area(), 10000.0 - 1600.0)
+    assert_equal(len(merged._outlines), 2)
+    assert_false(merged.contains(Point(0, 0)))
+    assert_true(merged.contains(Point(40, 0)))
+
+
+def test_merge_without_overlap_of_a_shape_with_itself_is_empty() raises -> None:
+    var square = _square(0, 0)
+    var merged = square.merge(square, keep_overlap=False)
+    assert_equal(len(merged._outlines), 0)
+    assert_equal(merged.area(), 0.0)
+
+
+def test_merge_without_overlap_keeps_shapes_that_share_nothing() raises -> None:
+    var apart = _square(0, 0).merge(_square(300, 0), keep_overlap=False)
+    assert_equal(apart.area(), 20000.0)
+    var side_by_side = _square(0, 0).merge(_square(100, 0), keep_overlap=False)
+    assert_equal(side_by_side.area(), 20000.0)
+    assert_equal(_corner_count(side_by_side), 4)
+
+
+def test_merge_without_overlap_of_two_circles_leaves_out_their_lens() raises -> (
+    None
+):
+    var merged = Circle((0, 0), 100).merge(
+        Circle((100, 0), 100), keep_overlap=False
+    )
+    var expected = 2 * PI * 100 * 100 - 2 * _lens(100, 100)
+    assert_almost_equal(merged.area(), expected, rtol=1e-3)
+    assert_false(merged.contains(Point(50, 0)))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

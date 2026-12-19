@@ -28,7 +28,7 @@ trait Region(Geometry):
         boundaries included."""
         ...
 
-    def merge[S: Region](self, other: S) -> Shape:
+    def merge[S: Region](self, other: S, *, keep_overlap: Bool = True) -> Shape:
         """A new shape covering both this and `other`, any shape: every
         point inside either is inside it, and where they overlap they
         become one, with no seam between them. Shapes that don't touch
@@ -41,7 +41,14 @@ trait Region(Geometry):
         )
         ```
 
+        With `keep_overlap=False`, the part they share is cut out: a point
+        is inside only when it is inside one of them but not both. Where
+        one lies inside the other, that leaves a hole the shape of the
+        inner one.
+
         The result's outlines are straight lines: a curved edge is cut
         into short ones, close to within a ten-thousandth of the curve's
         own size, as a `Shape`'s tests follow it."""
-        return _combine(self, other, _Op.MERGE)
+        if keep_overlap:
+            return _combine(self, other, _Op.MERGE)
+        return _combine(self, other, _Op.MERGE_WITHOUT_OVERLAP)
