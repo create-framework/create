@@ -19,7 +19,7 @@ from create.geometry import (
     Shape,
     Triangle,
 )
-from create.math import PI, Point, Vector
+from create.math import PI, Point, Random, Vector
 
 
 def _square(x: Float64, y: Float64, size: Float64 = 100) -> Rectangle:
@@ -306,6 +306,83 @@ def test_subtract_depends_on_the_order() raises -> None:
     var b = _square(50, 0, 50)
     assert_equal(a.subtract(b).area(), 8750.0)
     assert_equal(b.subtract(a).area(), 1250.0)
+
+
+# clip
+
+
+def test_clip_keeps_what_two_squares_share() raises -> None:
+    var clipped = _square(0, 0).clip(_square(50, 50))
+    assert_equal(clipped.area(), 2500.0)
+    assert_equal(_corner_count(clipped), 4)
+    assert_equal(clipped.bounds(), Rectangle((25, 25), 50, 50))
+
+
+def test_clip_of_shapes_apart_or_beside_is_empty() raises -> None:
+    assert_equal(len(_square(0, 0).clip(_square(300, 0))._outlines), 0)
+    assert_equal(len(_square(0, 0).clip(_square(100, 0))._outlines), 0)
+    assert_equal(len(_square(0, 0).clip(_square(100, 100))._outlines), 0)
+
+
+def test_clip_to_a_shape_inside_is_that_shape() raises -> None:
+    var clipped = _square(0, 0).clip(_square(10, 0, 40))
+    assert_equal(clipped.area(), 1600.0)
+    assert_equal(clipped.bounds(), Rectangle((10, 0), 40, 40))
+    var square = _square(0, 0)
+    assert_equal(square.clip(square).area(), 10000.0)
+
+
+def test_clip_of_two_circles_is_their_lens() raises -> None:
+    var a = Circle((0, 0), 100)
+    var b = Circle((100, 0), 100)
+    assert_almost_equal(a.clip(b).area(), _lens(100, 100), rtol=1e-3)
+    assert_almost_equal(a.clip(b).area(), b.clip(a).area(), rtol=1e-9)
+
+
+def test_clip_keeps_a_hole() raises -> None:
+    var ring = Shape(_square(0, 0, 200)).add(_square(0, 0, 100))
+    var clipped = ring.clip(_square(0, 0, 160))
+    assert_equal(clipped.area(), 160.0 * 160.0 - 10000.0)
+    assert_false(clipped.contains(Point(0, 0)))
+    assert_true(clipped.contains(Point(70, 0)))
+    assert_false(clipped.contains(Point(90, 0)))
+
+
+# The operations together
+
+
+def test_the_operations_agree_on_random_shapes() raises -> None:
+    # For any two shapes: merge = a + b - clip, merge without the overlap
+    # = merge - clip, and a = subtract + clip, each in area.
+    var random = Random(246)
+    for _ in range(40):
+        var a = Polygon.regular(
+            (random.float(-50, 50), random.float(-50, 50)),
+            random.float(20, 150),
+            random.int(3, 9),
+            random.float(0, 6),
+        )
+        var b = Shape(
+            Rectangle(
+                (random.float(-80, 80), random.float(-80, 80)),
+                random.float(10, 200),
+                random.float(10, 200),
+                rotation=random.float(0, 3),
+            )
+        ).add(Circle((random.float(-80, 80), random.float(-80, 80)), 30))
+        var area_a = Shape(a).area()
+        var area_b = b.area()
+        var both = a.clip(b).area()
+        var tolerance = 1e-6 * (area_a + area_b)
+        assert_almost_equal(
+            a.merge(b).area(), area_a + area_b - both, atol=tolerance
+        )
+        assert_almost_equal(
+            a.merge(b, keep_overlap=False).area(),
+            area_a + area_b - 2 * both,
+            atol=tolerance,
+        )
+        assert_almost_equal(a.subtract(b).area() + both, area_a, atol=tolerance)
 
 
 def main() raises:

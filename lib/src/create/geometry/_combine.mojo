@@ -45,6 +45,8 @@ struct _Op(Equatable, ImplicitlyCopyable, Movable):
     """Inside one but not the other."""
     comptime SUBTRACT = _Op(2)
     """Inside the first but not the second."""
+    comptime CLIP = _Op(3)
+    """Inside both."""
 
     def __init__(out self, value: Int):
         self.value = value
@@ -62,6 +64,8 @@ struct _Op(Equatable, ImplicitlyCopyable, Movable):
             return in_a != in_b
         if self == _Op.SUBTRACT:
             return in_a and not in_b
+        if self == _Op.CLIP:
+            return in_a and in_b
         return in_a or in_b
 
 
