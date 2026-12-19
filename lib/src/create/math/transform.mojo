@@ -145,9 +145,14 @@ struct Transform(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             self._yx * vector.x + self._yy * vector.y,
         )
 
-    def _apply_xy(self, x: Float64, y: Float64) -> Tuple[Float64, Float64]:
+    def _apply_xy[
+        w: SIMDLength, //
+    ](self, x: SIMD[DType.float64, w], y: SIMD[DType.float64, w]) -> Tuple[
+        SIMD[DType.float64, w], SIMD[DType.float64, w]
+    ]:
         """The point `(x, y)` moved, as plain numbers, for the renderer's
-        per-vertex loops."""
+        per-vertex loops; `w` points at once, a lane each, for its per-pixel
+        ones."""
         return (
             self._xx * x + self._xy * y + self._x0,
             self._yx * x + self._yy * y + self._y0,
