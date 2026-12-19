@@ -19,7 +19,7 @@ There are eight:
 | `Triangle` | A triangle through three points | `Triangle(a, b, c, corner_radius=)` |
 | `Sector` | A slice of a circle, like a slice of pie | `Sector(position, radius, start_angle, sweep_angle, corner_radius=)` |
 | `Polygon` | Any outline of straight edges | `Polygon(vertex, vertex, …, corner_radius=)`, `Polygon.regular(…)`, `Polygon.star(…)` |
-| `Shape` | Outlines of straight lines and curves, which can have holes | `Path(start).line_to(…).bezier_to(…).close()`, `Shape(shape)`, or two shapes combined, `a.merge(b)` |
+| `Shape` | Outlines of straight lines and curves, which can have holes | `Path(start).line_to(…).bezier_to(…).close()`, `Shape(shape)`, or two shapes combined, `a.merge(b)` or `a.subtract(b)` |
 
 Every shape is positioned by its centre (see [Coordinates](../basics/coordinates.md)), and angles
 are in radians, counter-clockwise from the positive x axis (see [Angles](../math/angles.md)). Like
@@ -344,6 +344,7 @@ combine it again. Neither of the shapes you start from changes.
 |---|---|
 | `a.merge(b)` | Everything in `a` or `b`: the two become one outline where they overlap |
 | `a.xor(b)` | Everything in `a` or `b`, except where they overlap |
+| `a.subtract(b)` | The part of `a` outside `b`: `b` cut out of `a` |
 
 ```mojo
 # In `__init__`, building the `keyhole` field:
@@ -364,6 +365,18 @@ a hollow lens, and a shape with another inside it becomes a ring:
 # In `__init__`, building the `crescents` field:
 var crescents = Circle((-30, 0), 60).xor(Circle((30, 0), 60))
 ```
+
+**`subtract` cuts one shape out of another.** It is the only one of these whose order matters:
+`a.subtract(b)` keeps what is left of `a`, and `b` itself is gone. A crescent moon is a circle with
+a slightly smaller one cut out, a little off-centre:
+
+```mojo
+# In `__init__`, building the `moon` field:
+var moon = Circle((0, 0), 100).subtract(Circle((40, 20), 90))
+```
+
+A shape cut out of the middle of another leaves a hole, and one that covers it leaves an empty
+shape, with no outlines and an area of 0.
 
 **Every shape takes part, on either side**: a `Rectangle` merges with a `Circle`, a `Polygon` with a
 `Shape`, and so on, since the operations belong to the `Region` trait (see
@@ -391,7 +404,8 @@ which any of the others can become:
   scales about), and `move_by`, `move_to`, `rotate`, and `scale` (see [Moving, turning, and
   scaling](#moving-turning-and-scaling)).
 - **`Region`**, which the eight shapes conform to, and which `canvas.clip` takes: `area`,
-  `contains(point)`, `overlaps`, and `merge` (see [Combining shapes](#combining-shapes)).
+  `contains(point)`, `overlaps`, `merge`, and `subtract` (see [Combining
+  shapes](#combining-shapes)).
 
 The other tests between two pieces of geometry (`contains(shape)` and `intersects`) are not trait
 methods, but methods written separately for each pair (see [Collisions](collisions.md)).
