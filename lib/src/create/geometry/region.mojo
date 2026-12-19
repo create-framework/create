@@ -59,9 +59,10 @@ trait Region(Geometry):
         var crescents = Circle((-30, 0), 60).xor(Circle((30, 0), 60))
         ```
 
-        The result's outlines are straight lines: a curved edge is cut
-        into short ones, close to within a ten-thousandth of the curve's
-        own size, as a `Shape`'s tests follow it."""
+        The result keeps the curves: each curved edge is the part of the
+        curve it came from. A corner where two edges cross is found on the
+        curves flattened, as a `Shape`'s tests follow them, so it lies
+        within a ten-thousandth of the curve's own size of the crossing."""
         return _combine(self, other, _Op.XOR)
 
     def subtract[S: Region](self, other: S) -> Shape:
@@ -74,9 +75,10 @@ trait Region(Geometry):
         var moon = Circle((0, 0), 100).subtract(Circle((40, 20), 90))
         ```
 
-        The result's outlines are straight lines: a curved edge is cut
-        into short ones, close to within a ten-thousandth of the curve's
-        own size, as a `Shape`'s tests follow it."""
+        The result keeps the curves: each curved edge is the part of the
+        curve it came from. A corner where two edges cross is found on the
+        curves flattened, as a `Shape`'s tests follow them, so it lies
+        within a ten-thousandth of the curve's own size of the crossing."""
         return _combine(self, other, _Op.SUBTRACT)
 
     def clip[S: Region](self, other: S) -> Shape:
@@ -92,7 +94,8 @@ trait Region(Geometry):
         To keep the part outside `other` instead, as `canvas.clip` does
         with `invert`, use `subtract`.
 
-        The result's outlines are straight lines: a curved edge is cut
-        into short ones, close to within a ten-thousandth of the curve's
-        own size, as a `Shape`'s tests follow it."""
+        The result keeps the curves: each curved edge is the part of the
+        curve it came from. A corner where two edges cross is found on the
+        curves flattened, as a `Shape`'s tests follow them, so it lies
+        within a ten-thousandth of the curve's own size of the crossing."""
         return _combine(self, other, _Op.CLIP)

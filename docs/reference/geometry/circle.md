@@ -176,9 +176,10 @@ A new shape of the parts that only one of this and `other`, any shape, covers: a
 var crescents = Circle((-30, 0), 60).xor(Circle((30, 0), 60))
 ```
 
-The result's outlines are straight lines: a curved edge is cut
-into short ones, close to within a ten-thousandth of the curve's
-own size, as a `Shape`'s tests follow it.
+The result keeps the curves: each curved edge is the part of the
+curve it came from. A corner where two edges cross is found on the
+curves flattened, as a `Shape`'s tests follow them, so it lies
+within a ten-thousandth of the curve's own size of the crossing.
 
 ### `subtract`
 
@@ -192,9 +193,10 @@ A new shape of the part of this one outside `other`, any shape: `other` cut out 
 var moon = Circle((0, 0), 100).subtract(Circle((40, 20), 90))
 ```
 
-The result's outlines are straight lines: a curved edge is cut
-into short ones, close to within a ten-thousandth of the curve's
-own size, as a `Shape`'s tests follow it.
+The result keeps the curves: each curved edge is the part of the
+curve it came from. A corner where two edges cross is found on the
+curves flattened, as a `Shape`'s tests follow them, so it lies
+within a ten-thousandth of the curve's own size of the crossing.
 
 ### `clip`
 
@@ -211,9 +213,10 @@ var seen = Circle((-60, 0), 100).clip(Circle((60, 0), 100))
 To keep the part outside `other` instead, as `canvas.clip` does
 with `invert`, use `subtract`.
 
-The result's outlines are straight lines: a curved edge is cut
-into short ones, close to within a ten-thousandth of the curve's
-own size, as a `Shape`'s tests follow it.
+The result keeps the curves: each curved edge is the part of the
+curve it came from. A corner where two edges cross is found on the
+curves flattened, as a `Shape`'s tests follow them, so it lies
+within a ten-thousandth of the curve's own size of the crossing.
 
 ## Special methods
 

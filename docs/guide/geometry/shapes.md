@@ -398,10 +398,11 @@ Shapes that don't overlap, or only touch, share nothing, so `clip` gives an empt
 [below](#the-geometry-and-region-traits)). Shapes that don't touch stay apart, as separate outlines
 of the one shape, and holes stay holes.
 
-**The result's outlines are straight lines.** A curved edge, such as a circle's, is cut into many
-short straight lines, close to within a ten-thousandth of the curve's own size, as a shape's tests
-already follow it (see [Drawing and testing a shape](#drawing-and-testing-a-shape)). So the result
-prints as `line_to` calls, one for each corner.
+**The result keeps the curves.** Each curved edge of the result is the part of the curve it came
+from, so two circles merged give an outline of arcs, which prints as `bezier_to` calls. Where two
+edges cross, the corner is found on the curves cut into short straight lines, as a shape's tests
+follow them (see [Drawing and testing a shape](#drawing-and-testing-a-shape)), so it lies within a
+ten-thousandth of the curve's own size of where they really cross.
 
 **Combining costs more than drawing.** Two circles take about half a millisecond to merge, and the
 time grows with the number of corners, so combine shapes when they change, such as when a player
