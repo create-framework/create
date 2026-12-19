@@ -931,8 +931,8 @@ Costs (`pixi run benchmark raster`, on 6 cores and 12 threads, one thread agains
 | 20 stroked circles, `MEDIUM` | 8.4 → 2.2 ms (×3.8) | 13.1 → 2.9 ms (×4.6) |
 | 200 gradient rectangles, `MEDIUM` | 39.5 → 8.1 ms (×4.9) | 64.0 → 9.8 ms (×6.5) |
 | 60 lines of text, `OFF` | 1.2 → 0.7 ms (×1.7) | 2.8 → 0.9 ms (×3.0) |
-| 200 shadowed rectangles, `OFF` | 91.8 → 14.6 ms (×6.3) | 160.9 → 22.7 ms (×7.1) |
-| 200 shadowed round-capped lines, `OFF` | 569 → 92 ms (×6.2) | 991 → 152 ms (×6.5) |
+| 200 shadowed rectangles, `OFF` | 85.4 → 14.1 ms (×6.1) | 143.5 → 23.2 ms (×6.2) |
+| 200 shadowed round-capped lines, `OFF` | 266 → 44 ms (×6.1) | 457 → 73 ms (×6.3) |
 
 A frame of many small, cheap commands gains least: every tile walks the whole command list, and
 `_prepare` runs on one thread. A frame that is costly per pixel, such as gradients, gains most.
