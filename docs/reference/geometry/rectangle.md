@@ -300,6 +300,22 @@ The result's outlines are straight lines: a curved edge is cut
 into short ones, close to within a ten-thousandth of the curve's
 own size, as a `Shape`'s tests follow it.
 
+### `xor`
+
+```mojo
+def xor[S: Region](self, other: S) -> Shape
+```
+
+A new shape of the parts that only one of this and `other`, any shape, covers: a point is inside when it is inside one of them but not both. The name is short for "exclusive or". Two overlapping circles become two crescents, and where one shape lies inside the other, the result is a ring with a hole the shape of the inner one. Neither shape is changed.
+
+```mojo
+var crescents = Circle((-30, 0), 60).xor(Circle((30, 0), 60))
+```
+
+The result's outlines are straight lines: a curved edge is cut
+into short ones, close to within a ten-thousandth of the curve's
+own size, as a `Shape`'s tests follow it.
+
 ## Special methods
 
 ### `__eq__`

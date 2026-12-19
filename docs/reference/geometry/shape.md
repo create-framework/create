@@ -4,7 +4,7 @@
 struct Shape
 ```
 
-The free-form shape, whose outlines mix straight lines and curves, and may have holes: a letter, a keyhole, a ring with a cut-out. `add`, `with`, `merge`, `area`, `bounds`, `center`, `closest_point`, `contains`, `overlaps`, `move_to`, `move_by`, `rotate`, `scale`.
+The free-form shape, whose outlines mix straight lines and curves, and may have holes: a letter, a keyhole, a ring with a cut-out. `add`, `with`, `merge`, `xor`, `area`, `bounds`, `center`, `closest_point`, `contains`, `overlaps`, `move_to`, `move_by`, `rotate`, `scale`.
 
 An outline is built as a `Path` and closed into a shape, and more
 outlines are added to it, so the calls chain:
@@ -207,6 +207,22 @@ A new shape covering both this and `other`, any shape: every point inside either
 var keyhole = Circle((0, 40), 40).merge(
     Triangle((0, 40), (-40, -60), (40, -60))
 )
+```
+
+The result's outlines are straight lines: a curved edge is cut
+into short ones, close to within a ten-thousandth of the curve's
+own size, as a `Shape`'s tests follow it.
+
+### `xor`
+
+```mojo
+def xor[S: Region](self, other: S) -> Shape
+```
+
+A new shape of the parts that only one of this and `other`, any shape, covers: a point is inside when it is inside one of them but not both. The name is short for "exclusive or". Two overlapping circles become two crescents, and where one shape lies inside the other, the result is a ring with a hole the shape of the inner one. Neither shape is changed.
+
+```mojo
+var crescents = Circle((-30, 0), 60).xor(Circle((30, 0), 60))
 ```
 
 The result's outlines are straight lines: a curved edge is cut

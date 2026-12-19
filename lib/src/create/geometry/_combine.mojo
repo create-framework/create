@@ -41,6 +41,8 @@ struct _Op(Equatable, ImplicitlyCopyable, Movable):
 
     comptime MERGE = _Op(0)
     """Inside either."""
+    comptime XOR = _Op(1)
+    """Inside one but not the other."""
 
     def __init__(out self, value: Int):
         self.value = value
@@ -54,6 +56,8 @@ struct _Op(Equatable, ImplicitlyCopyable, Movable):
     def inside(self, in_a: Bool, in_b: Bool) -> Bool:
         """Whether a place inside the first region or not, and the second
         or not, is inside the result."""
+        if self == _Op.XOR:
+            return in_a != in_b
         return in_a or in_b
 
 
