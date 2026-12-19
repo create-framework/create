@@ -61,8 +61,8 @@ def _holds_circle(region: _Rings, c: Circle) -> Bool:
 struct Shape(Copyable, Equatable, Movable, Region, Writable):
     """The free-form shape, whose outlines mix straight lines and curves,
     and may have holes: a letter, a keyhole, a ring with a cut-out. `add`,
-    `with`, `area`, `bounds`, `center`, `closest_point`, `contains`,
-    `overlaps`, `move_to`, `move_by`, `rotate`, `scale`.
+    `with`, `merge`, `area`, `bounds`, `center`, `closest_point`,
+    `contains`, `overlaps`, `move_to`, `move_by`, `rotate`, `scale`.
 
     An outline is built as a `Path` and closed into a shape, and more
     outlines are added to it, so the calls chain:

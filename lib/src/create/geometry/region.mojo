@@ -1,6 +1,8 @@
 """`Region`, the kind of `Geometry` with an inside."""
 
 from .geometry import Geometry
+from .shape import Shape
+from ._combine import _Op, _combine
 from create.math import Point
 
 
@@ -8,7 +10,9 @@ trait Region(Geometry):
     """Geometry with an inside: `Rectangle`, `Circle`, `Ellipse`, `Capsule`,
     `Triangle`, `Sector`, `Polygon`, and `Shape`: what `overlaps` and `contains`
     take, and what `canvas.clip` takes. A curve has no inside, so it is
-    not one."""
+    not one.
+
+    Any two combine into a new `Shape` with `merge`."""
 
     def area(self) -> Float64:
         """How much room it covers, in square units, its rounded corners
@@ -23,3 +27,21 @@ trait Region(Geometry):
         """Whether this and `other`, any shape, share any point, their
         boundaries included."""
         ...
+
+    def merge[S: Region](self, other: S) -> Shape:
+        """A new shape covering both this and `other`, any shape: every
+        point inside either is inside it, and where they overlap they
+        become one, with no seam between them. Shapes that don't touch
+        stay apart, as separate outlines of the one shape. Neither shape
+        is changed.
+
+        ```mojo
+        var keyhole = Circle((0, 40), 40).merge(
+            Triangle((0, 40), (-40, -60), (40, -60))
+        )
+        ```
+
+        The result's outlines are straight lines: a curved edge is cut
+        into short ones, close to within a ten-thousandth of the curve's
+        own size, as a `Shape`'s tests follow it."""
+        return _combine(self, other, _Op.MERGE)

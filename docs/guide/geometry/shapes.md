@@ -19,7 +19,7 @@ There are eight:
 | `Triangle` | A triangle through three points | `Triangle(a, b, c, corner_radius=)` |
 | `Sector` | A slice of a circle, like a slice of pie | `Sector(position, radius, start_angle, sweep_angle, corner_radius=)` |
 | `Polygon` | Any outline of straight edges | `Polygon(vertex, vertex, …, corner_radius=)`, `Polygon.regular(…)`, `Polygon.star(…)` |
-| `Shape` | Outlines of straight lines and curves, which can have holes | `Path(start).line_to(…).bezier_to(…).close()`, `Shape(shape)` |
+| `Shape` | Outlines of straight lines and curves, which can have holes | `Path(start).line_to(…).bezier_to(…).close()`, `Shape(shape)`, or two shapes combined, `a.merge(b)` |
 
 Every shape is positioned by its centre (see [Coordinates](../basics/coordinates.md)), and angles
 are in radians, counter-clockwise from the positive x axis (see [Angles](../math/angles.md)). Like
@@ -333,6 +333,41 @@ such as the ring above. Every shape, the `Polygon` included, can be made a shape
 
 See [lib/examples/shapes](../../../lib/examples/shapes/main.mojo).
 
+## Combining shapes
+
+**Any two shapes combine into a new `Shape`.** A keyhole is a circle and a triangle merged into one
+outline, and a crescent moon is a circle with another taken out of it. The result is a `Shape` like
+any other, so you can draw it, test it with `contains` and `overlaps`, measure it with `area`, and
+combine it again. Neither of the shapes you start from changes.
+
+| Call | Keeps |
+|---|---|
+| `a.merge(b)` | Everything in `a` or `b`: the two become one outline where they overlap |
+
+```mojo
+# In `__init__`, building the `keyhole` field:
+var keyhole = Circle((0, 40), 40).merge(Triangle((0, 40), (-40, -60), (40, -60)))
+```
+
+Drawing two overlapping shapes one after the other looks like one shape only while both are filled
+with one solid colour. With a stroke, the edge of the shape drawn second crosses the first, and with
+a translucent fill, the overlap is darker. A merged shape has one outline round both, so its stroke
+runs only round the outside, and its fill is even.
+
+**Every shape takes part, on either side**: a `Rectangle` merges with a `Circle`, a `Polygon` with a
+`Shape`, and so on, since the operations belong to the `Region` trait (see
+[below](#the-geometry-and-region-traits)). Shapes that don't touch stay apart, as separate outlines
+of the one shape, and holes stay holes.
+
+**The result's outlines are straight lines.** A curved edge, such as a circle's, is cut into many
+short straight lines, close to within a ten-thousandth of the curve's own size, as a shape's tests
+already follow it (see [Drawing and testing a shape](#drawing-and-testing-a-shape)). So the result
+prints as `line_to` calls, one for each corner.
+
+**Combining costs more than drawing.** Two circles take about half a millisecond to merge, and the
+time grows with the number of corners, so combine shapes when they change, such as when a player
+clicks, and keep the result in a field, rather than combining them again every frame.
+
 ## The `Geometry` and `Region` traits
 
 The shapes share traits, so every shape answers the same methods, and a function can take any of
@@ -345,7 +380,7 @@ which any of the others can become:
   scales about), and `move_by`, `move_to`, `rotate`, and `scale` (see [Moving, turning, and
   scaling](#moving-turning-and-scaling)).
 - **`Region`**, which the eight shapes conform to, and which `canvas.clip` takes: `area`,
-  `contains(point)`, and `overlaps`.
+  `contains(point)`, `overlaps`, and `merge` (see [Combining shapes](#combining-shapes)).
 
 The other tests between two pieces of geometry (`contains(shape)` and `intersects`) are not trait
 methods, but methods written separately for each pair (see [Collisions](collisions.md)).

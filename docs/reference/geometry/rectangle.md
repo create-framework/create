@@ -282,6 +282,24 @@ def columns(self, *, weights: List[Float64], gap: Number = SIMD(0)) -> List[Self
 
 The rectangle cut into one column for each weight, the left one first, with `gap` between each column and the next. The columns share the width left after the gaps in proportion to their weights, so `weights=[1, 3]` gives the left column a quarter of it and the right one three quarters.
 
+### `merge`
+
+```mojo
+def merge[S: Region](self, other: S) -> Shape
+```
+
+A new shape covering both this and `other`, any shape: every point inside either is inside it, and where they overlap they become one, with no seam between them. Shapes that don't touch stay apart, as separate outlines of the one shape. Neither shape is changed.
+
+```mojo
+var keyhole = Circle((0, 40), 40).merge(
+    Triangle((0, 40), (-40, -60), (40, -60))
+)
+```
+
+The result's outlines are straight lines: a curved edge is cut
+into short ones, close to within a ten-thousandth of the curve's
+own size, as a `Shape`'s tests follow it.
+
 ## Special methods
 
 ### `__eq__`
