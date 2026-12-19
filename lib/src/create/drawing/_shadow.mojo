@@ -27,7 +27,7 @@ alpha at a point from its distances to the silhouette's edges. They are
 spelled out again in the GL shader, so keep the two in step.
 """
 
-from std.math import abs, asin, cos, exp, max, min, sin, sqrt
+from std.math import abs, asin, exp, max, min, sqrt
 
 from create.math.vector import Vector
 from create.math.transform import Transform
@@ -406,6 +406,33 @@ comptime _CAP_WEIGHTS: Array[Float64, 4] = [
 ]
 
 
+@always_inline
+def _small_sin_cos[w: SIMDLength, //](x: Lanes[w]) -> Tuple[Lanes[w], Lanes[w]]:
+    """`sin(x)` and `cos(x)` for `|x|` at most π/4, by their Taylor series to
+    double precision: `std.math`'s go through the C library one lane at a
+    time, which these don't."""
+    var x2 = x * x
+    var s = 1.0 / 355687428096000.0 - x2 / 121645100408832000.0
+    s = 1.0 / 1307674368000.0 - x2 * s
+    s = 1.0 / 6227020800.0 - x2 * s
+    s = 1.0 / 39916800.0 - x2 * s
+    s = 1.0 / 362880.0 - x2 * s
+    s = 1.0 / 5040.0 - x2 * s
+    s = 1.0 / 120.0 - x2 * s
+    s = 1.0 / 6.0 - x2 * s
+    s = x - x * x2 * s
+    var c = 1.0 / 20922789888000.0 - x2 / 6402373705728000.0
+    c = 1.0 / 87178291200.0 - x2 * c
+    c = 1.0 / 479001600.0 - x2 * c
+    c = 1.0 / 3628800.0 - x2 * c
+    c = 1.0 / 40320.0 - x2 * c
+    c = 1.0 / 720.0 - x2 * c
+    c = 1.0 / 24.0 - x2 * c
+    c = 0.5 - x2 * c
+    c = 1.0 - x2 * c
+    return (s, c)
+
+
 def _cap_coverage[
     w: SIMDLength, //
 ](px: Lanes[w], py: Lanes[w], core_half: Float64, radius: Float64) -> Lanes[w]:
@@ -420,9 +447,11 @@ def _cap_coverage[
     weight, so the nodes go there, and stay dense however thick the cap.
 
     The nodes sit at `mid ± half · node` in each panel, so their sines and
-    cosines come from those of `mid` and of `half · node` by the angle
-    sum: twelve calls to `sin` and `cos` for the sixteen nodes' thirty-two,
-    which don't run in lanes as `exp` does.
+    cosines come from those of `mid` and of `half · node` by the angle sum.
+    `half` is at most π/4, so those are `_small_sin_cos`'s, and the panels'
+    `mid`, `a0 + half` and `a0 + 3 · half`, follow from `a0`'s, which are
+    `lo` and `sqrt(1 - lo²)`: only the two `asin` calls are left to the C
+    library.
     """
     var base = gaussian_cdf(core_half - px)
     # Clamped into asin's domain, so a lane with nothing to add still
@@ -438,18 +467,29 @@ def _cap_coverage[
     var a1 = asin(hi)
     # Two panels: one alone leaves a full-width Gaussian ~1e-3 short.
     var half = (a1 - a0) / 4.0
-    var mid_sin = Array[Lanes[w], 2](fill=0.0)
-    var mid_cos = Array[Lanes[w], 2](fill=0.0)
-    comptime for panel in range(2):
-        var mid = a0 + half * Float64(2 * panel + 1)
-        mid_sin[panel] = sin(mid)
-        mid_cos[panel] = cos(mid)
+    var a0_sin = lo
+    var a0_cos = sqrt(max(1.0 - lo * lo, 0.0))
+    var h = _small_sin_cos(half)
+    var h_sin = h[0]
+    var h_cos = h[1]
+    # Three times `half`, by the triple-angle formulas.
+    var h3_sin = h_sin * (3.0 - 4.0 * h_sin * h_sin)
+    var h3_cos = h_cos * (4.0 * h_cos * h_cos - 3.0)
+    var mid_sin: Array[Lanes[w], 2] = [
+        a0_sin * h_cos + a0_cos * h_sin,
+        a0_sin * h3_cos + a0_cos * h3_sin,
+    ]
+    var mid_cos: Array[Lanes[w], 2] = [
+        a0_cos * h_cos - a0_sin * h_sin,
+        a0_cos * h3_cos - a0_sin * h3_sin,
+    ]
     var sum = Lanes[w](0.0)
     comptime for i in range(4):
         comptime node = _CAP_NODES[i]
         comptime weight = _CAP_WEIGHTS[i]
-        var step_sin = sin(half * node)
-        var step_cos = cos(half * node)
+        var step = _small_sin_cos(half * node)
+        var step_sin = step[0]
+        var step_cos = step[1]
         comptime for panel in range(2):
             comptime for sign in range(2):
                 # sin and cos of `mid ± half · node`.
