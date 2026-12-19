@@ -951,6 +951,14 @@ and still count as in it: a dash's edge and the band's are worked out
 apart, so one on the other may land a rounding error off it."""
 
 
+comptime _AREA_SLACK_PX = 1e-6
+"""How far within its edge, in device pixels, a dash's parts in the band
+may fall short of the dash and still add up to all of it: the rounding
+error of working its parts out apart. A dash reaching past the band by
+more, even over less area than `_ON_EDGE_PX` along its edge would allow,
+is cut."""
+
+
 struct _Band(Movable):
     """A stroke's band as convex device pieces, indexed by rows of
     `row_px`, so finding the pieces near a dash looks at few. Piece `k`
@@ -1173,7 +1181,7 @@ struct _Band(Movable):
                 if len(src) >= 3:
                     covered += abs(_signed_area2(src))
             var whole = abs(_signed_area2(dash))
-            if covered >= whole - 2.0 * _ON_EDGE_PX * _perimeter(dash):
+            if covered >= whole - 2.0 * _AREA_SLACK_PX * _perimeter(dash):
                 return True
         for k in near:
             self._clip(k, dash, src, dst)

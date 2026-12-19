@@ -755,6 +755,51 @@ def test_dashes_stay_in_the_stroke_round_a_dent() raises -> None:
                     )
 
 
+def _dented(dashed: Bool) raises -> Canvas:
+    # A shape with a dent, stroked 16 thick inside with square caps. Nearly
+    # without gaps, so one dash ends just short of the dent, where its cap
+    # reaches past it over less area than a dash's rounding error allows
+    # along all its edge.
+    var canvas = Canvas(140, 140, antialiasing=Antialiasing.OFF)
+    canvas.translate(Vector(0.0137, 0.0291))
+    canvas.disable_fill()
+    canvas.stroke(Color.WHITE, 16)
+    canvas.stroke_alignment(StrokeAlign.INSIDE)
+    canvas.stroke_join(StrokeJoin.ROUND)
+    canvas.stroke_cap(StrokeCap.SQUARE)
+    if dashed:
+        canvas.stroke_dash(StrokeDash(13.660870345123671, 0.0005))
+    canvas.polygon(
+        (32.46295153541582, -5.345817137915218),
+        (15.31898880375305, 20.69367570640035),
+        (-10.27969174045115, 40.75696191962495),
+        (-12.460657700780821, 2.8967098455275635),
+        (-28.61325050504203, -8.187560429815967),
+        (1.7695906088111366, -42.4160005639777),
+        (5.446856493587689, -6.510760018138991),
+    )
+    return canvas^
+
+
+def test_a_cap_beside_a_dent_stays_in_the_stroke() raises -> None:
+    var solid_canvas = _dented(False)
+    var dashed_canvas = _dented(True)
+    var solid = solid_canvas.snapshot()
+    var dashed = dashed_canvas.snapshot()
+    for y in range(140):
+        for x in range(140):
+            if (
+                dashed.pixel(x, y) == Color.WHITE
+                and solid.pixel(x, y) != Color.WHITE
+            ):
+                raise Error(
+                    "a dash outside the stroke at column "
+                    + String(x)
+                    + ", row "
+                    + String(y)
+                )
+
+
 def test_a_dashed_region_casts_a_dashed_ring() raises -> None:
     var canvas = _canvas()
     canvas.disable_fill()
