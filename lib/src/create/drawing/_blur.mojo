@@ -129,39 +129,101 @@ def blur_reach(sigma: Float64) -> Int:
     return reach
 
 
-def _box_rows(
-    src: List[Float32], mut dst: List[Float32], width: Int, height: Int, r: Int
-):
+comptime _Floats = Pointer[Float32, MutUntrackedOrigin]
+"""A pass's buffer, reached through a pointer: indexing a `List` checked
+each access, which measured as most of a blur's cost."""
+
+
+def _box_rows(src: _Floats, dst: _Floats, width: Int, height: Int, r: Int):
     """Each row of `src` averaged over a `2r + 1` window, zero outside."""
     var inv = Float32(1.0) / Float32(2 * r + 1)
     for y in range(height):
-        var row = y * width
+        var s = src.unsafe_offset(y * width)
+        var d = dst.unsafe_offset(y * width)
         var sum = Float32(0.0)
         for x in range(min(r, width - 1) + 1):
-            sum += src[row + x]
+            sum += s[unsafe_offset=x]
         for x in range(width):
-            dst[row + x] = sum * inv
+            d[unsafe_offset=x] = sum * inv
             if x + r + 1 < width:
-                sum += src[row + x + r + 1]
+                sum += s[unsafe_offset=x + r + 1]
             if x - r >= 0:
-                sum -= src[row + x - r]
+                sum -= s[unsafe_offset=x - r]
 
 
 def _box_columns(
-    src: List[Float32], mut dst: List[Float32], width: Int, height: Int, r: Int
+    src: _Floats,
+    dst: _Floats,
+    sums: _Floats,
+    width: Int,
+    height: Int,
+    r: Int,
 ):
-    """Each column of `src` averaged over a `2r + 1` window, zero outside."""
+    """Each column of `src` averaged over a `2r + 1` window, zero outside.
+
+    Walks the rows in order, keeping every column's running sum in `sums`
+    (`width` of them), so it reads memory in order rather than down a column
+    at a time. Each column's sum takes the same steps in the same order as
+    a walk down that column would, so the result is the same, bit for bit.
+    """
     var inv = Float32(1.0) / Float32(2 * r + 1)
     for x in range(width):
-        var sum = Float32(0.0)
-        for y in range(min(r, height - 1) + 1):
-            sum += src[y * width + x]
-        for y in range(height):
-            dst[y * width + x] = sum * inv
-            if y + r + 1 < height:
-                sum += src[(y + r + 1) * width + x]
-            if y - r >= 0:
-                sum -= src[(y - r) * width + x]
+        sums[unsafe_offset=x] = 0.0
+    for y in range(min(r, height - 1) + 1):
+        _add_row(sums, src.unsafe_offset(y * width), width)
+    for y in range(height):
+        _scale_row(dst.unsafe_offset(y * width), sums, inv, width)
+        if y + r + 1 < height:
+            _add_row(sums, src.unsafe_offset((y + r + 1) * width), width)
+        if y - r >= 0:
+            _subtract_row(sums, src.unsafe_offset((y - r) * width), width)
+
+
+comptime _LANES = 8
+"""Columns a row step works on at once."""
+
+
+def _scale_row(dst: _Floats, src: _Floats, k: Float32, width: Int):
+    """Each of `src`'s `width` values times `k`, into `dst`."""
+    var x = 0
+    while x + _LANES <= width:
+        dst.unsafe_offset(x).unsafe_store(
+            src.unsafe_offset(x).unsafe_load[width=_LANES]() * k
+        )
+        x += _LANES
+    while x < width:
+        dst[unsafe_offset=x] = src[unsafe_offset=x] * k
+        x += 1
+
+
+def _add_row(sums: _Floats, row: _Floats, width: Int):
+    """Add each of `row`'s `width` values to its column's sum."""
+    var x = 0
+    while x + _LANES <= width:
+        var at = sums.unsafe_offset(x)
+        at.unsafe_store(
+            at.unsafe_load[width=_LANES]()
+            + row.unsafe_offset(x).unsafe_load[width=_LANES]()
+        )
+        x += _LANES
+    while x < width:
+        sums[unsafe_offset=x] = sums[unsafe_offset=x] + row[unsafe_offset=x]
+        x += 1
+
+
+def _subtract_row(sums: _Floats, row: _Floats, width: Int):
+    """Take each of `row`'s `width` values from its column's sum."""
+    var x = 0
+    while x + _LANES <= width:
+        var at = sums.unsafe_offset(x)
+        at.unsafe_store(
+            at.unsafe_load[width=_LANES]()
+            - row.unsafe_offset(x).unsafe_load[width=_LANES]()
+        )
+        x += _LANES
+    while x < width:
+        sums[unsafe_offset=x] = sums[unsafe_offset=x] - row[unsafe_offset=x]
+        x += 1
 
 
 def blur_alpha(
@@ -182,18 +244,32 @@ def blur_alpha(
     var h = height + 2 * pad
     var a = List[Float32](length=w * h, fill=0.0)
     var b = List[Float32](length=w * h, fill=0.0)
+    var sums = List[Float32](length=w, fill=0.0)
+    var pa = a.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin]()
+    var pb = b.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin]()
+    var ps = sums.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin]()
+    var src = alpha.unsafe_ptr()
     for y in range(height):
+        var row = pa.unsafe_offset((y + pad) * w + pad)
+        var from_row = src.unsafe_offset(y * width)
         for x in range(width):
-            a[(y + pad) * w + x + pad] = Float32(alpha[y * width + x])
+            row[unsafe_offset=x] = Float32(from_row[unsafe_offset=x])
     for i in range(_PASSES):
         var r = (widths[i] - 1) // 2
         if r == 0:
             continue
-        _box_rows(a, b, w, h, r)
-        _box_columns(b, a, w, h, r)
+        _box_rows(pa, pb, w, h, r)
+        _box_columns(pb, pa, ps, w, h, r)
     var out = List[UInt8](length=w * h, fill=0)
+    var po = out.unsafe_ptr()
     for i in range(w * h):
-        out[i] = UInt8(min(max(Int(a[i] + 0.5), 0), 255))
+        po[unsafe_offset=i] = UInt8(
+            min(max(Int(pa[unsafe_offset=i] + 0.5), 0), 255)
+        )
+    # Reached only through the pointers above, so kept alive past them.
+    _ = a^
+    _ = b^
+    _ = sums^
     return BlurredMask(out^, w, h, pad)
 
 
