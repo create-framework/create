@@ -975,9 +975,14 @@ upload needs no flush either. A blurred image shadow's mask, and a blurred Bézi
 polygon's, are textures on slots of their own like any image's. Blurred text shadows live in the
 atlas. Per frame, only the viewport is written, and only on resize.
 
-Before optimising: `pixi run benchmark frame` measures ~6 ms/frame at 1920x1080 (vsync off); the
-vertex list stops reallocating after frame 1; orphan-then-`glBufferSubData` measured identical to
-the current single `glBufferData`. `pixi run benchmark raster` measures CPU rasterisation headless.
+Before optimising: `pixi run benchmark frame` measures ~2 ms/frame at 1920x1080 (vsync off, an RTX
+2070), and `pixi run benchmark gpu --scene <scene>` times what it leaves out: image switches
+(`sprites`, ~1.7 ms), self-overlapping translucent strokes (`curves`, ~6.5 ms), blurred and inset
+shadows, whose masks the CPU builds (`shadows`, ~27 ms), and many small clips (`clips`, ~2.1 ms).
+The vertex list stops reallocating after frame 1; orphan-then-`glBufferSubData` measured identical
+to the current single `glBufferData`. Spreading tessellation over the thread pool measured slower
+than one thread (2.5 ms against 1.9 on `frame`). `pixi run benchmark raster` measures CPU
+rasterisation headless.
 
 **`drawing` reaches GL without `_window`:** `_gl.mojo` `dlopen`s SDL itself and resolves through
 `SDL_GL_GetProcAddress`. A GL context must be current before `GL()` is constructed.
