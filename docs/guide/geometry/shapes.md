@@ -407,6 +407,9 @@ prints as `line_to` calls, one for each corner.
 time grows with the number of corners, so combine shapes when they change, such as when a player
 clicks, and keep the result in a field, rather than combining them again every frame.
 
+See [lib/examples/combining](../../../lib/examples/combining/main.mojo), which builds a shape up
+from circles at the mouse and cuts it down again.
+
 ## The `Geometry` and `Region` traits
 
 The shapes share traits, so every shape answers the same methods, and a function can take any of
@@ -419,7 +422,7 @@ which any of the others can become:
   scales about), and `move_by`, `move_to`, `rotate`, and `scale` (see [Moving, turning, and
   scaling](#moving-turning-and-scaling)).
 - **`Region`**, which the eight shapes conform to, and which `canvas.clip` takes: `area`,
-  `contains(point)`, `overlaps`, `merge`, `subtract`, and `clip` (see [Combining
+  `contains(point)`, `overlaps`, `merge`, `xor`, `subtract`, and `clip` (see [Combining
   shapes](#combining-shapes)).
 
 The other tests between two pieces of geometry (`contains(shape)` and `intersects`) are not trait
