@@ -291,7 +291,14 @@ def image_shadow_mask[
 # sigma (a hard shadow) out of these functions entirely.
 
 
-def gaussian_cdf(x: Float64) -> Float64:
+comptime Lanes[w: SIMDLength] = SIMD[DType.float64, w]
+"""`w` values worked out at once: the coverage functions take a lane per
+pixel, so a row of pixels costs a quarter of the calls, and `Float64` is one
+lane."""
+
+
+@always_inline
+def gaussian_cdf[w: SIMDLength, //](x: Lanes[w]) -> Lanes[w]:
     """The standard normal CDF: the share of a unit Gaussian left of `x`.
 
     Abramowitz and Stegun 7.1.26 for `erf`, good to 1.5e-7: GLSL has no
@@ -299,9 +306,11 @@ def gaussian_cdf(x: Float64) -> Float64:
     """
     # Past four sigma the result rounds to 0 or 1 in any 8-bit channel, and
     # skipping `exp` there makes a blurred shadow's interior nearly free.
-    if x >= 4.0:
+    var high = x.ge(4.0)
+    var low = x.le(-4.0)
+    if high.reduce_and():
         return 1.0
-    if x <= -4.0:
+    if low.reduce_and():
         return 0.0
     var z = abs(x) / sqrt(2.0)
     var t = 1.0 / (1.0 + 0.3275911 * z)
@@ -314,12 +323,14 @@ def gaussian_cdf(x: Float64) -> Float64:
         )
     )
     var erf = 1.0 - poly * exp(-z * z)
-    return 0.5 * (1.0 + erf) if x >= 0.0 else 0.5 * (1.0 - erf)
+    var cdf = x.ge(0.0).select(0.5 * (1.0 + erf), 0.5 * (1.0 - erf))
+    return high.select(Lanes[w](1.0), low.select(Lanes[w](0.0), cdf))
 
 
-def box_coverage(
-    left: Float64, right: Float64, bottom: Float64, top: Float64
-) -> Float64:
+@always_inline
+def box_coverage[
+    w: SIMDLength, //
+](left: Lanes[w], right: Lanes[w], bottom: Lanes[w], top: Lanes[w]) -> Lanes[w]:
     """A blurred rectangle's alpha, exactly, from a point's distances to its
     four edges.
 
@@ -333,9 +344,10 @@ def box_coverage(
     return max(x, 0.0) * max(y, 0.0)
 
 
-def edge_coverage(
-    d0: Float64, d1: Float64, d2: Float64, d3: Float64 = 1e9
-) -> Float64:
+@always_inline
+def edge_coverage[
+    w: SIMDLength, //
+](d0: Lanes[w], d1: Lanes[w], d2: Lanes[w], d3: Lanes[w] = 1e9) -> Lanes[w]:
     """A blurred convex polygon's alpha, approximately, from a point's
     distances to up to four edges (a triangle leaves `d3` at its default).
 
@@ -352,13 +364,16 @@ def edge_coverage(
     )
 
 
-def rounded_rect_coverage(
-    px: Float64,
-    py: Float64,
+@always_inline
+def rounded_rect_coverage[
+    w: SIMDLength, //
+](
+    px: Lanes[w],
+    py: Lanes[w],
     half_w: Float64,
     half_h: Float64,
     radius: Float64,
-) -> Float64:
+) -> Lanes[w]:
     """A blurred rounded rectangle's alpha at `(px, py)` relative to its
     centre; every length already divided by sigma.
 
@@ -391,9 +406,9 @@ comptime _CAP_WEIGHTS: Array[Float64, 4] = [
 ]
 
 
-def _cap_coverage(
-    px: Float64, py: Float64, core_half: Float64, radius: Float64
-) -> Float64:
+def _cap_coverage[
+    w: SIMDLength, //
+](px: Lanes[w], py: Lanes[w], core_half: Float64, radius: Float64) -> Lanes[w]:
     """The blurred half disc capping a capsule's core at `x = core_half`,
     reaching right; every length over sigma.
 
@@ -403,42 +418,73 @@ def _cap_coverage(
     `t = radius · sin(θ)`, which removes the square root's kink at the
     cap's rim. Only the stretch within `BLUR_REACH` of `py` carries any
     weight, so the nodes go there, and stay dense however thick the cap.
+
+    The nodes sit at `mid ± half · node` in each panel, so their sines and
+    cosines come from those of `mid` and of `half · node` by the angle
+    sum: twelve calls to `sin` and `cos` for the sixteen nodes' thirty-two,
+    which don't run in lanes as `exp` does.
     """
     var base = gaussian_cdf(core_half - px)
-    if base >= 1.0:
-        return 0.0  # Too far inside the core for the cap to add anything.
-    var lo = max((py - BLUR_REACH) / radius, -1.0)
-    var hi = min((py + BLUR_REACH) / radius, 1.0)
-    if lo >= hi:
+    # Clamped into asin's domain, so a lane with nothing to add still
+    # computes finite numbers; `live` drops it at the end.
+    var lo = min(max((py - BLUR_REACH) / radius, -1.0), 1.0)
+    var hi = max(min((py + BLUR_REACH) / radius, 1.0), -1.0)
+    # Too far inside the core for the cap to add anything, or out of its
+    # reach across.
+    var live = base.lt(1.0) & lo.lt(hi)
+    if not live.reduce_or():
         return 0.0
     var a0 = asin(lo)
     var a1 = asin(hi)
     # Two panels: one alone leaves a full-width Gaussian ~1e-3 short.
     var half = (a1 - a0) / 4.0
-    var sum = 0.0
-    for panel in range(2):
+    var mid_sin = Array[Lanes[w], 2](fill=0.0)
+    var mid_cos = Array[Lanes[w], 2](fill=0.0)
+    comptime for panel in range(2):
         var mid = a0 + half * Float64(2 * panel + 1)
-        comptime for i in range(4):
-            comptime node = _CAP_NODES[i]
-            comptime weight = _CAP_WEIGHTS[i]
-            for sign in range(2):
-                var a = mid + (half if sign == 0 else -half) * node
-                var t = radius * sin(a)
-                var w = radius * cos(a)
+        mid_sin[panel] = sin(mid)
+        mid_cos[panel] = cos(mid)
+    var sum = Lanes[w](0.0)
+    comptime for i in range(4):
+        comptime node = _CAP_NODES[i]
+        comptime weight = _CAP_WEIGHTS[i]
+        var step_sin = sin(half * node)
+        var step_cos = cos(half * node)
+        comptime for panel in range(2):
+            comptime for sign in range(2):
+                # sin and cos of `mid ± half · node`.
+                var a_sin: Lanes[w]
+                var a_cos: Lanes[w]
+                comptime if sign == 0:
+                    a_sin = (
+                        mid_sin[panel] * step_cos + mid_cos[panel] * step_sin
+                    )
+                    a_cos = (
+                        mid_cos[panel] * step_cos - mid_sin[panel] * step_sin
+                    )
+                else:
+                    a_sin = (
+                        mid_sin[panel] * step_cos - mid_cos[panel] * step_sin
+                    )
+                    a_cos = (
+                        mid_cos[panel] * step_cos + mid_sin[panel] * step_sin
+                    )
+                var t = radius * a_sin
+                var reach = radius * a_cos
                 var u = t - py
                 var across = exp(-0.5 * u * u) * _INV_SQRT_TAU
-                var along = gaussian_cdf(core_half + w - px) - base
-                sum += weight * across * along * w
-    return sum * half
+                var along = gaussian_cdf(core_half + reach - px) - base
+                sum += weight * across * along * reach
+    return live.select(sum * half, Lanes[w](0.0))
 
 
 comptime _INV_SQRT_TAU = 0.3989422804014327
 """1 / sqrt(2π): the unit Gaussian's peak."""
 
 
-def capsule_coverage(
-    px: Float64, py: Float64, core_half: Float64, radius: Float64
-) -> Float64:
+def capsule_coverage[
+    w: SIMDLength, //
+](px: Lanes[w], py: Lanes[w], core_half: Float64, radius: Float64) -> Lanes[w]:
     """A blurred capsule's alpha at `(px, py)` relative to its centre, in
     its own frame (the core along `x`); every length already divided by
     sigma.
@@ -670,7 +716,9 @@ struct BlurredSilhouette(Copyable, Movable):
         """How far past the silhouette, in local units, any coverage lands."""
         return BLUR_REACH / self.inv_sigma if self.inv_sigma > 0.0 else 0.0
 
-    def _one(self, x: Float64, y: Float64, shrink: Float64) -> Float64:
+    def _one[
+        w: SIMDLength, //
+    ](self, x: Lanes[w], y: Lanes[w], shrink: Float64) -> Lanes[w]:
         """The outer silhouette's coverage, every edge moved in by
         `shrink`."""
         ref g = self.outer
@@ -710,9 +758,15 @@ struct BlurredSilhouette(Copyable, Movable):
 
     def coverage(self, x: Float64, y: Float64) -> Float64:
         """The blurred silhouette's alpha, 0 to 1, at local `(x, y)`."""
+        return self.coverage[1](x, y)
+
+    def coverage[w: SIMDLength](self, x: Lanes[w], y: Lanes[w]) -> Lanes[w]:
+        """The blurred silhouette's alpha, 0 to 1, at local `(x, y)`, a
+        lane per point."""
         var c = self._one(x, y, 0.0)
-        if self.ring > 0.0 and c > 0.0:
-            c -= self._one(x, y, self.ring)
+        var covered = c.gt(0.0)
+        if self.ring > 0.0 and covered.reduce_or():
+            c = covered.select(c - self._one(x, y, self.ring), c)
         return max(c, 0.0)
 
 

@@ -143,17 +143,31 @@ def _analytic_uncovered(
     var height = y1 - y0
     var sminv = sm.inverse()
     var out = List[UInt8](length=width * height, fill=255)
+    # Blurred, four pixels' coverage at a time, a lane each.
+    comptime lanes = 4
+    var offsets = SIMD[DType.float64, lanes](0.5, 1.5, 2.5, 3.5)
+    var o = out.unsafe_ptr()
     for y in range(height):
+        if blur > 0:
+            for x in range(0, width, lanes):
+                var l = sminv._apply_xy(
+                    Float64(x0 + x) + offsets,
+                    SIMD[DType.float64, lanes](Float64(y0 + y) + 0.5),
+                )
+                var uncovered = (
+                    255.0 * (1.0 - soft.coverage[lanes](l[0], l[1])) + 0.5
+                ).cast[DType.int64]()
+                for k in range(min(lanes, width - x)):
+                    o[unsafe_offset=y * width + x + k] = UInt8(
+                        Int(uncovered[k])
+                    )
+            continue
         for x in range(width):
             var l = sminv._apply_xy(
                 Float64(x0 + x) + 0.5, Float64(y0 + y) + 0.5
             )
-            var covered: Float64
-            if blur > 0:
-                covered = soft.coverage(l[0], l[1])
-            else:
-                covered = 1.0 if cut.contains(l[0], l[1]) else 0.0
-            out[y * width + x] = UInt8(Int(255.0 * (1.0 - covered) + 0.5))
+            if cut.contains(l[0], l[1]):
+                o[unsafe_offset=y * width + x] = 0
     return PlacedMask(BlurredMask(out^, width, height, 0), x0, y0)
 
 
