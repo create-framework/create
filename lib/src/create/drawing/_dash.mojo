@@ -1108,14 +1108,14 @@ struct _Band(Movable):
                 return False
         return True
 
-    def _clipped_area2(
+    def _clip(
         self,
         k: Int,
         dash: List[Point],
         mut src: List[Point],
         mut dst: List[Point],
-    ) -> Float64:
-        """Twice the area of the convex `dash` within piece `k`: the
+    ):
+        """Set `src` to the part of the convex `dash` within piece `k`: the
         polygon `_clip_convex` would give, built in the buffers `src` and
         `dst` in turn rather than in new lists."""
         var a = self.starts[k]
@@ -1126,7 +1126,7 @@ struct _Band(Movable):
             src.append(p)
         for i in range(a, b):
             if len(src) == 0:
-                return 0.0
+                return
             var q = self.points[i]
             var edge = self.points[i + 1 if i + 1 < b else a] - q
             if edge.x == 0.0 and edge.y == 0.0:
@@ -1142,9 +1142,6 @@ struct _Band(Movable):
                 if (dp >= 0.0) != (dr >= 0.0):
                     dst.append(p + (r - p) * (dp / (dp - dr)))
             swap(src, dst)
-        if len(src) < 3:
-            return 0.0
-        return abs(_signed_area2(src))
 
     def add_within(
         self,
@@ -1168,22 +1165,20 @@ struct _Band(Movable):
             # reach past, its corners are enough.
             return True
         if corners:
-            # Measured in two reused buffers, so a dash the band holds,
-            # nearly every one, allocates nothing.
+            # Measured in two reused buffers, so a dash the band holds
+            # allocates nothing.
             var covered = 0.0
             for k in near:
-                covered += self._clipped_area2(k, dash, src, dst)
+                self._clip(k, dash, src, dst)
+                if len(src) >= 3:
+                    covered += abs(_signed_area2(src))
             var whole = abs(_signed_area2(dash))
             if covered >= whole - 2.0 * _ON_EDGE_PX * _perimeter(dash):
                 return True
-        var piece = List[Point]()
         for k in near:
-            piece.clear()
-            for i in range(self.starts[k], self.starts[k + 1]):
-                piece.append(self.points[i])
-            var part = _clip_convex(dash, piece)
-            if len(part) >= 3:
-                out.polygons.append(part^)
+            self._clip(k, dash, src, dst)
+            if len(src) >= 3:
+                out.polygons.append(src.copy())
         return False
 
 
