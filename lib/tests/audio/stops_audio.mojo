@@ -1,5 +1,6 @@
 """Calls tested by test_audio_stops.mojo."""
 
+from std.math import inf, nan
 from std.sys import argv
 
 from create import *
@@ -14,3 +15,25 @@ def main():
         _ = Sound.from_samples(samples, sample_rate=0)
     elif which == "frames":
         _ = Sound.from_samples(samples, channels=2)
+    elif which == "oscillator-frequency":
+        _ = Oscillator.sine(0)
+    elif which == "oscillator-amplitude":
+        _ = Oscillator.square(440, amplitude=-1)
+    elif which == "oscillator-nan":
+        _ = Oscillator.sawtooth(nan[DType.float64]())
+    elif which == "triangle-frequency":
+        _ = Oscillator.triangle(-1)
+    elif which == "white-noise-amplitude":
+        _ = Oscillator.white_noise(-1)
+    elif which == "noise-amplitude":
+        _ = Oscillator.pink_noise(-0.5)
+    elif which == "oscillator-with":
+        _ = Oscillator.triangle(440).with(frequency=-5)
+    elif which == "synthesize-duration":
+        _ = Sound.synthesize(Oscillator.sine(440), duration=-1)
+    elif which == "synthesize-infinite":
+        _ = Sound.synthesize(
+            Oscillator.sine(440), duration=inf[DType.float64]()
+        )
+    elif which == "synthesize-sample-rate":
+        _ = Sound.synthesize(Oscillator.sine(440), duration=1, sample_rate=0)

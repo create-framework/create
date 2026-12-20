@@ -26,6 +26,18 @@ Load a WAV, OGG, FLAC, or MP3 file. Dispatches on the file's magic bytes, not it
 A relative `path` is resolved against the directory of the calling
 source file, not the working directory, as `Image.load`'s is.
 
+### `synthesize`
+
+```mojo
+@staticmethod
+def synthesize(synth: Synth, duration: Number, sample_rate: Int = Int(44100)) -> Self
+```
+
+`synth` rendered into a mono sound `duration` seconds long, at `sample_rate` samples a second, for a sound effect made without a file: `Sound.synthesize(Oscillator.square(220), duration=0.2)`. Noise differs each time it is rendered.
+
+The program stops unless `duration` is finite and 0 or more, and
+`sample_rate` is more than 0.
+
 ### `from_samples`
 
 ```mojo

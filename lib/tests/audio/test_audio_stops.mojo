@@ -26,5 +26,61 @@ def test_sample_format() raises:
     )
 
 
+def test_oscillator() raises:
+    assert_stops(
+        "stops_audio.mojo",
+        "oscillator-frequency",
+        "Oscillator.sine: frequency must be more than 0, got 0.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "oscillator-amplitude",
+        "Oscillator.square: amplitude must be 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "oscillator-nan",
+        "Oscillator.sawtooth: frequency must be more than 0, got nan",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "noise-amplitude",
+        "Oscillator.pink_noise: amplitude must be 0 or more, got -0.5",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "triangle-frequency",
+        "Oscillator.triangle: frequency must be more than 0, got -1.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "white-noise-amplitude",
+        "Oscillator.white_noise: amplitude must be 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "oscillator-with",
+        "Oscillator.with: frequency must be more than 0, got -5.0",
+    )
+
+
+def test_synthesize() raises:
+    assert_stops(
+        "stops_audio.mojo",
+        "synthesize-duration",
+        "Sound.synthesize: duration must be finite and 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "synthesize-infinite",
+        "Sound.synthesize: duration must be finite and 0 or more, got inf",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "synthesize-sample-rate",
+        "Sound.synthesize: sample_rate must be more than 0, got 0",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
