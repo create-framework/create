@@ -189,5 +189,101 @@ def test_posterize_rounds_each_channel() raises -> None:
     _assert_same_pixels(image.posterize(256), image)
 
 
+def _plus(size: Int) -> Image:
+    """A `size` x `size` black image with a white plus of five pixels at its
+    centre."""
+    var buffer = PixelBuffer(size, size)
+    var c = size // 2
+    for y in range(size):
+        for x in range(size):
+            var on = (x == c and abs(y - c) <= 1) or (
+                y == c and abs(x - c) <= 1
+            )
+            buffer.set(x, y, Color.WHITE if on else Color.BLACK)
+    return Image(buffer^)
+
+
+def test_dilate_grows_a_dot_into_a_plus() raises -> None:
+    _assert_same_pixels(_dot(7, Color.WHITE, Color.BLACK).dilate(), _plus(7))
+
+
+def test_erode_shrinks_a_plus_back_to_a_dot() raises -> None:
+    _assert_same_pixels(_plus(7).erode(), _dot(7, Color.WHITE, Color.BLACK))
+
+
+def test_erode_and_dilate_copy_whole_pixels() raises -> None:
+    var image = _swatches()
+    for picked in [image.erode(), image.dilate()]:
+        for x in range(image.width()):
+            var c = picked.pixel(x, 0)
+            var found = False
+            for other in range(image.width()):
+                if c == image.pixel(other, 0):
+                    found = True
+            assert_true(found)
+
+
+def _square(color: Color, background: Color) -> Image:
+    """A 7 x 7 image of `background` with a 3 x 3 square of `color` at its
+    centre."""
+    var buffer = PixelBuffer(7, 7)
+    for y in range(7):
+        for x in range(7):
+            var on = abs(x - 3) <= 1 and abs(y - 3) <= 1
+            buffer.set(x, y, color if on else background)
+    return Image(buffer^)
+
+
+def test_a_sprite_on_clear_black_erodes_and_dilates_by_its_shape() raises -> (
+    None
+):
+    var clear = Color(0, 0, 0, 0)
+    var square = _square(Color.WHITE, clear)
+    _assert_same_pixels(square.erode(), _dot(7, Color.WHITE, clear))
+    var grown = square.dilate()
+    for y in range(7):
+        for x in range(7):
+            var dx = abs(x - 3)
+            var dy = abs(y - 3)
+            var on = (dx <= 1 and dy <= 2) or (dx <= 2 and dy <= 1)
+            assert_equal(grown.pixel(x, y), Color.WHITE if on else clear)
+
+
+def test_a_clear_pixels_colour_doesnt_change_the_edges() raises -> None:
+    var on_black = _square(Color.BLACK, Color(0, 0, 0, 0)).edges()
+    var on_white = _square(Color.BLACK, Color(255, 255, 255, 0)).edges()
+    _assert_same_pixels(on_black, on_white)
+    # The square's own border is an edge, its opacity stepping to clear.
+    assert_equal(on_black.pixel(2, 3), Color.WHITE)
+    assert_equal(on_black.pixel(3, 3), Color.BLACK)
+
+
+def test_a_solid_image_has_no_edges_and_doesnt_erode_or_dilate() raises -> None:
+    var image = Image.solid(5, 4, Color(90, 160, 30, 200))
+    _assert_same_pixels(image.erode(), image)
+    _assert_same_pixels(image.dilate(), image)
+    _assert_same_pixels(image.edges(), Image.solid(5, 4, Color(0, 0, 0, 200)))
+
+
+def test_edges_are_white_along_a_step() raises -> None:
+    var buffer = PixelBuffer(6, 3)
+    for y in range(3):
+        for x in range(6):
+            buffer.set(x, y, Color.WHITE if x >= 3 else Color.BLACK)
+    var edges = Image(buffer^).edges()
+    for y in range(3):
+        for x in range(6):
+            var expected = Color.WHITE if x == 2 or x == 3 else Color.BLACK
+            assert_equal(edges.pixel(x, y), expected)
+
+
+def test_edges_keep_alpha() raises -> None:
+    var image = _dot(3, Color(255, 255, 255, 40), Color(0, 0, 0, 90))
+    var edges = image.edges()
+    for y in range(3):
+        for x in range(3):
+            assert_equal(edges.pixel(x, y).alpha, image.pixel(x, y).alpha)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -183,3 +183,27 @@ A copy of this image in fewer colours, as in a screen-printed poster: each of re
 
 `levels` must be from 2 to 256. Otherwise the program stops. This
 image is unchanged; the copy is a new image, with its own identity.
+
+### `erode`
+
+```mojo
+def erode(self) -> Self
+```
+
+A copy of this image with its light parts shrunk by a pixel: each pixel becomes the darkest of itself and its four neighbours, by its gray as `gray` makes it times its alpha, so a transparent pixel counts as dark whatever its colour. The neighbour is taken whole, alpha included, so no new colour appears, and a sprite on a transparent background shrinks. Past the image's edge, the neighbour is the edge pixel itself. Call it again to shrink further. This image is unchanged; the copy is a new image, with its own identity.
+
+### `dilate`
+
+```mojo
+def dilate(self) -> Self
+```
+
+A copy of this image with its light parts grown by a pixel: each pixel becomes the lightest of itself and its four neighbours, by its gray as `gray` makes it times its alpha, so a transparent pixel counts as dark whatever its colour. The neighbour is taken whole, alpha included, so no new colour appears, and a sprite on a transparent background grows. Past the image's edge, the neighbour is the edge pixel itself. Call it again to grow further. This image is unchanged; the copy is a new image, with its own identity.
+
+### `edges`
+
+```mojo
+def edges(self) -> Self
+```
+
+A copy of this image showing its edges in gray: white where the brightness or the opacity changes sharply, such as at an outline or around a sprite, and black where both are even. Brightness is each pixel's gray as `gray` makes it times its alpha, so a transparent pixel's colour doesn't count. An edge from black to white or from clear to opaque, or any sharper one, is full white. Each pixel keeps its alpha. The image's own border is not an edge. This image is unchanged; the copy is a new image, with its own identity.

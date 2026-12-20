@@ -13,7 +13,15 @@ from create.color.color import Color
 from create.math.number import Number
 from create.math.point import Point
 from ._blur import blur_rgba
-from ._filters import gray_rgba, invert_rgba, posterize_rgba, threshold_rgba
+from ._filters import (
+    dilate_rgba,
+    edges_rgba,
+    erode_rgba,
+    gray_rgba,
+    invert_rgba,
+    posterize_rgba,
+    threshold_rgba,
+)
 from .pixel_buffer import PixelBuffer, _check_dimensions, _fits_rgba
 
 
@@ -368,6 +376,46 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
             posterize_rgba(
                 self._pixels[].unsafe_ptr(), self._width, self._height, levels
             )
+        )
+
+    def erode(self) -> Image:
+        """A copy of this image with its light parts shrunk by a pixel: each
+        pixel becomes the darkest of itself and its four neighbours, by its
+        gray as `gray` makes it times its alpha, so a transparent pixel counts
+        as dark whatever its colour. The neighbour is taken whole, alpha
+        included, so no new colour appears, and a sprite on a transparent
+        background shrinks. Past the image's edge, the neighbour is the edge
+        pixel itself. Call it again to shrink further. This image is unchanged; the copy is a new image,
+        with its own identity."""
+        return Image(
+            erode_rgba(self._pixels[].unsafe_ptr(), self._width, self._height)
+        )
+
+    def dilate(self) -> Image:
+        """A copy of this image with its light parts grown by a pixel: each
+        pixel becomes the lightest of itself and its four neighbours, by its
+        gray as `gray` makes it times its alpha, so a transparent pixel counts
+        as dark whatever its colour. The neighbour is taken whole, alpha
+        included, so no new colour appears, and a sprite on a transparent
+        background grows. Past the image's edge, the neighbour is the edge
+        pixel itself. Call it again to grow further. This image is unchanged; the copy is a new image,
+        with its own identity."""
+        return Image(
+            dilate_rgba(self._pixels[].unsafe_ptr(), self._width, self._height)
+        )
+
+    def edges(self) -> Image:
+        """A copy of this image showing its edges in gray: white where the
+        brightness or the opacity changes sharply, such as at an outline or
+        around a sprite, and black where both are even. Brightness is each
+        pixel's gray as `gray` makes it times its alpha, so a transparent
+        pixel's colour doesn't count. An edge from black to white or from
+        clear to opaque, or any sharper one, is full white. Each pixel keeps
+        its alpha. The image's own border is not an edge. This
+        image is unchanged; the copy is a new image, with its own identity.
+        """
+        return Image(
+            edges_rgba(self._pixels[].unsafe_ptr(), self._width, self._height)
         )
 
     @staticmethod
