@@ -185,6 +185,11 @@ def test_analysis() raises:
     )
     assert_stops(
         "stops_audio.mojo",
+        "playback-spectrum-bands",
+        "Audio.spectrum: bands must be more than 0, got -1",
+    )
+    assert_stops(
+        "stops_audio.mojo",
         "smoothing",
         "Audio.set_smoothing: half_life must be 0 or more, got -1.0",
     )

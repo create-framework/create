@@ -104,6 +104,12 @@ def level(mut self) -> Float64
 
 How loud everything playing is, from `0.0`, silent, to `1.0`, as the speakers play it, overall volume included: the root mean square of about the last 20 ms, so a sine at full volume reads about `0.707`. Smoothed over time, as `set_smoothing` sets, so it doesn't flicker. Read it once a frame, such as to swell a shape with the music.
 
+```mojo
+def level(mut self, playback: Playback) -> Float64
+```
+
+How loud `playback` alone is, as `level()` measures everything playing, its own volume and the overall volume included; `0.0` once it is stale.
+
 ### `spectrum`
 
 ```mojo
@@ -112,13 +118,19 @@ def spectrum(mut self, bands: Int = Int(64)) -> List[Float64]
 
 How strong each pitch is in everything playing: `bands` numbers, from the lowest pitches to the highest, each from `0.0` to `1.0`, for a visualiser's bars. The bands are spaced as hearing is, each octave getting as many, from 20 Hz to 20 kHz, and each is measured in decibels, from -90 dB, which reads `0.0`, to -10 dB, which reads `1.0`. Smoothed over time, as `set_smoothing` sets. The program stops unless `bands` is more than 0.
 
+```mojo
+def spectrum(mut self, playback: Playback, bands: Int = Int(64)) -> List[Float64]
+```
+
+How strong each pitch is in `playback` alone, as `spectrum()` measures everything playing; every band `0.0` once it is stale. The program stops unless `bands` is more than 0.
+
 ### `smoothing`
 
 ```mojo
 def smoothing(self) -> Float64
 ```
 
-How smoothly `level` and `spectrum` follow the sound: the seconds a reading takes to move half way to a new one, `0.05` unless set.
+How smoothly `level` and `spectrum`, of everything playing or of one playback, follow the sound: the seconds a reading takes to move half way to a new one, `0.05` unless set.
 
 ### `set_smoothing`
 

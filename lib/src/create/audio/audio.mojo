@@ -49,7 +49,9 @@ struct _Slot(Movable):
     var looping: Bool
     var feed: Optional[OwnedPointer[_Feed]]
     var sample_rate: Int
-    """The rate of the stream's input."""
+    """The rate of the stream's input, which its feed's ring holds."""
+    var analyser: Optional[_Analyser]
+    """Measures this playback alone, made when it is first asked to."""
 
     def __init__(out self):
         self.stream = 0
@@ -64,6 +66,7 @@ struct _Slot(Movable):
         self.looping = False
         self.feed = None
         self.sample_rate = 1
+        self.analyser = None
 
     def reset(mut self):
         """Return this slot to the free state, bumping its generation so
@@ -76,6 +79,7 @@ struct _Slot(Movable):
         self.looping = False
         self.feed = None
         self.sample_rate = 1
+        self.analyser = None
 
 
 struct Audio(Movable):
@@ -342,6 +346,64 @@ struct Audio(Movable):
         except:
             return List[Float64](length=bands, fill=0.0)
 
+    def level(mut self, playback: Playback) -> Float64:
+        """How loud `playback` alone is, as `level()` measures everything
+        playing, its own volume and the overall volume included; `0.0` once
+        it is stale."""
+        var index = self._read_playback(playback)
+        if index < 0:
+            return 0.0
+        try:
+            return _level_of(self._slots[index].analyser.value())
+        except:
+            return 0.0
+
+    @always_inline
+    def spectrum(
+        mut self, playback: Playback, bands: Int = 64
+    ) -> List[Float64]:
+        """How strong each pitch is in `playback` alone, as `spectrum()`
+        measures everything playing; every band `0.0` once it is stale. The
+        program stops unless `bands` is more than 0."""
+        if bands < 1:
+            _stop(
+                "Audio.spectrum",
+                String("bands must be more than 0, got ", bands),
+                call_location(),
+            )
+        var index = self._read_playback(playback)
+        if index < 0:
+            return List[Float64](length=bands, fill=0.0)
+        try:
+            return _spectrum_of(self._slots[index].analyser.value(), bands)
+        except:
+            return List[Float64](length=bands, fill=0.0)
+
+    def _read_playback(mut self, playback: Playback) -> Int:
+        """Copy `playback`'s latest samples into its slot's analyser, made if
+        it has none yet, and return its slot, or -1 if it is stale."""
+        if not self._valid(playback._id):
+            return -1
+        var index = Self._decode(playback._id)[0]
+        ref slot = self._slots[index]
+        if not slot.analyser:
+            var analyser = _Analyser(slot.sample_rate)
+            analyser.smoothing = self._output.smoothing
+            slot.analyser = analyser^
+        # Its samples play at its speed, so its pitches and seconds scale too.
+        slot.analyser.value().sample_rate = (
+            Float64(slot.sample_rate) * slot.speed
+        )
+        try:
+            self._sdl.lock(slot.stream)
+            slot.analyser.value().read(
+                slot.feed.value()[].ring, slot.gain * self._volume
+            )
+            self._sdl.unlock(slot.stream)
+        except:
+            return -1
+        return index
+
     def _read_output(mut self):
         self._tap[].lock(self._tap[].mutex)
         self._output.read(self._tap[].ring)
@@ -349,7 +411,8 @@ struct Audio(Movable):
         self._tap[].unlock(self._tap[].mutex)
 
     def smoothing(self) -> Float64:
-        """How smoothly `level` and `spectrum` follow the sound: the seconds a
+        """How smoothly `level` and `spectrum`, of everything playing or of
+        one playback, follow the sound: the seconds a
         reading takes to move half way to a new one, `0.05` unless set."""
         return self._output.smoothing
 
@@ -367,6 +430,9 @@ struct Audio(Movable):
                 call_location(),
             )
         self._output.smoothing = seconds
+        for i in range(len(self._slots)):
+            if self._slots[i].analyser:
+                self._slots[i].analyser.value().smoothing = seconds
 
     def _start_synth(
         mut self, synth: Synth, volume: Float64, start: Float64

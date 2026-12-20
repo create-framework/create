@@ -100,11 +100,13 @@ struct _Analyser(Movable):
         self.real = List[Float64](length=_WINDOW, fill=0.0)
         self.imaginary = List[Float64](length=_WINDOW, fill=0.0)
 
-    def read(mut self, ring: _Ring):
-        """Copy `ring`, oldest sample first. The caller holds the lock the
-        ring's writer runs under."""
+    def read(mut self, ring: _Ring, gain: Float64 = 1.0):
+        """Copy `ring`, oldest sample first, each sample times `gain`. The
+        caller holds the lock the ring's writer runs under."""
         for i in range(_WINDOW):
-            self.samples[i] = Float64(ring.samples[(ring.head + i) % _WINDOW])
+            self.samples[i] = gain * Float64(
+                ring.samples[(ring.head + i) % _WINDOW]
+            )
         self.written = ring.written
 
     def _kept(mut self, since: Int) -> Float64:

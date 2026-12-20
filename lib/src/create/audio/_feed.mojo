@@ -8,6 +8,7 @@ playback of a `Sound` queues the sound's own samples; a playback of a
 scheduled on the audio clock queues silence until its time.
 """
 
+from ._analyser import _Ring
 from ._sdl_audio import FlushAudioStream, PutAudioStreamData
 from ._tap import _Tap
 from ._voice import _Voice
@@ -53,6 +54,9 @@ struct _Feed(Movable):
     its speed."""
     var silence: Int
     """Bytes of silence still to queue before the playback starts."""
+    var ring: _Ring
+    """The latest samples queued, mono, for `Audio.level(playback)` and
+    `Audio.spectrum(playback)`."""
 
     def __init__(
         out self,
@@ -74,6 +78,7 @@ struct _Feed(Movable):
         self.tap = 0
         self.rate = 1.0
         self.silence = 0
+        self.ring = _Ring()
 
     def __init__(
         out self,
@@ -94,6 +99,7 @@ struct _Feed(Movable):
         self.tap = 0
         self.rate = 1.0
         self.silence = 0
+        self.ring = _Ring()
 
     def schedule(mut self, start: Float64, tap: Int, rate: Float64):
         """Start at `start` seconds on the clock of the `_Tap` at address
@@ -190,6 +196,7 @@ def _feed_sound(
     while needed > 0:
         var count = min(length - feed[].offset, needed)
         _ = feed[].put(stream, samples + feed[].offset, Int32(count))
+        _write_frames(feed, feed[].offset // 2, count // frame)
         feed[].offset += count
         feed[].fed += count
         needed -= count
@@ -212,7 +219,9 @@ def _feed_voice(
     while needed > 0:
         var count = min(needed, _SCRATCH_FRAMES)
         for i in range(count):
-            feed[].scratch[i] = Float32(voice.next())
+            var sample = Float32(voice.next())
+            feed[].scratch[i] = sample
+            feed[].ring.write(sample)
         _ = feed[].put(
             stream, Int(feed[].scratch.unsafe_ptr()), Int32(count * 4)
         )
@@ -222,3 +231,18 @@ def _feed_voice(
             _ = feed[].flush(stream)
             feed[].done = True
             return
+
+
+def _write_frames(
+    feed: Pointer[_Feed, MutUntrackedOrigin], first: Int, frames: Int
+):
+    """Write `frames` of the sound's frames, from its sample `first`, into
+    the feed's ring, each mixed down to mono."""
+    ref samples = feed[].sound._samples[]
+    var channels = feed[].sound._channels
+    var scale = 1.0 / (32767.0 * Float32(channels))
+    for f in range(frames):
+        var total: Float32 = 0.0
+        for c in range(channels):
+            total += Float32(samples[first + f * channels + c])
+        feed[].ring.write(total * scale)
