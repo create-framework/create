@@ -9,7 +9,7 @@ from std.testing import (
     assert_false,
 )
 from std.time import sleep
-from create.audio import Audio, Sound, Playback
+from create.audio import Audio, Oscillator, Sound, Playback
 from create.audio._tap import _Tap, _postmix
 
 
@@ -372,6 +372,46 @@ def test_a_one_shot_scheduled_on_the_clock_is_not_stale_while_it_waits() raises 
     sleep(0.15)
     assert_true(audio.is_playing(later))
     assert_true(_wait_until_stale(audio, later))
+
+
+def _wait_for_level(mut audio: Audio, above: Float64) raises -> Bool:
+    for _ in range(100):
+        if audio.level() > above:
+            return True
+        sleep(0.01)
+    return False
+
+
+def test_the_level_of_nothing_playing_is_zero() raises -> None:
+    var audio = Audio()
+    sleep(0.1)
+    assert_equal(audio.level(), 0.0)
+    for band in audio.spectrum(16):
+        assert_equal(band, 0.0)
+
+
+def test_a_loud_tone_raises_the_level_and_peaks_in_its_band() raises -> None:
+    var audio = Audio()
+    audio.set_smoothing(0)
+    var tone = audio.play(Oscillator.sine(1000), volume=0.8)
+    assert_true(_wait_for_level(audio, 0.3))
+    var bands = audio.spectrum(bands=32)
+    assert_equal(len(bands), 32)
+    var peak = 0
+    for i in range(len(bands)):
+        assert_true(bands[i] >= 0.0 and bands[i] <= 1.0)
+        if bands[i] > bands[peak]:
+            peak = i
+    # 1 kHz, in 32 bands from 20 Hz to 20 kHz, falls in band 18.
+    assert_true(peak >= 17 and peak <= 19, String(peak))
+    audio.stop(tone)
+
+
+def test_smoothing_reads_back() raises -> None:
+    var audio = Audio()
+    assert_equal(audio.smoothing(), 0.05)
+    audio.set_smoothing(0.2)
+    assert_equal(audio.smoothing(), 0.2)
 
 
 def test_play_reuses_a_finished_playback_slot() raises -> None:

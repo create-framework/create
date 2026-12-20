@@ -8,8 +8,15 @@ the level and the spectrum from the copy, without the lock.
 
 from std.math import cos, log10, sqrt
 
+from create._native import Slot, address, entry
 from create.math import TAU
 from ._fft import _FFT
+
+comptime _Level = def(Int) thin abi("C") -> Float64
+"""`create_analyser_level`: the address of the `_Analyser`; its level."""
+comptime _Spectrum = def(Int, Int, Int) thin abi("C") -> None
+"""`create_analyser_spectrum`: the address of the `_Analyser`, the number of
+bands, and the address of the `List[Float64]` to write them into."""
 
 comptime _WINDOW = 2048
 """The samples a spectrum is worked out from, and the ring holds."""
@@ -172,3 +179,19 @@ struct _Analyser(Movable):
             self.bands[i] = raw[i] + (self.bands[i] - raw[i]) * kept
         self.bands_written = self.written
         return self.bands.copy()
+
+
+def _level_of(mut analyser: _Analyser) raises -> Float64:
+    """`analyser.level()`, worked out in the compiled library, so a program
+    compiles none of it."""
+    return entry[_Level, "create_analyser_level"]()(address(analyser))
+
+
+def _spectrum_of(mut analyser: _Analyser, count: Int) raises -> List[Float64]:
+    """`analyser.spectrum(count)`, worked out in the compiled library, so a
+    program compiles none of the FFT."""
+    var bands = Slot(List[Float64]())
+    entry[_Spectrum, "create_analyser_spectrum"]()(
+        address(analyser), count, bands.address()
+    )
+    return bands^.take()

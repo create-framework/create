@@ -92,3 +92,15 @@ def main():
             _ = audio.loop(Sound.from_samples(samples), at=nan[DType.float64]())
         except:
             pass
+    elif which == "spectrum-bands":
+        try:
+            var audio = Audio()
+            _ = audio.spectrum(bands=0)
+        except:
+            pass
+    elif which == "smoothing":
+        try:
+            var audio = Audio()
+            audio.set_smoothing(-1)
+        except:
+            pass

@@ -96,6 +96,38 @@ def time(self) -> Float64
 
 The audio clock: the seconds of sound the device has played since this `Audio` was built. It runs at the speakers' pace, whatever the frame rate, and neither pauses nor scales as `app.time` does, so a sequencer that schedules notes on it with `play(..., at=)` keeps time to the sample.
 
+### `level`
+
+```mojo
+def level(mut self) -> Float64
+```
+
+How loud everything playing is, from `0.0`, silent, to `1.0`, as the speakers play it, overall volume included: the root mean square of about the last 20 ms, so a sine at full volume reads about `0.707`. Smoothed over time, as `set_smoothing` sets, so it doesn't flicker. Read it once a frame, such as to swell a shape with the music.
+
+### `spectrum`
+
+```mojo
+def spectrum(mut self, bands: Int = Int(64)) -> List[Float64]
+```
+
+How strong each pitch is in everything playing: `bands` numbers, from the lowest pitches to the highest, each from `0.0` to `1.0`, for a visualiser's bars. The bands are spaced as hearing is, each octave getting as many, from 20 Hz to 20 kHz, and each is measured in decibels, from -90 dB, which reads `0.0`, to -10 dB, which reads `1.0`. Smoothed over time, as `set_smoothing` sets. The program stops unless `bands` is more than 0.
+
+### `smoothing`
+
+```mojo
+def smoothing(self) -> Float64
+```
+
+How smoothly `level` and `spectrum` follow the sound: the seconds a reading takes to move half way to a new one, `0.05` unless set.
+
+### `set_smoothing`
+
+```mojo
+def set_smoothing(mut self, half_life: Number)
+```
+
+Set how smoothly `level` and `spectrum` follow the sound, as the seconds a reading takes to move half way to a new one: `0.0` follows at once, and flickers, and `0.2` is calm. The program stops unless `half_life` is 0 or more.
+
 ### `release`
 
 ```mojo
