@@ -12,6 +12,7 @@ from create._stop import _stop
 from create.color.color import Color
 from create.math.number import Number
 from create.math.point import Point
+from ._blur import blur_rgba
 from .pixel_buffer import PixelBuffer, _check_dimensions, _fits_rgba
 
 
@@ -287,6 +288,29 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
                 dst_ptr[unsafe_offset=d + 2] = src_ptr[unsafe_offset=s + 2]
                 dst_ptr[unsafe_offset=d + 3] = src_ptr[unsafe_offset=s + 3]
         return Image(dst^)
+
+    def blur(self, radius: Number) -> Image:
+        """A copy of this image blurred by `radius` pixels, at the same size.
+        This image is unchanged; the copy is a new image, with its own
+        identity.
+
+        `radius` is in the image's own pixels and means what a shadow's
+        `shadow_blur` means, so `image.blur(8)` is as soft as `shadow_blur=8`:
+        a Gaussian blur of standard deviation `radius / 2`. Past the image's
+        edge the blur reads the edge's own pixels, so the edges don't fade.
+        A transparent pixel's colour doesn't tint its neighbours. A radius of
+        0 or less blurs nothing, and one more than 1024 times the image's
+        longer side blurs as that one does, since a wider blur changes no
+        pixel.
+        """
+        var r = Float64(radius)
+        # Written so that NaN blurs nothing too.
+        var sigma = r / 2.0 if r > 0.0 else 0.0
+        return Image(
+            blur_rgba(
+                self._pixels[].unsafe_ptr(), self._width, self._height, sigma
+            )
+        )
 
     @staticmethod
     def _stem_end(path: String) -> Int:

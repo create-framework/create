@@ -6,12 +6,16 @@ from W. Kovesi, "Fast Almost-Gaussian Filtering" (2010): the two odd widths
 bracketing the ideal one, mixed so the three passes' variances sum to
 `sigma` squared.
 
-The passes work on one plane of `Float32` values. The image's blur pads its
-planes with its edge pixels and `drawing`'s shadow masks pad theirs with
-zeros, so each pass treats what lies outside its plane as zero.
+The passes work on one plane of `Float32` values, and read past the plane's
+edge as the edge's own value. The image's blur therefore needs no padding,
+so its memory and time follow the image's size whatever the blur's width.
+`drawing`'s shadow masks pad theirs with zeros as far as the blur reaches,
+so their edge, and so what the passes read past it, stays zero.
 """
 
 from std.math import floor, sqrt
+
+from .pixel_buffer import PixelBuffer
 
 
 comptime PASSES = 3
@@ -62,20 +66,24 @@ each access, which measured as most of a blur's cost."""
 
 
 def box_rows(src: Floats, dst: Floats, width: Int, height: Int, r: Int):
-    """Each row of `src` averaged over a `2r + 1` window, zero outside."""
+    """Each row of `src` averaged over a `2r + 1` window, reading the row's
+    edge value past its ends."""
     var inv = Float32(1.0) / Float32(2 * r + 1)
+    var last = width - 1
+    var inside = min(r, last)
     for y in range(height):
         var s = src.unsafe_offset(y * width)
         var d = dst.unsafe_offset(y * width)
-        var sum = Float32(0.0)
-        for x in range(min(r, width - 1) + 1):
+        # The window at x = 0: the first value r + 1 times, the next ones,
+        # and the last value for whatever of the window lies past it.
+        var sum = Float32(r + 1) * s[unsafe_offset=0]
+        for x in range(1, inside + 1):
             sum += s[unsafe_offset=x]
+        sum += Float32(r - inside) * s[unsafe_offset=last]
         for x in range(width):
             d[unsafe_offset=x] = sum * inv
-            if x + r + 1 < width:
-                sum += s[unsafe_offset=x + r + 1]
-            if x - r >= 0:
-                sum -= s[unsafe_offset=x - r]
+            sum += s[unsafe_offset=min(x + r + 1, last)]
+            sum -= s[unsafe_offset=max(x - r, 0)]
 
 
 def box_columns(
@@ -86,7 +94,8 @@ def box_columns(
     height: Int,
     r: Int,
 ):
-    """Each column of `src` averaged over a `2r + 1` window, zero outside.
+    """Each column of `src` averaged over a `2r + 1` window, reading the
+    column's edge value past its ends.
 
     Walks the rows in order, keeping every column's running sum in `sums`
     (`width` of them), so it reads memory in order rather than down a column
@@ -94,16 +103,19 @@ def box_columns(
     a walk down that column would, so the result is the same, bit for bit.
     """
     var inv = Float32(1.0) / Float32(2 * r + 1)
-    for x in range(width):
-        sums[unsafe_offset=x] = 0.0
-    for y in range(min(r, height - 1) + 1):
+    var last = height - 1
+    var inside = min(r, last)
+    # The window at y = 0, as `box_rows` builds it.
+    _scale_row(sums, src, Float32(r + 1), width)
+    for y in range(1, inside + 1):
         _add_row(sums, src.unsafe_offset(y * width), width)
+    _add_scaled_row(
+        sums, src.unsafe_offset(last * width), Float32(r - inside), width
+    )
     for y in range(height):
         _scale_row(dst.unsafe_offset(y * width), sums, inv, width)
-        if y + r + 1 < height:
-            _add_row(sums, src.unsafe_offset((y + r + 1) * width), width)
-        if y - r >= 0:
-            _subtract_row(sums, src.unsafe_offset((y - r) * width), width)
+        _add_row(sums, src.unsafe_offset(min(y + r + 1, last) * width), width)
+        _subtract_row(sums, src.unsafe_offset(max(y - r, 0) * width), width)
 
 
 comptime _LANES = 8
@@ -138,6 +150,21 @@ def _add_row(sums: Floats, row: Floats, width: Int):
         x += 1
 
 
+def _add_scaled_row(sums: Floats, row: Floats, k: Float32, width: Int):
+    """Add each of `row`'s `width` values, times `k`, to its column's sum."""
+    var x = 0
+    while x + _LANES <= width:
+        var at = sums.unsafe_offset(x)
+        at.unsafe_store(
+            at.unsafe_load[width=_LANES]()
+            + row.unsafe_offset(x).unsafe_load[width=_LANES]() * k
+        )
+        x += _LANES
+    while x < width:
+        sums[unsafe_offset=x] = sums[unsafe_offset=x] + row[unsafe_offset=x] * k
+        x += 1
+
+
 def _subtract_row(sums: Floats, row: Floats, width: Int):
     """Take each of `row`'s `width` values from its column's sum."""
     var x = 0
@@ -151,3 +178,83 @@ def _subtract_row(sums: Floats, row: Floats, width: Int):
     while x < width:
         sums[unsafe_offset=x] = sums[unsafe_offset=x] - row[unsafe_offset=x]
         x += 1
+
+
+comptime _WIDEST = 512.0
+"""The widest blur, as a `sigma` per pixel of the image's longer side.
+
+A box wider than the image averages mostly copies of the edge, so past this
+each pass leaves every row and column within half a level of what any wider
+blur would, and a wider `sigma` changes nothing visible. Capping it keeps the
+box widths, and their sums, finite for any `sigma`, infinity included."""
+
+
+def blur_rgba[
+    so: Origin
+](
+    src: Pointer[UInt8, so], width: Int, height: Int, sigma: Float64
+) -> PixelBuffer:
+    """The `width` x `height` RGBA image at `src` blurred by a Gaussian of
+    standard deviation `sigma` pixels, at the same size.
+
+    Blurs premultiplied colour, so a transparent pixel's colour, which is
+    invisible, doesn't tint its neighbours, and divides the alpha back out
+    at the end. Past the edge, each pass reads the edge's own values, so the
+    edges don't fade towards transparent black. A `sigma` of 0 or less, or
+    NaN, copies the image, and one past `_WIDEST` blurs as `_WIDEST` does.
+    """
+    var out = PixelBuffer(_width=width, _height=height)
+    var dst = out._data.unsafe_ptr()
+    if width == 0 or height == 0:
+        return out^
+    if not sigma > 0.0:
+        for i in range(width * height * 4):
+            dst[unsafe_offset=i] = src[unsafe_offset=i]
+        return out^
+    var widths = box_widths(min(sigma, _WIDEST * Float64(max(width, height))))
+    # Red, green, and blue premultiplied, then alpha, a plane each.
+    var plane = width * height
+    var planes = List[Float32](length=4 * plane, fill=0.0)
+    var spare = List[Float32](length=plane, fill=0.0)
+    var sums = List[Float32](length=width, fill=0.0)
+    var pp = planes.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin]()
+    var pt = spare.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin]()
+    var ps = sums.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin]()
+    for i in range(plane):
+        var s = i * 4
+        var alpha = Float32(src[unsafe_offset=s + 3])
+        var k = alpha / 255.0
+        pp[unsafe_offset=i] = Float32(src[unsafe_offset=s]) * k
+        pp[unsafe_offset=plane + i] = Float32(src[unsafe_offset=s + 1]) * k
+        pp[unsafe_offset=2 * plane + i] = Float32(src[unsafe_offset=s + 2]) * k
+        pp[unsafe_offset=3 * plane + i] = alpha
+    for c in range(4):
+        var p = pp.unsafe_offset(c * plane)
+        for i in range(PASSES):
+            var r = (widths[i] - 1) // 2
+            if r == 0:
+                continue
+            box_rows(p, pt, width, height, r)
+            box_columns(pt, p, ps, width, height, r)
+    for i in range(plane):
+        var d = i * 4
+        var alpha = pp[unsafe_offset=3 * plane + i]
+        var a = _byte(alpha)
+        dst[unsafe_offset=d + 3] = a
+        if a == 0:
+            continue
+        var k = Float32(255.0) / alpha
+        dst[unsafe_offset=d] = _byte(pp[unsafe_offset=i] * k)
+        dst[unsafe_offset=d + 1] = _byte(pp[unsafe_offset=plane + i] * k)
+        dst[unsafe_offset=d + 2] = _byte(pp[unsafe_offset=2 * plane + i] * k)
+    # Reached only through the pointers above, so kept alive past them.
+    _ = planes^
+    _ = spare^
+    _ = sums^
+    return out^
+
+
+@always_inline
+def _byte(v: Float32) -> UInt8:
+    """`v` rounded to the nearest byte, clamped to 0..255."""
+    return UInt8(min(max(Int(v + 0.5), 0), 255))
