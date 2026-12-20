@@ -18,6 +18,7 @@ from std.sys import size_of
 from create._native import DIFFERENT_VERSION, at, layout_of, stale_source
 from create.animation.animation import Animation, _ANIMATION_LAYOUT
 from create._path import _read_text_file, _write_text_file
+from create.audio._analyser import _Analyser
 from create.audio._feed import _Feed, _feed
 from create.audio._tap import _Tap, _postmix
 from create.audio.sound import Sound
@@ -389,9 +390,20 @@ def create_sound_synthesize(
 
 @export
 def create_audio_layout() abi("C") -> Int:
-    """The layout of the values the audio thread's callbacks read, for
-    `Audio` to compare with its own before it hands them any."""
-    return layout_of[_Feed, _Tap, Synth]()
+    """The layout of the values the audio thread's callbacks and the
+    analysis read, for `Audio` to compare with its own before it hands them
+    any."""
+    return layout_of[_Feed, _Tap, Synth, _Analyser]()
+
+
+@export
+def create_analyser_level(analyser: Int) abi("C") -> Float64:
+    return at[_Analyser](analyser).level()
+
+
+@export
+def create_analyser_spectrum(analyser: Int, count: Int, bands: Int) abi("C"):
+    at[List[Float64]](bands) = at[_Analyser](analyser).spectrum(count)
 
 
 @export

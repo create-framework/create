@@ -177,5 +177,18 @@ def test_a_time_on_the_audio_clock() raises:
     )
 
 
+def test_analysis() raises:
+    assert_stops(
+        "stops_audio.mojo",
+        "spectrum-bands",
+        "Audio.spectrum: bands must be more than 0, got 0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "smoothing",
+        "Audio.set_smoothing: half_life must be 0 or more, got -1.0",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
