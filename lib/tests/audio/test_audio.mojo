@@ -407,6 +407,52 @@ def test_a_loud_tone_raises_the_level_and_peaks_in_its_band() raises -> None:
     audio.stop(tone)
 
 
+def test_each_playback_is_measured_alone() raises -> None:
+    var audio = Audio()
+    audio.set_smoothing(0)
+    var silent = audio.loop(_tone())
+    var loud = audio.play(Oscillator.sine(440), volume=0.9)
+    var heard = False
+    for _ in range(100):
+        if audio.level(loud) > 0.3:
+            heard = True
+            break
+        sleep(0.01)
+    assert_true(heard)
+    assert_equal(audio.level(silent), 0.0)
+    assert_equal(len(audio.spectrum(loud, bands=8)), 8)
+    # Its own volume scales what it measures.
+    audio.set_volume(loud, 0.0)
+    assert_equal(audio.level(loud), 0.0)
+    audio.stop(loud)
+    assert_equal(audio.level(loud), 0.0)
+    for band in audio.spectrum(loud, bands=4):
+        assert_equal(band, 0.0)
+
+
+def test_a_playback_is_measured_at_the_speed_it_plays() raises -> None:
+    var audio = Audio()
+    audio.set_smoothing(0)
+    var tone = audio.loop(Sound.synthesize(Oscillator.sine(1000), duration=1.0))
+    # Twice as fast, it sounds an octave higher, at 2 kHz.
+    audio.set_speed(tone, 2.0)
+    var heard = False
+    for _ in range(100):
+        if audio.level(tone) > 0.3:
+            heard = True
+            break
+        sleep(0.01)
+    assert_true(heard)
+    var bands = audio.spectrum(tone, bands=32)
+    var peak = 0
+    for i in range(len(bands)):
+        if bands[i] > bands[peak]:
+            peak = i
+    # 2 kHz, in 32 bands from 20 Hz to 20 kHz, falls in band 21.
+    assert_true(peak >= 20 and peak <= 22, String(peak))
+    audio.stop(tone)
+
+
 def test_smoothing_reads_back() raises -> None:
     var audio = Audio()
     assert_equal(audio.smoothing(), 0.05)

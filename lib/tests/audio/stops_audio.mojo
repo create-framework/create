@@ -104,3 +104,9 @@ def main():
             audio.set_smoothing(-1)
         except:
             pass
+    elif which == "playback-spectrum-bands":
+        try:
+            var audio = Audio()
+            _ = audio.spectrum(Playback.NONE, bands=-1)
+        except:
+            pass
