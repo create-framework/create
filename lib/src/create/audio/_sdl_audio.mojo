@@ -29,6 +29,7 @@ from create._library import load_library
 
 comptime SDL_INIT_AUDIO: UInt32 = 0x00000010
 comptime SDL_AUDIO_S16: Int32 = 0x8010
+comptime SDL_AUDIO_F32: Int32 = 0x8120
 comptime SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK: UInt32 = 0xFFFFFFFF
 comptime SDL_HINT_OVERRIDE: Int32 = 2
 
@@ -160,6 +161,19 @@ struct SDLAudio:
                 "cannot open the playback device (", self.get_error(), ")"
             )
         return device
+
+    def device_sample_rate(self, device: UInt32) -> Int:
+        """The sample rate `device` mixes at, or 48000 if SDL can't say."""
+        var spec = List[Int32](length=3, fill=0)
+        var frames = List[Int32](length=1, fill=0)
+        if (
+            self.lib.call["SDL_GetAudioDeviceFormat", Bool](
+                device, spec.unsafe_ptr(), frames.unsafe_ptr()
+            )
+            and spec[2] > 0
+        ):
+            return Int(spec[2])
+        return 48000
 
     def close_device(self, device: UInt32):
         self.lib.call["SDL_CloseAudioDevice"](device)
