@@ -81,6 +81,8 @@ first: it lists what works differently, so you can avoid common mistakes.
   playback.
 - [Synthesis](media/synthesis.md): oscillators, envelopes, and filters, synths that change while
   they play, and notes played in time.
+- [Sound analysis](media/sound-analysis.md): loudness and the spectrum of what plays, of one
+  playback, or of the microphone, for visuals that react to sound.
 - [Capture](media/capture.md): saving the frame as a PNG, and recording GIFs.
 
 ## [Data](data/README.md)

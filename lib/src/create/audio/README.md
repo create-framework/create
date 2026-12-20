@@ -1,10 +1,11 @@
 # `create.audio` internals
 
-`create.audio` loads, synthesises, and plays sound. This page is for working on the package: how a
-playback is fed on SDL's audio thread, what code runs there and the rules it keeps, how a synth is
-rendered, and how the audio clock is kept. The [user guide](../../../../docs/guide/README.md)'s
-[Audio](../../../../docs/guide/media/audio.md) and
-[Synthesis](../../../../docs/guide/media/synthesis.md) pages cover using it, and
+`create.audio` loads, synthesises, plays, and measures sound. This page is for working on the
+package: how a playback is fed on SDL's audio thread, what code runs there and the rules it keeps,
+how a synth is rendered, how the audio clock is kept, and how sound is measured. The [user
+guide](../../../../docs/guide/README.md)'s [Audio](../../../../docs/guide/media/audio.md),
+[Synthesis](../../../../docs/guide/media/synthesis.md), and [Sound
+analysis](../../../../docs/guide/media/sound-analysis.md) pages cover using it, and
 [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layering rules.
 
 ## Files
@@ -17,7 +18,10 @@ rendered, and how the audio clock is kept. The [user guide](../../../../docs/gui
 | `oscillator.mojo`, `envelope.mojo`, `filter.mojo`, `synth.mojo` | The parts of a synth, as values |
 | `_voice.mojo` | `_Voice`, the synthesis kernel: one synth rendered a sample at a time |
 | `_feed.mojo` | `_Feed` and `_feed`, the stream callback that feeds every playback |
-| `_tap.mojo` | `_Tap` and `_postmix`, the device's postmix callback, which counts the frames mixed |
+| `microphone.mojo` | `Microphone`, the recording device and what it hears measured |
+| `_tap.mojo` | `_Tap` and `_postmix`, the device's postmix callback, which counts the frames mixed and keeps the latest |
+| `_listener.mojo` | `_Listener` and `_listen`, a microphone's recording stream's callback |
+| `_analyser.mojo`, `_fft.mojo` | `_Ring`, the latest samples a source writes, and `_Analyser`, which measures them: level and spectrum |
 | `_sdl_audio.mojo`, `_sndfile.mojo` | The SDL3 and libsndfile bindings |
 
 ## Playbacks and streams
@@ -40,11 +44,12 @@ out.
 
 ## The audio thread
 
-`_feed` and `_postmix` run on SDL's audio thread, which mixes the device. They are compiled into the
-compiled library, as `create_audio_feed` and `create_audio_postmix`, and `Audio` takes their
-addresses from it after comparing the layout of `_Feed`, `_Tap`, and `Synth` with the library's
-(`create_audio_layout`), so a program compiles none of what runs there. `Sound.synthesize` renders
-through the library too (`create_sound_synthesize`). Three rules keep the callbacks safe:
+`_feed`, `_postmix`, and `_listen` run on SDL's audio thread, which mixes the device. They are
+compiled into the compiled library, as `create_audio_feed`, `create_audio_postmix`, and
+`create_microphone_listen`, and `Audio` and `Microphone` take their addresses from it after
+comparing the layout of the values they read with the library's (`create_audio_layout`), so a
+program compiles none of what runs there. `Sound.synthesize` renders through the library too
+(`create_sound_synthesize`). Three rules keep the callbacks safe:
 
 - **They never raise or allocate.** An error can't unwind through C, and an allocation can block the
   thread that must deliver the next buffer in time. Everything a callback writes into is allocated
@@ -87,3 +92,24 @@ by the device's sample rate.
 feed reads the tap's frame count, without the mutex, since a stream's callback and the postmix run
 on the same audio thread, and works out how much silence to queue first: the frames still to go,
 converted to the stream's own rate and speed. Silence is queued from the zeroed `scratch`.
+
+## Measuring sound
+
+**Every source keeps its latest samples in a `_Ring`,** 2048 of them, mono, written on the audio
+thread: the tap writes the device's mix, each playback's feed writes what it queues, and a
+microphone's listener writes what it records. Each is written under the lock the main thread reads
+it under: the tap's mutex, or the stream's lock.
+
+**The main thread measures a copy.** An `_Analyser` copies a ring, under its lock, scaled by the
+playback's volume where it is one playback's, and then works out, without the lock:
+
+- **The level:** the root mean square of the last 1024 samples.
+- **The spectrum:** a Hann-windowed 2048-point FFT (`_FFT`, radix 2, with its tables worked out
+  once), gathered into bands spaced logarithmically from 20 Hz to 20 kHz, or half the sample rate. A
+  band takes the strongest bin in it, or, narrower than a bin, the bin its middle falls in. Its
+  magnitude is scaled so a full-scale sine is 0 dB, and mapped from -90 dB, `0.0`, to -10 dB, `1.0`.
+
+Both are smoothed by a half-life in the source's own samples (`written`), so the smoothing doesn't
+depend on the frame rate, and `animation` stays the only package that reads the run clock. The
+measuring runs in the compiled library (`create_analyser_level` and `create_analyser_spectrum`), so
+a program compiles none of the FFT. A playback's analyser is made the first time it is asked for.

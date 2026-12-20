@@ -129,3 +129,5 @@ These look like Processing but behave differently, and each one catches people o
 | `listPaths(path)` | `list_folder(path)`, full paths in natural order |
 | `sketchPath(path)`, `dataPath(path)` | `source_path(path)`, resolved against the calling source file (see [File paths](../data/files.md#file-paths)) |
 | `SoundFile` (Sound library) | `Sound.load` and `Audio` (see [Audio](../media/audio.md)) |
+| `SinOsc`, `SqrOsc`, `TriOsc`, `SawOsc`, `WhiteNoise`, `Env`, `LowPass` (Sound library) | `Oscillator`, `Envelope`, `Filter`, and `Synth` (see [Synthesis](../media/synthesis.md)) |
+| `Amplitude`, `FFT`, `AudioIn` (Sound library) | `audio.level()`, `audio.spectrum()`, and `Microphone` (see [Sound analysis](../media/sound-analysis.md)) |

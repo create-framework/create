@@ -45,7 +45,8 @@ def main() raises:
 
 A bigger one, loading sounds from files, is
 [lib/examples/audio](../../../lib/examples/audio/main.mojo). [Synthesis](synthesis.md) makes the
-beep with an oscillator instead of working out its samples.
+beep with an oscillator instead of working out its samples. [Sound analysis](sound-analysis.md)
+measures what plays, for visuals that react to it.
 
 ## Sounds
 
