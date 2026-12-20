@@ -69,7 +69,7 @@ page:
 | [shapes](../docs/guide/geometry/shapes.md) | the shapes (`Rectangle` … `Polygon`), `Shape` (closed outlines with holes, built as `Path(...).close()` and `add`, `FillRule`, `Shape(shape)`), combining two shapes into a `Shape` (`merge`, `xor`, `subtract`, `clip`), cutting a shape in two along a curve (`cut`), moving, turning, and scaling a shape (`move_by`, `move_to`, `rotate`, `scale`, `about=`, `center`), a turned `Rectangle` or `Ellipse` (`rotation=`), `corner_radius`, cutting a `Rectangle` with `inset`, `rows`, and `columns`, the `Geometry` and `Region` traits |
 | [curves](../docs/guide/geometry/curves.md) | `Line`, `Arc`, `Bezier`, `Spline`, `Path` (an open line of pieces, `close()`), the `Curve` trait, sampling along a curve, a curve's `center` and turning and scaling it |
 | [collisions](../docs/guide/geometry/collisions.md) | `overlaps`/`contains`/`intersects`, their accuracy, `closest_point` |
-| [images](../docs/guide/media/images.md) | `Image`, `canvas.image`, offscreen canvases |
+| [images](../docs/guide/media/images.md) | `Image`, `canvas.image`, filters (`blur`, `gray`, `invert`, `threshold`, `posterize`, `erode`, `dilate`, `edges`), offscreen canvases |
 | [audio](../docs/guide/media/audio.md) | `Sound`, `Audio`, and `Playback`: loading, synthesizing, and playing sounds |
 | [capture](../docs/guide/media/capture.md) | `save_image`, `save_screenshot`, recording GIFs, saving or recording part of the screen with a `Rectangle`, naming the files with `FileNaming` |
 | [files](../docs/guide/data/files.md) | the `files` package: `load_text` and `save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` and the save folder, atomic saves, file paths and `source_path` |

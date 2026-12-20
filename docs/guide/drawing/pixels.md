@@ -54,6 +54,9 @@ again on the CPU, as [`save_image`](../media/capture.md#saving-images) does. See
   frame draws the last one back in, slightly changed (see
   [lib/examples/feedback](../../../lib/examples/feedback/main.mojo)).
   `pixel_scale=canvas.pixel_scale()` gives the window's own pixels instead.
+- **A snapshot is an image like any other,** so the image filters apply to it:
+  `canvas.snapshot().blur(12)` is the frame so far, blurred, such as a backdrop to draw behind a
+  menu (see [Filtering an image](../media/images.md#filtering-an-image)).
 - **Many reads cost one:** the frame is drawn again only when something new has been drawn since the
   last read, so many `color_at` calls in a row cost the same as one. Drawing the frame again takes
   about as long as drawing a frame on the CPU, which is fine for picking a colour, a snapshot, or a
