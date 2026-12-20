@@ -1,6 +1,6 @@
 # create.drawing
 
-Drawing: `Canvas`, `Drawable`, `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
+Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
 
 ## Types
 
@@ -21,6 +21,7 @@ Drawing: `Canvas`, `Drawable`, `Text`, `Style`, and the type of its `fill=` keyw
 | [`Camera`](camera.md) | What part of world space maps onto the screen. |
 | [`Canvas`](canvas.md) | One frame: the geometry and the rendering API. |
 | [`Text`](text.md) | A piece of text placed in the world, to draw with `canvas.draw`. |
+| [`Drawing`](drawing.md) | Vector art loaded from an SVG file: shapes, each with its own fill and stroke, drawn as a whole, sharp at any size. `load`, `parse`, `width`, `height`, `bounds`, `shapes`, `contains`, `move_to`, `move_by`, `rotate`, `scale`. |
 
 ## Traits
 

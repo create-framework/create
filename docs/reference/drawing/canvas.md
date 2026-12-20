@@ -1209,6 +1209,24 @@ canvas.draw(self.plate)
 canvas.draw(self.disc, style=self.accent)
 ```
 
+```mojo
+def draw(
+    mut self,
+    drawing: Drawing,
+    position: Point,
+    *,
+    width: OptionalNumber = None,
+    height: OptionalNumber = None,
+)
+```
+
+Draw `drawing` centred on `position`, sized to `width` or `height`, the other kept in proportion; given both, it is stretched to them, and given neither, it is its own size. It is scaled as a whole, so it stays sharp, and its strokes thicken with it. A size of 0 or less, or a drawing of no size, draws nothing.
+
+```mojo
+# In `update`, with a `logo: Drawing` field:
+canvas.draw(self.logo, (0, 0), width=300)
+```
+
 ### `image`
 
 ```mojo

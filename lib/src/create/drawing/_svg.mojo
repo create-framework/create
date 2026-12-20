@@ -1,0 +1,693 @@
+"""Internal: an SVG document read into a `Drawing`'s parts.
+
+The tree is walked once, in document order. Each group's transform,
+opacity, and inherited properties pass down to the elements inside it, and
+each shape becomes a `_DrawingPart` with its geometry already mapped through
+its transforms and into Create's coordinates: centred on the view box's
+centre, y up. See the `drawing` README's "Drawings" for the whole route.
+"""
+
+from std.collections import Dict
+from std.math import sqrt
+from create.color import Color
+from create.data import XML
+from create.geometry import FillRule, Path, Rectangle, Shape
+from create.math import Point, Transform, Vector
+from .canvas import Canvas
+from .stroke_align import StrokeAlign
+from .stroke_cap import StrokeCap
+from .stroke_dash import StrokeDash
+from .stroke_join import StrokeJoin
+from .style import Style
+from ._svg_path import (
+    _PathBuilder,
+    _Subpath,
+    _arc_to,
+    _filled,
+    _parse_path_data,
+    _parse_points,
+)
+from ._svg_scan import _Scanner
+from ._svg_values import _matrix, _parse_color, _parse_length, _parse_transform
+
+
+struct _DrawingPart(Copyable, Movable):
+    """One shape of a drawing, with how it is painted.
+
+    `shape` is every subpath closed, for the fill and for `contains`. When
+    any subpath is open, the stroke follows each subpath on its own, since
+    a stroke follows an open subpath without closing it: `open` holds the
+    open ones and `closed` the closed ones, each as a shape of its own,
+    built once here rather than every frame. Both are empty when every
+    subpath is closed, and the shape's own outline is stroked. The paint is kept as the file gives it, and `restyle` builds
+    the styles the canvas draws with from it."""
+
+    var shape: Shape
+    var open: List[Path]
+    var closed: List[Shape]
+    var fill: Optional[Color]
+    var stroke: Optional[Color]
+    var thickness: Float64
+    var ids: List[String]
+    """The element's `id` and those of the elements around it."""
+    var style: Style
+    """Fill and stroke, for a part with no open subpath."""
+    var fill_style: Style
+    """The fill alone, for a part with an open subpath."""
+    var stroke_style: Style
+    """The stroke alone, for a part with an open subpath."""
+
+    def __init__(
+        out self,
+        var shape: Shape,
+        var open: List[Path],
+        var closed: List[Shape],
+        fill: Optional[Color],
+        stroke: Optional[Color],
+        thickness: Float64,
+        var ids: List[String],
+    ):
+        self.shape = shape^
+        self.open = open^
+        self.closed = closed^
+        self.fill = fill
+        self.stroke = stroke
+        self.thickness = thickness
+        self.ids = ids^
+        self.style = Style()
+        self.fill_style = Style()
+        self.stroke_style = Style()
+        self.restyle()
+
+    def restyle(mut self):
+        """Build the styles from the paint. Each sets every part of a style
+        that a file decides, so the canvas's own style shows through only
+        in what the file has no say in, such as opacity and tint."""
+        var stroked = self.stroke and self.thickness > 0.0
+        var base = Style(
+            fill=self.fill.or_else(Color.BLACK),
+            fill_enabled=Bool(self.fill),
+            stroke=self.stroke.or_else(Color.BLACK),
+            stroke_enabled=stroked,
+            stroke_thickness=self.thickness,
+            stroke_alignment=StrokeAlign.CENTER,
+            stroke_cap=StrokeCap.BUTT,
+            stroke_join=StrokeJoin.MITER,
+            stroke_dash=StrokeDash.SOLID,
+            corner_radius=0,
+        )
+        self.style = base
+        self.fill_style = base.with(stroke_enabled=False)
+        self.stroke_style = base.with(fill_enabled=False)
+
+    def mapped(self, t: Transform, factor: Float64) -> Self:
+        """It with its geometry mapped by `t`, which scales lengths by
+        `factor`, and its stroke scaled with it."""
+        var part = self.copy()
+        part.shape = self.shape._mapped(t)
+        for ref path in part.open:
+            path = path._mapped(t)
+        for ref shape in part.closed:
+            shape = shape._mapped(t)
+        if factor != 1.0:
+            part.thickness *= factor
+            part.restyle()
+        return part^
+
+    def draw_to(self, mut canvas: Canvas):
+        if len(self.open) == 0:
+            canvas.draw(self.shape, style=self.style)
+            return
+        canvas.draw(self.shape, style=self.fill_style)
+        for shape in self.closed:
+            canvas.draw(shape, style=self.stroke_style)
+        for path in self.open:
+            canvas.draw(path, style=self.stroke_style)
+
+
+comptime _INHERITED = [
+    "fill",
+    "fill-opacity",
+    "fill-rule",
+    "stroke",
+    "stroke-opacity",
+    "stroke-width",
+    "stroke-linecap",
+    "stroke-linejoin",
+    "stroke-dasharray",
+    "stroke-dashoffset",
+    "color",
+    "visibility",
+]
+"""The properties an element passes down to the elements inside it."""
+
+comptime _OWN = ["opacity", "display", "stop-color", "stop-opacity"]
+"""The properties that apply to the element alone."""
+
+comptime _SKIPPED = [
+    "defs",
+    "symbol",
+    "clipPath",
+    "mask",
+    "pattern",
+    "marker",
+    "text",
+    "image",
+    "style",
+    "title",
+    "desc",
+    "metadata",
+    "foreignObject",
+    "linearGradient",
+    "radialGradient",
+    "filter",
+    "script",
+    "use",
+]
+"""The elements left out, with everything inside them."""
+
+
+def _local_name(name: String) -> String:
+    """`name` without its namespace's prefix: `svg:path` is `path`."""
+    var at = name.rfind(":")
+    if at < 0:
+        return name
+    return String(name[byte = at + 1 :])
+
+
+def _is_property(name: String) -> Bool:
+    for n in materialize[_INHERITED]():
+        if n == name:
+            return True
+    for n in materialize[_OWN]():
+        if n == name:
+            return True
+    return False
+
+
+def _parse_style(text: String) -> List[Tuple[String, String]]:
+    """A `style` attribute's declarations, `name: value` separated by `;`,
+    as pairs, names in lower case. A declaration with no `:` is left
+    out."""
+    var pairs = List[Tuple[String, String]]()
+    for declaration in text.split(";"):
+        var at = declaration.find(":")
+        if at < 0:
+            continue
+        var name = String(String(declaration[byte=:at]).strip()).lower()
+        var value = String(String(declaration[byte = at + 1 :]).strip())
+        if name.byte_length() > 0 and value.byte_length() > 0:
+            pairs.append((name^, value^))
+    return pairs^
+
+
+def _declared(element: XML) raises -> Dict[String, String]:
+    """The properties `element` sets itself: its presentation attributes,
+    then its `style` attribute, which wins."""
+    var props = Dict[String, String]()
+    for name in element.attributes():
+        if _is_property(name):
+            props[name] = String(element.string(name).strip())
+    if element.has_attribute("style"):
+        for pair in _parse_style(element.string("style")):
+            if _is_property(pair[0]):
+                props[pair[0]] = pair[1]
+    return props^
+
+
+struct _State(Copyable, Movable):
+    """What an element receives from the elements around it."""
+
+    var transform: Transform
+    """From the element's own coordinates to the document's."""
+    var opacity: Float64
+    """The groups' opacities, multiplied."""
+    var props: Dict[String, String]
+    """The inherited properties, as written."""
+    var ids: List[String]
+
+    def __init__(out self):
+        self.transform = Transform()
+        self.opacity = 1.0
+        self.props = Dict[String, String]()
+        self.ids = List[String]()
+
+
+def _fraction(text: String) raises -> Float64:
+    """An opacity: a number or a percentage, clamped to 0…1."""
+    var value = String(text.strip())
+    var n: Float64
+    if value.endswith("%"):
+        n = atof(String(value[byte = : value.byte_length() - 1])) / 100.0
+    else:
+        n = atof(value)
+    return min(max(n, 0.0), 1.0)
+
+
+struct _Reader(Movable):
+    """The walk over one document: its viewport, for percentages, and the
+    parts found so far."""
+
+    var parts: List[_DrawingPart]
+    var viewport_width: Float64
+    var viewport_height: Float64
+    var to_create: Transform
+    """From the document's coordinates to Create's: centred, y up."""
+
+    def __init__(out self):
+        self.parts = List[_DrawingPart]()
+        self.viewport_width = 0.0
+        self.viewport_height = 0.0
+        self.to_create = Transform()
+
+    def take(deinit self) -> List[_DrawingPart]:
+        return self.parts^
+
+    def length(
+        self, element: XML, name: String, axis: Int, default: Float64 = 0.0
+    ) raises -> Float64:
+        """`element`'s length attribute `name`, a percentage measured across
+        the viewport's width (`axis` 0), height (1), or diagonal (2)."""
+        if not element.has_attribute(name):
+            return default
+        var text = String(element.string(name).strip())
+        if text.endswith("%"):
+            var n = atof(String(text[byte = : text.byte_length() - 1]))
+            var across: Float64
+            if axis == 0:
+                across = self.viewport_width
+            elif axis == 1:
+                across = self.viewport_height
+            else:
+                across = sqrt(
+                    (
+                        self.viewport_width * self.viewport_width
+                        + self.viewport_height * self.viewport_height
+                    )
+                    / 2.0
+                )
+            return n / 100.0 * across
+        return _parse_length(text)
+
+    def walk(mut self, element: XML, state: _State) raises:
+        """Read `element` and everything inside it. The root `<svg>` is
+        read by `_read_svg`, so an `<svg>` here is nested: a group placed
+        at its `x` and `y`, with its view box fitted to its `width` and
+        `height` as its `preserveAspectRatio` says."""
+        var name = _local_name(element.name())
+        for skipped in materialize[_SKIPPED]():
+            if name == skipped:
+                return
+        var inner = self.enter(element, state)
+        if not inner:
+            return
+        if name == "svg" or name == "g" or name == "a" or name == "switch":
+            var group = inner.take()
+            if name != "svg":
+                for child in element.children():
+                    self.walk(child, group)
+                return
+            # Its size is 100% of the viewport around it unless it says.
+            var width = self.length(element, "width", 0, self.viewport_width)
+            var height = self.length(element, "height", 1, self.viewport_height)
+            if width <= 0.0 or height <= 0.0:
+                return  # SVG draws nothing in a viewport of no size
+            group.transform = group.transform @ _matrix(
+                1,
+                0,
+                0,
+                1,
+                self.length(element, "x", 0),
+                self.length(element, "y", 1),
+            )
+            # Its own viewport, which percentages inside it measure: its
+            # view box, or its size.
+            var outer_width = self.viewport_width
+            var outer_height = self.viewport_height
+            self.viewport_width = width
+            self.viewport_height = height
+            if element.has_attribute("viewBox"):
+                var box = _view_box(element.string("viewBox"))
+                if box.width <= 0.0 or box.height <= 0.0:
+                    self.viewport_width = outer_width
+                    self.viewport_height = outer_height
+                    return  # nor with a view box of no size
+                group.transform = group.transform @ _fitted_view_box(
+                    box,
+                    width,
+                    height,
+                    _attribute(element, "preserveAspectRatio", "xMidYMid"),
+                )
+                self.viewport_width = box.width
+                self.viewport_height = box.height
+            for child in element.children():
+                self.walk(child, group)
+            self.viewport_width = outer_width
+            self.viewport_height = outer_height
+            return
+        var subpaths = self.geometry(element, name)
+        if len(subpaths) > 0:
+            self.add(subpaths^, inner.value())
+
+    def enter(self, element: XML, state: _State) raises -> Optional[_State]:
+        """The state inside `element`: its properties, transform, opacity,
+        and id over `state`'s; `None` if it isn't displayed."""
+        var own = _declared(element)
+        if own.get("display", "") == "none":
+            return None
+        var inner = state.copy()
+        for entry in own.items():
+            if entry.value == "inherit":
+                continue
+            for n in materialize[_INHERITED]():
+                if n == entry.key:
+                    inner.props[entry.key] = entry.value
+        if element.has_attribute("transform"):
+            inner.transform = inner.transform @ _parse_transform(
+                element.string("transform")
+            )
+        if element.has_attribute("id"):
+            inner.ids.append(element.string("id"))
+        if "opacity" in own:
+            inner.opacity *= _fraction(own["opacity"])
+        return inner^
+
+    def geometry(self, element: XML, name: String) raises -> List[_Subpath]:
+        """`element`'s outline as subpaths in its own coordinates; none for
+        an element that isn't a shape, or a shape of no size, which SVG
+        doesn't draw."""
+        if name == "path":
+            if not element.has_attribute("d"):
+                return []
+            return _parse_path_data(element.string("d"))
+        var b = _PathBuilder()
+        if name == "rect":
+            var x = self.length(element, "x", 0)
+            var y = self.length(element, "y", 1)
+            var w = self.length(element, "width", 0)
+            var h = self.length(element, "height", 1)
+            if w <= 0.0 or h <= 0.0:
+                return []
+            var has_rx = element.has_attribute("rx")
+            var has_ry = element.has_attribute("ry")
+            var rx = self.length(element, "rx", 0)
+            var ry = self.length(element, "ry", 1)
+            if has_rx and not has_ry:
+                ry = rx
+            elif has_ry and not has_rx:
+                rx = ry
+            rx = min(max(rx, 0.0), w / 2.0)
+            ry = min(max(ry, 0.0), h / 2.0)
+            if rx == 0.0 or ry == 0.0:
+                b.move_to(Point(x, y))
+                b.line_to(Point(x + w, y))
+                b.line_to(Point(x + w, y + h))
+                b.line_to(Point(x, y + h))
+            else:
+                b.move_to(Point(x + rx, y))
+                b.line_to(Point(x + w - rx, y))
+                _arc_to(b, rx, ry, 0, False, True, Point(x + w, y + ry))
+                b.line_to(Point(x + w, y + h - ry))
+                _arc_to(b, rx, ry, 0, False, True, Point(x + w - rx, y + h))
+                b.line_to(Point(x + rx, y + h))
+                _arc_to(b, rx, ry, 0, False, True, Point(x, y + h - ry))
+                b.line_to(Point(x, y + ry))
+                _arc_to(b, rx, ry, 0, False, True, Point(x + rx, y))
+            b.close()
+        elif name == "circle" or name == "ellipse":
+            var cx = self.length(element, "cx", 0)
+            var cy = self.length(element, "cy", 1)
+            var rx: Float64
+            var ry: Float64
+            if name == "circle":
+                rx = self.length(element, "r", 2)
+                ry = rx
+            else:
+                rx = self.length(element, "rx", 0)
+                ry = self.length(element, "ry", 1)
+            if rx <= 0.0 or ry <= 0.0:
+                return []
+            b.move_to(Point(cx + rx, cy))
+            _arc_to(b, rx, ry, 0, False, True, Point(cx - rx, cy))
+            _arc_to(b, rx, ry, 0, False, True, Point(cx + rx, cy))
+            b.close()
+        elif name == "line":
+            b.move_to(
+                Point(
+                    self.length(element, "x1", 0), self.length(element, "y1", 1)
+                )
+            )
+            b.line_to(
+                Point(
+                    self.length(element, "x2", 0), self.length(element, "y2", 1)
+                )
+            )
+        elif name == "polyline" or name == "polygon":
+            if not element.has_attribute("points"):
+                return []
+            var points = _parse_points(element.string("points"))
+            if len(points) == 0:
+                return []
+            b.move_to(points[0])
+            for i in range(1, len(points)):
+                b.line_to(points[i])
+            if name == "polygon":
+                b.close()
+        else:
+            return []  # not a shape: an element SVG has or one it doesn't
+        b.finish(False)
+        return b^.take()
+
+    def add(mut self, var subpaths: List[_Subpath], state: _State) raises:
+        """A part for `subpaths`, painted as `state` says."""
+        if state.props.get("visibility", "visible") != "visible":
+            return
+        # A move with no line after it draws nothing, and is left out, so
+        # it doesn't widen the frame or a gradient's box.
+        var drawn = List[_Subpath]()
+        for subpath in subpaths:
+            if len(subpath.path._outline.segments) > 0:
+                drawn.append(subpath.copy())
+        if len(drawn) == 0:
+            return
+        subpaths = drawn^
+        var to_create = self.to_create @ state.transform
+        var any_open = False
+        for ref subpath in subpaths:
+            subpath.path = subpath.path._mapped(to_create)
+            if not subpath.closed:
+                any_open = True
+        var rule = FillRule.NONZERO
+        if state.props.get("fill-rule", "nonzero") == "evenodd":
+            rule = FillRule.EVEN_ODD
+        var shape = _filled(subpaths, rule)
+        var current = _parse_color(
+            state.props.get("color", "black"), Color.BLACK
+        ).or_else(Color.BLACK)
+        var fill = _paint(
+            state.props.get("fill", "black"),
+            current,
+            state.props.get("fill-opacity", "1"),
+            state.opacity,
+        )
+        var stroke = _paint(
+            state.props.get("stroke", "none"),
+            current,
+            state.props.get("stroke-opacity", "1"),
+            state.opacity,
+        )
+        var width = 1.0
+        if "stroke-width" in state.props:
+            var text = state.props["stroke-width"]
+            if text.endswith("%"):
+                var n = atof(String(text[byte = : text.byte_length() - 1]))
+                width = (
+                    n
+                    / 100.0
+                    * sqrt(
+                        (
+                            self.viewport_width * self.viewport_width
+                            + self.viewport_height * self.viewport_height
+                        )
+                        / 2.0
+                    )
+                )
+            else:
+                width = _parse_length(text)
+        width *= _scale_of(state.transform)
+        var open = List[Path]()
+        var closed = List[Shape]()
+        if any_open:
+            for subpath in subpaths:
+                if subpath.closed:
+                    closed.append(Shape(subpath.path))
+                else:
+                    open.append(subpath.path.copy())
+        self.parts.append(
+            _DrawingPart(
+                shape^,
+                open^,
+                closed^,
+                fill,
+                stroke,
+                width,
+                state.ids.copy(),
+            )
+        )
+
+
+def _scale_of(t: Transform) -> Float64:
+    """How much `t` scales a length, on average across directions: the
+    square root of its area's scale."""
+    return sqrt(abs(t._xx * t._yy - t._xy * t._yx))
+
+
+def _paint(
+    text: String, current: Color, opacity_text: String, opacity: Float64
+) raises -> Optional[Color]:
+    """A `fill` or `stroke` as a colour, its opacity and the groups'
+    folded into its alpha; `None` for `none`. A `url(…)` paint, which this
+    reader doesn't fill with yet, takes the colour written after it, or
+    none."""
+    var value = String(text.strip())
+    if value.startswith("url("):
+        var close = value.find(")")
+        if close < 0:
+            raise Error("bad paint '", text, "'")
+        value = String(String(value[byte = close + 1 :]).strip())
+        if value.byte_length() == 0:
+            return None
+    var color = _parse_color(value, current)
+    if not color:
+        return None
+    var c = color.value()
+    var alpha = Float64(Int(c.alpha)) * _fraction(opacity_text) * opacity
+    return c.with(alpha=UInt8(Int(alpha + 0.5)))
+
+
+def _attribute(element: XML, name: String, default: String) raises -> String:
+    """`element`'s attribute `name`, or `default` if it has none."""
+    if element.has_attribute(name):
+        return element.string(name)
+    return default
+
+
+def _fitted_view_box(
+    box: Rectangle, width: Float64, height: Float64, aspect: String
+) -> Transform:
+    """From a view box's coordinates to those of the `width` by `height`
+    viewport it is shown in, as `preserveAspectRatio` (`aspect`) fits it:
+    stretched to fill it for `none`, and otherwise scaled evenly to fit
+    inside it (`meet`, the default) or to cover it (`slice`), and aligned
+    as `xMin`, `xMid`, or `xMax` and `YMin`, `YMid`, or `YMax` say."""
+    var sx = width / box.width
+    var sy = height / box.height
+    var align = String("xMidYMid")
+    var slice = False
+    for piece in aspect.split():
+        var word = String(piece)
+        if word == "slice":
+            slice = True
+        elif word != "meet" and word != "defer":
+            align = word^
+    if align == "none":
+        return _matrix(sx, 0, 0, sy, -box.left() * sx, -box.bottom() * sy)
+    var s = max(sx, sy) if slice else min(sx, sy)
+    var spare_x = width - box.width * s
+    var spare_y = height - box.height * s
+    var x = 0.0
+    var y = 0.0
+    if "xMid" in align:
+        x = spare_x / 2.0
+    elif "xMax" in align:
+        x = spare_x
+    if "YMid" in align:
+        y = spare_y / 2.0
+    elif "YMax" in align:
+        y = spare_y
+    return _matrix(s, 0, 0, s, x - box.left() * s, y - box.bottom() * s)
+
+
+def _view_box(text: String) raises -> Rectangle:
+    """A `viewBox`'s `min-x min-y width height`, as a rectangle in the
+    document's coordinates, anchored at its top left."""
+    var scanner = _Scanner(text, "viewBox")
+    scanner.skip_spaces()
+    var x = scanner.number()
+    var y = scanner.number()
+    var w = scanner.number()
+    var h = scanner.number()
+    if not scanner.at_end():
+        raise scanner.fail("expected four numbers")
+    return Rectangle(Point(x + w / 2.0, y + h / 2.0), w, h)
+
+
+def _read_svg(root: XML) raises -> Tuple[List[_DrawingPart], Rectangle]:
+    """The parts of the document `root` is the `<svg>` of, in Create's
+    coordinates, and its frame there: the view box, centred on the
+    origin."""
+    var name = _local_name(root.name())
+    if name != "svg":
+        raise Error("the root element is <", root.name(), ">, not <svg>")
+    var reader = _Reader()
+    var box: Optional[Rectangle] = None
+    if root.has_attribute("viewBox"):
+        box = _view_box(root.string("viewBox"))
+    elif root.has_attribute("width") and root.has_attribute("height"):
+        try:
+            var w = _parse_length(root.string("width"))
+            var h = _parse_length(root.string("height"))
+            box = Rectangle(Point(w / 2.0, h / 2.0), w, h)
+        except:
+            pass  # a percentage: framed by what it holds, below
+    var state = _State()
+    reader.to_create = _matrix(1, 0, 0, -1, 0, 0)
+    if box:
+        var b = box.value()
+        reader.viewport_width = b.width
+        reader.viewport_height = b.height
+        reader.to_create = _matrix(1, 0, 0, -1, -b.position.x, b.position.y)
+    var inner = reader.enter(root, state)
+    if inner:
+        var group = inner.take()
+        for child in root.children():
+            reader.walk(child, group)
+    var parts = reader^.take()
+    if box:
+        var b = box.value()
+        return (parts^, Rectangle(Point(0, 0), b.width, b.height))
+    # With no size given, the frame is what the parts cover, centred.
+    return _centred(parts^)
+
+
+def _centred(
+    var parts: List[_DrawingPart],
+) -> Tuple[List[_DrawingPart], Rectangle]:
+    """`parts`, which were read with y flipped but not centred, moved so
+    the box round them is centred on the origin, and that box."""
+    if len(parts) == 0:
+        return (parts^, Rectangle(Point(0, 0), 0, 0))
+    var bounds = parts[0].shape.bounds()
+    var left = bounds.left()
+    var right = bounds.right()
+    var bottom = bounds.bottom()
+    var top = bounds.top()
+    for part in parts:
+        var b = part.shape.bounds()
+        for path in part.open:
+            var o = path.bounds()
+            left = min(left, o.left())
+            right = max(right, o.right())
+            bottom = min(bottom, o.bottom())
+            top = max(top, o.top())
+        left = min(left, b.left())
+        right = max(right, b.right())
+        bottom = min(bottom, b.bottom())
+        top = max(top, b.top())
+    var shift = _matrix(
+        1, 0, 0, 1, -(left + right) / 2.0, -(bottom + top) / 2.0
+    )
+    var moved = List[_DrawingPart](capacity=len(parts))
+    for part in parts:
+        moved.append(part.mapped(shift, 1.0))
+    return (moved^, Rectangle(Point(0, 0), right - left, top - bottom))
