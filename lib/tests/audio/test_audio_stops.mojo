@@ -128,5 +128,36 @@ def test_filter() raises:
     )
 
 
+def test_synth_settings() raises:
+    assert_stops(
+        "stops_audio.mojo",
+        "set-frequency",
+        "Audio.set_frequency: frequency must be more than 0, got 0.0",
+    )
+    comptime of_a_sound = (
+        ": playback must play a Synth, got a playback of a Sound"
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "set-frequency-of-a-sound",
+        "Audio.set_frequency" + of_a_sound,
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "of-a-sound-frequency",
+        "Audio.frequency" + of_a_sound,
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "of-a-sound-oscillator",
+        "Audio.set_oscillator" + of_a_sound,
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "of-a-sound-filter",
+        "Audio.set_filter" + of_a_sound,
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

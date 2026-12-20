@@ -2,6 +2,7 @@
 renders, which a live synth plays too."""
 
 from std.math import sqrt
+from create.math import TAU
 from std.testing import (
     TestSuite,
     assert_equal,
@@ -10,6 +11,7 @@ from std.testing import (
 )
 
 from create.audio import Envelope, Filter, Oscillator, Sound, Synth
+from create.audio._voice import _Voice
 
 
 comptime _RATE = 44100
@@ -270,6 +272,61 @@ def test_filter_with_and_printing() raises:
     assert_equal(String(filter), "Filter.high_pass(500.0, resonance=2.0)")
     assert_true(Filter.NONE.with(cutoff=100) == Filter.NONE)
     assert_equal(String(Filter.NONE), "Filter.NONE")
+
+
+def _render(mut voice: _Voice, count: Int) -> List[Float64]:
+    var out = List[Float64](capacity=count)
+    for _ in range(count):
+        out.append(voice.next())
+    return out^
+
+
+def _largest_step(samples: List[Float64]) -> Float64:
+    var step = 0.0
+    for i in range(1, len(samples)):
+        step = max(step, abs(samples[i] - samples[i - 1]))
+    return step
+
+
+def test_a_change_of_frequency_glides_without_a_jump() raises:
+    var voice = _Voice(Oscillator.sine(440), _RATE)
+    var before = _render(voice, _RATE // 10)
+    voice.set_frequency(880)
+    var after = _render(voice, _RATE // 50)  # 20 ms
+    assert_almost_equal(voice.frequency, 880.0, rtol=0.02)
+    var joined = before^
+    joined.extend(after^)
+    # A sine at 880 Hz moves at most this much between samples.
+    var step = TAU * 880.0 / Float64(_RATE)
+    assert_true(_largest_step(joined) <= step * 1.01)
+
+
+def test_a_change_of_waveform_carries_the_phase_on() raises:
+    var voice = _Voice(Oscillator.sine(100), _RATE)
+    _ = _render(voice, 100)
+    var phase = voice.phase
+    voice.set_oscillator(Oscillator.triangle(100))
+    _ = voice.next()
+    assert_almost_equal(voice.phase, phase + 100.0 / Float64(_RATE), atol=1e-9)
+
+
+def test_a_change_of_cutoff_glides() raises:
+    var voice = _Voice(
+        Synth(Oscillator.sawtooth(110), filter=Filter.low_pass(500)), _RATE
+    )
+    _ = _render(voice, _RATE // 10)
+    voice.set_filter(Filter.low_pass(2000))
+    _ = _render(voice, 10)
+    assert_true(voice.cutoff > 500.0 and voice.cutoff < 2000.0)
+    _ = _render(voice, _RATE // 50)
+    assert_almost_equal(voice.cutoff, 2000.0, rtol=0.02)
+
+
+def test_a_filter_added_while_playing_starts_at_its_cutoff() raises:
+    var voice = _Voice(Oscillator.sawtooth(110), _RATE)
+    _ = _render(voice, 100)
+    voice.set_filter(Filter.high_pass(3000))
+    assert_equal(voice.cutoff, 3000.0)
 
 
 def test_an_oscillator_converts_to_a_synth() raises:

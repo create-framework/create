@@ -6,7 +6,7 @@ for on SDL's audio thread. So nothing here may raise or allocate once the
 voice is built.
 """
 
-from std.math import sin, tan
+from std.math import exp, sin, tan
 
 from create.math import PI, Random, TAU
 from .filter import _NO_FILTER, _LOW_PASS
@@ -18,7 +18,13 @@ from .oscillator import (
     _SAWTOOTH,
     _WHITE_NOISE,
 )
+from .filter import Filter
 from .synth import Synth
+
+comptime _GLIDE_SECONDS = 0.005
+"""How quickly a setting changed while a synth plays moves to its new value:
+the time constant of the one-pole smoothing, so it is 98% of the way there in
+four times this."""
 
 comptime _ATTACK = 0
 comptime _DECAY = 1
@@ -43,10 +49,22 @@ def _poly_blep(t: Float64, dt: Float64) -> Float64:
 
 struct _Voice(Movable):
     """One synth's state from sample to sample: the oscillator's phase, the
-    noise generators', the filter's, and the envelope's stage."""
+    noise generators', the filter's, and the envelope's stage.
+
+    `synth` holds the settings asked for. The frequency, amplitude, cutoff,
+    and resonance the voice renders with glide towards them, a little each
+    sample, so a setting changed every frame doesn't click or zipper.
+    """
 
     var synth: Synth
     var sample_rate: Float64
+    var glide: Float64
+    """The fraction of the way to its target a gliding setting moves in a
+    sample."""
+    var frequency: Float64
+    var amplitude: Float64
+    var cutoff: Float64
+    var resonance: Float64
     var phase: Float64
     """Where in its cycle the wave is, from 0 to 1."""
     var random: Random
@@ -69,6 +87,11 @@ struct _Voice(Movable):
     def __init__(out self, synth: Synth, sample_rate: Int):
         self.synth = synth
         self.sample_rate = Float64(sample_rate)
+        self.glide = 1.0 - exp(-1.0 / (_GLIDE_SECONDS * self.sample_rate))
+        self.frequency = synth.oscillator._frequency
+        self.amplitude = synth.oscillator._amplitude
+        self.cutoff = synth.filter._cutoff
+        self.resonance = synth.filter._resonance
         self.phase = 0.0
         self.random = Random()
         self.pink = SIMD[DType.float64, 8](0.0)
@@ -85,21 +108,52 @@ struct _Voice(Movable):
         var level = self._envelope()
         if self.stage == _FINISHED:
             return 0.0
+        self._glide()
         return self._filter(self._oscillate()) * level
+
+    def set_oscillator(mut self, oscillator: Oscillator):
+        """Change the oscillator. The phase carries on, and the frequency and
+        amplitude glide to the new ones; from noise, which has no frequency,
+        the frequency starts at the new one."""
+        if self.synth.oscillator._is_noise():
+            self.frequency = oscillator._frequency
+        self.synth.oscillator = oscillator
+
+    def set_frequency(mut self, frequency: Float64):
+        """Glide to `frequency`. Noise has none, so it keeps none."""
+        if not self.synth.oscillator._is_noise():
+            self.synth.oscillator._frequency = frequency
+
+    def set_filter(mut self, filter: Filter):
+        """Change the filter. Its cutoff and resonance glide to the new ones;
+        from no filter, they start at them."""
+        if self.synth.filter._kind == _NO_FILTER:
+            self.cutoff = filter._cutoff
+            self.resonance = filter._resonance
+        self.synth.filter = filter
+
+    def _glide(mut self):
+        var g = self.glide
+        ref oscillator = self.synth.oscillator
+        ref filter = self.synth.filter
+        self.frequency += (oscillator._frequency - self.frequency) * g
+        self.amplitude += (oscillator._amplitude - self.amplitude) * g
+        self.cutoff += (filter._cutoff - self.cutoff) * g
+        self.resonance += (filter._resonance - self.resonance) * g
 
     def _filter(mut self, sample: Float64) -> Float64:
         """`sample` through the synth's filter: a topology-preserving
         state-variable filter (Zavalishin's, in Andrew Simper's form), which
         stays stable while its cutoff changes from sample to sample."""
-        ref filter = self.synth.filter
-        if filter._kind == _NO_FILTER:
+        var kind = self.synth.filter._kind
+        if kind == _NO_FILTER:
             return sample
-        var settings = SIMD[DType.float64, 2](filter._cutoff, filter._resonance)
+        var settings = SIMD[DType.float64, 2](self.cutoff, self.resonance)
         if settings != self.filter_for:
             self.filter_for = settings
-            var cutoff = min(filter._cutoff, self.sample_rate * 0.49)
+            var cutoff = min(self.cutoff, self.sample_rate * 0.49)
             var g = tan(PI * cutoff / self.sample_rate)
-            var k = 1.0 / filter._resonance
+            var k = 1.0 / self.resonance
             var a1 = 1.0 / (1.0 + g * (g + k))
             var a2 = g * a1
             self.coefficients = SIMD[DType.float64, 4](a1, a2, g * a2, k)
@@ -112,7 +166,7 @@ struct _Voice(Movable):
         self.filter_state = SIMD[DType.float64, 2](
             2.0 * v1 - ic1, 2.0 * v2 - ic2
         )
-        if filter._kind == _LOW_PASS:
+        if kind == _LOW_PASS:
             return v2
         return sample - c[3] * v1 - v2
 
@@ -175,15 +229,14 @@ struct _Voice(Movable):
         self.position = 0
 
     def _oscillate(mut self) -> Float64:
-        ref oscillator = self.synth.oscillator
-        var kind = oscillator._kind
-        var amplitude = oscillator._amplitude
+        var kind = self.synth.oscillator._kind
+        var amplitude = self.amplitude
         if kind == _WHITE_NOISE:
             return amplitude * self._white()
         if kind > _WHITE_NOISE:
             return amplitude * self._pink()
         var t = self.phase
-        var dt = min(oscillator._frequency / self.sample_rate, 0.5)
+        var dt = min(self.frequency / self.sample_rate, 0.5)
         self.phase += dt
         if self.phase >= 1.0:
             self.phase -= 1.0

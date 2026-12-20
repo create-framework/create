@@ -89,6 +89,38 @@ def release(mut self, playback: Playback) raises
 
 Let go of the note `playback` plays: a synth's envelope fades it out over its release, and the playback is stale once it has. A playback of a `Sound` has no release, so it stops at once, as `stop` does. No-op if it is already stale, or already released.
 
+### `frequency`
+
+```mojo
+def frequency(self, playback: Playback) raises -> Float64
+```
+
+The frequency `playback`'s synth is playing at, or gliding to, in hertz; `0.0` once stale, or for noise. The program stops if `playback` plays a `Sound`.
+
+### `set_frequency`
+
+```mojo
+def set_frequency(mut self, playback: Playback, frequency: Number) raises
+```
+
+Change the frequency of `playback`'s synth, in hertz, such as to follow the mouse. It glides there over a few milliseconds, so a change every frame sounds smooth. Noise has no frequency, so it ignores it. No-op if stale. The program stops unless `frequency` is more than 0, and if `playback` plays a `Sound`: use `set_speed` to change a sound's pitch.
+
+### `set_oscillator`
+
+```mojo
+def set_oscillator(mut self, playback: Playback, oscillator: Oscillator) raises
+```
+
+Change the oscillator of `playback`'s synth, such as to switch its waveform. The wave carries on from where it was, and its frequency and amplitude glide to the new oscillator's. No-op if stale. The program stops if `playback` plays a `Sound`.
+
+### `set_filter`
+
+```mojo
+def set_filter(mut self, playback: Playback, filter: Filter) raises
+```
+
+Change the filter of `playback`'s synth, such as to sweep its cutoff with the mouse: `audio.set_filter(note, Filter.low_pass(cutoff))`. The cutoff and resonance glide to the new ones over a few milliseconds. No-op if stale. The program stops if `playback` plays a `Sound`.
+
 ### `stop`
 
 ```mojo

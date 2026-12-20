@@ -1,6 +1,8 @@
 from std.math import clamp
 from std.memory import OwnedPointer
+from std.reflection import call_location, SourceLocation
 
+from create._stop import _stop
 from create.math import Number
 from ._feed import _Feed, _feed
 from ._sdl_audio import (
@@ -13,6 +15,8 @@ from ._voice import _Voice
 from .sound import Sound
 from .playback import Playback
 from .synth import Synth
+from .filter import Filter
+from .oscillator import Oscillator, _check_frequency
 
 comptime _GEN_SHIFT = 32
 comptime _INDEX_MASK: Int = 0xFFFFFFFF
@@ -313,6 +317,116 @@ struct Audio(Movable):
             self._sdl.unlock(slot.stream)
         except e:
             raise Error("Audio.release: ", e)
+
+    @always_inline
+    def _synth_index(
+        self, subject: StaticString, playback: Playback, at: SourceLocation
+    ) -> Int:
+        """The slot of `playback`, which must play a synth, or -1 if it is
+        stale. A playback of a `Sound` stops the program: only the program
+        can ask a sound for a synth's settings."""
+        if not self._valid(playback._id):
+            return -1
+        var index = Self._decode(playback._id)[0]
+        ref slot = self._slots[index]
+        if not slot.feed or not slot.feed.value()[].voice:
+            _stop(
+                subject,
+                "playback must play a Synth, got a playback of a Sound",
+                at,
+            )
+        return index
+
+    @always_inline
+    def frequency(self, playback: Playback) raises -> Float64:
+        """The frequency `playback`'s synth is playing at, or gliding to, in
+        hertz; `0.0` once stale, or for noise. The program stops if
+        `playback` plays a `Sound`."""
+        var index = self._synth_index(
+            "Audio.frequency", playback, call_location()
+        )
+        if index < 0:
+            return 0.0
+        ref slot = self._slots[index]
+        try:
+            self._sdl.lock(slot.stream)
+            var hz = (
+                slot.feed.value()[].voice.value().synth.oscillator._frequency
+            )
+            self._sdl.unlock(slot.stream)
+            return hz
+        except e:
+            raise Error("Audio.frequency: ", e)
+
+    @always_inline
+    def set_frequency(mut self, playback: Playback, frequency: Number) raises:
+        """Change the frequency of `playback`'s synth, in hertz, such as to
+        follow the mouse. It glides there over a few milliseconds, so a
+        change every frame sounds smooth. Noise has no frequency, so it
+        ignores it. No-op if stale. The program stops unless `frequency` is
+        more than 0, and if `playback` plays a `Sound`: use `set_speed` to
+        change a sound's pitch."""
+        var hz = Float64(frequency)
+        _check_frequency("Audio.set_frequency", hz, call_location())
+        var index = self._synth_index(
+            "Audio.set_frequency", playback, call_location()
+        )
+        if index < 0:
+            return
+
+        ref slot = self._slots[index]
+        try:
+            # The callback renders the voice on the audio thread.
+            self._sdl.lock(slot.stream)
+            slot.feed.value()[].voice.value().set_frequency(hz)
+            self._sdl.unlock(slot.stream)
+        except e:
+            raise Error("Audio.set_frequency: ", e)
+
+    @always_inline
+    def set_oscillator(
+        mut self, playback: Playback, oscillator: Oscillator
+    ) raises:
+        """Change the oscillator of `playback`'s synth, such as to switch its
+        waveform. The wave carries on from where it was, and its frequency
+        and amplitude glide to the new oscillator's. No-op if stale. The
+        program stops if `playback` plays a `Sound`."""
+        var index = self._synth_index(
+            "Audio.set_oscillator", playback, call_location()
+        )
+        if index < 0:
+            return
+
+        ref slot = self._slots[index]
+        try:
+            # The callback renders the voice on the audio thread.
+            self._sdl.lock(slot.stream)
+            slot.feed.value()[].voice.value().set_oscillator(oscillator)
+            self._sdl.unlock(slot.stream)
+        except e:
+            raise Error("Audio.set_oscillator: ", e)
+
+    @always_inline
+    def set_filter(mut self, playback: Playback, filter: Filter) raises:
+        """Change the filter of `playback`'s synth, such as to sweep its cutoff
+        with the mouse: `audio.set_filter(note, Filter.low_pass(cutoff))`.
+        The cutoff and resonance glide to the new ones over a few
+        milliseconds. No-op if stale. The program stops if `playback` plays
+        a `Sound`."""
+        var index = self._synth_index(
+            "Audio.set_filter", playback, call_location()
+        )
+        if index < 0:
+            return
+
+        ref slot = self._slots[index]
+        try:
+            # The callback renders the voice on the audio thread.
+            self._sdl.lock(slot.stream)
+            slot.feed.value()[].voice.value().set_filter(filter)
+            self._sdl.unlock(slot.stream)
+        except e:
+            raise Error("Audio.set_filter: ", e)
 
     def stop(mut self, playback: Playback) raises:
         """Stop and release `playback`. No-op if it is already stale."""

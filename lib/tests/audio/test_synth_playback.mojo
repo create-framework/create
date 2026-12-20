@@ -2,10 +2,18 @@
 # this runs without real audio hardware. The dummy driver plays in real time,
 # so a test of a playback ending waits for it.
 
-from std.testing import TestSuite, assert_true, assert_false
+from std.testing import TestSuite, assert_equal, assert_true, assert_false
 from std.time import sleep
 
-from create.audio import Audio, Envelope, Oscillator, Playback, Sound, Synth
+from create.audio import (
+    Audio,
+    Envelope,
+    Filter,
+    Oscillator,
+    Playback,
+    Sound,
+    Synth,
+)
 
 
 def _wait_until_stale(audio: Audio, playback: Playback) raises -> Bool:
@@ -87,6 +95,24 @@ def test_a_stale_synth_playback_ignores_every_call() raises -> None:
     assert_false(audio.is_playing(tone))
     assert_false(audio.is_playing(Playback.NONE))
     audio.release(Playback.NONE)
+
+
+def test_a_playing_synth_changes_its_settings() raises -> None:
+    var audio = Audio()
+    var tone = audio.play(Oscillator.sine(440))
+    assert_equal(audio.frequency(tone), 440.0)
+    audio.set_frequency(tone, 660)
+    assert_equal(audio.frequency(tone), 660.0)
+    audio.set_oscillator(tone, Oscillator.square(220))
+    assert_equal(audio.frequency(tone), 220.0)
+    audio.set_filter(tone, Filter.low_pass(800))
+    sleep(0.05)
+    assert_true(audio.is_playing(tone))
+    audio.stop(tone)
+    audio.set_frequency(tone, 330)
+    audio.set_oscillator(tone, Oscillator.sine(330))
+    audio.set_filter(tone, Filter.NONE)
+    assert_equal(audio.frequency(tone), 0.0)
 
 
 def main() raises:
