@@ -67,6 +67,7 @@ nav = [
     { "Media" = [
       "guide/media/index.md",
       "guide/media/images.md",
+      "guide/media/drawings.md",
       "guide/media/audio.md",
       "guide/media/capture.md",
     ] },

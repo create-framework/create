@@ -14,6 +14,13 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_command.mojo` | `RenderCommand`, its `RenderPayload` variant (one struct per kind) and their builders; `grow_region`, a region grown with its corners turned by the join; `_fill_box`, the box a fill gradient spans |
 | `_paint.mojo` | `Paint`, what a command paints with (fill, stroke, shadow, blend mode), and `TextStyle`, what text is set in |
 | `drawable.mojo` | `Drawable`, a program's own type that draws its parts onto a canvas |
+| `drawing.mojo` | `Drawing`, vector art loaded from an SVG file: its loaders, which parse in the compiled library, and its shapes, frame, and verbs |
+| `_svg.mojo` | `_DrawingPart`, one shape of a drawing with its paint and styles, and `_read_svg`, the walk from an SVG's XML to parts (see [Drawings](#drawings)) |
+| `_svg_path.mojo` | Path data (`d`) and point lists to `_Subpath`s, elliptical arcs as Béziers |
+| `_svg_values.mojo` | SVG's colours, lengths with units, and `transform` lists |
+| `_svg_css.mojo` | A `<style>` sheet's rules, their simple selectors, and their declarations |
+| `_svg_gradient.mojo` | `_SVGGradient`, an SVG gradient as a part keeps it, and `_fitted`, the `Gradient` that paints it over a shape's box |
+| `_svg_scan.mojo` | `_Scanner`, the numbers, flags, and words every SVG parser reads |
 | `_geometry_target.mojo` | `_GeometryTarget`, what takes one primitive per kind of shape, and `draw_geometry`, the one place a generic `Geometry` is matched to its kind |
 | `_shape_command.mojo` | `shape_command` (one overload per kind) and `curves_command`: a shape as the command that records it, ellipses, capsules, and rounded polygons and sectors flattened; `RegionCapture`, the geometry target a clip draws its region into |
 | `_backend.mojo` | `Backend`: the command buffer, reads, and captures, and the window's last frame the loop lends it during `update`; replays commands via `present` (CPU) or `present_gpu` (through the GL loop's `GLRenderer`) |
@@ -867,6 +874,52 @@ footprint, weighting colour by alpha (`_footprints` upright, `_footprint` mapped
 `_averaged`), so a fine detail or a faded rim blends instead of being skipped; a turn alone keeps
 one texel a pixel. The GPU samples linearly without mipmaps, so parity holds inside a solid image;
 its rim and a minified image's fine detail may differ.
+
+## Drawings
+
+A `Drawing` is an SVG file read into a flat list of `_DrawingPart`s, each a shape and how it is
+painted. `_read_svg` walks the file's XML once, in document order:
+
+1. **First, the whole document is searched** for every gradient, by its `id`, and every `<style>`
+   sheet's rules (`_collect_gradients`, `_collect_stylesheets`), since an element can name a
+   gradient defined after it.
+2. **The root `<svg>` sets the frame.** Its view box, or its `width` and `height`, is the drawing's
+   frame, and `_Reader.to_create` maps the document's coordinates into Create's: the frame's centre
+   to the origin, y flipped. Without either, the frame is the box round the parts, found once they
+   are read (`_centred`).
+3. **Each element's properties cascade** as CSS's do (`_declared`): presentation attributes, then
+   the sheet's matching rules by specificity and order, then the `style` attribute, then the
+   `!important` declarations. A `_State` passes the inherited ones down, with the transform to the
+   document's coordinates, the groups' opacity multiplied, and the ids around the element.
+4. **A group is read through** (`walk`); a nested `<svg>` is a group placed at its `x` and `y`.
+   Elements that hold no shape to draw, such as `<defs>`, text, and filters, are skipped with what
+   is inside them.
+5. **A shape becomes subpaths** in its own coordinates (`geometry`): path data through
+   `_parse_path_data`, and the basic shapes built with the same `_PathBuilder`, so every shape is
+   read one way. `add` maps them through the element's transform and `to_create`, and fills them as
+   one `Shape` by the fill rule. When any subpath is open, the stroke follows each subpath alone,
+   the closed ones built into shapes here rather than every frame. Opacities fold into the colours'
+   alpha, and the stroke's thickness and dashes scale by the transform's average stretch.
+
+**A part keeps its paint as the file gives it** (colours, thickness, cap, join, dash, gradient) and
+builds its `Style`s from it in `restyle`: one with fill and stroke, and the fill alone and stroke
+alone for a part with an open subpath. Each style sets every part a file decides, so the canvas's
+own style shows through only where the file has no say: opacity, tint, blend mode, and shadow.
+Moving a drawing (`Drawing._mapped`) maps every part's geometry and calls `restyle` again when a
+length scales or the part has a gradient.
+
+**A gradient is fitted to its shape's box** (`_svg_gradient.mojo`). An `_SVGGradient` keeps the
+SVG's points in the gradient's own space and `to_world`, from that space to the drawing's
+coordinates, so moving a part composes with `to_world`. `_fitted` works out the `Gradient` for the
+part's box: for a linear gradient, the direction its offset grows fastest, and the SVG's colours at
+the box's two farthest corners along it as the end stops, which matches the SVG exactly; for a
+radial one, the centre in the box's units and its stops scaled by how its rings' size compares with
+the box's, which matches when the rings have the box's proportions.
+
+**Parsing happens in the compiled library.** `Drawing.load` resolves its path and calls
+`create_drawing_load`, as `XML.load` calls `create_xml_load`; the walk and all its parsers are
+compiled into `libcreate` alone. Drawing a drawing records each part's shapes and paths from the
+program, as any program drawing a `Shape` does.
 
 ## CPU rasteriser
 

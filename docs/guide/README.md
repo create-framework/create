@@ -75,6 +75,8 @@ first: it lists what works differently, so you can avoid common mistakes.
 ## [Media](media/README.md)
 
 - [Images](media/images.md): loading and drawing images, and drawing into an image of your own.
+- [Drawings](media/drawings.md): loading vector art from SVG files, drawing it at any size, and
+  reaching its shapes by id.
 - [Audio](media/audio.md): loading and synthesising sounds, playing them, and controlling each
   playback.
 - [Capture](media/capture.md): saving the frame as a PNG, and recording GIFs.

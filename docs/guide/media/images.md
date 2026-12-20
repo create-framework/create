@@ -4,7 +4,8 @@ An image is a picture loaded from a file, such as a character's sprite, a backgr
 one the program makes itself. This page explains how to load and draw images, how to filter them,
 and how to draw shapes, text, and gradients into an image of your own. Building an image one pixel
 at a time is in [Pixels](../drawing/pixels.md#building-an-image-pixel-by-pixel), and animating a
-sprite sheet in [Animations](../motion/animations.md).
+sprite sheet in [Animations](../motion/animations.md). Vector art from an SVG file, which stays
+sharp at any size, is a [drawing](drawings.md) rather than an image.
 
 ## Drawing an image
 
