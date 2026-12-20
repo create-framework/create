@@ -17,7 +17,7 @@ internals](#package-internals).
 | `_window` | `lib/src/create/app/_window/` | `app`'s internal platform layer: `CPUWindow`, `GLWindow`, typed `Event`s, SDL3 video bindings |
 | `input` | `lib/src/create/input/` | What the user did: `Input`, the keyboard, mouse, and gamepads, and the actions bound to them |
 | `drawing` | `lib/src/create/drawing/` | Turning what a program draws into pixels: `Canvas`, `Style`, `Camera`, `Gradient`, text layout, the command buffer, and both backends (CPU and OpenGL 3.3) |
-| `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG), `PixelBuffer` |
+| `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG) and its filters (`blur`, `gray`, `threshold`, …), `PixelBuffer`; the Gaussian blur passes the shadows share |
 | `text` | `lib/src/create/text/` | `Font`, `FontWeight`, and the packaged Noto faces |
 | `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device), `Playback` |
 | `animation` | `lib/src/create/animation/` | The playheads: `Tween`, and `Animation` (a sprite's frames) with its `Animator` |

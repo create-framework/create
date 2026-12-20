@@ -1,10 +1,10 @@
 # Images
 
 An image is a picture loaded from a file, such as a character's sprite, a background, or a tile, or
-one the program makes itself. This page explains how to load and draw images, and how to draw
-shapes, text, and gradients into an image of your own. Building an image one pixel at a time is in
-[Pixels](../drawing/pixels.md#building-an-image-pixel-by-pixel), and animating a sprite sheet in
-[Animations](../motion/animations.md).
+one the program makes itself. This page explains how to load and draw images, how to filter them,
+and how to draw shapes, text, and gradients into an image of your own. Building an image one pixel
+at a time is in [Pixels](../drawing/pixels.md#building-an-image-pixel-by-pixel), and animating a
+sprite sheet in [Animations](../motion/animations.md).
 
 ## Drawing an image
 
@@ -69,6 +69,81 @@ with canvas.transform():
 
 An image in a user interface, such as a logo above a menu, is a `Picture`, a widget a `UI` lays out
 with the others (see [Widgets](../ui/widgets.md#the-widgets)).
+
+## Filtering an image
+
+A **filter** changes every pixel of an image in the same way, such as blurring it, turning it gray,
+or reducing it to black and white. Many pieces start from a photo and transform it: a blurred
+backdrop behind a menu, a stencil, a poster of a few flat colours, or a sketch made of a picture's
+edges. Each filter is a method on `Image` that returns a new image and leaves the original as it
+was, so you can keep both and draw either:
+
+```mojo
+from create import *
+
+
+struct Poster(Program):
+    var photo: Image
+    var poster: Image
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.photo = Image.load("assets/photo.jpg")
+        self.poster = self.photo.posterize(4)  # four values per channel
+
+    def update(mut self, mut app: App, mut canvas: Canvas):
+        canvas.image(self.photo, (-200, 0))
+        canvas.image(self.poster, (200, 0))
+
+
+def main() raises:
+    run[Poster]("Poster")
+```
+
+Since each filter returns an image, filters chain: `photo.blur(2).threshold(0.5)` blurs the photo a
+little first, so the black and white has smoother edges. The filters are:
+
+- **`image.blur(radius)`** softens the image. `radius` is in the image's own pixels, and is as soft
+  as a shadow's `shadow_blur` of the same number (see [Shadows](../drawing/shadows.md)). The image
+  keeps its size: past its edge, the blur repeats the edge's own pixels, so the edges stay as bright
+  as they were rather than fading. A transparent pixel's colour doesn't tint its neighbours. A
+  radius of 0 or less blurs nothing.
+- **`image.gray()`** turns each pixel to the gray that looks as light as its colour did (a gray of
+  the same `luminance`, see [Colours](../drawing/colours.md)).
+- **`image.invert()`** gives each colour its opposite, as on a photo's negative: each of red, green,
+  and blue becomes 255 minus itself.
+- **`image.threshold(level)`** turns each pixel black or white: white where its gray, as `gray()`
+  makes it, is at least `level` on a scale from 0 (black) to 1 (white), and black where it is
+  darker. `level` is 0.5 if you leave it out, and is kept between 0 and 1.
+- **`image.posterize(levels)`** rounds each of red, green, and blue to the nearest of `levels`
+  evenly spaced values, for the flat colours of a screen-printed poster: `posterize(2)` leaves each
+  channel only 0 or 255. `levels` must be from 2 to 256, or the program stops.
+- **`image.erode()`** shrinks the light parts of the image by one pixel: each pixel becomes the
+  darkest of itself and its four neighbours. **`image.dilate()`** grows them instead, taking the
+  lightest. Both take a neighbour's pixel whole, alpha included, so no new colour appears. Call
+  either again to shrink or grow further.
+- **`image.edges()`** draws the edges in the image: white where the brightness or the opacity
+  changes sharply, such as at an outline or around a sprite, and black where both are even.
+
+`erode`, `dilate`, and `edges` compare a pixel with its neighbours by how bright it looks over
+black, so a transparent pixel counts as dark whatever its colour. A white sprite on a transparent
+background erodes into a smaller sprite, and its outline shows in `edges` whatever colour the
+transparent pixels hold.
+
+Every filter keeps each pixel's alpha, except `blur`, which spreads it as it spreads the colours,
+and `erode` and `dilate`, which take it with the neighbour's colour.
+
+**A filter works through every pixel of the image**, and a blur through each of them several times,
+so a filter takes longer the larger the image. Filter an image once, in `__init__` or when something
+changes, and keep the result in a field, rather than filtering it again every frame. Each filtered
+image is a new image, so one made every frame is dropped from the renderer's cache once it is no
+longer drawn.
+
+**To filter what has been drawn**, take a snapshot and filter that: `canvas.snapshot().blur(12)` is
+the frame so far, blurred. A blurred backdrop behind a menu is drawn this way (see [Reading the
+screen](../drawing/pixels.md#reading-the-screen)). An offscreen canvas's snapshot filters the same
+way (see [Drawing into an image](#drawing-into-an-image)).
+
+See [lib/examples/filters](../../../lib/examples/filters/main.mojo).
 
 ## Drawing into an image
 
