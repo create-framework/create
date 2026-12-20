@@ -71,7 +71,8 @@ page:
 | [collisions](../docs/guide/geometry/collisions.md) | `overlaps`/`contains`/`intersects`, their accuracy, `closest_point` |
 | [images](../docs/guide/media/images.md) | `Image`, `canvas.image`, filters (`blur`, `gray`, `invert`, `threshold`, `posterize`, `erode`, `dilate`, `edges`), offscreen canvases |
 | [drawings](../docs/guide/media/drawings.md) | `Drawing`: loading SVG files, `canvas.draw(drawing, position, width=)`, the view box centred with y up, each shape's own style, `shapes()`, `drawing["id"]`, `contains`, moving one, what of SVG is read (shapes, groups, transforms, strokes, gradients, `<style>` rules) and what is left out |
-| [audio](../docs/guide/media/audio.md) | `Sound`, `Audio`, and `Playback`: loading, synthesizing, and playing sounds |
+| [audio](../docs/guide/media/audio.md) | `Sound`, `Audio`, and `Playback`: loading, making from samples, and playing sounds, stale playbacks, volume and speed, pausing |
+| [synthesis](../docs/guide/media/synthesis.md) | `Oscillator`, `Envelope`, `Filter`, and `Synth`, `Sound.synthesize`, playing a synth live and `release`, `set_frequency`/`set_oscillator`/`set_filter` and their glide, the audio clock (`audio.time()`, `at=`) and sequencing |
 | [capture](../docs/guide/media/capture.md) | `save_image`, `save_screenshot`, recording GIFs, saving or recording part of the screen with a `Rectangle`, naming the files with `FileNaming` |
 | [files](../docs/guide/data/files.md) | the `files` package: `load_text` and `save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` and the save folder, atomic saves, file paths and `source_path` |
 | [tables](../docs/guide/data/tables.md) | `Table` and `TableRow` (CSV/TSV): reading, saving, finding, counting, and removing rows and columns |

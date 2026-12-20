@@ -19,7 +19,7 @@ internals](#package-internals).
 | `drawing` | `lib/src/create/drawing/` | Turning what a program draws into pixels: `Canvas`, `Style`, `Camera`, `Gradient`, `Drawing` (SVG files, read with `data`'s `XML`), text layout, the command buffer, and both backends (CPU and OpenGL 3.3) |
 | `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG) and its filters (`blur`, `gray`, `threshold`, …), `PixelBuffer`; the Gaussian blur passes the shadows share |
 | `text` | `lib/src/create/text/` | `Font`, `FontWeight`, and the packaged Noto faces |
-| `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device), `Playback` |
+| `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device and its audio clock), `Playback`, and synthesis: `Synth`, `Oscillator`, `Envelope`, `Filter` |
 | `animation` | `lib/src/create/animation/` | The playheads: `Tween`, and `Animation` (a sprite's frames) with its `Animator` |
 | `data` | `lib/src/create/data/` | `Table`/`TableRow` (CSV/TSV), `JSON`, `JSONKind`, `XML` |
 | `files` | `lib/src/create/files/` | A program's own files: reading and saving text, folders, `save_path`, and `source_path` |
@@ -332,6 +332,8 @@ Where a package's internals need explaining, its README does so:
   backends, and how each feature (gradients, curves, clips, shadows, text, …) reaches them.
 - [`lib/src/create/app/README.md`](src/create/app/README.md): the run loops, their order at startup,
   and how events, the window's settings, and the clipboard flow.
+- [`lib/src/create/audio/README.md`](src/create/audio/README.md): how every playback is fed on SDL's
+  audio thread and the rules that code keeps, the synthesis kernel, and the audio clock.
 - [`lib/src/create/ui/README.md`](src/create/ui/README.md): a widget's update and look, how a `UI`
   lays out, hit-tests and draws its widgets, focus and the device claims, and how styles and state
   colours are resolved.
