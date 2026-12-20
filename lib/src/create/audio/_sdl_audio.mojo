@@ -39,6 +39,12 @@ audio stream callback calls, on SDL's audio thread, where no `_DLHandle` is."""
 comptime FlushAudioStream = def(Int) thin abi("C") -> Bool
 """`SDL_FlushAudioStream(stream)`, as a function pointer, for the same
 reason."""
+comptime MutexCall = def(Int) thin abi("C") -> None
+"""`SDL_LockMutex(mutex)`, `SDL_UnlockMutex` or `SDL_DestroyMutex`, as a
+function pointer, for a callback on the audio thread and a destructor."""
+comptime AudioPostmixCallback = def(Int, Int, Int, Int32) thin abi("C") -> None
+"""`SDL_AudioPostmixCallback(userdata, spec, buffer, buflen)`: the device's
+mix, `buflen` bytes of `Float32`, after every stream is mixed in."""
 comptime AudioStreamCallback = def(Int, Int, Int32, Int32) thin abi("C") -> None
 """`SDL_AudioStreamCallback(userdata, stream, additional_amount,
 total_amount)`."""
@@ -266,6 +272,31 @@ struct SDLAudio:
 
     def flush_function(self) -> FlushAudioStream:
         return self.lib.get_function[FlushAudioStream]("SDL_FlushAudioStream")
+
+    def create_mutex(self) raises -> Int:
+        var mutex = self.lib.call["SDL_CreateMutex", Int]()
+        if mutex == 0:
+            raise Error("cannot create a lock (", self.get_error(), ")")
+        return mutex
+
+    def mutex_function(self, name: StaticString) -> MutexCall:
+        """`SDL_LockMutex`, `SDL_UnlockMutex` or `SDL_DestroyMutex`, by
+        `name`."""
+        return self.lib.get_function[MutexCall](String(name))
+
+    def set_postmix_callback(
+        self, device: UInt32, callback: AudioPostmixCallback, userdata: Int
+    ) raises:
+        """Call `callback` on the device's audio thread with each buffer it
+        mixes, after the streams are mixed in."""
+        if not self.lib.call["SDL_SetAudioPostmixCallback", Bool](
+            device, callback, userdata
+        ):
+            raise Error(
+                "cannot listen to the playback device (",
+                self.get_error(),
+                ")",
+            )
 
     def set_get_callback(
         self, stream: Int, callback: AudioStreamCallback, userdata: Int

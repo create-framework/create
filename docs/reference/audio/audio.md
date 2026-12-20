@@ -57,16 +57,22 @@ def play(
     sound: Sound,
     volume: Number = SIMD(1),
     speed: Number = SIMD(1),
+    at: OptionalNumber = None,
 ) raises -> Playback
 ```
 
-Play `sound` once, as a new `Playback` at its own `volume` and `speed`; it is stale once the sound ends.
+Play `sound` once, as a new `Playback` at its own `volume` and `speed`; it is stale once the sound ends. Given `at`, a time on the audio clock (`time()`), it starts then, to the sample, rather than at once; a time already past starts it at once. The program stops unless `at` is finite.
 
 ```mojo
-def play(mut self, synth: Synth, volume: Number = SIMD(1)) raises -> Playback
+def play(
+    mut self,
+    synth: Synth,
+    volume: Number = SIMD(1),
+    at: OptionalNumber = None,
+) raises -> Playback
 ```
 
-Play `synth` live, as a new `Playback` at its own `volume`: its envelope rises and holds at its sustain until `release(playback)` lets the note go, and the playback is stale once the release has faded out. An envelope with no sustain fades out by itself. The synth is rendered as the device asks, at the device's own sample rate.
+Play `synth` live, as a new `Playback` at its own `volume`: its envelope rises and holds at its sustain until `release(playback)` lets the note go, and the playback is stale once the release has faded out. An envelope with no sustain fades out by itself. The synth is rendered as the device asks, at the device's own sample rate. Given `at`, it starts then on the audio clock, as for playing a `Sound`. The program stops unless `at` is finite.
 
 ### `loop`
 
@@ -76,10 +82,19 @@ def loop(
     sound: Sound,
     volume: Number = SIMD(1),
     speed: Number = SIMD(1),
+    at: OptionalNumber = None,
 ) raises -> Playback
 ```
 
-Play `sound` over and over until stopped, as a new `Playback` at its own `volume` and `speed`, as `Animator.loop` and `Tween.loop` repeat. Like every playback, it is fed as the device asks, from a copy of `sound` that shares its samples.
+Play `sound` over and over until stopped, as a new `Playback` at its own `volume` and `speed`, as `Animator.loop` and `Tween.loop` repeat. Like every playback, it is fed as the device asks, from a copy of `sound` that shares its samples. Given `at`, it starts then on the audio clock, as for `play`. The program stops unless `at` is finite.
+
+### `time`
+
+```mojo
+def time(self) -> Float64
+```
+
+The audio clock: the seconds of sound the device has played since this `Audio` was built. It runs at the speakers' pace, whatever the frame rate, and neither pauses nor scales as `app.time` does, so a sequencer that schedules notes on it with `play(..., at=)` keeps time to the sample.
 
 ### `release`
 
