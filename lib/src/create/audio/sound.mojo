@@ -1,4 +1,4 @@
-from std.math import clamp
+from std.math import clamp, isfinite
 from std.memory import ArcPointer
 from std.reflection import call_location
 
@@ -8,6 +8,9 @@ from create._stop import _stop
 
 from ._sdl_audio import SDLAudio
 from ._sndfile import SndFile
+from ._voice import _Voice
+from .synth import Synth
+from create.math import Number
 
 
 comptime _LoadSound = def(Int, Int, Int, Int) thin abi("C") -> Bool
@@ -143,6 +146,43 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
             _channels=Int(decoded[1]),
             _sample_rate=Int(decoded[2]),
         )
+
+    @staticmethod
+    @always_inline
+    def synthesize(
+        synth: Synth, duration: Number, sample_rate: Int = 44100
+    ) -> Self:
+        """`synth` rendered into a mono sound `duration` seconds long, at
+        `sample_rate` samples a second, for a sound effect made without a
+        file: `Sound.synthesize(Oscillator.square(220), duration=0.2)`. Noise
+        differs each time it is rendered.
+
+        The program stops unless `duration` is finite and 0 or more, and
+        `sample_rate` is more than 0.
+        """
+        var seconds = Float64(duration)
+        if not (seconds >= 0.0 and isfinite(seconds)):  # NaN included
+            _stop(
+                "Sound.synthesize",
+                String("duration must be finite and 0 or more, got ", seconds),
+                call_location(),
+            )
+        if sample_rate < 1:
+            _stop(
+                "Sound.synthesize",
+                String("sample_rate must be more than 0, got ", sample_rate),
+                call_location(),
+            )
+        return Sound._synthesize(synth, seconds, sample_rate)
+
+    @staticmethod
+    def _synthesize(synth: Synth, duration: Float64, sample_rate: Int) -> Sound:
+        var voice = _Voice(synth, sample_rate)
+        var count = Int(round(duration * Float64(sample_rate)))
+        var samples = List[Float64](capacity=count)
+        for _ in range(count):
+            samples.append(voice.next())
+        return Sound._from_samples(samples, 1, sample_rate)
 
     @staticmethod
     @always_inline
