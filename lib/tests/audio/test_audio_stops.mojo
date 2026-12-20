@@ -159,5 +159,23 @@ def test_synth_settings() raises:
     )
 
 
+def test_a_time_on_the_audio_clock() raises:
+    assert_stops(
+        "stops_audio.mojo",
+        "play-at",
+        "Audio.play: at must be a finite number, got nan",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "play-at-infinite",
+        "Audio.play: at must be a finite number, got inf",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "loop-at",
+        "Audio.loop: at must be a finite number, got nan",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

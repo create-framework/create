@@ -74,3 +74,21 @@ def main():
                 audio.set_filter(sound, Filter.NONE)
         except:
             pass
+    elif which == "play-at":
+        try:
+            var audio = Audio()
+            _ = audio.play(Sound.from_samples(samples), at=nan[DType.float64]())
+        except:
+            pass
+    elif which == "play-at-infinite":
+        try:
+            var audio = Audio()
+            _ = audio.play(Sound.from_samples(samples), at=inf[DType.float64]())
+        except:
+            pass
+    elif which == "loop-at":
+        try:
+            var audio = Audio()
+            _ = audio.loop(Sound.from_samples(samples), at=nan[DType.float64]())
+        except:
+            pass

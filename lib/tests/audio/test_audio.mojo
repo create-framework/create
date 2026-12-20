@@ -1,9 +1,16 @@
 # Requires SDL_AUDIO_DRIVER=dummy (set globally by the `test` pixi task) so
 # this runs without real audio hardware.
 
-from std.testing import TestSuite, assert_equal, assert_true, assert_false
+from std.testing import (
+    TestSuite,
+    assert_almost_equal,
+    assert_equal,
+    assert_true,
+    assert_false,
+)
 from std.time import sleep
 from create.audio import Audio, Sound, Playback
+from create.audio._tap import _Tap, _postmix
 
 
 def _tone() raises -> Sound:
@@ -277,6 +284,94 @@ def test_a_one_shot_is_fed_as_asked_and_plays_to_its_end() raises -> None:
     assert_true(audio.is_playing(one_shot))
     assert_true(_fed(audio, one_shot) < _BYTES_PER_SECOND // 2)
     assert_true(_wait_until_stale(audio, one_shot))
+
+
+def test_the_audio_clock_runs_in_real_time() raises -> None:
+    var audio = Audio()
+    var start = audio.time()
+    assert_true(start >= 0.0 and start < 0.5)
+    sleep(0.3)
+    var elapsed = audio.time() - start
+    assert_true(elapsed > 0.15 and elapsed < 0.6, String(elapsed))
+
+
+def _offset(audio: Audio, playback: Playback) raises -> Int:
+    """Bytes of the sound a playback has queued, read under the stream's
+    lock."""
+    ref slot = audio._slots[Audio._decode(playback._id)[0]]
+    audio._sdl.lock(slot.stream)
+    var offset = slot.feed.value()[].offset
+    audio._sdl.unlock(slot.stream)
+    return offset
+
+
+def test_a_playback_scheduled_on_the_clock_waits_for_its_time() raises -> None:
+    var audio = Audio()
+    var later = audio.loop(_tone(), at=audio.time() + 0.4)
+    var now = audio.loop(_tone(), at=audio.time() - 1)
+    sleep(0.15)
+    assert_true(audio.is_playing(later))
+    assert_equal(_offset(audio, later), 0)
+    assert_true(_offset(audio, now) > 0)
+    sleep(0.5)
+    assert_true(_offset(audio, later) > 0)
+
+
+def test_a_scheduled_playback_keeps_its_time_when_its_speed_changes() raises -> (
+    None
+):
+    var audio = Audio()
+    var later = audio.loop(_tone(), at=audio.time() + 0.4)
+    # Twice as fast, its input is used up twice as fast, so it waits for
+    # twice as much of it.
+    audio.set_speed(later, 2.0)
+    sleep(0.25)
+    assert_equal(_offset(audio, later), 0)
+    sleep(0.4)
+    assert_true(_offset(audio, later) > 0)
+
+
+def test_the_audio_clock_follows_the_rate_the_device_mixes_at() raises -> None:
+    var audio = Audio()
+    var tap = _Tap(
+        48000,
+        audio._sdl.create_mutex(),
+        audio._sdl.mutex_function("SDL_LockMutex"),
+        audio._sdl.mutex_function("SDL_UnlockMutex"),
+        audio._sdl.mutex_function("SDL_DestroyMutex"),
+    )
+    # An `SDL_AudioSpec`: the format, the channels, and the sample rate.
+    var spec: List[Int32] = [0, 1, 44100]
+    var buffer = List[Float32](length=44100, fill=0.0)
+    _postmix(
+        Int(Pointer(to=tap)),
+        Int(spec.unsafe_ptr()),
+        Int(buffer.unsafe_ptr()),
+        Int32(44100 * 4),
+    )
+    assert_almost_equal(tap.seconds(), 1.0)
+    spec[2] = 48000
+    _postmix(
+        Int(Pointer(to=tap)),
+        Int(spec.unsafe_ptr()),
+        Int(buffer.unsafe_ptr()),
+        Int32(24000 * 4),
+    )
+    assert_almost_equal(tap.seconds(), 1.5)
+    assert_equal(tap.rate, 48000)
+    # `_postmix` reads them by address, so they must outlive its calls.
+    _ = spec^
+    _ = buffer^
+
+
+def test_a_one_shot_scheduled_on_the_clock_is_not_stale_while_it_waits() raises -> (
+    None
+):
+    var audio = Audio()
+    var later = audio.play(_blip(), at=audio.time() + 0.3)
+    sleep(0.15)
+    assert_true(audio.is_playing(later))
+    assert_true(_wait_until_stale(audio, later))
 
 
 def test_play_reuses_a_finished_playback_slot() raises -> None:

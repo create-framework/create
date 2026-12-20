@@ -1,11 +1,13 @@
-from std.math import clamp
+from std.math import clamp, isfinite
 from std.memory import OwnedPointer
 from std.reflection import call_location, SourceLocation
 
 from create._stop import _stop
-from create.math import Number
+from create.math import Number, OptionalNumber
 from ._feed import _Feed, _feed
+from ._tap import _Tap, _postmix
 from ._sdl_audio import (
+    AudioPostmixCallback,
     SDLAudio,
     SDL_AUDIO_F32,
     SDL_AUDIO_S16,
@@ -41,6 +43,8 @@ struct _Slot(Movable):
     var paused: Bool
     var looping: Bool
     var feed: Optional[OwnedPointer[_Feed]]
+    var sample_rate: Int
+    """The rate of the stream's input."""
 
     def __init__(out self):
         self.stream = 0
@@ -54,6 +58,7 @@ struct _Slot(Movable):
         self.paused = False
         self.looping = False
         self.feed = None
+        self.sample_rate = 1
 
     def reset(mut self):
         """Return this slot to the free state, bumping its generation so
@@ -65,6 +70,7 @@ struct _Slot(Movable):
         self.paused = False
         self.looping = False
         self.feed = None
+        self.sample_rate = 1
 
 
 struct Audio(Movable):
@@ -85,6 +91,8 @@ struct Audio(Movable):
     var _volume: Float64
     var _sample_rate: Int
     """The rate the device mixes at, which a synth renders at."""
+    var _tap: OwnedPointer[_Tap]
+    """Counts the seconds the device mixes, for the audio clock."""
 
     def __init__(out self) raises:
         try:
@@ -93,6 +101,24 @@ struct Audio(Movable):
         except e:
             raise Error("Audio: ", e)
         self._sample_rate = self._sdl.device_sample_rate(self._device)
+        try:
+            self._tap = OwnedPointer(
+                _Tap(
+                    self._sample_rate,
+                    self._sdl.create_mutex(),
+                    self._sdl.mutex_function("SDL_LockMutex"),
+                    self._sdl.mutex_function("SDL_UnlockMutex"),
+                    self._sdl.mutex_function("SDL_DestroyMutex"),
+                )
+            )
+            var postmix: AudioPostmixCallback = _postmix
+            self._sdl.set_postmix_callback(
+                self._device, postmix, Int(Pointer(to=self._tap[]))
+            )
+        except e:
+            self._sdl.close_device(self._device)
+            self._sdl.quit()
+            raise Error("Audio: ", e)
         self._slots = List[_Slot]()
         self._volume = 1.0
 
@@ -172,59 +198,116 @@ struct Audio(Movable):
             if self._slots[i].stream != 0 and self._finished(i):
                 self._free_slot(i)
 
+    @always_inline
     def play(
-        mut self, sound: Sound, volume: Number = 1.0, speed: Number = 1.0
+        mut self,
+        sound: Sound,
+        volume: Number = 1.0,
+        speed: Number = 1.0,
+        at: OptionalNumber = None,
     ) raises -> Playback:
         """Play `sound` once, as a new `Playback` at its own `volume` and
-        `speed`; it is stale once the sound ends."""
+        `speed`; it is stale once the sound ends. Given `at`, a time on the
+        audio clock (`time()`), it starts then, to the sample, rather than at
+        once; a time already past starts it at once. The program stops unless
+        `at` is finite."""
+        var start = self._start_time("Audio.play", at, call_location())
         try:
             return self._start_sound(
-                sound, Float64(volume), Float64(speed), loop=False
+                sound, Float64(volume), Float64(speed), False, start
             )
         except e:
             raise Error("Audio.play: ", e)
 
+    @always_inline
     def loop(
-        mut self, sound: Sound, volume: Number = 1.0, speed: Number = 1.0
+        mut self,
+        sound: Sound,
+        volume: Number = 1.0,
+        speed: Number = 1.0,
+        at: OptionalNumber = None,
     ) raises -> Playback:
         """Play `sound` over and over until stopped, as a new `Playback` at its
         own `volume` and `speed`, as `Animator.loop` and `Tween.loop` repeat.
         Like every playback, it is fed as the device asks, from a copy of
-        `sound` that shares its samples.
+        `sound` that shares its samples. Given `at`, it starts then on the
+        audio clock, as for `play`. The program stops unless `at` is finite.
         """
+        var start = self._start_time("Audio.loop", at, call_location())
         try:
             return self._start_sound(
-                sound, Float64(volume), Float64(speed), loop=True
+                sound, Float64(volume), Float64(speed), True, start
             )
         except e:
             raise Error("Audio.loop: ", e)
 
-    def play(mut self, synth: Synth, volume: Number = 1.0) raises -> Playback:
+    @always_inline
+    def play(
+        mut self,
+        synth: Synth,
+        volume: Number = 1.0,
+        at: OptionalNumber = None,
+    ) raises -> Playback:
         """Play `synth` live, as a new `Playback` at its own `volume`: its
         envelope rises and holds at its sustain until `release(playback)`
         lets the note go, and the playback is stale once the release has
         faded out. An envelope with no sustain fades out by itself. The
         synth is rendered as the device asks, at the device's own sample
-        rate."""
+        rate. Given `at`, it starts then on the audio clock, as for playing a
+        `Sound`. The program stops unless `at` is finite."""
+        var start = self._start_time("Audio.play", at, call_location())
         try:
-            var feed = _Feed(
-                _Voice(synth, self._sample_rate),
-                self._sdl.put_function(),
-                self._sdl.flush_function(),
-            )
-            return self._start(
-                feed^,
-                SDL_AUDIO_F32,
-                1,
-                self._sample_rate,
-                Float64(volume),
-                1.0,
-            )
+            return self._start_synth(synth, Float64(volume), start)
         except e:
             raise Error("Audio.play: ", e)
 
+    @always_inline
+    def _start_time(
+        self,
+        subject: StaticString,
+        at: OptionalNumber,
+        location: SourceLocation,
+    ) -> Float64:
+        """The time `at` names on the audio clock, at least 0, or -1 for none.
+        """
+        if not at:
+            return -1.0
+        var seconds = Float64(at.value())
+        if not isfinite(seconds):
+            _stop(
+                subject,
+                String("at must be a finite number, got ", seconds),
+                location,
+            )
+        return max(seconds, 0.0)
+
+    def time(self) -> Float64:
+        """The audio clock: the seconds of sound the device has played since
+        this `Audio` was built. It runs at the speakers' pace, whatever the
+        frame rate, and neither pauses nor scales as `app.time` does, so a
+        sequencer that schedules notes on it with `play(..., at=)` keeps
+        time to the sample."""
+        return self._tap[].mixed()
+
+    def _start_synth(
+        mut self, synth: Synth, volume: Float64, start: Float64
+    ) raises -> Playback:
+        var feed = _Feed(
+            _Voice(synth, self._sample_rate),
+            self._sdl.put_function(),
+            self._sdl.flush_function(),
+        )
+        return self._start(
+            feed^, SDL_AUDIO_F32, 1, self._sample_rate, volume, 1.0, start
+        )
+
     def _start_sound(
-        mut self, sound: Sound, volume: Float64, speed: Float64, loop: Bool
+        mut self,
+        sound: Sound,
+        volume: Float64,
+        speed: Float64,
+        loop: Bool,
+        start: Float64,
     ) raises -> Playback:
         var feed = _Feed(
             sound,
@@ -239,6 +322,7 @@ struct Audio(Movable):
             sound._sample_rate,
             volume,
             speed,
+            start,
         )
 
     def _start(
@@ -249,6 +333,7 @@ struct Audio(Movable):
         sample_rate: Int,
         volume: Float64,
         speed: Float64,
+        start: Float64,
     ) raises -> Playback:
         # Frees what has ended, so the list grows only to the most playbacks
         # sounding at once.
@@ -270,6 +355,7 @@ struct Audio(Movable):
         self._slots[index].speed = clamp(speed, _MIN_SPEED, _MAX_SPEED)
         self._slots[index].paused = False
         self._slots[index].looping = feed.looping
+        self._slots[index].sample_rate = sample_rate
         try:
             # Gain and speed are set before binding, so not one sample plays
             # otherwise.
@@ -278,6 +364,12 @@ struct Audio(Movable):
                 stream, Float32(self._slots[index].speed)
             )
 
+            if start >= 0.0:
+                feed.schedule(
+                    start,
+                    Int(Pointer(to=self._tap[])),
+                    Float64(sample_rate) * self._slots[index].speed,
+                )
             # The callback is set before binding, so the device's first
             # request finds it.
             var owned = OwnedPointer(feed^)
@@ -521,13 +613,22 @@ struct Audio(Movable):
             return
         var index = Self._decode(id)[0]
         var ratio = clamp(Float64(speed), _MIN_SPEED, _MAX_SPEED)
+        ref slot = self._slots[index]
         try:
-            self._sdl.set_frequency_ratio(
-                self._slots[index].stream, Float32(ratio)
-            )
+            # Under the stream's lock, the callback sees the ratio and its
+            # feed's rate change together, so a scheduled start keeps its time.
+            self._sdl.lock(slot.stream)
+            try:
+                self._sdl.set_frequency_ratio(slot.stream, Float32(ratio))
+                if slot.feed:
+                    slot.feed.value()[].set_rate(
+                        Float64(slot.sample_rate) * ratio
+                    )
+            finally:
+                self._sdl.unlock(slot.stream)
         except e:
             raise Error("Audio.set_speed: ", e)
-        self._slots[index].speed = ratio
+        slot.speed = ratio
 
     def resume(mut self, playback: Playback) raises:
         """Continue a paused `playback` from where it was held."""
