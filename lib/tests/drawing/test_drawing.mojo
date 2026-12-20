@@ -171,6 +171,33 @@ def test_properties_inherit_and_style_wins() raises -> None:
     assert_equal(parts[2].fill.value(), Color(255, 0, 0))
 
 
+def test_keywords_and_unreadable_values() raises -> None:
+    var d = _svg(
+        '<g fill="red" opacity="inherit"><rect width="1" height="1"'
+        ' fill="hsl(120, 100%, 50%)"/><rect width="1" height="1"'
+        ' fill="lab(50% 40 59)"/><rect width="1" height="1"'
+        ' fill="initial"/><rect width="1" height="1" fill="unset"'
+        ' style="opacity: initial; fill-opacity: lots"/></g>'
+    )
+    ref parts = d._parts[]
+    # A colour it reads; one it can't, left out, so the group's stands.
+    assert_equal(parts[0].fill.value(), Color(0, 255, 0))
+    assert_equal(parts[1].fill.value(), Color(255, 0, 0))
+    # `initial` is the default; `unset` inherits.
+    assert_equal(parts[2].fill.value(), Color.BLACK)
+    assert_equal(parts[3].fill.value(), Color(255, 0, 0))
+    # The keywords and the opacity it can't read leave the opacity whole.
+    assert_equal(parts[3].fill.value().alpha, 255)
+    # A stop's colour that inherits is read as its default, black.
+    var stop = _svg(
+        '<defs><linearGradient id="g"><stop stop-color="inherit"/>'
+        '</linearGradient></defs><rect width="1" height="1" fill="url(#g)"/>'
+    )
+    assert_equal(
+        stop._parts[][0].fill_gradient.value().stops[0][1], Color.BLACK
+    )
+
+
 def test_defaults() raises -> None:
     var d = _svg('<rect width="1" height="1"/>')
     ref part = d._parts[][0]
@@ -300,6 +327,72 @@ def test_dashes() raises -> None:
         scaled._parts[][0].style.stroke_dash().value(),
         StrokeDash(8, 4, offset=2),
     )
+
+
+def test_a_stylesheet_styles_by_class() raises -> None:
+    # As Illustrator writes it.
+    var d = _svg(
+        '<style type="text/css"><![CDATA[ .st0{fill:#E05D5D;}'
+        " .st1{fill:none;stroke:#24324A;stroke-width:3;} ]]></style>"
+        '<rect class="st0" width="1" height="1"/>'
+        '<path class="st1" d="M0 0 L1 1"/>'
+    )
+    ref parts = d._parts[]
+    assert_equal(parts[0].fill.value(), Color(0xE0, 0x5D, 0x5D))
+    assert_false(parts[1].fill)
+    assert_equal(parts[1].stroke.value(), Color(0x24, 0x32, 0x4A))
+    _near(parts[1].thickness, 3)
+
+
+def test_the_cascade() raises -> None:
+    var d = _svg(
+        "<style>rect { fill: red } .a { fill: lime } #x { fill: blue }"
+        " .b { fill: yellow } .c { fill: aqua !important }"
+        " .inherits { stroke: red }</style>"
+        # A class beats an element's name; an id beats a class.
+        '<rect class="a" width="1" height="1"/>'
+        '<rect id="x" class="a" width="1" height="1"/>'
+        # Later wins between equals; several classes.
+        '<rect class="a b" width="1" height="1"/>'
+        # The sheet beats an attribute; the style attribute beats the sheet.
+        '<rect class="a" fill="black" width="1" height="1"/>'
+        '<rect class="a" style="fill: black" width="1" height="1"/>'
+        # !important beats the style attribute.
+        '<rect class="c" style="fill: black" width="1" height="1"/>'
+        # A group's rule is inherited by what it holds.
+        '<g class="inherits"><rect width="1" height="1"/></g>'
+    )
+    ref parts = d._parts[]
+    assert_equal(parts[0].fill.value(), Color(0, 255, 0))
+    assert_equal(parts[1].fill.value(), Color(0, 0, 255))
+    assert_equal(parts[2].fill.value(), Color(255, 255, 0))
+    assert_equal(parts[3].fill.value(), Color(0, 255, 0))
+    assert_equal(parts[4].fill.value(), Color(0, 0, 0))
+    assert_equal(parts[5].fill.value(), Color(0, 255, 255))
+    assert_equal(parts[6].stroke.value(), Color(255, 0, 0))
+    assert_equal(parts[6].fill.value(), Color(255, 0, 0))
+
+
+def test_a_large_sheet_keeps_specificity_first() raises -> None:
+    # Over a thousand rules: the more specific rule wins, though a less
+    # specific one comes far later.
+    var sheet = String("<style>rect.hl { fill: lime }")
+    for i in range(1500):
+        sheet += String(" .r", i, " { fill: red }")
+    sheet += "</style>"
+    var d = _svg(String(sheet, '<rect class="r1200 hl" width="1" height="1"/>'))
+    assert_equal(d._parts[][0].fill.value(), Color(0, 255, 0))
+
+
+def test_a_stylesheet_styles_gradient_stops() raises -> None:
+    var d = _svg(
+        "<style>.s0 { stop-color: #00ff00 }</style>"
+        '<linearGradient id="g"><stop class="s0" offset="0"/>'
+        '<stop offset="1" stop-color="blue"/></linearGradient>'
+        '<rect width="1" height="1" fill="url(#g)"/>'
+    )
+    var stops = d._parts[][0].fill_gradient.value().stops.copy()
+    assert_equal(stops[0][1], Color(0, 255, 0))
 
 
 struct Scene[width: Int](Program):

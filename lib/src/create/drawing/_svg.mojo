@@ -27,6 +27,12 @@ from ._svg_path import (
     _parse_path_data,
     _parse_points,
 )
+from ._svg_css import (
+    _CSSRule,
+    _Declaration,
+    _collect_stylesheets,
+    _parse_declarations,
+)
 from ._svg_gradient import _SVGGradient, _fitted
 from ._svg_scan import _Scanner
 from ._svg_values import _matrix, _parse_color, _parse_length, _parse_transform
@@ -216,43 +222,109 @@ def _local_name(name: String) -> String:
     return String(name[byte = at + 1 :])
 
 
-def _is_property(name: String) -> Bool:
+def _is_inherited(name: String) -> Bool:
     for n in materialize[_INHERITED]():
         if n == name:
             return True
+    return False
+
+
+def _is_property(name: String) -> Bool:
+    if _is_inherited(name):
+        return True
     for n in materialize[_OWN]():
         if n == name:
             return True
     return False
 
 
-def _parse_style(text: String) -> List[Tuple[String, String]]:
-    """A `style` attribute's declarations, `name: value` separated by `;`,
-    as pairs, names in lower case. A declaration with no `:` is left
-    out."""
-    var pairs = List[Tuple[String, String]]()
-    for declaration in text.split(";"):
-        var at = declaration.find(":")
-        if at < 0:
-            continue
-        var name = String(String(declaration[byte=:at]).strip()).lower()
-        var value = String(String(declaration[byte = at + 1 :]).strip())
-        if name.byte_length() > 0 and value.byte_length() > 0:
-            pairs.append((name^, value^))
-    return pairs^
+def _accepted(name: String, value: String) -> Bool:
+    """Whether `name` is a property that is read, and `value` one it can
+    take. CSS leaves out a declaration whose value it can't read, so an
+    earlier one, or the inherited value, stands; so does this. `inherit`,
+    `initial`, and `unset` are taken by an inherited property, which
+    `_Reader.enter` reads them for, and left out of the others."""
+    if not _is_property(name):
+        return False
+    if value == "inherit" or value == "initial" or value == "unset":
+        return _is_inherited(name)
+    try:
+        if name == "fill" or name == "stroke":
+            var paint = value
+            if _url(paint):
+                paint = _fallback(paint)
+                if paint.byte_length() == 0:
+                    return True
+            _ = _parse_color(paint, Color.BLACK)
+        elif name == "color" or name == "stop-color":
+            _ = _parse_color(value, Color.BLACK)
+        elif name.endswith("opacity"):
+            _ = _fraction(value)
+    except:
+        return False
+    return True
 
 
-def _declared(element: XML) raises -> Dict[String, String]:
-    """The properties `element` sets itself: its presentation attributes,
-    then its `style` attribute, which wins."""
+def _declared(
+    element: XML, sheet: List[_CSSRule]
+) raises -> Dict[String, String]:
+    """The properties `element` sets itself, by CSS's cascade: its
+    presentation attributes; then the style sheet's matching rules, by
+    specificity and then order; then its `style` attribute; then the
+    sheet's `!important` declarations, and the `style` attribute's
+    last."""
     var props = Dict[String, String]()
     for name in element.attributes():
-        if _is_property(name):
-            props[name] = String(element.string(name).strip())
+        var value = String(element.string(name).strip())
+        if _accepted(name, value):
+            props[name] = value^
+    var inline = List[_Declaration]()
     if element.has_attribute("style"):
-        for pair in _parse_style(element.string("style")):
-            if _is_property(pair[0]):
-                props[pair[0]] = pair[1]
+        inline = _parse_declarations(element.string("style"))
+    if len(sheet) == 0:
+        for d in inline:
+            if _accepted(d.name, d.value):
+                props[d.name] = d.value
+        return props^
+    var name = _local_name(element.name())
+    var id = String()
+    if element.has_attribute("id"):
+        id = element.string("id")
+    var classes = List[String]()
+    if element.has_attribute("class"):
+        for c in element.string("class").split():
+            classes.append(String(c))
+    # Each matching declaration, in the sheet's order, keyed by its rule's
+    # specificity.
+    var keys = List[Int]()
+    var matched = List[_Declaration]()
+    for r in range(len(sheet)):
+        ref rule = sheet[r]
+        var best = -1
+        for selector in rule.selectors:
+            if selector.matches(name, id, classes):
+                best = max(best, selector.specificity())
+        if best < 0:
+            continue
+        for d in range(len(rule.declarations)):
+            keys.append(best)
+            matched.append(rule.declarations[d].copy())
+    # Insertion sort, which is stable, so declarations of equal
+    # specificity keep the sheet's order. A sheet matches few rules to one
+    # element.
+    for i in range(1, len(keys)):
+        var j = i
+        while j > 0 and keys[j - 1] > keys[j]:
+            keys.swap_elements(j - 1, j)
+            matched.swap_elements(j - 1, j)
+            j -= 1
+    for important in [False, True]:
+        for d in matched:
+            if d.important == important and _accepted(d.name, d.value):
+                props[d.name] = d.value
+        for d in inline:
+            if d.important == important and _accepted(d.name, d.value):
+                props[d.name] = d.value
     return props^
 
 
@@ -292,6 +364,8 @@ struct _Reader(Movable):
     var parts: List[_DrawingPart]
     var gradients: Dict[String, XML]
     """Every gradient in the document, by its `id`."""
+    var sheet: List[_CSSRule]
+    """The rules of every `<style>` in the document, in order."""
     var viewport_width: Float64
     var viewport_height: Float64
     var to_create: Transform
@@ -300,6 +374,7 @@ struct _Reader(Movable):
     def __init__(out self):
         self.parts = List[_DrawingPart]()
         self.gradients = Dict[String, XML]()
+        self.sheet = List[_CSSRule]()
         self.viewport_width = 0.0
         self.viewport_height = 0.0
         self.to_create = Transform()
@@ -466,7 +541,7 @@ struct _Reader(Movable):
                 if child.has_attribute("offset"):
                     offset = _fraction(child.string("offset"))
                 last = max(last, offset)
-                var own = _declared(child)
+                var own = _declared(child, self.sheet)
                 var color = _parse_color(
                     own.get("stop-color", "black"), Color.BLACK
                 ).or_else(Color(0, 0, 0, 0))
@@ -539,16 +614,20 @@ struct _Reader(Movable):
     def enter(self, element: XML, state: _State) raises -> Optional[_State]:
         """The state inside `element`: its properties, transform, opacity,
         and id over `state`'s; `None` if it isn't displayed."""
-        var own = _declared(element)
+        var own = _declared(element, self.sheet)
         if own.get("display", "") == "none":
             return None
         var inner = state.copy()
         for entry in own.items():
-            if entry.value == "inherit":
+            if not _is_inherited(entry.key):
                 continue
-            for n in materialize[_INHERITED]():
-                if n == entry.key:
-                    inner.props[entry.key] = entry.value
+            if entry.value == "inherit" or entry.value == "unset":
+                continue  # the value around it, which `inner` has
+            if entry.value == "initial":
+                if entry.key in inner.props:
+                    _ = inner.props.pop(entry.key)  # the default
+                continue
+            inner.props[entry.key] = entry.value
         if element.has_attribute("transform"):
             inner.transform = inner.transform @ _parse_transform(
                 element.string("transform")
@@ -907,6 +986,7 @@ def _read_svg(root: XML) raises -> Tuple[List[_DrawingPart], Rectangle]:
         raise Error("the root element is <", root.name(), ">, not <svg>")
     var reader = _Reader()
     _collect_gradients(root, reader.gradients)
+    _collect_stylesheets(root, reader.sheet)
     var box: Optional[Rectangle] = None
     if root.has_attribute("viewBox"):
         box = _view_box(root.string("viewBox"))

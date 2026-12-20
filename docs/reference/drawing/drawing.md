@@ -30,17 +30,20 @@ pointing up, one SVG unit to one unit, as an image is centred where it
 is drawn. `canvas.draw(drawing)` draws it there at its own size, in the
 current transform.
 
-**Each shape keeps the style the file gives it**: its fill and stroke
-colours, stroke thickness, and fill rule. The canvas's opacity, tint,
+**Each shape keeps the style the file gives it**: its fill and stroke,
+and how they are drawn. The canvas's opacity, tint,
 blend mode, and shadow still apply to the whole drawing. Groups are
 read through: their transforms and opacity are applied to the shapes
 inside them, so `shapes()` is every shape in drawing order.
 
 It reads the shapes (`path`, `rect`, `circle`, `ellipse`, `line`,
-`polyline`, `polygon`), groups, nested `svg`s, transforms, colours and
-opacities, stroke thickness, and fill rule. It leaves out text, images,
-filters, masks, clip paths, markers, `use`, and anything else, without
-a word, as a browser leaves out what it doesn't know.
+`polyline`, `polygon`), groups, nested `svg`s, transforms, fill and
+stroke colours and opacities, stroke thickness, caps, joins, and dashes,
+fill rules, linear and radial gradients, and a `<style>` sheet's rules
+by element, class, and `id`. It leaves out text, images, filters, masks,
+clip paths, markers, `use`, and anything else, without a word, as a
+browser leaves out what it doesn't know. The user guide's "Drawings"
+page says how each is read.
 
 A drawing is an asset: it never changes, and `move_to`, `move_by`,
 `rotate`, and `scale` give a new one. Copying one shares its shapes, so
