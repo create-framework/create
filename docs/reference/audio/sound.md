@@ -33,7 +33,7 @@ source file, not the working directory, as `Image.load`'s is.
 def synthesize(synth: Synth, duration: Number, sample_rate: Int = Int(44100)) -> Self
 ```
 
-`synth` rendered into a mono sound `duration` seconds long, at `sample_rate` samples a second, for a sound effect made without a file: `Sound.synthesize(Oscillator.square(220), duration=0.2)`. Noise differs each time it is rendered.
+`synth` rendered into a mono sound at `sample_rate` samples a second, for a sound effect made without a file: `Sound.synthesize(Oscillator.square(220), duration=0.2)`. The note is held for `duration` seconds and then let go, so the sound lasts `duration` and the envelope's release; it ends sooner if the envelope fades out by itself first, as one with a `sustain` of 0 does. Noise differs each time it is rendered.
 
 The program stops unless `duration` is finite and 0 or more, and
 `sample_rate` is more than 0.

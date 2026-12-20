@@ -82,5 +82,33 @@ def test_synthesize() raises:
     )
 
 
+def test_envelope() raises:
+    assert_stops(
+        "stops_audio.mojo",
+        "envelope-attack",
+        "Envelope: attack must be finite and 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "envelope-sustain",
+        "Envelope: sustain must be from 0 to 1, got 2.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "envelope-release",
+        "Envelope: release must be finite and 0 or more, got nan",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "envelope-infinite",
+        "Envelope: release must be finite and 0 or more, got inf",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "envelope-with",
+        "Envelope.with: decay must be finite and 0 or more, got -1.0",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
