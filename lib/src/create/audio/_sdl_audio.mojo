@@ -35,6 +35,9 @@ comptime SDL_HINT_OVERRIDE: Int32 = 2
 comptime PutAudioStreamData = def(Int, Int, Int32) thin abi("C") -> Bool
 """`SDL_PutAudioStreamData(stream, buf, len)`, as a function pointer: what an
 audio stream callback calls, on SDL's audio thread, where no `_DLHandle` is."""
+comptime FlushAudioStream = def(Int) thin abi("C") -> Bool
+"""`SDL_FlushAudioStream(stream)`, as a function pointer, for the same
+reason."""
 comptime AudioStreamCallback = def(Int, Int, Int32, Int32) thin abi("C") -> None
 """`SDL_AudioStreamCallback(userdata, stream, additional_amount,
 total_amount)`."""
@@ -202,10 +205,6 @@ struct SDLAudio:
     def unbind_stream(self, stream: Int):
         self.lib.call["SDL_UnbindAudioStream"](stream)
 
-    def put_data(self, stream: Int, data: Pointer[UInt8, _], len: Int32) raises:
-        if not self.lib.call["SDL_PutAudioStreamData", Bool](stream, data, len):
-            raise Error("cannot queue samples (", self.get_error(), ")")
-
     def set_gain(self, stream: Int, gain: Float32) raises:
         if not self.lib.call["SDL_SetAudioStreamGain", Bool](stream, gain):
             raise Error(
@@ -238,14 +237,6 @@ struct SDLAudio:
             )
         return gain
 
-    def flush(self, stream: Int) raises:
-        """Mark the end of `stream`'s input, so the samples a resampler holds
-        back for what follows are converted and played too."""
-        if not self.lib.call["SDL_FlushAudioStream", Bool](stream):
-            raise Error(
-                "cannot finish queuing samples (", self.get_error(), ")"
-            )
-
     def drained(self, stream: Int) -> Bool:
         """Whether `stream` has nothing left to give the device: no input
         waiting and no converted output. A failed query counts as drained."""
@@ -258,6 +249,9 @@ struct SDLAudio:
         return self.lib.get_function[PutAudioStreamData](
             "SDL_PutAudioStreamData"
         )
+
+    def flush_function(self) -> FlushAudioStream:
+        return self.lib.get_function[FlushAudioStream]("SDL_FlushAudioStream")
 
     def set_get_callback(
         self, stream: Int, callback: AudioStreamCallback, userdata: Int
