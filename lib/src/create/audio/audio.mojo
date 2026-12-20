@@ -2,12 +2,8 @@ from std.math import clamp
 from std.memory import OwnedPointer
 
 from create.math import Number
-from ._sdl_audio import (
-    SDLAudio,
-    SDL_AUDIO_S16,
-    AudioStreamCallback,
-    PutAudioStreamData,
-)
+from ._feed import _Feed, _feed
+from ._sdl_audio import SDLAudio, SDL_AUDIO_S16, AudioStreamCallback
 from .sound import Sound
 from .playback import Playback
 
@@ -18,59 +14,10 @@ comptime _MAX_SPEED = 100.0
 """The speeds SDL can resample at."""
 
 
-struct _LoopFeed(Movable):
-    """What a looping playback's stream callback reads and writes, on SDL's audio
-    thread. It lives on the heap, so its address holds while `_Slot`s move in
-    their list, and only the callback touches it until the stream is
-    destroyed, so it needs no lock but the stream's own."""
-
-    var sound: Sound
-    """The sound looping: a copy, sharing its samples, that keeps them alive
-    while the callback reads them."""
-    var put: PutAudioStreamData
-    var offset: Int
-    """The byte of the sound's samples to queue next."""
-    var fed: Int
-    """Bytes queued so far, all told."""
-
-    def __init__(out self, sound: Sound, put: PutAudioStreamData):
-        self.sound = sound
-        self.put = put
-        self.offset = 0
-        self.fed = 0
-
-
-def _feed_loop(
-    userdata: Int, stream: Int, additional: Int32, total: Int32
-) abi("C"):
-    """The stream callback of a looping playback: queue what the device asked
-    for, `additional` bytes in the sound's format, from where the last call
-    left off and round again. Runs on SDL's audio thread, as often as the
-    device needs, so a loop is fed whatever the program's frame rate, or with
-    no frames at all. It must not raise or allocate."""
-    var feed = Pointer[_LoopFeed, MutUntrackedOrigin](
-        unsafe_from_address=userdata
-    )
-    var samples = Int(feed[].sound._samples[].unsafe_ptr())
-    var length = len(feed[].sound._samples[]) * 2
-    if length == 0:
-        return
-    # Whole frames only, so every put starts on one.
-    var frame = feed[].sound._channels * 2
-    var needed = (Int(additional) + frame - 1) // frame * frame
-    while needed > 0:
-        var count = min(length - feed[].offset, needed)
-        _ = feed[].put(stream, samples + feed[].offset, Int32(count))
-        feed[].offset = (feed[].offset + count) % length
-        feed[].fed += count
-        needed -= count
-
-
 struct _Slot(Movable):
     """One playback slot. `stream == 0` means free.
 
-    A one-shot playback's samples are all queued when it starts. A looping
-    playback's are queued as the device asks, by `_feed_loop` from `loop_feed`.
+    Its samples are queued as the device asks, by `_feed` from `feed`.
     """
 
     var stream: Int
@@ -82,7 +29,7 @@ struct _Slot(Movable):
     var speed: Float64
     var paused: Bool
     var looping: Bool
-    var loop_feed: Optional[OwnedPointer[_LoopFeed]]
+    var feed: Optional[OwnedPointer[_Feed]]
 
     def __init__(out self):
         self.stream = 0
@@ -95,7 +42,7 @@ struct _Slot(Movable):
         self.speed = 1.0
         self.paused = False
         self.looping = False
-        self.loop_feed = None
+        self.feed = None
 
     def reset(mut self):
         """Return this slot to the free state, bumping its generation so
@@ -106,7 +53,7 @@ struct _Slot(Movable):
         self.speed = 1.0
         self.paused = False
         self.looping = False
-        self.loop_feed = None
+        self.feed = None
 
 
 struct Audio(Movable):
@@ -114,9 +61,9 @@ struct Audio(Movable):
     call `play` from `update`. Where no audio device can be opened, it plays
     silently rather than raising.
 
-    It needs nothing each frame: a looping playback is fed on SDL's audio
-    thread, as the device asks, and a one-shot playback reads as stale once it
-    has played to its end, its slot freed by the next `play`.
+    It needs nothing each frame: every playback is fed on SDL's audio thread,
+    as the device asks, and a one-shot playback reads as stale once it has
+    played to its end, its slot freed by the next `play`.
     """
 
     var _sdl: SDLAudio
@@ -193,11 +140,17 @@ struct Audio(Movable):
         that is not paused, with nothing left to play. Its slot is freed by
         the next `play`, but it is stale from now on."""
         ref playback = self._slots[index]
-        return (
-            not playback.looping
-            and not playback.paused
-            and self._sdl.drained(playback.stream)
-        )
+        if playback.looping or playback.paused or not playback.feed:
+            return False
+        # `done` is written on the audio thread, under the stream's lock.
+        var done: Bool
+        try:
+            self._sdl.lock(playback.stream)
+            done = playback.feed.value()[].done
+            self._sdl.unlock(playback.stream)
+        except:
+            return False
+        return done and self._sdl.drained(playback.stream)
 
     def _reap(mut self) raises:
         """Free the slot of every playback that has played to its end."""
@@ -222,8 +175,8 @@ struct Audio(Movable):
     ) raises -> Playback:
         """Play `sound` over and over until stopped, as a new `Playback` at its
         own `volume` and `speed`, as `Animator.loop` and `Tween.loop` repeat.
-        The playback is fed as the device asks, from a copy of `sound` that
-        shares its samples.
+        Like every playback, it is fed as the device asks, from a copy of
+        `sound` that shares its samples.
         """
         try:
             return self._start(
@@ -263,28 +216,22 @@ struct Audio(Movable):
                 stream, Float32(self._slots[index].speed)
             )
 
-            if loop:
-                # The callback is set before binding, so the device's first
-                # request finds it.
-                var feed = OwnedPointer(
-                    _LoopFeed(sound, self._sdl.put_function())
+            # The callback is set before binding, so the device's first
+            # request finds it.
+            var feed = OwnedPointer(
+                _Feed(
+                    sound,
+                    loop,
+                    self._sdl.put_function(),
+                    self._sdl.flush_function(),
                 )
-                var callback: AudioStreamCallback = _feed_loop
-                self._sdl.set_get_callback(
-                    stream, callback, Int(Pointer(to=feed[]))
-                )
-                self._slots[index].loop_feed = feed^
-                self._sdl.bind_stream(self._device, stream)
-            else:
-                # Bound before any data: a stream takes none until binding gives
-                # its output side the device's format.
-                self._sdl.bind_stream(self._device, stream)
-                self._sdl.put_data(
-                    stream,
-                    sound._samples[].unsafe_ptr().unsafe_bitcast[UInt8](),
-                    Int32(len(sound._samples[]) * 2),
-                )
-                self._sdl.flush(stream)
+            )
+            var callback: AudioStreamCallback = _feed
+            self._sdl.set_get_callback(
+                stream, callback, Int(Pointer(to=feed[]))
+            )
+            self._slots[index].feed = feed^
+            self._sdl.bind_stream(self._device, stream)
         except e:
             self._free_slot(index)
             raise e^

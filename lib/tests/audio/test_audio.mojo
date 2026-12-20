@@ -125,7 +125,7 @@ def _fed(audio: Audio, playback: Playback) raises -> Int:
     lock, since the callback writes it on SDL's audio thread."""
     ref slot = audio._slots[Audio._decode(playback._id)[0]]
     audio._sdl.lock(slot.stream)
-    var fed = slot.loop_feed.value()[].fed
+    var fed = slot.feed.value()[].fed
     audio._sdl.unlock(slot.stream)
     return fed
 
@@ -266,6 +266,17 @@ def test_a_finished_one_shot_is_stale() raises -> None:
     var looping = audio.loop(_blip())
     assert_true(_wait_until_stale(audio, one_shot))
     assert_true(audio.is_playing(looping))
+
+
+def test_a_one_shot_is_fed_as_asked_and_plays_to_its_end() raises -> None:
+    # Half a second is more than the device's first request, so the callback
+    # feeds it over several calls before it ends.
+    var audio = Audio()
+    var one_shot = audio.play(_tone())
+    sleep(0.1)
+    assert_true(audio.is_playing(one_shot))
+    assert_true(_fed(audio, one_shot) < _BYTES_PER_SECOND // 2)
+    assert_true(_wait_until_stale(audio, one_shot))
 
 
 def test_play_reuses_a_finished_playback_slot() raises -> None:

@@ -6,9 +6,9 @@ struct Audio
 
 Program-owned playback device. Construct once, hold as a Program field, call `play` from `update`. Where no audio device can be opened, it plays silently rather than raising.
 
-It needs nothing each frame: a looping playback is fed on SDL's audio
-thread, as the device asks, and a one-shot playback reads as stale once it
-has played to its end, its slot freed by the next `play`.
+It needs nothing each frame: every playback is fed on SDL's audio thread,
+as the device asks, and a one-shot playback reads as stale once it has
+played to its end, its slot freed by the next `play`.
 
 Implements `Deinitable`, `Movable`.
 
@@ -73,7 +73,7 @@ def loop(
 ) raises -> Playback
 ```
 
-Play `sound` over and over until stopped, as a new `Playback` at its own `volume` and `speed`, as `Animator.loop` and `Tween.loop` repeat. The playback is fed as the device asks, from a copy of `sound` that shares its samples.
+Play `sound` over and over until stopped, as a new `Playback` at its own `volume` and `speed`, as `Animator.loop` and `Tween.loop` repeat. Like every playback, it is fed as the device asks, from a copy of `sound` that shares its samples.
 
 ### `stop`
 
