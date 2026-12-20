@@ -152,9 +152,12 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
     def synthesize(
         synth: Synth, duration: Number, sample_rate: Int = 44100
     ) -> Self:
-        """`synth` rendered into a mono sound `duration` seconds long, at
-        `sample_rate` samples a second, for a sound effect made without a
-        file: `Sound.synthesize(Oscillator.square(220), duration=0.2)`. Noise
+        """`synth` rendered into a mono sound at `sample_rate` samples a
+        second, for a sound effect made without a file:
+        `Sound.synthesize(Oscillator.square(220), duration=0.2)`. The note is
+        held for `duration` seconds and then let go, so the sound lasts
+        `duration` and the envelope's release; it ends sooner if the envelope
+        fades out by itself first, as one with a `sustain` of 0 does. Noise
         differs each time it is rendered.
 
         The program stops unless `duration` is finite and 0 or more, and
@@ -178,10 +181,19 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
     @staticmethod
     def _synthesize(synth: Synth, duration: Float64, sample_rate: Int) -> Sound:
         var voice = _Voice(synth, sample_rate)
-        var count = Int(round(duration * Float64(sample_rate)))
-        var samples = List[Float64](capacity=count)
-        for _ in range(count):
-            samples.append(voice.next())
+        var held = Int(round(duration * Float64(sample_rate)))
+        var samples = List[Float64](capacity=held)
+        for _ in range(held):
+            var sample = voice.next()
+            if voice.is_finished():
+                break
+            samples.append(sample)
+        voice.release()
+        while not voice.is_finished():
+            var sample = voice.next()
+            if voice.is_finished():
+                break
+            samples.append(sample)
         return Sound._from_samples(samples, 1, sample_rate)
 
     @staticmethod

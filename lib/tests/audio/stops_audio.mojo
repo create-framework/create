@@ -37,3 +37,13 @@ def main():
         )
     elif which == "synthesize-sample-rate":
         _ = Sound.synthesize(Oscillator.sine(440), duration=1, sample_rate=0)
+    elif which == "envelope-attack":
+        _ = Envelope(attack=-1)
+    elif which == "envelope-sustain":
+        _ = Envelope(sustain=2)
+    elif which == "envelope-release":
+        _ = Envelope(release=nan[DType.float64]())
+    elif which == "envelope-infinite":
+        _ = Envelope(release=inf[DType.float64]())
+    elif which == "envelope-with":
+        _ = Envelope().with(decay=-1)

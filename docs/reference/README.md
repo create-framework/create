@@ -76,9 +76,9 @@ Fonts: `Font` and `FontWeight`, with Noto Sans built in.
 
 ## [`create.audio`](audio/README.md)
 
-Sound: `Sound` (the asset), `Audio` (the playback device), `Playback` (one playback), and the parts a sound is synthesised from: `Synth` and its `Oscillator`.
+Sound: `Sound` (the asset), `Audio` (the playback device), `Playback` (one playback), and the parts a sound is synthesised from: `Synth` and its `Oscillator` and `Envelope`.
 
-- **Types:** [`Sound`](audio/sound.md), [`Audio`](audio/audio.md), [`Playback`](audio/playback.md), [`Oscillator`](audio/oscillator.md), [`Synth`](audio/synth.md)
+- **Types:** [`Sound`](audio/sound.md), [`Audio`](audio/audio.md), [`Playback`](audio/playback.md), [`Oscillator`](audio/oscillator.md), [`Synth`](audio/synth.md), [`Envelope`](audio/envelope.md)
 
 ## [`create.data`](data/README.md)
 

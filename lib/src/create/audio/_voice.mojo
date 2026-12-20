@@ -19,6 +19,12 @@ from .oscillator import (
 )
 from .synth import Synth
 
+comptime _ATTACK = 0
+comptime _DECAY = 1
+comptime _SUSTAIN = 2
+comptime _RELEASE = 3
+comptime _FINISHED = 4
+
 
 @always_inline
 def _poly_blep(t: Float64, dt: Float64) -> Float64:
@@ -35,8 +41,8 @@ def _poly_blep(t: Float64, dt: Float64) -> Float64:
 
 
 struct _Voice(Movable):
-    """One synth's state from sample to sample: the oscillator's phase and the
-    noise generators'."""
+    """One synth's state from sample to sample: the oscillator's phase, the
+    noise generators', and the envelope's stage."""
 
     var synth: Synth
     var sample_rate: Float64
@@ -45,6 +51,13 @@ struct _Voice(Movable):
     var random: Random
     var pink: SIMD[DType.float64, 8]
     """Paul Kellet's pink noise filter's seven poles, and one spare."""
+    var stage: Int
+    var position: Int
+    """Samples into the stage."""
+    var level: Float64
+    """The envelope's level at the last sample."""
+    var release_from: Float64
+    """The level the release started at."""
 
     def __init__(out self, synth: Synth, sample_rate: Int):
         self.synth = synth
@@ -52,10 +65,75 @@ struct _Voice(Movable):
         self.phase = 0.0
         self.random = Random()
         self.pink = SIMD[DType.float64, 8](0.0)
+        self.stage = _ATTACK
+        self.position = 0
+        self.level = 0.0
+        self.release_from = 0.0
 
     def next(mut self) -> Float64:
         """The next sample."""
-        return self._oscillate()
+        var level = self._envelope()
+        if self.stage == _FINISHED:
+            return 0.0
+        return self._oscillate() * level
+
+    def release(mut self):
+        """Let go of the note: fade from the level it is at to silence over the
+        envelope's release."""
+        if self.stage >= _RELEASE:
+            return
+        self.stage = _RELEASE
+        self.position = 0
+        self.release_from = self.level
+
+    def is_finished(self) -> Bool:
+        """Whether the envelope has faded out, so the voice is silent for good.
+        """
+        return self.stage == _FINISHED
+
+    def _samples(self, seconds: Float64) -> Int:
+        return Int(round(seconds * self.sample_rate))
+
+    def _envelope(mut self) -> Float64:
+        """The envelope's level for this sample, moving it on a sample. Each
+        stage lasts a whole number of samples; one of none is skipped."""
+        ref envelope = self.synth.envelope
+        while True:
+            if self.stage == _ATTACK:
+                var length = self._samples(envelope._attack)
+                if self.position < length:
+                    self.level = Float64(self.position) / Float64(length)
+                    break
+                self._enter(_DECAY)
+            elif self.stage == _DECAY:
+                var length = self._samples(envelope._decay)
+                if self.position < length:
+                    var t = Float64(self.position) / Float64(length)
+                    self.level = 1.0 - (1.0 - envelope._sustain) * t
+                    break
+                self._enter(_SUSTAIN)
+            elif self.stage == _SUSTAIN:
+                if envelope._sustain == 0.0:
+                    self._enter(_FINISHED)
+                    continue
+                self.level = envelope._sustain
+                return self.level
+            elif self.stage == _RELEASE:
+                var length = self._samples(envelope._release)
+                if self.position < length:
+                    var t = Float64(self.position) / Float64(length)
+                    self.level = self.release_from * (1.0 - t)
+                    break
+                self._enter(_FINISHED)
+            else:
+                self.level = 0.0
+                return 0.0
+        self.position += 1
+        return self.level
+
+    def _enter(mut self, stage: Int):
+        self.stage = stage
+        self.position = 0
 
     def _oscillate(mut self) -> Float64:
         ref oscillator = self.synth.oscillator

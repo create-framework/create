@@ -9,7 +9,7 @@ from std.testing import (
     assert_almost_equal,
 )
 
-from create.audio import Oscillator, Sound, Synth
+from create.audio import Envelope, Oscillator, Sound, Synth
 
 
 comptime _RATE = 44100
@@ -54,13 +54,33 @@ def _difference_rms(samples: List[Float64]) -> Float64:
     return sqrt(total / Float64(len(samples) - 1))
 
 
+def _raw(oscillator: Oscillator, duration: Float64) -> List[Float64]:
+    """The oscillator's samples with no fade in or out."""
+    return _samples(
+        Sound.synthesize(
+            Synth(oscillator, Envelope(attack=0, release=0)), duration
+        )
+    )
+
+
 def test_synthesize_lasts_the_duration() raises:
-    var sound = Sound.synthesize(Oscillator.sine(440), duration=0.5)
+    var sound = Sound.synthesize(
+        Synth(Oscillator.sine(440), Envelope(attack=0, release=0)),
+        duration=0.5,
+    )
     assert_equal(sound.frame_count(), _RATE // 2)
+    # The default envelope adds its 5 ms release.
+    var faded = Sound.synthesize(Oscillator.sine(440), duration=0.5)
+    assert_true(
+        faded.frame_count() >= _RATE // 2 + 220
+        and faded.frame_count() <= _RATE // 2 + 221
+    )
     assert_equal(sound.channels(), 1)
     assert_equal(sound.sample_rate(), _RATE)
     var other = Sound.synthesize(
-        Oscillator.sine(440), duration=0.25, sample_rate=22050
+        Synth(Oscillator.sine(440), Envelope(attack=0, release=0)),
+        duration=0.25,
+        sample_rate=22050,
     )
     assert_equal(other.frame_count(), 22050 // 4)
 
@@ -92,18 +112,16 @@ def test_amplitude_sets_the_peak() raises:
 
 
 def test_a_square_sits_at_its_amplitude_away_from_its_edges() raises:
-    var samples = _samples(
-        Sound.synthesize(Oscillator.square(100, amplitude=0.5), duration=0.1)
-    )
+    var samples = _raw(Oscillator.square(100, amplitude=0.5), 0.1)
     # 441 samples a cycle: a quarter in is high, three quarters low.
     assert_almost_equal(samples[110], 0.5, atol=0.001)
     assert_almost_equal(samples[330], -0.5, atol=0.001)
 
 
 def test_a_sawtooth_rises_and_a_triangle_rises_then_falls() raises:
-    var saw = _samples(Sound.synthesize(Oscillator.sawtooth(100), duration=0.1))
+    var saw = _raw(Oscillator.sawtooth(100), 0.1)
     assert_true(saw[100] < saw[200] and saw[200] < saw[300])
-    var tri = _samples(Sound.synthesize(Oscillator.triangle(100), duration=0.1))
+    var tri = _raw(Oscillator.triangle(100), 0.1)
     assert_true(tri[0] < tri[50] and tri[50] < tri[100])
     assert_true(tri[150] > tri[200] and tri[200] > tri[250])
     assert_almost_equal(tri[110], 1.0, atol=0.01)
@@ -138,11 +156,76 @@ def test_pink_noise_is_weaker_in_the_highs_than_white() raises:
     assert_true(_rms(pink) > 0.05)
 
 
+def _levels(envelope: Envelope, duration: Float64) -> List[Float64]:
+    """The envelope's level, sample by sample: a 1 Hz square wave is 1 for its
+    first half second, so each sample is the envelope's level."""
+    return _samples(
+        Sound.synthesize(Synth(Oscillator.square(1), envelope), duration)
+    )
+
+
+def _at(levels: List[Float64], seconds: Float64) -> Float64:
+    return levels[Int(seconds * Float64(_RATE))]
+
+
+def test_an_envelope_rises_decays_sustains_and_releases() raises:
+    var levels = _levels(
+        Envelope(attack=0.1, decay=0.1, sustain=0.5, release=0.1), 0.3
+    )
+    assert_true(len(levels) >= _RATE * 4 // 10 - 1)
+    assert_true(len(levels) <= _RATE * 4 // 10 + 1)
+    assert_almost_equal(_at(levels, 0.0), 0.0, atol=0.001)
+    assert_almost_equal(_at(levels, 0.05), 0.5, atol=0.01)
+    assert_almost_equal(_at(levels, 0.1), 1.0, atol=0.01)
+    assert_almost_equal(_at(levels, 0.15), 0.75, atol=0.01)
+    assert_almost_equal(_at(levels, 0.25), 0.5, atol=0.01)
+    assert_almost_equal(_at(levels, 0.35), 0.25, atol=0.01)
+    assert_true(abs(levels[len(levels) - 1]) < 0.01)
+
+
+def test_a_release_before_the_attack_ends_falls_from_where_it_was() raises:
+    var levels = _levels(Envelope(attack=0.2, release=0.1), 0.1)
+    assert_almost_equal(_at(levels, 0.099), 0.5, atol=0.01)
+    assert_almost_equal(_at(levels, 0.15), 0.25, atol=0.01)
+    for i in range(1, len(levels)):
+        assert_true(abs(levels[i] - levels[i - 1]) < 0.001)
+
+
+def test_an_envelope_without_sustain_ends_by_itself() raises:
+    var levels = _levels(Envelope(attack=0, decay=0.1, sustain=0), 1.0)
+    assert_true(len(levels) >= _RATE // 10 - 1)
+    assert_true(len(levels) <= _RATE // 10 + 1)
+
+
+def test_an_envelope_of_no_time_holds_full_volume() raises:
+    var levels = _levels(Envelope(attack=0, decay=0, release=0), 0.01)
+    assert_equal(len(levels), _RATE // 100)
+    # The first sample is the square's rising edge, which PolyBLEP rounds.
+    for i in range(1, len(levels)):
+        assert_almost_equal(levels[i], 1.0, atol=0.001)
+
+
+def test_envelope_with_and_printing() raises:
+    var envelope = Envelope().with(release=0.5, sustain=0.25)
+    assert_equal(envelope.release(), 0.5)
+    assert_equal(envelope.sustain(), 0.25)
+    assert_equal(envelope.attack(), 0.005)
+    assert_equal(
+        String(envelope),
+        "Envelope(attack=0.005, decay=0.0, sustain=0.25, release=0.5)",
+    )
+
+
 def test_an_oscillator_converts_to_a_synth() raises:
     var synth: Synth = Oscillator.sine(440)
     assert_true(synth.oscillator == Oscillator.sine(440))
     assert_equal(
-        String(synth), "Synth(oscillator=Oscillator.sine(440.0, amplitude=1.0))"
+        String(synth),
+        (
+            "Synth(oscillator=Oscillator.sine(440.0, amplitude=1.0),"
+            " envelope=Envelope(attack=0.005, decay=0.0, sustain=1.0,"
+            " release=0.005))"
+        ),
     )
 
 
