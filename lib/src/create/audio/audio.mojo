@@ -7,6 +7,7 @@ from create._stop import _stop
 from create.math import Number, OptionalNumber
 from ._analyser import _Analyser, _level_of, _spectrum_of
 from ._feed import _Feed
+from ._listener import _Listener
 from ._tap import _Tap
 from ._sdl_audio import (
     AudioPostmixCallback,
@@ -24,7 +25,7 @@ from .oscillator import Oscillator, _check_frequency
 
 comptime _Layout = def() thin abi("C") -> Int
 """`create_audio_layout`: the library's
-`layout_of[_Feed, _Tap, Synth, _Analyser]()`."""
+`layout_of[_Feed, _Tap, Synth, _Analyser, _Listener]()`."""
 comptime _GEN_SHIFT = 32
 comptime _INDEX_MASK: Int = 0xFFFFFFFF
 comptime _MIN_SPEED = 0.01
@@ -119,7 +120,7 @@ struct Audio(Movable):
         try:
             if (
                 entry[_Layout, "create_audio_layout"]()()
-                != layout_of[_Feed, _Tap, Synth, _Analyser]()
+                != layout_of[_Feed, _Tap, Synth, _Analyser, _Listener]()
             ):
                 raise Error(DIFFERENT_VERSION)
             self._feed_callback = entry[

@@ -20,6 +20,7 @@ from create.animation.animation import Animation, _ANIMATION_LAYOUT
 from create._path import _read_text_file, _write_text_file
 from create.audio._analyser import _Analyser
 from create.audio._feed import _Feed, _feed
+from create.audio._listener import _Listener, _listen
 from create.audio._tap import _Tap, _postmix
 from create.audio.sound import Sound
 from create.audio.synth import Synth
@@ -393,7 +394,7 @@ def create_audio_layout() abi("C") -> Int:
     """The layout of the values the audio thread's callbacks and the
     analysis read, for `Audio` to compare with its own before it hands them
     any."""
-    return layout_of[_Feed, _Tap, Synth, _Analyser]()
+    return layout_of[_Feed, _Tap, Synth, _Analyser, _Listener]()
 
 
 @export
@@ -413,6 +414,14 @@ def create_audio_feed(
     """Every playback's stream callback, `_feed`: SDL calls it on the audio
     thread."""
     _feed(userdata, stream, additional, total)
+
+
+@export
+def create_microphone_listen(
+    userdata: Int, stream: Int, additional: Int32, total: Int32
+) abi("C"):
+    """A microphone's recording stream's callback, `_listen`."""
+    _listen(userdata, stream, additional, total)
 
 
 @export

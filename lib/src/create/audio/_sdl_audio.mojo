@@ -31,6 +31,7 @@ comptime SDL_INIT_AUDIO: UInt32 = 0x00000010
 comptime SDL_AUDIO_S16: Int32 = 0x8010
 comptime SDL_AUDIO_F32: Int32 = 0x8120
 comptime SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK: UInt32 = 0xFFFFFFFF
+comptime SDL_AUDIO_DEVICE_DEFAULT_RECORDING: UInt32 = 0xFFFFFFFE
 comptime SDL_HINT_OVERRIDE: Int32 = 2
 
 comptime PutAudioStreamData = def(Int, Int, Int32) thin abi("C") -> Bool
@@ -39,6 +40,9 @@ audio stream callback calls, on SDL's audio thread, where no `_DLHandle` is."""
 comptime FlushAudioStream = def(Int) thin abi("C") -> Bool
 """`SDL_FlushAudioStream(stream)`, as a function pointer, for the same
 reason."""
+comptime GetAudioStreamData = def(Int, Int, Int32) thin abi("C") -> Int32
+"""`SDL_GetAudioStreamData(stream, buf, len)`, as a function pointer, for a
+recording stream's callback: the bytes it took, or -1."""
 comptime MutexCall = def(Int) thin abi("C") -> None
 """`SDL_LockMutex(mutex)`, `SDL_UnlockMutex` or `SDL_DestroyMutex`, as a
 function pointer, for a callback on the audio thread and a destructor."""
@@ -102,6 +106,25 @@ struct SDLAudio:
                 hint.as_c_string_span().ptr()
             )
             raise e^
+
+    def init_silent(self) raises:
+        """`init` on SDL's dummy driver, for a machine where no other driver
+        starts."""
+        var hint = String("SDL_AUDIO_DRIVER")
+        var driver = String("dummy")
+        _ = self.lib.call["SDL_SetHintWithPriority", Bool](
+            hint.as_c_string_span().ptr(),
+            driver.as_c_string_span().ptr(),
+            SDL_HINT_OVERRIDE,
+        )
+        try:
+            self.init()
+        except e:
+            _ = self.lib.call["SDL_ResetHint", Bool](
+                hint.as_c_string_span().ptr()
+            )
+            raise e^
+        _ = self.lib.call["SDL_ResetHint", Bool](hint.as_c_string_span().ptr())
 
     def quit(self) raises:
         self.lib.call["SDL_QuitSubSystem"](SDL_INIT_AUDIO)
@@ -272,6 +295,40 @@ struct SDLAudio:
 
     def flush_function(self) -> FlushAudioStream:
         return self.lib.get_function[FlushAudioStream]("SDL_FlushAudioStream")
+
+    def open_recording(
+        self, sample_rate: Int32, callback: AudioStreamCallback, userdata: Int
+    ) raises -> Int:
+        """A stream from the default recording device, mono `Float32` at
+        `sample_rate`, calling `callback` on the audio thread, with the
+        stream locked, as the device records. The device starts paused;
+        `resume_stream_device` starts it."""
+        var spec = List[Int32](length=3, fill=0)
+        spec[0] = SDL_AUDIO_F32
+        spec[1] = 1
+        spec[2] = sample_rate
+        var stream = self.lib.call["SDL_OpenAudioDeviceStream", Int](
+            SDL_AUDIO_DEVICE_DEFAULT_RECORDING,
+            spec.unsafe_ptr(),
+            callback,
+            userdata,
+        )
+        if stream == 0:
+            raise Error(
+                "cannot open the recording device (", self.get_error(), ")"
+            )
+        return stream
+
+    def resume_stream_device(self, stream: Int) raises:
+        if not self.lib.call["SDL_ResumeAudioStreamDevice", Bool](stream):
+            raise Error(
+                "cannot start the recording device (", self.get_error(), ")"
+            )
+
+    def get_function(self) -> GetAudioStreamData:
+        return self.lib.get_function[GetAudioStreamData](
+            "SDL_GetAudioStreamData"
+        )
 
     def create_mutex(self) raises -> Int:
         var mutex = self.lib.call["SDL_CreateMutex", Int]()
