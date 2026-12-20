@@ -53,3 +53,24 @@ def main():
         _ = Filter.high_pass(1000, resonance=-1)
     elif which == "filter-with":
         _ = Filter.low_pass(1000).with(cutoff=nan[DType.float64]())
+    elif which == "set-frequency":
+        try:
+            var audio = Audio()
+            var tone = audio.play(Oscillator.sine(440))
+            audio.set_frequency(tone, 0)
+        except:
+            pass
+    elif which == "set-frequency-of-a-sound" or which.startswith("of-a-sound"):
+        try:
+            var audio = Audio()
+            var sound = audio.loop(Sound.from_samples(samples))
+            if which == "set-frequency-of-a-sound":
+                audio.set_frequency(sound, 440)
+            elif which == "of-a-sound-frequency":
+                _ = audio.frequency(sound)
+            elif which == "of-a-sound-oscillator":
+                audio.set_oscillator(sound, Oscillator.sine(440))
+            else:
+                audio.set_filter(sound, Filter.NONE)
+        except:
+            pass
