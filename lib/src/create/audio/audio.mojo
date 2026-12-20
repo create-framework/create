@@ -3,9 +3,16 @@ from std.memory import OwnedPointer
 
 from create.math import Number
 from ._feed import _Feed, _feed
-from ._sdl_audio import SDLAudio, SDL_AUDIO_S16, AudioStreamCallback
+from ._sdl_audio import (
+    SDLAudio,
+    SDL_AUDIO_F32,
+    SDL_AUDIO_S16,
+    AudioStreamCallback,
+)
+from ._voice import _Voice
 from .sound import Sound
 from .playback import Playback
+from .synth import Synth
 
 comptime _GEN_SHIFT = 32
 comptime _INDEX_MASK: Int = 0xFFFFFFFF
@@ -72,6 +79,8 @@ struct Audio(Movable):
     var _device: UInt32
     var _slots: List[_Slot]
     var _volume: Float64
+    var _sample_rate: Int
+    """The rate the device mixes at, which a synth renders at."""
 
     def __init__(out self) raises:
         try:
@@ -79,6 +88,7 @@ struct Audio(Movable):
             self._device = Self._open_device(self._sdl)
         except e:
             raise Error("Audio: ", e)
+        self._sample_rate = self._sdl.device_sample_rate(self._device)
         self._slots = List[_Slot]()
         self._volume = 1.0
 
@@ -164,7 +174,7 @@ struct Audio(Movable):
         """Play `sound` once, as a new `Playback` at its own `volume` and
         `speed`; it is stale once the sound ends."""
         try:
-            return self._start(
+            return self._start_sound(
                 sound, Float64(volume), Float64(speed), loop=False
             )
         except e:
@@ -179,14 +189,62 @@ struct Audio(Movable):
         `sound` that shares its samples.
         """
         try:
-            return self._start(
+            return self._start_sound(
                 sound, Float64(volume), Float64(speed), loop=True
             )
         except e:
             raise Error("Audio.loop: ", e)
 
-    def _start(
+    def play(mut self, synth: Synth, volume: Number = 1.0) raises -> Playback:
+        """Play `synth` live, as a new `Playback` at its own `volume`: its
+        envelope rises and holds at its sustain until `release(playback)`
+        lets the note go, and the playback is stale once the release has
+        faded out. An envelope with no sustain fades out by itself. The
+        synth is rendered as the device asks, at the device's own sample
+        rate."""
+        try:
+            var feed = _Feed(
+                _Voice(synth, self._sample_rate),
+                self._sdl.put_function(),
+                self._sdl.flush_function(),
+            )
+            return self._start(
+                feed^,
+                SDL_AUDIO_F32,
+                1,
+                self._sample_rate,
+                Float64(volume),
+                1.0,
+            )
+        except e:
+            raise Error("Audio.play: ", e)
+
+    def _start_sound(
         mut self, sound: Sound, volume: Float64, speed: Float64, loop: Bool
+    ) raises -> Playback:
+        var feed = _Feed(
+            sound,
+            loop,
+            self._sdl.put_function(),
+            self._sdl.flush_function(),
+        )
+        return self._start(
+            feed^,
+            SDL_AUDIO_S16,
+            sound._channels,
+            sound._sample_rate,
+            volume,
+            speed,
+        )
+
+    def _start(
+        mut self,
+        var feed: _Feed,
+        format: Int32,
+        channels: Int,
+        sample_rate: Int,
+        volume: Float64,
+        speed: Float64,
     ) raises -> Playback:
         # Frees what has ended, so the list grows only to the most playbacks
         # sounding at once.
@@ -201,13 +259,13 @@ struct Audio(Movable):
             index = len(self._slots) - 1
 
         var stream = self._sdl.create_stream(
-            SDL_AUDIO_S16, Int32(sound._channels), Int32(sound._sample_rate)
+            format, Int32(channels), Int32(sample_rate)
         )
         self._slots[index].stream = stream
         self._slots[index].gain = max(Float64(volume), 0.0)
         self._slots[index].speed = clamp(speed, _MIN_SPEED, _MAX_SPEED)
         self._slots[index].paused = False
-        self._slots[index].looping = loop
+        self._slots[index].looping = feed.looping
         try:
             # Gain and speed are set before binding, so not one sample plays
             # otherwise.
@@ -218,19 +276,12 @@ struct Audio(Movable):
 
             # The callback is set before binding, so the device's first
             # request finds it.
-            var feed = OwnedPointer(
-                _Feed(
-                    sound,
-                    loop,
-                    self._sdl.put_function(),
-                    self._sdl.flush_function(),
-                )
-            )
+            var owned = OwnedPointer(feed^)
             var callback: AudioStreamCallback = _feed
             self._sdl.set_get_callback(
-                stream, callback, Int(Pointer(to=feed[]))
+                stream, callback, Int(Pointer(to=owned[]))
             )
-            self._slots[index].feed = feed^
+            self._slots[index].feed = owned^
             self._sdl.bind_stream(self._device, stream)
         except e:
             self._free_slot(index)
@@ -242,6 +293,26 @@ struct Audio(Movable):
         # can't be running, so `reset` may free its feed.
         self._sdl.destroy_stream(self._slots[index].stream)
         self._slots[index].reset()
+
+    def release(mut self, playback: Playback) raises:
+        """Let go of the note `playback` plays: a synth's envelope fades it out
+        over its release, and the playback is stale once it has. A playback
+        of a `Sound` has no release, so it stops at once, as `stop` does.
+        No-op if it is already stale, or already released."""
+        var id = playback._id
+        if not self._valid(id):
+            return
+        var index = Self._decode(id)[0]
+        ref slot = self._slots[index]
+        if not slot.feed or not slot.feed.value()[].voice:
+            self.stop(playback)
+            return
+        try:
+            self._sdl.lock(slot.stream)
+            slot.feed.value()[].voice.value().release()
+            self._sdl.unlock(slot.stream)
+        except e:
+            raise Error("Audio.release: ", e)
 
     def stop(mut self, playback: Playback) raises:
         """Stop and release `playback`. No-op if it is already stale."""

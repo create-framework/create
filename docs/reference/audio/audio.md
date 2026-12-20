@@ -62,6 +62,12 @@ def play(
 
 Play `sound` once, as a new `Playback` at its own `volume` and `speed`; it is stale once the sound ends.
 
+```mojo
+def play(mut self, synth: Synth, volume: Number = SIMD(1)) raises -> Playback
+```
+
+Play `synth` live, as a new `Playback` at its own `volume`: its envelope rises and holds at its sustain until `release(playback)` lets the note go, and the playback is stale once the release has faded out. An envelope with no sustain fades out by itself. The synth is rendered as the device asks, at the device's own sample rate.
+
 ### `loop`
 
 ```mojo
@@ -74,6 +80,14 @@ def loop(
 ```
 
 Play `sound` over and over until stopped, as a new `Playback` at its own `volume` and `speed`, as `Animator.loop` and `Tween.loop` repeat. Like every playback, it is fed as the device asks, from a copy of `sound` that shares its samples.
+
+### `release`
+
+```mojo
+def release(mut self, playback: Playback) raises
+```
+
+Let go of the note `playback` plays: a synth's envelope fades it out over its release, and the playback is stale once it has. A playback of a `Sound` has no release, so it stops at once, as `stop` does. No-op if it is already stale, or already released.
 
 ### `stop`
 

@@ -8,7 +8,7 @@ Sound: `Sound` (the asset), `Audio` (the playback device), `Playback` (one playb
 |---|---|
 | [`Sound`](sound.md) | Decoded samples, the asset, not a playing playback: 16-bit integers, channels interleaved, whatever the file held. |
 | [`Audio`](audio.md) | Program-owned playback device. Construct once, hold as a Program field, call `play` from `update`. Where no audio device can be opened, it plays silently rather than raising. |
-| [`Playback`](playback.md) | One playback of a `Sound`, as `audio.play` and `audio.loop` return it: the handle `stop`, `pause`, `resume`, `volume`, `speed`, `is_playing`, and `is_paused` take. |
+| [`Playback`](playback.md) | One playback of a `Sound` or a `Synth`, as `audio.play` and `audio.loop` return it: the handle `stop`, `release`, `pause`, `resume`, `volume`, `speed`, `is_playing`, and `is_paused` take. |
 | [`Oscillator`](oscillator.md) | The source of a synthesised sound: a waveform repeating at a `frequency`, or noise. It is where a `Synth` starts, and converts to one, so `audio.play(Oscillator.sine(440))` plays a tone. |
 | [`Synth`](synth.md) | A synthesised sound, built from parts: an `oscillator` makes the wave, a `filter` shapes its tone, and an `envelope` shapes its volume over the note. Play one live with `audio.play(synth)`, or render it into a `Sound` with `Sound.synthesize(synth, duration)`. |
 | [`Envelope`](envelope.md) | How a synth's volume rises and falls over a note, in four stages. |
