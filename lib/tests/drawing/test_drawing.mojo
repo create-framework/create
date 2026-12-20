@@ -256,6 +256,52 @@ def test_bad_files_raise() raises -> None:
         _ = Drawing.parse("<svg")
 
 
+def test_caps_and_joins() raises -> None:
+    var d = _svg(
+        '<g stroke="red"><line x2="1" stroke-linecap="round"'
+        ' stroke-linejoin="bevel"/><line x2="1" stroke-linecap="square"'
+        ' stroke-linejoin="round"/><line x2="1" stroke-linejoin="miter-clip"/>'
+        "</g>"
+    )
+    ref parts = d._parts[]
+    assert_equal(parts[0].style.stroke_cap().value(), StrokeCap.ROUND)
+    assert_equal(parts[0].style.stroke_join().value(), StrokeJoin.BEVEL)
+    assert_equal(parts[1].style.stroke_cap().value(), StrokeCap.SQUARE)
+    assert_equal(parts[1].style.stroke_join().value(), StrokeJoin.ROUND)
+    assert_equal(parts[2].style.stroke_cap().value(), StrokeCap.BUTT)
+    assert_equal(parts[2].style.stroke_join().value(), StrokeJoin.MITER)
+
+
+def test_dashes() raises -> None:
+    var d = _svg(
+        '<g stroke="red"><line x2="1" stroke-dasharray="4 2"'
+        ' stroke-dashoffset="1"/><line x2="1" stroke-dasharray="1,2,3"/>'
+        '<line x2="1" stroke-dasharray="none"/>'
+        '<line x2="1" stroke-dasharray="0 0"/>'
+        '<line x2="1" stroke-dasharray="2 -1"/>'
+        '<g transform="scale(3)"><line x2="1" stroke-dasharray="4 2"'
+        ' stroke-dashoffset="1"/></g></g>'
+    )
+    ref parts = d._parts[]
+    assert_equal(
+        parts[0].style.stroke_dash().value(), StrokeDash(4, 2, offset=1)
+    )
+    assert_equal(
+        parts[1].style.stroke_dash().value(), StrokeDash(1, 2, 3, 1, 2, 3)
+    )
+    assert_equal(parts[2].style.stroke_dash().value(), StrokeDash.SOLID)
+    assert_equal(parts[3].style.stroke_dash().value(), StrokeDash.SOLID)
+    assert_equal(parts[4].style.stroke_dash().value(), StrokeDash.SOLID)
+    assert_equal(
+        parts[5].style.stroke_dash().value(), StrokeDash(12, 6, offset=3)
+    )
+    var scaled = d.scale(2, about=Point(0, 0))
+    assert_equal(
+        scaled._parts[][0].style.stroke_dash().value(),
+        StrokeDash(8, 4, offset=2),
+    )
+
+
 struct Scene[width: Int](Program):
     var drawing: Drawing
 

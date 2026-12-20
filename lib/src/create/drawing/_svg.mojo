@@ -16,7 +16,7 @@ from create.math import Point, Transform, Vector
 from .canvas import Canvas
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
-from .stroke_dash import StrokeDash
+from .stroke_dash import StrokeDash, _MAX_LENGTHS
 from .stroke_join import StrokeJoin
 from .style import Style
 from ._svg_path import (
@@ -48,6 +48,12 @@ struct _DrawingPart(Copyable, Movable):
     var fill: Optional[Color]
     var stroke: Optional[Color]
     var thickness: Float64
+    var cap: StrokeCap
+    var join: StrokeJoin
+    var dash: List[Float64]
+    """The dash pattern's lengths, on and off in turn, an even number of
+    them; empty for a solid stroke."""
+    var dash_offset: Float64
     var ids: List[String]
     """The element's `id` and those of the elements around it."""
     var style: Style
@@ -65,6 +71,10 @@ struct _DrawingPart(Copyable, Movable):
         fill: Optional[Color],
         stroke: Optional[Color],
         thickness: Float64,
+        cap: StrokeCap,
+        join: StrokeJoin,
+        var dash: List[Float64],
+        dash_offset: Float64,
         var ids: List[String],
     ):
         self.shape = shape^
@@ -73,6 +83,10 @@ struct _DrawingPart(Copyable, Movable):
         self.fill = fill
         self.stroke = stroke
         self.thickness = thickness
+        self.cap = cap
+        self.join = join
+        self.dash = dash^
+        self.dash_offset = dash_offset
         self.ids = ids^
         self.style = Style()
         self.fill_style = Style()
@@ -91,14 +105,25 @@ struct _DrawingPart(Copyable, Movable):
             stroke_enabled=stroked,
             stroke_thickness=self.thickness,
             stroke_alignment=StrokeAlign.CENTER,
-            stroke_cap=StrokeCap.BUTT,
-            stroke_join=StrokeJoin.MITER,
-            stroke_dash=StrokeDash.SOLID,
+            stroke_cap=self.cap,
+            stroke_join=self.join,
+            stroke_dash=self._stroke_dash(),
             corner_radius=0,
         )
         self.style = base
         self.fill_style = base.with(stroke_enabled=False)
         self.stroke_style = base.with(fill_enabled=False)
+
+    def _stroke_dash(self) -> StrokeDash:
+        """The dash pattern as a `StrokeDash`, cut to the four pairs of
+        lengths one holds."""
+        var dash = StrokeDash.SOLID
+        var n = min(len(self.dash), _MAX_LENGTHS)
+        for i in range(n):
+            dash._lengths[i] = self.dash[i]
+        dash._count = n
+        dash._offset = self.dash_offset
+        return dash
 
     def mapped(self, t: Transform, factor: Float64) -> Self:
         """It with its geometry mapped by `t`, which scales lengths by
@@ -111,6 +136,9 @@ struct _DrawingPart(Copyable, Movable):
             shape = shape._mapped(t)
         if factor != 1.0:
             part.thickness *= factor
+            for ref length in part.dash:
+                length *= factor
+            part.dash_offset *= factor
             part.restyle()
         return part^
 
@@ -266,13 +294,18 @@ struct _Reader(Movable):
     def length(
         self, element: XML, name: String, axis: Int, default: Float64 = 0.0
     ) raises -> Float64:
-        """`element`'s length attribute `name`, a percentage measured across
-        the viewport's width (`axis` 0), height (1), or diagonal (2)."""
+        """`element`'s length attribute `name`, as `length_text` reads it;
+        `default` if it has none."""
         if not element.has_attribute(name):
             return default
-        var text = String(element.string(name).strip())
-        if text.endswith("%"):
-            var n = atof(String(text[byte = : text.byte_length() - 1]))
+        return self.length_text(element.string(name), axis)
+
+    def length_text(self, text: String, axis: Int) raises -> Float64:
+        """A length, a percentage measured across the viewport's width
+        (`axis` 0), height (1), or diagonal (2)."""
+        var value = String(text.strip())
+        if value.endswith("%"):
+            var n = atof(String(value[byte = : value.byte_length() - 1]))
             var across: Float64
             if axis == 0:
                 across = self.viewport_width
@@ -287,7 +320,28 @@ struct _Reader(Movable):
                     / 2.0
                 )
             return n / 100.0 * across
-        return _parse_length(text)
+        return _parse_length(value)
+
+    def dash_lengths(self, text: String) raises -> List[Float64]:
+        """A `stroke-dasharray`'s lengths, an odd list repeated to make it
+        even, as SVG says; none for `none`, for lengths that are all 0, or
+        for a negative one, which SVG reads as a solid stroke."""
+        var value = String(text.strip())
+        var lengths = List[Float64]()
+        if value == "none" or value.byte_length() == 0:
+            return lengths^
+        var total = 0.0
+        for piece in value.replace(",", " ").split():
+            var n = self.length_text(String(piece), 2)
+            if n < 0.0:
+                return []
+            total += n
+            lengths.append(n)
+        if total <= 0.0:
+            return []
+        if len(lengths) % 2 == 1:
+            lengths.extend(lengths.copy())
+        return lengths^
 
     def walk(mut self, element: XML, state: _State) raises:
         """Read `element` and everything inside it. The root `<svg>` is
@@ -498,23 +552,31 @@ struct _Reader(Movable):
         )
         var width = 1.0
         if "stroke-width" in state.props:
-            var text = state.props["stroke-width"]
-            if text.endswith("%"):
-                var n = atof(String(text[byte = : text.byte_length() - 1]))
-                width = (
-                    n
-                    / 100.0
-                    * sqrt(
-                        (
-                            self.viewport_width * self.viewport_width
-                            + self.viewport_height * self.viewport_height
-                        )
-                        / 2.0
-                    )
-                )
-            else:
-                width = _parse_length(text)
-        width *= _scale_of(state.transform)
+            width = self.length_text(state.props["stroke-width"], 2)
+        var scale = _scale_of(state.transform)
+        width *= scale
+        var cap = StrokeCap.BUTT
+        var cap_text = state.props.get("stroke-linecap", "butt")
+        if cap_text == "round":
+            cap = StrokeCap.ROUND
+        elif cap_text == "square":
+            cap = StrokeCap.SQUARE
+        var join = StrokeJoin.MITER
+        var join_text = state.props.get("stroke-linejoin", "miter")
+        if join_text == "round":
+            join = StrokeJoin.ROUND
+        elif join_text == "bevel":
+            join = StrokeJoin.BEVEL
+        var dash = self.dash_lengths(
+            state.props.get("stroke-dasharray", "none")
+        )
+        for ref length in dash:
+            length *= scale
+        var dash_offset = 0.0
+        if len(dash) > 0 and "stroke-dashoffset" in state.props:
+            dash_offset = (
+                self.length_text(state.props["stroke-dashoffset"], 2) * scale
+            )
         var open = List[Path]()
         var closed = List[Shape]()
         if any_open:
@@ -531,6 +593,10 @@ struct _Reader(Movable):
                 fill,
                 stroke,
                 width,
+                cap,
+                join,
+                dash^,
+                dash_offset,
                 state.ids.copy(),
             )
         )
