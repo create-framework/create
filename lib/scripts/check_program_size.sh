@@ -23,7 +23,7 @@ set -u
 programs="
 lib/examples/hello/main.mojo 160
 lib/scripts/program_size/ui.mojo 230
-lib/scripts/program_size/loaders.mojo 280
+lib/scripts/program_size/loaders.mojo 330
 "
 
 out=$(mktemp -d)

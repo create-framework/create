@@ -22,6 +22,7 @@ from create.audio.sound import Sound
 from create.data.json import JSON, _JSON_LAYOUT
 from create.data.table import Table, _TABLE_LAYOUT
 from create.data.xml import XML, _XML_LAYOUT
+from create.drawing.drawing import Drawing, _DRAWING_LAYOUT
 from create.app._driver import _Driver, _RunSettings
 from create.app.app import App
 from create.app.headless import _run_headless
@@ -440,6 +441,36 @@ def create_xml_parse(
         return False
     try:
         at[Optional[XML]](xml) = XML._parse_here(at[String](text))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_drawing_load(
+    path: Int, drawing: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != _DRAWING_LAYOUT:
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Optional[Drawing]](drawing) = Drawing._load(at[String](path))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_drawing_parse(
+    text: Int, drawing: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != _DRAWING_LAYOUT:
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Optional[Drawing]](drawing) = Drawing._parse_here(at[String](text))
         return True
     except e:
         at[String](error) = String(e)

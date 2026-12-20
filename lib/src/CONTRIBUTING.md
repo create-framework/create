@@ -152,9 +152,9 @@ A public value type implements `Writable` and prints as it would be written in s
   (`Time`, `Tween`). Private fields are left out.
 
 Resource handles (`Image`, `PixelBuffer`, `Sound`, `Audio`, `Playback`) and shared assets
-(`Animation`) are not printable. Neither are the run's state and its drawing (`App`, its `Window`
-and `Input`, `Canvas`, `Random`), nor a `UI` with its widgets and the layout pieces that hold them
-(`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where its widget is,
+(`Animation`, `Drawing`) are not printable. Neither are the run's state and its drawing (`App`, its
+`Window` and `Input`, `Canvas`, `Random`), nor a `UI` with its widgets and the layout pieces that
+hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where its widget is,
 `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font` prints as it
 is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON` prints as
 compact JSON text, its own source form, and `XML` as compact XML text; `Table` and `TableRow` are

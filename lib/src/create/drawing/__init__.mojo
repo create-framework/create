@@ -1,4 +1,4 @@
-"""Drawing: `Canvas`, `Drawable`, `Text`, `Style`, and the type of its `fill=`
+"""Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, `Style`, and the type of its `fill=`
 keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the
 settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`,
 `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and
@@ -20,3 +20,4 @@ from .camera import Camera
 from .canvas import Canvas
 from .drawable import Drawable
 from .text import Text
+from .drawing import Drawing

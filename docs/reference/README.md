@@ -51,9 +51,9 @@ Colours: `Color` and `BlendMode`, and the colour schemes that name colours by wh
 
 ## [`create.drawing`](drawing/README.md)
 
-Drawing: `Canvas`, `Drawable`, `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
+Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
 
-- **Types:** [`RenderBackend`](drawing/renderbackend.md), [`Antialiasing`](drawing/antialiasing.md), [`StrokeAlign`](drawing/strokealign.md), [`StrokeCap`](drawing/strokecap.md), [`StrokeJoin`](drawing/strokejoin.md), [`StrokeDash`](drawing/strokedash.md), [`FileNaming`](drawing/filenaming.md), [`Autoscale`](drawing/autoscale.md), [`Gradient`](drawing/gradient.md), [`GradientStop`](drawing/gradientstop.md), [`Style`](drawing/style.md), [`OptionalFill`](drawing/optionalfill.md), [`Camera`](drawing/camera.md), [`Canvas`](drawing/canvas.md), [`Text`](drawing/text.md)
+- **Types:** [`RenderBackend`](drawing/renderbackend.md), [`Antialiasing`](drawing/antialiasing.md), [`StrokeAlign`](drawing/strokealign.md), [`StrokeCap`](drawing/strokecap.md), [`StrokeJoin`](drawing/strokejoin.md), [`StrokeDash`](drawing/strokedash.md), [`FileNaming`](drawing/filenaming.md), [`Autoscale`](drawing/autoscale.md), [`Gradient`](drawing/gradient.md), [`GradientStop`](drawing/gradientstop.md), [`Style`](drawing/style.md), [`OptionalFill`](drawing/optionalfill.md), [`Camera`](drawing/camera.md), [`Canvas`](drawing/canvas.md), [`Text`](drawing/text.md), [`Drawing`](drawing/drawing.md)
 - **Traits:** [`Drawable`](drawing/drawable.md)
 
 ## [`create.image`](image/README.md)

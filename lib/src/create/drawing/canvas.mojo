@@ -26,6 +26,7 @@ from create.geometry.spline import Spline
 from create.geometry import Geometry, Region
 from ._geometry_target import _GeometryTarget, draw_geometry
 from .drawable import Drawable
+from .drawing import Drawing
 from .text import Text
 from create.geometry import (
     Arc,
@@ -2307,6 +2308,48 @@ struct Canvas(Movable, _GeometryTarget):
         self._style.apply(style, self._state.color_scheme)
         drawable.draw_to(self)
         self._style = saved
+        # `draw_to` may have changed the colour scheme.
+        self._style._resolve_roles(self._state.color_scheme)
+
+    def draw(
+        mut self,
+        drawing: Drawing,
+        position: Point,
+        *,
+        width: OptionalNumber = None,
+        height: OptionalNumber = None,
+    ):
+        """Draw `drawing` centred on `position`, sized to `width` or
+        `height`, the other kept in proportion; given both, it is
+        stretched to them, and given neither, it is its own size. It is
+        scaled as a whole, so it stays sharp, and its strokes thicken with
+        it. A size of 0 or less, or a drawing of no size, draws nothing.
+
+        ```mojo
+        # In `update`, with a `logo: Drawing` field:
+        canvas.draw(self.logo, (0, 0), width=300)
+        ```
+        """
+        var w = drawing.width()
+        var h = drawing.height()
+        var sx = 1.0
+        var sy = 1.0
+        if width and height:
+            sx = width.value() / w
+            sy = height.value() / h
+        elif width:
+            sx = width.value() / w
+            sy = sx
+        elif height:
+            sy = height.value() / h
+            sx = sy
+        if not (sx > 0.0 and sy > 0.0) or w <= 0.0 or h <= 0.0:
+            return
+        with self.transform():
+            self.translate(Vector(position))
+            self.scale(sx, sy)
+            self.translate(-Vector(drawing.center()))
+            drawing.draw_to(self)
         # `draw_to` may have changed the colour scheme.
         self._style._resolve_roles(self._state.color_scheme)
 

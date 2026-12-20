@@ -1,5 +1,5 @@
 """A program calling every loader, for `pixi run check-program-size`:
-images, animations, fonts, sounds, JSON, XML, tables, and text, loaded and
+images, animations, fonts, sounds, JSON, XML, SVG drawings, tables, and text, loaded and
 saved. Each reads, decodes, parses, or writes its file in the compiled
 library, so the program compiles little of that. It is only built, never
 run, so the files it names needn't exist."""
@@ -14,6 +14,7 @@ struct Loaders(Program):
     var sound: Sound
     var settings: JSON
     var map: XML
+    var logo: Drawing
     var scores: Table
     var words: String
 
@@ -24,11 +25,13 @@ struct Loaders(Program):
         self.sound = Sound.load("jump.wav")
         self.settings = JSON.load("settings.json")
         self.map = XML.load("map.tmx")
+        self.logo = Drawing.load("logo.svg")
         self.scores = Table.load("scores.csv")
         self.words = load_text("words.txt")
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.image(self.image, (0, 0))
+        canvas.draw(self.logo, (0, 0), width=100)
         canvas.font(self.font)
         canvas.text(self.words, (0, 0))
         var parsed = JSON.parse('{"best": 3}')

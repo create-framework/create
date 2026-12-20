@@ -16,7 +16,7 @@ internals](#package-internals).
 | `app` | `lib/src/create/app/` | Running a program: `Program`, `run` and its `RunSettings`, `App` and its `Window`, and the loops that drive each frame |
 | `_window` | `lib/src/create/app/_window/` | `app`'s internal platform layer: `CPUWindow`, `GLWindow`, typed `Event`s, SDL3 video bindings |
 | `input` | `lib/src/create/input/` | What the user did: `Input`, the keyboard, mouse, and gamepads, and the actions bound to them |
-| `drawing` | `lib/src/create/drawing/` | Turning what a program draws into pixels: `Canvas`, `Style`, `Camera`, `Gradient`, text layout, the command buffer, and both backends (CPU and OpenGL 3.3) |
+| `drawing` | `lib/src/create/drawing/` | Turning what a program draws into pixels: `Canvas`, `Style`, `Camera`, `Gradient`, `Drawing` (SVG files, read with `data`'s `XML`), text layout, the command buffer, and both backends (CPU and OpenGL 3.3) |
 | `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG) and its filters (`blur`, `gray`, `threshold`, …), `PixelBuffer`; the Gaussian blur passes the shadows share |
 | `text` | `lib/src/create/text/` | `Font`, `FontWeight`, and the packaged Noto faces |
 | `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device), `Playback` |
@@ -152,7 +152,7 @@ flowchart TB
 
 Each package's imports, as a graph of what the source imports today; every arrow points inwards or
 stays within a layer. The leaves `_bytes`, `_library`, `_path`, `_native`, and `_stop` are left out,
-and so are `data` and `files`, which import only those leaves and which no package here imports. The
+and so is `files`, which imports only those leaves and which no package here imports. The
 `layering-doc` rule fails when the graph and the source's imports disagree:
 
 ```mermaid
@@ -173,6 +173,7 @@ flowchart TD
     app --> math
     input --> math
     drawing --> animation
+    drawing --> data
     drawing --> image
     drawing --> text
     drawing --> geometry
