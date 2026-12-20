@@ -130,12 +130,12 @@ from ._gl import (
     _Strings,
     _UInts,
 )
+from create.image._blur import blur_reach
 from .antialiasing import Antialiasing
 from ._blur import (
     SHADOW_MASK_LIMIT,
     BlurredMask,
     PlacedMask,
-    blur_reach,
     blur_image_alpha,
     shadow_mask_key,
 )

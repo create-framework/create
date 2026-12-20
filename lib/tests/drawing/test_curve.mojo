@@ -16,7 +16,7 @@ from create.color.color import Color
 from create.drawing.style import Style
 from create.drawing._lower import shape_shadow_mask
 from create.drawing._surface import MemorySurface
-from create.drawing._blur import blur_reach
+from create.image._blur import blur_reach
 from create.drawing._command import bezier_chain_command, bezier_command
 from create.drawing._curve import (
     StrokePieces,

@@ -1,6 +1,7 @@
 from std.testing import TestSuite, assert_equal, assert_true
 
-from create.drawing._blur import blur_alpha, blur_image_alpha, box_widths
+from create.drawing._blur import blur_alpha, blur_image_alpha
+from create.image._blur import box_widths
 
 
 def _block(
@@ -19,17 +20,6 @@ def _mass(a: List[UInt8]) -> Int:
     for v in a:
         total += Int(v)
     return total
-
-
-def test_box_widths_are_odd_and_sum_to_the_variance() raises -> None:
-    for sigma in [0.8, 2.0, 4.0, 7.5, 20.0]:
-        var w = box_widths(sigma)
-        var variance = 0.0
-        for i in range(3):
-            assert_equal(w[i] % 2, 1)
-            variance += Float64(w[i] * w[i] - 1) / 12.0
-        # Kovesi's mix lands within one width step of sigma^2.
-        assert_true(abs(variance - sigma * sigma) <= sigma + 1.0)
 
 
 def test_zero_sigma_returns_the_mask_unchanged() raises -> None:

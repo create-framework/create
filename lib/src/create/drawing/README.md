@@ -46,7 +46,7 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_triangle.mojo` | A rounded or stroked triangle as a convex fill and ring quads (`triangle_pieces`, returning `Pieces`) |
 | `_coverage.mojo` | CPU antialiasing: `composite_coverage` turns a shape's runs recorded on a finer grid into per-pixel coverage, composited once |
 | `_clip.mojo` | `_Clip` (one `canvas.clip` level: region command, invert, parent) and `_ClipRows`, the CPU replay's per-row runs of a clip, each with its coverage |
-| `_blur.mojo` | Three-box-blur approximation of a Gaussian over an alpha mask, for text and image shadows; `PlacedMask`, a mask placed on the device; the blurred-mask cache limit and key |
+| `_blur.mojo` | Gaussian blur of an alpha mask, for text and image shadows, through the box passes in `image/_blur.mojo` that `Image.blur` shares; `PlacedMask`, a mask placed on the device; the blurred-mask cache limit and key |
 | `_transform.mojo` | Shared by both replay paths (split out to avoid an import cycle, so both agree on the numbers) |
 | `_image_mapping.mojo` | Where an image lands, for both replays: `upright` (the plain blit's device rect, `upright_rect`) or not (`image_mapping`, the device-to-texel inverse; `image_corners`, the GL quad) |
 | `_gl_target.mojo` | Offscreen FBO of an exact size, for the parity test and headless GPU |
