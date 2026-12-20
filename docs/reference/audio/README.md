@@ -1,6 +1,6 @@
 # create.audio
 
-Sound: `Sound` (the asset), `Audio` (the playback device), `Playback` (one playback), and the parts a sound is synthesised from: `Synth` and its `Oscillator`, `Envelope`, and `Filter`.
+Sound: `Sound` (the asset), `Audio` (the playback device), `Playback` (one playback), `Microphone` (the recording device), and the parts a sound is synthesised from: `Synth` and its `Oscillator`, `Envelope`, and `Filter`.
 
 ## Types
 
@@ -13,3 +13,4 @@ Sound: `Sound` (the asset), `Audio` (the playback device), `Playback` (one playb
 | [`Synth`](synth.md) | A synthesised sound, built from parts: an `oscillator` makes the wave, a `filter` shapes its tone, and an `envelope` shapes its volume over the note. Play one live with `audio.play(synth)`, or render it into a `Sound` with `Sound.synthesize(synth, duration)`. |
 | [`Envelope`](envelope.md) | How a synth's volume rises and falls over a note, in four stages. |
 | [`Filter`](filter.md) | What a synth lets through of its oscillator's sound, by pitch. |
+| [`Microphone`](microphone.md) | The computer's microphone, listened to: how loud it is, and how strong each pitch in it is, for visuals that react to a voice, a clap, or music in the room. |

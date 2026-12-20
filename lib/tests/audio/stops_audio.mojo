@@ -110,3 +110,15 @@ def main():
             _ = audio.spectrum(Playback.NONE, bands=-1)
         except:
             pass
+    elif which == "microphone-spectrum":
+        try:
+            var microphone = Microphone()
+            _ = microphone.spectrum(bands=0)
+        except:
+            pass
+    elif which == "microphone-smoothing":
+        try:
+            var microphone = Microphone()
+            microphone.set_smoothing(nan[DType.float64]())
+        except:
+            pass

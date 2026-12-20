@@ -145,7 +145,7 @@ def number_params(api):
 
 # The types that hold state over time, whose methods change them in place.
 STATEFUL = {
-    "Tween", "Animator", "Audio", "UI", "Random", "Table", "TableRow",
+    "Tween", "Animator", "Audio", "Microphone", "UI", "Random", "Table", "TableRow",
     "PixelBuffer", "Canvas", "Camera", "App", "Window", "Time", "Input",
 }
 
@@ -252,7 +252,8 @@ def bool_queries(api):
 # The types that don't print, by kind (lib/src/CONTRIBUTING.md#printing).
 NOT_PRINTABLE = {
     # Resource handles and shared assets.
-    "Image", "PixelBuffer", "Sound", "Audio", "Playback", "Animation", "Drawing",
+    "Image", "PixelBuffer", "Sound", "Audio", "Playback", "Microphone",
+    "Animation", "Drawing",
     # The run's state and its drawing.
     "App", "Window", "Input", "Canvas", "Random",
     # A UI and the layout pieces that hold its widgets.

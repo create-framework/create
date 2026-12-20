@@ -35,9 +35,9 @@ A value type's verb method returns a new value and leaves the receiver as it was
 rect.move_by(delta)`, `v.normalize()`, `line.split(t)`, `color.with(alpha=a)`. A shape, vector,
 point, colour, or matrix is never changed in place by a method; assign a field to change one. The
 types that change in place are those that hold state over time, and their methods act on that state
-(`tween.play()`, `table.sort(...)`): `Tween`, `Animator`, `Audio`, `UI` and its widgets, `Random`,
-`Table` and its `TableRow`, `PixelBuffer`, `Canvas` and its `Camera`, `App` and its `Window`,
-`Time`, and `Input`.
+(`tween.play()`, `table.sort(...)`): `Tween`, `Animator`, `Audio`, `Microphone`, `UI` and its
+widgets, `Random`, `Table` and its `TableRow`, `PixelBuffer`, `Canvas` and its `Camera`, `App` and
+its `Window`, `Time`, and `Input`.
 
 **`x.with(...)` is a copy with some of its parts changed.** A value whose parts a program often
 changes one at a time has a `with` method, such as `color.with(alpha=128)`. Its keywords are the
@@ -151,14 +151,14 @@ A public value type implements `Writable` and prints as it would be written in s
   (`Circle(position=Point(0.0, 0.0), radius=5.0)`) and by public field names where it doesn't
   (`Time`, `Tween`). Private fields are left out.
 
-Resource handles (`Image`, `PixelBuffer`, `Sound`, `Audio`, `Playback`) and shared assets
-(`Animation`, `Drawing`) are not printable. Neither are the run's state and its drawing (`App`, its
-`Window` and `Input`, `Canvas`, `Random`), nor a `UI` with its widgets and the layout pieces that
-hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where its widget is,
-`WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font` prints as it
-is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON` prints as
-compact JSON text, its own source form, and `XML` as compact XML text; `Table` and `TableRow` are
-containers and not printable.
+Resource handles (`Image`, `PixelBuffer`, `Sound`, `Audio`, `Playback`, `Microphone`) and shared
+assets (`Animation`, `Drawing`) are not printable. Neither are the run's state and its drawing
+(`App`, its `Window` and `Input`, `Canvas`, `Random`), nor a `UI` with its widgets and the layout
+pieces that hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where its
+widget is, `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font`
+prints as it is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON`
+prints as compact JSON text, its own source form, and `XML` as compact XML text; `Table` and
+`TableRow` are containers and not printable.
 
 ## Failures and error messages
 

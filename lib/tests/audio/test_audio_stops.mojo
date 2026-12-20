@@ -195,5 +195,18 @@ def test_analysis() raises:
     )
 
 
+def test_microphone() raises:
+    assert_stops(
+        "stops_audio.mojo",
+        "microphone-spectrum",
+        "Microphone.spectrum: bands must be more than 0, got 0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "microphone-smoothing",
+        "Microphone.set_smoothing: half_life must be 0 or more, got nan",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
