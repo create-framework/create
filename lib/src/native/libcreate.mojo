@@ -18,7 +18,10 @@ from std.sys import size_of
 from create._native import DIFFERENT_VERSION, at, layout_of, stale_source
 from create.animation.animation import Animation, _ANIMATION_LAYOUT
 from create._path import _read_text_file, _write_text_file
+from create.audio._feed import _Feed, _feed
+from create.audio._tap import _Tap, _postmix
 from create.audio.sound import Sound
+from create.audio.synth import Synth
 from create.data.json import JSON, _JSON_LAYOUT
 from create.data.table import Table, _TABLE_LAYOUT
 from create.data.xml import XML, _XML_LAYOUT
@@ -370,6 +373,42 @@ def create_sound_load(
     except e:
         at[String](error) = String(e)
         return False
+
+
+@export
+def create_sound_synthesize(
+    synth: Int, duration: Int, sample_rate: Int, sound: Int, layout: Int
+) abi("C") -> Bool:
+    if layout != layout_of[Synth, Sound]():
+        return False
+    at[Optional[Sound]](sound) = Sound._synthesize(
+        at[Synth](synth), at[Float64](duration), sample_rate
+    )
+    return True
+
+
+@export
+def create_audio_layout() abi("C") -> Int:
+    """The layout of the values the audio thread's callbacks read, for
+    `Audio` to compare with its own before it hands them any."""
+    return layout_of[_Feed, _Tap, Synth]()
+
+
+@export
+def create_audio_feed(
+    userdata: Int, stream: Int, additional: Int32, total: Int32
+) abi("C"):
+    """Every playback's stream callback, `_feed`: SDL calls it on the audio
+    thread."""
+    _feed(userdata, stream, additional, total)
+
+
+@export
+def create_audio_postmix(
+    userdata: Int, spec: Int, buffer: Int, length: Int32
+) abi("C"):
+    """The device's postmix callback, `_postmix`."""
+    _postmix(userdata, spec, buffer, length)
 
 
 @export

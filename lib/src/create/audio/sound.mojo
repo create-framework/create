@@ -2,7 +2,16 @@ from std.math import clamp, isfinite
 from std.memory import ArcPointer
 from std.reflection import call_location
 
-from create._native import Slot, address, check, entry, layout_of
+from std.os import abort
+
+from create._native import (
+    DIFFERENT_VERSION,
+    Slot,
+    address,
+    check,
+    entry,
+    layout_of,
+)
 from create._path import _caller_relative, _file_read_error, _open_file
 from create._stop import _stop
 
@@ -13,6 +22,11 @@ from .synth import Synth
 from create.math import Number
 
 
+comptime _Synthesize = def(Int, Int, Int, Int, Int) thin abi("C") -> Bool
+"""`create_sound_synthesize`: the addresses of the `Synth` and of the
+duration, the sample rate, the address of the `Optional[Sound]` to render
+into, and the program's `layout_of[Synth, Sound]()`; `False` if the layouts
+differ."""
 comptime _LoadSound = def(Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_sound_load`: the address of the resolved path, of the
 `Optional[Sound]` to load into, the program's `layout_of[Sound]()`, and the
@@ -176,7 +190,25 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
                 String("sample_rate must be more than 0, got ", sample_rate),
                 call_location(),
             )
-        return Sound._synthesize(synth, seconds, sample_rate)
+        # The library renders it, so a program compiles none of the kernel.
+        # This can't raise, so a library that can't ends the program.
+        var sound = Slot(Optional[Sound]())
+        var rendered: Bool
+        try:
+            rendered = entry[_Synthesize, "create_sound_synthesize"]()(
+                address(synth),
+                address(seconds),
+                sample_rate,
+                sound.address(),
+                layout_of[Synth, Sound](),
+            )
+        except e:
+            abort(String(e))
+        _ = seconds  # passed by address only: kept alive past the call
+        if not rendered:
+            abort(DIFFERENT_VERSION)
+        var synthesized = sound^.take()
+        return synthesized.take()
 
     @staticmethod
     def _synthesize(synth: Synth, duration: Float64, sample_rate: Int) -> Sound:
