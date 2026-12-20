@@ -334,5 +334,159 @@ def test_drawn_on_a_canvas() raises -> None:
     assert_equal(_at(twice, Point(10, -10)), Color.BLACK)
 
 
+comptime _RED_BLUE = (
+    '<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>'
+)
+comptime GRADIENTS = [
+    # 0: across, the default direction
+    String(
+        '<svg viewBox="0 0 100 100"><linearGradient id="g">',
+        _RED_BLUE,
+        (
+            '</linearGradient><rect width="100" height="100"'
+            ' fill="url(#g)"/></svg>'
+        ),
+    ),
+    # 1: down, and inherited through href from a gradient with the stops
+    String(
+        '<svg viewBox="0 0 100 100"><defs><linearGradient id="a">',
+        _RED_BLUE,
+        '</linearGradient><linearGradient id="g" href="#a" x2="0" y2="1"/>',
+        '</defs><rect width="100" height="100" fill="url(#g)"/></svg>',
+    ),
+    # 2: ends inside the box, which pad out to its edges
+    String(
+        '<svg viewBox="0 0 100 100"><linearGradient id="g" x1="25%"',
+        ' x2="75%">',
+        _RED_BLUE,
+        (
+            '</linearGradient><rect width="100" height="100"'
+            ' fill="url(#g)"/></svg>'
+        ),
+    ),
+    # 3: radial, white at the centre to black at the edges
+    String(
+        '<svg viewBox="0 0 100 100"><radialGradient id="g"><stop offset="0"',
+        ' stop-color="white"/><stop offset="100%" stop-color="black"/>',
+        '</radialGradient><rect width="100" height="100" fill="url(#g)"/>',
+        "</svg>",
+    ),
+    # 4: in the user's units, across the whole view box, on the right half
+    String(
+        '<svg viewBox="0 0 100 100"><linearGradient id="g" x2="100"',
+        ' gradientUnits="userSpaceOnUse">',
+        _RED_BLUE,
+        '</linearGradient><rect x="50" width="50" height="100"',
+        ' fill="url(#g)"/></svg>',
+    ),
+    # 5: a missing gradient, then one with a colour to fall back on
+    String(
+        '<svg viewBox="0 0 100 100"><rect width="50" height="100"',
+        ' fill="url(#none)"/><rect x="50" width="50" height="100"',
+        ' fill="url(#none) lime"/></svg>',
+    ),
+    # 6: a stroke takes the gradient's middle
+    String(
+        '<svg viewBox="0 0 100 100"><linearGradient id="g">',
+        _RED_BLUE,
+        '</linearGradient><rect x="10" y="10" width="80" height="80"',
+        ' fill="none" stroke="url(#g)" stroke-width="10"/></svg>',
+    ),
+]
+
+
+struct GradientScene[n: Int](Program):
+    var drawing: Drawing
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.drawing = Drawing.parse(materialize[GRADIENTS]()[Self.n])
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        canvas.draw(self.drawing)
+
+
+def _close(got: Color, want: Color, tolerance: Int = 6) raises:
+    var ok = (
+        abs(Int(got.red) - Int(want.red)) <= tolerance
+        and abs(Int(got.green) - Int(want.green)) <= tolerance
+        and abs(Int(got.blue) - Int(want.blue)) <= tolerance
+    )
+    assert_true(ok, String("got ", got, ", want about ", want))
+
+
+comptime _PURPLE = Color(128, 0, 128)
+
+
+def test_a_linear_gradient_across() raises -> None:
+    var image = run_headless[GradientScene[0]](100, 100)
+    _close(_at(image, Point(-49, 0)), Color.RED)
+    _close(_at(image, Point(0, 0)), _PURPLE)
+    _close(_at(image, Point(49, 20)), Color.BLUE)
+
+
+def test_a_linear_gradient_down_through_href() raises -> None:
+    var image = run_headless[GradientScene[1]](100, 100)
+    _close(_at(image, Point(0, 49)), Color.RED)
+    _close(_at(image, Point(0, -49)), Color.BLUE)
+
+
+def test_a_linear_gradients_ends_pad() raises -> None:
+    var image = run_headless[GradientScene[2]](100, 100)
+    _close(_at(image, Point(-40, 0)), Color.RED, 2)
+    _close(_at(image, Point(-26, 0)), Color.RED, 8)
+    _close(_at(image, Point(0, 0)), _PURPLE)
+    _close(_at(image, Point(40, 0)), Color.BLUE, 2)
+
+
+def test_a_radial_gradient() raises -> None:
+    var image = run_headless[GradientScene[3]](100, 100)
+    _close(_at(image, Point(0, 0)), Color.WHITE)
+    _close(_at(image, Point(25, 0)), Color(128, 128, 128))
+    _close(_at(image, Point(0, -49)), Color.BLACK)
+
+
+def test_a_gradient_in_user_units() raises -> None:
+    var image = run_headless[GradientScene[4]](100, 100)
+    _close(_at(image, Point(1, 0)), _PURPLE)
+    _close(_at(image, Point(49, 0)), Color.BLUE)
+    _close(_at(image, Point(-25, 0)), Color.BLACK, 0)
+
+
+def test_a_missing_gradient() raises -> None:
+    var image = run_headless[GradientScene[5]](100, 100)
+    _close(_at(image, Point(-25, 0)), Color.BLACK, 0)
+    _close(_at(image, Point(25, 0)), Color(0, 255, 0), 0)
+
+
+def test_a_stroke_takes_the_gradients_middle() raises -> None:
+    var image = run_headless[GradientScene[6]](100, 100)
+    _close(_at(image, Point(-40, 0)), _PURPLE)
+    _close(_at(image, Point(40, 0)), _PURPLE)
+
+
+def test_a_gradient_filled_parts_stroke_scales() raises -> None:
+    var d = _svg(
+        '<defs><linearGradient id="g"><stop offset="0" stop-color="red"/>'
+        '<stop offset="1" stop-color="blue"/></linearGradient></defs>'
+        '<rect width="10" height="10" fill="url(#g)" stroke="black"'
+        ' stroke-width="4" stroke-dasharray="2 1"/>'
+    )
+    var scaled = d.scale(3, about=Point(0, 0))
+    ref part = scaled._parts[][0]
+    _near(part.thickness, 12)
+    _near(part.dash[0], 6)
+    _near(part.style.stroke_thickness().value(), 12)
+
+
+def test_a_gradient_turns_with_the_drawing() raises -> None:
+    var d = Drawing.parse(materialize[GRADIENTS]()[0])
+    var turned = d.rotate(PI / 2, about=Point(0, 0))
+    var fill = turned._parts[][0].style.fill()._gradient.value()
+    # Across to the right, turned a quarter, runs up.
+    assert_almost_equal(fill.direction.x, 0, atol=1e-9)
+    assert_almost_equal(fill.direction.y, 1, atol=1e-9)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
