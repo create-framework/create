@@ -2,10 +2,11 @@ from std.math import clamp, isfinite
 from std.memory import OwnedPointer
 from std.reflection import call_location, SourceLocation
 
+from create._native import DIFFERENT_VERSION, entry, layout_of
 from create._stop import _stop
 from create.math import Number, OptionalNumber
-from ._feed import _Feed, _feed
-from ._tap import _Tap, _postmix
+from ._feed import _Feed
+from ._tap import _Tap
 from ._sdl_audio import (
     AudioPostmixCallback,
     SDLAudio,
@@ -20,6 +21,8 @@ from .synth import Synth
 from .filter import Filter
 from .oscillator import Oscillator, _check_frequency
 
+comptime _Layout = def() thin abi("C") -> Int
+"""`create_audio_layout`: the library's `layout_of[_Feed, _Tap, Synth]()`."""
 comptime _GEN_SHIFT = 32
 comptime _INDEX_MASK: Int = 0xFFFFFFFF
 comptime _MIN_SPEED = 0.01
@@ -93,6 +96,9 @@ struct Audio(Movable):
     """The rate the device mixes at, which a synth renders at."""
     var _tap: OwnedPointer[_Tap]
     """Counts the seconds the device mixes, for the audio clock."""
+    var _feed_callback: AudioStreamCallback
+    """Every playback's stream callback, from the compiled library, so a
+    program compiles none of what runs on the audio thread."""
 
     def __init__(out self) raises:
         try:
@@ -102,6 +108,14 @@ struct Audio(Movable):
             raise Error("Audio: ", e)
         self._sample_rate = self._sdl.device_sample_rate(self._device)
         try:
+            if (
+                entry[_Layout, "create_audio_layout"]()()
+                != layout_of[_Feed, _Tap, Synth]()
+            ):
+                raise Error(DIFFERENT_VERSION)
+            self._feed_callback = entry[
+                AudioStreamCallback, "create_audio_feed"
+            ]()
             self._tap = OwnedPointer(
                 _Tap(
                     self._sample_rate,
@@ -111,7 +125,7 @@ struct Audio(Movable):
                     self._sdl.mutex_function("SDL_DestroyMutex"),
                 )
             )
-            var postmix: AudioPostmixCallback = _postmix
+            var postmix = entry[AudioPostmixCallback, "create_audio_postmix"]()
             self._sdl.set_postmix_callback(
                 self._device, postmix, Int(Pointer(to=self._tap[]))
             )
@@ -373,9 +387,8 @@ struct Audio(Movable):
             # The callback is set before binding, so the device's first
             # request finds it.
             var owned = OwnedPointer(feed^)
-            var callback: AudioStreamCallback = _feed
             self._sdl.set_get_callback(
-                stream, callback, Int(Pointer(to=owned[]))
+                stream, self._feed_callback, Int(Pointer(to=owned[]))
             )
             self._slots[index].feed = owned^
             self._sdl.bind_stream(self._device, stream)
