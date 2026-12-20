@@ -47,3 +47,9 @@ def main():
         _ = Envelope(release=inf[DType.float64]())
     elif which == "envelope-with":
         _ = Envelope().with(decay=-1)
+    elif which == "low-pass-cutoff":
+        _ = Filter.low_pass(0)
+    elif which == "high-pass-resonance":
+        _ = Filter.high_pass(1000, resonance=-1)
+    elif which == "filter-with":
+        _ = Filter.low_pass(1000).with(cutoff=nan[DType.float64]())
