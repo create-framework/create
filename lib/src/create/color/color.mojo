@@ -24,6 +24,12 @@ def _encode(c: Float64) -> Float64:
     return 1.055 * c ** (1.0 / 2.4) - 0.055
 
 
+def _luminance(red: Float64, green: Float64, blue: Float64) -> Float64:
+    """WCAG relative luminance of three linear channels, as `_linear` gives
+    them: what `Color.luminance` and the image filters measure."""
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
 def _cube_root(x: Float64) -> Float64:
     return x ** (1.0 / 3.0) if x >= 0.0 else -((-x) ** (1.0 / 3.0))
 
@@ -163,10 +169,8 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         Answers "is this background light or dark": the usual caller picks
         black or white text against it, with 0.18 as the crossover.
         """
-        return (
-            0.2126 * _linear(self.red)
-            + 0.7152 * _linear(self.green)
-            + 0.0722 * _linear(self.blue)
+        return _luminance(
+            _linear(self.red), _linear(self.green), _linear(self.blue)
         )
 
     def to_hsv(self) -> Tuple[Float64, Float64, Float64]:

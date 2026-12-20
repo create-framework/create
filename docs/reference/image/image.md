@@ -148,3 +148,38 @@ A transparent pixel's colour doesn't tint its neighbours. A radius of
 0 or less blurs nothing, and one more than 1024 times the image's
 longer side blurs as that one does, since a wider blur changes no
 pixel.
+
+### `gray`
+
+```mojo
+def gray(self) -> Self
+```
+
+A copy of this image in shades of gray. Each pixel becomes the gray of the same luminance (`Color.luminance`), so it looks as light as it did, and keeps its alpha. This image is unchanged; the copy is a new image, with its own identity.
+
+### `invert`
+
+```mojo
+def invert(self) -> Self
+```
+
+A copy of this image in its opposite colours, as on a photo's negative: each of red, green, and blue becomes 255 minus itself, and alpha is kept. This image is unchanged; the copy is a new image, with its own identity.
+
+### `threshold`
+
+```mojo
+def threshold(self, level: Number = SIMD(0.5)) -> Self
+```
+
+A copy of this image in black and white only, keeping each pixel's alpha. A pixel turns white when its gray, as `gray` makes it, is at least `level` on a scale from 0 (black) to 1 (white), and black when it is darker. `level` is clamped to 0..1, so 0 turns every pixel white. This image is unchanged; the copy is a new image, with its own identity.
+
+### `posterize`
+
+```mojo
+def posterize(self, levels: Int) -> Self
+```
+
+A copy of this image in fewer colours, as in a screen-printed poster: each of red, green, and blue is rounded to the nearest of `levels` evenly spaced values from 0 to 255, and alpha is kept. `posterize(2)` leaves each channel only 0 or 255, eight colours in all, and `posterize(256)` changes nothing.
+
+`levels` must be from 2 to 256. Otherwise the program stops. This
+image is unchanged; the copy is a new image, with its own identity.

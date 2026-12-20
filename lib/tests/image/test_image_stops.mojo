@@ -57,5 +57,18 @@ def test_image_sizes() raises:
     )
 
 
+def test_posterize_levels() raises:
+    assert_stops(
+        "stops_image.mojo",
+        "posterize-one-level",
+        "Image.posterize: levels must be from 2 to 256, got 1",
+    )
+    assert_stops(
+        "stops_image.mojo",
+        "posterize-too-many-levels",
+        "Image.posterize: levels must be from 2 to 256, got 257",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

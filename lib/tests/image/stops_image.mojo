@@ -19,3 +19,7 @@ def main():
         _ = Image.from_rgba(-1, -1, [])
     elif which == "rgba-data":
         _ = Image.from_rgba(2, 1, List[UInt8](length=7, fill=0))
+    elif which == "posterize-one-level":
+        _ = Image.solid(1, 1, Color.RED).posterize(1)
+    elif which == "posterize-too-many-levels":
+        _ = Image.solid(1, 1, Color.RED).posterize(257)

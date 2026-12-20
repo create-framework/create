@@ -97,5 +97,97 @@ def test_a_blur_leaves_the_image_unchanged() raises -> None:
     assert_equal(image.pixel(1, 2), Color.BLACK)
 
 
+def _swatches() -> Image:
+    """A row of colours: black, white, a mid gray, the primaries, a muddy
+    orange half transparent, and a clear pixel."""
+    var colors = [
+        Color.BLACK,
+        Color.WHITE,
+        Color.GRAY,
+        Color.RED,
+        Color.GREEN,
+        Color.BLUE,
+        Color(180, 120, 40, 128),
+        Color(30, 200, 90, 0),
+    ]
+    var buffer = PixelBuffer(len(colors), 1)
+    for i in range(len(colors)):
+        buffer.set(i, 0, colors[i])
+    return Image(buffer^)
+
+
+def test_gray_keeps_luminance_and_alpha() raises -> None:
+    var image = _swatches()
+    var gray = image.gray()
+    for x in range(image.width()):
+        var before = image.pixel(x, 0)
+        var after = gray.pixel(x, 0)
+        assert_equal(after.red, after.green)
+        assert_equal(after.green, after.blue)
+        assert_equal(after.alpha, before.alpha)
+        assert_true(abs(after.luminance() - before.luminance()) < 0.005)
+
+
+def test_gray_leaves_grays_as_they_are() raises -> None:
+    var image = _swatches()
+    var gray = image.gray()
+    for x in range(3):
+        assert_equal(gray.pixel(x, 0), image.pixel(x, 0))
+
+
+def test_invert_twice_gives_the_original() raises -> None:
+    var image = _swatches()
+    var inverted = image.invert()
+    assert_equal(inverted.pixel(0, 0), Color.WHITE)
+    assert_equal(inverted.pixel(3, 0), Color.CYAN)
+    assert_equal(inverted.pixel(6, 0), Color(75, 135, 215, 128))
+    _assert_same_pixels(inverted.invert(), image)
+
+
+def test_threshold_splits_at_the_level() raises -> None:
+    var image = _swatches()
+    var gray = image.gray()
+    for level in [0.1, 0.5, 0.9]:
+        var cut = image.threshold(level)
+        for x in range(image.width()):
+            var c = cut.pixel(x, 0)
+            assert_equal(c.alpha, image.pixel(x, 0).alpha)
+            assert_true(c.red == 0 or c.red == 255)
+            assert_equal(c.red, c.green)
+            assert_equal(c.green, c.blue)
+            # Away from the level, where `gray`'s rounding can't tip it,
+            # the cut agrees with the gray.
+            var value = Float64(gray.pixel(x, 0).red) / 255.0
+            if abs(value - level) > 0.005:
+                assert_equal(c.red == 255, value > level)
+    # A mid gray is just above the default level, one shade darker below.
+    assert_equal(
+        Image.solid(1, 1, Color(0x80)).threshold().pixel(0, 0).red, 255
+    )
+    assert_equal(Image.solid(1, 1, Color(0x7F)).threshold().pixel(0, 0).red, 0)
+
+
+def test_threshold_clamps_its_level() raises -> None:
+    var image = _swatches()
+    for x in range(image.width()):
+        var white = x == 1
+        assert_equal(image.threshold(2).pixel(x, 0).red == 255, white)
+        assert_equal(image.threshold(-1).pixel(x, 0).red, 255)
+
+
+def test_posterize_rounds_each_channel() raises -> None:
+    var image = _swatches()
+    var two = image.posterize(2)
+    assert_equal(two.pixel(2, 0), Color.WHITE)
+    assert_equal(two.pixel(6, 0), Color(255, 0, 0, 128))
+    for x in range(image.width()):
+        var c = two.pixel(x, 0)
+        for channel in [c.red, c.green, c.blue]:
+            assert_true(channel == 0 or channel == 255)
+    var three = Image.solid(1, 1, Color(60, 70, 200)).posterize(3)
+    assert_equal(three.pixel(0, 0), Color(0, 128, 255))
+    _assert_same_pixels(image.posterize(256), image)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
