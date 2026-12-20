@@ -79,6 +79,8 @@ first: it lists what works differently, so you can avoid common mistakes.
   reaching its shapes by id.
 - [Audio](media/audio.md): loading and synthesising sounds, playing them, and controlling each
   playback.
+- [Synthesis](media/synthesis.md): oscillators, envelopes, and filters, synths that change while
+  they play, and notes played in time.
 - [Capture](media/capture.md): saving the frame as a PNG, and recording GIFs.
 
 ## [Data](data/README.md)

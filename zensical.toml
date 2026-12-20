@@ -69,6 +69,7 @@ nav = [
       "guide/media/images.md",
       "guide/media/drawings.md",
       "guide/media/audio.md",
+      "guide/media/synthesis.md",
       "guide/media/capture.md",
     ] },
     { "Data" = [

@@ -15,6 +15,14 @@ def exercise() raises:
     var beep = Sound.from_samples(samples, channels=1, sample_rate=44100)
     print(beep.duration(), beep.channels(), beep.sample_rate())
     print(beep.frame_count(), beep.sample(10), Playback.NONE == Playback.NONE)
+    var synth = Synth(
+        Oscillator.sawtooth(110),
+        Envelope(attack=0.01, decay=0.1, sustain=0.5, release=0.2),
+        Filter.low_pass(800, resonance=2),
+    )
+    var jump = Sound.synthesize(synth, duration=0.1)
+    var hiss = Sound.synthesize(Oscillator.white_noise(0.5), duration=0.05)
+    print(jump.duration(), hiss.duration(), synth)
     if len(argv()) > 99:  # never true: no file or audio device is opened
         var music = Sound.load("music.ogg")
         var audio = Audio()
@@ -31,6 +39,12 @@ def exercise() raises:
         audio.resume(playing)
         audio.pause_all()
         audio.resume_all()
+        var note = audio.play(synth, volume=0.5, at=audio.time() + 0.1)
+        audio.set_frequency(note, 220)
+        audio.set_oscillator(note, Oscillator.square(220))
+        audio.set_filter(note, Filter.high_pass(300))
+        print(audio.frequency(note), audio.time())
+        audio.release(note)
         audio.stop(once)
         audio.stop_all()
 

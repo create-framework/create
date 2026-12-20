@@ -44,7 +44,8 @@ def main() raises:
 ```
 
 A bigger one, loading sounds from files, is
-[lib/examples/audio](../../../lib/examples/audio/main.mojo).
+[lib/examples/audio](../../../lib/examples/audio/main.mojo). [Synthesis](synthesis.md) makes the
+beep with an oscillator instead of working out its samples.
 
 ## Sounds
 
@@ -60,12 +61,14 @@ var chime = Sound.load("assets/chime.wav")
 - **Loading:** `Sound.load(path)` reads WAV, OGG, FLAC, or MP3, chosen by the file's contents, not
   its extension. The whole file is decoded at load, to 16-bit samples whatever the file held. It
   raises, naming the path, for a file it can't read or one with no samples.
-- **Synthesising:** `Sound.from_samples(samples, channels=1, sample_rate=44100)` makes a sound from
-  a list of `Float64` samples, from `-1.0` to `1.0`; a sample outside that range is cut off at its
-  end. With several channels, the samples take turns, one per channel: left, right, left, right.
-  Each such group, one sample for every channel, is called an audio *frame*, which has nothing to do
-  with the frames a program draws. The program stops unless `channels` and `sample_rate` are each
-  more than 0 and the samples make up whole frames.
+- **Synthesising:** `Sound.synthesize(synth, duration)` renders a synth, built from an oscillator,
+  an envelope, and a filter, into a sound: [Synthesis](synthesis.md) explains it, and how to play a
+  synth live instead. `Sound.from_samples(samples, channels=1, sample_rate=44100)` makes a sound
+  from a list of `Float64` samples you work out yourself, from `-1.0` to `1.0`; a sample outside
+  that range is cut off at its end. With several channels, the samples take turns, one per channel:
+  left, right, left, right. Each such group, one sample for every channel, is called an audio
+  *frame*, which has nothing to do with the frames a program draws. The program stops unless
+  `channels` and `sample_rate` are each more than 0 and the samples make up whole frames.
 - **Reading:** `channels()`, `sample_rate()`, `frame_count()`, and `duration()`, in seconds,
   describe the sound. `sample(frame, channel=0)` reads one sample back, from `-1.0` to `1.0`, and is
   `0.0` outside the sound, so drawing its waveform needs no checks for running off either end.
@@ -105,6 +108,7 @@ playing since. `Playback.NONE` is no playback, for a field before anything plays
 | Call | Does |
 |---|---|
 | `stop(playback)` | Stops it for good: it is stale from now on |
+| `release(playback)` | Lets go of a synth's note, which fades out (see [Synthesis](synthesis.md#playing-a-synth-live)); stops a sound |
 | `pause(playback)`, `resume(playback)` | Holds it where it is, and continues it from there |
 | `is_playing(playback)`, `is_paused(playback)` | Whether it sounds, or is held. Neither means stale |
 | `volume(playback)`, `set_volume(playback, v)` | Its own volume, `1.0` unless set; `0.0` once stale |
@@ -113,7 +117,8 @@ playing since. `Playback.NONE` is no playback, for a field before anything plays
 
 `play` and `loop` take a starting `volume=` and `speed=`, applied before the first sample plays.
 Pass them there rather than setting them right after: by then the first moment may have played at
-the old values.
+the old values. They also take `at=`, a time on the audio clock to start at, to the sample, which
+[Playing in time](synthesis.md#playing-in-time) explains.
 
 - **Volume.** `0.0` and below are silent, `1.0` plays as recorded, and anything higher amplifies.
   Read the overall volume with `audio.volume()` and change it with `audio.set_volume(v)`. It scales
