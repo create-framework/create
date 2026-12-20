@@ -110,5 +110,23 @@ def test_envelope() raises:
     )
 
 
+def test_filter() raises:
+    assert_stops(
+        "stops_audio.mojo",
+        "low-pass-cutoff",
+        "Filter.low_pass: cutoff must be more than 0, got 0.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "high-pass-resonance",
+        "Filter.high_pass: resonance must be more than 0, got -1.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "filter-with",
+        "Filter.with: cutoff must be more than 0, got nan",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

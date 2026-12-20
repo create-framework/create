@@ -6,9 +6,10 @@ for on SDL's audio thread. So nothing here may raise or allocate once the
 voice is built.
 """
 
-from std.math import sin
+from std.math import sin, tan
 
-from create.math import Random, TAU
+from create.math import PI, Random, TAU
+from .filter import _NO_FILTER, _LOW_PASS
 from .oscillator import (
     Oscillator,
     _SINE,
@@ -42,7 +43,7 @@ def _poly_blep(t: Float64, dt: Float64) -> Float64:
 
 struct _Voice(Movable):
     """One synth's state from sample to sample: the oscillator's phase, the
-    noise generators', and the envelope's stage."""
+    noise generators', the filter's, and the envelope's stage."""
 
     var synth: Synth
     var sample_rate: Float64
@@ -51,6 +52,12 @@ struct _Voice(Movable):
     var random: Random
     var pink: SIMD[DType.float64, 8]
     """Paul Kellet's pink noise filter's seven poles, and one spare."""
+    var filter_state: SIMD[DType.float64, 2]
+    """The state-variable filter's two integrators."""
+    var filter_for: SIMD[DType.float64, 2]
+    """The cutoff and resonance `coefficients` were worked out for."""
+    var coefficients: SIMD[DType.float64, 4]
+    """The filter's `a1`, `a2`, `a3` and `k`."""
     var stage: Int
     var position: Int
     """Samples into the stage."""
@@ -65,6 +72,9 @@ struct _Voice(Movable):
         self.phase = 0.0
         self.random = Random()
         self.pink = SIMD[DType.float64, 8](0.0)
+        self.filter_state = SIMD[DType.float64, 2](0.0)
+        self.filter_for = SIMD[DType.float64, 2](-1.0)
+        self.coefficients = SIMD[DType.float64, 4](0.0)
         self.stage = _ATTACK
         self.position = 0
         self.level = 0.0
@@ -75,7 +85,36 @@ struct _Voice(Movable):
         var level = self._envelope()
         if self.stage == _FINISHED:
             return 0.0
-        return self._oscillate() * level
+        return self._filter(self._oscillate()) * level
+
+    def _filter(mut self, sample: Float64) -> Float64:
+        """`sample` through the synth's filter: a topology-preserving
+        state-variable filter (Zavalishin's, in Andrew Simper's form), which
+        stays stable while its cutoff changes from sample to sample."""
+        ref filter = self.synth.filter
+        if filter._kind == _NO_FILTER:
+            return sample
+        var settings = SIMD[DType.float64, 2](filter._cutoff, filter._resonance)
+        if settings != self.filter_for:
+            self.filter_for = settings
+            var cutoff = min(filter._cutoff, self.sample_rate * 0.49)
+            var g = tan(PI * cutoff / self.sample_rate)
+            var k = 1.0 / filter._resonance
+            var a1 = 1.0 / (1.0 + g * (g + k))
+            var a2 = g * a1
+            self.coefficients = SIMD[DType.float64, 4](a1, a2, g * a2, k)
+        var c = self.coefficients
+        var ic1 = self.filter_state[0]
+        var ic2 = self.filter_state[1]
+        var v3 = sample - ic2
+        var v1 = c[0] * ic1 + c[1] * v3
+        var v2 = ic2 + c[1] * ic1 + c[2] * v3
+        self.filter_state = SIMD[DType.float64, 2](
+            2.0 * v1 - ic1, 2.0 * v2 - ic2
+        )
+        if filter._kind == _LOW_PASS:
+            return v2
+        return sample - c[3] * v1 - v2
 
     def release(mut self):
         """Let go of the note: fade from the level it is at to silence over the

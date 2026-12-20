@@ -9,7 +9,7 @@ from std.testing import (
     assert_almost_equal,
 )
 
-from create.audio import Envelope, Oscillator, Sound, Synth
+from create.audio import Envelope, Filter, Oscillator, Sound, Synth
 
 
 comptime _RATE = 44100
@@ -216,6 +216,62 @@ def test_envelope_with_and_printing() raises:
     )
 
 
+def _filtered_rms(wave: Oscillator, filter: Filter) -> Float64:
+    """The RMS of `wave` through `filter`, once the filter has settled."""
+    var samples = _samples(
+        Sound.synthesize(
+            Synth(wave, Envelope(attack=0, release=0), filter), duration=0.3
+        )
+    )
+    var settled = List[Float64]()
+    for i in range(_RATE // 10, len(samples)):
+        settled.append(samples[i])
+    return _rms(settled)
+
+
+def test_a_low_pass_cuts_what_is_above_its_cutoff() raises:
+    var low_pass = Filter.low_pass(1000)
+    var full = _rms(_raw(Oscillator.sine(250), 0.3))
+    assert_true(_filtered_rms(Oscillator.sine(250), low_pass) > full * 0.95)
+    assert_true(_filtered_rms(Oscillator.sine(4000), low_pass) < full * 0.1)
+    assert_true(_filtered_rms(Oscillator.sine(2000), low_pass) < full * 0.35)
+
+
+def test_a_high_pass_cuts_what_is_below_its_cutoff() raises:
+    var high_pass = Filter.high_pass(1000)
+    var full = _rms(_raw(Oscillator.sine(4000), 0.3))
+    assert_true(_filtered_rms(Oscillator.sine(4000), high_pass) > full * 0.95)
+    assert_true(_filtered_rms(Oscillator.sine(250), high_pass) < full * 0.1)
+
+
+def test_resonance_boosts_the_cutoff() raises:
+    var wave = Oscillator.sine(1000, amplitude=0.05)
+    var plain = _filtered_rms(wave, Filter.low_pass(1000))
+    var resonant = _filtered_rms(wave, Filter.low_pass(1000, resonance=10))
+    assert_true(resonant > plain * 5)
+
+
+def test_a_cutoff_past_the_highest_pitch_stays_finite() raises:
+    var samples = _samples(
+        Sound.synthesize(
+            Synth(Oscillator.sawtooth(440), filter=Filter.low_pass(100000)),
+            duration=0.1,
+        )
+    )
+    for sample in samples:
+        assert_true(sample >= -1.0 and sample <= 1.0)
+    assert_true(_rms(samples) > 0.3)
+
+
+def test_filter_with_and_printing() raises:
+    var filter = Filter.high_pass(500).with(resonance=2)
+    assert_equal(filter.cutoff(), 500.0)
+    assert_equal(filter.resonance(), 2.0)
+    assert_equal(String(filter), "Filter.high_pass(500.0, resonance=2.0)")
+    assert_true(Filter.NONE.with(cutoff=100) == Filter.NONE)
+    assert_equal(String(Filter.NONE), "Filter.NONE")
+
+
 def test_an_oscillator_converts_to_a_synth() raises:
     var synth: Synth = Oscillator.sine(440)
     assert_true(synth.oscillator == Oscillator.sine(440))
@@ -224,7 +280,7 @@ def test_an_oscillator_converts_to_a_synth() raises:
         (
             "Synth(oscillator=Oscillator.sine(440.0, amplitude=1.0),"
             " envelope=Envelope(attack=0.005, decay=0.0, sustain=1.0,"
-            " release=0.005))"
+            " release=0.005), filter=Filter.NONE)"
         ),
     )
 
