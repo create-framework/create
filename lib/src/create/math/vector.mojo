@@ -7,7 +7,7 @@ from .point import Point
 
 struct Vector(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """A 2D displacement or direction: arithmetic operators, `magnitude`, `normalize`,
-    `dot`, `distance`, `lerp`, the angle helpers `from_angle`, `angle`, and
+    `dot`, `cross`, `distance`, `lerp`, the angle helpers `from_angle`, `angle`, and
     `rotate`, the magnitude helpers `with_magnitude` and `limit`, and an explicit
     constructor from a `Point`.
 
@@ -116,6 +116,24 @@ struct Vector(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         vectors of magnitude 1, 1 when they point the same way, 0 at right
         angles, and -1 when opposite."""
         return self.x * other.x + self.y * other.y
+
+    def cross(self, other: Vector) -> Float64:
+        """The cross product: which way, and how far, `other` turns from
+        this vector. Positive when `other` points counter-clockwise of it
+        (to its left), negative when clockwise, and 0 when they are
+        parallel. Its size is the area of the parallelogram the two span.
+
+        Exactly zero whenever its two products are equal. Written as one
+        subtraction, the compiler may fuse it into a multiply-add, which
+        leaves the rounding of the second product behind: parallel vectors,
+        a vector with itself even, would come out not quite parallel. The
+        sign is the subtraction's either way, as rounding keeps the order of
+        the two products."""
+        var left = self.x * other.y
+        var right = self.y * other.x
+        if left == right:
+            return 0.0
+        return left - right
 
     def distance(self, other: Vector) -> Float64:
         """The magnitude of the difference between the two vectors."""

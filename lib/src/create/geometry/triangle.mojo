@@ -9,7 +9,6 @@ from .geometry import Geometry
 from .region import Region
 from ._collider import _Collider, _Core, _contains
 from ._shared import (
-    _cross,
     _closest_on_segment,
     _orientation,
     _point_on_segment,
@@ -102,7 +101,7 @@ struct Triangle(
         )
 
     def _signed_area2(self) -> Float64:
-        return _cross(self.b - self.a, self.c - self.a)
+        return (self.b - self.a).cross(self.c - self.a)
 
     def area(self) -> Float64:
         """How much room it covers, its rounded corners taken into account."""

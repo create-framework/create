@@ -20,7 +20,6 @@ from ._shared import (
     _arc_middles,
     _circle_crossings,
     _closest_on_segment,
-    _cross,
     _cut_at_circle,
     _cut_at_line,
     _orientation,
@@ -447,7 +446,7 @@ def _pieces[
             var other = region._edge(j)
             if j == i or not e.intersects(other):
                 continue
-            if _cross(d, other.end - other.start) == 0.0:
+            if d.cross(other.end - other.start) == 0.0:
                 # Running along it: cut where the other's ends fall.
                 cuts.append(other.start)
                 cuts.append(other.end)
@@ -548,7 +547,7 @@ def _runs_along(e: Line, middle: Point, lines: List[Line]) -> Bool:
         var f = l.end - l.start
         if f.magnitude_squared() == 0.0:
             continue
-        if _cross(d, f) != 0.0 or _cross(l.start - e.start, d) != 0.0:
+        if d.cross(f) != 0.0 or (l.start - e.start).cross(d) != 0.0:
             continue
         var along = (middle - l.start).dot(f)
         if 0.0 <= along <= f.magnitude_squared():
@@ -562,7 +561,7 @@ def _area[E: _Edges](region: E) -> Float64:
     count by the region's rule."""
     var sum = 0.0
     for piece in _pieces[inside_left=True](region)[0]:
-        sum += _cross(Vector(piece.start), Vector(piece.end))
+        sum += Vector(piece.start).cross(Vector(piece.end))
     return sum / 2.0
 
 
@@ -576,7 +575,7 @@ def _centroid[E: _Edges](region: E) -> Point:
     for piece in _pieces[inside_left=True](region)[0]:
         var a = piece.start
         var b = piece.end
-        var cross = _cross(Vector(a), Vector(b))
+        var cross = Vector(a).cross(Vector(b))
         area2 += cross
         cx += (a.x + b.x) * cross
         cy += (a.y + b.y) * cross

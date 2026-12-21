@@ -39,7 +39,7 @@ from .region import Region
 from .shape import Shape
 from ._outline import _Segment
 from ._rings import _Bands, _Rings
-from ._shared import _closest_on_segment, _cross, _orientation, _winds
+from ._shared import _closest_on_segment, _orientation, _winds
 
 
 struct _Op(Equatable, ImplicitlyCopyable, Movable):
@@ -406,7 +406,7 @@ def _cut_pair(
     if o1 * o2 < 0 and o3 * o4 < 0:
         var d = e.end - e.start
         var g = f.end - f.start
-        var t = _cross(f.start - e.start, g) / _cross(d, g)
+        var t = (f.start - e.start).cross(g) / d.cross(g)
         var x = _snap(e.start + d * t, grid)
         if x != e.start and x != e.end:
             cuts[i].append(x)
@@ -815,7 +815,7 @@ def _trace(
                     var way = (
                         vertices[kept.to_ids[k]].point - vertices[at].point
                     )
-                    turn = atan2(_cross(heading, way), heading.dot(way))
+                    turn = atan2(heading.cross(way), heading.dot(way))
                 if best == -1 or turn > best_turn:
                     best = k
                     best_turn = turn
@@ -923,4 +923,4 @@ def _runs_straight(a: Point, b: Point, c: Point) -> Bool:
     `b`."""
     var u = b - a
     var v = c - b
-    return _cross(u, v) == 0.0 and u.dot(v) > 0.0
+    return u.cross(v) == 0.0 and u.dot(v) > 0.0

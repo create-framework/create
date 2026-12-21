@@ -512,8 +512,8 @@ def _add_wedge(mut out: StrokePieces, var wedge: List[Point]):
     var n = len(wedge)
     var corner = wedge[0]
     if n > 3:
-        var turn = _cross(wedge[1] - corner, wedge[2] - corner)
-        if turn * _cross(wedge[1] - corner, wedge[n - 1] - corner) <= 0.0:
+        var turn = (wedge[1] - corner).cross(wedge[2] - corner)
+        if turn * (wedge[1] - corner).cross(wedge[n - 1] - corner) <= 0.0:
             var middle = n // 2
             var second = List[Point](capacity=n - middle + 1)
             second.append(corner)
@@ -934,7 +934,7 @@ def _region_middle(
         var a = Point(g[0], g[1])
         var b = Point(g[2], g[3])
         var d = Point(g[4], g[5])
-        var area = abs(_cross(b - a, d - a)) / 2.0
+        var area = abs((b - a).cross(d - a)) / 2.0
         var perimeter = (
             (b - a).magnitude() + (d - b).magnitude() + (a - d).magnitude()
         )
@@ -967,10 +967,6 @@ def _region_middle(
         )
         return _inset(outline, half - sector.grow, join, sf)
     return List[Point]()
-
-
-def _cross(a: Vector, b: Vector) -> Float64:
-    return a.x * b.y - a.y * b.x
 
 
 def _step(radius_px: Float64) -> Float64:
@@ -1427,7 +1423,7 @@ struct _Band(Movable):
             var length = edge.magnitude()
             if (
                 length > 0.0
-                and side * _cross(edge, p - q) < -_ON_EDGE_PX * length
+                and side * edge.cross(p - q) < -_ON_EDGE_PX * length
             ):
                 return False
         return True
@@ -1459,8 +1455,8 @@ struct _Band(Movable):
             for j in range(len(src)):
                 var p = src[j]
                 var r = src[(j + 1) % len(src)]
-                var dp = side * _cross(edge, p - q)
-                var dr = side * _cross(edge, r - q)
+                var dp = side * edge.cross(p - q)
+                var dr = side * edge.cross(r - q)
                 if dp >= 0.0:
                     dst.append(p)
                 if (dp >= 0.0) != (dr >= 0.0):
@@ -1521,7 +1517,7 @@ def is_convex(points: List[Point]) -> Bool:
         var a = points[i]
         var b = points[(i + 1) % n]
         var c = points[(i + 2) % n]
-        var turn = _cross(b - a, c - b)
+        var turn = (b - a).cross(c - b)
         if turn == 0.0:
             continue
         if sign == 0.0:
@@ -1573,8 +1569,8 @@ def _clip_convex(subject: List[Point], clip: List[Point]) -> List[Point]:
         for j in range(len(input)):
             var p = input[j]
             var q = input[(j + 1) % len(input)]
-            var dp = side * _cross(edge, p - a)
-            var dq = side * _cross(edge, q - a)
+            var dp = side * edge.cross(p - a)
+            var dq = side * edge.cross(q - a)
             if dp >= 0.0:
                 out.append(p)
             if (dp >= 0.0) != (dq >= 0.0):
