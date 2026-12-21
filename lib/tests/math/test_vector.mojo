@@ -148,6 +148,21 @@ def test_dot_parallel() raises -> None:
     assert_equal(Vector(2.0, 3.0).dot(Vector(4.0, 5.0)), 23.0)
 
 
+def test_cross_is_positive_counter_clockwise() raises -> None:
+    assert_equal(Vector.RIGHT.cross(Vector.UP), 1.0)
+    assert_equal(Vector.UP.cross(Vector.RIGHT), -1.0)
+
+
+def test_cross_is_the_parallelogram_area() raises -> None:
+    assert_equal(Vector(2.0, 3.0).cross(Vector(4.0, 5.0)), -2.0)
+
+
+def test_cross_of_parallel_vectors_is_exactly_zero() raises -> None:
+    var v = Vector(0.1, 0.7)
+    assert_equal(v.cross(v), 0.0)
+    assert_equal(v.cross(v * 2.0), 0.0)  # doubling is exact
+
+
 def test_distance() raises -> None:
     assert_equal(Vector(0.0, 0.0).distance(Vector(3.0, 4.0)), 5.0)
     assert_equal(Vector(1.0, 1.0).distance(Vector(1.0, 1.0)), 0.0)

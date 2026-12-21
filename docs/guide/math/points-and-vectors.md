@@ -132,6 +132,22 @@ if facing.dot(to_enemy) > 0.7:  # within about 45° either side of straight ahea
     self.spot(enemy)
 ```
 
+## The cross product
+
+`a.cross(b)`, the **cross product**, says which way `b` turns from `a`: it is positive when `b`
+points to the left of `a` (counter-clockwise), negative when it points to the right (clockwise), and
+0 when the two are parallel. So it answers questions such as which way to steer towards a target:
+
+```mojo
+# In `update`, with `heading` and `position` fields and a `target` point:
+var facing = Vector.from_angle(self.heading)
+var to_target = target - self.position
+if facing.cross(to_target) > 0:
+    self.heading += 3 * app.time.delta  # the target is to the left
+else:
+    self.heading -= 3 * app.time.delta  # the target is to the right
+```
+
 ## Between two values
 
 `a.lerp(b, t)` is the point, or the vector, a fraction `t` of the way from `a` to `b`: 0 is `a`, 1

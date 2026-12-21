@@ -7,7 +7,6 @@ from ._shared import (
     _MAX_ARC_BEZIER_ANGLE,
     _MAX_ARC_FLATTEN_SEGMENTS,
     _RADIUS_EPSILON,
-    _cross,
     _in_sweep,
     _normalized_sweep,
 )
@@ -269,7 +268,7 @@ struct Arc(Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable):
         # exactly when it is on the arc; a tangent just short of the circle
         # after rounding still gets its one touching point.
         var length = sqrt(len_sq)
-        var h = abs(_cross(d, f)) / length
+        var h = abs(d.cross(f)) / length
         if h > self.radius * (1.0 + _RADIUS_EPSILON):
             return False
         var t_near = -f.dot(d) / len_sq

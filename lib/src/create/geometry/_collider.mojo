@@ -1,7 +1,6 @@
 from std.math import min, max
 from create.math import Point
 from ._shared import (
-    _cross,
     _orientation,
     _segments_meet,
 )
@@ -115,7 +114,7 @@ def _segment_distance_squared(p: Point, a: Point, b: Point) -> Float64:
         return offset.dot(offset)
     if t >= length_squared:
         return p.distance_squared(b)
-    var across = _cross(along, offset)
+    var across = along.cross(offset)
     return across * across / length_squared
 
 

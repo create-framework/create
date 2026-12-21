@@ -41,7 +41,7 @@ def _closest_on_segment(p: Point, a: Point, b: Point) -> Point:
 
 
 def _orientation(a: Point, b: Point, c: Point) -> Int:
-    var cross = _cross(b - a, c - a)
+    var cross = (b - a).cross(c - a)
     if cross > 0.0:
         return 1
     if cross < 0.0:
@@ -89,20 +89,6 @@ def _rounded_closest(q: Point, p: Point, r: Float64) -> Point:
     return q + d * (r / sqrt(distance_squared))
 
 
-def _cross(a: Vector, b: Vector) -> Float64:
-    """The cross product of `a` and `b`, exactly zero whenever its two
-    products are equal. Written as one subtraction, the compiler may fuse
-    it into a multiply-add, which leaves the rounding of the second product
-    behind: parallel vectors, a vector with itself even, would come out not
-    quite parallel. The sign is the subtraction's either way, as rounding
-    keeps the order of the two products."""
-    var left = a.x * b.y
-    var right = a.y * b.x
-    if left == right:
-        return 0.0
-    return left - right
-
-
 def _normalized_sweep(
     start_angle: Float64, sweep_angle: Float64
 ) -> Tuple[Float64, Float64]:
@@ -135,12 +121,12 @@ def _in_sweep(v: Vector, start_angle: Float64, sweep_angle: Float64) -> Bool:
     var u1 = Vector.from_angle(start_angle + sweep_angle)
     if sweep_angle <= PI:
         return (
-            _cross(u0, v) >= -slack
-            and _cross(v, u1) >= -slack
+            u0.cross(v) >= -slack
+            and v.cross(u1) >= -slack
             and v.dot(Vector.from_angle(start_angle + sweep_angle / 2.0))
             >= -slack
         )
-    return not (_cross(u1, v) > slack and _cross(v, u0) > slack)
+    return not (u1.cross(v) > slack and v.cross(u0) > slack)
 
 
 # A curve that crosses a region's boundary only at known points is wholly
@@ -155,12 +141,12 @@ def _cut_at_line(l: Line, other: Line, mut cuts: List[Float64]):
     two run along the same line."""
     var d = l.end - l.start
     var e = other.end - other.start
-    var across = _cross(d, e)
+    var across = d.cross(e)
     if across != 0.0:
-        cuts.append(_cross(other.start - l.start, e) / across)
-    elif (
-        _cross(other.start - l.start, d) == 0.0 and d.magnitude_squared() > 0.0
-    ):
+        cuts.append((other.start - l.start).cross(e) / across)
+    elif (other.start - l.start).cross(
+        d
+    ) == 0.0 and d.magnitude_squared() > 0.0:
         cuts.append((other.start - l.start).dot(d) / d.magnitude_squared())
         cuts.append((other.end - l.start).dot(d) / d.magnitude_squared())
 

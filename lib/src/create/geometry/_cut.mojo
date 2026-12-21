@@ -32,7 +32,7 @@ from .region import Region
 from .shape import Shape
 from ._combine import _Flat, _Kept, _Vertex, _add_loop, _overlay, _trace
 from ._rings import _Rings, _contains_point
-from ._shared import _closest_on_segment, _cross
+from ._shared import _closest_on_segment
 
 
 def _cut[R: Region, C: Curve](region: R, curve: C) -> Tuple[Shape, Shape]:
@@ -221,7 +221,7 @@ def _centroid(corners: List[Point]) -> Point:
     for i in range(1, len(corners) - 1):
         var a = corners[i] - origin
         var b = corners[i + 1] - origin
-        var w = _cross(a, b)
+        var w = a.cross(b)
         x += (a.x + b.x) * w
         y += (a.y + b.y) * w
         twice += w
@@ -255,4 +255,4 @@ def _is_left_of(along: List[Point], p: Point) -> Bool:
         direction = (b - a).normalize() + (along[best + 2] - b).normalize()
     elif q == a and best > 0:
         direction = (a - along[best - 1]).normalize() + (b - a).normalize()
-    return _cross(direction, p - q) >= 0.0
+    return direction.cross(p - q) >= 0.0
