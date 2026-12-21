@@ -1,6 +1,6 @@
 """Raw `libsndfile` bindings via `std.ffi._DLHandle`, decoding OGG/FLAC/MP3
 (anything but WAV, which stays on the zero-dependency `SDL_LoadWAV` path in
-`_sdl_audio.mojo`). Same idiom as that file: opaque `Int` handles, own
+`_sdl_audio.mojo`), and encoding WAV, FLAC, OGG, and MP3 for `Sound.save`. Same idiom as that file: opaque `Int` handles, own
 `_DLHandle`, raise with the library's own error string on every failure.
 
 `SF_INFO` (from `sndfile.h`) is
@@ -17,10 +17,37 @@ from create._bytes import cstr as _cstr
 from create._library import load_library
 
 comptime SFM_READ: Int32 = 0x10
+comptime SFM_WRITE: Int32 = 0x20
 comptime _SF_INFO_SIZE = 32
 comptime _OFF_FRAMES = 0
 comptime _OFF_SAMPLERATE = 8
 comptime _OFF_CHANNELS = 12
+comptime _OFF_FORMAT = 16
+
+# `SF_INFO.format`: a container's major format with an encoding's subtype.
+comptime _SF_FORMAT_WAV: Int32 = 0x010000
+comptime _SF_FORMAT_FLAC: Int32 = 0x170000
+comptime _SF_FORMAT_OGG: Int32 = 0x200000
+comptime _SF_FORMAT_MPEG: Int32 = 0x230000
+comptime _SF_FORMAT_PCM_16: Int32 = 0x0002
+comptime _SF_FORMAT_VORBIS: Int32 = 0x0060
+comptime _SF_FORMAT_MPEG_LAYER_III: Int32 = 0x0082
+
+
+def sound_format(path: String) -> Int32:
+    """The format a sound saved to `path` is written in, chosen by its
+    extension, in any case: `.wav` and `.flac` hold 16-bit samples, `.ogg`
+    Vorbis, and `.mp3` MPEG layer III. `0` for any other extension."""
+    var lowered = path.lower()
+    if lowered.endswith(".wav"):
+        return _SF_FORMAT_WAV | _SF_FORMAT_PCM_16
+    if lowered.endswith(".flac"):
+        return _SF_FORMAT_FLAC | _SF_FORMAT_PCM_16
+    if lowered.endswith(".ogg"):
+        return _SF_FORMAT_OGG | _SF_FORMAT_VORBIS
+    if lowered.endswith(".mp3"):
+        return _SF_FORMAT_MPEG | _SF_FORMAT_MPEG_LAYER_III
+    return 0
 
 
 struct SndFile:
@@ -83,3 +110,60 @@ struct SndFile:
 
         samples.shrink(Int(read_frames) * Int(channels))
         return samples^, channels, samplerate
+
+    def save(
+        self,
+        path: String,
+        samples: List[Int16],
+        channels: Int,
+        sample_rate: Int,
+        format: Int32,
+    ) raises:
+        """Encode interleaved S16 PCM to `path` in `format`, from
+        `sound_format`, and close it. A failure leaves whatever was written
+        for the caller to remove.
+
+        The samples go in as floats, which `libsndfile` scales back by 32767
+        for a 16-bit file, so every sample of a WAV or FLAC is kept. Its
+        MP3 encoder garbles 16-bit stereo samples written as integers.
+        """
+        var info = List[UInt8](length=_SF_INFO_SIZE, fill=0)
+        var base = info.unsafe_ptr()
+        base.unsafe_offset(_OFF_SAMPLERATE).unsafe_bitcast[Int32]()[] = Int32(
+            sample_rate
+        )
+        base.unsafe_offset(_OFF_CHANNELS).unsafe_bitcast[Int32]()[] = Int32(
+            channels
+        )
+        base.unsafe_offset(_OFF_FORMAT).unsafe_bitcast[Int32]()[] = format
+        var cpath = _cstr(path)
+        var handle = self.lib.call["sf_open", Int](
+            cpath.unsafe_ptr(), SFM_WRITE, info.unsafe_ptr()
+        )
+        if handle == 0:
+            var err = self.lib.call[
+                "sf_strerror", Pointer[UInt8, MutUntrackedOrigin]
+            ](Int(0))
+            raise Error(
+                "cannot encode the sound (",
+                String(unsafe_from_utf8_ptr=err),
+                ")",
+            )
+
+        var floats = List[Float32](capacity=len(samples))
+        for sample in samples:
+            floats.append(Float32(sample) / 32767.0)
+        var frames = Int64(len(samples) // channels)
+        var written = self.lib.call["sf_writef_float", Int64](
+            handle, floats.unsafe_ptr(), frames
+        )
+        if written != frames:
+            var reason = self.lib.call[
+                "sf_strerror", Pointer[UInt8, MutUntrackedOrigin]
+            ](handle)
+            var detail = String(unsafe_from_utf8_ptr=reason)
+            _ = self.lib.call["sf_close", Int32](handle)
+            raise Error("cannot write the samples (", detail, ")")
+        # Closing finishes the file: an encoder writes what it holds back.
+        if self.lib.call["sf_close", Int32](handle) != 0:
+            raise Error("cannot write the samples")

@@ -378,6 +378,21 @@ def create_sound_load(
 
 
 @export
+def create_sound_save(
+    sound: Int, path: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != layout_of[Sound]():
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Sound](sound)._save(at[String](path))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
 def create_sound_synthesize(
     synth: Int, duration: Int, sample_rate: Int, sound: Int, layout: Int
 ) abi("C") -> Bool:

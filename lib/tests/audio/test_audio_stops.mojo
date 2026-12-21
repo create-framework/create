@@ -26,6 +26,17 @@ def test_sample_format() raises:
     )
 
 
+def test_save_extension() raises:
+    assert_stops(
+        "stops_audio.mojo",
+        "save-extension",
+        (
+            'Sound.save: path must end in ".wav", ".flac", ".ogg", or ".mp3",'
+            ' got "sound.aiff"'
+        ),
+    )
+
+
 def test_oscillator() raises:
     assert_stops(
         "stops_audio.mojo",

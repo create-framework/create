@@ -12,7 +12,7 @@ analysis](../../../../docs/guide/media/sound-analysis.md) pages cover using it, 
 
 | File | Role |
 |---|---|
-| `sound.mojo` | `Sound`, the asset: 16-bit samples behind an `ArcPointer`, loaded through the compiled library, built from samples, or rendered from a synth by `Sound.synthesize` |
+| `sound.mojo` | `Sound`, the asset: 16-bit samples behind an `ArcPointer`, loaded and saved through the compiled library, built from samples, or rendered from a synth by `Sound.synthesize` |
 | `audio.mojo` | `Audio`, the device: its playback slots, the public calls on a `Playback`, the synth setters, and the audio clock |
 | `playback.mojo` | `Playback`, a slot's index and generation packed into one `Int` |
 | `oscillator.mojo`, `envelope.mojo`, `filter.mojo`, `synth.mojo` | The parts of a synth, as values |
@@ -22,7 +22,7 @@ analysis](../../../../docs/guide/media/sound-analysis.md) pages cover using it, 
 | `_tap.mojo` | `_Tap` and `_postmix`, the device's postmix callback, which counts the frames mixed and keeps the latest |
 | `_listener.mojo` | `_Listener` and `_listen`, a microphone's recording stream's callback |
 | `_analyser.mojo`, `_fft.mojo` | `_Ring`, the latest samples a source writes, and `_Analyser`, which measures them: level and spectrum |
-| `_sdl_audio.mojo`, `_sndfile.mojo` | The SDL3 and libsndfile bindings |
+| `_sdl_audio.mojo`, `_sndfile.mojo` | The SDL3 and libsndfile bindings: SDL decodes WAV, and libsndfile decodes every other format and encodes every format `Sound.save` writes |
 
 ## Playbacks and streams
 

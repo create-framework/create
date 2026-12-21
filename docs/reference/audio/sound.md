@@ -95,3 +95,26 @@ def sample(self, frame: Int, channel: Int = Int(0)) -> Float64
 ```
 
 The sample of `channel` in `frame`, from `-1.0` to `1.0`, as `from_samples` takes them. Outside the sound it is `0.0`, silence.
+
+### `save`
+
+```mojo
+def save(self, path: String) raises
+```
+
+Save the sound to a file, replacing anything there, in the format the file's extension names, in any case: WAV (`.wav`) or FLAC (`.flac`) keep every sample as it is, and OGG (`.ogg`) or MP3 (`.mp3`) make a smaller file that loses a little of the sound.
+
+```mojo
+sound.save(save_path("my-game", "recording.wav"))
+```
+
+The save happens whole or not at all, as `save_text`'s does: a crash
+or a power cut during the save leaves the old file as it was. A
+missing folder on the way is created. A relative `path` is resolved
+against the directory of the calling source file, as `load`'s is. A
+file that can't be written raises, naming the file, and so does a
+sound the format can't hold, such as MP3 at a sample rate it has no
+place for.
+
+The program stops unless `path` ends in `.wav`, `.flac`, `.ogg`, or
+`.mp3`.
