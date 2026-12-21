@@ -122,3 +122,8 @@ def main():
             microphone.set_smoothing(nan[DType.float64]())
         except:
             pass
+    elif which == "save-extension":
+        try:
+            Sound.from_samples(samples).save("sound.aiff")
+        except:
+            pass

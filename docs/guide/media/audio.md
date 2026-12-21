@@ -73,6 +73,11 @@ var chime = Sound.load("assets/chime.wav")
 - **Reading:** `channels()`, `sample_rate()`, `frame_count()`, and `duration()`, in seconds,
   describe the sound. `sample(frame, channel=0)` reads one sample back, from `-1.0` to `1.0`, and is
   `0.0` outside the sound, so drawing its waveform needs no checks for running off either end.
+- **Saving:** `sound.save(path)` writes the sound to a file, in the format the file's extension
+  names: WAV (`.wav`) or FLAC (`.flac`) keep every sample as it is, and OGG (`.ogg`) or MP3 (`.mp3`)
+  make a smaller file that loses a little of the sound. It replaces a file already there, whole or
+  not at all, as `save_text` does (see [Files](../data/files.md)), and raises, naming the path, for
+  a file it can't write. The program stops for any other extension.
 
 ## Playing
 

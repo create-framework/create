@@ -1,3 +1,5 @@
+from std.os import makedirs, remove
+from std.os.path import exists
 from std.testing import (
     TestSuite,
     assert_equal,
@@ -6,7 +8,7 @@ from std.testing import (
     assert_true,
 )
 from create.audio import Sound
-from create.audio.sound import _LoadSound
+from create.audio.sound import _LoadSound, _SaveSound
 from create._native import (
     DIFFERENT_VERSION,
     Slot,
@@ -15,10 +17,32 @@ from create._native import (
     layout_of,
 )
 from create.files import source_path
+from create.math import TAU, sin
+
+comptime SCRATCH = "/tmp/create_test_sound/"
 
 
 def _fixture(name: String) -> String:
     return source_path("../fixtures/" + name)
+
+
+def _scratch(name: String) raises -> String:
+    makedirs(SCRATCH, exist_ok=True)
+    var path = SCRATCH + name
+    if exists(path):
+        remove(path)
+    return path
+
+
+def _stereo_tone() -> Sound:
+    """A quarter of a second of 440 Hz on the left and 660 Hz on the right,
+    at 22050 samples a second."""
+    var samples = List[Float64](capacity=11025)
+    for i in range(5512):
+        var t = Float64(i) / 22050.0
+        samples.append(0.5 * sin(TAU * 440.0 * t))
+        samples.append(0.25 * sin(TAU * 660.0 * t))
+    return Sound.from_samples(samples, channels=2, sample_rate=22050)
 
 
 def test_from_samples_scales_to_16_bit() raises -> None:
@@ -159,6 +183,104 @@ def test_load_a_file_with_no_samples_raises() raises -> None:
         contains=String("Sound.load: the file has no samples: ", path)
     ):
         _ = Sound.load(path)
+
+
+def test_save_as_wav_or_flac_keeps_every_sample() raises -> None:
+    var sound = _stereo_tone()
+    for extension in [".wav", ".FLAC"]:
+        var path = _scratch(String("tone", extension))
+        sound.save(path)
+        var saved = Sound.load(path)
+        assert_equal(saved.channels(), 2)
+        assert_equal(saved.sample_rate(), 22050)
+        assert_equal(saved.frame_count(), sound.frame_count())
+        for i in range(len(sound._samples[])):
+            assert_equal(saved._samples[][i], sound._samples[][i])
+
+
+def test_save_as_ogg_or_mp3_keeps_the_sound_close() raises -> None:
+    # Both formats lose a little, and MP3 pads the start, so compare the
+    # loudness rather than the samples.
+    var sound = _stereo_tone()
+    for extension in [".ogg", ".mp3"]:
+        var path = _scratch(String("tone", extension))
+        sound.save(path)
+        var saved = Sound.load(path)
+        assert_equal(saved.channels(), 2)
+        assert_equal(saved.sample_rate(), 22050)
+        assert_true(saved.frame_count() >= sound.frame_count())
+        var peak = 0.0
+        for frame in range(saved.frame_count()):
+            peak = max(peak, abs(saved.sample(frame)))
+        assert_true(abs(peak - 0.5) < 0.05, String(extension, ": ", peak))
+
+
+def test_save_replaces_a_file_and_leaves_nothing_beside_it() raises -> None:
+    var path = _scratch("replaced.wav")
+    with open(path, "w") as file:
+        file.write("not a sound")
+    _stereo_tone().save(path)
+    assert_equal(Sound.load(path).frame_count(), 5512)
+    assert_false(exists(path + ".partial"))
+
+
+def test_save_creates_missing_folders() raises -> None:
+    var path = _scratch("new/folder/tone.wav")
+    _stereo_tone().save(path)
+    assert_equal(Sound.load(path).channels(), 2)
+
+
+def test_save_to_a_folder_raises_naming_the_file() raises -> None:
+    var path = String(SCRATCH, "a-folder.wav")
+    makedirs(path, exist_ok=True)
+    with assert_raises(
+        contains=String(
+            "Sound.save: cannot replace the file (is a directory): ", path
+        )
+    ):
+        _stereo_tone().save(path)
+    assert_false(exists(path + ".partial"))
+
+
+def test_save_of_a_sound_the_format_cannot_hold_raises() raises -> None:
+    # MP3 has no place for 1000 samples a second.
+    var path = _scratch("slow.mp3")
+    var samples: List[Float64] = [0.0, 0.5, -0.5, 0.0]
+    try:
+        Sound.from_samples(samples, sample_rate=1000).save(path)
+    except e:
+        var message = String(e)
+        assert_true(
+            message.startswith("Sound.save: cannot encode the sound ("),
+            message,
+        )
+        assert_true(message.endswith(String("): ", path)), message)
+        assert_false(exists(path))
+        assert_false(exists(path + ".partial"))
+        return
+    raise Error("expected Sound.save to raise")
+
+
+def test_save_keeps_the_extremes() raises -> None:
+    var samples: List[Float64] = [-1.0, 1.0, 0.0]
+    var path = _scratch("extremes.wav")
+    Sound.from_samples(samples).save(path)
+    var saved = Sound.load(path)
+    for i in range(3):
+        assert_equal(saved.sample(i), samples[i])
+
+
+def test_a_save_from_another_layout_is_refused() raises -> None:
+    var sound = _stereo_tone()
+    var path = String("/nonexistent/a.wav")
+    var error = Slot(String())
+    var ok = entry[_SaveSound, "create_sound_save"]()(
+        address(sound), address(path), layout_of[Sound]() + 1, error.address()
+    )
+    assert_false(ok)
+    assert_equal(error^.take(), DIFFERENT_VERSION)
+    _ = sound^
+    _ = path^
 
 
 def test_a_load_from_another_layout_is_refused() raises -> None:

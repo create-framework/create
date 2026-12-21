@@ -12,11 +12,20 @@ from create._native import (
     entry,
     layout_of,
 )
-from create._path import _caller_relative, _file_read_error, _open_file
+from create._path import (
+    _caller_relative,
+    _file_open_error,
+    _file_read_error,
+    _open_file,
+    _partial_file,
+    _remove_if_there,
+    _replace_with_partial,
+    _sync_file,
+)
 from create._stop import _stop
 
 from ._sdl_audio import SDLAudio
-from ._sndfile import SndFile
+from ._sndfile import SndFile, sound_format
 from ._voice import _Voice
 from .synth import Synth
 from create.math import Number
@@ -32,6 +41,11 @@ comptime _LoadSound = def(Int, Int, Int, Int) thin abi("C") -> Bool
 `Optional[Sound]` to load into, the program's `layout_of[Sound]()`, and the
 address of the error `String`; `False`, having written the error, if the
 file can't be read or decoded or the layouts differ."""
+comptime _SaveSound = def(Int, Int, Int, Int) thin abi("C") -> Bool
+"""`create_sound_save`: the addresses of the `Sound` and of the resolved
+path, the program's `layout_of[Sound]()`, and the address of the error
+`String`; `False`, having written the error, if the file can't be written or
+the layouts differ."""
 
 
 struct Sound(Copyable, ImplicitlyCopyable, Movable):
@@ -160,6 +174,81 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
             _channels=Int(decoded[1]),
             _sample_rate=Int(decoded[2]),
         )
+
+    @always_inline
+    def save(self, path: String) raises:
+        """Save the sound to a file, replacing anything there, in the format
+        the file's extension names, in any case: WAV (`.wav`) or FLAC
+        (`.flac`) keep every sample as it is, and OGG (`.ogg`) or MP3
+        (`.mp3`) make a smaller file that loses a little of the sound.
+
+        ```mojo
+        sound.save(save_path("my-game", "recording.wav"))
+        ```
+
+        The save happens whole or not at all, as `save_text`'s does: a crash
+        or a power cut during the save leaves the old file as it was. A
+        missing folder on the way is created. A relative `path` is resolved
+        against the directory of the calling source file, as `load`'s is. A
+        file that can't be written raises, naming the file, and so does a
+        sound the format can't hold, such as MP3 at a sample rate it has no
+        place for.
+
+        The program stops unless `path` ends in `.wav`, `.flac`, `.ogg`, or
+        `.mp3`.
+        """
+        var resolved = _caller_relative(path)
+        if sound_format(resolved) == 0:
+            _stop(
+                "Sound.save",
+                String(
+                    (
+                        'path must end in ".wav", ".flac", ".ogg", or ".mp3",'
+                        ' got "'
+                    ),
+                    path,
+                    '"',
+                ),
+                call_location(),
+            )
+        var error = Slot(String())
+        try:
+            var ok = entry[_SaveSound, "create_sound_save"]()(
+                address(self),
+                address(resolved),
+                layout_of[Sound](),
+                error.address(),
+            )
+            _ = resolved^  # passed by address only: kept alive past the call
+            check(ok, error^)
+        except e:
+            raise Error("Sound.save: ", e)
+
+    def _save(self, path: String) raises:
+        """`save`, to a path already resolved: the library's half."""
+        var partial = _partial_file(path)
+        # Opened here first, so a file that can't be created raises the
+        # system's reason, as every other save does.
+        try:
+            var file = open(partial, "w")
+            file.close()
+        except e:
+            raise _file_open_error(path, e, opened=partial)
+        try:
+            SndFile().save(
+                partial,
+                self._samples[],
+                self._channels,
+                self._sample_rate,
+                sound_format(path),
+            )
+        except e:
+            _remove_if_there(partial)
+            # An encoder may include the filename in its own explanation.
+            var reason = String(e).replace(partial, "the file")
+            raise Error(reason, ": ", path)
+        _sync_file(path, partial)
+        _replace_with_partial(path, partial)
 
     @staticmethod
     @always_inline

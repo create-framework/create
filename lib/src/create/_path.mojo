@@ -115,11 +115,7 @@ def _write_text_file(path: String, text: String) raises:
     A `path` that is a symbolic link saves to the file it links to, and the
     link stays. The new file keeps the old one's permissions.
     """
-    var target = realpath(path) if exists(path) else path
-    var folder = String(target[byte = : target.rfind("/")])
-    if folder != "":
-        _make_folder(folder)
-    var partial = target + ".partial"
+    var partial = _partial_file(path)
     var file: FileHandle
     try:
         file = open(partial, "w")
@@ -143,6 +139,31 @@ def _write_text_file(path: String, text: String) raises:
         _ = file^  # closed as it is dropped, before it is removed
         _remove_if_there(partial)
         raise error.take()
+    _replace_with_partial(path, partial)
+
+
+comptime _PARTIAL = ".partial"
+
+
+def _partial_file(path: String) raises -> String:
+    """The temporary file a save of `path` writes first, as
+    `_write_text_file` describes: beside the file `path` names, with any
+    missing folders on the way to it created. Once it is written and flushed
+    to the disk, `_replace_with_partial` moves it into place."""
+    var target = realpath(path) if exists(path) else path
+    var folder = String(target[byte = : target.rfind("/")])
+    if folder != "":
+        _make_folder(folder)
+    return target + _PARTIAL
+
+
+def _replace_with_partial(path: String, partial: String) raises:
+    """Rename `partial`, from `_partial_file(path)`, over the file it stands
+    beside, giving it the old file's permissions, and flush the folder. A
+    failure removes `partial` and raises, naming `path`."""
+    var target = String(
+        partial[byte = : partial.byte_length() - _PARTIAL.byte_length()]
+    )
     try:
         if exists(target):
             _copy_permissions(target, partial)
@@ -150,7 +171,24 @@ def _write_text_file(path: String, text: String) raises:
     except e:
         _remove_if_there(partial)
         raise Error("cannot replace the file (", e, "): ", path)
-    _sync_folder(folder)
+    _sync_folder(String(target[byte = : target.rfind("/")]))
+
+
+def _sync_file(path: String, partial: String) raises:
+    """Flush `partial`, a file another library wrote and closed, to the disk.
+    A failure removes it and raises, naming `path`, the file being saved."""
+    var synced = False
+    try:
+        with open(partial, "r") as handle:
+            synced = (
+                external_call["fsync", Int32](Int32(handle._get_raw_fd())) == 0
+            )
+    except:
+        pass
+    if not synced:
+        var reason = String(get_errno()).lower()
+        _remove_if_there(partial)
+        raise Error("cannot write the file (", reason, "): ", path)
 
 
 def _synced(file: FileHandle) -> Bool:

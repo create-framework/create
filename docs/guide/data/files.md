@@ -87,12 +87,13 @@ save_text(save_path("my-game", "settings.txt"), self.settings)
 
 ## Saves happen whole
 
-**A save never leaves a half-written file.** `save_text`, `JSON.save`, and `Table.save` first write
-to a temporary file beside the one they save, named after it with `.partial` on the end, and wait
-until the disk holds it. Then they rename it over the old file, which the system does in one step.
-So if the program crashes or the power goes out during a save, the old file is still there, whole,
-and the player loses only what the save would have added. A save that fails removes its temporary
-file and raises. A crash can leave the `.partial` file behind, and the next save replaces it.
+**A save never leaves a half-written file.** `save_text`, `JSON.save`, `Table.save`, and
+`Sound.save` first write to a temporary file beside the one they save, named after it with
+`.partial` on the end, and wait until the disk holds it. Then they rename it over the old file,
+which the system does in one step. So if the program crashes or the power goes out during a save,
+the old file is still there, whole, and the player loses only what the save would have added. A save
+that fails removes its temporary file and raises. A crash can leave the `.partial` file behind, and
+the next save replaces it.
 
 The new file keeps the old one's permissions. A save to a symbolic link saves to the file the link
 points to, and leaves the link in place.
@@ -112,9 +113,9 @@ var player = Image.load("assets/player.png")
 ```
 
 - **Every loader and saver works this way:** `Image.load`, `Animation.from_folder`, `Font.load`
-  (both paths), `Sound.load`, `Table.load` and `save`, `JSON.load` and `save`, `load_text`,
-  `save_text`, `list_folder`, `make_folder`, `path_exists`, and the canvas's `save_image`,
-  `save_screenshot`, and `start_recording`. An absolute path is used as it is.
+  (both paths), `Sound.load` and `save`, `Table.load` and `save`, `JSON.load` and `save`,
+  `load_text`, `save_text`, `list_folder`, `make_folder`, `path_exists`, and the canvas's
+  `save_image`, `save_screenshot`, and `start_recording`. An absolute path is used as it is.
 - **A call in another file** resolves against that file, as Python's `__file__` does: a helper in
   `game/enemies/spawn.mojo` loading `"sprites/bat.png"` opens `game/enemies/sprites/bat.png`.
 - **Built programs:** the caller's path is baked in at compile time, so a `mojo build` binary finds
