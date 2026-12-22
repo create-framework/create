@@ -5,6 +5,10 @@ from std.sys import size_of
 
 from create.color.blend_mode import BlendMode
 from create.color.color import Color, _multiplied
+from create.color.color import _tinted as _tinted_color
+from create.image._source import _Source
+from create.math.transform import Transform
+from ._shader_paint import _ShadeRow, _ShaderPaint
 from create.text.font import _GlyphInfo
 from create.drawing.gradient import (
     Gradient,
@@ -394,11 +398,76 @@ def _over_pixel[o: Origin[mut=True]](px: Pointer[UInt8, o], off: Int, c: Color):
 
 
 @fieldwise_init
-struct _Shader(Copyable, ImplicitlyCopyable, Movable):
+struct _PlacedGradient(Copyable, ImplicitlyCopyable, Movable):
     """A gradient placed in device pixels: what a gradient fill samples."""
 
     var gradient: Gradient
     var mapping: _DeviceMapping
+
+
+comptime _SHADE_CHUNK = 256
+"""How many pixels `_PlacedShader.shade_run` asks the shader for at once."""
+
+
+@fieldwise_init
+struct _PlacedShader(Copyable, ImplicitlyCopyable, Movable):
+    """A program's shader placed in device pixels: what a shader fill, a
+    shader background, or a filter shades. `to_position` and `to_local` map
+    a device pixel's centre to the `Pixel`'s `position` and `local`, and
+    `tint` multiplies the colours it gives."""
+
+    var paint: _ShaderPaint
+    var to_position: Transform
+    var to_local: Transform
+    var source: _Source
+    var tint: Color
+
+    def shade(
+        self,
+        x: Int,
+        y: Int,
+        count: Int,
+        colors: Pointer[UInt8, MutUntrackedOrigin],
+    ):
+        """Write the colours of pixels `x` to `x + count - 1` of row `y` to
+        `colors`, four bytes each, tinted."""
+        var row = _ShadeRow(
+            y=y,
+            x=x,
+            count=count,
+            to_position=self.to_position,
+            to_local=self.to_local,
+            source=self.source,
+            colors=colors,
+        )
+        self.paint.shade(row)
+        if self.tint != Color.WHITE:
+            for i in range(count):
+                var off = i * 4
+                var c = _tinted_color(
+                    Color(
+                        colors[unsafe_offset=off],
+                        colors[unsafe_offset=off + 1],
+                        colors[unsafe_offset=off + 2],
+                        colors[unsafe_offset=off + 3],
+                    ),
+                    self.tint,
+                )
+                colors[unsafe_offset=off] = c.red
+                colors[unsafe_offset=off + 1] = c.green
+                colors[unsafe_offset=off + 2] = c.blue
+                colors[unsafe_offset=off + 3] = c.alpha
+
+    def at(self, x: Int, y: Int) -> Color:
+        """The colour of device pixel `(x, y)`, tinted."""
+        var bytes = List[UInt8](length=4, fill=0)
+        self.shade(
+            x,
+            y,
+            1,
+            bytes.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
+        )
+        return Color(bytes[0], bytes[1], bytes[2], bytes[3])
 
 
 @fieldwise_init
@@ -442,37 +511,49 @@ struct FillPaint(Copyable, ImplicitlyCopyable, Movable):
     """
 
     var color: Color
-    var shader: Optional[_Shader]
+    var gradient: Optional[_PlacedGradient]
+    var shader: Optional[_PlacedShader]
     var inset: Optional[_InsetShade]
 
     @implicit
     @always_inline
     def __init__(out self, color: Color):
         self.color = color
+        self.gradient = None
         self.shader = None
         self.inset = None
 
     def __init__(out self, gradient: Gradient, mapping: _DeviceMapping):
         self.color = Color.TRANSPARENT
-        self.shader = _Shader(gradient, mapping)
+        self.gradient = _PlacedGradient(gradient, mapping)
+        self.shader = None
+        self.inset = None
+
+    def __init__(out self, shader: _PlacedShader):
+        self.color = Color.TRANSPARENT
+        self.gradient = None
+        self.shader = shader
         self.inset = None
 
     def __init__(out self, base: FillPaint, inset: _InsetShade):
         """`base` with the inset shadow `inset` over it."""
         self.color = base.color
+        self.gradient = base.gradient
         self.shader = base.shader
         self.inset = inset
 
     def _per_pixel(self) -> Bool:
-        """Whether the colour changes from pixel to pixel: a gradient, or an
-        inset shadow mixed in."""
-        return Bool(self.shader) or Bool(self.inset)
+        """Whether the colour changes from pixel to pixel: a gradient, a
+        shader, or an inset shadow mixed in."""
+        return Bool(self.gradient) or Bool(self.shader) or Bool(self.inset)
 
     def _at(self, x: Int, y: Int) -> Color:
         """The colour this paints pixel `(x, y)`, sampled at its centre."""
         var base = self.color
         if self.shader:
-            ref shader = self.shader.value()
+            base = self.shader.value().at(x, y)
+        elif self.gradient:
+            ref shader = self.gradient.value()
             ref m = shader.mapping
             var xc = Float64(x) + 0.5
             var yc = Float64(y) + 0.5
@@ -488,7 +569,9 @@ struct FillPaint(Copyable, ImplicitlyCopyable, Movable):
         if self.inset:
             return False
         if self.shader:
-            return not self.shader.value().gradient._visible()
+            return self.shader.value().tint.alpha == 0
+        if self.gradient:
+            return not self.gradient.value().gradient._visible()
         return self.color.alpha == 0
 
 
@@ -497,17 +580,48 @@ def _shade_span[
 ](s: Surface[o], off: Int, count: Int, paint: FillPaint, cover: Int = 255):
     """`fill_span` for a paint whose colour changes per pixel, each pixel's
     colour from its centre, its alpha scaled by a clip's `cover`. A gradient
-    alone is shaded four pixels at a time (`_shade_gradient`); an inset
-    shadow mixed in is shaded and composited one pixel at a time through
-    `blend`."""
+    alone is shaded four pixels at a time (`_shade_gradient`), and a shader
+    alone a run at a time (`_shade_shader`); an inset shadow mixed in is
+    shaded and composited one pixel at a time through `blend`."""
     if not paint.inset:
-        _shade_gradient(s, off, count, paint.shader.value(), cover)
+        if paint.shader:
+            _shade_shader(s, off, count, paint.shader.value(), cover)
+        else:
+            _shade_gradient(s, off, count, paint.gradient.value(), cover)
         return
     var index = off // 4
     var y = index // s.width
     var x0 = index - y * s.width
     for i in range(count):
         blend(s, off + i * 4, _kept(paint._at(x0 + i, y), cover))
+
+
+def _shade_shader[
+    o: Origin[mut=True]
+](s: Surface[o], off: Int, count: Int, shader: _PlacedShader, cover: Int):
+    """`_shade_span` for a shader alone: its colours asked for a chunk of
+    the run at a time, each composited as `blend` would."""
+    var index = off // 4
+    var y = index // s.width
+    var x0 = index - y * s.width
+    var colors = List[UInt8](length=min(count, _SHADE_CHUNK) * 4, fill=0)
+    var out = colors.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin]()
+    var done = 0
+    while done < count:
+        var n = min(count - done, _SHADE_CHUNK)
+        shader.shade(x0 + done, y, n, out)
+        for i in range(n):
+            var k = i * 4
+            var c = Color(
+                out[unsafe_offset=k],
+                out[unsafe_offset=k + 1],
+                out[unsafe_offset=k + 2],
+                out[unsafe_offset=k + 3],
+            )
+            blend(s, off + (done + i) * 4, _kept(c, cover))
+        done += n
+    # Written through the untracked `out` alone, so kept alive by hand.
+    _ = colors^
 
 
 @always_inline
@@ -538,7 +652,7 @@ def _lanes_of(c: Color) -> SIMD[DType.uint16, 16]:
 
 def _shade_gradient[
     o: Origin[mut=True]
-](s: Surface[o], off: Int, count: Int, shader: _Shader, cover: Int):
+](s: Surface[o], off: Int, count: Int, shader: _PlacedGradient, cover: Int):
     """`_shade_span` for a gradient alone: four pixels at a time, each the
     colour `Gradient._sample` gives it, composited as `blend` would.
 

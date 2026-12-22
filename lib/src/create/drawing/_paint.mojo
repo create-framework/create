@@ -18,6 +18,7 @@ from .stroke_dash import StrokeDash
 from create.color.blend_mode import BlendMode
 from create.color.color import Color
 from create.drawing.gradient import Gradient
+from ._shader_paint import _ShaderPaint
 from create.math.vector import Vector
 from create.text.font import Font
 from create.text.font_weight import FontWeight
@@ -31,6 +32,13 @@ struct Paint(Copyable, ImplicitlyCopyable, Movable):
     var fill_color: Color
     var fill_gradient: Optional[Gradient]
     """Paints the fill instead of `fill_color` while set."""
+    var fill_shader: Optional[_ShaderPaint]
+    """Paints the fill instead of `fill_color` while set, a program's own
+    shader; never set with `fill_gradient`."""
+    var fill_shader_tint: Color
+    """What the style's tint and opacity multiply a shader's colours by,
+    white while they change nothing: unlike a colour or a gradient's stops,
+    a shader's colours are known only when it is replayed."""
     var fill_enabled: Bool
     var stroke_color: Color
     var stroke_thickness: Float64
@@ -56,13 +64,27 @@ struct Paint(Copyable, ImplicitlyCopyable, Movable):
         `fill_enabled` alone isn't enough: a fully transparent color, or a
         gradient whose every stop is, paints nothing either, and every
         rasteriser gate should skip that work rather than render an
-        invisible fill.
+        invisible fill. A shader's colours are known only when it shades, so
+        a shader fill is visible unless the tint or opacity hides it.
         """
         if not self.fill_enabled:
             return False
+        if self.fill_shader:
+            return self.fill_shader_tint.alpha > 0
         if self.fill_gradient:
             return self.fill_gradient.value()._visible()
         return self.fill_color.alpha > 0
+
+    def _fill_per_pixel(self) -> Bool:
+        """Whether the fill's colour changes from pixel to pixel: a gradient
+        or a shader."""
+        return Bool(self.fill_gradient) or Bool(self.fill_shader)
+
+    def _clear_fill_paints(mut self):
+        """Paint the fill in `fill_color` alone, dropping any gradient or
+        shader: for a shadow, which is one colour."""
+        self.fill_gradient = None
+        self.fill_shader = None
 
     def _stroke_visible(self) -> Bool:
         """Whether the stroke actually paints anything.

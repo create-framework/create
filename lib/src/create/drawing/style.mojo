@@ -12,6 +12,7 @@ from create.color.color_role import ColorRole
 from create.color.color_scheme import ColorScheme
 from create.color.optional_color import OptionalColor
 from create.drawing.gradient import Gradient
+from ._shader_paint import _ShaderPaint
 from create.text.font import Font
 from create.text.font_weight import FontWeight
 from create.math.vector import Vector
@@ -622,6 +623,9 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     var fill_gradient: Optional[Gradient]
     """Paints the fill instead of `fill_color` while set; `fill_color` is
     kept for when it is cleared."""
+    var fill_shader: Optional[_ShaderPaint]
+    """A program's shader, painting the fill instead of `fill_color` while
+    set, as `fill_gradient` does; the two are never set together."""
     var fill_enabled: Bool
     var stroke_color: Color
     var stroke_role: Optional[ColorRole]
@@ -695,6 +699,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         self.fill_color = fill.or_else(Color.WHITE)
         self.fill_role = None
         self.fill_gradient = fill_gradient
+        self.fill_shader = None
         self.fill_enabled = fill_enabled.or_else(
             Bool(fill) or Bool(fill_gradient)
         )
@@ -749,15 +754,17 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         """Apply `style`'s parts to this style, its colour roles taken from
         `colors`, as the canvas's style calls of the same names would apply
         them, each `*_enabled` after the parts it switches, so an explicit
-        `False` wins. A fill colour clears the gradient, and a gradient keeps
-        the colour, as `canvas.fill`'s overloads do."""
+        `False` wins. A fill colour clears the gradient or shader, and a
+        gradient or a shader keeps the colour, as `canvas.fill`'s overloads
+        do."""
         ref parts = style._parts[]
         if parts.fill._gradient:
-            self.fill_gradient = parts.fill._gradient
-            self.fill_enabled = True
+            self.set_fill_gradient(parts.fill._gradient.value())
+        elif parts.fill._shader:
+            self.set_fill_shader(parts.fill._shader.value())
         elif parts.fill:
             self.set_fill_color(parts.fill._color, colors)
-            self.fill_gradient = None
+            self.clear_fill_paints()
             self.fill_enabled = True
         if parts.stroke:
             self.set_stroke_color(parts.stroke, colors)
@@ -826,6 +833,31 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         self.fill_color = color.resolve(colors)
         self.fill_role = color.role()
 
+    def set_fill_gradient(mut self, gradient: Gradient):
+        """Paint the fill with `gradient`, replacing any shader, and switch
+        it on. The fill colour is kept."""
+        self.fill_gradient = gradient
+        self.fill_shader = None
+        self.fill_enabled = True
+
+    def set_fill_shader(mut self, shader: _ShaderPaint):
+        """Paint the fill with `shader`, replacing any gradient, and switch
+        it on. The fill colour is kept."""
+        self.fill_shader = shader
+        self.fill_gradient = None
+        self.fill_enabled = True
+
+    def fill_per_pixel(self) -> Bool:
+        """Whether the fill's colour changes from pixel to pixel: a gradient
+        or a shader."""
+        return Bool(self.fill_gradient) or Bool(self.fill_shader)
+
+    def clear_fill_paints(mut self):
+        """Paint the fill in its colour alone, dropping any gradient or
+        shader."""
+        self.fill_gradient = None
+        self.fill_shader = None
+
     def set_stroke_color(mut self, color: OptionalColor, colors: ColorScheme):
         """Set the stroke colour, as `set_fill_color` sets the fill's."""
         self.stroke_color = color.resolve(colors)
@@ -880,6 +912,8 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         return Paint(
             fill_color=self.fill_color,
             fill_gradient=self.fill_gradient,
+            fill_shader=self.fill_shader,
+            fill_shader_tint=Color.WHITE,
             fill_enabled=self.fill_enabled,
             stroke_color=self.stroke_color,
             stroke_thickness=thickness,

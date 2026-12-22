@@ -1238,6 +1238,14 @@ struct GLRenderer(Movable):
         scale: Float64,
     ) raises:
         """Emit one command's geometry. The blend state is already set."""
+        if c.paint.fill_shader:
+            # Not drawn on this backend yet: everything but the fill is.
+            if c.payload.isa[ClearPayload]():
+                return
+            var rest = c.copy()
+            rest.paint.fill_enabled = False
+            self._one(rest, images, text, width, height, scale)
+            return
         # A fill gradient's ramp row is looked up before its command emits
         # anything: claiming a row can flush the batch.
         if c.payload.isa[ClearPayload]():

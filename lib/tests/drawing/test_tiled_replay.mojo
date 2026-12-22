@@ -184,6 +184,39 @@ def test_gradients_match_in_windows() raises -> None:
     _for_every_window[_gradients]()
 
 
+@fieldwise_init
+struct _Rings(Shader):
+    """Rings around the origin, coloured by where the pixel lies across
+    what it shades."""
+
+    var spacing: Float64
+
+    def color(self, pixel: Pixel) -> Color:
+        var d = pixel.position.distance(Point(0, 0))
+        var t = (sin(d / self.spacing) + 1.0) / 2.0
+        return Color(
+            UInt8(t * 255.0),
+            UInt8(pixel.local.x * 255.0),
+            UInt8(pixel.local.y * 255.0),
+            200,
+        )
+
+
+def _shaders(mut canvas: Canvas) raises:
+    canvas.background(_Rings(3.0))
+    canvas.fill(_Rings(2.0))
+    canvas.stroke(Color.YELLOW)
+    canvas.circle((-20, 5), 30)
+    canvas.rotate(0.4)
+    canvas.fill(_Rings(5.0))
+    canvas.rectangle((25, -10), 50, 30)
+    canvas.polygon((-25, -20), (0, 20), (25, -20), (0, 15))
+
+
+def test_shaders_match_in_windows() raises -> None:
+    _for_every_window[_shaders]()
+
+
 def _clips(mut canvas: Canvas) raises:
     canvas.background(Color.WHITE)
     canvas.fill(Color.BLUE)

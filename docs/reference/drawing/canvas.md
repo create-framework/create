@@ -444,9 +444,31 @@ def fill(mut self, gradient: Gradient)
 
 Paint the inside of shapes with `gradient`, switching the fill on. It spans each shape's own bounding box, so it moves and turns with the shape; see `Gradient`. Only fills take one: strokes, text, and shadows keep their colours.
 
-Holds until a `fill(color)` or `fill(role)` replaces it or the frame
-ends. The fill colour is kept meanwhile, so `fill(color)` alone brings
-a solid back.
+Holds until another `fill` replaces it or the frame ends. The fill
+colour is kept meanwhile, so `fill(color)` alone brings a solid back.
+
+```mojo
+def fill[S: Shader](mut self, shader: S)
+```
+
+Paint the inside of shapes with `shader`, a program's own per-pixel effect, switching the fill on. Each pixel of a shape takes the colour `shader.color` gives it; see `Shader` and `Pixel`.
+
+A fill's `Pixel` has its `position` in the coordinates the shape
+was drawn in, so the shader moves and turns with the shape, and its
+`local` across the shape's own bounding box, as a `Gradient` spans
+it. A fill has no source: `pixel.color` and `pixel.sample` are
+`Color.TRANSPARENT`. Tint and opacity multiply the colours it gives.
+Only fills take one: strokes, text, and shadows keep their colours.
+
+The shader is copied, so changing it afterwards changes nothing
+already set: build a new one with new settings and call `fill`
+again. Holds until another `fill` replaces it or the frame ends.
+
+```mojo
+# In `update`:
+canvas.fill(Ripple(app.time.elapsed, (0, 0)))
+canvas.circle((0, 0), 120)
+```
 
 ### `stroke`
 
@@ -616,6 +638,19 @@ over it as usual.
 
 Like a colour, it replaces the autoclear if every stop
 is opaque, and blends over what is there otherwise.
+
+```mojo
+def background[S: Shader](mut self, shader: S)
+```
+
+Paint the whole framebuffer with `shader`: a backdrop worked out pixel by pixel, such as a field of noise.
+
+Its `Pixel`'s `position` is in the canvas's coordinates without the
+camera, and its `local` spans the screen, `left()` to `right()` and
+`bottom()` to `top()`, as a gradient background does. It has no
+source, so `pixel.color` and `pixel.sample` are `Color.TRANSPARENT`.
+It blends over what is there, since its colours are known only once
+it is drawn, so it never replaces the autoclear.
 
 ### `save_image`
 

@@ -2,6 +2,7 @@ from std.math import sqrt
 
 from create.color.color import Color, _tinted
 from create.drawing.gradient import Gradient
+from ._shader_paint import _ShaderPaint
 from ._paint import Paint, TextStyle
 from ._text import NO_WRAP
 from .stroke_join import StrokeJoin, _MITER_LIMIT
@@ -283,6 +284,10 @@ struct RenderCommand(Copyable, Movable):
                 self.paint.fill_gradient = (
                     self.paint.fill_gradient.value()._tinted(tint, opacity)
                 )
+            if self.paint.fill_shader:
+                self.paint.fill_shader_tint = _tinted(
+                    Color.WHITE, tint, opacity
+                )
             self.paint.stroke_color = _tinted(
                 self.paint.stroke_color, tint, opacity
             )
@@ -535,8 +540,22 @@ def clear_command(
     return RenderCommand(ClearPayload(w, h), screen, s)
 
 
+def clear_command(
+    shader: _ShaderPaint, screen: Transform, w: Float64, h: Float64
+) -> RenderCommand:
+    """Paint the whole framebuffer with `shader`, its `local` spanning the
+    `w` x `h` screen-space area centred on the origin (the design area) and
+    its `position` in screen space, which `screen` maps to pixels."""
+    var s = _ResolvedStyle()
+    s.set_fill_shader(shader)
+    return RenderCommand(ClearPayload(w, h), screen, s)
+
+
 def _clear_is_opaque(c: RenderCommand) -> Bool:
-    """Whether the clear `c` hides everything under it."""
+    """Whether the clear `c` hides everything under it. A shader's colours
+    are known only when it shades, so a shader clear may not."""
+    if c.paint.fill_shader:
+        return False
     if c.paint.fill_gradient:
         return c.paint.fill_gradient.value()._opaque()
     return c.paint.fill_color.alpha == 255

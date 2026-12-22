@@ -13,6 +13,7 @@ from std.math import max, min, abs, sqrt, ceil, floor
 from std.memory import ArcPointer
 
 from create.math.transform import Transform
+from ._shade import placed_shader
 
 from ._command import (
     CirclePayload,
@@ -126,7 +127,9 @@ def device_bounds(
 
 def _fill_paint(c: RenderCommand, m: Transform) -> FillPaint:
     """What `c`'s fill paints, for a command mapped to device pixels by `m`:
-    its colour, or its gradient placed over its `_fill_box`."""
+    its colour, or its gradient or shader placed over its `_fill_box`."""
+    if c.paint.fill_shader:
+        return FillPaint(placed_shader(c, m))
     if not c.paint.fill_gradient:
         return c.paint.fill_color
     ref gradient = c.paint.fill_gradient.value()
@@ -1423,7 +1426,7 @@ struct CpuReplay(Movable):
             self._with_inset_shadow(scratch, t, c, scale, m, prepared)
             return
         if c.payload.isa[ClearPayload]():
-            if c.paint.fill_gradient:
+            if c.paint._fill_per_pixel():
                 var paint = scratch.fill_paint(c, m)
                 for row in range(t._row_lo, t._row_hi):
                     fill_span(t, row * t.width * 4, t.width, paint)
@@ -1493,7 +1496,7 @@ struct CpuReplay(Movable):
             base = Color.TRANSPARENT
             # Visible to every rasteriser's test; what it paints is `base`.
             drawn.paint.fill_enabled = True
-            drawn.paint.fill_gradient = None
+            drawn.paint._clear_fill_paints()
             drawn.paint.fill_color = Color.WHITE
         scratch.inset_paint = FillPaint(base, shade)
         self._shape(scratch, s, drawn, scale, m)
