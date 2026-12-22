@@ -29,6 +29,8 @@ first: it lists what works differently, so you can avoid common mistakes.
   saturation, and value, lightness that looks even (OKLCH), and mixing colours.
 - [Strokes](drawing/strokes.md): thickness, where the stroke sits, how its ends look, and dashes.
 - [Gradients](drawing/gradients.md): linear and radial gradients, and how they fit a shape.
+- [Shaders](drawing/shaders.md): effects of your own, worked out one pixel at a time, as fills and
+  filters.
 - [Shadows](drawing/shadows.md): drop shadows and inset shadows.
 - [Text](drawing/text.md): fonts, italic, alignment, several lines, and wrapping.
 - [Pixels](drawing/pixels.md): reading back the colours of what was drawn, and building an image

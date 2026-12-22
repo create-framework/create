@@ -144,6 +144,10 @@ the frame so far, blurred. A blurred backdrop behind a menu is drawn this way (s
 screen](../drawing/pixels.md#reading-the-screen)). An offscreen canvas's snapshot filters the same
 way (see [Drawing into an image](#drawing-into-an-image)).
 
+**To filter an image your own way**, write a `Shader` and pass it to `image.filter(shader)`: it
+returns a new image, each pixel the colour the shader gives for the pixel under it. See
+[Shaders](../drawing/shaders.md).
+
 See [lib/examples/filters](../../../lib/examples/filters/main.mojo).
 
 ## Drawing into an image

@@ -51,6 +51,7 @@ page:
 | [colours](../docs/guide/drawing/colours.md) | `Color`: channels and alpha, named colours, hex, HSV, OKLCH, `lerp`, `luminance` |
 | [strokes](../docs/guide/drawing/strokes.md) | stroke thickness, `StrokeAlign`, `StrokeCap`, `StrokeJoin`, `StrokeDash` |
 | [gradients](../docs/guide/drawing/gradients.md) | `Gradient`, linear and radial, stops, how a gradient fits a shape |
+| [shaders](../docs/guide/drawing/shaders.md) | `Shader` and `Pixel` (`position`, `local`, `color`, `sample`), a shader's settings as its fields, shader fills (`canvas.fill`, `Style(fill=)`, `canvas.background`), `image.filter`, `canvas.filter` and clips, the cost and a smaller offscreen canvas |
 | [shadows](../docs/guide/drawing/shadows.md) | drop and inset shadows, blur, spread, offset |
 | [text](../docs/guide/drawing/text.md) | `canvas.text`, `Font`, `FontWeight`, italic, `Align`, lines, wrapping, measuring text |
 | [pixels](../docs/guide/drawing/pixels.md) | `color_at`, `snapshot`, `PixelBuffer`, `image.pixel` |
@@ -69,7 +70,7 @@ page:
 | [shapes](../docs/guide/geometry/shapes.md) | the shapes (`Rectangle` … `Polygon`), `Shape` (closed outlines with holes, built as `Path(...).close()` and `add`, `FillRule`, `Shape(shape)`), combining two shapes into a `Shape` (`merge`, `xor`, `subtract`, `clip`), cutting a shape in two along a curve (`cut`), moving, turning, and scaling a shape (`move_by`, `move_to`, `rotate`, `scale`, `about=`, `center`), a turned `Rectangle` or `Ellipse` (`rotation=`), `corner_radius`, cutting a `Rectangle` with `inset`, `rows`, and `columns`, the `Geometry` and `Region` traits |
 | [curves](../docs/guide/geometry/curves.md) | `Line`, `Arc`, `Bezier`, `Spline`, `Path` (an open line of pieces, `close()`), the `Curve` trait, sampling along a curve, a curve's `center` and turning and scaling it |
 | [collisions](../docs/guide/geometry/collisions.md) | `overlaps`/`contains`/`intersects`, their accuracy, `closest_point` |
-| [images](../docs/guide/media/images.md) | `Image`, `canvas.image`, filters (`blur`, `gray`, `invert`, `threshold`, `posterize`, `erode`, `dilate`, `edges`), offscreen canvases |
+| [images](../docs/guide/media/images.md) | `Image`, `canvas.image`, filters (`blur`, `gray`, `invert`, `threshold`, `posterize`, `erode`, `dilate`, `edges`, and `filter` with a `Shader`), offscreen canvases |
 | [drawings](../docs/guide/media/drawings.md) | `Drawing`: loading SVG files, `canvas.draw(drawing, position, width=)`, the view box centred with y up, each shape's own style, `shapes()`, `drawing["id"]`, `contains`, moving one, what of SVG is read (shapes, groups, transforms, strokes, gradients, `<style>` rules) and what is left out |
 | [audio](../docs/guide/media/audio.md) | `Sound`, `Audio`, and `Playback`: loading, making from samples, and playing sounds, stale playbacks, volume and speed, pausing |
 | [synthesis](../docs/guide/media/synthesis.md) | `Oscillator`, `Envelope`, `Filter`, and `Synth`, `Sound.synthesize`, playing a synth live and `release`, `set_frequency`/`set_oscillator`/`set_filter` and their glide, the audio clock (`audio.time()`, `at=`) and sequencing |
