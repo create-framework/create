@@ -2,7 +2,7 @@ from create.color.color import Color
 from .pixel import Pixel
 
 
-trait Shader(Copyable, Movable):
+trait Shader(Copyable, Deinitable, Movable):
     """A program's own effect, worked out one pixel at a time: a struct
     whose `color` method gives the colour of each pixel it shades.
 
