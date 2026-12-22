@@ -204,6 +204,7 @@ def cases() -> List[String]:
         "200 shadowed rects",
         "200 shadowed lines",
         "full-frame shader",
+        "200 pattern rects",
     ]
 
 
@@ -278,6 +279,19 @@ def draw_case(mut canvas: Canvas, kind: Int) raises:
             canvas.rectangle((x, y), rng.float(40.0, 160.0), 60)
     elif kind == 9:
         canvas.background(Ripple(Point(100, 50)))
+    elif kind == 10:
+        canvas.disable_stroke()
+        var bytes = List[UInt8](capacity=16 * 16 * 4)
+        for i in range(16 * 16):
+            bytes.append(UInt8(i % 16 * 16))
+            bytes.append(UInt8(i // 16 * 16))
+            bytes.append(160)
+            bytes.append(220)
+        canvas.fill(Pattern(Image.from_rgba(16, 16, bytes), width=24))
+        for _ in range(200):
+            var x = rng.float(-600.0, 600.0)
+            var y = rng.float(-330.0, 330.0)
+            canvas.rectangle((x, y), rng.float(40.0, 160.0), 60)
     elif kind == 7 or kind == 8:
         canvas.shadow(color=Color(0, 0, 0, 120), blur=12)
         canvas.fill(Color(200, 60, 60))

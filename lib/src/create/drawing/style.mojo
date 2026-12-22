@@ -1,5 +1,6 @@
 from std.collections import Optional
 from std.memory import ArcPointer
+from std.utils import Variant
 
 from create.geometry import Align
 from .stroke_align import StrokeAlign
@@ -18,7 +19,14 @@ from create.text.font_weight import FontWeight
 from create.math.vector import Vector
 from create.math import OptionalNumber
 from .optional_fill import OptionalFill
+from .pattern import Pattern
+from ._image_fill import _ImageFill
 from ._paint import FillSource, Paint, TextStyle
+
+
+comptime StyleFill = Variant[Gradient, Pattern, _ShaderPaint]
+"""What a style fills with in place of its colour: a gradient, a pattern, or
+a program's own shader."""
 
 
 struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
@@ -71,8 +79,8 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
     `stroke_cap`, `stroke_join`, `stroke_dash`, or `corner_radius`), unless `fill_enabled`,
     `stroke_enabled`, or `shadow_enabled` says otherwise, so
     `Style(shadow=Color.RED, shadow_enabled=False)` keeps a shadow ready but
-    off. `fill` takes a colour, a role, or a `Gradient`, as `canvas.fill`
-    does.
+    off. `fill` takes a colour, a role, a `Gradient`, a `Pattern`, or an
+    `Image`, as `canvas.fill` does.
     """
 
     var _parts: ArcPointer[_StyleParts]
@@ -143,7 +151,8 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._parts = ArcPointer(_parts^)
 
     def fill(self) -> OptionalFill:
-        """The fill: a colour, a role, or a `Gradient`, if set."""
+        """The fill: a colour, a role, a `Gradient`, or a `Pattern` (an image
+        given as the fill is a covering one), if set."""
         return self._parts[].fill
 
     def fill_enabled(self) -> Optional[Bool]:
@@ -620,12 +629,9 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     var fill_color: Color
     var fill_role: Optional[ColorRole]
     """The role `fill_color` was taken from, if it was set by role."""
-    var fill_gradient: Optional[Gradient]
+    var fill_source: Optional[StyleFill]
     """Paints the fill instead of `fill_color` while set; `fill_color` is
     kept for when it is cleared."""
-    var fill_shader: Optional[_ShaderPaint]
-    """A program's shader, painting the fill instead of `fill_color` while
-    set, as `fill_gradient` does; the two are never set together."""
     var fill_enabled: Bool
     var stroke_color: Color
     var stroke_role: Optional[ColorRole]
@@ -698,8 +704,9 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     ):
         self.fill_color = fill.or_else(Color.WHITE)
         self.fill_role = None
-        self.fill_gradient = fill_gradient
-        self.fill_shader = None
+        self.fill_source = None
+        if fill_gradient:
+            self.fill_source = StyleFill(fill_gradient.value())
         self.fill_enabled = fill_enabled.or_else(
             Bool(fill) or Bool(fill_gradient)
         )
@@ -754,17 +761,19 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         """Apply `style`'s parts to this style, its colour roles taken from
         `colors`, as the canvas's style calls of the same names would apply
         them, each `*_enabled` after the parts it switches, so an explicit
-        `False` wins. A fill colour clears the gradient or shader, and a
-        gradient or a shader keeps the colour, as `canvas.fill`'s overloads
+        `False` wins. A fill colour clears the gradient, pattern, or shader,
+        and each of those keeps the colour, as `canvas.fill`'s overloads
         do."""
         ref parts = style._parts[]
         if parts.fill._gradient:
-            self.set_fill_gradient(parts.fill._gradient.value())
+            self.set_fill_source(StyleFill(parts.fill._gradient.value()))
+        elif parts.fill._pattern:
+            self.set_fill_source(StyleFill(parts.fill._pattern.value()))
         elif parts.fill._shader:
-            self.set_fill_shader(parts.fill._shader.value())
+            self.set_fill_source(StyleFill(parts.fill._shader.value()))
         elif parts.fill:
             self.set_fill_color(parts.fill._color, colors)
-            self.clear_fill_paints()
+            self.fill_source = None
             self.fill_enabled = True
         if parts.stroke:
             self.set_stroke_color(parts.stroke, colors)
@@ -833,30 +842,11 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         self.fill_color = color.resolve(colors)
         self.fill_role = color.role()
 
-    def set_fill_gradient(mut self, gradient: Gradient):
-        """Paint the fill with `gradient`, replacing any shader, and switch
-        it on. The fill colour is kept."""
-        self.fill_gradient = gradient
-        self.fill_shader = None
+    def set_fill_source(mut self, source: StyleFill):
+        """Paint the fill with `source`, replacing any other, and switch it
+        on. The fill colour is kept."""
+        self.fill_source = source
         self.fill_enabled = True
-
-    def set_fill_shader(mut self, shader: _ShaderPaint):
-        """Paint the fill with `shader`, replacing any gradient, and switch
-        it on. The fill colour is kept."""
-        self.fill_shader = shader
-        self.fill_gradient = None
-        self.fill_enabled = True
-
-    def fill_per_pixel(self) -> Bool:
-        """Whether the fill's colour changes from pixel to pixel: a gradient
-        or a shader."""
-        return Bool(self.fill_gradient) or Bool(self.fill_shader)
-
-    def clear_fill_paints(mut self):
-        """Paint the fill in its colour alone, dropping any gradient or
-        shader."""
-        self.fill_gradient = None
-        self.fill_shader = None
 
     def set_stroke_color(mut self, color: OptionalColor, colors: ColorScheme):
         """Set the stroke colour, as `set_fill_color` sets the fill's."""
@@ -905,12 +895,31 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     def _fill_source(self) -> Optional[FillSource]:
         """What paints a command's fill in place of its colour, if anything
         does."""
-        if self.fill_gradient:
-            return FillSource(self.fill_gradient.value())
-        if self.fill_shader:
-            return FillSource(
-                _ShaderFill(self.fill_shader.value(), Color.WHITE)
+        if not self.fill_source:
+            return None
+        ref source = self.fill_source.value()
+        if source.isa[Gradient]():
+            return FillSource(source[Gradient])
+        if source.isa[_ShaderPaint]():
+            return FillSource(_ShaderFill(source[_ShaderPaint], Color.WHITE))
+        # The image's backend id is interned when the command is recorded
+        # (`Canvas._record`).
+        ref pattern = source[Pattern]
+        return FillSource(
+            _ImageFill(
+                pattern._image,
+                0,
+                pattern._width,
+                pattern._height,
+                pattern._cover,
+                Color.WHITE,
             )
+        )
+
+    def _fill_gradient(self) -> Optional[Gradient]:
+        """The gradient the fill paints, if it paints one."""
+        if self.fill_source and self.fill_source.value().isa[Gradient]():
+            return self.fill_source.value()[Gradient]
         return None
 
     def _paint(self) -> Paint:

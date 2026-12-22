@@ -152,62 +152,98 @@ struct _ImageFill(Copyable, ImplicitlyCopyable, Movable):
     def _sample(self, u: Float64, v: Float64) -> Color:
         """The colour at texel coordinates `(u, v)`: bilinear between the four
         nearest texel centres, premultiplied, wrapped or clamped at the
-        image's edges, then tinted."""
-        var w = self.image.width()
-        var h = self.image.height()
-        var x = u - 0.5
-        var y = v - 0.5
-        var fx = floor(x)
-        var fy = floor(y)
-        var tx = x - fx
-        var ty = y - fy
-        var x0 = self._index(Int(fx), w)
-        var x1 = self._index(Int(fx) + 1, w)
-        var y0 = self._index(Int(fy), h)
-        var y1 = self._index(Int(fy) + 1, h)
-        ref px = self.image._pixels[]
-        var top = _premultiplied(px, (y0 * w + x0) * 4) * (1.0 - tx) + (
-            _premultiplied(px, (y0 * w + x1) * 4) * tx
+        image's edges, then tinted. `_raster._shade_image` gives a run of
+        pixels the same colours through the same `_bilinear`."""
+        var p = _bilinear(
+            self.image._pixels[].unsafe_ptr(),
+            self.image.width(),
+            self.image.height(),
+            self.cover,
+            u,
+            v,
         )
-        var bottom = _premultiplied(px, (y1 * w + x0) * 4) * (1.0 - tx) + (
-            _premultiplied(px, (y1 * w + x1) * 4) * tx
-        )
-        var p = top * (1.0 - ty) + bottom * ty
         return _tinted(_straight(p), self.tint)
 
-    def _index(self, i: Int, size: Int) -> Int:
-        """Texel index `i` along an axis of `size` texels: wrapped round for
-        a tiled fill, clamped to the edge for a covering one."""
-        if self.cover:
-            return min(max(i, 0), size - 1)
-        var r = i % size
-        return r + size if r < 0 else r
+
+@always_inline
+def _index(i: Int, size: Int, cover: Bool) -> Int:
+    """Texel index `i` along an axis of `size` texels: clamped to the edge
+    for a covering fill, wrapped round for a tiled one."""
+    if cover:
+        return min(max(i, 0), size - 1)
+    var r = i % size
+    return r + size if r < 0 else r
 
 
-def _premultiplied(px: List[UInt8], at: Int) -> SIMD[DType.float64, 4]:
-    """The texel at byte `at` of RGBA `px`, premultiplied, each channel from
-    0 to 255."""
-    var a = Float64(px[at + 3])
-    return SIMD[DType.float64, 4](
-        Float64(px[at]) * a / 255.0,
-        Float64(px[at + 1]) * a / 255.0,
-        Float64(px[at + 2]) * a / 255.0,
-        a,
+@always_inline
+def _bilinear[
+    o: Origin
+](
+    px: Pointer[UInt8, o],
+    width: Int,
+    height: Int,
+    cover: Bool,
+    u: Float64,
+    v: Float64,
+) -> SIMD[DType.float64, 4]:
+    """The premultiplied colour at texel coordinates `(u, v)` of the `width`
+    x `height` RGBA pixels at `px`, each channel from 0 to 255: the four
+    nearest texel centres mixed by distance, their indices clamped or
+    wrapped by `_index`."""
+    var x = u - 0.5
+    var y = v - 0.5
+    var fx = floor(x)
+    var fy = floor(y)
+    var tx = x - fx
+    var ty = y - fy
+    var x0: Int
+    var x1: Int
+    var y0: Int
+    var y1: Int
+    if cover:
+        x0 = _index(Int(fx), width, True)
+        x1 = _index(Int(fx) + 1, width, True)
+        y0 = _index(Int(fy), height, True)
+        y1 = _index(Int(fy) + 1, height, True)
+    else:
+        # Wrapped in floating point rather than by `%`, an integer
+        # division, which cost most of a pixel's time; clamped in case
+        # rounding lands the result one past the end.
+        var w = Float64(width)
+        var h = Float64(height)
+        x0 = _index(Int(fx - w * floor(fx / w)), width, True)
+        y0 = _index(Int(fy - h * floor(fy / h)), height, True)
+        x1 = x0 + 1 if x0 + 1 < width else 0
+        y1 = y0 + 1 if y0 + 1 < height else 0
+    var top = _premultiplied(px, (y0 * width + x0) * 4) * (1.0 - tx) + (
+        _premultiplied(px, (y0 * width + x1) * 4) * tx
     )
+    var bottom = _premultiplied(px, (y1 * width + x0) * 4) * (1.0 - tx) + (
+        _premultiplied(px, (y1 * width + x1) * 4) * tx
+    )
+    return top * (1.0 - ty) + bottom * ty
 
 
+@always_inline
+def _premultiplied[
+    o: Origin
+](px: Pointer[UInt8, o], at: Int) -> SIMD[DType.float64, 4]:
+    """The texel at byte `at` of the RGBA pixels at `px`, premultiplied, each
+    channel from 0 to 255."""
+    var c = px.unsafe_load[width=4](offset=at).cast[DType.float64]()
+    var a = c[3]
+    var p = c * (a / 255.0)
+    p[3] = a
+    return p
+
+
+@always_inline
 def _straight(p: SIMD[DType.float64, 4]) -> Color:
     """Undo `_premultiplied`, rounding to bytes."""
     var a = p[3]
     if a <= 0.0:
         return Color.TRANSPARENT
-
-    def byte(c: Float64) -> UInt8:
-        return UInt8(Int(min(max(c, 0.0), 255.0) + 0.5))
-
-    return Color(
-        byte(p[0] * 255.0 / a),
-        byte(p[1] * 255.0 / a),
-        byte(p[2] * 255.0 / a),
-        byte(a),
-    )
+    var c = p * (255.0 / a)
+    c[3] = a
+    var b = (min(max(c, 0.0), 255.0) + 0.5).cast[DType.uint8]()
+    return Color(b[0], b[1], b[2], b[3])

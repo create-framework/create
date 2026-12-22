@@ -291,8 +291,8 @@ Each keyword applied does what the style call named after it does:
 `fill=` what `fill(...)` does, `fill_enabled=` what `fill_enabled(...)`
 does, and a keyword for one detail of a part, such as `shadow_blur=`,
 what that keyword of the part's call does, `shadow(blur=...)`. The rest
-of the style is kept. `fill=` takes a colour, a role, or a `Gradient`,
-as `fill(...)` does. With no keywords it only scopes: for helpers that
+of the style is kept. `fill=` takes a colour, a role, a `Gradient`, a
+`Pattern`, or an `Image`, as `fill(...)` does. With no keywords it only scopes: for helpers that
 set style before rendering, where without it a callee's
 `disable_stroke()` silently applies to whatever the caller renders
 next.
@@ -470,6 +470,24 @@ canvas.fill(Ripple(app.time.elapsed, (0, 0)))
 canvas.circle((0, 0), 120)
 ```
 
+```mojo
+def fill(mut self, pattern: Pattern)
+```
+
+Paint the inside of shapes with `pattern`, its image repeated from the origin, switching the fill on. The tiles follow the transform, and two shapes side by side line up; see `Pattern`. Only fills take one: strokes, text, and shadows keep their colours.
+
+Holds until another `fill` replaces it or the frame ends. The fill
+colour is kept meanwhile, so `fill(color)` alone brings a solid back.
+
+```mojo
+def fill(mut self, image: Image)
+```
+
+Paint the inside of shapes with `image`, switching the fill on: a photo in a circle. The image covers each shape's bounding box, the box a `Gradient` spans: scaled to reach both of its edges, keeping its proportions, centred, and cropped where it overhangs. It moves and turns with the shape. To repeat an image instead, fill with a `Pattern`.
+
+It is tinted and faded by the style's `tint` and `opacity`, and holds
+as `fill(pattern)` does.
+
 ### `stroke`
 
 ```mojo
@@ -638,6 +656,23 @@ over it as usual.
 
 Like a colour, it replaces the autoclear if every stop
 is opaque, and blends over what is there otherwise.
+
+```mojo
+def background(mut self, pattern: Pattern)
+```
+
+Paint the whole framebuffer with `pattern`: a tiled floor, a starry sky.
+
+Its tiles start at the screen's centre and ignore the camera, as
+`background(gradient)` does; to scroll a pattern with the world,
+fill a rectangle with it instead. It blends over what is there,
+including the autoclear, even where the image is opaque.
+
+```mojo
+def background(mut self, image: Image)
+```
+
+Paint the whole framebuffer with `image`, covering the screen, `left()` to `right()` and `bottom()` to `top()`, as `fill(image)` covers a shape: its proportions kept, centred, and cropped where it overhangs. It ignores the camera, and blends over what is there as `background(pattern)` does.
 
 ```mojo
 def background[S: Shader](mut self, shader: S)

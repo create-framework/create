@@ -7,7 +7,8 @@ from ._shader_paint import _ShaderFill, _ShaderPaint
 from ._paint import Paint, TextStyle
 from ._text import NO_WRAP
 from .stroke_join import StrokeJoin, _MITER_LIMIT
-from .style import _ResolvedStyle
+from .pattern import Pattern
+from .style import StyleFill, _ResolvedStyle
 from create.geometry import Capsule, Ellipse, Polygon, Sector, Shape
 from create.geometry.bezier import Bezier
 from create.geometry._rings import _Rings
@@ -565,8 +566,19 @@ def clear_command(
     colours carry on. The geometry is the rectangle's, which is the box
     `_fill_box` reads."""
     var s = _ResolvedStyle()
-    s.fill_gradient = gradient
-    s.fill_enabled = True
+    s.set_fill_source(StyleFill(gradient))
+    return RenderCommand(ClearPayload(w, h), screen, s)
+
+
+def clear_command(
+    pattern: Pattern, screen: Transform, w: Float64, h: Float64
+) -> RenderCommand:
+    """Paint the whole framebuffer with `pattern`, its tiles starting at the
+    centre of the `w` x `h` design area, or its image covering that area,
+    as `clear_command(gradient, ...)` spreads a gradient over it. The image
+    is interned when the canvas records it."""
+    var s = _ResolvedStyle()
+    s.set_fill_source(StyleFill(pattern))
     return RenderCommand(ClearPayload(w, h), screen, s)
 
 
@@ -577,7 +589,7 @@ def clear_command(
     `w` x `h` screen-space area centred on the origin (the design area) and
     its `position` in screen space, which `screen` maps to pixels."""
     var s = _ResolvedStyle()
-    s.set_fill_shader(shader)
+    s.set_fill_source(StyleFill(shader))
     return RenderCommand(ClearPayload(w, h), screen, s)
 
 
@@ -588,7 +600,7 @@ def filter_command(
     `w` x `h` screen-space area centred on the origin (the design area) and
     its `position` in screen space, which `screen` maps to pixels."""
     var s = _ResolvedStyle()
-    s.set_fill_shader(shader)
+    s.set_fill_source(StyleFill(shader))
     return RenderCommand(FilterPayload(w, h), screen, s)
 
 

@@ -167,6 +167,25 @@ def test_record_arguments() raises:
     )
 
 
+def test_pattern_arguments() raises:
+    assert_stops(
+        "stops_drawing.mojo",
+        "pattern-width",
+        (
+            "Pattern: width and height must be more than 0, got width=0.0,"
+            " height=0.0"
+        ),
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "pattern-height",
+        (
+            "Pattern: width and height must be more than 0, got width=4.0,"
+            " height=-1.0"
+        ),
+    )
+
+
 def test_dash_arguments() raises:
     assert_stops(
         "stops_drawing.mojo",

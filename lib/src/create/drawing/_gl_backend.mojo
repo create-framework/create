@@ -313,6 +313,55 @@ vec4 image_texel(float slot, vec2 uv) {
     return texture(u_images[11], uv);
 }
 
+// Texel `p` of the image on slot `slot`, read whole, as `image_texel`
+// picks the slot.
+vec4 image_fetch(float slot, ivec2 p) {
+    int k = int(slot + 0.5);
+    if (k < 6) {
+        if (k == 0) return texelFetch(u_images[0], p, 0);
+        if (k == 1) return texelFetch(u_images[1], p, 0);
+        if (k == 2) return texelFetch(u_images[2], p, 0);
+        if (k == 3) return texelFetch(u_images[3], p, 0);
+        if (k == 4) return texelFetch(u_images[4], p, 0);
+        return texelFetch(u_images[5], p, 0);
+    }
+    if (k == 6) return texelFetch(u_images[6], p, 0);
+    if (k == 7) return texelFetch(u_images[7], p, 0);
+    if (k == 8) return texelFetch(u_images[8], p, 0);
+    if (k == 9) return texelFetch(u_images[9], p, 0);
+    if (k == 10) return texelFetch(u_images[10], p, 0);
+    return texelFetch(u_images[11], p, 0);
+}
+
+vec4 premultiplied(vec4 c) {
+    return vec4(c.rgb * c.a, c.a);
+}
+
+// An image fill: `_image_fill.mojo`'s `_ImageFill._sample`, term for term.
+// Bilinear by hand between the four nearest texels rather than through
+// `GL_REPEAT`: a texture's wrap mode belongs to the texture, and the same
+// image may be drawn clamped by `canvas.image` in the same batch.
+vec4 image_fill(vec2 uv, float slot, bool cover, vec2 size) {
+    vec2 p = uv - 0.5;
+    vec2 f = floor(p);
+    vec2 t = p - f;
+    vec2 lo = f;
+    vec2 hi = f + 1.0;
+    if (cover) {
+        lo = clamp(lo, vec2(0.0), size - 1.0);
+        hi = clamp(hi, vec2(0.0), size - 1.0);
+    } else {
+        lo = clamp(mod(lo, size), vec2(0.0), size - 1.0);
+        hi = clamp(mod(hi, size), vec2(0.0), size - 1.0);
+    }
+    vec4 a = premultiplied(image_fetch(slot, ivec2(lo.x, lo.y)));
+    vec4 b = premultiplied(image_fetch(slot, ivec2(hi.x, lo.y)));
+    vec4 c = premultiplied(image_fetch(slot, ivec2(lo.x, hi.y)));
+    vec4 d = premultiplied(image_fetch(slot, ivec2(hi.x, hi.y)));
+    vec4 m = mix(mix(a, b, t.x), mix(c, d, t.x), t.y);
+    return m.a > 0.0 ? vec4(m.rgb / m.a, m.a) : vec4(0.0);
+}
+
 // Blurred shadow coverage: `_shadow.mojo`'s functions, term for term.
 float gaussian_cdf(float x) {
     if (x >= 4.0) return 1.0;
@@ -403,6 +452,10 @@ void main() {
     } else if (v_mode < 3.5) {
         frag_color = vec4(
             v_color.rgb, v_color.a * image_texel(v_shape.x, v_uv).a
+        );
+    } else if (v_mode > 9.5) {
+        frag_color = v_color * image_fill(
+            v_uv, v_shape.x, v_shape.y > 0.5, v_shape.zw
         );
     } else if (v_mode > 8.5) {
         float c = capsule_coverage(v_uv, v_shape.x, v_shape.y);
@@ -943,6 +996,21 @@ struct GLRenderer(Movable):
             GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE
         )
 
+    def _fill_slot(
+        mut self, c: RenderCommand, images: Dict[Int, _InternedImage]
+    ) raises -> Int:
+        """Where `c`'s fill gradient or image is held for the shader: the
+        ramp texture row of a gradient (`_ramp_row`), the image slot of an
+        image (`_bind`); -1 when `c` fills with neither, or with nothing
+        visible. Either can flush the batch."""
+        var fill_image = c.paint._fill_image()
+        if fill_image:
+            var id = fill_image.value().id
+            if not c.paint._fill_visible() or id not in images:
+                return -1
+            return self._bind(self._texture(id, images))
+        return self._ramp_row(c)
+
     def _ramp_row(mut self, c: RenderCommand) raises -> Int:
         """The ramp texture row holding `c`'s fill gradient's ramp, uploading
         it on first sight; -1 when `c` fills with no gradient."""
@@ -1254,28 +1322,29 @@ struct GLRenderer(Movable):
         ):
             self._shader_fill(c, images, text, width, height, scale)
             return
-        # A fill gradient's ramp row is looked up before its command emits
-        # anything: claiming a row can flush the batch.
+        # A fill gradient's ramp row, or a fill image's slot, is looked up
+        # before its command emits anything: claiming either can flush the
+        # batch.
         if c.payload.isa[ClearPayload]():
-            if c.paint._fill_gradient():
-                var row = self._ramp_row(c)
-                self._clear_gradient(c, row, width, height)
+            if c.paint.fill_source:
+                var row = self._fill_slot(c, images)
+                self._clear_shaded(c, row, width, height)
             else:
                 self._clear(c.paint.fill_color, width, height, c.clip != 0)
         elif c.payload.isa[RectPayload]() and not c.paint._stroke_dashed():
-            var row = self._ramp_row(c)
+            var row = self._fill_slot(c, images)
             emit_rect(self.vertices, c, scale, row)
         elif c.payload.isa[CirclePayload]() and not c.paint._stroke_dashed():
-            var row = self._ramp_row(c)
+            var row = self._fill_slot(c, images)
             emit_circle(self.vertices, c, scale, row)
         elif is_plain_triangle(c):
-            var row = self._ramp_row(c)
+            var row = self._fill_slot(c, images)
             emit_plain_triangle(self.vertices, c, row)
         elif is_lowered(c):
-            # Lowered before the ramp row is claimed, which can flush, and
+            # Lowered before the fill's slot is claimed, which can flush, and
             # claimed only for a fill there is.
             var pieces = shape_pieces(c, c.transform, scale)
-            var row = self._ramp_row(c) if pieces.has_fill() else -1
+            var row = self._fill_slot(c, images) if pieces.has_fill() else -1
             if strokes_over_itself(c):
                 self._once(c, pieces, row)
             else:
@@ -1933,11 +2002,12 @@ struct GLRenderer(Movable):
         var h = Float64(height)
         self.vertices.quad(0.0, 0.0, w, 0.0, w, h, 0.0, h, color)
 
-    def _clear_gradient(
+    def _clear_shaded(
         mut self, c: RenderCommand, row: Int, width: Int, height: Int
     ) raises:
-        """A gradient `ClearPayload`: one framebuffer-sized quad, shaded like a
-        gradient fill. Never a `glClear`, which takes one colour, but an
+        """A gradient or image `ClearPayload`: one framebuffer-sized quad,
+        shaded like a gradient or image fill, `row` the fill's slot
+        (`_fill_slot`). Never a `glClear`, which takes one colour, but an
         opaque gradient composited over the frame replaces it all the same,
         and it batches with what is around it."""
         self._blend_mode(BlendMode.NORMAL)

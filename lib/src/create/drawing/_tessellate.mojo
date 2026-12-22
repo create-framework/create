@@ -108,6 +108,11 @@ comptime MODE_GRADIENT: Float32 = 8.0
 parameter itself, or for a radial gradient the position whose length it
 is), `s0` is 1 for radial and 0 for linear, and `s1` the ramp texture row.
 The colour is unread."""
+comptime MODE_IMAGE_FILL: Float32 = 10.0
+"""Image fill, `_ImageFill._sample` in the shader's `image_fill`: `uv` is the
+texel coordinate at the vertex, `s0` the image slot, `s1` 1 for a covering
+image (clamped at its edges) and 0 for a tiled one (wrapped), and `s2, s3`
+the image's width and height in texels. The colour is the tint."""
 comptime MODE_SHADOW_CAPSULE: Float32 = 9.0
 """Blurred round-capped line shadow, `capsule_coverage`: `uv` is the position
 relative to the capsule's centre in its own frame, `s0` its core's
@@ -449,24 +454,49 @@ def _rounded_rect_ring(
 
 
 def _shade_fill(
-    mut vb: VertexBuffer, first: Int, c: RenderCommand, ramp_row: Int
+    mut vb: VertexBuffer, first: Int, c: RenderCommand, fill_slot: Int
 ):
-    """Turn the fill vertices `c` emitted from `first` on into gradient ones,
-    when `c` fills with a gradient and `ramp_row` holds its ramp.
+    """Turn the fill vertices `c` emitted from `first` on into gradient or
+    image ones, when `c` fills with a gradient or an image and `fill_slot`
+    holds it: the ramp texture row of a gradient, the image slot of an
+    image (`GLRenderer._fill_slot`).
 
-    The fill emitters leave every vertex in device pixels, where the
-    gradient's device mapping is affine, so each vertex takes the mapping's
-    value at its own position and interpolation does the rest exactly:
-    the same pass `emit_inset_shadow` makes for its silhouette.
+    The fill emitters leave every vertex in device pixels, where both a
+    gradient's device mapping and an image's texel mapping are affine, so
+    each vertex takes the mapping's value at its own position and
+    interpolation does the rest exactly: the same pass `emit_inset_shadow`
+    makes for its silhouette.
     """
+    if fill_slot < 0:
+        return
+    var inverse = c.transform.inverse()
+    var box = _fill_box(c)
+    var fill_image = c.paint._fill_image()
+    if fill_image:
+        ref image = fill_image.value()
+        var texels = image._device_mapping(inverse, box[0], box[1])
+        var tint = SIMD[DType.uint8, 4](
+            image.tint.red, image.tint.green, image.tint.blue, image.tint.alpha
+        )
+        for i in range(first, vb.count()):
+            var at = i * _VERTEX_FLOATS
+            var x = Float64(vb.data[at])
+            var y = Float64(vb.data[at + 1])
+            var uv = texels.at(x, y)
+            vb.data[at + 2] = Float32(uv[0])
+            vb.data[at + 3] = Float32(uv[1])
+            vb.data[at + _COLOR] = bitcast[DType.float32, 1](tint)
+            vb.data[at + _MODE] = MODE_IMAGE_FILL
+            vb.data[at + _SHAPE] = Float32(fill_slot)
+            vb.data[at + _SHAPE + 1] = 1.0 if image.cover else 0.0
+            vb.data[at + _SHAPE + 2] = Float32(image.image.width())
+            vb.data[at + _SHAPE + 3] = Float32(image.image.height())
+        return
     var fill_gradient = c.paint._fill_gradient()
-    if ramp_row < 0 or not fill_gradient:
+    if not fill_gradient:
         return
     ref gradient = fill_gradient.value()
-    var box = _fill_box(c)
-    var mapping = gradient._device_mapping(
-        c.transform.inverse(), box[0], box[1]
-    )
+    var mapping = gradient._device_mapping(inverse, box[0], box[1])
     for i in range(first, vb.count()):
         var at = i * _VERTEX_FLOATS
         var x = Float64(vb.data[at])
@@ -479,7 +509,7 @@ def _shade_fill(
         )
         vb.data[at + _MODE] = MODE_GRADIENT
         vb.data[at + _SHAPE] = 1.0 if mapping.radial else 0.0
-        vb.data[at + _SHAPE + 1] = Float32(ramp_row)
+        vb.data[at + _SHAPE + 1] = Float32(fill_slot)
 
 
 def emit_fill(mut vb: VertexBuffer, c: RenderCommand, scale: Float64):
@@ -503,7 +533,7 @@ def emit_rect(
     mut vb: VertexBuffer,
     c: RenderCommand,
     scale: Float64,
-    ramp_row: Int = -1,
+    fill_slot: Int = -1,
     *,
     fill_only: Bool = False,
 ):
@@ -514,8 +544,9 @@ def emit_rect(
     individually, so a sheared rounded corner comes out as the ellipse arc
     it should be for free, exactly as `emit_circle` already relies on.
 
-    `ramp_row` is where the renderer holds the fill gradient's ramp, if the
-    fill has one; see `_shade_fill`. Every fill emitter takes it.
+    `fill_slot` is where the renderer holds the fill's gradient ramp or
+    image, if the fill has one; see `_shade_fill`. Every fill emitter takes
+    it.
     `fill_only` leaves the stroke out, the fill still inset to its inner
     edge; see `emit_fill`.
     """
@@ -532,7 +563,7 @@ def emit_rect(
         if not c.paint._stroke_visible():
             if c.paint._fill_visible():
                 _mapped_quad(vb, m, lx0, ly0, lx1, ly1, c.paint.fill_color)
-                _shade_fill(vb, first, c, ramp_row)
+                _shade_fill(vb, first, c, fill_slot)
             return
 
         # The ring is built in local units so it follows a rotated edge, but
@@ -555,7 +586,7 @@ def emit_rect(
             # Inset, not full-size: see the module docstring on double
             # blending.
             _mapped_quad(vb, m, ix0, iy0, ix1, iy1, c.paint.fill_color)
-            _shade_fill(vb, first, c, ramp_row)
+            _shade_fill(vb, first, c, fill_slot)
         if fill_only:
             return
         var sc = c.paint.stroke_color
@@ -573,7 +604,7 @@ def emit_rect(
             _rounded_rect_fill(
                 vb, m, lx0, ly0, lx1, ly1, r, n, c.paint.fill_color
             )
-            _shade_fill(vb, first, c, ramp_row)
+            _shade_fill(vb, first, c, fill_slot)
         return
 
     var sw = Float64(stroke_thickness_px(c.paint, m, scale)) / sf
@@ -599,7 +630,7 @@ def emit_rect(
             # The inset silhouette has collapsed: a sharp inner rect, same
             # fallback `emit_rect`'s own sharp path takes at `ix0 >= ix1`.
             _mapped_quad(vb, m, ix0, iy0, ix1, iy1, c.paint.fill_color)
-        _shade_fill(vb, first, c, ramp_row)
+        _shade_fill(vb, first, c, fill_slot)
     if fill_only:
         return
     _rounded_rect_ring(
@@ -624,7 +655,7 @@ def emit_circle(
     mut vb: VertexBuffer,
     c: RenderCommand,
     scale: Float64,
-    ramp_row: Int = -1,
+    fill_slot: Int = -1,
     *,
     fill_only: Bool = False,
 ):
@@ -673,7 +704,7 @@ def emit_circle(
             vb.push(p[0], p[1], 0.0, 0.0, fill_c, MODE_SOLID)
         _join_fan(vb, first, n)
         if shaded:
-            _shade_fill(vb, first, c, ramp_row)
+            _shade_fill(vb, first, c, fill_slot)
     if stroked and not fill_only:
         var ring = vb.count()
         var sc = c.paint.stroke_color
@@ -687,7 +718,7 @@ def emit_circle(
 
 
 def emit_pieces(
-    mut vb: VertexBuffer, c: RenderCommand, pieces: Pieces, ramp_row: Int = -1
+    mut vb: VertexBuffer, c: RenderCommand, pieces: Pieces, fill_slot: Int = -1
 ):
     """`c`'s pieces from `shape_pieces`, the same ones the CPU fills: the
     fill, shaded by its gradient as one run of vertices, then the stroke."""
@@ -696,7 +727,7 @@ def emit_pieces(
         _emit_quads(vb, pieces.fill_quads, c.paint.fill_color)
         for polygon in pieces.fill_polygons:
             _emit_convex(vb, polygon, c.paint.fill_color)
-        _shade_fill(vb, first, c, ramp_row)
+        _shade_fill(vb, first, c, fill_slot)
     if pieces.has_stroke():
         _emit_quads(vb, pieces.stroke_quads, c.paint.stroke_color)
         for polygon in pieces.stroke_polygons:
@@ -735,7 +766,7 @@ def emit_masked_pieces(
 
 
 def emit_plain_triangle(
-    mut vb: VertexBuffer, c: RenderCommand, ramp_row: Int = -1
+    mut vb: VertexBuffer, c: RenderCommand, fill_slot: Int = -1
 ):
     """A triangle with no rounding and no stroke (`is_plain_triangle`):
     its mapped corners, one triangle."""
@@ -748,7 +779,7 @@ def emit_plain_triangle(
     var p3 = m._apply_xy(g[4], g[5])
     var first = vb.count()
     vb.triangle(p1[0], p1[1], p2[0], p2[1], p3[0], p3[1], c.paint.fill_color)
-    _shade_fill(vb, first, c, ramp_row)
+    _shade_fill(vb, first, c, fill_slot)
 
 
 def _emit_convex(mut vb: VertexBuffer, corners: List[Point], color: Color):

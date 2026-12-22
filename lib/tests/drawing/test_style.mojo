@@ -181,11 +181,11 @@ def test_over_is_applying_the_base_then_the_top() raises -> None:
     # a fill colour on top clears the base's gradient
     var sky = Gradient.linear(Color.RED, Color.BLUE)
     var solid = _r(Style(fill=Color.GREEN).over(Style(fill=sky)))
-    assert_false(Bool(solid.fill_gradient))
+    assert_false(Bool(solid.fill_source))
     assert_equal(solid.fill_color, Color.GREEN)
     # a gradient on top replaces the base's colour as the paint
     var shaded = _r(Style(fill=sky).over(Style(fill=Color.GREEN)))
-    assert_equal(shaded.fill_gradient.value(), sky)
+    assert_equal(shaded._fill_gradient().value(), sky)
 
 
 def test_with_changes_only_the_parts_named() raises -> None:
@@ -414,7 +414,7 @@ def test_fill_keyword_takes_a_gradient() raises -> None:
     var sky = Gradient.linear(Color.RED, Color.BLUE)
     var s = _r(Style(fill=sky))
     assert_true(s.fill_enabled)
-    assert_equal(s.fill_gradient.value(), sky)
+    assert_equal(s._fill_gradient().value(), sky)
     assert_equal(s.fill_color, Color.WHITE)
     assert_false(_r(Style(fill=sky, fill_enabled=False)).fill_enabled)
 
@@ -423,7 +423,7 @@ def test_fill_gradient_keeps_the_resolved_colour() raises -> None:
     var sky = Gradient.linear(Color.RED, Color.BLUE)
     var green = _ResolvedStyle(fill=Color.GREEN)
     green.apply(Style(fill=sky), ColorScheme.light())
-    assert_equal(green.fill_gradient.value(), sky)
+    assert_equal(green._fill_gradient().value(), sky)
     assert_equal(green.fill_color, Color.GREEN)
 
 

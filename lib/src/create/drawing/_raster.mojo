@@ -20,6 +20,7 @@ from create.drawing.gradient import (
     _threshold,
 )
 from ._blur import PlacedMask
+from ._image_fill import _ImageFill, _TexelMapping, _bilinear, _straight
 from ._surface import Surface
 from ._image_mapping import ImageMapping
 from create.math.point import Point
@@ -204,7 +205,8 @@ def _fill_span_clipped[
 
 
 comptime GRADIENT_KEY = -1
-"""The paint key a recording surface notes for a gradient fill's runs; a
+"""The paint key a recording surface notes for the runs of a fill whose colour
+changes per pixel (a gradient, an image, or an inset shadow mixed in); a
 solid colour's is `_color_key` of it, never negative."""
 
 
@@ -418,6 +420,19 @@ struct _PlacedShader(Copyable, ImplicitlyCopyable, Movable):
 
 
 @fieldwise_init
+struct _ImageShade(Copyable, ImplicitlyCopyable, Movable):
+    """An image fill placed in device pixels: what an image fill samples."""
+
+    var fill: _ImageFill
+    var mapping: _TexelMapping
+
+    def at(self, x: Int, y: Int) -> Color:
+        """The colour at device pixel `(x, y)`, sampled at its centre."""
+        var texel = self.mapping.at(Float64(x) + 0.5, Float64(y) + 0.5)
+        return self.fill._sample(texel[0], texel[1])
+
+
+@fieldwise_init
 struct _InsetShade(Copyable, ImplicitlyCopyable, Movable):
     """An inset shadow mixed into a paint: `color` over the paint, by as much
     as the silhouette leaves `uncovered` at each pixel (255 off the mask)."""
@@ -442,8 +457,8 @@ struct _InsetShade(Copyable, ImplicitlyCopyable, Movable):
 
 
 struct FillPaint(Copyable, ImplicitlyCopyable, Movable):
-    """What a fill's runs paint: one colour, or a gradient sampled per pixel,
-    with an inset shadow mixed over it per pixel or not.
+    """What a fill's runs paint: one colour, or a gradient or an image sampled
+    per pixel, with an inset shadow mixed over it per pixel or not.
 
     `fill_span`, `fill_pixels`, `fill_quad`, and `fill_triangle` take one, and
     a `Color` converts implicitly, so a caller painting a stroke or a
@@ -460,6 +475,7 @@ struct FillPaint(Copyable, ImplicitlyCopyable, Movable):
     var color: Color
     var gradient: Optional[_PlacedGradient]
     var shader: Optional[_PlacedShader]
+    var image: Optional[_ImageShade]
     var inset: Optional[_InsetShade]
 
     @implicit
@@ -468,18 +484,28 @@ struct FillPaint(Copyable, ImplicitlyCopyable, Movable):
         self.color = color
         self.gradient = None
         self.shader = None
+        self.image = None
         self.inset = None
 
     def __init__(out self, gradient: Gradient, mapping: _DeviceMapping):
         self.color = Color.TRANSPARENT
         self.gradient = _PlacedGradient(gradient, mapping)
         self.shader = None
+        self.image = None
+        self.inset = None
+
+    def __init__(out self, fill: _ImageFill, mapping: _TexelMapping):
+        self.color = Color.TRANSPARENT
+        self.gradient = None
+        self.shader = None
+        self.image = _ImageShade(fill, mapping)
         self.inset = None
 
     def __init__(out self, shader: _PlacedShader):
         self.color = Color.TRANSPARENT
         self.gradient = None
         self.shader = shader
+        self.image = None
         self.inset = None
 
     def __init__(out self, base: FillPaint, inset: _InsetShade):
@@ -487,12 +513,18 @@ struct FillPaint(Copyable, ImplicitlyCopyable, Movable):
         self.color = base.color
         self.gradient = base.gradient
         self.shader = base.shader
+        self.image = base.image
         self.inset = inset
 
     def _per_pixel(self) -> Bool:
-        """Whether the colour changes from pixel to pixel: a gradient, a
-        shader, or an inset shadow mixed in."""
-        return Bool(self.gradient) or Bool(self.shader) or Bool(self.inset)
+        """Whether the colour changes from pixel to pixel: a gradient, an
+        image, a shader, or an inset shadow mixed in."""
+        return (
+            Bool(self.gradient)
+            or Bool(self.image)
+            or Bool(self.shader)
+            or Bool(self.inset)
+        )
 
     def _at(self, x: Int, y: Int) -> Color:
         """The colour this paints pixel `(x, y)`, sampled at its centre."""
@@ -508,6 +540,8 @@ struct FillPaint(Copyable, ImplicitlyCopyable, Movable):
             var v = m.v[0] * xc + m.v[1] * yc + m.v[2]
             var t = sqrt(u * u + v * v) if m.radial else u
             base = shader.gradient._sample(t, x, y)
+        elif self.image:
+            base = self.image.value().at(x, y)
         if self.inset:
             return self.inset.value().at(x, y).over(base)
         return base
@@ -519,6 +553,8 @@ struct FillPaint(Copyable, ImplicitlyCopyable, Movable):
             return self.shader.value().tint.alpha == 0
         if self.gradient:
             return not self.gradient.value().gradient._visible()
+        if self.image:
+            return not self.image.value().fill._visible()
         return self.color.alpha == 0
 
 
@@ -527,14 +563,18 @@ def _shade_span[
 ](s: Surface[o], off: Int, count: Int, paint: FillPaint, cover: Int = 255):
     """`fill_span` for a paint whose colour changes per pixel, each pixel's
     colour from its centre, its alpha scaled by a clip's `cover`. A gradient
-    alone is shaded four pixels at a time (`_shade_gradient`), and a shader
-    alone a run at a time (`_shade_shader`); an inset shadow mixed in is
-    shaded and composited one pixel at a time through `blend`."""
-    if not paint.inset:
-        if paint.shader:
-            _shade_shader(s, off, count, paint.shader.value(), cover)
-        else:
-            _shade_gradient(s, off, count, paint.gradient.value(), cover)
+    alone (`_shade_gradient`) and an image alone (`_shade_image`) are
+    composited four pixels at a time, and a shader alone is shaded a run at
+    a time (`_shade_shader`); a paint with an inset shadow mixed in is shaded
+    and composited one pixel at a time through `blend`."""
+    if paint.shader and not paint.inset:
+        _shade_shader(s, off, count, paint.shader.value(), cover)
+        return
+    if paint.gradient and not paint.inset:
+        _shade_gradient(s, off, count, paint.gradient.value(), cover)
+        return
+    if paint.image and not paint.inset:
+        _shade_image(s, off, count, paint.image.value(), cover)
         return
     var index = off // 4
     var y = index // s.width
@@ -569,6 +609,76 @@ def _shade_shader[
         done += n
     # Written through the untracked `out` alone, so kept alive by hand.
     _ = colors^
+
+
+def _shade_image[
+    o: Origin[mut=True]
+](s: Surface[o], off: Int, count: Int, shade: _ImageShade, cover: Int):
+    """`_shade_span` for an image fill alone: each pixel the colour
+    `_ImageFill._sample` gives its centre, through the same `_bilinear`, with
+    the texel coordinates stepped along the row and the pixels read through
+    a pointer rather than looked up per pixel. Composited four pixels at a
+    time through `_composite_lanes`, as `_shade_gradient` composites; a tail
+    of fewer than four goes through `blend` one pixel at a time."""
+    ref fill = shade.fill
+    ref m = shade.mapping
+    var src = fill.image._pixels[].unsafe_ptr()
+    var width = fill.image.width()
+    var height = fill.image.height()
+    var index = off // 4
+    var y = index // s.width
+    var x0 = index - y * s.width
+    var xc = Float64(x0) + 0.5
+    var yc = Float64(y) + 0.5
+    var u0 = m.u[0] * xc + m.u[1] * yc + m.u[2]
+    var v0 = m.v[0] * xc + m.v[1] * yc + m.v[2]
+    var tinted = fill.tint != Color.WHITE
+
+    @always_inline
+    def color_at(i: Int) {imm} -> Color:
+        var c = _straight(
+            _bilinear(
+                src,
+                width,
+                height,
+                fill.cover,
+                u0 + m.u[0] * Float64(i),
+                v0 + m.v[0] * Float64(i),
+            )
+        )
+        return _tinted_color(c, fill.tint) if tinted else c
+
+    var px = s.px
+    var mode = s._blend_mode
+    # The alpha lanes, which carry 255 in the source `_composite_lanes`
+    # takes, each pixel's alpha going in `a` instead.
+    var alpha_lane = SIMD[DType.bool, 16](fill=False)
+    comptime for k in range(3, 16, 4):
+        alpha_lane[k] = True
+    var full = SIMD[DType.uint16, 16](255)
+    var i = 0
+    while i + 4 <= count:
+        var bytes = SIMD[DType.uint16, 16]()
+        comptime for k in range(4):
+            var c = color_at(i + k)
+            bytes[4 * k] = UInt16(c.red)
+            bytes[4 * k + 1] = UInt16(c.green)
+            bytes[4 * k + 2] = UInt16(c.blue)
+            bytes[4 * k + 3] = UInt16(c.alpha)
+        var a = _spread(
+            SIMD[DType.uint16, 4](bytes[3], bytes[7], bytes[11], bytes[15])
+        )
+        if cover < 255:
+            a = a * UInt16(cover) // 255
+        var o2 = off + i * 4
+        if mode == BlendMode.NORMAL and a.reduce_min() == 255:
+            px.unsafe_store[width=16](offset=o2, val=bytes.cast[DType.uint8]())
+        else:
+            _composite_lanes(px, o2, alpha_lane.select(full, bytes), a, mode)
+        i += 4
+    while i < count:
+        blend(s, off + i * 4, _kept(color_at(i), cover))
+        i += 1
 
 
 @always_inline
