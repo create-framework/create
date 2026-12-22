@@ -280,7 +280,15 @@ shapes drawn with different settings of one shader keep their own.
   sends it to `_shade_shader`, which asks for a chunk of the run at a time (`_SHADE_CHUNK`) and
   composites each pixel through `blend`. An antialiased edge reads one pixel at a time through
   `FillPaint._at`. The shader runs on the pool's threads with everything else in the tile.
-- **GPU:** not drawn yet. `GLRenderer._one` draws such a command without its fill.
+- **GPU:** the GL backend can't run the program's code, so it draws the CPU's colours.
+  `GLRenderer._shader_fill` emits the fill as a white one, with the stroke left off, and
+  `_shade_vertices` finds the device box its vertices cover, clamped to the framebuffer, shades it
+  with `shade_rect`, uploads it as a texture for this frame (`_frame_texture`), and turns the
+  vertices to `MODE_TEXTURE` on its slot, their `uv` the position in the box, so each texel lands on
+  its device pixel and nearest sampling reads it exactly. The stroke follows as its own emit, over
+  the fill. A shader background is a framebuffer quad shaded the same way. Each shader fill costs a
+  texture upload of its box a frame, so many small ones batch less well than solid fills.
+  `test_gl_shader_fill.mojo` checks the two backends per pixel away from edges.
 
 ## Curves
 

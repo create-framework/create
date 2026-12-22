@@ -156,6 +156,8 @@ from ._tessellate import (
     MODE_SOLID,
     MODE_TEXTURE,
     VertexBuffer,
+    _MODE,
+    _SHAPE,
     _shade_fill,
     emit_blurred_shadow,
     emit_circle,
@@ -170,6 +172,7 @@ from ._tessellate import (
     emit_image,
     emit_mapped_glyph,
 )
+from ._shade import placed_shader, shade_rect
 from ._stroke import aligned_stroke, stroke_offset
 from ._shadow import (
     blurs_analytically,
@@ -1239,12 +1242,7 @@ struct GLRenderer(Movable):
     ) raises:
         """Emit one command's geometry. The blend state is already set."""
         if c.paint.fill_shader:
-            # Not drawn on this backend yet: everything but the fill is.
-            if c.payload.isa[ClearPayload]():
-                return
-            var rest = c.copy()
-            rest.paint.fill_enabled = False
-            self._one(rest, images, text, width, height, scale)
+            self._shader_fill(c, images, text, width, height, scale)
             return
         # A fill gradient's ramp row is looked up before its command emits
         # anything: claiming a row can flush the batch.
@@ -1280,6 +1278,83 @@ struct GLRenderer(Movable):
             # Bars are solid, but they must land over whatever texture is
             # bound, so no rebind here: `MODE_SOLID` never samples.
             emit_letterbox(self.vertices, c, width, height)
+
+    def _shader_fill(
+        mut self,
+        c: RenderCommand,
+        images: Dict[Int, _InternedImage],
+        mut text: TextRenderer,
+        width: Int,
+        height: Int,
+        scale: Float64,
+    ) raises:
+        """A command whose fill is a program's shader, which only the CPU
+        can run: its fill emitted as a white one, the CPU's colours for the
+        fill's device box uploaded as a texture for this frame, and the
+        fill's vertices turned to sample it (`MODE_TEXTURE`), one texel a
+        device pixel. Its stroke follows, drawn as usual over the fill."""
+        if c.paint._fill_visible():
+            var fill = c.copy()
+            fill.paint._clear_fill_paints()
+            fill.paint.fill_color = Color.WHITE
+            fill.paint.stroke_enabled = False
+            var first = self.vertices.count()
+            if c.payload.isa[ClearPayload]():
+                self._blend_mode(BlendMode.NORMAL)
+                var w = Float64(width)
+                var h = Float64(height)
+                self.vertices.quad(0.0, 0.0, w, 0.0, w, h, 0.0, h, Color.WHITE)
+            else:
+                self._one(fill, images, text, width, height, scale)
+            self._shade_vertices(c, first, width, height)
+        if c.payload.isa[ClearPayload]():
+            return
+        var rest = c.copy()
+        rest.paint.fill_enabled = False
+        rest.paint._clear_fill_paints()
+        self._one(rest, images, text, width, height, scale)
+
+    def _shade_vertices(
+        mut self, c: RenderCommand, first: Int, width: Int, height: Int
+    ) raises:
+        """Turn the white fill vertices from `first` on into ones sampling
+        `c`'s shader, shaded by the CPU over the device box they cover,
+        clamped to the `width` x `height` framebuffer."""
+        var count = self.vertices.count()
+        if count <= first:
+            return
+        var lo_x = Float64.MAX
+        var lo_y = Float64.MAX
+        var hi_x = -Float64.MAX
+        var hi_y = -Float64.MAX
+        for i in range(first, count):
+            var at = i * _VERTEX_FLOATS
+            var x = Float64(self.vertices.data[at])
+            var y = Float64(self.vertices.data[at + 1])
+            lo_x = min(lo_x, x)
+            hi_x = max(hi_x, x)
+            lo_y = min(lo_y, y)
+            hi_y = max(hi_y, y)
+        var x0 = max(Int(floor(lo_x)), 0)
+        var y0 = max(Int(floor(lo_y)), 0)
+        var x1 = min(Int(ceil(hi_x)), width)
+        var y1 = min(Int(ceil(hi_y)), height)
+        if x1 <= x0 or y1 <= y0:
+            # Off the framebuffer: the white vertices draw nothing there.
+            return
+        var w = x1 - x0
+        var h = y1 - y0
+        var rgba = shade_rect(placed_shader(c, c.transform), x0, y0, w, h)
+        var slot = self._frame_texture(rgba, w, h)
+        _ = rgba^
+        for i in range(first, count):
+            var at = i * _VERTEX_FLOATS
+            var x = Float64(self.vertices.data[at])
+            var y = Float64(self.vertices.data[at + 1])
+            self.vertices.data[at + 2] = Float32((x - Float64(x0)) / Float64(w))
+            self.vertices.data[at + 3] = Float32((y - Float64(y0)) / Float64(h))
+            self.vertices.data[at + _MODE] = MODE_TEXTURE
+            self.vertices.data[at + _SHAPE] = Float32(slot)
 
     def read_frame(mut self, width: Int, height: Int) raises -> List[UInt8]:
         """Read the last frame `render` drew back as `width` x `height` RGBA
