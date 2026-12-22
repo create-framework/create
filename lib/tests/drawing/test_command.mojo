@@ -204,7 +204,8 @@ def test_opacity_folds_into_the_fill_gradient() raises -> None:
         opacity=0.5,
     )
     var c = rect_command(Transform(), s, 0.0, 0.0, 1.0, 1.0)
-    ref stops = c.paint.fill_gradient.value()._stops[]
+    var gradient = c.paint._fill_gradient().value()
+    ref stops = gradient._stops[]
     assert_equal(stops[0][1].alpha, 127)
     assert_equal(stops[1][1].alpha, 100)
     # The style it was recorded from still holds the full-alpha stops.

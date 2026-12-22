@@ -12,13 +12,13 @@ from create.color.color_role import ColorRole
 from create.color.color_scheme import ColorScheme
 from create.color.optional_color import OptionalColor
 from create.drawing.gradient import Gradient
-from ._shader_paint import _ShaderPaint
+from ._shader_paint import _ShaderFill, _ShaderPaint
 from create.text.font import Font
 from create.text.font_weight import FontWeight
 from create.math.vector import Vector
 from create.math import OptionalNumber
 from .optional_fill import OptionalFill
-from ._paint import Paint, TextStyle
+from ._paint import FillSource, Paint, TextStyle
 
 
 struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
@@ -902,6 +902,17 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         self.tint_role = None
         self.shadow_role = None
 
+    def _fill_source(self) -> Optional[FillSource]:
+        """What paints a command's fill in place of its colour, if anything
+        does."""
+        if self.fill_gradient:
+            return FillSource(self.fill_gradient.value())
+        if self.fill_shader:
+            return FillSource(
+                _ShaderFill(self.fill_shader.value(), Color.WHITE)
+            )
+        return None
+
     def _paint(self) -> Paint:
         """What a command recorded in this style paints with: a dash preset
         resolved against the thickness, and `DOTTED`'s dots round."""
@@ -911,9 +922,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         var thickness = max(self.stroke_thickness, 0.0)
         return Paint(
             fill_color=self.fill_color,
-            fill_gradient=self.fill_gradient,
-            fill_shader=self.fill_shader,
-            fill_shader_tint=Color.WHITE,
+            fill_source=self._fill_source(),
             fill_enabled=self.fill_enabled,
             stroke_color=self.stroke_color,
             stroke_thickness=thickness,

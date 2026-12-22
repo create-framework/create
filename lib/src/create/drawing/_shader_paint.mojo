@@ -140,3 +140,19 @@ struct _ShaderPaint(Copyable, Equatable, ImplicitlyCopyable, Movable):
 
     def __ne__(self, other: Self) -> Bool:
         return not self == other
+
+
+@fieldwise_init
+struct _ShaderFill(Copyable, ImplicitlyCopyable, Movable):
+    """A `_ShaderPaint` as a command paints it: the shader and the style's
+    tint."""
+
+    var shader: _ShaderPaint
+    var tint: Color
+    """The style's tint, its alpha scaled by opacity, which multiplies every
+    colour the shader gives, since they are known only when it is replayed.
+    White until the command folds the style's in."""
+
+    def _visible(self) -> Bool:
+        """Whether it may paint anything: the tint isn't transparent."""
+        return self.tint.alpha > 0

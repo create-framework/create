@@ -153,9 +153,9 @@ def shadow_command(c: RenderCommand, scale: Float64) -> RenderCommand:
     s.paint.shadow_enabled = False
     # `c` is already aligned; its silhouette must not move out again.
     s.paint.stroke_alignment = StrokeAlign.INSIDE
-    # A shadow is one colour: the fill's gradient or shader stays with the
-    # shape.
-    s.paint._clear_fill_paints()
+    # A shadow is one colour: the fill's gradient, image, or shader stays with
+    # the shape.
+    s.paint.fill_source = None
     var color = c.paint.shadow_color
     var spread = c.paint.shadow_spread
 

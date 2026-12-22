@@ -130,11 +130,12 @@ def device_bounds(
 def _fill_paint(c: RenderCommand, m: Transform) -> FillPaint:
     """What `c`'s fill paints, for a command mapped to device pixels by `m`:
     its colour, or its gradient or shader placed over its `_fill_box`."""
-    if c.paint.fill_shader:
+    if c.paint._fill_shader():
         return FillPaint(placed_shader(c, m))
-    if not c.paint.fill_gradient:
+    var fill_gradient = c.paint._fill_gradient()
+    if not fill_gradient:
         return c.paint.fill_color
-    ref gradient = c.paint.fill_gradient.value()
+    ref gradient = fill_gradient.value()
     var box = _fill_box(c)
     return FillPaint(
         gradient, gradient._device_mapping(m.inverse(), box[0], box[1])
@@ -1562,7 +1563,7 @@ struct CpuReplay(Movable):
             self._with_inset_shadow(scratch, t, c, scale, m, prepared)
             return
         if c.payload.isa[ClearPayload]():
-            if c.paint._fill_per_pixel():
+            if c.paint.fill_source:
                 var paint = scratch.fill_paint(c, m)
                 for row in range(t._row_lo, t._row_hi):
                     fill_span(t, row * t.width * 4, t.width, paint)
@@ -1632,7 +1633,7 @@ struct CpuReplay(Movable):
             base = Color.TRANSPARENT
             # Visible to every rasteriser's test; what it paints is `base`.
             drawn.paint.fill_enabled = True
-            drawn.paint._clear_fill_paints()
+            drawn.paint.fill_source = None
             drawn.paint.fill_color = Color.WHITE
         scratch.inset_paint = FillPaint(base, shade)
         self._shape(scratch, s, drawn, scale, m)
