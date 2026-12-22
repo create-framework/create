@@ -203,7 +203,33 @@ def cases() -> List[String]:
         "60 text lines",
         "200 shadowed rects",
         "200 shadowed lines",
+        "full-frame shader",
     ]
+
+
+@fieldwise_init
+struct Ripple(Shader):
+    """A cheap shader of the kind a sketch fills a frame with: rings of
+    colour around a point, a `sin` and a `sqrt` a pixel."""
+
+    var center: Point
+
+    def color(self, pixel: Pixel) -> Color:
+        var d = pixel.position.distance(self.center)
+        var t = (sin(d / 6.0) + 1.0) / 2.0
+        return Color(UInt8(t * 255.0), UInt8(pixel.local.x * 255.0), 120)
+
+
+@fieldwise_init
+struct Scanlines(Shader):
+    """A filter of the kind a sketch ends its frame with: every other row
+    darkened, read through `sample` with a little sideways smear."""
+
+    def color(self, pixel: Pixel) -> Color:
+        var c = pixel.sample(pixel.position + Vector(0.5, 0))
+        if Int(pixel.position.y) % 2 == 0:
+            return c.lerp(Color.BLACK, 0.4)
+        return c
 
 
 def draw_case(mut canvas: Canvas, kind: Int) raises:
@@ -250,6 +276,8 @@ def draw_case(mut canvas: Canvas, kind: Int) raises:
                 )
             )
             canvas.rectangle((x, y), rng.float(40.0, 160.0), 60)
+    elif kind == 9:
+        canvas.background(Ripple(Point(100, 50)))
     elif kind == 7 or kind == 8:
         canvas.shadow(color=Color(0, 0, 0, 120), blur=12)
         canvas.fill(Color(200, 60, 60))
@@ -374,6 +402,45 @@ def replay_bench(mut pool: _Pool, rows: Int) raises:
                 )
 
 
+def filter_bench() raises:
+    """What a filter over the whole frame costs, in ms: the replay of a
+    frame with `Scanlines` at its end, less the replay of the frame without
+    it, each replayed whole as the window's present does, on the pool."""
+    print("\nfilter over the whole frame, " + String(W) + "x" + String(H))
+    var times = List[Float64]()
+    for filtered in [False, True]:
+        var canvas = Canvas(DESIGN_WIDTH, DESIGN_HEIGHT, pixel_scale=1.5)
+        draw_case(canvas, 4)
+        if filtered:
+            canvas.filter(Scanlines())
+        ref backend = canvas._state._backend[]
+        var cmds = backend.buffer.commands.copy()
+        var mem = MemorySurface(W, H)
+        for rep in range(REPLAYS + 1):
+            if rep == 1:
+                times.append(Float64(perf_counter_ns()))
+            backend.cpu.replay(
+                backend.resources,
+                mem.surface(),
+                cmds,
+                backend.buffer.clips,
+                backend.antialiasing,
+                1.5,
+            )
+        times.append(Float64(perf_counter_ns()))
+    var plain = (times[1] - times[0]) / 1.0e6 / Float64(REPLAYS)
+    var with_filter = (times[3] - times[2]) / 1.0e6 / Float64(REPLAYS)
+    print(
+        pad("20 stroked circles", 48)
+        + pad(three_decimals(plain) + " ms", 12)
+        + "with the filter "
+        + three_decimals(with_filter)
+        + " ms, the filter "
+        + three_decimals(with_filter - plain)
+        + " ms"
+    )
+
+
 def main() raises:
     print("primitives, " + String(W) + "x" + String(H) + ", 1 thread")
     fill_bench()
@@ -381,3 +448,4 @@ def main() raises:
     line_bench()
     var pool = _Pool(thread_count())
     replay_bench(pool, _TILE_ROWS)
+    filter_bench()

@@ -54,6 +54,7 @@ from ._captures import _Recording
 from ._gif import GifWriter
 from ._command import (
     clear_command,
+    filter_command,
     letterbox_command,
     image_command,
     text_command,
@@ -1349,6 +1350,38 @@ struct Canvas(Movable, _GeometryTarget):
         """
         self._state._backend[].buffer.record_clear(
             clear_command(
+                _ShaderPaint.of(shader),
+                self._base,
+                self._width,
+                self._height,
+            )
+        )
+
+    def filter[S: Shader](mut self, shader: S):
+        """Shade everything drawn on this canvas so far with `shader`: each
+        pixel is replaced by the colour `shader.color` gives it. A CRT's
+        scan lines, a ripple, a glow, or a palette over the whole frame.
+
+        The `Pixel`'s source is the canvas as it was drawn just before this
+        call, so `pixel.color` is the pixel being replaced and
+        `pixel.sample` reads around it, from what was drawn, not from what
+        the filter has already shaded. Its `position` is in the canvas's
+        coordinates without the camera, and its `local` spans the screen,
+        `left()` to `right()` and `bottom()` to `top()`. Inside a
+        `canvas.clip`, only the pixels the clip keeps are replaced.
+
+        What is drawn after the call lands on top, unfiltered, and a second
+        filter shades what the first left. Each filter reads the whole frame
+        back, so it costs about as much as a shader fill over the whole
+        canvas, plus a copy of it.
+
+        ```mojo
+        # In `update`, after drawing the scene:
+        canvas.filter(Ripple(app.time.elapsed, app.input.mouse_position))
+        ```
+        """
+        self._state._backend[].buffer.record(
+            filter_command(
                 _ShaderPaint.of(shader),
                 self._base,
                 self._width,

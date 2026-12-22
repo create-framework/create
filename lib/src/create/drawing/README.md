@@ -290,6 +290,28 @@ shapes drawn with different settings of one shader keep their own.
   texture upload of its box a frame, so many small ones batch less well than solid fills.
   `test_gl_shader_fill.mojo` checks the two backends per pixel away from edges.
 
+**A filter is a barrier.** `canvas.filter` records a `FilterPayload` with the shader as its paint
+and the canvas's base matrix, so its `position` is in screen space and its `local` spans the design
+area. It reads pixels drawn anywhere before it, which may lie in another tile, so `CpuReplay.replay`
+draws the commands before it in full (`_draw_range`, in tiles or not), then `_filter` copies the
+surface as the shader's source (a `_Source` whose `to_texel` is the command's device mapping),
+shades the surface's rows with `shade_rect`, and writes them back in place of what was there:
+straight, or mixed by the clip's cover inside a `canvas.clip`. Then the commands after it are drawn.
+`_draw` skips a filter, so a frame drawn as windows of rows, as `test_tiled_replay.mojo` draws them,
+can't hold one. The GL backend skips filters until the next commit.
+
+Costs (`pixi run benchmark raster`, on 6 cores and 12 threads), a cheap shader (a `sin` and a
+`distance` a pixel) over the whole frame, or a filter reading a neighbour through `sample`:
+
+| Frame | 1920×1080 | 2560×1440 |
+|---|---|---|
+| Shader background, one thread against tiles on 12 | 56.9 → 7.8 ms (×7.3) | 103.4 → 12.6 ms (×8.2) |
+| A filter over a frame of 20 stroked circles, on the pool | +11.8 ms | |
+
+Each pixel costs a call of the program's `color`, a `Pixel` built for it, and a `blend`, about 27 ns
+on one thread. A shader that costs more per pixel, such as raymarching, is best drawn on a smaller
+offscreen canvas and scaled up.
+
 ## Curves
 
 A `CurvesPayload` records a **chain** of cubic Béziers as control points in `points`: 3n+1 for n

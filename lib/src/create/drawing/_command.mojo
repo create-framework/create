@@ -33,6 +33,19 @@ struct ClearPayload(Copyable, Movable):
 
 
 @fieldwise_init
+struct FilterPayload(Copyable, Movable):
+    """Shade everything drawn before it with the paint's `fill_shader`,
+    each pixel replaced by the colour the shader gives it: `canvas.filter`.
+
+    The shader's `local` spans the `w` x `h` area centred on the origin (the
+    design area) that the command's transform maps to pixels, and its source
+    is the pixels drawn so far, as they were just before it."""
+
+    var w: Float64
+    var h: Float64
+
+
+@fieldwise_init
 struct RectPayload(Copyable, Movable):
     """A rectangle centred at `center`, `w` by `h`, its corners rounded by
     `corner_radius` (the requested radius, before the replay clamps it to
@@ -222,6 +235,7 @@ comptime RenderPayload = Variant[
     CurvesPayload,
     SectorPayload,
     PolygonPayload,
+    FilterPayload,
 ]
 """What a command draws. Check the kind with `.isa[T]()` and read or change
 its fields through `[T]`, for example `c.payload[RectPayload].w`."""
@@ -480,6 +494,9 @@ def _fill_box(c: RenderCommand) -> Tuple[Point, Vector]:
     if c.payload.isa[ClearPayload]():
         ref clear = c.payload[ClearPayload]
         return (Point(0.0, 0.0), Vector(clear.w / 2.0, clear.h / 2.0))
+    if c.payload.isa[FilterPayload]():
+        ref filter = c.payload[FilterPayload]
+        return (Point(0.0, 0.0), Vector(filter.w / 2.0, filter.h / 2.0))
     if c.payload.isa[CirclePayload]():
         ref circle = c.payload[CirclePayload]
         var r = circle.r - c.stroke_grow
@@ -549,6 +566,17 @@ def clear_command(
     var s = _ResolvedStyle()
     s.set_fill_shader(shader)
     return RenderCommand(ClearPayload(w, h), screen, s)
+
+
+def filter_command(
+    shader: _ShaderPaint, screen: Transform, w: Float64, h: Float64
+) -> RenderCommand:
+    """Shade everything drawn so far with `shader`, its `local` spanning the
+    `w` x `h` screen-space area centred on the origin (the design area) and
+    its `position` in screen space, which `screen` maps to pixels."""
+    var s = _ResolvedStyle()
+    s.set_fill_shader(shader)
+    return RenderCommand(FilterPayload(w, h), screen, s)
 
 
 def _clear_is_opaque(c: RenderCommand) -> Bool:
