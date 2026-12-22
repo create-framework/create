@@ -6,6 +6,8 @@ from std.sys import size_of
 from create._stop import _stop
 from create.color.color import Color
 from create.drawing.gradient import Gradient
+from create.image.shader import Shader
+from ._shader_paint import _ShaderPaint
 from create.geometry import Align
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
@@ -837,6 +839,8 @@ struct Canvas(Movable, _GeometryTarget):
         var guard = _StyleGuard[origin_of(self)](_canvas=self)
         if fill._gradient:
             self.fill(fill._gradient.value())
+        elif fill._shader:
+            self._style.set_fill_shader(fill._shader.value())
         elif fill:
             self._fill(fill._color)
         if stroke or stroke_thickness:
@@ -1118,10 +1122,10 @@ struct Canvas(Movable, _GeometryTarget):
 
     def _fill(mut self, color: OptionalColor):
         """What both `fill` overloads for a colour or a role and
-        `style(fill=...)` do: set the colour, clear any gradient, and switch
-        the fill on."""
+        `style(fill=...)` do: set the colour, clear any gradient or shader,
+        and switch the fill on."""
         self._style.set_fill_color(color, self._state.color_scheme)
-        self._style.fill_gradient = None
+        self._style.clear_fill_paints()
         self._style.fill_enabled = True
 
     def fill(mut self, gradient: Gradient):
@@ -1130,12 +1134,34 @@ struct Canvas(Movable, _GeometryTarget):
         the shape; see `Gradient`. Only fills take one: strokes, text, and
         shadows keep their colours.
 
-        Holds until a `fill(color)` or `fill(role)` replaces it or the frame
-        ends. The fill colour is kept meanwhile, so `fill(color)` alone brings
-        a solid back.
+        Holds until another `fill` replaces it or the frame ends. The fill
+        colour is kept meanwhile, so `fill(color)` alone brings a solid back.
         """
-        self._style.fill_gradient = gradient
-        self._style.fill_enabled = True
+        self._style.set_fill_gradient(gradient)
+
+    def fill[S: Shader](mut self, shader: S):
+        """Paint the inside of shapes with `shader`, a program's own
+        per-pixel effect, switching the fill on. Each pixel of a shape takes
+        the colour `shader.color` gives it; see `Shader` and `Pixel`.
+
+        A fill's `Pixel` has its `position` in the coordinates the shape
+        was drawn in, so the shader moves and turns with the shape, and its
+        `local` across the shape's own bounding box, as a `Gradient` spans
+        it. A fill has no source: `pixel.color` and `pixel.sample` are
+        `Color.TRANSPARENT`. Tint and opacity multiply the colours it gives.
+        Only fills take one: strokes, text, and shadows keep their colours.
+
+        The shader is copied, so changing it afterwards changes nothing
+        already set: build a new one with new settings and call `fill`
+        again. Holds until another `fill` replaces it or the frame ends.
+
+        ```mojo
+        # In `update`:
+        canvas.fill(Ripple(app.time.elapsed, (0, 0)))
+        canvas.circle((0, 0), 120)
+        ```
+        """
+        self._style.set_fill_shader(_ShaderPaint.of(shader))
 
     def stroke(mut self, color: Color, thickness: OptionalNumber = None):
         """Stroke shapes with `color`, switching the stroke on. A `thickness`
@@ -1304,6 +1330,26 @@ struct Canvas(Movable, _GeometryTarget):
         self._state._backend[].buffer.record_clear(
             clear_command(
                 gradient,
+                self._base,
+                self._width,
+                self._height,
+            )
+        )
+
+    def background[S: Shader](mut self, shader: S):
+        """Paint the whole framebuffer with `shader`: a backdrop worked out
+        pixel by pixel, such as a field of noise.
+
+        Its `Pixel`'s `position` is in the canvas's coordinates without the
+        camera, and its `local` spans the screen, `left()` to `right()` and
+        `bottom()` to `top()`, as a gradient background does. It has no
+        source, so `pixel.color` and `pixel.sample` are `Color.TRANSPARENT`.
+        It blends over what is there, since its colours are known only once
+        it is drawn, so it never replaces the autoclear.
+        """
+        self._state._backend[].buffer.record_clear(
+            clear_command(
+                _ShaderPaint.of(shader),
                 self._base,
                 self._width,
                 self._height,

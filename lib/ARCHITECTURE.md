@@ -302,9 +302,11 @@ recording calls, is compiled into the program itself and inlined there.
   recording calls write the command buffer through `handle[]`.
 - **The CPU replay's threads are the library's.** The CPU replay draws a large frame in tiles of
   rows on a pool of threads (`drawing/_pool.mojo`), which the library starts once and keeps for the
-  run. Its workers run only the replay's drawing, never a program's code: `__init__` and `update`
-  run on the thread that called `run`, and a frame's commands are recorded before any worker draws
-  them. `CREATE_THREADS` sets how many threads the pool has (see the [`drawing`
+  run. Its workers run the replay's drawing, and of a program's code only a `Shader`'s `color`:
+  `__init__` and `update` run on the thread that called `run`, and a frame's commands are recorded
+  before any worker draws them. A shader reaches the replay as C functions compiled into the program
+  (`drawing/_shader_paint.mojo`), and its `color` takes `self` read only, so the workers can call it
+  at once. `CREATE_THREADS` sets how many threads the pool has (see the [`drawing`
   README](src/create/drawing/README.md#tiles-and-threads)).
 - **Where it is found:** at `CREATE_LIBRARY`, which the pixi activation and the test scripts set;
   then in `$CONDA_PREFIX/lib`, where the conda package installs it; then, on macOS, as

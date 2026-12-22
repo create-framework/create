@@ -6,11 +6,13 @@ from ._source import _Source
 struct Pixel(Copyable, ImplicitlyCopyable, Movable, Writable):
     """One pixel a `Shader` shades: where it is, and what it is drawn over.
 
-    - `position` is where the pixel's centre is, in the coordinates of what
-      the shader is used on. On a canvas, those are the canvas's own: centred,
-      y up, in design units, without the camera. For `image.filter`, they
-      are the image's own, as if it were drawn centred on `(0, 0)` at its own
-      size, as `image.pixel(point, drawn_at=(0, 0))` reads them.
+    - `position` is where the pixel's centre is. For a fill, it is in the
+      coordinates the shape was drawn in, so the shader moves and turns with
+      the shape. For `canvas.background` and `canvas.filter`, it is in the
+      canvas's own coordinates (centred, y up, in design units) without the
+      camera. For `image.filter`, it is in the image's own, as if it were
+      drawn centred on `(0, 0)` at its own size, as
+      `image.pixel(point, drawn_at=(0, 0))` reads them.
     - `local` runs from `(0, 0)` at the bottom-left corner to `(1, 1)` at the
       top-right corner of what is shaded: a shape's own box for a fill, which
       moves and turns with the shape as a `Gradient` does, and the whole

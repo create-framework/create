@@ -12,6 +12,8 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 |---|---|
 | `canvas.mojo` | `Canvas` (records commands, touches no pixels), `_PersistentCanvasState`, the guards |
 | `_command.mojo` | `RenderCommand`, its `RenderPayload` variant (one struct per kind) and their builders; `grow_region`, a region grown with its corners turned by the join; `_fill_box`, the box a fill gradient spans |
+| `_shader_paint.mojo` | `_ShaderPaint`, a program's `Shader` carried into the replay: its heap cell and the C functions compiled into the program that shade a run of pixels and free the cell (see [Shaders](#shaders)) |
+| `_shade.mojo` | A command's shader placed in device pixels (`placed_shader`), and a rectangle shaded with it on the pool (`shade_rect`), for both replays |
 | `_paint.mojo` | `Paint`, what a command paints with (fill, stroke, shadow, blend mode), and `TextStyle`, what text is set in |
 | `drawable.mojo` | `Drawable`, a program's own type that draws its parts onto a canvas |
 | `drawing.mojo` | `Drawing`, vector art loaded from an SVG file: its loaders, which parse in the compiled library, and its shapes, frame, and verbs |
@@ -252,6 +254,33 @@ which takes one colour).
 
 Parity is checked per pixel, not just structurally: `test_gradient_fill.mojo` renders each scene on
 both backends and compares away from edges within one level.
+
+## Shaders
+
+A program's own `Shader` (`create/image/shader.mojo`) paints a fill or a background, as a gradient
+does. The type exists only in the program, and the replay runs in the compiled library, so
+`canvas.fill[S]` wraps the shader in a `_ShaderPaint` (`_shader_paint.mojo`) when it is set: a copy
+of the shader moved into a heap cell, shared by every copy of the paint, and two C functions
+compiled into the program, `_shade_row[S]`, which shades a run of pixels into a buffer, and
+`_drop_shader[S]`, which frees the cell when the last share goes. The value is copied there, so two
+shapes drawn with different settings of one shader keep their own.
+
+- **It rides on `Paint` as `fill_shader`,** beside `fill_gradient`, and the two are never set
+  together (`_ResolvedStyle.set_fill_gradient` and `set_fill_shader` clear the other, and
+  `clear_fill_paints` both). Tint and opacity can't be folded into colours not yet known, so
+  `RenderCommand.__init__` keeps them as `fill_shader_tint`, which multiplies each colour the shader
+  gives. A shader fill counts as visible unless that tint hides it, and a shader clear never counts
+  as opaque, so it never replaces the autoclear.
+- **`_shade.mojo` places it in device pixels** for a command mapped by `m`: `placed_shader(c, m)`
+  gives a `_PlacedShader` (`_raster.mojo`) whose `to_position` is `m.inverse()`, the command's own
+  coordinates, and whose `to_local` maps `_fill_box(c)` onto 0 to 1, y up (`box_to_local`).
+  `shade_rect` shades a rectangle of device pixels with it into an RGBA buffer, in tiles of rows on
+  the pool when it is large.
+- **CPU:** `_fill_paint` gives a `FillPaint` with the placed shader, and `fill_span`'s per-pixel arm
+  sends it to `_shade_shader`, which asks for a chunk of the run at a time (`_SHADE_CHUNK`) and
+  composites each pixel through `blend`. An antialiased edge reads one pixel at a time through
+  `FillPaint._at`. The shader runs on the pool's threads with everything else in the tile.
+- **GPU:** not drawn yet. `GLRenderer._one` draws such a command without its fill.
 
 ## Curves
 
