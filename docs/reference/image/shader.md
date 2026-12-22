@@ -41,7 +41,7 @@ shapes drawn with different settings each keep their own.
 at once on several threads. It has to give a pixel's colour from the
 shader's fields and the `Pixel` alone, the same colour every time.
 
-Implements `Copyable`, `Movable`.
+Implements `Copyable`, `Deinitable`, `Movable`.
 
 ## Methods
 
