@@ -12,6 +12,7 @@ from create._stop import _stop
 from create.color.color import Color
 from create.math.number import Number
 from create.math.point import Point
+from create.math.transform import Transform
 from ._blur import blur_rgba
 from ._filters import (
     dilate_rgba,
@@ -23,6 +24,9 @@ from ._filters import (
     threshold_rgba,
 )
 from .pixel_buffer import PixelBuffer, _check_dimensions, _fits_rgba
+from ._source import _Source
+from .pixel import Pixel
+from .shader import Shader
 
 
 comptime _LoadImage = def(Int, Int, Int, Int) thin abi("C") -> Bool
@@ -296,6 +300,66 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
                 dst_ptr[unsafe_offset=d + 1] = src_ptr[unsafe_offset=s + 1]
                 dst_ptr[unsafe_offset=d + 2] = src_ptr[unsafe_offset=s + 2]
                 dst_ptr[unsafe_offset=d + 3] = src_ptr[unsafe_offset=s + 3]
+        return Image(dst^)
+
+    def filter[S: Shader](self, shader: S) -> Image:
+        """A copy of this image with `shader` worked out for every pixel, at
+        the same size. This image is unchanged; the copy is a new image, with
+        its own identity.
+
+        Each pixel's `Pixel` has the image's own coordinates as its
+        `position`, as if the image were drawn centred on `(0, 0)` at its own
+        size, and this image as its source, so `pixel.color` is the pixel
+        being replaced and `pixel.sample` reads around it.
+
+        ```mojo
+        @fieldwise_init
+        struct Swap(Shader):
+            def color(self, pixel: Pixel) -> Color:
+                var c = pixel.color
+                return Color(c.blue, c.red, c.green, c.alpha)
+
+        var swapped = picture.filter(Swap())
+        ```
+        """
+        var w = self._width
+        var h = self._height
+        var dst = PixelBuffer(_width=w, _height=h)
+        if w == 0 or h == 0:
+            return Image(dst^)
+        var fw = Float64(w)
+        var fh = Float64(h)
+        # From the image's centred, y-up coordinates to its pixels: x across
+        # and y down from the top-left corner.
+        var source = _Source(
+            self._pixels[]
+            .unsafe_ptr()
+            .unsafe_origin_cast[MutUntrackedOrigin](),
+            w,
+            h,
+            Transform(
+                _xx=1.0, _xy=0.0, _x0=fw / 2.0, _yx=0.0, _yy=-1.0, _y0=fh / 2.0
+            ),
+        )
+        var out = dst._data.unsafe_ptr()
+        for row in range(h):
+            var y = fh / 2.0 - (Float64(row) + 0.5)
+            var v = 1.0 - (Float64(row) + 0.5) / fh
+            for column in range(w):
+                var x = Float64(column) + 0.5 - fw / 2.0
+                var u = (Float64(column) + 0.5) / fw
+                var c = shader.color(
+                    Pixel(
+                        _position=Point(x, y),
+                        _local=Point(u, v),
+                        _source=source,
+                    )
+                )
+                var off = (row * w + column) * 4
+                out[unsafe_offset=off] = c.red
+                out[unsafe_offset=off + 1] = c.green
+                out[unsafe_offset=off + 2] = c.blue
+                out[unsafe_offset=off + 3] = c.alpha
         return Image(dst^)
 
     def blur(self, radius: Number) -> Image:

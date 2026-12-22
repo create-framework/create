@@ -1,0 +1,60 @@
+from create.color.color import Color
+from create.math.point import Point
+from ._source import _Source
+
+
+struct Pixel(Copyable, ImplicitlyCopyable, Movable, Writable):
+    """One pixel a `Shader` shades: where it is, and what it is drawn over.
+
+    - `position` is where the pixel's centre is, in the coordinates of what
+      the shader is used on. On a canvas, those are the canvas's own: centred,
+      y up, in design units, without the camera. For `image.filter`, they
+      are the image's own, as if it were drawn centred on `(0, 0)` at its own
+      size, as `image.pixel(point, drawn_at=(0, 0))` reads them.
+    - `local` runs from `(0, 0)` at the bottom-left corner to `(1, 1)` at the
+      top-right corner of what is shaded: a shape's own box for a fill, which
+      moves and turns with the shape as a `Gradient` does, and the whole
+      canvas or image for a filter.
+    - `color` is the colour of the source at this pixel, and `sample(point)`
+      reads the source at another point. The source is the image being
+      filtered, or for `canvas.filter`, the canvas as it was drawn just
+      before the call. **A fill has no source,** so for a fill `color` and
+      `sample` are `Color.TRANSPARENT`.
+    """
+
+    var position: Point
+    """Where the pixel's centre is."""
+    var local: Point
+    """Where the pixel is across what is shaded, from `(0, 0)` at its
+    bottom-left corner to `(1, 1)` at its top-right."""
+    var color: Color
+    """The source's colour at this pixel, `Color.TRANSPARENT` for a fill."""
+    var _source: _Source
+
+    def __init__(
+        out self, *, _position: Point, _local: Point, _source: _Source
+    ):
+        """The pixel at `_position` and `_local`, reading `_source`; for the
+        library's own use."""
+        self.position = _position
+        self.local = _local
+        self.color = _source.nearest(_position)
+        self._source = _source
+
+    def sample(self, point: Point) -> Color:
+        """The source's colour at `point`, in the same coordinates as
+        `position`, read smoothly between the pixels around it. Past the
+        source's edge it reads the edge's colour. For a fill, which has no
+        source, it is `Color.TRANSPARENT`."""
+        return self._source.sample(point)
+
+    def write_to[W: Writer](self, mut writer: W):
+        writer.write(
+            "Pixel(position=",
+            self.position,
+            ", local=",
+            self.local,
+            ", color=",
+            self.color,
+            ")",
+        )

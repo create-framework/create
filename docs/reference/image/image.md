@@ -132,6 +132,29 @@ def resize(self, width: Int, height: Int) -> Self
 
 A copy of this image at `width` x `height`, nearest-neighbour sampled. This image is unchanged; the copy is a new image, with its own identity. The same size rules as `PixelBuffer` apply.
 
+### `filter`
+
+```mojo
+def filter[S: Shader](self, shader: S) -> Self
+```
+
+A copy of this image with `shader` worked out for every pixel, at the same size. This image is unchanged; the copy is a new image, with its own identity.
+
+Each pixel's `Pixel` has the image's own coordinates as its
+`position`, as if the image were drawn centred on `(0, 0)` at its own
+size, and this image as its source, so `pixel.color` is the pixel
+being replaced and `pixel.sample` reads around it.
+
+```mojo
+@fieldwise_init
+struct Swap(Shader):
+    def color(self, pixel: Pixel) -> Color:
+        var c = pixel.color
+        return Color(c.blue, c.red, c.green, c.alpha)
+
+var swapped = picture.filter(Swap())
+```
+
 ### `blur`
 
 ```mojo
