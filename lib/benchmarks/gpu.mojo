@@ -6,6 +6,8 @@ doesn't reach, timed with vsync off.
     pixi run benchmark gpu --scene shadows --frames 600
     pixi run benchmark gpu --scene clips --frames 600
     pixi run benchmark gpu --scene shaders --frames 600
+    pixi run benchmark gpu --scene patterns --frames 600
+    pixi run benchmark gpu --scene tiles --frames 600
 
 - **`sprites`:** 3000 images, cycling through 16 different ones, so each
   draw switches the image the one before it used.
@@ -17,6 +19,10 @@ doesn't reach, timed with vsync off.
 - **`shaders`:** 40 circles filled with a program's own shader, which the
   CPU shades and uploads, then a filter over the whole frame, which reads
   the frame back.
+- **`patterns`:** 40 walls filled with a `Pattern` of 32-unit tiles, about
+  2400 tiles in all, alternating between two images.
+- **`tiles`:** the same walls, each tile drawn as an image of its own inside
+  a clip of the wall: what `patterns` replaces.
 
 Frame times are printed as a rolling mean over `WINDOW` frames, as the
 `frame` benchmark prints them. It reads the rest of
@@ -162,6 +168,25 @@ struct Bench(Program):
                 var y = rng.float(-h, h)
                 canvas.circle((x, y), rng.float(20.0, 80.0))
             canvas.filter(Smear())
+        elif self.scene == "patterns" or self.scene == "tiles":
+            canvas.disable_stroke()
+            for i in range(40):
+                var x = rng.float(-w, w)
+                var y = rng.float(-h, h)
+                var wall = Rectangle((x, y), 256, 240)
+                var image = self.images[i % 2]
+                if self.scene == "patterns":
+                    canvas.fill(Pattern(image, width=32))
+                    canvas.draw(wall)
+                    continue
+                with canvas.clip(wall):
+                    var tx = Float64(Int((x - 128.0) / 32.0) - 1) * 32.0
+                    while tx < x + 128.0:
+                        var ty = Float64(Int((y - 120.0) / 32.0) - 1) * 32.0
+                        while ty < y + 120.0:
+                            canvas.image(image, (tx + 16, ty + 16), 32, 32)
+                            ty += 32.0
+                        tx += 32.0
         else:
             canvas.disable_stroke()
             for _ in range(300):

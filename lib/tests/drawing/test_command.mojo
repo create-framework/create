@@ -209,7 +209,7 @@ def test_opacity_folds_into_the_fill_gradient() raises -> None:
     assert_equal(stops[0][1].alpha, 127)
     assert_equal(stops[1][1].alpha, 100)
     # The style it was recorded from still holds the full-alpha stops.
-    assert_equal(s.fill_gradient.value()._stops[][0][1].alpha, 255)
+    assert_equal(s._fill_gradient().value()._stops[][0][1].alpha, 255)
 
 
 def test_tint_folds_into_every_colour() raises -> None:

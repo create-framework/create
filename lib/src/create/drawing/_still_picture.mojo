@@ -51,8 +51,8 @@ struct _StillPicture(Movable):
         from its transform, so moving the transform to the new mapping draws
         the picture afresh at the new size, rather than stretching pixels.
         Two things were settled for the old size, and are worked out again:
-        the polygon a curved shape was flattened to, and the area a gradient
-        or shader background, or a filter, spans.
+        the polygon a curved shape was flattened to, and the area a gradient,
+        image, or shader background, or a filter, spans.
         """
         buffer.commands = self.commands.copy()
         buffer.clips = self.clips.copy()
@@ -82,3 +82,6 @@ struct _StillPicture(Movable):
         for command in self.commands:
             if command.payload.isa[ImagePayload]():
                 resources.keep_image(command.payload[ImagePayload].image)
+            var fill = command.paint._fill_image()
+            if fill:
+                resources.keep_image(fill.value().id)

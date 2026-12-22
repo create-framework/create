@@ -40,6 +40,13 @@ struct StillImage(Program):
         canvas.image(Image.solid(20, 20, Color.RED), (0, 0))
 
 
+struct StillImageFill(Program):
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.disable_stroke()
+        canvas.fill(Pattern(Image.solid(4, 4, Color.RED), width=5))
+        canvas.rectangle((0, 0), 20, 20)
+
+
 struct ExtendsInInit(Program):
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         app.window.set_autoscale(Autoscale.EXTEND)
@@ -93,6 +100,21 @@ struct Shade(Shader):
         return pixel.color.lerp(Color.BLACK, pixel.local.x * 0.5)
 
 
+struct Papered[resized: Bool](Program):
+    """An image covering the screen, under shapes filled with an image and
+    with a pattern. If `resized`, it is 20 times larger from frame 2."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        comptime if Self.resized:
+            app.window.set_design_size(16, 9)
+        canvas.background(Image.solid(4, 4, Color.GREEN))
+        canvas.disable_stroke()
+        canvas.fill(Pattern(Image.solid(4, 4, Color.RED), width=2))
+        canvas.draw(Ellipse((-4, 0), 5, 3, rotation=0.5))
+        canvas.fill(Image.solid(4, 4, Color.BLUE))
+        canvas.draw(Capsule((3, -1), (5, 1), 1))
+
+
 struct Curved[resized: Bool](Program):
     """The shapes flattened as they are recorded, filled and as clips, over a
     gradient that spans the screen and under a filter that does. If
@@ -141,6 +163,18 @@ def _check_curved(backend: RenderBackend) raises:
     var drawn = run_headless[Curved[False]](
         16, 9, 1, window_size=(320, 180), backend=backend
     )
+    var differing = _differing(resized, drawn)
+    assert_true(differing < 20, String(differing, " pixels differ"))
+
+
+def _check_papered(backend: RenderBackend) raises:
+    """An image background covers the new screen, and shapes filled with an
+    image are as smooth as those drawn at the final size to begin with."""
+    var resized = run_headless[Papered[True]](320, 180, 2, backend=backend)
+    var drawn = run_headless[Papered[False]](
+        16, 9, 1, window_size=(320, 180), backend=backend
+    )
+    assert_equal(resized.pixel(2, 2), Color.GREEN)
     var differing = _differing(resized, drawn)
     assert_true(differing < 20, String(differing, " pixels differ"))
 
@@ -201,6 +235,30 @@ def test_a_still_pictures_image_never_expires() raises -> None:
     # Interned images unused for 120 frames are dropped.
     var m = run_headless[StillImage](40, 40, 130)
     assert_equal(m.pixel(20, 20), Color.RED)
+
+
+def test_a_still_pictures_image_fill_never_expires_on_the_gpu() raises -> None:
+    # The CPU replay reads a fill's pixels from the command itself.
+    try:
+        _ = run_headless[Still](10, 10, 1, backend=RenderBackend.GPU)
+    except e:
+        print("SKIP — no GL context:", e)
+        return
+    var m = run_headless[StillImageFill](40, 40, 130, backend=RenderBackend.GPU)
+    assert_equal(m.pixel(20, 20), Color.RED)
+
+
+def test_image_fills_are_redrawn_at_the_new_size() raises -> None:
+    _check_papered(RenderBackend.CPU)
+
+
+def test_the_gpu_redraws_image_fills_at_the_new_size() raises -> None:
+    try:
+        _ = run_headless[Still](10, 10, 1, backend=RenderBackend.GPU)
+    except e:
+        print("SKIP — no GL context:", e)
+        return
+    _check_papered(RenderBackend.GPU)
 
 
 def test_the_autoscale_init_sets_applies_to_the_picture() raises -> None:

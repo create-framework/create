@@ -129,9 +129,17 @@ def device_bounds(
 
 def _fill_paint(c: RenderCommand, m: Transform) -> FillPaint:
     """What `c`'s fill paints, for a command mapped to device pixels by `m`:
-    its colour, or its gradient or shader placed over its `_fill_box`."""
+    its colour, or its gradient, image, or shader placed over its
+    `_fill_box`."""
     if c.paint._fill_shader():
         return FillPaint(placed_shader(c, m))
+    var fill_image = c.paint._fill_image()
+    if fill_image:
+        ref image = fill_image.value()
+        var box = _fill_box(c)
+        return FillPaint(
+            image, image._device_mapping(m.inverse(), box[0], box[1])
+        )
     var fill_gradient = c.paint._fill_gradient()
     if not fill_gradient:
         return c.paint.fill_color

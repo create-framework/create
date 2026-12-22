@@ -215,9 +215,9 @@ frame target, keep the last frame.
 
 ## Gradients
 
-A fill gradient rides on the command's `Paint` (`fill_source`, which holds a gradient, an image, or a shader);
-tint and opacity multiply its stops at record time. Everything a replay needs comes from three
-pieces in `create/drawing/gradient.mojo`, shared so the backends agree:
+A fill gradient rides on the command's `Paint` (`fill_source`, which holds a gradient, an image, or
+a shader); tint and opacity multiply its stops at record time. Everything a replay needs comes from
+three pieces in `create/drawing/gradient.mojo`, shared so the backends agree:
 - **The ramp:** `_RAMP_SIZE` (256) colours sampled from the stops at construction, behind an
   `ArcPointer` with the stops, so copying a `Gradient` (and the `Style` or `Paint` holding one) is a
   refcount.
@@ -240,8 +240,8 @@ other, `inset`, mixes an inset shadow over the paint per pixel (`_InsetShade`), 
 `_shade_span` one pixel at a time. `shadow_command` clears the gradient, since a shadow is one
 colour.
 
-**GPU:** the fill emitters take a `ramp_row`; after emitting a fill, `_shade_fill` rewrites that run
-of vertices to `MODE_GRADIENT` with the mapping's value at each vertex, the same post-pass
+**GPU:** the fill emitters take a `fill_slot`; after emitting a fill, `_shade_fill` rewrites that
+run of vertices to `MODE_GRADIENT` with the mapping's value at each vertex, the same post-pass
 `emit_inset_shadow` uses. So a fill's vertices must be one contiguous run (`emit_circle` emits its
 fan, then its ring). The ramp texture (256x256 RGBA, unit 2) holds one ramp per row, cached by
 `_stops_key` + `_same_stops` across frames; full, it flushes and starts over. Linear filtering along
@@ -267,10 +267,10 @@ compiled into the program, `_shade_row[S]`, which shades a run of pixels into a 
 shapes drawn with different settings of one shader keep their own.
 
 - **It rides on `Paint` as `fill_source`,** where a gradient or an image does, so a fill has one of
-  the three. Tint and opacity can't be folded into colours not yet known, so `RenderCommand.__init__`
-  keeps them as the `tint` of its `_ShaderFill`, which multiplies each colour the shader gives. A
-  shader fill counts as visible unless that tint hides it, and a shader clear never counts as
-  opaque, so it never replaces the autoclear.
+  the three. Tint and opacity can't be folded into colours not yet known, so
+  `RenderCommand.__init__` keeps them as the `tint` of its `_ShaderFill`, which multiplies each
+  colour the shader gives. A shader fill counts as visible unless that tint hides it, and a shader
+  clear never counts as opaque, so it never replaces the autoclear.
 - **`_shade.mojo` places it in device pixels** for a command mapped by `m`: `placed_shader(c, m)`
   gives a `_PlacedShader` (`_raster.mojo`) whose `to_position` is `m.inverse()`, the command's own
   coordinates, and whose `to_local` maps `_fill_box(c)` onto 0 to 1, y up (`box_to_local`).
@@ -557,7 +557,8 @@ corners when it is enlarged, and a still picture is drawn again at other sizes. 
 runs, `CommandBuffer.keep_outlines` is on, and `shape_command` keeps the ellipse, capsule, rounded
 sector or polygon, or `Shape` in `PolygonPayload.outline`, in a clip's region too.
 `_StillPicture.record` flattens it again for the new transform (`flatten_again`). It also gives a
-gradient or shader background, and a filter, the new screen's size.
+gradient, image, or shader background, and a filter, the new screen's size. `keep_images` keeps the
+images it draws and those it only fills with from expiring.
 
 An **ellipse** has no command of its own: its `shape_command` records a `PolygonPayload` through
 `Ellipse._vertices`, as many as `circle_segments` gives its larger radius at the current transform,

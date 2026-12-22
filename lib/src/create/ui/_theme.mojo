@@ -387,7 +387,7 @@ struct _Theme(Copyable, Movable):
                 resolved.fill_color = _faded(
                     colors.on_surface, states.disabled_container
                 )
-                resolved.clear_fill_paints()
+                resolved.fill_source = None
             if resolved.stroke_enabled:
                 resolved.stroke_color = _faded(
                     colors.on_surface, states.disabled_container
@@ -396,7 +396,7 @@ struct _Theme(Copyable, Movable):
         # a hovered or pressed button steps its fill's lightness towards its
         # text
         var step = self._step(hovered, pressed)
-        var solid = _fills(resolved) and not resolved.fill_per_pixel()
+        var solid = _fills(resolved) and not resolved.fill_source
         if step > 0 and solid:
             resolved.fill_color = _stepped(
                 resolved.fill_color, resolved.text_color, step
@@ -529,9 +529,9 @@ struct _Theme(Copyable, Movable):
             handle.fill_color = self.surface.lerp(
                 colors.on_surface, states.disabled_content
             )
-            handle.clear_fill_paints()
+            handle.fill_source = None
         # a hovered or dragged handle is tinted, as a button is
-        if _fills(handle) and not handle.fill_per_pixel():
+        if _fills(handle) and not handle.fill_source:
             var tint = _readable_on(handle.fill_color)
             if dragging:
                 handle.fill_color = _stepped(
@@ -642,17 +642,17 @@ struct _Theme(Copyable, Movable):
             track.fill_color = _faded(
                 colors.on_surface, states.disabled_container
             )
-            track.clear_fill_paints()
+            track.fill_source = None
             track.stroke_color = faded
             handle.fill_color = self.surface if on else faded
-            handle.clear_fill_paints()
+            handle.fill_source = None
             text.text_color = faded
         else:
             # a hovered or pressed switch steps its track, as a button steps
             # its fill, and keeps its handle: a white handle stepped grey
             # looks dirty
             var step = self._step(hovered, pressed)
-            if step > 0 and _fills(track) and not track.fill_per_pixel():
+            if step > 0 and _fills(track) and not track.fill_source:
                 track.fill_color = _stepped(
                     track.fill_color, _readable_on(track.fill_color), step
                 )
@@ -881,7 +881,7 @@ struct _Theme(Copyable, Movable):
             field.fill_color = _faded(
                 colors.on_surface, states.disabled_container
             )
-            field.clear_fill_paints()
+            field.fill_source = None
             field.stroke_color = faded
             field.text_color = faded
             chevron.stroke_color = faded
@@ -889,7 +889,7 @@ struct _Theme(Copyable, Movable):
             # a hovered or pressed field steps its fill, as a button's does;
             # an unfilled one darkens its outline to the text colour
             var step = self._step(hovered, pressed)
-            if step > 0 and _fills(field) and not field.fill_per_pixel():
+            if step > 0 and _fills(field) and not field.fill_source:
                 field.fill_color = _stepped(
                     field.fill_color, field.text_color, step
                 )
@@ -1050,7 +1050,7 @@ struct _Theme(Copyable, Movable):
             )
             if _fills(box):
                 box.fill_color = faded
-                box.clear_fill_paints()
+                box.fill_source = None
             box.stroke_color = faded
             tick.stroke_color = self.surface
             text.text_color = faded
@@ -1129,14 +1129,14 @@ struct _Theme(Copyable, Movable):
                 field.fill_color = _faded(
                     colors.on_surface, states.disabled_container
                 )
-                field.clear_fill_paints()
+                field.fill_source = None
             field.stroke_color = _faded(
                 colors.on_surface, states.disabled_container
             )
         elif hovered and not focused:
             # a filled field steps its fill; an unfilled one darkens its
             # outline to the text colour
-            if _fills(field) and not field.fill_per_pixel():
+            if _fills(field) and not field.fill_source:
                 field.fill_color = _stepped(
                     field.fill_color,
                     colors.on_surface,
@@ -1200,9 +1200,9 @@ def _text_look(style: _ResolvedStyle, alignment: Align) -> _ResolvedStyle:
 
 def _fills(style: _ResolvedStyle) -> Bool:
     """Whether `style` paints a fill that shows: switched on, and either a
-    gradient, a shader, or a colour that isn't transparent."""
+    gradient or a pattern, or a colour that isn't transparent."""
     return style.fill_enabled and (
-        style.fill_per_pixel() or style.fill_color.alpha > 0
+        Bool(style.fill_source) or style.fill_color.alpha > 0
     )
 
 

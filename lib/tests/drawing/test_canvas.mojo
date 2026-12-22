@@ -2970,14 +2970,14 @@ def test_fill_gradient_switches_the_fill_on() raises -> None:
     var canvas = _fresh_canvas()
     canvas.fill(_SKY)
     assert_true(canvas._style.fill_enabled)
-    assert_equal(canvas._style.fill_gradient.value(), _SKY)
+    assert_equal(canvas._style._fill_gradient().value(), _SKY)
 
 
 def test_fill_color_clears_the_gradient() raises -> None:
     var canvas = _fresh_canvas()
     canvas.fill(_SKY)
     canvas.fill(Color.RED)
-    assert_false(Bool(canvas._style.fill_gradient))
+    assert_false(Bool(canvas._style.fill_source))
     assert_equal(canvas._style.fill_color, Color.RED)
 
 
@@ -2987,7 +2987,7 @@ def test_disabling_and_enabling_the_fill_keeps_the_gradient() raises -> None:
     canvas.fill(_SKY)
     canvas.disable_fill()
     canvas.enable_fill()
-    assert_equal(canvas._style.fill_gradient.value(), _SKY)
+    assert_equal(canvas._style._fill_gradient().value(), _SKY)
     assert_equal(canvas._style.fill_color, Color.RED)
 
 
@@ -2995,10 +2995,10 @@ def test_fill_keyword_paints_a_gradient() raises -> None:
     var canvas = _fresh_canvas()
     canvas.fill(Color.RED)
     with canvas.style(fill=_SKY):
-        assert_equal(canvas._style.fill_gradient.value(), _SKY)
+        assert_equal(canvas._style._fill_gradient().value(), _SKY)
         assert_equal(canvas._style.fill_color, Color.RED)
         assert_true(canvas._style.fill_enabled)
-    assert_false(Bool(canvas._style.fill_gradient))
+    assert_false(Bool(canvas._style.fill_source))
     with canvas.style(fill=_SKY, fill_enabled=False):
         assert_false(canvas._style.fill_enabled)
 

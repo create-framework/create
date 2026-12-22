@@ -59,7 +59,9 @@ from ._command import (
     image_command,
     text_command,
 )
-from .style import Style, _ResolvedStyle
+from .style import Style, StyleFill, _ResolvedStyle
+from .pattern import Pattern
+from ._image_fill import _ImageFill
 from .optional_fill import OptionalFill
 from create.color.color_role import ColorRole
 from create.color.color_scheme import ColorScheme
@@ -849,8 +851,8 @@ struct Canvas(Movable, _GeometryTarget):
         `fill=` what `fill(...)` does, `fill_enabled=` what `fill_enabled(...)`
         does, and a keyword for one detail of a part, such as `shadow_blur=`,
         what that keyword of the part's call does, `shadow(blur=...)`. The rest
-        of the style is kept. `fill=` takes a colour, a role, or a `Gradient`,
-        as `fill(...)` does. With no keywords it only scopes: for helpers that
+        of the style is kept. `fill=` takes a colour, a role, a `Gradient`, a
+        `Pattern`, or an `Image`, as `fill(...)` does. With no keywords it only scopes: for helpers that
         set style before rendering, where without it a callee's
         `disable_stroke()` silently applies to whatever the caller renders
         next.
@@ -863,8 +865,10 @@ struct Canvas(Movable, _GeometryTarget):
         var guard = _StyleGuard[origin_of(self)](_canvas=self)
         if fill._gradient:
             self.fill(fill._gradient.value())
+        elif fill._pattern:
+            self.fill(fill._pattern.value())
         elif fill._shader:
-            self._style.set_fill_shader(fill._shader.value())
+            self._style.set_fill_source(StyleFill(fill._shader.value()))
         elif fill:
             self._fill(fill._color)
         if stroke or stroke_thickness:
@@ -1150,10 +1154,10 @@ struct Canvas(Movable, _GeometryTarget):
 
     def _fill(mut self, color: OptionalColor):
         """What both `fill` overloads for a colour or a role and
-        `style(fill=...)` do: set the colour, clear any gradient or shader,
-        and switch the fill on."""
+        `style(fill=...)` do: set the colour, clear any gradient, pattern,
+        or shader, and switch the fill on."""
         self._style.set_fill_color(color, self._state.color_scheme)
-        self._style.clear_fill_paints()
+        self._style.fill_source = None
         self._style.fill_enabled = True
 
     def fill(mut self, gradient: Gradient):
@@ -1165,7 +1169,7 @@ struct Canvas(Movable, _GeometryTarget):
         Holds until another `fill` replaces it or the frame ends. The fill
         colour is kept meanwhile, so `fill(color)` alone brings a solid back.
         """
-        self._style.set_fill_gradient(gradient)
+        self._style.set_fill_source(StyleFill(gradient))
 
     def fill[S: Shader](mut self, shader: S):
         """Paint the inside of shapes with `shader`, a program's own
@@ -1189,7 +1193,31 @@ struct Canvas(Movable, _GeometryTarget):
         canvas.circle((0, 0), 120)
         ```
         """
-        self._style.set_fill_shader(_ShaderPaint.of(shader))
+        self._style.set_fill_source(StyleFill(_ShaderPaint.of(shader)))
+
+    def fill(mut self, pattern: Pattern):
+        """Paint the inside of shapes with `pattern`, its image repeated
+        from the origin, switching the fill on. The tiles follow the
+        transform, and two shapes side by side line up; see `Pattern`. Only
+        fills take one: strokes, text, and shadows keep their colours.
+
+        Holds until another `fill` replaces it or the frame ends. The fill
+        colour is kept meanwhile, so `fill(color)` alone brings a solid back.
+        """
+        self._style.set_fill_source(StyleFill(pattern))
+
+    def fill(mut self, image: Image):
+        """Paint the inside of shapes with `image`, switching the fill on: a
+        photo in a circle. The image covers each shape's bounding box, the
+        box a `Gradient` spans: scaled to reach both of its edges, keeping
+        its proportions, centred, and cropped where it overhangs. It moves
+        and turns with the shape. To repeat an image instead, fill with a
+        `Pattern`.
+
+        It is tinted and faded by the style's `tint` and `opacity`, and holds
+        as `fill(pattern)` does.
+        """
+        self.fill(Pattern(_covering=image))
 
     def stroke(mut self, color: Color, thickness: OptionalNumber = None):
         """Stroke shapes with `color`, switching the stroke on. A `thickness`
@@ -1363,6 +1391,30 @@ struct Canvas(Movable, _GeometryTarget):
                 self._height,
             )
         )
+
+    def background(mut self, pattern: Pattern):
+        """Paint the whole framebuffer with `pattern`: a tiled floor, a
+        starry sky.
+
+        Its tiles start at the screen's centre and ignore the camera, as
+        `background(gradient)` does; to scroll a pattern with the world,
+        fill a rectangle with it instead. It blends over what is there,
+        including the autoclear, even where the image is opaque.
+        """
+        var clear = clear_command(
+            pattern, self._base, self._width, self._height
+        )
+        self._intern_fill(clear)
+        self._state._backend[].buffer.record_clear(clear^)
+
+    def background(mut self, image: Image):
+        """Paint the whole framebuffer with `image`, covering the screen,
+        `left()` to `right()` and `bottom()` to `top()`, as
+        `fill(image)` covers a shape: its proportions kept, centred, and
+        cropped where it overhangs. It ignores the camera, and blends over
+        what is there as `background(pattern)` does.
+        """
+        self.background(Pattern(_covering=image))
 
     def background[S: Shader](mut self, shader: S):
         """Paint the whole framebuffer with `shader`: a backdrop worked out
@@ -2464,86 +2516,111 @@ struct Canvas(Movable, _GeometryTarget):
     # them through `draw_geometry`, and every named method above through
     # its shape.
 
+    def _record(mut self, var c: RenderCommand):
+        """Record the region `c`, interning the image its fill paints."""
+        self._intern_fill(c)
+        self._state._backend[].buffer.record(c^)
+
+    def _intern_fill(mut self, mut c: RenderCommand):
+        """Intern the image `c`'s fill paints, if it paints one: the one
+        place an image fill gets the backend id the GL backend keys its
+        texture by. Interning on every record keeps the image from being
+        dropped while it is only a fill."""
+        if c.paint.fill_source:
+            ref source = c.paint.fill_source.value()
+            if source.isa[_ImageFill]():
+                ref fill = source[_ImageFill]
+                fill.id = self._intern(fill.image)
+
+    def _intern(mut self, image: Image) -> Int:
+        """Intern `image` into the backend, for a command to name by id."""
+        try:
+            return entry[_InternImage, "create_backend_intern_image"]()(
+                address(self._state._backend[]), address(image)
+            )
+        except:
+            return 0  # unreachable: the library is open, it built the backend
+
     def _rectangle(mut self, r: Rectangle):
         self._check_camera()
-        self._state._backend[].buffer.record(
+        self._record(
             shape_command(r, self._transform, self._style, self._scale)
         )
 
     def _circle(mut self, c: Circle):
         self._check_camera()
-        self._state._backend[].buffer.record(
+        self._record(
             shape_command(c, self._transform, self._style, self._scale)
         )
 
     def _ellipse(mut self, e: Ellipse):
         self._check_camera()
-        ref buffer = self._state._backend[].buffer
-        buffer.record(
+        var keep_outline = self._state._backend[].buffer.keep_outlines
+        self._record(
             shape_command(
                 e,
                 self._transform,
                 self._style,
                 self._scale,
-                keep_outline=buffer.keep_outlines,
+                keep_outline=keep_outline,
             )
         )
 
     def _capsule(mut self, c: Capsule):
         self._check_camera()
-        ref buffer = self._state._backend[].buffer
-        buffer.record(
+        var keep_outline = self._state._backend[].buffer.keep_outlines
+        self._record(
             shape_command(
                 c,
                 self._transform,
                 self._style,
                 self._scale,
-                keep_outline=buffer.keep_outlines,
+                keep_outline=keep_outline,
             )
         )
 
     def _triangle(mut self, t: Triangle):
         self._check_camera()
-        self._state._backend[].buffer.record(
+        self._record(
             shape_command(t, self._transform, self._style, self._scale)
         )
 
     def _sector(mut self, s: Sector):
         self._check_camera()
-        ref buffer = self._state._backend[].buffer
-        buffer.record(
+        var keep_outline = self._state._backend[].buffer.keep_outlines
+        self._record(
             shape_command(
                 s,
                 self._transform,
                 self._style,
                 self._scale,
-                keep_outline=buffer.keep_outlines,
+                keep_outline=keep_outline,
             )
         )
 
     def _polygon(mut self, p: Polygon):
         self._check_camera()
-        ref buffer = self._state._backend[].buffer
-        buffer.record(
+        var keep_outline = self._state._backend[].buffer.keep_outlines
+        self._record(
             shape_command(
                 p,
                 self._transform,
                 self._style,
                 self._scale,
-                keep_outline=buffer.keep_outlines,
+                keep_outline=keep_outline,
             )
         )
 
     def _shape(mut self, p: Shape):
         self._check_camera()
-        ref buffer = self._state._backend[].buffer
-        buffer.record(
+        var keep_outline = self._state._backend[].buffer.keep_outlines
+        self._record(
             shape_command(
                 p,
                 self._transform,
                 self._style,
                 self._scale,
-                keep_outline=buffer.keep_outlines,
+                keep_outline=keep_outline,
             )
         )
 
@@ -2592,13 +2669,7 @@ struct Canvas(Movable, _GeometryTarget):
         # The image is interned *now*, not at replay: the command then carries
         # an id rather than a borrow of the program's pixels, which is what
         # keeps caller-owned memory out of a buffer that outlives the call.
-        var id: Int
-        try:
-            id = entry[_InternImage, "create_backend_intern_image"]()(
-                address(self._state._backend[]), address(image)
-            )
-        except:
-            id = 0  # unreachable: the library is open, it built the backend
+        var id = self._intern(image)
         self._check_camera()
         self._state._backend[].buffer.record(
             image_command(
