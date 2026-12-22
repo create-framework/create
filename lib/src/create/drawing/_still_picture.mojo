@@ -61,8 +61,9 @@ struct _StillPicture(Movable):
         for ref command in buffer.commands:
             if command.payload.isa[FilterPayload]():
                 command.payload = FilterPayload(screen_w, screen_h)
-            elif command.payload.isa[ClearPayload]() and (
-                command.paint.fill_gradient or command.paint.fill_shader
+            elif (
+                command.payload.isa[ClearPayload]()
+                and command.paint.fill_source
             ):
                 command.payload = ClearPayload(screen_w, screen_h)
         # Left alone at the same size, so rounding can't move an edge.

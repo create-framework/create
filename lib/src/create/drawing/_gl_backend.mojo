@@ -946,9 +946,10 @@ struct GLRenderer(Movable):
     def _ramp_row(mut self, c: RenderCommand) raises -> Int:
         """The ramp texture row holding `c`'s fill gradient's ramp, uploading
         it on first sight; -1 when `c` fills with no gradient."""
-        if not c.paint.fill_gradient or not c.paint._fill_visible():
+        var fill_gradient = c.paint._fill_gradient()
+        if not fill_gradient or not c.paint._fill_visible():
             return -1
-        ref gradient = c.paint.fill_gradient.value()
+        ref gradient = fill_gradient.value()
         var key = gradient._stops_key()
         if key in self.ramp_rows:
             for row in self.ramp_rows[key]:
@@ -1248,7 +1249,7 @@ struct GLRenderer(Movable):
             self._filter(c, width, height)
             return
         # Text, images, and lines carry the style's shader but have no fill.
-        if c.paint.fill_shader and (
+        if c.paint._fill_shader() and (
             c.is_region() or c.payload.isa[ClearPayload]()
         ):
             self._shader_fill(c, images, text, width, height, scale)
@@ -1256,7 +1257,7 @@ struct GLRenderer(Movable):
         # A fill gradient's ramp row is looked up before its command emits
         # anything: claiming a row can flush the batch.
         if c.payload.isa[ClearPayload]():
-            if c.paint.fill_gradient:
+            if c.paint._fill_gradient():
                 var row = self._ramp_row(c)
                 self._clear_gradient(c, row, width, height)
             else:
@@ -1305,7 +1306,7 @@ struct GLRenderer(Movable):
         device pixel. Its stroke follows, drawn as usual around the fill."""
         if c.paint._fill_visible():
             var fill = c.copy()
-            fill.paint._clear_fill_paints()
+            fill.paint.fill_source = None
             fill.paint.fill_color = Color.WHITE
             # The texture goes on a slot the batch doesn't sample yet, and
             # binding it must not flush the fill's vertices before they are
@@ -1325,7 +1326,7 @@ struct GLRenderer(Movable):
             return
         var rest = c.copy()
         rest.paint.fill_enabled = False
-        rest.paint._clear_fill_paints()
+        rest.paint.fill_source = None
         self._one(rest, images, text, width, height, scale)
 
     def _filter(mut self, c: RenderCommand, width: Int, height: Int) raises:

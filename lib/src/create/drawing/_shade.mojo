@@ -16,13 +16,14 @@ def placed_shader(c: RenderCommand, m: Transform) -> _PlacedShader:
     """`c`'s fill shader placed in device pixels, for a command mapped to
     them by `m`: its `position` in `c`'s own coordinates, and its `local`
     across its `_fill_box`."""
+    var fill = c.paint._fill_shader().value()
     var to_position = m.inverse()
     return _PlacedShader(
-        c.paint.fill_shader.value(),
+        fill.shader,
         to_position,
         box_to_local(_fill_box(c)) @ to_position,
         _Source.none(),
-        c.paint.fill_shader_tint,
+        fill.tint,
     )
 
 

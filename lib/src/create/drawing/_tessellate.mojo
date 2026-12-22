@@ -459,9 +459,10 @@ def _shade_fill(
     value at its own position and interpolation does the rest exactly:
     the same pass `emit_inset_shadow` makes for its silhouette.
     """
-    if ramp_row < 0 or not c.paint.fill_gradient:
+    var fill_gradient = c.paint._fill_gradient()
+    if ramp_row < 0 or not fill_gradient:
         return
-    ref gradient = c.paint.fill_gradient.value()
+    ref gradient = fill_gradient.value()
     var box = _fill_box(c)
     var mapping = gradient._device_mapping(
         c.transform.inverse(), box[0], box[1]

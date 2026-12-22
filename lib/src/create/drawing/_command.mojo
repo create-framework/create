@@ -2,7 +2,8 @@ from std.math import sqrt
 
 from create.color.color import Color, _tinted
 from create.drawing.gradient import Gradient
-from ._shader_paint import _ShaderPaint
+from ._image_fill import _ImageFill
+from ._shader_paint import _ShaderFill, _ShaderPaint
 from ._paint import Paint, TextStyle
 from ._text import NO_WRAP
 from .stroke_join import StrokeJoin, _MITER_LIMIT
@@ -35,7 +36,7 @@ struct ClearPayload(Copyable, Movable):
 
 @fieldwise_init
 struct FilterPayload(Copyable, Movable):
-    """Shade everything drawn before it with the paint's `fill_shader`,
+    """Shade everything drawn before it with the paint's fill shader,
     each pixel replaced by the colour the shader gives it: `canvas.filter`.
 
     The shader's `local` spans the `w` x `h` area centred on the origin (the
@@ -304,14 +305,16 @@ struct RenderCommand(Copyable, Movable):
             self.paint.fill_color = _tinted(
                 self.paint.fill_color, tint, opacity
             )
-            if self.paint.fill_gradient:
-                self.paint.fill_gradient = (
-                    self.paint.fill_gradient.value()._tinted(tint, opacity)
-                )
-            if self.paint.fill_shader:
-                self.paint.fill_shader_tint = _tinted(
-                    Color.WHITE, tint, opacity
-                )
+            if self.paint.fill_source:
+                ref source = self.paint.fill_source.value()
+                if source.isa[Gradient]():
+                    source = source[Gradient]._tinted(tint, opacity)
+                elif source.isa[_ImageFill]():
+                    ref image = source[_ImageFill]
+                    image.tint = _tinted(image.tint, tint, opacity)
+                else:
+                    ref shader = source[_ShaderFill]
+                    shader.tint = _tinted(shader.tint, tint, opacity)
             self.paint.stroke_color = _tinted(
                 self.paint.stroke_color, tint, opacity
             )
@@ -590,12 +593,13 @@ def filter_command(
 
 
 def _clear_is_opaque(c: RenderCommand) -> Bool:
-    """Whether the clear `c` hides everything under it. A shader's colours
-    are known only when it shades, so a shader clear may not."""
-    if c.paint.fill_shader:
-        return False
-    if c.paint.fill_gradient:
-        return c.paint.fill_gradient.value()._opaque()
+    """Whether the clear `c` hides everything under it."""
+    if c.paint.fill_source:
+        ref source = c.paint.fill_source.value()
+        # Whether an image is opaque throughout would cost a scan of its
+        # pixels on every record, and a shader's colours are known only when
+        # it shades, so a clear with either always blends.
+        return source.isa[Gradient]() and source[Gradient]._opaque()
     return c.paint.fill_color.alpha == 255
 
 

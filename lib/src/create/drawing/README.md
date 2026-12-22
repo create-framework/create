@@ -215,9 +215,9 @@ frame target, keep the last frame.
 
 ## Gradients
 
-A fill gradient rides on the command's `Paint` (`fill_gradient`); tint and opacity multiply its
-stops at record time. Everything a replay needs comes from three pieces in
-`create/drawing/gradient.mojo`, shared so the backends agree:
+A fill gradient rides on the command's `Paint` (`fill_source`, which holds a gradient, an image, or a shader);
+tint and opacity multiply its stops at record time. Everything a replay needs comes from three
+pieces in `create/drawing/gradient.mojo`, shared so the backends agree:
 - **The ramp:** `_RAMP_SIZE` (256) colours sampled from the stops at construction, behind an
   `ArcPointer` with the stops, so copying a `Gradient` (and the `Style` or `Paint` holding one) is a
   refcount.
@@ -266,12 +266,11 @@ compiled into the program, `_shade_row[S]`, which shades a run of pixels into a 
 `_drop_shader[S]`, which frees the cell when the last share goes. The value is copied there, so two
 shapes drawn with different settings of one shader keep their own.
 
-- **It rides on `Paint` as `fill_shader`,** beside `fill_gradient`, and the two are never set
-  together (`_ResolvedStyle.set_fill_gradient` and `set_fill_shader` clear the other, and
-  `clear_fill_paints` both). Tint and opacity can't be folded into colours not yet known, so
-  `RenderCommand.__init__` keeps them as `fill_shader_tint`, which multiplies each colour the shader
-  gives. A shader fill counts as visible unless that tint hides it, and a shader clear never counts
-  as opaque, so it never replaces the autoclear.
+- **It rides on `Paint` as `fill_source`,** where a gradient or an image does, so a fill has one of
+  the three. Tint and opacity can't be folded into colours not yet known, so `RenderCommand.__init__`
+  keeps them as the `tint` of its `_ShaderFill`, which multiplies each colour the shader gives. A
+  shader fill counts as visible unless that tint hides it, and a shader clear never counts as
+  opaque, so it never replaces the autoclear.
 - **`_shade.mojo` places it in device pixels** for a command mapped by `m`: `placed_shader(c, m)`
   gives a `_PlacedShader` (`_raster.mojo`) whose `to_position` is `m.inverse()`, the command's own
   coordinates, and whose `to_local` maps `_fill_box(c)` onto 0 to 1, y up (`box_to_local`).
