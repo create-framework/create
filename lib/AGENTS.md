@@ -51,6 +51,7 @@ page:
 | [colours](../docs/guide/drawing/colours.md) | `Color`: channels and alpha, named colours, hex, HSV, OKLCH, `lerp`, `luminance` |
 | [strokes](../docs/guide/drawing/strokes.md) | stroke thickness, `StrokeAlign`, `StrokeCap`, `StrokeJoin`, `StrokeDash` |
 | [gradients](../docs/guide/drawing/gradients.md) | `Gradient`, linear and radial, stops, how a gradient fits a shape |
+| [patterns and image fills](../docs/guide/drawing/patterns.md) | `Pattern` and its tile size, tiles anchored at the origin and following the transform, `fill(image)` covering a shape's box, `background(pattern)` and `background(image)`, tint and opacity on them, smoothing and shimmering |
 | [shaders](../docs/guide/drawing/shaders.md) | `Shader` and `Pixel` (`position`, `local`, `color`, `sample`), a shader's settings as its fields, shader fills (`canvas.fill`, `Style(fill=)`, `canvas.background`), `image.filter`, `canvas.filter` and clips, the cost and a smaller offscreen canvas |
 | [shadows](../docs/guide/drawing/shadows.md) | drop and inset shadows, blur, spread, offset |
 | [text](../docs/guide/drawing/text.md) | `canvas.text`, `Font`, `FontWeight`, italic, `Align`, lines, wrapping, measuring text |

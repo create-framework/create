@@ -12,6 +12,8 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 |---|---|
 | `canvas.mojo` | `Canvas` (records commands, touches no pixels), `_PersistentCanvasState`, the guards |
 | `_command.mojo` | `RenderCommand`, its `RenderPayload` variant (one struct per kind) and their builders; `grow_region`, a region grown with its corners turned by the join; `_fill_box`, the box a fill gradient spans |
+| `pattern.mojo` | The public `Pattern`: an image, its tile size, and whether it covers a shape instead (`fill(image)`) |
+| `_image_fill.mojo` | `_ImageFill`, the image a recorded fill paints, its texel mapping in device pixels, and `_sample`, the sampling both replays follow (see [Image fills](#image-fills)) |
 | `_shader_paint.mojo` | `_ShaderPaint`, a program's `Shader` carried into the replay: its heap cell and the C functions compiled into the program that shade a run of pixels and free the cell (see [Shaders](#shaders)) |
 | `_shade.mojo` | A command's shader placed in device pixels (`placed_shader`), and a rectangle shaded with it on the pool (`shade_rect`), for both replays |
 | `_paint.mojo` | `Paint`, what a command paints with (fill, stroke, shadow, blend mode), and `TextStyle`, what text is set in |
@@ -255,6 +257,40 @@ which takes one colour).
 
 Parity is checked per pixel, not just structurally: `test_gradient_fill.mojo` renders each scene on
 both backends and compares away from edges within one level.
+
+## Image fills
+
+A `Pattern` in the style becomes an `_ImageFill` in the command's `Paint` (`fill_source`), built by
+`_ResolvedStyle._fill_source`; tint and opacity fold into its `tint` at record time, as they fold
+into a gradient's stops. `canvas.fill(image)` is a covering `Pattern` (`_cover`), so the style, the
+paint, and both replays only ever handle one kind of image fill. `create/drawing/_image_fill.mojo`
+holds what both replays share:
+- **Where the image lies:** tiles from the shape's local origin, every `width` and `height`, top row
+  towards +y; or one image over `_fill_box`, scaled to cover it and centred. `_device_mapping` turns
+  that into texel coordinates **affine in device pixels**, as a gradient's parameter is.
+- **The sample:** `_sample(u, v)` is bilinear between the four nearest texel centres, mixed
+  premultiplied, the indices wrapped (tiles) or clamped (cover), then tinted. No mipmaps and no
+  dither. It reads in `Float64`, one pixel at a time.
+
+**Interning:** the GL backend keys an image's texture by its backend id, so the image is interned
+when the command is recorded, in `Canvas._record`, which every region and clear that can carry a
+fill goes through. Interning on every record also keeps an image that is only a fill from being
+dropped after `IMAGE_KEEP_FRAMES`. The CPU reads the pixels from the `Image` the fill holds, shared
+rather than copied.
+
+**CPU:** `_fill_paint` builds a `FillPaint` with an `_ImageShade` (the fill and its mapping), which
+`_shade_span` samples pixel by pixel through `blend`, as it does an inset shadow.
+
+**GPU:** `_fill_slot` binds the image on one of the image slots, as `canvas.image` does, so an image
+fill breaks a batch only as an image does, and `_shade_fill` rewrites the fill's vertices to
+`MODE_IMAGE_FILL`. The fragment shader's `image_fill` does `_sample`'s sums with `texelFetch`,
+rather than through `GL_REPEAT` and `texture`: a wrap mode belongs to a texture, and the same image
+may be drawn clamped by `canvas.image` in the same batch. Parity is checked per pixel in
+`test_pattern_fill.mojo`, as for gradients.
+
+**Background:** `background(pattern)` and `background(image)` record a `ClearPayload` as a gradient
+background does. An image clear never replaces the autoclear (`_clear_is_opaque`), since knowing
+whether an image is opaque throughout costs a scan of its pixels.
 
 ## Shaders
 
@@ -1113,6 +1149,7 @@ quantities affine across a triangle, so interpolation evaluates them exactly.
 | `MODE_INSET_BOX` | 6 | 4 without ring, coverage inverted |
 | `MODE_GRADIENT` | 8 | Gradient fill: `uv` the device mapping, `s0` radial, `s1` ramp row; samples unit 2, dithers |
 | `MODE_SHADOW_CAPSULE` | 9 | Blurred round-capped line shadow: `s0` the core's half-length, `s1` the radius |
+| `MODE_IMAGE_FILL` | 10 | Image fill: `uv` the texel coordinate, `s0` the image slot, `s1` 1 to clamp (cover) or 0 to wrap (tiles), `s2, s3` the image's size; samples bilinearly with `texelFetch`, times the colour (the tint) |
 
 A batch breaks only on an opaque clear, more distinct image textures than there are image slots
 (`_IMAGE_SLOTS`, 12), a `BlendMode` change, a clip change (see Clips), or frame end. The glyph atlas

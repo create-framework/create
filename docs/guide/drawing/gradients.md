@@ -44,10 +44,11 @@ purple over the first 70% of the way, and the purple into orange over the rest.
 
 ## How a gradient fits a shape
 
-**A gradient stretches to fit each shape it fills.** It is laid out across the shape's bounding box,
-the smallest upright rectangle round the shape before any transform is applied. So it moves and
-turns with the shape, and one gradient suits shapes of every size. A sector's box is that of its
-whole circle.
+**A gradient stretches to fit each shape it fills.** (A [pattern](patterns.md) doesn't: its tiles
+are laid out from the origin, so they line up from one shape to the next.) It is laid out across the
+shape's bounding box, the smallest upright rectangle round the shape before any transform is
+applied. So it moves and turns with the shape, and one gradient suits shapes of every size. A
+sector's box is that of its whole circle.
 
 - **A linear gradient** runs along its `direction`, a `Vector`, which is `Vector.DOWN` (top to
   bottom) unless you give another; only its direction matters, not its length. The gradient's 0

@@ -33,6 +33,7 @@ nav = [
       "guide/drawing/colours.md",
       "guide/drawing/strokes.md",
       "guide/drawing/gradients.md",
+      "guide/drawing/patterns.md",
       "guide/drawing/shaders.md",
       "guide/drawing/shadows.md",
       "guide/drawing/text.md",
