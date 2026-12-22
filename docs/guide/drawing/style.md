@@ -10,6 +10,7 @@ own:
 - [Colours](colours.md): making a `Color`, and mixing and fading colours.
 - [Strokes](strokes.md): the outline, where it sits, how its ends look, and dashes.
 - [Gradients](gradients.md): fills that blend from one colour to another.
+- [Patterns and image fills](patterns.md): fills that repeat an image in tiles, or show one image.
 - [Shadows](shadows.md): drop shadows and inset shadows.
 - [Text](text.md): fonts, alignment, lines, and wrapping.
 
@@ -193,11 +194,11 @@ These three settings apply to everything a render call draws, images included, b
 translucent, with no darker band where the two meet.
 
 - **`canvas.tint(color)`** multiplies every colour of the call by `color`, channel by channel: the
-  fill, a gradient's stops, the stroke, text, the shadow, and each pixel of an image. The default,
-  white, leaves the colours as they are. The tint's alpha multiplies with `opacity`. Where `fill`,
-  `stroke`, and `text_color` each set one part, a tint recolours everything the call draws at once;
-  to limit it to a few calls, set it with `with canvas.style(tint=...)`. Multiplying can only
-  darken, so a tint can't flash a sprite white.
+  fill, a gradient's stops, the stroke, text, the shadow, and each pixel of an image or a pattern.
+  The default, white, leaves the colours as they are. The tint's alpha multiplies with `opacity`.
+  Where `fill`, `stroke`, and `text_color` each set one part, a tint recolours everything the call
+  draws at once; to limit it to a few calls, set it with `with canvas.style(tint=...)`. Multiplying
+  can only darken, so a tint can't flash a sprite white.
 - **`canvas.opacity(a)`**, from 0 to 1, fades the whole call.
 - **`canvas.blend_mode(mode)`** sets how the call combines with what is already drawn:
 

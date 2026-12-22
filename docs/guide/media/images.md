@@ -43,7 +43,9 @@ def main() raises:
   Either way it is the right way up, even though y increases upwards.
 - **It is a render call like any other:** the transform turns, scales, and mirrors it, the camera
   places it, and the style's `tint`, `opacity`, `blend_mode`, and shadow apply (an image casts the
-  shadow of its opaque pixels). Fill and stroke don't apply. See [Style](../drawing/style.md).
+  shadow of its opaque pixels). Fill and stroke don't apply. See [Style](../drawing/style.md). To
+  fill a shape with an image, or repeat one across it, see [Patterns and image
+  fills](../drawing/patterns.md).
 - `image.width()` and `image.height()` are its size in pixels, `Image.solid(width, height, color)`
   is an image of one colour, and `image.resize(width, height)` returns a resized copy. Resizing
   takes each new pixel from the nearest old one, so pixel art stays crisp rather than blurring. A

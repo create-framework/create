@@ -29,6 +29,8 @@ first: it lists what works differently, so you can avoid common mistakes.
   saturation, and value, lightness that looks even (OKLCH), and mixing colours.
 - [Strokes](drawing/strokes.md): thickness, where the stroke sits, how its ends look, and dashes.
 - [Gradients](drawing/gradients.md): linear and radial gradients, and how they fit a shape.
+- [Patterns and image fills](drawing/patterns.md): repeating an image across a shape, how the tiles
+  line up, and filling a shape with one image.
 - [Shaders](drawing/shaders.md): effects of your own, worked out one pixel at a time, as fills and
   filters.
 - [Shadows](drawing/shadows.md): drop shadows and inset shadows.
