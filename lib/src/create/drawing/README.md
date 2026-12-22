@@ -298,7 +298,21 @@ surface as the shader's source (a `_Source` whose `to_texel` is the command's de
 shades the surface's rows with `shade_rect`, and writes them back in place of what was there:
 straight, or mixed by the clip's cover inside a `canvas.clip`. Then the commands after it are drawn.
 `_draw` skips a filter, so a frame drawn as windows of rows, as `test_tiled_replay.mojo` draws them,
-can't hold one. The GL backend skips filters until the next commit.
+can't hold one.
+
+On the GL backend, `GLRenderer._filter` flushes what is batched, reads the frame target back
+(resolving it first into a single-sampled target when it is multisampled), shades the whole frame
+from it with `shade_rect`, uploads the result for this frame, and draws it as one quad
+(`emit_silhouette_mask`, `MODE_TEXTURE`) with blending off, so the pixels the stencil's clip keeps
+are replaced. The readback stalls the GPU until everything before it is drawn, and the upload costs
+a frame's worth of pixels, so a filter costs more there than a fill: about what the CPU shading
+costs, plus a round trip. `test_gl_shader_filter.mojo` checks it against the CPU. `pixi run
+benchmark gpu --scene shaders`, 40 shader circles and a filter at 1920x1080, measures about 20 ms a
+frame (on 12 threads and an RTX 2070).
+
+A shader fill's texture goes on an image slot, and binding it must not flush the batch between
+emitting the fill's vertices and turning them, or they would be drawn white: `_shader_fill` frees a
+slot first when the batch samples every one.
 
 Costs (`pixi run benchmark raster`, on 6 cores and 12 threads), a cheap shader (a `sin` and a
 `distance` a pixel) over the whole frame, or a filter reading a neighbour through `sample`:

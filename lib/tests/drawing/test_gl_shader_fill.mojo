@@ -52,6 +52,7 @@ comptime TRIANGLE = 8
 comptime POLYGON = 9
 comptime BACKGROUND = 10
 comptime CHECKS = 11
+comptime MANY = 12
 
 
 struct Scene[n: Int](Program):
@@ -97,6 +98,16 @@ struct Scene[n: Int](Program):
         elif Self.n == CHECKS:
             canvas.fill(Checks())
             canvas.rectangle((0, 0), 80, 80)
+        elif Self.n == MANY:
+            # More shader fills than the batch has image slots, so binding
+            # one's texture must free a slot first.
+            for i in range(25):
+                canvas.fill(Flat(Color(UInt8(i * 10), 200, 90)))
+                canvas.rectangle(
+                    (Float64(i % 5) * 18 - 36, Float64(i // 5) * 18 - 36),
+                    12,
+                    12,
+                )
 
 
 def _gpu_matches_cpu[
@@ -164,6 +175,11 @@ def test_the_gpu_paints_the_same_shader_fills() raises -> None:
     _ = _gpu_matches_cpu[POLYGON]()
     _ = _gpu_matches_cpu[BACKGROUND]()
     _ = _gpu_matches_cpu[CHECKS]()
+
+
+def test_more_shader_fills_than_image_slots() raises -> None:
+    if not _gpu_matches_cpu[MANY]():
+        print("SKIP — no GL context")
 
 
 def test_the_texture_lands_on_the_pixels_at_any_density() raises -> None:

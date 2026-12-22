@@ -46,6 +46,7 @@ from ._command import (
     CirclePayload,
     ClearPayload,
     CurvesPayload,
+    FilterPayload,
     ImagePayload,
     LetterboxPayload,
     LinePayload,
@@ -173,6 +174,7 @@ from ._tessellate import (
     emit_mapped_glyph,
 )
 from ._shade import placed_shader, shade_rect
+from create.image._source import _Source
 from ._stroke import aligned_stroke, stroke_offset
 from ._shadow import (
     blurs_analytically,
@@ -1241,6 +1243,9 @@ struct GLRenderer(Movable):
         scale: Float64,
     ) raises:
         """Emit one command's geometry. The blend state is already set."""
+        if c.payload.isa[FilterPayload]():
+            self._filter(c, width, height)
+            return
         if c.paint.fill_shader:
             self._shader_fill(c, images, text, width, height, scale)
             return
@@ -1298,6 +1303,11 @@ struct GLRenderer(Movable):
             fill.paint._clear_fill_paints()
             fill.paint.fill_color = Color.WHITE
             fill.paint.stroke_enabled = False
+            # The texture goes on a slot the batch doesn't sample yet, and
+            # binding it must not flush the fill's vertices before they are
+            # turned: so a slot is freed now, if none is, before they exist.
+            if self.batch_slots == (1 << _IMAGE_SLOTS) - 1:
+                self._flush()
             var first = self.vertices.count()
             if c.payload.isa[ClearPayload]():
                 self._blend_mode(BlendMode.NORMAL)
@@ -1313,6 +1323,54 @@ struct GLRenderer(Movable):
         rest.paint.fill_enabled = False
         rest.paint._clear_fill_paints()
         self._one(rest, images, text, width, height, scale)
+
+    def _filter(mut self, c: RenderCommand, width: Int, height: Int) raises:
+        """A filter: everything batched so far drawn, the frame target read
+        back (resolved first when multisampled) as the shader's source, the
+        CPU's colours for the whole frame uploaded as a texture for this
+        frame, and drawn over the frame as one quad with blending off, so
+        each pixel the clip keeps is replaced rather than composited over.
+        The read stalls the GPU until everything before it is drawn."""
+        self._flush()
+        var fbo = UInt32(self.gl.read_int(GL_DRAW_FRAMEBUFFER_BINDING))
+        var read = UInt32(self.gl.read_int(GL_READ_FRAMEBUFFER_BINDING))
+        var resolved = Optional[_FrameTarget]()
+        var source_fbo = fbo
+        if self.frame and self.frame.value().samples > 0:
+            # A multisampled framebuffer can't be read, only resolved.
+            resolved = _FrameTarget(self.gl, width, height, 0)
+            source_fbo = resolved.value().fbo
+            self._copy(fbo, source_fbo, width, height, width, height)
+        self.gl.bind_framebuffer(GL_READ_FRAMEBUFFER, source_fbo)
+        var pixels = self.read_bound(width, height)
+        self.gl.bind_framebuffer(GL_READ_FRAMEBUFFER, read)
+        self.gl.bind_framebuffer(GL_DRAW_FRAMEBUFFER, fbo)
+        if resolved:
+            resolved.value().delete(self.gl)
+        var placed = placed_shader(c, c.transform)
+        placed.source = _Source(
+            pixels.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
+            width,
+            height,
+            c.transform,
+        )
+        var rgba = shade_rect(placed, 0, 0, width, height)
+        _ = pixels^
+        var slot = self._frame_texture(rgba, width, height)
+        _ = rgba^
+        emit_silhouette_mask(
+            self.vertices,
+            0.0,
+            0.0,
+            Float64(width),
+            Float64(height),
+            Color.WHITE,
+            MODE_TEXTURE,
+            slot,
+        )
+        self.gl.disable(GL_BLEND)
+        self._flush()
+        self.gl.enable(GL_BLEND)
 
     def _shade_vertices(
         mut self, c: RenderCommand, first: Int, width: Int, height: Int
@@ -1347,6 +1405,10 @@ struct GLRenderer(Movable):
         var rgba = shade_rect(placed_shader(c, c.transform), x0, y0, w, h)
         var slot = self._frame_texture(rgba, w, h)
         _ = rgba^
+        debug_assert(
+            self.vertices.count() == count,
+            "binding a shader fill's texture flushed its vertices",
+        )
         for i in range(first, count):
             var at = i * _VERTEX_FLOATS
             var x = Float64(self.vertices.data[at])
