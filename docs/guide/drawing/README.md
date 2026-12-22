@@ -8,6 +8,7 @@ parts, text and reading back the pixels of what was drawn.
 - [Colours](colours.md): making and mixing colours.
 - [Strokes](strokes.md): outlines, their ends, and dashes.
 - [Gradients](gradients.md): fills that blend between colours.
+- [Shaders](shaders.md): effects of your own, worked out one pixel at a time.
 - [Shadows](shadows.md): drop shadows and inset shadows.
 - [Text](text.md): fonts, alignment, and wrapping.
 - [Pixels](pixels.md): reading the screen, and building an image pixel by pixel.
