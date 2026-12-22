@@ -10,14 +10,16 @@ rasteriser in `_raster.mojo` knows about any of them.
 
 from std.collections import Dict, Optional
 from std.math import max, min, abs, sqrt, ceil, floor
-from std.memory import ArcPointer
+from std.memory import ArcPointer, unsafe_memcpy
 
 from create.math.transform import Transform
-from ._shade import placed_shader
+from ._shade import placed_shader, shade_rect
+from create.image._source import _Source
 
 from ._command import (
     CirclePayload,
     ClearPayload,
+    FilterPayload,
     ImagePayload,
     LetterboxPayload,
     RectPayload,
@@ -838,6 +840,9 @@ struct _TileJob(Movable):
     var pre: Transform
     var rows: Int
     """The rows of each tile."""
+    var first: Int
+    var last: Int
+    """The commands each tile draws, `first` up to `last`."""
 
     def __init__(
         out self,
@@ -850,6 +855,8 @@ struct _TileJob(Movable):
         scale: Float64,
         pre: Transform,
         rows: Int,
+        first: Int,
+        last: Int,
     ):
         self.replay = replay
         self.resources = resources
@@ -860,6 +867,8 @@ struct _TileJob(Movable):
         self.scale = scale
         self.pre = pre
         self.rows = rows
+        self.first = first
+        self.last = last
 
 
 def _draw_tile(context: Int, tile: Int, thread: Int) raises:
@@ -889,6 +898,8 @@ def _draw_tile(context: Int, tile: Int, thread: Int) raises:
         job.pre,
         lo,
         min(lo + job.rows, job.surface.height),
+        job.first,
+        job.last,
     )
 
 
@@ -973,6 +984,34 @@ struct CpuReplay(Movable):
             skip_letterbox,
             skip_clear,
         )
+        # A filter reads every pixel drawn before it, which may lie in
+        # another tile, so the commands before it are drawn in full first.
+        var first = 0
+        for i in range(len(cmds)):
+            if cmds[i].payload.isa[FilterPayload]():
+                self._draw_range(res, frame, s, cmds, scale, pre, first, i)
+                self._filter(frame, s, cmds[i], pre)
+                first = i + 1
+        self._draw_range(res, frame, s, cmds, scale, pre, first, len(cmds))
+
+    def _draw_range[
+        o: Origin[mut=True]
+    ](
+        mut self,
+        res: Resources,
+        frame: _Frame,
+        s: Surface[o],
+        cmds: List[RenderCommand],
+        scale: Float64,
+        pre: Transform,
+        first: Int,
+        last: Int,
+    ) raises:
+        """Draw commands `first` up to `last` of `frame` onto the whole of
+        `s`: in tiles on the pool when the frame gains from them and the pool
+        is free, otherwise on the calling thread."""
+        if last <= first:
+            return
         var tiled = False
         if (
             _draws_in_tiles(s.width, s.height, len(cmds))
@@ -982,14 +1021,98 @@ struct CpuReplay(Movable):
                 ref pool = shared_pool()
                 tiled = pool.threads() > 1
                 if tiled:
-                    self._draw_tiles(pool, res, frame, s, cmds, scale, pre)
+                    self._draw_tiles(
+                        pool,
+                        res,
+                        frame,
+                        s,
+                        cmds,
+                        scale,
+                        pre,
+                        first=first,
+                        last=last,
+                    )
             finally:
                 release_shared_pool()
         if not tiled:
             var scratch = self.scratch^
             self.scratch = _Scratch()
-            self._draw(res, frame, scratch, s, cmds, scale, pre, 0, s.height)
+            self._draw(
+                res,
+                frame,
+                scratch,
+                s,
+                cmds,
+                scale,
+                pre,
+                0,
+                s.height,
+                first,
+                last,
+            )
             self.scratch = scratch^
+
+    def _filter[
+        o: Origin[mut=True]
+    ](
+        self, frame: _Frame, s: Surface[o], c: RenderCommand, pre: Transform
+    ) raises:
+        """Replace the pixels of `s`'s window of rows with the colours the
+        filter `c`'s shader gives them, reading a copy of `s` as it was, and
+        only where `c`'s clip keeps them, mixed with what was there by how
+        much of each pixel it keeps."""
+        var m = pre @ c.transform
+        var width = s.width
+        var height = s.height
+        var lo = max(s._row_lo, 0)
+        var hi = min(s._row_hi, height)
+        if width <= 0 or hi <= lo:
+            return
+        var source = List[UInt8](length=width * height * 4, fill=0)
+        unsafe_memcpy(
+            dest=source.unsafe_ptr(), src=s.px, count=width * height * 4
+        )
+        var placed = placed_shader(c, m)
+        placed.source = _Source(
+            source.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
+            width,
+            height,
+            m,
+        )
+        var shaded = shade_rect(placed, 0, lo, width, hi - lo)
+        _ = source^
+        var px = s.px
+        if c.clip == 0:
+            unsafe_memcpy(
+                dest=px.unsafe_offset(lo * width * 4),
+                src=shaded.unsafe_ptr(),
+                count=(hi - lo) * width * 4,
+            )
+            return
+        ref rows = frame.clips[c.clip - 1]
+        for row in range(lo, hi):
+            for k in range(rows.starts[row], rows.starts[row + 1]):
+                var x0 = max(rows.spans[2 * k], 0)
+                var x1 = min(rows.spans[2 * k + 1], width)
+                var cover = rows.covers[k]
+                for x in range(x0, x1):
+                    var d = (row * width + x) * 4
+                    var t = ((row - lo) * width + x) * 4
+                    var new = Color(
+                        shaded[t], shaded[t + 1], shaded[t + 2], shaded[t + 3]
+                    )
+                    if cover < 255:
+                        var old = Color(
+                            px[unsafe_offset=d],
+                            px[unsafe_offset=d + 1],
+                            px[unsafe_offset=d + 2],
+                            px[unsafe_offset=d + 3],
+                        )
+                        new = old.lerp(new, Float64(cover) / 255.0)
+                    px[unsafe_offset=d] = new.red
+                    px[unsafe_offset=d + 1] = new.green
+                    px[unsafe_offset=d + 2] = new.blue
+                    px[unsafe_offset=d + 3] = new.alpha
 
     def _draw_tiles[
         o: Origin[mut=True]
@@ -1003,10 +1126,14 @@ struct CpuReplay(Movable):
         scale: Float64,
         pre: Transform,
         rows: Int = _TILE_ROWS,
+        *,
+        first: Int = 0,
+        last: Int = -1,
     ) raises:
-        """Draw `frame` onto `s` in tiles of `rows` rows, on `pool`'s
-        threads at once. Raises the first error a tile raises, once every
-        tile is drawn."""
+        """Draw commands `first` up to `last` (every command, by default) of
+        `frame` onto `s` in tiles of `rows` rows, on `pool`'s threads at
+        once. Raises the first error a tile raises, once every tile is
+        drawn."""
         while len(self.scratches) < pool.threads():
             self.scratches.append(_Scratch())
         var surface = Surface[MutUntrackedOrigin](
@@ -1025,6 +1152,8 @@ struct CpuReplay(Movable):
             scale,
             pre,
             rows,
+            first,
+            len(cmds) if last < 0 else last,
         )
         var tiles = (s.height + rows - 1) // rows
         pool.run[_draw_tile](Int(Pointer(to=job)), tiles)
@@ -1076,19 +1205,26 @@ struct CpuReplay(Movable):
         pre: Transform,
         row_lo: Int,
         row_hi: Int,
+        first: Int = 0,
+        last: Int = -1,
     ) raises:
-        """Draw `cmds` onto rows `row_lo` up to `row_hi` of `s`, in order,
-        from `frame`, which `_prepare` built from the same commands. Only
+        """Draw commands `first` up to `last` of `cmds` (every command, by
+        default) onto rows `row_lo` up to `row_hi` of `s`, in order, from
+        `frame`, which `_prepare` built from the same commands. Only
         `scratch` and the window's pixels change, so windows that don't
         overlap may be drawn at once, each with a scratch of its own, and
-        drawn one after another they give the whole replay's pixels."""
+        drawn one after another they give the whole replay's pixels. A
+        filter is skipped: `replay` applies it between ranges."""
         var w = s._within_rows(row_lo, row_hi)
-        for i in range(len(cmds)):
+        var end = len(cmds) if last < 0 else last
+        for i in range(first, end):
             ref c = cmds[i]
             var skipped = (
                 frame.skip_letterbox and c.payload.isa[LetterboxPayload]()
             ) or (frame.skip_clear and c.payload.isa[ClearPayload]())
-            if skipped or frame.prepared[i].misses(row_lo, row_hi):
+            if skipped or c.payload.isa[FilterPayload]():
+                continue
+            if frame.prepared[i].misses(row_lo, row_hi):
                 continue
             if c.clip == 0:
                 self._one(res, scratch, w, c, scale, pre, frame.prepared[i])
