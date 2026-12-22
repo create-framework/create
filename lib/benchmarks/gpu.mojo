@@ -5,6 +5,7 @@ doesn't reach, timed with vsync off.
     pixi run benchmark gpu --scene curves --frames 600
     pixi run benchmark gpu --scene shadows --frames 600
     pixi run benchmark gpu --scene clips --frames 600
+    pixi run benchmark gpu --scene shaders --frames 600
 
 - **`sprites`:** 3000 images, cycling through 16 different ones, so each
   draw switches the image the one before it used.
@@ -13,6 +14,9 @@ doesn't reach, timed with vsync off.
 - **`shadows`:** 150 stars with a blurred drop shadow and 150 triangles
   with a blurred inset shadow, whose masks are built every frame.
 - **`clips`:** 300 small groups, each clipped to a circle of its own.
+- **`shaders`:** 40 circles filled with a program's own shader, which the
+  CPU shades and uploads, then a filter over the whole frame, which reads
+  the frame back.
 
 Frame times are printed as a rolling mean over `WINDOW` frames, as the
 `frame` benchmark prints them. It reads the rest of
@@ -35,6 +39,24 @@ comptime IMAGES = 16
 def two_decimals(v: Float64) -> String:
     """Two decimals. A frame time printed to fifteen is noise."""
     return String(Float64(Int(v * 100.0 + 0.5)) / 100.0)
+
+
+@fieldwise_init
+struct Rings(Shader):
+    """Rings of colour, a `sin` and a `distance` a pixel."""
+
+    def color(self, pixel: Pixel) -> Color:
+        var t = (sin(pixel.position.distance(Point(0, 0)) / 4.0) + 1.0) / 2.0
+        return Color(UInt8(t * 255.0), UInt8(pixel.local.x * 255.0), 120)
+
+
+@fieldwise_init
+struct Smear(Shader):
+    """Each pixel mixed with the one beside it."""
+
+    def color(self, pixel: Pixel) -> Color:
+        var c = pixel.sample(pixel.position + Vector(2, 0))
+        return pixel.color.lerp(c, 0.5)
 
 
 def scene_name() -> String:
@@ -132,6 +154,14 @@ struct Bench(Program):
                 var y = rng.float(-h, h)
                 var s = rng.float(15.0, 40.0)
                 canvas.triangle((x, y + s), (x - s, y - s), (x + s, y - s))
+        elif self.scene == "shaders":
+            canvas.disable_stroke()
+            canvas.fill(Rings())
+            for _ in range(40):
+                var x = rng.float(-w, w)
+                var y = rng.float(-h, h)
+                canvas.circle((x, y), rng.float(20.0, 80.0))
+            canvas.filter(Smear())
         else:
             canvas.disable_stroke()
             for _ in range(300):
