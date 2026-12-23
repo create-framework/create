@@ -13,7 +13,8 @@ kept, centred, and cropped where it overhangs.
 **How it is sampled.** Bilinearly between the four texel centres nearest a
 pixel's centre, mixed premultiplied, so a transparent texel adds no dark
 fringe. A tiled fill wraps across the image's edges, a covering one clamps to
-them. The colour is then multiplied by `tint`. There are no mipmaps, so an
+them. The colour is then multiplied by `tint`. Four pixels are sampled at
+once (`_ImageFill._lanes`), and one pixel is lane 0 of four. There are no mipmaps, so an
 image drawn much smaller than its size shimmers. `_ImageFill._sample` is the
 reference; the GL fragment shader's `image_fill` does the same sums.
 
@@ -25,11 +26,12 @@ vertex.
 
 from std.math import floor, max, min
 
-from create.color.color import Color, _tinted
+from create.color.color import Color
 from create.image.image import Image
 from create.math.point import Point
 from create.math.transform import Transform
 from create.math.vector import Vector
+from ._lanes import ALPHA_LANES, _alpha_of, _pixel, _spread
 
 
 comptime _DEGENERATE = 1e-9
@@ -150,29 +152,97 @@ struct _ImageFill(Copyable, ImplicitlyCopyable, Movable):
         return _TexelMapping(du, dv)
 
     def _sample(self, u: Float64, v: Float64) -> Color:
-        """The colour at texel coordinates `(u, v)`: bilinear between the four
-        nearest texel centres, premultiplied, wrapped or clamped at the
-        image's edges, then tinted. `_raster._shade_image` gives a run of
-        pixels the same colours through the same `_bilinear`."""
-        var p = _bilinear(
+        """The colour at texel coordinates `(u, v)`: lane 0 of `_lanes`, so
+        one pixel gets the same colour as `_raster._shade_span` gives it
+        among four."""
+        return _pixel(
+            self._lanes(SIMD[DType.float64, 4](u), SIMD[DType.float64, 4](v)),
+            0,
+        )
+
+    @always_inline
+    def _lanes(
+        self, u: SIMD[DType.float64, 4], v: SIMD[DType.float64, 4]
+    ) -> SIMD[DType.uint16, 16]:
+        """Four pixels' colours, at texel coordinates `(u[k], v[k])`, as
+        straight-alpha bytes in lanes (`_lanes.mojo`): bilinear between the
+        four nearest texel centres, premultiplied, wrapped or clamped at
+        the image's edges, then multiplied by the tint, each channel
+        rounded as `_multiplied` rounds it."""
+        return _image_lanes(
             self.image._pixels[].unsafe_ptr(),
             self.image.width(),
             self.image.height(),
             self.cover,
+            self.tint,
             u,
             v,
         )
-        return _tinted(_straight(p), self.tint)
 
 
 @always_inline
-def _index(i: Int, size: Int, cover: Bool) -> Int:
-    """Texel index `i` along an axis of `size` texels: clamped to the edge
-    for a covering fill, wrapped round for a tiled one."""
+def _image_lanes[
+    o: Origin
+](
+    px: Pointer[UInt8, o],
+    width: Int,
+    height: Int,
+    cover: Bool,
+    tint: Color,
+    u: SIMD[DType.float64, 4],
+    v: SIMD[DType.float64, 4],
+) -> SIMD[DType.uint16, 16]:
+    """`_ImageFill._lanes` for the `width` x `height` RGBA pixels at `px`,
+    which `_raster._shade_span` reads once for a run."""
+    var bytes = _bilinear(px, width, height, cover, u, v)
+    if tint == Color.WHITE:
+        return bytes
+    var t = SIMD[DType.uint8, 4](tint.red, tint.green, tint.blue, tint.alpha)
+    var tints = t.join(t).join(t.join(t)).cast[DType.uint32]()
+    return ((bytes.cast[DType.uint32]() * tints + 127) // 255).cast[
+        DType.uint16
+    ]()
+
+
+@always_inline
+def _axis(
+    f: SIMD[DType.float64, 4], size: Int, cover: Bool
+) -> Tuple[SIMD[DType.int64, 4], SIMD[DType.int64, 4]]:
+    """The indices of the texels either side of four coordinates, `f` their
+    floors, along an axis of `size` texels: clamped to the edge for a
+    covering fill, wrapped round for a tiled one."""
+    var zero = SIMD[DType.int64, 4](0)
+    var last = SIMD[DType.int64, 4](size - 1)
+    var n = Float64(size)
     if cover:
-        return min(max(i, 0), size - 1)
-    var r = i % size
-    return r + size if r < 0 else r
+        # Clamped before the cast, so a coordinate far off the image can't
+        # overflow it.
+        var lo = min(max(f, -1.0), n).cast[DType.int64]()
+        return (min(max(lo, zero), last), min(max(lo + 1, zero), last))
+    # Wrapped in floating point rather than by `%`, an integer division,
+    # and clamped in case rounding lands the result one past the end.
+    var lo = min(max((f - n * floor(f / n)).cast[DType.int64](), zero), last)
+    var hi = lo + 1
+    return (lo, hi.eq(SIMD[DType.int64, 4](size)).select(zero, hi))
+
+
+@always_inline
+def _texels[
+    o: Origin
+](px: Pointer[UInt8, o], at: SIMD[DType.int64, 4]) -> SIMD[DType.float32, 16]:
+    """The four texels at byte offsets `at` of the RGBA pixels at `px`,
+    premultiplied, each channel from 0 to 255."""
+    var bytes = (
+        px.unsafe_load[width=4](offset=Int(at[0]))
+        .join(px.unsafe_load[width=4](offset=Int(at[1])))
+        .join(
+            px.unsafe_load[width=4](offset=Int(at[2])).join(
+                px.unsafe_load[width=4](offset=Int(at[3]))
+            )
+        )
+    )
+    var c = bytes.cast[DType.float32]()
+    return ALPHA_LANES.select(c, c * (_alpha_of(c) * (1.0 / 255.0)))
 
 
 @always_inline
@@ -183,67 +253,42 @@ def _bilinear[
     width: Int,
     height: Int,
     cover: Bool,
-    u: Float64,
-    v: Float64,
-) -> SIMD[DType.float64, 4]:
-    """The premultiplied colour at texel coordinates `(u, v)` of the `width`
-    x `height` RGBA pixels at `px`, each channel from 0 to 255: the four
-    nearest texel centres mixed by distance, their indices clamped or
-    wrapped by `_index`."""
+    u: SIMD[DType.float64, 4],
+    v: SIMD[DType.float64, 4],
+) -> SIMD[DType.uint16, 16]:
+    """Four pixels' colours at texel coordinates `(u[k], v[k])` of the
+    `width` x `height` RGBA pixels at `px`, as straight-alpha bytes in
+    lanes: the four texel centres nearest each mixed by distance,
+    premultiplied, their indices clamped or wrapped by `_axis`.
+
+    The coordinates are `Float64`, since they grow with the distance from
+    the shape's origin; the mix is `Float32`, which holds a byte's 256
+    levels with room to spare, and fits twice the lanes in a register."""
     var x = u - 0.5
     var y = v - 0.5
     var fx = floor(x)
     var fy = floor(y)
-    var tx = x - fx
-    var ty = y - fy
-    var x0: Int
-    var x1: Int
-    var y0: Int
-    var y1: Int
-    if cover:
-        x0 = _index(Int(fx), width, True)
-        x1 = _index(Int(fx) + 1, width, True)
-        y0 = _index(Int(fy), height, True)
-        y1 = _index(Int(fy) + 1, height, True)
-    else:
-        # Wrapped in floating point rather than by `%`, an integer
-        # division, which cost most of a pixel's time; clamped in case
-        # rounding lands the result one past the end.
-        var w = Float64(width)
-        var h = Float64(height)
-        x0 = _index(Int(fx - w * floor(fx / w)), width, True)
-        y0 = _index(Int(fy - h * floor(fy / h)), height, True)
-        x1 = x0 + 1 if x0 + 1 < width else 0
-        y1 = y0 + 1 if y0 + 1 < height else 0
-    var top = _premultiplied(px, (y0 * width + x0) * 4) * (1.0 - tx) + (
-        _premultiplied(px, (y0 * width + x1) * 4) * tx
+    var tx = _spread((x - fx).cast[DType.float32]())
+    var ty = _spread((y - fy).cast[DType.float32]())
+    var cols = _axis(fx, width, cover)
+    var rows = _axis(fy, height, cover)
+    var w = SIMD[DType.int64, 4](width)
+    var top_row = rows[0] * w
+    var bottom_row = rows[1] * w
+    var p00 = _texels(px, (top_row + cols[0]) * 4)
+    var p01 = _texels(px, (top_row + cols[1]) * 4)
+    var p10 = _texels(px, (bottom_row + cols[0]) * 4)
+    var p11 = _texels(px, (bottom_row + cols[1]) * 4)
+    var top = p00 + (p01 - p00) * tx
+    var bottom = p10 + (p11 - p10) * tx
+    var p = top + (bottom - top) * ty
+    # Back to straight alpha, rounded to bytes; a pixel with no alpha left
+    # is transparent black.
+    var a = _alpha_of(p)
+    var straight = ALPHA_LANES.select(
+        p, p * (255.0 / max(a, SIMD[DType.float32, 16](1e-6)))
     )
-    var bottom = _premultiplied(px, (y1 * width + x0) * 4) * (1.0 - tx) + (
-        _premultiplied(px, (y1 * width + x1) * 4) * tx
-    )
-    return top * (1.0 - ty) + bottom * ty
-
-
-@always_inline
-def _premultiplied[
-    o: Origin
-](px: Pointer[UInt8, o], at: Int) -> SIMD[DType.float64, 4]:
-    """The texel at byte `at` of the RGBA pixels at `px`, premultiplied, each
-    channel from 0 to 255."""
-    var c = px.unsafe_load[width=4](offset=at).cast[DType.float64]()
-    var a = c[3]
-    var p = c * (a / 255.0)
-    p[3] = a
-    return p
-
-
-@always_inline
-def _straight(p: SIMD[DType.float64, 4]) -> Color:
-    """Undo `_premultiplied`, rounding to bytes."""
-    var a = p[3]
-    if a <= 0.0:
-        return Color.TRANSPARENT
-    var c = p * (255.0 / a)
-    c[3] = a
-    var b = (min(max(c, 0.0), 255.0) + 0.5).cast[DType.uint8]()
-    return Color(b[0], b[1], b[2], b[3])
+    var bytes = (
+        min(max(straight, SIMD[DType.float32, 16](0.0)), 255.0) + 0.5
+    ).cast[DType.uint16]()
+    return a.gt(0.0).select(bytes, SIMD[DType.uint16, 16](0))

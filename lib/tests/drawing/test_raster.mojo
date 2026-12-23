@@ -9,6 +9,9 @@ from create.drawing.gradient import Gradient, _DeviceMapping
 from create.drawing._coverage import CoverageScratch, composite_coverage
 from create.drawing._raster import (
     FillPaint,
+    _InsetShade,
+    _PlacedShader,
+    _over_lanes,
     _color_key,
     _footprints,
     _kept,
@@ -35,6 +38,14 @@ from create.drawing._image_mapping import image_mapping, mask_mapping
 from create.image.image import Image
 from create.image.pixel_buffer import PixelBuffer
 from create.math.random import Random
+from create.drawing._blur import BlurredMask, PlacedMask
+from create.drawing._image_fill import _ImageFill, _TexelMapping
+from create.drawing._lanes import _lanes_of_colors, _pixel
+from create.drawing._shader_paint import _ShaderPaint
+from create.image._source import _Source
+from create.image.pixel import Pixel
+from create.image.shader import Shader
+from std.memory import ArcPointer
 
 
 def _filled(width: Int, height: Int, c: Color) raises -> MemorySurface:
@@ -1078,6 +1089,160 @@ def test_a_gradient_span_paints_what_each_pixel_samples() raises -> None:
                                     x,
                                 ),
                             )
+
+
+@fieldwise_init
+struct _Speckles(Shader):
+    """A colour and an alpha of its own for each pixel, some of them opaque
+    and some fully transparent."""
+
+    def color(self, pixel: Pixel) -> Color:
+        var n = Int(pixel.position.x) * 53 + Int(pixel.position.y) * 97
+        var alphas: Array[UInt8, 4] = [255, 0, 140, 33]
+        return Color(
+            UInt8(n % 256),
+            UInt8(n * 7 % 256),
+            UInt8(pixel.local.x * 100.0),
+            alphas[n % 4],
+        )
+
+
+def _paints_per_pixel() -> List[FillPaint]:
+    """A paint of every kind whose colour changes per pixel: a gradient, a
+    tiled and a covering image, translucent and tinted, and each of those
+    and a solid colour under an inset shadow whose mask starts and ends
+    partway along a row, so groups of four straddle its edges."""
+    var bytes: List[UInt8] = [
+        255, 0, 0, 255,
+        0, 255, 0, 128,
+        0, 0, 255, 0,
+        255, 255, 255, 200,
+        10, 200, 90, 255,
+        250, 128, 3, 60,
+    ]  # fmt: skip
+    var image = Image.from_rgba(3, 2, bytes)
+    var mapping = _TexelMapping(
+        SIMD[DType.float64, 4](0.37, 0.05, -0.2, 0.0),
+        SIMD[DType.float64, 4](-0.04, 0.29, 0.9, 0.0),
+    )
+    var gradient = Gradient.linear(
+        Color(255, 200, 60, 220), Color(0, 0, 0, 0), Color(60, 120, 255, 90)
+    )
+    var u = SIMD[DType.float64, 4](0.083, 0.011, -0.31, 0.0)
+    var v = SIMD[DType.float64, 4](0.007, 0.061, -0.42, 0.0)
+    var bases: List[FillPaint] = [
+        FillPaint(gradient, _DeviceMapping(u, v, False)),
+        FillPaint(_ImageFill(image, 0, 1.0, 1.0, False, Color.WHITE), mapping),
+        FillPaint(
+            _ImageFill(image, 0, 0.0, 0.0, True, Color(255, 128, 60, 170)),
+            mapping,
+        ),
+        FillPaint(
+            _PlacedShader(
+                _ShaderPaint.of(_Speckles()),
+                Transform(scale=1.0),
+                Transform(scale=0.1),
+                _Source.none(),
+                Color(255, 200, 90, 230),
+            )
+        ),
+    ]
+    var mask: List[UInt8] = [
+        0, 40, 255, 128, 7, 250, 99, 0, 180,
+        255, 0, 31, 64, 200, 13, 255, 77, 2,
+        90, 90, 0, 255, 255, 1, 140, 66, 254,
+    ]  # fmt: skip
+    var placed = ArcPointer(PlacedMask(BlurredMask(mask^, 9, 3, 0), 3, 0))
+    var paints = bases.copy()
+    paints.append(FillPaint(Color(200, 60, 60)))
+    for i in range(len(paints)):
+        for shadow in [Color(0, 0, 0, 160), Color(20, 40, 250, 255)]:
+            bases.append(FillPaint(paints[i], _InsetShade(shadow, placed)))
+    return bases^
+
+
+def test_every_per_pixel_paint_matches_its_pixels() raises -> None:
+    # Shaded four pixels at a time, a run gives each pixel the colour
+    # `FillPaint._at` gives it, composited as `blend` composites it: from
+    # every column a group can start at, for runs with and without a tail,
+    # under every mode and a clip's cover.
+    var width = 16
+    var row = 1
+    var paints = _paints_per_pixel()
+    for p in range(len(paints)):
+        ref paint = paints[p]
+        for mode in _modes():
+            for cover in [255, 97, 0]:
+                for start in range(5):
+                    for count in range(1, 10):
+                        var got = _mixed_under(width, 3)
+                        var want = _mixed_under(width, 3)
+                        var off = (row * width + start) * 4
+                        _shade_span(
+                            got.surface()._with_blend_mode(mode),
+                            off,
+                            count,
+                            paint,
+                            cover,
+                        )
+                        for i in range(count):
+                            blend(
+                                want.surface()._with_blend_mode(mode),
+                                off + i * 4,
+                                _kept(paint._at(start + i, row), cover),
+                            )
+                        for x in range(width * 3):
+                            assert_equal(
+                                got.pixel(x % width, x // width),
+                                want.pixel(x % width, x // width),
+                                String(
+                                    "paint ",
+                                    p,
+                                    " ",
+                                    mode,
+                                    " cover ",
+                                    cover,
+                                    " start ",
+                                    start,
+                                    " count ",
+                                    count,
+                                    " pixel ",
+                                    x,
+                                ),
+                            )
+
+
+def test_colours_over_colours_four_at_a_time_match_over() raises -> None:
+    # Every alpha over every alpha, with channels that change from one pair
+    # to the next.
+    var rng = Random(1234)
+    for top_alpha in range(256):
+        for under_alpha in range(0, 256, 4):
+            var tops = List[Color]()
+            var unders = List[Color]()
+            for k in range(4):
+                tops.append(
+                    Color(
+                        UInt8(rng.int(0, 255)),
+                        UInt8(rng.int(0, 255)),
+                        UInt8(rng.int(0, 255)),
+                        UInt8(top_alpha),
+                    )
+                )
+                unders.append(
+                    Color(
+                        UInt8(rng.int(0, 255)),
+                        UInt8(rng.int(0, 255)),
+                        UInt8(rng.int(0, 255)),
+                        UInt8(min(255, under_alpha + k)),
+                    )
+                )
+            var got = _over_lanes(
+                _lanes_of_colors(tops[0], tops[1], tops[2], tops[3]),
+                _lanes_of_colors(unders[0], unders[1], unders[2], unders[3]),
+            )
+            for k in range(4):
+                assert_equal(_pixel(got, k), tops[k].over(unders[k]))
 
 
 def _under(opaque: Bool) raises -> MemorySurface:
