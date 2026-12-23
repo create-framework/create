@@ -20,7 +20,15 @@ from create.drawing.gradient import (
     _threshold,
 )
 from ._blur import PlacedMask
-from ._image_fill import _ImageFill, _TexelMapping, _bilinear, _straight
+from ._image_fill import _ImageFill, _TexelMapping, _image_lanes
+from ._lanes import (
+    ALPHA_LANES,
+    _alpha_of,
+    _alphas,
+    _lanes_of_colors,
+    _pixel,
+    _spread,
+)
 from ._surface import Surface
 from ._image_mapping import ImageMapping
 from create.math.point import Point
@@ -206,8 +214,8 @@ def _fill_span_clipped[
 
 comptime GRADIENT_KEY = -1
 """The paint key a recording surface notes for the runs of a fill whose colour
-changes per pixel (a gradient, an image, or an inset shadow mixed in); a
-solid colour's is `_color_key` of it, never negative."""
+changes per pixel (a gradient, an image, a shader, or an inset shadow mixed
+in); a solid colour's is `_color_key` of it, never negative."""
 
 
 def _color_key(c: Color) -> Int:
@@ -330,6 +338,15 @@ def _composite_lanes[
 
 
 @always_inline
+def _lanes_of(c: Color) -> SIMD[DType.uint16, 16]:
+    """`c`'s colour channels four times over, widened, with `255` in the
+    alpha lanes: `_composite_lanes`'s `src`."""
+    var one = SIMD[DType.uint8, 4](c.red, c.green, c.blue, 255)
+    var two = one.join(one)
+    return two.join(two).cast[DType.uint16]()
+
+
+@always_inline
 def _over_pixel[o: Origin[mut=True]](px: Pointer[UInt8, o], off: Int, c: Color):
     """`c` composited over the pixel at byte offset `off`, by `Color.over`."""
     var out = c.over(
@@ -355,7 +372,8 @@ struct _PlacedGradient(Copyable, ImplicitlyCopyable, Movable):
 
 
 comptime _SHADE_CHUNK = 256
-"""How many pixels `_PlacedShader.shade_run` asks the shader for at once."""
+"""How many pixels `_shade_shader` asks the shader for at once, whole groups
+of four."""
 
 
 @fieldwise_init
@@ -455,10 +473,39 @@ struct _InsetShade(Copyable, ImplicitlyCopyable, Movable):
             self.color.red, self.color.green, self.color.blue, UInt8(a)
         )
 
+    @always_inline
+    def _lanes(self, x: Int, y: Int) -> SIMD[DType.uint16, 16]:
+        """The shadow's colours at device pixels `x` to `x + 3` of row `y`,
+        as lanes (`_lanes.mojo`): each the colour `at` gives that pixel."""
+        ref placed = self.uncovered[]
+        ref mask = placed.mask
+        var mx = x - placed.x
+        var my = y - placed.y
+        var uncovered = SIMD[DType.uint32, 4](255)
+        if my >= 0 and my < mask.height:
+            var row = mask.pixels.unsafe_ptr().unsafe_offset(my * mask.width)
+            if mx >= 0 and mx + 4 <= mask.width:
+                uncovered = row.unsafe_load[width=4](offset=mx).cast[
+                    DType.uint32
+                ]()
+            else:
+                comptime for k in range(4):
+                    if mx + k >= 0 and mx + k < mask.width:
+                        uncovered[k] = UInt32(row[unsafe_offset=mx + k])
+        var a = (UInt32(self.color.alpha) * uncovered + 127) // 255
+        var c = SIMD[DType.uint16, 4](
+            UInt16(self.color.red),
+            UInt16(self.color.green),
+            UInt16(self.color.blue),
+            0,
+        )
+        var colors = c.join(c).join(c.join(c))
+        return ALPHA_LANES.select(_spread(a.cast[DType.uint16]()), colors)
+
 
 struct FillPaint(Copyable, ImplicitlyCopyable, Movable):
-    """What a fill's runs paint: one colour, or a gradient or an image sampled
-    per pixel, with an inset shadow mixed over it per pixel or not.
+    """What a fill's runs paint: one colour, or a gradient, an image, or a
+    program's shader sampled per pixel, with an inset shadow mixed over it per pixel or not.
 
     `fill_span`, `fill_pixels`, `fill_quad`, and `fill_triangle` take one, and
     a `Color` converts implicitly, so a caller painting a stroke or a
@@ -562,242 +609,309 @@ def _shade_span[
     o: Origin[mut=True]
 ](s: Surface[o], off: Int, count: Int, paint: FillPaint, cover: Int = 255):
     """`fill_span` for a paint whose colour changes per pixel, each pixel's
-    colour from its centre, its alpha scaled by a clip's `cover`. A gradient
-    alone (`_shade_gradient`) and an image alone (`_shade_image`) are
-    composited four pixels at a time, and a shader alone is shaded a run at
-    a time (`_shade_shader`); a paint with an inset shadow mixed in is shaded
-    and composited one pixel at a time through `blend`."""
-    if paint.shader and not paint.inset:
-        _shade_shader(s, off, count, paint.shader.value(), cover)
-        return
-    if paint.gradient and not paint.inset:
-        _shade_gradient(s, off, count, paint.gradient.value(), cover)
-        return
-    if paint.image and not paint.inset:
-        _shade_image(s, off, count, paint.image.value(), cover)
+    colour from its centre, its alpha scaled by a clip's `cover`: through
+    `_shade_groups`, with the paint's gradient, image, shader, or solid
+    colour placed for the run once here."""
+    if paint.shader:
+        _shade_shader(s, off, count, paint.shader.value(), paint, cover)
         return
     var index = off // 4
     var y = index // s.width
     var x0 = index - y * s.width
-    for i in range(count):
-        blend(s, off + i * 4, _kept(paint._at(x0 + i, y), cover))
+    var xc = Float64(x0) + 0.5
+    var yc = Float64(y) + 0.5
+    if paint.gradient:
+        ref shader = paint.gradient.value()
+        # Every group starts a multiple of four columns past the run's first
+        # pixel, so the dither thresholds are read once for the run, in its
+        # first group's column order.
+        var d = SIMD[DType.int32, 4]()
+        comptime for k in range(4):
+            d[k] = _threshold(x0 + k, y)
+        # The ramp's colours as bytes, four to an entry, in `Color`'s field
+        # order, r, g, b, a.
+        comptime assert size_of[Color]() == 4, "Color must be four bytes"
+        var ramp = (
+            shader.gradient._ramp[]
+            .unsafe_ptr()
+            .unsafe_bitcast[UInt8]()
+            .unsafe_mut_cast[False]()
+            .unsafe_origin_cast[ImmUntrackedOrigin]()
+        )
+        _shade_groups(
+            s,
+            off,
+            count,
+            _GradientRun(ramp, shader.mapping, xc, yc, _spread(d)),
+            paint,
+            cover,
+        )
+    elif paint.image:
+        ref shade = paint.image.value()
+        ref fill = shade.fill
+        ref m = shade.mapping
+        var px = (
+            fill.image._pixels[]
+            .unsafe_ptr()
+            .unsafe_mut_cast[False]()
+            .unsafe_origin_cast[ImmUntrackedOrigin]()
+        )
+        _shade_groups(
+            s,
+            off,
+            count,
+            _ImageRun(
+                px,
+                fill.image.width(),
+                fill.image.height(),
+                fill.cover,
+                fill.tint,
+                m.u[0] * xc + m.u[1] * yc + m.u[2],
+                m.v[0] * xc + m.v[1] * yc + m.v[2],
+                m.u[0],
+                m.v[0],
+            ),
+            paint,
+            cover,
+        )
+    else:
+        var c = paint.color
+        _shade_groups(
+            s, off, count, _SolidRun(_lanes_of_colors(c, c, c, c)), paint, cover
+        )
+
+
+trait _LaneSource(ImplicitlyCopyable):
+    """Where a run's colours come from, placed for the run: four pixels'
+    colours as lanes (`_lanes.mojo`) for any group of four."""
+
+    def lanes(self, i: Int) -> SIMD[DType.uint16, 16]:
+        """The colours of the run's pixels `i` to `i + 3`."""
+        ...
+
+
+comptime _STEPS = SIMD[DType.float64, 4](0.0, 1.0, 2.0, 3.0)
+"""Four pixels' offsets along a row from the first of them."""
+
+
+@fieldwise_init
+struct _GradientRun(_LaneSource):
+    """A gradient placed for a run: its ramp, its mapping, the run's first
+    pixel centre, and its dither thresholds, each pixel's in its four
+    lanes."""
+
+    var ramp: Pointer[UInt8, ImmUntrackedOrigin]
+    var mapping: _DeviceMapping
+    var xc: Float64
+    var yc: Float64
+    var thresholds: SIMD[DType.int32, 16]
+
+    @always_inline
+    def lanes(self, i: Int) -> SIMD[DType.uint16, 16]:
+        return _gradient_lanes(
+            self.ramp,
+            self.mapping,
+            self.xc + (_STEPS + Float64(i)),
+            self.yc,
+            self.thresholds,
+        )
+
+
+@fieldwise_init
+struct _ImageRun(_LaneSource):
+    """An image fill placed for a run: its pixels, and the texel coordinates
+    at the run's first pixel centre and their step along the row."""
+
+    var px: Pointer[UInt8, ImmUntrackedOrigin]
+    var width: Int
+    var height: Int
+    var cover: Bool
+    var tint: Color
+    var u0: Float64
+    var v0: Float64
+    var du: Float64
+    var dv: Float64
+
+    @always_inline
+    def lanes(self, i: Int) -> SIMD[DType.uint16, 16]:
+        var at = _STEPS + Float64(i)
+        return _image_lanes(
+            self.px,
+            self.width,
+            self.height,
+            self.cover,
+            self.tint,
+            self.u0 + self.du * at,
+            self.v0 + self.dv * at,
+        )
+
+
+@fieldwise_init
+struct _SolidRun(_LaneSource):
+    """One colour, under an inset shadow, four times over."""
+
+    var solid: SIMD[DType.uint16, 16]
+
+    @always_inline
+    def lanes(self, i: Int) -> SIMD[DType.uint16, 16]:
+        return self.solid
+
+
+@fieldwise_init
+struct _ShaderRun(_LaneSource):
+    """A chunk of a run a program's shader has shaded: its colours as RGBA
+    bytes, room for whole groups of four."""
+
+    var colors: Pointer[UInt8, MutUntrackedOrigin]
+
+    @always_inline
+    def lanes(self, i: Int) -> SIMD[DType.uint16, 16]:
+        return self.colors.unsafe_load[width=16](offset=i * 4).cast[
+            DType.uint16
+        ]()
 
 
 def _shade_shader[
     o: Origin[mut=True]
-](s: Surface[o], off: Int, count: Int, shader: _PlacedShader, cover: Int):
-    """`_shade_span` for a shader alone: its colours asked for a chunk of
-    the run at a time, each composited as `blend` would."""
+](
+    s: Surface[o],
+    off: Int,
+    count: Int,
+    shader: _PlacedShader,
+    paint: FillPaint,
+    cover: Int,
+):
+    """`_shade_span` for a paint with a shader: its colours asked for a chunk
+    of the run at a time, each chunk drawn through `_shade_groups`."""
     var index = off // 4
     var y = index // s.width
     var x0 = index - y * s.width
-    var colors = List[UInt8](length=min(count, _SHADE_CHUNK) * 4, fill=0)
+    # Rounded up to a whole group, since `_shade_groups` reads whole groups.
+    var room = (min(count, _SHADE_CHUNK) + 3) // 4 * 4
+    var colors = List[UInt8](length=room * 4, fill=0)
     var out = colors.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin]()
     var done = 0
     while done < count:
         var n = min(count - done, _SHADE_CHUNK)
         shader.shade(x0 + done, y, n, out)
-        for i in range(n):
-            var k = i * 4
-            var c = Color(
-                out[unsafe_offset=k],
-                out[unsafe_offset=k + 1],
-                out[unsafe_offset=k + 2],
-                out[unsafe_offset=k + 3],
-            )
-            blend(s, off + (done + i) * 4, _kept(c, cover))
+        _shade_groups(s, off + done * 4, n, _ShaderRun(out), paint, cover)
         done += n
-    # Written through the untracked `out` alone, so kept alive by hand.
+    # Read through the untracked `out` alone, so kept alive by hand.
     _ = colors^
 
 
-def _shade_image[
-    o: Origin[mut=True]
-](s: Surface[o], off: Int, count: Int, shade: _ImageShade, cover: Int):
-    """`_shade_span` for an image fill alone: each pixel the colour
-    `_ImageFill._sample` gives its centre, through the same `_bilinear`, with
-    the texel coordinates stepped along the row and the pixels read through
-    a pointer rather than looked up per pixel. Composited four pixels at a
-    time through `_composite_lanes`, as `_shade_gradient` composites; a tail
-    of fewer than four goes through `blend` one pixel at a time."""
-    ref fill = shade.fill
-    ref m = shade.mapping
-    var src = fill.image._pixels[].unsafe_ptr()
-    var width = fill.image.width()
-    var height = fill.image.height()
+def _shade_groups[
+    o: Origin[mut=True], S: _LaneSource
+](s: Surface[o], off: Int, count: Int, source: S, paint: FillPaint, cover: Int):
+    """`_shade_span`'s loop, four pixels at a time: their colours from
+    `source`, the paint's inset shadow laid over them (`_InsetShade._lanes`,
+    `_over_lanes`), and the four composited through `_composite_lanes`. A
+    last group of fewer than four is worked out the same way, and its
+    pixels go through `blend` one at a time. Each pixel gets the colour
+    `FillPaint._at` gives it, bit for bit."""
     var index = off // 4
     var y = index // s.width
     var x0 = index - y * s.width
-    var xc = Float64(x0) + 0.5
-    var yc = Float64(y) + 0.5
-    var u0 = m.u[0] * xc + m.u[1] * yc + m.u[2]
-    var v0 = m.v[0] * xc + m.v[1] * yc + m.v[2]
-    var tinted = fill.tint != Color.WHITE
-
-    @always_inline
-    def color_at(i: Int) {imm} -> Color:
-        var c = _straight(
-            _bilinear(
-                src,
-                width,
-                height,
-                fill.cover,
-                u0 + m.u[0] * Float64(i),
-                v0 + m.v[0] * Float64(i),
-            )
-        )
-        return _tinted_color(c, fill.tint) if tinted else c
-
     var px = s.px
     var mode = s._blend_mode
-    # The alpha lanes, which carry 255 in the source `_composite_lanes`
-    # takes, each pixel's alpha going in `a` instead.
-    var alpha_lane = SIMD[DType.bool, 16](fill=False)
-    comptime for k in range(3, 16, 4):
-        alpha_lane[k] = True
     var full = SIMD[DType.uint16, 16](255)
+    var inset = Bool(paint.inset)
     var i = 0
-    while i + 4 <= count:
-        var bytes = SIMD[DType.uint16, 16]()
-        comptime for k in range(4):
-            var c = color_at(i + k)
-            bytes[4 * k] = UInt16(c.red)
-            bytes[4 * k + 1] = UInt16(c.green)
-            bytes[4 * k + 2] = UInt16(c.blue)
-            bytes[4 * k + 3] = UInt16(c.alpha)
-        var a = _spread(
-            SIMD[DType.uint16, 4](bytes[3], bytes[7], bytes[11], bytes[15])
-        )
-        if cover < 255:
-            a = a * UInt16(cover) // 255
-        var o2 = off + i * 4
-        if mode == BlendMode.NORMAL and a.reduce_min() == 255:
-            px.unsafe_store[width=16](offset=o2, val=bytes.cast[DType.uint8]())
-        else:
-            _composite_lanes(px, o2, alpha_lane.select(full, bytes), a, mode)
-        i += 4
     while i < count:
-        blend(s, off + i * 4, _kept(color_at(i), cover))
-        i += 1
-
-
-@always_inline
-def _spread[dtype: DType](four: SIMD[dtype, 4]) -> SIMD[dtype, 16]:
-    """Each of four pixels' values in all four of that pixel's lanes."""
-    var lanes = SIMD[dtype, 16]()
-    comptime for k in range(16):
-        lanes[k] = four[k // 4]
-    return lanes
-
-
-@always_inline
-def _alphas(bytes: SIMD[DType.uint8, 16]) -> SIMD[DType.uint16, 16]:
-    """Each of four RGBA pixels' alpha in all four of that pixel's lanes."""
-    return bytes.shuffle[
-        3, 3, 3, 3, 7, 7, 7, 7, 11, 11, 11, 11, 15, 15, 15, 15
-    ]().cast[DType.uint16]()
-
-
-@always_inline
-def _lanes_of(c: Color) -> SIMD[DType.uint16, 16]:
-    """`c`'s colour channels four times over, widened, with `255` in the
-    alpha lanes: `_composite_lanes`'s `src`."""
-    var one = SIMD[DType.uint8, 4](c.red, c.green, c.blue, 255)
-    var two = one.join(one)
-    return two.join(two).cast[DType.uint16]()
-
-
-def _shade_gradient[
-    o: Origin[mut=True]
-](s: Surface[o], off: Int, count: Int, shader: _PlacedGradient, cover: Int):
-    """`_shade_span` for a gradient alone: four pixels at a time, each the
-    colour `Gradient._sample` gives it, composited as `blend` would.
-
-    Each group of four works out its parameters at once, through the same
-    `_DeviceMapping.t` that works out one, and only a radial gradient pays
-    a `sqrt`, four lanes at once. Every group starts a multiple of four
-    columns past the run's first pixel, so the dither thresholds are read
-    once for the run, in its first group's column order. The ramp is read,
-    interpolated, and dithered with the same fixed-point arithmetic as
-    `_sample`, so each pixel gets the colour `_sample` gives it, bit for
-    bit. A tail of fewer than four pixels goes
-    through `_sample` and `blend` one pixel at a time.
-    """
-    ref gradient = shader.gradient
-    ref m = shader.mapping
-    var index = off // 4
-    var y = index // s.width
-    var x0 = index - y * s.width
-    var xc = Float64(x0) + 0.5
-    var yc = Float64(y) + 0.5
-    var px = s.px
-    var mode = s._blend_mode
-    # The ramp's colours as bytes, four to an entry, in `Color`'s field
-    # order, r, g, b, a.
-    comptime assert size_of[Color]() == 4, "Color must be four bytes"
-    var ramp = gradient._ramp[].unsafe_ptr().unsafe_bitcast[UInt8]()
-    var d = SIMD[DType.int32, 4]()
-    comptime for k in range(4):
-        d[k] = _threshold(x0 + k, y)
-    var thresholds = _spread(d)
-    var steps = SIMD[DType.float64, 4](0.0, 1.0, 2.0, 3.0)
-    # The alpha lanes, which carry 255 in the source `_composite_lanes`
-    # takes, each pixel's alpha going in `a` instead.
-    var alpha_lane = SIMD[DType.bool, 16](fill=False)
-    comptime for k in range(3, 16, 4):
-        alpha_lane[k] = True
-    var full = SIMD[DType.uint16, 16](255)
-    var i = 0
-    while i + 4 <= count:
-        # The four centres' parameters, by the code that works out one.
-        var t = m.t[4](xc + (steps + Float64(i)), yc)
-        var position = _ramp_position[4](t)
-        var entry = min(
-            position >> _FRACTION_BITS, SIMD[DType.int32, 4](_RAMP_SIZE - 2)
-        )
-        var fraction = _spread(position - (entry << _FRACTION_BITS))
-        var e0 = Int(entry[0]) * 4
-        var e1 = Int(entry[1]) * 4
-        var e2 = Int(entry[2]) * 4
-        var e3 = Int(entry[3]) * 4
-        var lo = (
-            ramp.unsafe_load[width=4](offset=e0)
-            .join(ramp.unsafe_load[width=4](offset=e1))
-            .join(
-                ramp.unsafe_load[width=4](offset=e2).join(
-                    ramp.unsafe_load[width=4](offset=e3)
-                )
+        var bytes = source.lanes(i)
+        if inset:
+            bytes = _over_lanes(paint.inset.value()._lanes(x0 + i, y), bytes)
+        var group = off + i * 4
+        if i + 4 <= count:
+            var a = _alpha_of(bytes)
+            if cover < 255:
+                a = a * UInt16(cover) // 255
+            _composite_lanes(
+                px, group, ALPHA_LANES.select(full, bytes), a, mode
             )
-            .cast[DType.int32]()
-        )
-        var hi = (
-            ramp.unsafe_load[width=4](offset=e0 + 4)
-            .join(ramp.unsafe_load[width=4](offset=e1 + 4))
-            .join(
-                ramp.unsafe_load[width=4](offset=e2 + 4).join(
-                    ramp.unsafe_load[width=4](offset=e3 + 4)
-                )
-            )
-            .cast[DType.int32]()
-        )
-        var bytes = _dithered[16](lo, hi, fraction, thresholds).cast[
-            DType.uint16
-        ]()
-        var a = _spread(
-            SIMD[DType.uint16, 4](bytes[3], bytes[7], bytes[11], bytes[15])
-        )
-        if cover < 255:
-            a = a * UInt16(cover) // 255
-        var o2 = off + i * 4
-        if mode == BlendMode.NORMAL and a.reduce_min() == 255:
-            px.unsafe_store[width=16](offset=o2, val=bytes.cast[DType.uint8]())
         else:
-            _composite_lanes(px, o2, alpha_lane.select(full, bytes), a, mode)
+            for k in range(count - i):
+                blend(s, group + k * 4, _kept(_pixel(bytes, k), cover))
         i += 4
-    while i < count:
-        var c = gradient._sample(m.t(xc + Float64(i), yc), x0 + i, y)
-        blend(s, off + i * 4, _kept(c, cover))
-        i += 1
+
+
+@always_inline
+def _gradient_lanes(
+    ramp: Pointer[UInt8, _],
+    mapping: _DeviceMapping,
+    xs: SIMD[DType.float64, 4],
+    yc: Float64,
+    thresholds: SIMD[DType.int32, 16],
+) -> SIMD[DType.uint16, 16]:
+    """Four pixels' colours, at device positions `(xs[k], yc)`, as lanes:
+    the colour `Gradient._sample` gives each, bit for bit, from the
+    gradient's `ramp` as bytes.
+
+    The four parameters come at once, through the same `_DeviceMapping.t`
+    that works out one, and only a radial gradient pays a `sqrt`, four
+    lanes at once. The ramp is read, interpolated, and dithered with the
+    same fixed-point arithmetic as `_sample`, the dither by `thresholds`,
+    each pixel's in its four lanes."""
+    var t = mapping.t[4](xs, yc)
+    var position = _ramp_position[4](t)
+    var entry = min(
+        position >> _FRACTION_BITS, SIMD[DType.int32, 4](_RAMP_SIZE - 2)
+    )
+    var fraction = _spread(position - (entry << _FRACTION_BITS))
+    var e0 = Int(entry[0]) * 4
+    var e1 = Int(entry[1]) * 4
+    var e2 = Int(entry[2]) * 4
+    var e3 = Int(entry[3]) * 4
+    var lo = (
+        ramp.unsafe_load[width=4](offset=e0)
+        .join(ramp.unsafe_load[width=4](offset=e1))
+        .join(
+            ramp.unsafe_load[width=4](offset=e2).join(
+                ramp.unsafe_load[width=4](offset=e3)
+            )
+        )
+        .cast[DType.int32]()
+    )
+    var hi = (
+        ramp.unsafe_load[width=4](offset=e0 + 4)
+        .join(ramp.unsafe_load[width=4](offset=e1 + 4))
+        .join(
+            ramp.unsafe_load[width=4](offset=e2 + 4).join(
+                ramp.unsafe_load[width=4](offset=e3 + 4)
+            )
+        )
+        .cast[DType.int32]()
+    )
+    return _dithered[16](lo, hi, fraction, thresholds).cast[DType.uint16]()
+
+
+@always_inline
+def _over_lanes(
+    top: SIMD[DType.uint16, 16], under: SIMD[DType.uint16, 16]
+) -> SIMD[DType.uint16, 16]:
+    """Four straight-alpha colours `top` composited over four `under`, each
+    pixel as `Color.over` composites it, bit for bit."""
+    var s = top.cast[DType.uint32]()
+    var d = under.cast[DType.uint32]()
+    var a = _alpha_of(s)
+    var da = _alpha_of(d)
+    var full = SIMD[DType.uint32, 16](255)
+    var ia = full - a
+    var out = ALPHA_LANES.select(full, (s * a + d * ia) // 255)
+    if da.reduce_min() < 255:
+        # Some of `under` is translucent: each side weighs by how much of it
+        # shows, as `Color.over` does, and the sum is divided back out.
+        var weight_top = a * 255
+        var weight_under = da * ia
+        var total = max(weight_top + weight_under, SIMD[DType.uint32, 16](1))
+        var mixed = ALPHA_LANES.select(
+            a + da * ia // 255,
+            (s * weight_top + d * weight_under + total // 2) // total,
+        )
+        out = da.eq(full).select(out, mixed)
+    out = a.eq(0).select(d, out)
+    out = (a.eq(full) | da.eq(0)).select(s, out)
+    return out.cast[DType.uint16]()
 
 
 @always_inline

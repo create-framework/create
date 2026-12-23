@@ -35,6 +35,7 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_captures.mojo` | `Captures`: the recording's state (GIF writer, slot timing) and a failure that stopped it; the backend does its replays |
 | `_cpu_replay.mojo` | `CpuReplay`: commands rasterised onto a `Surface`: the CPU backend's presents and every capture and read; shadows, clips, and antialiasing around the rasterisers. Handed the images, clips, and antialiasing by `Backend.replay`, as `GLRenderer.render` is |
 | `_raster.mojo` | CPU rasteriser over a `Surface`; called only from `_cpu_replay.mojo` |
+| `_lanes.mojo` | Four RGBA pixels in 16 SIMD lanes: the helpers the CPU's four-pixel loops share |
 | `_rows.mojo` | `shape_rows`, the device rows a shape or an image can write, for skipping the commands a tile of rows doesn't reach |
 | `_pool.mojo` | `_Pool`, the pthreads the CPU replay draws its tiles on; `thread_count` (`CREATE_THREADS`, or the cores) and `shared_pool`, the process's one pool, with its claim (`claim_shared_pool`) |
 | `_surface.mojo` | `Surface`, the borrowed RGBA view the rasteriser writes, and `MemorySurface`, an owned buffer (headless runs, pixel reads, offscreen canvases); `run_headless` hands its pixels over as an `Image` |
@@ -233,14 +234,16 @@ three pieces in `create/drawing/gradient.mojo`, shared so the backends agree:
 
 **CPU:** the fill call sites pass a `FillPaint` (`_raster.mojo`) from `_fill_paint(c, m)`. A `Color`
 converts to a `FillPaint` implicitly, so stroke and shadow calls are untouched. `fill_span`'s
-`FillPaint` overload is the choke point: a solid goes to the colour loop, a gradient to
-`_shade_span`. A gradient alone is shaded four pixels at a time (`_shade_gradient`): the mapping and
-the ramp's reading in SIMD lanes, composited through `_composite_lanes`, the colour loop's own
-four-pixel step, so the two can't disagree. Decide solid-or-gradient once per run (or per rect, in
-`fill_pixels`), never per pixel; a solid `FillPaint` is a colour and two empty `Optional`s. The
-other, `inset`, mixes an inset shadow over the paint per pixel (`_InsetShade`), which goes through
-`_shade_span` one pixel at a time. `shadow_command` clears the gradient, since a shadow is one
-colour.
+`FillPaint` overload is the choke point: a solid goes to the colour loop, any paint that changes per
+pixel to `_shade_span`. That places the paint for the run once, as a `_LaneSource` (`_GradientRun`,
+`_ImageRun`, `_ShaderRun`, or `_SolidRun` under an inset shadow), and `_shade_groups` works four
+pixels at a time: their colours as lanes (`_lanes.mojo`), the inset shadow laid over them
+(`_InsetShade._lanes`, `_over_lanes`, which matches `Color.over` bit for bit), composited through
+`_composite_lanes`, the colour loop's own four-pixel step, so the two can't disagree. Every pixel
+gets the colour `FillPaint._at` gives it alone, which
+`test_every_per_pixel_paint_matches_its_pixels` checks. Decide solid-or-shaded once per run (or per
+rect, in `fill_pixels`), never per pixel; a solid `FillPaint` is a colour and four empty
+`Optional`s. `shadow_command` clears the fill source, since a shadow is one colour.
 
 **GPU:** the fill emitters take a `fill_slot`; after emitting a fill, `_shade_fill` rewrites that
 run of vertices to `MODE_GRADIENT` with the mapping's value at each vertex, the same post-pass
@@ -270,7 +273,9 @@ holds what both replays share:
   that into texel coordinates **affine in device pixels**, as a gradient's parameter is.
 - **The sample:** `_sample(u, v)` is bilinear between the four nearest texel centres, mixed
   premultiplied, the indices wrapped (tiles) or clamped (cover), then tinted. No mipmaps and no
-  dither. It reads in `Float64`, one pixel at a time.
+  dither. Four pixels are sampled at once (`_lanes`, `_image_lanes`): their texel coordinates in
+  `Float64`, since they grow with the distance from the shape's origin, and the mix in `Float32`
+  lanes. `_sample` is lane 0 of four, so one pixel and a run agree exactly.
 
 **Interning:** the GL backend keys an image's texture by its backend id, so the image is interned
 when the command is recorded, in `Canvas._record`, which every region and clear that can carry a
@@ -279,7 +284,7 @@ dropped after `IMAGE_KEEP_FRAMES`. The CPU reads the pixels from the `Image` the
 rather than copied.
 
 **CPU:** `_fill_paint` builds a `FillPaint` with an `_ImageShade` (the fill and its mapping), which
-`_shade_span` samples pixel by pixel through `blend`, as it does an inset shadow.
+`_shade_span` places for each run as an `_ImageRun`, sampled four pixels at a time (`_image_lanes`).
 
 **GPU:** `_fill_slot` binds the image on one of the image slots, as `canvas.image` does, so an image
 fill breaks a batch only as an image does, and `_shade_fill` rewrites the fill's vertices to
@@ -314,8 +319,9 @@ shapes drawn with different settings of one shader keep their own.
   the pool when it is large.
 - **CPU:** `_fill_paint` gives a `FillPaint` with the placed shader, and `fill_span`'s per-pixel arm
   sends it to `_shade_shader`, which asks for a chunk of the run at a time (`_SHADE_CHUNK`) and
-  composites each pixel through `blend`. An antialiased edge reads one pixel at a time through
-  `FillPaint._at`. The shader runs on the pool's threads with everything else in the tile.
+  hands it to `_shade_groups` as a `_ShaderRun`, as every other per-pixel fill is composited. An
+  antialiased edge reads one pixel at a time through `FillPaint._at`. The shader runs on the pool's
+  threads with everything else in the tile.
 - **GPU:** the GL backend can't run the program's code, so it draws the CPU's colours.
   `GLRenderer._shader_fill` emits the fill as a white one, inset to the stroke's inner edge
   (`emit_fill`), and `_shade_vertices` finds the device box its vertices cover, clamped to the

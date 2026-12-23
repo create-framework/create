@@ -122,7 +122,7 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """
 
     # The CPU replay reads a gradient's ramp of colours as bytes in this
-    # order (`_raster._shade_gradient`), so keep it red, green, blue, alpha.
+    # order (`_raster._gradient_lanes`), so keep it red, green, blue, alpha.
     var red: UInt8
     var green: UInt8
     var blue: UInt8
