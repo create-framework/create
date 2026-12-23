@@ -12,7 +12,7 @@ by the pixel's alpha, as if over black, so a transparent pixel's colour,
 which is invisible, doesn't count.
 """
 
-from std.math import sqrt
+from std.math import exp, log, sqrt
 
 from std.memory import unsafe_memcpy
 
@@ -36,13 +36,32 @@ def gray_values[
     """Each pixel's gray value, 0 to 1: its luminance encoded back into sRGB,
     so that a mid gray is 0.5 rather than its linear 0.21. With `by_alpha`,
     each is times its pixel's alpha (0 to 1), the gray it shows over black.
-    """
+
+    Four pixels at a time (`_grays`), and the rest one at a time by the
+    same sums."""
     var table = _linear_table()
     var t = table.unsafe_ptr()
     var count = width * height
     var grays = List[Float32](length=count, fill=0.0)
     var g = grays.unsafe_ptr()
-    for i in range(count):
+    var i = 0
+    while i + 4 <= count:
+        var r = SIMD[DType.float64, 4]()
+        var gr = SIMD[DType.float64, 4]()
+        var b = SIMD[DType.float64, 4]()
+        var a = SIMD[DType.float32, 4]()
+        comptime for k in range(4):
+            var s = (i + k) * 4
+            r[k] = t[unsafe_offset=Int(src[unsafe_offset=s])]
+            gr[k] = t[unsafe_offset=Int(src[unsafe_offset=s + 1])]
+            b[k] = t[unsafe_offset=Int(src[unsafe_offset=s + 2])]
+            a[k] = Float32(src[unsafe_offset=s + 3])
+        var gray = _grays(r, gr, b)
+        comptime if by_alpha:
+            gray *= a / 255.0
+        g.unsafe_offset(i).unsafe_store(gray)
+        i += 4
+    while i < count:
         var s = i * 4
         var gray = Float32(
             _encode(
@@ -56,7 +75,27 @@ def gray_values[
         comptime if by_alpha:
             gray *= Float32(src[unsafe_offset=s + 3]) / 255.0
         g[unsafe_offset=i] = gray
+        i += 1
     return grays^
+
+
+@always_inline
+def _grays(
+    red: SIMD[DType.float64, 4],
+    green: SIMD[DType.float64, 4],
+    blue: SIMD[DType.float64, 4],
+) -> SIMD[DType.float32, 4]:
+    """`_encode(_luminance(red, green, blue))` for four pixels' linear
+    channels at once, as `Float32`.
+
+    The curve's power is `exp(log(c) / 2.4)` rather than `c ** (1 / 2.4)`,
+    which costs a call per lane. The two differ in `Float64`'s last bits,
+    but agree once rounded to `Float32`, for every colour:
+    `test_gray_values_four_at_a_time_match_one_at_a_time` checks all of
+    them."""
+    var lum = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    var curved = 1.055 * exp(log(lum) * (1.0 / 2.4)) - 0.055
+    return lum.le(0.0031308).select(12.92 * lum, curved).cast[DType.float32]()
 
 
 @always_inline
@@ -169,7 +208,10 @@ def _pick_rgba[
     """Each pixel replaced, whole, alpha included, by the lightest (`dilate`)
     or darkest (`erode`) of itself and its four neighbours, by gray value
     weighed by alpha; a neighbour past the edge is the edge pixel itself. A
-    tie keeps the pixel."""
+    tie keeps the pixel.
+
+    The columns between the first and the last go four at a time, compared
+    in the same order as one at a time."""
     var grays = gray_values[by_alpha=True](src, width, height)
     var g = grays.unsafe_ptr()
     var out = PixelBuffer(_width=width, _height=height)
@@ -178,7 +220,42 @@ def _pick_rgba[
         var up = max(y - 1, 0) * width
         var row = y * width
         var down = min(y + 1, height - 1) * width
-        for x in range(width):
+        var x = 0
+        while x < width:
+            if x >= 1 and x + 5 <= width:
+                var steps = SIMD[DType.int64, 4](0, 1, 2, 3)
+                var best = steps + Int64(row + x)
+                var best_gray = g.unsafe_load[width=4](offset=row + x)
+                comptime for n in range(4):
+                    var at: Int
+                    comptime if n == 0:
+                        at = row + x - 1
+                    elif n == 1:
+                        at = row + x + 1
+                    elif n == 2:
+                        at = up + x
+                    else:
+                        at = down + x
+                    var gray = g.unsafe_load[width=4](offset=at)
+                    var better: SIMD[DType.bool, 4]
+                    comptime if lightest:
+                        better = gray.gt(best_gray)
+                    else:
+                        better = gray.lt(best_gray)
+                    best = better.select(steps + Int64(at), best)
+                    best_gray = better.select(gray, best_gray)
+                var pixels = (
+                    src.unsafe_load[width=4](offset=Int(best[0]) * 4)
+                    .join(src.unsafe_load[width=4](offset=Int(best[1]) * 4))
+                    .join(
+                        src.unsafe_load[width=4](offset=Int(best[2]) * 4).join(
+                            src.unsafe_load[width=4](offset=Int(best[3]) * 4)
+                        )
+                    )
+                )
+                dst.unsafe_store[width=16](offset=(row + x) * 4, val=pixels)
+                x += 4
+                continue
             var left = max(x - 1, 0)
             var right = min(x + 1, width - 1)
             var best = row + x
@@ -192,6 +269,7 @@ def _pick_rgba[
             dst[unsafe_offset=d + 1] = src[unsafe_offset=s + 1]
             dst[unsafe_offset=d + 2] = src[unsafe_offset=s + 2]
             dst[unsafe_offset=d + 3] = src[unsafe_offset=s + 3]
+            x += 1
     return out^
 
 
@@ -243,6 +321,39 @@ def _sobel(
     return sqrt(across * across + downwards * downwards) / 4.0
 
 
+@always_inline
+def _sobels(
+    v: Pointer[Float32, _], up: Int, row: Int, down: Int, x: Int
+) -> SIMD[DType.float32, 4]:
+    """`_sobel` at columns `x` to `x + 3`, none of them at the plane's edge,
+    by the same sums in the same order."""
+    var up_left = v.unsafe_load[width=4](offset=up + x - 1)
+    var up_mid = v.unsafe_load[width=4](offset=up + x)
+    var up_right = v.unsafe_load[width=4](offset=up + x + 1)
+    var row_left = v.unsafe_load[width=4](offset=row + x - 1)
+    var row_right = v.unsafe_load[width=4](offset=row + x + 1)
+    var down_left = v.unsafe_load[width=4](offset=down + x - 1)
+    var down_mid = v.unsafe_load[width=4](offset=down + x)
+    var down_right = v.unsafe_load[width=4](offset=down + x + 1)
+    var across = (
+        up_right
+        + 2.0 * row_right
+        + down_right
+        - up_left
+        - 2.0 * row_left
+        - down_left
+    )
+    var downwards = (
+        down_left
+        + 2.0 * down_mid
+        + down_right
+        - up_left
+        - 2.0 * up_mid
+        - up_right
+    )
+    return sqrt(across * across + downwards * downwards) / 4.0
+
+
 def edges_rgba[
     so: Origin
 ](src: Pointer[UInt8, so], width: Int, height: Int) -> PixelBuffer:
@@ -250,7 +361,10 @@ def edges_rgba[
     itself where that is larger, as a gray: 1 (white) at a step from black
     to white, or from clear to opaque, or sharper, and 0 (black) where
     nothing changes. A neighbour past the edge is the edge pixel itself, so
-    the image's own border is not an edge."""
+    the image's own border is not an edge.
+
+    The columns between the first and the last go four at a time
+    (`_sobels`), by the same sums as one at a time."""
     var grays = gray_values[by_alpha=True](src, width, height)
     var g = grays.unsafe_ptr()
     var alphas = List[Float32](length=width * height, fill=0.0)
@@ -259,11 +373,42 @@ def edges_rgba[
         a[unsafe_offset=i] = Float32(src[unsafe_offset=i * 4 + 3]) / 255.0
     var out = PixelBuffer(_width=width, _height=height)
     var dst = out._data.unsafe_ptr()
+    var color_lanes = SIMD[DType.bool, 16](
+        True, True, True, False,
+        True, True, True, False,
+        True, True, True, False,
+        True, True, True, False,
+    )  # fmt: skip
     for y in range(height):
         var up = max(y - 1, 0) * width
         var row = y * width
         var down = min(y + 1, height - 1) * width
-        for x in range(width):
+        var x = 0
+        while x < width:
+            if x >= 1 and x + 5 <= width:
+                var steepest = max(
+                    _sobels(g, up, row, down, x), _sobels(a, up, row, down, x)
+                )
+                var levels = min(
+                    max(
+                        (steepest * 255.0 + 0.5).cast[DType.int32](),
+                        SIMD[DType.int32, 4](0),
+                    ),
+                    SIMD[DType.int32, 4](255),
+                ).cast[DType.uint8]()
+                var d = (row + x) * 4
+                var spread = levels.join(levels).join(levels.join(levels))
+                var gray = spread.shuffle[
+                    0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3
+                ]()
+                dst.unsafe_store[width=16](
+                    offset=d,
+                    val=color_lanes.select(
+                        gray, src.unsafe_load[width=16](offset=d)
+                    ),
+                )
+                x += 4
+                continue
             var left = max(x - 1, 0)
             var right = min(x + 1, width - 1)
             var level = _byte(
@@ -277,6 +422,7 @@ def edges_rgba[
             dst[unsafe_offset=d + 1] = level
             dst[unsafe_offset=d + 2] = level
             dst[unsafe_offset=d + 3] = src[unsafe_offset=d + 3]
+            x += 1
     return out^
 
 
