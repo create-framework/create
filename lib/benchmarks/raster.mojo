@@ -11,7 +11,7 @@ actually pays.
 It has two parts:
 
 - **Primitives**, at 1920x1080: the raster calls on their own, on the calling
-  thread.
+  thread, and the image filters on a 1024x1024 image.
 - **Replays**: each frame recorded once through a `Canvas` with a 1280x720
   design, then replayed at 1920x1080 (pixel scale 1.5) and 2560x1440 (pixel
   scale 2), at antialiasing `OFF` and `MEDIUM`. Each replay is timed on the
@@ -168,6 +168,39 @@ def image_bench():
     report("alpha mask blit              ", t0, t1)
 
 
+def image_filter_bench():
+    comptime SIDE = 1024
+    comptime FILTER_REPS = 5
+    var bytes = List[UInt8](capacity=SIDE * SIDE * 4)
+    var rng = Random(1234)
+    for _ in range(SIDE * SIDE):
+        bytes.append(UInt8(rng.int(0, 255)))
+        bytes.append(UInt8(rng.int(0, 255)))
+        bytes.append(UInt8(rng.int(0, 255)))
+        bytes.append(UInt8(rng.int(0, 255)))
+    var image = Image.from_rgba(SIDE, SIDE, bytes)
+    var t0 = perf_counter_ns()
+    for _ in range(FILTER_REPS):
+        _ = image.gray()
+    var t1 = perf_counter_ns()
+    report("gray, 1024x1024              ", t0, t1, FILTER_REPS)
+    t0 = perf_counter_ns()
+    for _ in range(FILTER_REPS):
+        _ = image.erode()
+    t1 = perf_counter_ns()
+    report("erode, 1024x1024             ", t0, t1, FILTER_REPS)
+    t0 = perf_counter_ns()
+    for _ in range(FILTER_REPS):
+        _ = image.dilate()
+    t1 = perf_counter_ns()
+    report("dilate, 1024x1024            ", t0, t1, FILTER_REPS)
+    t0 = perf_counter_ns()
+    for _ in range(FILTER_REPS):
+        _ = image.edges()
+    t1 = perf_counter_ns()
+    report("edges, 1024x1024             ", t0, t1, FILTER_REPS)
+
+
 def line_bench():
     var mem = MemorySurface(W, H)
     var c = Color(200, 60, 60, 192)
@@ -205,6 +238,9 @@ def cases() -> List[String]:
         "200 shadowed lines",
         "full-frame shader",
         "200 pattern rects",
+        "200 images turned",
+        "60 text lines turned",
+        "200 inset shadowed rects",
     ]
 
 
@@ -288,6 +324,39 @@ def draw_case(mut canvas: Canvas, kind: Int) raises:
             bytes.append(160)
             bytes.append(220)
         canvas.fill(Pattern(Image.from_rgba(16, 16, bytes), width=24))
+        for _ in range(200):
+            var x = rng.float(-600.0, 600.0)
+            var y = rng.float(-330.0, 330.0)
+            canvas.rectangle((x, y), rng.float(40.0, 160.0), 60)
+    elif kind == 11:
+        var bytes = List[UInt8](capacity=64 * 64 * 4)
+        for i in range(64 * 64):
+            bytes.append(UInt8(i % 64 * 4))
+            bytes.append(UInt8(i // 64 * 4))
+            bytes.append(160)
+            bytes.append(255)
+        var image = Image.from_rgba(64, 64, bytes)
+        canvas.rotate(PI / 6.0)
+        for _ in range(200):
+            canvas.image(
+                image, (rng.float(-600.0, 600.0), rng.float(-330.0, 330.0))
+            )
+    elif kind == 12:
+        canvas.fill(Color.WHITE)
+        canvas.font_size(16)
+        canvas.rotate(PI / 12.0)
+        for i in range(60):
+            canvas.text(
+                "2000 shapes, two images and sixty lines of text, this one",
+                (
+                    -600.0 + Float64(i % 2) * 620.0,
+                    340.0 - Float64(i // 2) * 22.0,
+                ),
+            )
+    elif kind == 13:
+        canvas.disable_stroke()
+        canvas.shadow(color=Color(0, 0, 0, 160), blur=8, inset=True)
+        canvas.fill(Color(200, 60, 60))
         for _ in range(200):
             var x = rng.float(-600.0, 600.0)
             var y = rng.float(-330.0, 330.0)
@@ -459,6 +528,7 @@ def main() raises:
     print("primitives, " + String(W) + "x" + String(H) + ", 1 thread")
     fill_bench()
     image_bench()
+    image_filter_bench()
     line_bench()
     var pool = _Pool(thread_count())
     replay_bench(pool, _TILE_ROWS)
