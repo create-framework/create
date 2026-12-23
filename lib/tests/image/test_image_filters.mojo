@@ -1,9 +1,11 @@
 from std.testing import TestSuite, assert_equal, assert_true
 
 from create.color.blend_mode import BlendMode
-from create.color.color import Color
+from create.color.color import Color, _encode, _linear, _luminance
 from create.drawing.canvas import Canvas
+from create.image._filters import _byte, _pick, _sobel, gray_values
 from create.image.image import Image
+from create.math.random import Random
 from create.image.pixel_buffer import PixelBuffer
 
 
@@ -472,6 +474,113 @@ def test_blend_fills_a_transparent_background_until_masked() raises -> None:
 def test_blend_is_a_new_image() raises -> None:
     var base = _patterned(2, 2, 1, alpha=False)
     assert_true(base.blend(base)._id != base._id)
+
+
+def test_gray_values_four_at_a_time_match_one_at_a_time() raises -> None:
+    # Every colour, each at an alpha that changes from pixel to pixel,
+    # against the one-pixel formula.
+    var linear = List[Float64]()
+    for v in range(256):
+        linear.append(_linear(UInt8(v)))
+    for red in range(256):
+        var bytes = List[UInt8](capacity=256 * 256 * 4)
+        for green in range(256):
+            for blue in range(256):
+                bytes.append(UInt8(red))
+                bytes.append(UInt8(green))
+                bytes.append(UInt8(blue))
+                bytes.append(UInt8((red + green * 7 + blue * 13) % 256))
+        var grays = gray_values[by_alpha=True](bytes.unsafe_ptr(), 256, 256)
+        for i in range(256 * 256):
+            var want = Float32(
+                _encode(
+                    _luminance(linear[red], linear[i // 256], linear[i % 256])
+                )
+            ) * (Float32(bytes[i * 4 + 3]) / 255.0)
+            assert_equal(grays[i], want, String("colour ", red, " ", i))
+
+
+def _noise(width: Int, height: Int) -> Image:
+    """`width` x `height` random pixels, alpha included, with runs of
+    repeated ones so that neighbours tie."""
+    var rng = Random(1234)
+    var buffer = PixelBuffer(width, height)
+    for y in range(height):
+        for x in range(width):
+            var c = Color(
+                UInt8(rng.int(0, 255)),
+                UInt8(rng.int(0, 255)),
+                UInt8(rng.int(0, 255)),
+                UInt8(rng.int(0, 255)),
+            )
+            if x > 0 and rng.int(0, 3) == 0:
+                c = buffer.pixel(x - 1, y)
+            buffer.set(x, y, c)
+    return Image(buffer^)
+
+
+def _picked(image: Image, lightest: Bool) -> Image:
+    """`erode` (or `dilate`), one pixel at a time by `_pick`."""
+    var w = image.width()
+    var h = image.height()
+    var src = image._pixels[].unsafe_ptr()
+    var grays = gray_values[by_alpha=True](src, w, h)
+    var g = grays.unsafe_ptr()
+    var out = PixelBuffer(w, h)
+    for y in range(h):
+        var up = max(y - 1, 0) * w
+        var row = y * w
+        var down = min(y + 1, h - 1) * w
+        for x in range(w):
+            var left = max(x - 1, 0)
+            var right = min(x + 1, w - 1)
+            var best = row + x
+            for at in [row + left, row + right, up + x, down + x]:
+                if lightest:
+                    best = _pick[True](g, best, at)
+                else:
+                    best = _pick[False](g, best, at)
+            out.set(x, y, image.pixel(best % w, best // w))
+    return Image(out^)
+
+
+def _edged(image: Image) -> Image:
+    """`edges`, one pixel at a time by `_sobel`."""
+    var w = image.width()
+    var h = image.height()
+    var src = image._pixels[].unsafe_ptr()
+    var grays = gray_values[by_alpha=True](src, w, h)
+    var alphas = List[Float32]()
+    for i in range(w * h):
+        alphas.append(Float32(src[unsafe_offset=i * 4 + 3]) / 255.0)
+    var out = PixelBuffer(w, h)
+    for y in range(h):
+        var up = max(y - 1, 0) * w
+        var row = y * w
+        var down = min(y + 1, h - 1) * w
+        for x in range(w):
+            var left = max(x - 1, 0)
+            var right = min(x + 1, w - 1)
+            var level = _byte(
+                max(
+                    _sobel(grays.unsafe_ptr(), up, row, down, left, x, right),
+                    _sobel(alphas.unsafe_ptr(), up, row, down, left, x, right),
+                )
+            )
+            out.set(x, y, Color(level, level, level, image.pixel(x, y).alpha))
+    return Image(out^)
+
+
+def test_the_neighbour_filters_four_at_a_time_match_one_at_a_time() raises -> (
+    None
+):
+    # Widths that leave every number of columns after the groups of four,
+    # and images too narrow for any group.
+    for width in [1, 2, 3, 5, 6, 7, 8, 9, 13, 37]:
+        var image = _noise(width, 11)
+        _assert_same_pixels(image.erode(), _picked(image, False))
+        _assert_same_pixels(image.dilate(), _picked(image, True))
+        _assert_same_pixels(image.edges(), _edged(image))
 
 
 def main() raises:
