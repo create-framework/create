@@ -900,6 +900,119 @@ def test_a_turned_glyph_keeps_to_the_window() raises -> None:
     _assert_window(whole, part, 8, 12)
 
 
+def _whole_clip(width: Int, height: Int) -> _ClipRows:
+    """A clip that keeps every pixel whole, so a blit takes its clipped,
+    one-pixel-at-a-time path and paints what it would unclipped."""
+    var runs = List[Int]()
+    for row in range(height):
+        runs.extend([row, 0, width, 0])
+    return _ClipRows(runs, width, height, invert=False)
+
+
+def test_turned_blits_four_at_a_time_match_one_at_a_time() raises -> None:
+    # Unclipped, a turned image or glyph composites four pixels at a time;
+    # through a clip that keeps everything, one at a time. Both paint the
+    # same pixels, over opaque, translucent, and transparent ones, in every
+    # mode, for an image drawn larger and smaller than its size, tinted, as
+    # a silhouette, and with its edge antialiased.
+    var bytes: List[UInt8] = [
+        255, 0, 0, 255,   0, 255, 0, 128,   0, 0, 255, 0,
+        255, 255, 255, 200,   10, 200, 90, 255,   250, 128, 3, 60,
+    ]  # fmt: skip
+    var image = Image.from_rgba(3, 2, bytes)
+    var src = image._pixels[].unsafe_ptr()
+    var glyph = _glyph(6, 5, 0)
+    for i in range(6 * 5):
+        glyph.pixels[i] = UInt8(i * 37 % 256)
+    var width = 24
+    var height = 20
+    var clip = _whole_clip(width, height)
+    var turn = Transform(translation=Vector(12.0, 10.0)) @ Transform(
+        rotation=0.5
+    )
+    var images = [
+        image_mapping(turn, 0.0, 0.0, 16.0, 11.0, 3, 2),
+        image_mapping(turn, 0.0, 0.0, 2.0, 1.5, 3, 2),
+    ]
+    for mode in _modes():
+        for m in range(len(images)):
+            for grid in [1, 4]:
+                for look in range(3):
+                    var silhouette = Optional[Color](None)
+                    var tint = Color.WHITE
+                    if look == 1:
+                        tint = Color(255, 128, 60, 170)
+                    elif look == 2:
+                        silhouette = Color(20, 40, 250, 200)
+                    var got = _mixed_under(width, height)
+                    var want = _mixed_under(width, height)
+                    blit_image_mapped(
+                        got.surface()._with_blend_mode(mode),
+                        src,
+                        3,
+                        2,
+                        images[m],
+                        silhouette,
+                        tint,
+                        grid,
+                    )
+                    blit_image_mapped(
+                        want.surface()
+                        ._with_blend_mode(mode)
+                        ._with_clip(
+                            Pointer(to=clip).unsafe_origin_cast[
+                                MutUntrackedOrigin
+                            ]()
+                        ),
+                        src,
+                        3,
+                        2,
+                        images[m],
+                        silhouette,
+                        tint,
+                        grid,
+                    )
+                    _assert_same(got, want, String("image ", m, " ", mode))
+        var got = _mixed_under(width, height)
+        var want = _mixed_under(width, height)
+        var mask = mask_mapping(turn, -3, -2, 6, 5)
+        var c = Color(240, 200, 30, 210)
+        blit_alpha_mapped(
+            got.surface()._with_blend_mode(mode),
+            glyph.pixels.unsafe_ptr(),
+            6,
+            5,
+            mask,
+            c,
+        )
+        blit_alpha_mapped(
+            want.surface()
+            ._with_blend_mode(mode)
+            ._with_clip(
+                Pointer(to=clip).unsafe_origin_cast[MutUntrackedOrigin]()
+            ),
+            glyph.pixels.unsafe_ptr(),
+            6,
+            5,
+            mask,
+            c,
+        )
+        _assert_same(got, want, String("glyph ", mode))
+    _ = clip^
+
+
+def _assert_same(
+    got: MemorySurface, want: MemorySurface, label: String
+) raises -> None:
+    for y in range(got.height):
+        for x in range(got.width):
+            assert_equal(
+                got.pixel(x, y),
+                want.pixel(x, y),
+                String(label, " pixel ", x, ",", y),
+            )
+
+
 def _recorded_rows(runs: List[Int]) -> List[Int]:
     """The distinct rows of `runs`, `(row, lo, hi, key)` quadruples, in the
     order first recorded."""
