@@ -41,6 +41,7 @@ from ._command import (
     _fill_box,
 )
 from ._curve import _MIN_CIRCLE_SEGMENTS, circle_segments
+from ._lower import is_plain_triangle, shape_pieces
 from ._pieces import Pieces
 from ._image_mapping import image_corners, upright, upright_rect
 from create.geometry._fillet import rect_corner_radius
@@ -480,8 +481,30 @@ def _shade_fill(
         vb.data[at + _SHAPE + 1] = Float32(ramp_row)
 
 
+def emit_fill(mut vb: VertexBuffer, c: RenderCommand, scale: Float64):
+    """The fill of the region `c` alone, in its fill colour, stopping where
+    its stroke starts though the stroke isn't emitted: for a fill whose
+    vertices are turned to sample a shader's colours before the stroke is
+    drawn. Nothing when the stroke leaves no fill."""
+    if c.payload.isa[RectPayload]() and not c.paint._stroke_dashed():
+        emit_rect(vb, c, scale, fill_only=True)
+    elif c.payload.isa[CirclePayload]() and not c.paint._stroke_dashed():
+        emit_circle(vb, c, scale, fill_only=True)
+    elif is_plain_triangle(c):
+        emit_plain_triangle(vb, c)
+    else:
+        var pieces = shape_pieces(c, c.transform, scale)
+        pieces.clear_stroke()
+        emit_pieces(vb, c, pieces)
+
+
 def emit_rect(
-    mut vb: VertexBuffer, c: RenderCommand, scale: Float64, ramp_row: Int = -1
+    mut vb: VertexBuffer,
+    c: RenderCommand,
+    scale: Float64,
+    ramp_row: Int = -1,
+    *,
+    fill_only: Bool = False,
 ):
     """Fill quad plus, when stroked, a four-quad ring inset from the edge.
 
@@ -492,6 +515,8 @@ def emit_rect(
 
     `ramp_row` is where the renderer holds the fill gradient's ramp, if the
     fill has one; see `_shade_fill`. Every fill emitter takes it.
+    `fill_only` leaves the stroke out, the fill still inset to its inner
+    edge; see `emit_fill`.
     """
     var m = c.transform
     var first = vb.count()
@@ -521,7 +546,8 @@ def emit_rect(
         var iy1 = ly1 - sw
         if ix0 >= ix1 or iy0 >= iy1:
             # Thicker than the rectangle: all stroke, nothing left to fill.
-            _mapped_quad(vb, m, lx0, ly0, lx1, ly1, c.paint.stroke_color)
+            if not fill_only:
+                _mapped_quad(vb, m, lx0, ly0, lx1, ly1, c.paint.stroke_color)
             return
 
         if c.paint._fill_visible():
@@ -529,6 +555,8 @@ def emit_rect(
             # blending.
             _mapped_quad(vb, m, ix0, iy0, ix1, iy1, c.paint.fill_color)
             _shade_fill(vb, first, c, ramp_row)
+        if fill_only:
+            return
         var sc = c.paint.stroke_color
         _mapped_quad(vb, m, lx0, ly0, lx1, iy0, sc)
         _mapped_quad(vb, m, lx0, iy1, lx1, ly1, sc)
@@ -554,9 +582,10 @@ def emit_rect(
     var iy1 = ly1 - sw
     if ix0 >= ix1 or iy0 >= iy1:
         # Thicker than the rectangle: all stroke, nothing left to fill.
-        _rounded_rect_fill(
-            vb, m, lx0, ly0, lx1, ly1, r, n, c.paint.stroke_color
-        )
+        if not fill_only:
+            _rounded_rect_fill(
+                vb, m, lx0, ly0, lx1, ly1, r, n, c.paint.stroke_color
+            )
         return
 
     var inner_r = r - sw
@@ -570,6 +599,8 @@ def emit_rect(
             # fallback `emit_rect`'s own sharp path takes at `ix0 >= ix1`.
             _mapped_quad(vb, m, ix0, iy0, ix1, iy1, c.paint.fill_color)
         _shade_fill(vb, first, c, ramp_row)
+    if fill_only:
+        return
     _rounded_rect_ring(
         vb,
         m,
@@ -589,12 +620,18 @@ def emit_rect(
 
 
 def emit_circle(
-    mut vb: VertexBuffer, c: RenderCommand, scale: Float64, ramp_row: Int = -1
+    mut vb: VertexBuffer,
+    c: RenderCommand,
+    scale: Float64,
+    ramp_row: Int = -1,
+    *,
+    fill_only: Bool = False,
 ):
     """A fan for the fill and a ring of quads for the stroke.
 
     Both are generated in local space and mapped per vertex, so a non-uniform
-    transform turns the circle into the ellipse it should be.
+    transform turns the circle into the ellipse it should be. `fill_only`
+    leaves the stroke out, as in `emit_rect`.
     """
     var m = c.transform
     ref circle = c.payload[CirclePayload]
@@ -615,7 +652,7 @@ def emit_circle(
     var fill_c = c.paint.fill_color
     var fill_on = c.paint._fill_visible() and not solid_all
     var shaded = fill_on
-    if solid_all:
+    if solid_all and not fill_only:
         fill_on = True
         fill_c = c.paint.stroke_color
         fill_r = r
@@ -636,7 +673,7 @@ def emit_circle(
         _join_fan(vb, first, n)
         if shaded:
             _shade_fill(vb, first, c, ramp_row)
-    if stroked:
+    if stroked and not fill_only:
         var ring = vb.count()
         var sc = c.paint.stroke_color
         for i in range(n + 1):

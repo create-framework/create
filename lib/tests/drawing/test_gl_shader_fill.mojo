@@ -53,13 +53,26 @@ comptime POLYGON = 9
 comptime BACKGROUND = 10
 comptime CHECKS = 11
 comptime MANY = 12
+comptime SOFT_STROKE_RECT = 13
+comptime SOFT_STROKE_ROUNDED = 14
+comptime SOFT_STROKE_CIRCLE = 15
+comptime SOFT_STROKE_TRIANGLE = 16
+comptime SOFT_STROKE_POLYGON = 17
+comptime SOFT_STROKE_DASHED = 18
+comptime WIDE_STROKE_RECT = 19
+comptime WIDE_STROKE_ROUNDED = 20
+comptime WIDE_STROKE_CIRCLE = 21
+comptime IMAGE = 22
+comptime TEXT = 23
 
 
 struct Scene[n: Int](Program):
-    var _unused: Int
+    var picture: Image
 
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        self._unused = 0
+        self.picture = Image(PixelBuffer(60, 60)).filter(
+            Flat(Color(40, 200, 90))
+        )
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
@@ -108,6 +121,51 @@ struct Scene[n: Int](Program):
                     12,
                     12,
                 )
+        elif Self.n == SOFT_STROKE_RECT:
+            canvas.stroke(Color(255, 0, 0, 128), thickness=12)
+            canvas.rectangle((0, 0), 80, 80)
+        elif Self.n == SOFT_STROKE_ROUNDED:
+            canvas.stroke(Color(255, 0, 0, 128), thickness=12)
+            canvas.corner_radius(20)
+            canvas.rectangle((0, 0), 80, 80)
+        elif Self.n == SOFT_STROKE_CIRCLE:
+            canvas.stroke(Color(255, 0, 0, 128), thickness=12)
+            canvas.circle((0, 0), 40)
+        elif Self.n == SOFT_STROKE_TRIANGLE:
+            canvas.stroke(Color(255, 0, 0, 128), thickness=12)
+            canvas.triangle((-40, 40), (40, 40), (0, -40))
+        elif Self.n == SOFT_STROKE_POLYGON:
+            canvas.stroke(Color(255, 0, 0, 128), thickness=12)
+            canvas.polygon((-40, -40), (40, -40), (40, 30), (0, 45), (-40, 30))
+        elif Self.n == SOFT_STROKE_DASHED:
+            canvas.stroke(Color(255, 0, 0, 128), thickness=12)
+            canvas.stroke_dash(StrokeDash.DASHED)
+            canvas.rectangle((0, 0), 80, 80)
+        elif Self.n == WIDE_STROKE_RECT:
+            canvas.stroke(Color(255, 0, 0, 128), thickness=60)
+            canvas.rectangle((0, 0), 80, 80)
+        elif Self.n == WIDE_STROKE_ROUNDED:
+            canvas.stroke(Color(255, 0, 0, 128), thickness=60)
+            canvas.corner_radius(20)
+            canvas.rectangle((0, 0), 80, 80)
+        elif Self.n == WIDE_STROKE_CIRCLE:
+            canvas.stroke(Color(255, 0, 0, 128), thickness=60)
+            canvas.circle((0, 0), 40)
+        elif Self.n == IMAGE:
+            # The shader is the style's fill, which an image doesn't use.
+            canvas.opacity(0.5)
+            canvas.image(self.picture, (0, 0))
+        elif Self.n == TEXT:
+            canvas.font_size(90)
+            canvas.text("I", (0, 0))
+
+
+def _part(color: Color) -> Int:
+    """What a pixel belongs to: 0 for the background, 1 for a stroke, which
+    has no blue in any scene, and 2 for the fill or an edge mixed with it."""
+    if color == Color.BLACK:
+        return 0
+    return 1 if color.blue == 0 else 2
 
 
 def _gpu_matches_cpu[
@@ -134,13 +192,13 @@ def _gpu_matches_cpu[
     var compared = 0
     for y in range(2, pixel_h - 2):
         for x in range(2, pixel_w - 2):
-            # Only where the CPU's whole 5x5 neighbourhood is the fill or
-            # the background: no edge within two pixels.
+            # Only where the CPU's whole 5x5 neighbourhood is the fill, the
+            # stroke, or the background: no edge within two pixels.
             var steady = True
-            var ink = cpu.pixel(x, y) != Color.BLACK
+            var part = _part(cpu.pixel(x, y))
             for dy in range(-2, 3):
                 for dx in range(-2, 3):
-                    if (cpu.pixel(x + dx, y + dy) != Color.BLACK) != ink:
+                    if _part(cpu.pixel(x + dx, y + dy)) != part:
                         steady = False
             if not steady:
                 continue
@@ -175,6 +233,29 @@ def test_the_gpu_paints_the_same_shader_fills() raises -> None:
     _ = _gpu_matches_cpu[POLYGON]()
     _ = _gpu_matches_cpu[BACKGROUND]()
     _ = _gpu_matches_cpu[CHECKS]()
+
+
+def test_a_shader_fill_stops_where_its_stroke_starts() raises -> None:
+    # Through a translucent stroke only the background shows, and a stroke
+    # wider than the shape leaves no fill at all.
+    if not _gpu_matches_cpu[SOFT_STROKE_RECT]():
+        print("SKIP — no GL context")
+        return
+    _ = _gpu_matches_cpu[SOFT_STROKE_ROUNDED]()
+    _ = _gpu_matches_cpu[SOFT_STROKE_CIRCLE]()
+    _ = _gpu_matches_cpu[SOFT_STROKE_TRIANGLE]()
+    _ = _gpu_matches_cpu[SOFT_STROKE_POLYGON]()
+    _ = _gpu_matches_cpu[SOFT_STROKE_DASHED]()
+    _ = _gpu_matches_cpu[WIDE_STROKE_RECT]()
+    _ = _gpu_matches_cpu[WIDE_STROKE_ROUNDED]()
+    _ = _gpu_matches_cpu[WIDE_STROKE_CIRCLE]()
+
+
+def test_images_and_text_ignore_a_shader_fill() raises -> None:
+    if not _gpu_matches_cpu[IMAGE]():
+        print("SKIP — no GL context")
+        return
+    _ = _gpu_matches_cpu[TEXT]()
 
 
 def test_more_shader_fills_than_image_slots() raises -> None:
