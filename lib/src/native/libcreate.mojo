@@ -329,6 +329,21 @@ def create_image_load(
 
 
 @export
+def create_image_save(
+    image: Int, path: Int, layout: Int, error: Int
+) abi("C") -> Bool:
+    if layout != layout_of[Image]():
+        at[String](error) = DIFFERENT_VERSION
+        return False
+    try:
+        at[Image](image)._save(at[String](path))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
 def create_animation_from_folder(
     path: Int, fps: Float64, animation: Int, layout: Int, error: Int
 ) abi("C") -> Bool:

@@ -58,7 +58,6 @@ def write_png(
     width: Int,
     height: Int,
     path: String,
-    subject: StaticString,
 ) raises:
     """Write `width` x `height` RGBA bytes to `path` as a PNG.
 
@@ -67,15 +66,15 @@ def write_png(
     packed `row_stride=0` assumes.
 
     Raises rather than warning: a save is something the program asked for
-    explicitly, so a silent no-op would be the worse failure.
+    explicitly, so a silent no-op would be the worse failure. The error
+    names `path` but not the call: the caller adds its own name.
     """
     if width <= 0 or height <= 0:
-        raise Error(subject, ": cannot write a PNG with no area: ", path)
+        raise Error("cannot write a PNG with no area: ", path)
     var need = width * height * 4
     if len(pixels) < need:
         raise Error(
-            subject,
-            ": cannot write the PNG (need ",
+            "cannot write the PNG (need ",
             need,
             " bytes, got ",
             len(pixels),
@@ -87,9 +86,7 @@ def write_png(
     try:
         lib = load_library("libpng16", 16)
     except:
-        raise Error(
-            subject, ": cannot write the PNG (PNG library unavailable): ", path
-        )
+        raise Error("cannot write the PNG (PNG library unavailable): ", path)
     var img = List[UInt8](length=_PNG_IMAGE_SIZE, fill=0)
     _put_u32(img, 8, _PNG_IMAGE_VERSION)
     _put_u32(img, 12, width)
@@ -112,6 +109,4 @@ def write_png(
     _ = pixels
     _ = img^
     if ok == 0:
-        raise Error(
-            subject, ": cannot write the PNG (", why.lower(), "): ", path
-        )
+        raise Error("cannot write the PNG (", why.lower(), "): ", path)

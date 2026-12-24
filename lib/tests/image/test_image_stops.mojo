@@ -70,5 +70,13 @@ def test_posterize_levels() raises:
     )
 
 
+def test_save_extension() raises:
+    assert_stops(
+        "stops_image.mojo",
+        "save-extension",
+        'Image.save: path must end in ".png", got "image.jpg"',
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

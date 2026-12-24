@@ -155,16 +155,19 @@ struct MemorySurface(Movable):
         only when the alpha channel is meant: a capture that deliberately
         left its background clear.
         """
-        if not opaque:
-            write_png(self.data, self.width, self.height, path, subject)
-            return
-        var n = self.width * self.height
-        var out = List[UInt8](length=n * 4, fill=0)
-        unsafe_memcpy(
-            dest=out.unsafe_ptr(), src=self.data.unsafe_ptr(), count=n * 4
-        )
-        _force_opaque(out)
-        write_png(out, self.width, self.height, path, subject)
+        try:
+            if not opaque:
+                write_png(self.data, self.width, self.height, path)
+                return
+            var n = self.width * self.height
+            var out = List[UInt8](length=n * 4, fill=0)
+            unsafe_memcpy(
+                dest=out.unsafe_ptr(), src=self.data.unsafe_ptr(), count=n * 4
+            )
+            _force_opaque(out)
+            write_png(out, self.width, self.height, path)
+        except e:
+            raise Error(subject, ": ", e)
 
     def pixel(self, x: Int, y: Int) -> Color:
         var off = (y * self.width + x) * 4

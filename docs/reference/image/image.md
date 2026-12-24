@@ -11,7 +11,8 @@ file extension), and blitted many times afterwards. `Image(buffer^)`
 takes over the pixels of a `PixelBuffer`, the way to build one pixel by
 pixel; `Image.solid` and `Image.from_rgba` build one without a file, and
 `resize` returns a resampled copy. `pixel` reads one pixel, by its column
-and row or under a point where the image is drawn. Since nothing
+and row or under a point where the image is drawn, and `save` writes the
+image to a PNG file. Since nothing
 changes an image, a backend's cached copy of one is never stale.
 
 Deliberately not a render type: `_raster.blit_image` takes a pixel pointer
@@ -230,3 +231,29 @@ def edges(self) -> Self
 ```
 
 A copy of this image showing its edges in gray: white where the brightness or the opacity changes sharply, such as at an outline or around a sprite, and black where both are even. Brightness is each pixel's gray as `gray` makes it times its alpha, so a transparent pixel's colour doesn't count. An edge from black to white or from clear to opaque, or any sharper one, is full white. Each pixel keeps its alpha. The image's own border is not an edge. This image is unchanged; the copy is a new image, with its own identity.
+
+### `save`
+
+```mojo
+def save(self, path: String) raises
+```
+
+Save the image to a PNG file, replacing anything there, with every pixel as it is, alpha included.
+
+```mojo
+# In `__init__`: a texture made in code, kept as a file.
+var buffer = PixelBuffer(64, 64)
+for y in range(64):
+    for x in range(64):
+        buffer.set(x, y, Color.hsv(Float64(x + y) * 2.8, 0.6, 1.0))
+Image(buffer^).save("texture.png")
+```
+
+The save happens whole or not at all, as `save_text`'s does: a crash
+or a power cut during the save leaves the old file as it was. A
+missing folder on the way is created. A relative `path` is resolved
+against the directory of the calling source file, as `load`'s is. A
+file that can't be written raises, naming the file, and so does an
+image with no pixels, since a PNG can't hold one.
+
+The program stops unless `path` ends in `.png`, in any case.
