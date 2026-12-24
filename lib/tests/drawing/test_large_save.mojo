@@ -1,8 +1,9 @@
 # A frame saved larger than its window: curved shapes are flattened for the
 # window when they are recorded, and must be flattened again for the save, or
 # it shows their corners. The reference is the same frame in a window as large
-# as the save, which flattens them for that size to begin with.
-from std.math import max
+# as the save, which flattens them for that size to begin with. A turned
+# shape's shadow is moved by the frame's scale, not the save's.
+from std.math import max, min
 from std.os import makedirs
 from std.testing import TestSuite, assert_equal, assert_true
 
@@ -57,15 +58,17 @@ def _furthest(a: Image, b: Image) raises -> Int:
     """The largest difference between the two images in any channel."""
     assert_equal(a.width(), b.width())
     assert_equal(a.height(), b.height())
-    var most = 0
-    for y in range(a.height()):
-        for x in range(a.width()):
-            var p = a.pixel(x, y)
-            var q = b.pixel(x, y)
-            most = max(most, abs(Int(p.red) - Int(q.red)))
-            most = max(most, abs(Int(p.green) - Int(q.green)))
-            most = max(most, abs(Int(p.blue) - Int(q.blue)))
-    return most
+    ref left = a._pixels[]
+    ref right = b._pixels[]
+    # Every byte, `lanes` at a time: a save has millions, always a multiple.
+    comptime lanes = 32
+    assert_equal(len(left) % lanes, 0)
+    var most = SIMD[DType.uint8, lanes](0)
+    for i in range(0, len(left), lanes):
+        var p = left.unsafe_ptr().unsafe_load[width=lanes](offset=i)
+        var q = right.unsafe_ptr().unsafe_load[width=lanes](offset=i)
+        most = max(most, max(p, q) - min(p, q))
+    return Int(most.reduce_max())
 
 
 def _check_large_save[stroked: Bool]() raises:
@@ -76,11 +79,10 @@ def _check_large_save[stroked: Bool]() raises:
         180, 100, window_size=(180 * _SCALE, 100 * _SCALE)
     )
     # A rounding error may move an edge across one antialiasing sample.
+    var furthest = _furthest(saved, large)
     assert_true(
-        _furthest(saved, large) <= 64,
-        String(
-            "the save strays from the large window by ", _furthest(saved, large)
-        ),
+        furthest <= 64,
+        String("the save strays from the large window by ", furthest),
     )
     assert_equal(
         _furthest(frame, run_headless[Plain[stroked]](180, 100)),
@@ -95,6 +97,39 @@ def test_a_large_save_keeps_filled_curves_smooth() raises -> None:
 
 def test_a_large_save_keeps_stroked_curves_smooth() raises -> None:
     _check_large_save[True]()
+
+
+struct TurnedShadows[save: Bool](Program):
+    """Shapes under a turn, whose shadows still fall straight down."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.WHITE)
+        canvas.disable_stroke()
+        canvas.fill(Color.RED)
+        canvas.shadow(Color.BLACK, offset=Vector(0, -12), blur=0)
+        canvas.rectangle((-50, 20), 20, 20, rotation=0.6)
+        canvas.shadow(Color.BLACK, offset=Vector(0, -12), blur=6)
+        canvas.rectangle((0, 20), 20, 20, rotation=0.6)
+        canvas.shadow(Color.BLACK, offset=Vector(0, -4), blur=0, inset=True)
+        canvas.rectangle((50, 20), 20, 20, rotation=0.6)
+        if Self.save:
+            canvas.save_image(_FOLDER + "/shadows.png", pixel_scale=_SCALE)
+
+
+def test_a_large_save_keeps_a_turned_shapes_shadow_in_place() raises -> None:
+    makedirs(_FOLDER, exist_ok=True)
+    _ = run_headless[TurnedShadows[True]](180, 100)
+    var large = run_headless[TurnedShadows[False]](
+        180, 100, window_size=(180 * _SCALE, 100 * _SCALE)
+    )
+    var furthest = _furthest(Image.load(_FOLDER + "/shadows.png"), large)
+    assert_true(
+        furthest <= 64,
+        String("the save strays from the large window by ", furthest),
+    )
 
 
 def main() raises:
