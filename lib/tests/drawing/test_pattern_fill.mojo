@@ -42,6 +42,19 @@ def _smooth() -> Image:
     return Image.from_rgba(8, 8, bytes)
 
 
+def _odd() -> Image:
+    """41x41, a size whose reciprocal isn't exact in `Float32`, its first and
+    last texels far apart, so a tile's edge shows how it wraps."""
+    var bytes = List[UInt8](capacity=41 * 41 * 4)
+    for y in range(41):
+        for x in range(41):
+            bytes.append(UInt8(40 + x * 5))
+            bytes.append(UInt8(40 + y * 5))
+            bytes.append(200)
+            bytes.append(255)
+    return Image.from_rgba(41, 41, bytes)
+
+
 comptime TILED = 0
 comptime ROTATED = 1
 comptime TWO_WALLS = 2
@@ -70,6 +83,7 @@ comptime TURNED_ELLIPSE = 24
 comptime ELLIPSE_UNDER_A_TURN = 25
 comptime BARELY_TURNED = 26
 comptime NOT_TURNED = 27
+comptime ODD_SIZE = 28
 
 
 def _turn_about(center: Point, angle: Float64) -> Transform:
@@ -188,6 +202,9 @@ struct Scene[n: Int](Program):
         elif Self.n == NOT_TURNED:
             canvas.fill(Pattern(self.smooth, width=27, height=19))
             canvas.draw(Rectangle((13, -7), 60, 50))
+        elif Self.n == ODD_SIZE:
+            canvas.fill(Pattern(_odd(), width=82))
+            canvas.rectangle((0, 0), 90, 90)
 
 
 def _render[n: Int]() raises -> Image:
@@ -428,6 +445,7 @@ def test_the_gpu_paints_the_same_patterns() raises -> None:
     _ = _gpu_matches_cpu[FAR_AWAY]()
     _ = _gpu_matches_cpu[TURNED_RECTANGLE]()
     _ = _gpu_matches_cpu[TURNED_ELLIPSE]()
+    _ = _gpu_matches_cpu[ODD_SIZE]()
 
 
 def test_the_gpu_keeps_an_image_that_is_only_a_fill() raises -> None:
