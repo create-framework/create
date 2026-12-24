@@ -704,6 +704,65 @@ def test_pixel_under_a_point_with_no_size_is_transparent() raises -> None:
     )
 
 
+def _at(x: Int, y: Int) -> Color:
+    """The colour `_numbered` gives the pixel in column `x` of row `y`."""
+    return Color(UInt8(x), UInt8(y), 7)
+
+
+def _numbered(width: Int, height: Int) -> Image:
+    """An image whose pixel in column `x` of row `y` is `(x, y, 7, 255)`,
+    so each pixel says where it came from."""
+    var buffer = PixelBuffer(width, height)
+    for y in range(height):
+        for x in range(width):
+            buffer.set(x, y, _at(x, y))
+    return Image(buffer^)
+
+
+def test_crop_copies_the_region() raises -> None:
+    var crop = _numbered(6, 5).crop(2, 1, 3, 2)
+    assert_equal(crop.width(), 3)
+    assert_equal(crop.height(), 2)
+    for y in range(2):
+        for x in range(3):
+            assert_true(crop.pixel(x, y) == _at(x + 2, y + 1))
+
+
+def test_crop_past_the_edge_is_transparent_there() raises -> None:
+    var image = _numbered(4, 4)
+    # One column and one row before the image, and one after it.
+    var crop = image.crop(-1, -1, 6, 6)
+    for y in range(6):
+        for x in range(6):
+            var inside = 1 <= x <= 4 and 1 <= y <= 4
+            var expected = _at(x - 1, y - 1) if inside else Color.TRANSPARENT
+            assert_true(crop.pixel(x, y) == expected, String(x, ", ", y))
+
+
+def test_crop_wholly_outside_is_transparent() raises -> None:
+    var image = _numbered(4, 4)
+    for origin in [(4, 0), (0, 4), (-3, 0), (0, -3), (Int.MAX, Int.MAX)]:
+        var crop = image.crop(origin[0], origin[1], 3, 3)
+        assert_equal(crop.width(), 3)
+        for y in range(3):
+            for x in range(3):
+                assert_true(crop.pixel(x, y) == Color.TRANSPARENT)
+
+
+def test_crop_of_no_area_is_empty() raises -> None:
+    var crop = _numbered(4, 4).crop(1, 1, 0, 2)
+    assert_equal(crop.width(), 0)
+    assert_equal(crop.height(), 2)
+    assert_equal(len(crop._pixels[]), 0)
+
+
+def test_crop_is_a_new_image() raises -> None:
+    var image = _numbered(4, 4)
+    var crop = image.crop(0, 0, 4, 4)
+    assert_true(crop._id != image._id)
+    _assert_same_pixels(crop, image)
+
+
 comptime SCRATCH = "/tmp/create_test_image/"
 
 

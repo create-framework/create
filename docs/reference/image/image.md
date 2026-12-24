@@ -9,8 +9,8 @@ An RGBA image, row-major, 8 bits per channel: an asset, never changed once made.
 Decoded once at load (`Image.load` picks a BMP, PNG, or JPEG decoder by
 file extension), and blitted many times afterwards. `Image(buffer^)`
 takes over the pixels of a `PixelBuffer`, the way to build one pixel by
-pixel; `Image.solid` and `Image.from_rgba` build one without a file, and
-`resize` returns a resampled copy. `pixel` reads one pixel, by its column
+pixel; `Image.solid` and `Image.from_rgba` build one without a file,
+`resize` returns a resampled copy, and `crop` a region of it. `pixel` reads one pixel, by its column
 and row or under a point where the image is drawn, and `save` writes the
 image to a PNG file. Since nothing
 changes an image, a backend's cached copy of one is never stale.
@@ -155,6 +155,25 @@ struct Swap(Shader):
 
 var swapped = picture.filter(Swap())
 ```
+
+### `crop`
+
+```mojo
+def crop(self, x: Int, y: Int, width: Int, height: Int) -> Self
+```
+
+A copy of the region `width` x `height` pixels whose top-left corner is in column `x` of row `y`: image coordinates, as `pixel` counts them, from the image's top-left corner with rows going down. This image is unchanged; the copy is a new image, with its own identity.
+
+```mojo
+# In `__init__`: the third tile of the second row of 32-pixel tiles.
+var tileset = Image.load("tiles.png")
+self.grass = tileset.crop(2 * 32, 1 * 32, 32, 32)
+```
+
+A region that reaches past the image's edge is transparent there,
+as `pixel` is outside the image. A width or height below 0 stops
+the program. For a grid of equal frames, `Animation.from_sheet`
+cuts every cell at once.
 
 ### `blur`
 
