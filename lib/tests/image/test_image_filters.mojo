@@ -285,5 +285,80 @@ def test_edges_keep_alpha() raises -> None:
             assert_equal(edges.pixel(x, y).alpha, image.pixel(x, y).alpha)
 
 
+def _filled(width: Int, height: Int, color: Color) -> Image:
+    """A `width` x `height` image of `color`, built pixel by pixel."""
+    var buffer = PixelBuffer(width, height)
+    for y in range(height):
+        for x in range(width):
+            buffer.set(x, y, color)
+    return Image(buffer^)
+
+
+def _rainbow() -> Image:
+    """A 4x4 image of different colours and alphas."""
+    var buffer = PixelBuffer(4, 4)
+    for y in range(4):
+        for x in range(4):
+            buffer.set(
+                x,
+                y,
+                Color(UInt8(x * 60), UInt8(y * 60), 200, UInt8(255 - x * 20)),
+            )
+    return Image(buffer^)
+
+
+def test_a_white_opaque_mask_keeps_every_pixel() raises -> None:
+    var image = _rainbow()
+    _assert_same_pixels(image.mask(_filled(4, 4, Color.WHITE)), image)
+
+
+def test_a_black_or_transparent_mask_removes_every_pixel() raises -> None:
+    var image = _rainbow()
+    for mask_color in [Color.BLACK, Color(255, 255, 255, 0)]:
+        var masked = image.mask(_filled(4, 4, mask_color))
+        for y in range(4):
+            for x in range(4):
+                assert_equal(masked.pixel(x, y).alpha, 0)
+
+
+def test_a_mask_scales_alpha_and_keeps_the_colour() raises -> None:
+    var image = _rainbow()
+    # Mid gray, and white at half alpha, each keep half.
+    for mask_color in [Color(128, 128, 128), Color(255, 255, 255, 128)]:
+        var masked = image.mask(_filled(4, 4, mask_color))
+        for y in range(4):
+            for x in range(4):
+                var before = image.pixel(x, y)
+                var after = masked.pixel(x, y)
+                assert_equal(after.red, before.red)
+                assert_equal(after.green, before.green)
+                assert_equal(after.blue, before.blue)
+                var half = Int(before.alpha) * 128 // 255
+                assert_true(
+                    abs(Int(after.alpha) - half) <= 1,
+                    String(after.alpha, " for ", before.alpha),
+                )
+
+
+def test_a_mask_of_another_size_is_stretched() raises -> None:
+    # A 1x2 mask, white over black, keeps the top half of a 4x4 image.
+    var buffer = PixelBuffer(1, 2)
+    buffer.set(0, 0, Color.WHITE)
+    buffer.set(0, 1, Color.BLACK)
+    var masked = _rainbow().mask(Image(buffer^))
+    for y in range(4):
+        for x in range(4):
+            var kept = masked.pixel(x, y).alpha
+            if y < 2:
+                assert_equal(kept, _rainbow().pixel(x, y).alpha)
+            else:
+                assert_equal(kept, 0)
+
+
+def test_a_mask_is_a_new_image() raises -> None:
+    var image = _rainbow()
+    assert_true(image.mask(_filled(4, 4, Color.WHITE))._id != image._id)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
