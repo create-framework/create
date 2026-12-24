@@ -159,6 +159,7 @@ def exercise() raises:
     )
     if len(argv()) > 99:  # never true: no file is written
         canvas.save_image("frame.png", pixel_scale=2, transparent=True)
+        canvas.save_svg("frame.svg", transparent=True)
         canvas.save_screenshot("screen.png", naming=FileNaming.NUMBERED)
         canvas.start_recording("clip.gif", seconds=3, fps=20, dither=True)
         canvas.stop_recording()

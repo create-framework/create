@@ -1,5 +1,6 @@
 from std.collections import Optional
 from std.math import ceil, floor, nan
+from std.os.path import isdir
 from std.reflection import SourceLocation, call_location
 from std.sys import size_of
 
@@ -70,6 +71,7 @@ from create.math import Number, OptionalNumber
 from create._path import _caller_relative
 from ._command import RenderCommand
 from ._shape_command import RegionCapture, curves_command, shape_command
+from ._svg_writer import frame_svg
 from ._text import NO_WRAP
 from ._transform import pixel_scale, text_pixel_scale
 
@@ -93,6 +95,9 @@ comptime _Snapshot = def(Int, Int, Float64, Int, Int, Int) thin abi("C") -> Bool
 comptime _SaveImage = def(
     Int, Int, Bool, Int, Int, Float64, Bool, Int, Int
 ) thin abi("C") -> Bool
+comptime _SaveSVG = def(Int, Int, Bool, Int, Int, Bool, Int, Int) thin abi(
+    "C"
+) -> Bool
 comptime _Measure = def(Int, Int, Float64, Bool, Int, Int) thin abi("C") -> Bool
 comptime _InternImage = def(Int, Int) thin abi("C") -> Int
 
@@ -1628,6 +1633,167 @@ struct Canvas(Movable, _GeometryTarget):
             # screen, where the frame has nothing.
             _clear_off_screen(mem, capture.to_target, self._width, self._height)
         mem.save(path, opaque=not transparent)
+
+    @always_inline
+    def save_svg(
+        mut self,
+        path: Optional[String] = None,
+        transparent: Bool = False,
+        *,
+        naming: Optional[FileNaming] = None,
+    ) raises:
+        """Save this frame as an SVG at the design size.
+
+        An SVG describes the shapes rather than their pixels, so it stays
+        sharp at any size, and a drawing program such as Inkscape or
+        Illustrator can edit it. Use it for print, for a logo, or to carry on
+        drawing by hand, and `save_image` for pixels.
+
+        **The file looks like the frame.** Shapes and curves in plain colours
+        are written as shapes and curves, with their strokes, dashes, and
+        transforms. An SVG can't hold everything Create draws, so the rest is
+        embedded as an image, at two pixels to the unit, in its place among
+        the shapes. `canvas.filter` and every blend mode but
+        `BlendMode.NORMAL` change what is already drawn, so everything
+        drawn up to there becomes one image.
+
+        Like `save_image`, it saves the space the program draws in, whatever
+        the window's size, without the letterbox bars, and it writes the file
+        when it is called, holding what the frame has drawn so far. Only this
+        frame's shapes are in it: with the autoclear off, what earlier frames
+        left on the screen is embedded as an image underneath.
+
+        `transparent` leaves out the frame's `background`, and what earlier
+        frames left.
+
+        `naming` says how the file is named from `path` (see `FileNaming`).
+        Given a path, the file is saved there, replacing one already there;
+        with no path, it is saved as `image-0001.svg`, `image-0002.svg`, and
+        so on, numbered on from the highest already in the folder. A relative
+        `path` is resolved against the directory of the calling source file.
+
+        A failure to write, such as a folder that doesn't exist, raises. An
+        offscreen canvas has already turned its shapes into pixels, so calling
+        this on one stops the program.
+
+        ```mojo
+        # In `update`, once the frame is drawn:
+        if app.input.just_pressed(Key.S):
+            canvas.save_svg("poster.svg")
+        ```
+        """
+        self._save_svg(
+            _caller_relative(path.or_else("image.svg")),
+            Bool(path),
+            naming,
+            None,
+            transparent,
+            call_location(),
+        )
+
+    @always_inline
+    def save_svg(
+        mut self,
+        region: Rectangle,
+        path: Optional[String] = None,
+        transparent: Bool = False,
+        *,
+        naming: Optional[FileNaming] = None,
+    ) raises:
+        """Save what this frame has drawn inside `region` as an SVG of its
+        size.
+
+        Everything the whole-frame `save_svg` says applies, with the region in
+        place of the screen. `region` is in screen space, as `save_image`'s
+        is, so it is always upright: a turned region, or one whose width or
+        height isn't more than 0, stops the program. Outside the screen the
+        file is transparent.
+
+        ```mojo
+        # In `update`, once the frame is drawn:
+        canvas.save_svg(Rectangle((0, 0), 300, 200), "logo.svg")
+        ```
+        """
+        self._save_svg(
+            _caller_relative(path.or_else("image.svg")),
+            Bool(path),
+            naming,
+            region,
+            transparent,
+            call_location(),
+        )
+
+    def _save_svg(
+        mut self,
+        path: String,
+        given: Bool,
+        naming: Optional[FileNaming],
+        region: Optional[Rectangle],
+        transparent: Bool,
+        at: SourceLocation,
+    ) raises:
+        """`save_svg`, to a path already resolved, `given` whether the program
+        gave it, of `region`, or of the whole screen when it is `None`. The
+        library checks the canvas and the region first, stopping the program
+        over a mistake, naming `at`."""
+        # The location crosses in a slot, as in `UI.update`.
+        var location = Slot(at)
+        var error = Slot(String())
+        var ok = entry[_SaveSVG, "create_canvas_save_svg"]()(
+            address(self),
+            address(path),
+            given,
+            address(naming),
+            address(region),
+            transparent,
+            location.address(),
+            error.address(),
+        )
+        _ = location^  # passed by address only: kept alive past the call
+        check(ok, error^)
+
+    def _check_save_svg(self, region: Optional[Rectangle], at: SourceLocation):
+        """Stop the program unless `save_svg` can write `region` of this
+        canvas, naming `at`: in the library."""
+        comptime subject = "Canvas.save_svg"
+        if self._offscreen():
+            _stop(
+                subject,
+                (
+                    "needs the frame canvas: an offscreen canvas has already"
+                    " turned its shapes into pixels"
+                ),
+                at,
+            )
+        if not region:
+            return
+        ref area = region.value()
+        if area.rotation != 0.0:
+            _stop(subject, String("region must be upright, got ", area), at)
+        if not (area.width > 0.0 and area.height > 0.0):
+            _stop(
+                subject,
+                String(
+                    "region's width and height must be more than 0, got ", area
+                ),
+                at,
+            )
+
+    def _save_svg_here(
+        mut self, path: String, region: Optional[Rectangle], transparent: Bool
+    ) raises:
+        """`_save_svg`, in the library, which adds the subject to what this
+        raises."""
+        # `XML` creates missing folders, where every other capture raises: a
+        # mistyped folder is likelier than a new one.
+        if not isdir(String(path[byte = : path.rfind("/") + 1])):
+            raise Error(
+                "cannot open the file (no such file or directory): ", path
+            )
+        var document = frame_svg(
+            self._state._backend[], region.or_else(self.bounds()), transparent
+        )
+        document._save(path, indent=2)
 
     def color_at(mut self, position: Point) raises -> Color:
         """The colour at `position` in what this frame has drawn so far.

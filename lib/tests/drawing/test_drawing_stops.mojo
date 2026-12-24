@@ -60,6 +60,34 @@ def test_image_arguments() raises:
     )
 
 
+def test_svg_arguments() raises:
+    assert_stops(
+        "stops_drawing.mojo",
+        "svg-offscreen",
+        (
+            "Canvas.save_svg: needs the frame canvas: an offscreen canvas has"
+            " already turned its shapes into pixels"
+        ),
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "svg-turned",
+        (
+            "Canvas.save_svg: region must be upright, got"
+            " Rectangle(position=Point(0.0, 0.0), width=2.0, height=3.0,"
+            " rotation=1.0)"
+        ),
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "svg-size",
+        (
+            "Canvas.save_svg: region's width and height must be more than 0,"
+            " got Rectangle(position=Point(0.0, 0.0), width=0.0, height=3.0)"
+        ),
+    )
+
+
 def test_snapshot_arguments() raises:
     assert_stops(
         "stops_drawing.mojo",

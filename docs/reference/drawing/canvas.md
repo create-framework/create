@@ -799,6 +799,82 @@ var quarter = Rectangle(
 canvas.save_image(quarter, "quarter.png")
 ```
 
+### `save_svg`
+
+```mojo
+def save_svg(
+    mut self,
+    path: Optional[String] = None,
+    transparent: Bool = False,
+    *,
+    naming: Optional[FileNaming] = None,
+) raises
+```
+
+Save this frame as an SVG at the design size.
+
+An SVG describes the shapes rather than their pixels, so it stays
+sharp at any size, and a drawing program such as Inkscape or
+Illustrator can edit it. Use it for print, for a logo, or to carry on
+drawing by hand, and `save_image` for pixels.
+
+**The file looks like the frame.** Shapes and curves in plain colours
+are written as shapes and curves, with their strokes, dashes, and
+transforms. An SVG can't hold everything Create draws, so the rest is
+embedded as an image, at two pixels to the unit, in its place among
+the shapes. `canvas.filter` and every blend mode but
+`BlendMode.NORMAL` change what is already drawn, so everything
+drawn up to there becomes one image.
+
+Like `save_image`, it saves the space the program draws in, whatever
+the window's size, without the letterbox bars, and it writes the file
+when it is called, holding what the frame has drawn so far. Only this
+frame's shapes are in it: with the autoclear off, what earlier frames
+left on the screen is embedded as an image underneath.
+
+`transparent` leaves out the frame's `background`, and what earlier
+frames left.
+
+`naming` says how the file is named from `path` (see `FileNaming`).
+Given a path, the file is saved there, replacing one already there;
+with no path, it is saved as `image-0001.svg`, `image-0002.svg`, and
+so on, numbered on from the highest already in the folder. A relative
+`path` is resolved against the directory of the calling source file.
+
+A failure to write, such as a folder that doesn't exist, raises. An
+offscreen canvas has already turned its shapes into pixels, so calling
+this on one stops the program.
+
+```mojo
+# In `update`, once the frame is drawn:
+if app.input.just_pressed(Key.S):
+    canvas.save_svg("poster.svg")
+```
+
+```mojo
+def save_svg(
+    mut self,
+    region: Rectangle,
+    path: Optional[String] = None,
+    transparent: Bool = False,
+    *,
+    naming: Optional[FileNaming] = None,
+) raises
+```
+
+Save what this frame has drawn inside `region` as an SVG of its size.
+
+Everything the whole-frame `save_svg` says applies, with the region in
+place of the screen. `region` is in screen space, as `save_image`'s
+is, so it is always upright: a turned region, or one whose width or
+height isn't more than 0, stops the program. Outside the screen the
+file is transparent.
+
+```mojo
+# In `update`, once the frame is drawn:
+canvas.save_svg(Rectangle((0, 0), 300, 200), "logo.svg")
+```
+
 ### `color_at`
 
 ```mojo
