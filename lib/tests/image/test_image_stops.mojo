@@ -44,6 +44,14 @@ def test_image_sizes() raises:
     )
     assert_stops(
         "stops_image.mojo",
+        "crop-size",
+        (
+            "Image.crop: width and height must be 0 or more, got width=2,"
+            " height=-1"
+        ),
+    )
+    assert_stops(
+        "stops_image.mojo",
         "rgba-size",
         (
             "Image.from_rgba: width and height must be 0 or more, got width=-1,"

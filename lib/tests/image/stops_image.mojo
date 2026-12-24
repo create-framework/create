@@ -28,3 +28,5 @@ def main():
             Image.solid(1, 1, Color.RED).save("image.jpg")
         except:
             pass
+    elif which == "crop-size":
+        _ = Image.solid(1, 1, Color.RED).crop(0, 0, 2, -1)

@@ -134,8 +134,8 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
     Decoded once at load (`Image.load` picks a BMP, PNG, or JPEG decoder by
     file extension), and blitted many times afterwards. `Image(buffer^)`
     takes over the pixels of a `PixelBuffer`, the way to build one pixel by
-    pixel; `Image.solid` and `Image.from_rgba` build one without a file, and
-    `resize` returns a resampled copy. `pixel` reads one pixel, by its column
+    pixel; `Image.solid` and `Image.from_rgba` build one without a file,
+    `resize` returns a resampled copy, and `crop` a region of it. `pixel` reads one pixel, by its column
     and row or under a point where the image is drawn, and `save` writes the
     image to a PNG file. Since nothing
     changes an image, a backend's cached copy of one is never stale.
@@ -378,6 +378,54 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
                 out[unsafe_offset=off + 1] = c.green
                 out[unsafe_offset=off + 2] = c.blue
                 out[unsafe_offset=off + 3] = c.alpha
+        return Image(dst^)
+
+    @always_inline
+    def crop(self, x: Int, y: Int, width: Int, height: Int) -> Image:
+        """A copy of the region `width` x `height` pixels whose top-left
+        corner is in column `x` of row `y`: image coordinates, as `pixel`
+        counts them, from the image's top-left corner with rows going down.
+        This image is unchanged; the copy is a new image, with its own
+        identity.
+
+        ```mojo
+        # In `__init__`: the third tile of the second row of 32-pixel tiles.
+        var tileset = Image.load("tiles.png")
+        self.grass = tileset.crop(2 * 32, 1 * 32, 32, 32)
+        ```
+
+        A region that reaches past the image's edge is transparent there,
+        as `pixel` is outside the image. A width or height below 0 stops
+        the program. For a grid of equal frames, `Animation.from_sheet`
+        cuts every cell at once.
+        """
+        _check_dimensions("Image.crop", width, height, call_location())
+        return self._crop(x, y, width, height)
+
+    def _crop(self, x: Int, y: Int, width: Int, height: Int) -> Image:
+        var dst = PixelBuffer(_width=width, _height=height)
+        # Wholly to the right or below, checked first so that `x + width`
+        # can't overflow for an `x` near `Int.MAX`.
+        if x >= self._width or y >= self._height:
+            return Image(dst^)
+        # The columns and rows the region shares with the image.
+        var left = max(x, 0)
+        var right = min(x + width, self._width)
+        var top = max(y, 0)
+        var bottom = min(y + height, self._height)
+        if left >= right or top >= bottom:
+            return Image(dst^)
+        var src_ptr = self._pixels[].unsafe_ptr()
+        var dst_ptr = dst._data.unsafe_ptr()
+        var count = (right - left) * 4
+        for row in range(top, bottom):
+            unsafe_memcpy(
+                dest=dst_ptr.unsafe_offset(
+                    ((row - y) * width + (left - x)) * 4
+                ),
+                src=src_ptr.unsafe_offset((row * self._width + left) * 4),
+                count=count,
+            )
         return Image(dst^)
 
     def blur(self, radius: Number) -> Image:
