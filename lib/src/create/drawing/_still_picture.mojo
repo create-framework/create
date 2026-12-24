@@ -72,10 +72,10 @@ struct _StillPicture(Movable):
         var remap = base @ self.base_inv
         for ref command in buffer.commands:
             command.transform = remap @ command.transform
-            flatten_again(command, scale)
+            flatten_again(command, Transform(), scale)
         for ref clip in buffer.clips:
             clip.region.transform = remap @ clip.region.transform
-            flatten_again(clip.region, scale)
+            flatten_again(clip.region, Transform(), scale)
 
     def keep_images(self, mut resources: Resources):
         """Count the picture's images as used, so that they don't expire."""

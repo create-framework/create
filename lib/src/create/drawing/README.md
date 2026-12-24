@@ -596,13 +596,20 @@ Its stroke, dashes, shadows, and clip are a polygon's of several loops. An open 
 it, caps and dashes included, as it draws a `Spline`. Stroked, tiling a blob of 100 curves (806
 edges) takes ~7.5 ms, nearly all of it the sweep, and filled only, ~0.3 ms.
 
-**What `__init__` draws keeps its curved outlines.** A polygon flattened for one size shows its
-corners when it is enlarged, and a still picture is drawn again at other sizes. While `__init__`
-runs, `CommandBuffer.keep_outlines` is on, and `shape_command` keeps the ellipse, capsule, rounded
-sector or polygon, or `Shape` in `PolygonPayload.outline`, in a clip's region too.
-`_StillPicture.record` flattens it again for the new transform (`flatten_again`). It also gives a
-gradient, image, or shader background, and a filter, the new screen's size. `keep_images` keeps the
-images it draws and those it only fills with from expiring.
+**A curved shape's command keeps the shape.** A polygon flattened for one size shows its corners
+when it is enlarged, so `shape_command` keeps the ellipse, capsule, rounded sector or polygon, or
+`Shape` in `PolygonPayload.outline`, in a clip's region too, and `flatten_again` flattens it for
+another device matrix. Two places draw a frame at another size than it was recorded for:
+- **A capture or a read.** `Backend.replay` flattens copies of the commands and clips when its `pre`
+  changes the scale, as for `save_image(pixel_scale=8)`, a recording, or `color_at` in a window
+  larger than the design. So what they give doesn't depend on the window's size. A frame's present
+  has no `pre`, and draws the polygons as they were recorded.
+- **A still picture.** `_StillPicture.record` flattens each shape for the window's new mapping. It
+  also gives a gradient, image, or shader background, and a filter, the new screen's size.
+  `keep_images` keeps the images it draws and those it only fills with from expiring.
+
+Keeping the shape costs under 1% of a frame of 2000 ellipses, and flattening them again about 1.7
+ms.
 
 An **ellipse** has no command of its own: its `shape_command` records a `PolygonPayload` through
 `Ellipse._vertices`, as many as `circle_segments` gives its larger radius at the current transform,

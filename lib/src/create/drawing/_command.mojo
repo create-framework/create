@@ -190,8 +190,8 @@ struct PolygonPayload(Copyable, Movable):
     half-extents a fill gradient spans instead of the vertices' bounds: a
     curved shape flattened to a polygon, whose chords fall short of it.
     `outline`, when set, is the curved shape `vertices` were flattened from,
-    kept only for what `__init__` draws (`CommandBuffer.keep_outlines`), so
-    that a still picture can flatten it again at another size."""
+    kept so that it can be flattened again for another scale: a large save,
+    or a still picture in a resized window."""
 
     var vertices: List[Point]
     var grow: Float64

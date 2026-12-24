@@ -29,11 +29,7 @@ def first_step(
     state._backend[].captures.clock = app.time.real_elapsed
     var canvas = app._new_canvas(state^)
     try:
-        # Only `__init__`'s drawing can become a still picture, which
-        # flattens its curves again at each size.
-        canvas._state._backend[].buffer.keep_outlines = True
         driver.build(app, canvas)
-        canvas._state._backend[].buffer.keep_outlines = False
         # `update` starts from the style `__init__` left, as every later
         # frame does, and from no transform.
         canvas._keep_style_and_reset_transform()

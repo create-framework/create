@@ -1042,7 +1042,6 @@ struct Canvas(Movable, _GeometryTarget):
         var capture = RegionCapture(
             self._transform,
             self._scale,
-            self._state._backend[].buffer.keep_outlines,
         )
         draw_geometry(shape, capture)
         return _ClipGuard[origin_of(self)](
@@ -2556,27 +2555,23 @@ struct Canvas(Movable, _GeometryTarget):
 
     def _ellipse(mut self, e: Ellipse):
         self._check_camera()
-        var keep_outline = self._state._backend[].buffer.keep_outlines
         self._record(
             shape_command(
                 e,
                 self._transform,
                 self._style,
                 self._scale,
-                keep_outline=keep_outline,
             )
         )
 
     def _capsule(mut self, c: Capsule):
         self._check_camera()
-        var keep_outline = self._state._backend[].buffer.keep_outlines
         self._record(
             shape_command(
                 c,
                 self._transform,
                 self._style,
                 self._scale,
-                keep_outline=keep_outline,
             )
         )
 
@@ -2588,40 +2583,34 @@ struct Canvas(Movable, _GeometryTarget):
 
     def _sector(mut self, s: Sector):
         self._check_camera()
-        var keep_outline = self._state._backend[].buffer.keep_outlines
         self._record(
             shape_command(
                 s,
                 self._transform,
                 self._style,
                 self._scale,
-                keep_outline=keep_outline,
             )
         )
 
     def _polygon(mut self, p: Polygon):
         self._check_camera()
-        var keep_outline = self._state._backend[].buffer.keep_outlines
         self._record(
             shape_command(
                 p,
                 self._transform,
                 self._style,
                 self._scale,
-                keep_outline=keep_outline,
             )
         )
 
     def _shape(mut self, p: Shape):
         self._check_camera()
-        var keep_outline = self._state._backend[].buffer.keep_outlines
         self._record(
             shape_command(
                 p,
                 self._transform,
                 self._style,
                 self._scale,
-                keep_outline=keep_outline,
             )
         )
 
