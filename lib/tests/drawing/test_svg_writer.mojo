@@ -15,7 +15,7 @@ from std.testing import (
 
 from create import *
 from create.data import XML
-from create.drawing._svg_writer import _number, frame_svg
+from create.drawing._svg_writer import _number
 
 comptime _FOLDER = "/tmp/create_test_svg_writer"
 comptime _Scene = def(mut Canvas) thin raises -> None
@@ -29,9 +29,7 @@ struct Written[scene: _Scene, transparent: Bool](Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         Self.scene(canvas)
-        frame_svg(
-            canvas._state._backend[], canvas.bounds(), Self.transparent
-        ).save(_path())
+        canvas.save_svg(_path(), Self.transparent)
 
 
 struct ReadBack(Program):
@@ -203,8 +201,7 @@ struct RegionPastTheScreen(Program):
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.circle((90, 0), 30)
-        var region = Rectangle((100, 0), 60, 50)
-        frame_svg(canvas._state._backend[], region, False).save(_path())
+        canvas.save_svg(Rectangle((100, 0), 60, 50), _path())
 
 
 def test_a_region_past_the_screen_is_cut_at_its_edge() raises -> None:

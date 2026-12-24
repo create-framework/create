@@ -31,6 +31,13 @@ def main() raises:
         canvas.save_image(Rectangle((0, 0), 2, 3, rotation=1))
     elif which == "image-size":
         canvas.save_image(Rectangle((0, 0), 1, 2), pixel_scale=0.25)
+    elif which == "svg-offscreen":
+        var offscreen = Canvas(10, 10)
+        offscreen.save_svg()
+    elif which == "svg-turned":
+        canvas.save_svg(Rectangle((0, 0), 2, 3, rotation=1))
+    elif which == "svg-size":
+        canvas.save_svg(Rectangle((0, 0), 0, 3))
     elif which == "pattern-width":
         _ = Pattern(Image.solid(2, 2, Color.RED), width=0)
     elif which == "pattern-height":

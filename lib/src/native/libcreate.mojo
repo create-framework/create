@@ -198,6 +198,34 @@ def create_canvas_save_image(
 
 
 @export
+def create_canvas_save_svg(
+    canvas: Int,
+    path: Int,
+    given: Bool,
+    naming: Int,
+    region: Int,
+    transparent: Bool,
+    location: Int,
+    error: Int,
+) abi("C") -> Bool:
+    ref area = at[Optional[Rectangle]](region)
+    at[Canvas](canvas)._check_save_svg(area, at[SourceLocation](location))
+    try:
+        var named = _capture_path_here(
+            at[String](path), given, at[Optional[FileNaming]](naming)
+        )
+        try:
+            at[Canvas](canvas)._save_svg_here(named, area, transparent)
+        except e:
+            at[String](error) = String("Canvas.save_svg: ", e)
+            return False
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
 def create_numbered_path(path: Int, result: Int, error: Int) abi("C") -> Bool:
     try:
         at[String](result) = _numbered_path_here(at[String](path))
