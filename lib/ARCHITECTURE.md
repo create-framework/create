@@ -185,6 +185,7 @@ flowchart TD
     animation --> math
     image --> color
     image --> math
+    text --> math
     audio --> math
     time --> math
     geometry --> math
