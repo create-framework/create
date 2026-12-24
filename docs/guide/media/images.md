@@ -2,10 +2,11 @@
 
 An image is a picture loaded from a file, such as a character's sprite, a background, or a tile, or
 one the program makes itself. This page explains how to load and draw images, how to filter them,
-and how to draw shapes, text, and gradients into an image of your own. Building an image one pixel
-at a time is in [Pixels](../drawing/pixels.md#building-an-image-pixel-by-pixel), and animating a
-sprite sheet in [Animations](../motion/animations.md). Vector art from an SVG file, which stays
-sharp at any size, is a [drawing](drawings.md) rather than an image.
+how to cut out, mask, and blend them, how to draw shapes, text, and gradients into an image of your
+own, and how to save an image to a file. Building an image one pixel at a time is in
+[Pixels](../drawing/pixels.md#building-an-image-pixel-by-pixel), and animating a sprite sheet in
+[Animations](../motion/animations.md). Vector art from an SVG file, which stays sharp at any size,
+is a [drawing](drawings.md) rather than an image.
 
 ## Drawing an image
 
@@ -150,6 +151,64 @@ returns a new image, each pixel the colour the shader gives for the pixel under 
 
 See [lib/examples/filters](../../../lib/examples/filters/main.mojo).
 
+## Cutting out part of an image
+
+**`image.crop(x, y, width, height)`** returns the part of an image that is `width` by `height`
+pixels, with its top-left corner in column `x` of row `y`, as a new image. A **tileset** is the
+usual reason: many tiles of a game's world saved side by side in one file, each cut out once and
+kept as an image of its own:
+
+```mojo
+# In `__init__`, with `grass` and `water` fields: tiles of 32 by 32 pixels.
+var tiles = Image.load("assets/tiles.png")
+self.grass = tiles.crop(0, 0, 32, 32)  # the first tile of the first row
+self.water = tiles.crop(2 * 32, 1 * 32, 32, 32)  # the third tile of the second row
+```
+
+**A region is counted in the image's own pixels**, from its top-left corner with rows going down, as
+`image.pixel(x, y)` counts them. This is unlike the canvas, whose origin is its centre and whose y
+increases upwards: an image file is stored from its top row down, and a paint program shows the
+position of a pixel that way, so these are the numbers you read off when you look up where a tile
+is.
+
+- **A region that reaches past the image's edge is transparent there**, as `image.pixel` is outside
+  the image. A width or height of 0 gives an empty image, and a negative one stops the program.
+- **A cropped image is an image like any other:** it has its own pixels, copied from the original,
+  so the original can be dropped, and it can be filtered, cropped again, or drawn at any size.
+- **For a grid of equal frames**, `Animation.from_sheet` cuts every cell at once (see
+  [Animations](../motion/animations.md)).
+
+## Masking and blending
+
+Two methods combine an image with a second one, each returning a new image:
+
+- **`image.mask(other)`** shows the image only where `other` is white. Each pixel keeps as much of
+  its alpha as the pixel of `other` at the same place is light and opaque: white keeps it, black or
+  transparent removes it, and a gray or a half-transparent white keeps part of it, which is what
+  gives a mask a soft edge. So either kind of file works as a mask: a white shape on a transparent
+  background, as a PNG often is, or white on black, as a grayscale JPEG is. The image keeps its
+  colours, and a mask of another size is stretched to fit, as `resize` stretches it.
+- **`image.blend(other, mode)`** blends `other` into the image by a blend mode, such as
+  `BlendMode.SCREEN` for a light leak over a photo or `BlendMode.MULTIPLY` for a texture over a
+  sprite (see [Tint, opacity, and blend modes](../drawing/style.md#tint-opacity-and-blend-modes) for
+  what each mode does). The result has the image's size, with `other` centred on it as
+  `canvas.image` centres an image; outside `other` the image is unchanged, and what of `other`
+  reaches past its edge is cut off. The mode is `BlendMode.NORMAL` if you leave it out, which puts
+  `other` over the image, and `blend(other, mode, opacity=0.5)` blends it half as strongly.
+
+```mojo
+# In `__init__`, with `portrait` and `lit` fields:
+var face = Image.load("assets/face.jpg")
+self.portrait = face.mask(Image.load("assets/soft-circle.png"))  # cut to a soft-edged circle
+var photo = Image.load("assets/photo.jpg")
+self.lit = photo.blend(Image.load("assets/light-leak.png"), BlendMode.SCREEN)
+```
+
+**`blend` gives the pixels that drawing gives.** `photo.blend(leak, BlendMode.SCREEN)` is what
+drawing `leak` over `photo` with `blend_mode=BlendMode.SCREEN` on an offscreen canvas of the photo's
+size would give, without the canvas. Like the filters, both work through every pixel, so combine
+images once and keep the result.
+
 ## Drawing into an image
 
 An **offscreen canvas** is a canvas that draws into an image of its own rather than onto the screen.
@@ -195,3 +254,23 @@ Build one anywhere, `__init__` included, and keep it as a field to draw into acr
 - **Each one keeps its own caches** of the letters and images drawn into it (the fonts themselves
   are shared). So a few canvases kept for the whole run are cheap, but a new one for every object
   every frame is not.
+
+## Saving an image
+
+**`image.save(path)`** saves an image to a PNG file, every pixel as it is, alpha included. It saves
+an image the program made, such as a generated texture, a filtered photo, or an offscreen canvas's
+snapshot, without drawing it on the screen first:
+
+```mojo
+# In `update`, with a `texture` field: S saves the texture.
+if app.input.just_pressed(Key.S):
+    self.texture.save("texture.png")
+```
+
+It saves as every other file save does (see [Saves happen
+whole](../data/files.md#saves-happen-whole)): it replaces a file already at `path`, whole or not at
+all, so a crash during the save leaves the old file as it was; it creates a missing folder on the
+way; and a relative path is relative to the source file that makes the call. A file that can't be
+written raises, naming it, and so does an image with no pixels. The path must end in `.png`, or the
+program stops. To save what the program drew rather than an image, use `canvas.save_image` (see
+[Capture](capture.md)).
