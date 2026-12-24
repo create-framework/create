@@ -67,6 +67,14 @@ with canvas.transform(Transform(translation=self.offset)):
     canvas.rectangle((0, 0), 160, 32)  # the bricks move with the platform
 ```
 
+A shape's own `rotation` turns its tiles with it, about its centre:
+
+```mojo
+# In `update`, `self.angle` being a `Float64`:
+canvas.fill(self.bricks)
+canvas.draw(Rectangle((100, 0), 64, 64, rotation=self.angle))  # the bricks turn with the block
+```
+
 This is where a pattern differs from a [gradient](gradients.md), which stretches over each shape's
 own bounding box.
 

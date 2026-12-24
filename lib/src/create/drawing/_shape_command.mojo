@@ -58,25 +58,29 @@ from ._curve import FLATTEN_TOLERANCE_PX, circle_segments
 from ._transform import pixel_scale
 
 
+def _turned_about(
+    transform: Transform, center: Point, rotation: Float64
+) -> Transform:
+    """`transform` with a shape's own `rotation` about its `center` applied
+    first. The shape keeps its place in local coordinates, which a pattern's
+    tiles are counted in."""
+    if rotation == 0.0:
+        return transform
+    return (
+        transform
+        @ Transform(translation=Vector(center))
+        @ Transform(rotation=rotation)
+        @ Transform(translation=-Vector(center))
+    )
+
+
 def shape_command(
     r: Rectangle, transform: Transform, style: _ResolvedStyle, scale: Float64
 ) -> RenderCommand:
     """A turned rectangle is the upright one turned about its centre, so its
-    gradient, rounding, and stroke turn with it, as under `canvas.transform`."""
-    if r.rotation != 0.0:
-        return rect_command(
-            transform
-            @ Transform(translation=Vector(r.position))
-            @ Transform(rotation=r.rotation),
-            style,
-            0.0,
-            0.0,
-            r.width,
-            r.height,
-            r.corner_radius,
-        )
+    fill, rounding, and stroke turn with it, as under `canvas.transform`."""
     return rect_command(
-        transform,
+        _turned_about(transform, r.position, r.rotation),
         style,
         r.position.x,
         r.position.y,
@@ -107,13 +111,11 @@ def shape_command(
     its vertices span its bounds and a gradient spans them as a
     rectangle's. A flat one is the zero-size rectangle it is. A turned
     ellipse is the upright one turned about its centre, as a turned
-    rectangle is, so its gradient and stroke turn with it."""
+    rectangle is, so its fill and stroke turn with it."""
     if e.rotation != 0.0:
         return shape_command(
-            Ellipse(Point(0.0, 0.0), e.width, e.height),
-            transform
-            @ Transform(translation=Vector(e.position))
-            @ Transform(rotation=e.rotation),
+            Ellipse(e.position, e.width, e.height),
+            _turned_about(transform, e.position, e.rotation),
             style,
             scale,
             keep_outline=keep_outline,
