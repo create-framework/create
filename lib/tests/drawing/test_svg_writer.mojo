@@ -726,6 +726,27 @@ def test_text_in_a_bitmap_font_is_embedded_at_its_size() raises -> None:
     assert_equal(frame.pixel(x + 32, y), Color.WHITE)
 
 
+def _multiplied_bitmap_text(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Color.RED)
+    canvas.circle((0, 0), 30)
+    with canvas.style(
+        text_color=Color.GREEN,
+        font_size=16,
+        font=_bitmap_font(),
+        blend_mode=BlendMode.MULTIPLY,
+    ):
+        canvas.text("A", (0, 0))
+
+
+def test_blended_text_in_a_bitmap_font_flattens_what_is_under_it() raises -> (
+    None
+):
+    var document = _write[_multiplied_bitmap_text]()
+    assert_equal(_names(document.children()), "image")
+
+
 # Images
 
 
@@ -805,6 +826,172 @@ def test_an_image_fill_is_a_pattern() raises -> None:
     var shapes = _shapes(document)
     assert_equal(shapes[0].string("fill"), "url(#pattern3)")
     assert_equal(shapes[1].string("fill"), "url(#pattern3)")
+
+
+# Shadows
+
+
+def _hard_shadows(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Color.RED)
+    canvas.shadow(Color.BLACK, offset=Vector(5, -5), blur=0)
+    canvas.rectangle((-70, 35), 30, 20)
+    canvas.triangle((-30, 25), (0, 25), (-15, 50))
+    canvas.shadow(Color.BLUE, offset=Vector(6, -6), blur=0, spread=4)
+    canvas.stroke(Color.GREEN, thickness=4)
+    canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+    canvas.rectangle((40, 35), 30, 20)
+    canvas.stroke_join(StrokeJoin.ROUND)
+    canvas.ellipse((-60, -30), 40, 20)
+    # The stroke's own silhouette, with no fill to stand under it.
+    canvas.disable_fill()
+    canvas.stroke_alignment(StrokeAlign.CENTER)
+    canvas.ellipse((0, -30), 40, 20)
+    canvas.line((50, -20), (80, -40))
+
+
+def test_a_hard_shadow_is_the_frames() raises -> None:
+    _assert_reads_back[_hard_shadows]()
+
+
+def _soft_shadows(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Color.RED)
+    canvas.shadow(Color(0, 0, 0, 128), offset=Vector(5, -5), blur=8)
+    canvas.rectangle((-50, 20), 30, 20)
+    with canvas.transform(Transform(translation=Vector(0, 0), scale=2)):
+        canvas.circle((0, 0), 10)
+    with canvas.style(text_color=Color.BLUE, font_size=20):
+        canvas.text("Hi", (50, 0))
+    canvas.image(_checks(), (50, 40))
+    # Create stretches this blur with the shape.
+    with canvas.transform(Transform(scale_x=2, scale_y=1)):
+        canvas.rectangle((0, -40), 20, 10)
+
+
+def test_a_shadows_blur_is_half_its_deviation() raises -> None:
+    var document = _write[_soft_shadows]()
+    var shapes = _shapes(document)
+    assert_equal(_names(shapes), "g rect g circle g path g use image")
+    assert_equal(shapes[0].string("opacity"), "0.502")
+    assert_equal(shapes[0].string("filter"), "url(#blur1)")
+    var shadow = shapes[0].child("rect")
+    assert_equal(shadow.string("fill"), "#000000")
+    assert_equal(shadow.float("x"), 40)
+    assert_equal(shadow.float("y"), 35)
+    assert_equal(shapes[2].string("filter"), "url(#blur2)")
+    assert_equal(shapes[2].child("circle").float("cy"), 70)
+    assert_equal(shapes[4].string("filter"), "url(#blur1)")
+    assert_equal(shapes[6].string("filter"), "url(#blur1)")
+    var blurs = document.child("defs").children("filter")
+    assert_equal(len(blurs), 2)
+    assert_equal(blurs[0].child("feGaussianBlur").string("stdDeviation"), "4")
+    assert_equal(blurs[1].child("feGaussianBlur").string("stdDeviation"), "8")
+    # An image's silhouette is one of its own, in the shadow's colour.
+    assert_equal(len(document.child("defs").children("image")), 2)
+
+
+def _turned_lines_shadow(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.stroke(Color.RED, thickness=4)
+    canvas.shadow(Color.BLACK, offset=Vector(0, 0), blur=2)
+    with canvas.transform(Transform(rotation=0.5) @ Transform(scale=4.0)):
+        canvas.line((-10, 0), (10, 0))
+
+
+def test_a_turned_lines_blurred_shadow_is_scaled() raises -> None:
+    var document = _write[_turned_lines_shadow]()
+    var shapes = _shapes(document)
+    assert_equal(_names(shapes), "g line")
+    assert_equal(shapes[0].child("line").string("stroke-width"), "16")
+    assert_equal(shapes[1].string("stroke-width"), "4")
+    # The frame's shadow is as thick: 7 pixels from the line's middle is
+    # inside it, and past the line itself.
+    var frame = run_headless[Written[_turned_lines_shadow, False]](200, 120)
+    assert_true(frame.pixel(97, 54).red < 128, String(frame.pixel(97, 54)))
+
+
+def _dashed_shadow_past_the_middle(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_fill()
+    canvas.stroke(Color.RED, thickness=4)
+    canvas.stroke_alignment(StrokeAlign.CENTER)
+    canvas.stroke_dash(StrokeDash(6, 12))
+    canvas.shadow(Color.BLUE, blur=0, spread=8)
+    canvas.circle((0, 0), 10)
+
+
+def test_a_dashed_shadow_over_the_middle_is_embedded() raises -> None:
+    var shapes = _shapes(_write[_dashed_shadow_past_the_middle]())
+    assert_equal(_names(shapes), "image")
+
+
+def _blurred_text(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.shadow(Color.BLACK, blur=6)
+    with canvas.style(text_color=Color.BLUE, font_size=30):
+        with canvas.transform(Transform(rotation=0.4)):
+            canvas.text("Ab", (-50, 0))
+        with canvas.transform(
+            Transform(rotation=0.4) @ Transform(scale_x=2.0, scale_y=0.5)
+        ):
+            canvas.text("Ab", (20, 0))
+
+
+def test_a_stretched_texts_blurred_shadow_is_embedded() raises -> None:
+    assert_equal(_names(_shapes(_write[_blurred_text]())), "g path image")
+
+
+# Blend modes
+
+
+def _faded_out(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Color.GREEN)
+    canvas.circle((-20, 0), 20)
+    with canvas.style(blend_mode=BlendMode.ADD):
+        canvas.fill(Color(0, 0, 0, 0))
+        canvas.circle((0, 0), 20)
+        canvas.fill(Color.RED)
+        with canvas.transform(Transform(scale=0.0)):
+            canvas.circle((0, 0), 20)
+
+
+def test_what_adds_nothing_flattens_nothing() raises -> None:
+    assert_equal(_names(_shapes(_write[_faded_out]())), "circle")
+
+
+def _blended(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Color.YELLOW)
+    with canvas.style(blend_mode=BlendMode.MULTIPLY):
+        canvas.circle((0, 0), 20)
+        with canvas.clip(Rectangle((0, 0), 30, 30)):
+            canvas.circle((0, 0), 20)
+            canvas.circle((0, 0), 20)
+        with canvas.style(shadow=Color.BLACK):
+            canvas.circle((0, 0), 20)
+    with canvas.style(blend_mode=BlendMode.SCREEN):
+        canvas.circle((0, 0), 20)
+
+
+def test_multiply_and_screen_stay_vectors() raises -> None:
+    var shapes = _shapes(_write[_blended]())
+    assert_equal(_names(shapes), "circle g g g circle circle")
+    assert_equal(shapes[0].string("style"), "mix-blend-mode:multiply")
+    # A clipped one is blended by its group, one group for each.
+    assert_equal(shapes[1].string("style"), "mix-blend-mode:multiply")
+    assert_equal(shapes[1].string("clip-path"), "url(#clip1)")
+    assert_false(shapes[1].child("circle").has_attribute("style"))
+    assert_equal(shapes[2].string("style"), "mix-blend-mode:multiply")
+    # A shadow is blended, and then its shape.
+    assert_equal(shapes[3].string("style"), "mix-blend-mode:multiply")
+    assert_equal(shapes[4].string("style"), "mix-blend-mode:multiply")
+    assert_equal(shapes[5].string("style"), "mix-blend-mode:screen")
 
 
 # Clips

@@ -19,6 +19,9 @@ left out of its file:
   `canvas.filter`, flattens everything up to and including itself into one
   image. Elements start again after it.
 
+**A shadow is a group under what casts it**: its silhouette, opaque, blurred and
+faded as one, so that where its fill and stroke overlap shows once.
+
 **Strokes.** Create draws a region's stroke as a ring inside its edge, with the
 shape grown first to move the ring out. SVG strokes both sides of a path. So a
 rectangle or a circle is written with its size changed by half the thickness,
@@ -76,7 +79,12 @@ from ._command import (
 )
 from ._dash import _fitted, _uncut
 from ._image_fill import _ImageFill
-from ._shadow import casts_inset_shadow, casts_outer_shadow
+from ._shadow import (
+    blurs_analytically,
+    casts_inset_shadow,
+    casts_outer_shadow,
+    shadow_transform,
+)
 from ._resources import Resources
 from ._stroke import aligned_stroke
 from ._surface import MemorySurface, _force_opaque
@@ -173,6 +181,14 @@ def _set_color(element: XML, attribute: String, color: Color):
         element.set(
             attribute + "-opacity", _number(Float64(Int(color.alpha)) / 255.0)
         )
+
+
+def _add_style(element: XML, style: String) raises:
+    """Add the CSS declaration `style` to `element`'s own."""
+    if element.has_attribute("style"):
+        element.set("style", String(element.string("style"), ";", style))
+    else:
+        element.set("style", style)
 
 
 def _set_matrix(element: XML, attribute: String, m: Transform):
@@ -567,11 +583,36 @@ def _text_outlines(
 # What becomes an element
 
 
-def _reads_below(c: RenderCommand) -> Bool:
-    """Whether `c` is drawn from the pixels under it."""
-    return (
-        c.payload.isa[FilterPayload]() or c.paint.blend_mode != BlendMode.NORMAL
-    )
+def _reads_below(c: RenderCommand, outlined: Bool) -> Bool:
+    """Whether `c` is drawn from the pixels under it in a way no element
+    is. `outlined` is what `_SvgWriter._is_outlined` says of it."""
+    if c.payload.isa[FilterPayload]():
+        return True
+    if c.paint.blend_mode == BlendMode.NORMAL or not _has_finite_numbers(c):
+        return False
+    if not covers_pixels(c) or not (
+        _paints(c) or casts_outer_shadow(c) or casts_inset_shadow(c)
+    ):
+        # It draws nothing, so it changes no pixel under it.
+        return False
+    if (
+        not _svg_blend_mode(c.paint.blend_mode)
+        or not outlined
+        or not _draws_as_vectors(c)
+    ):
+        return True
+    # A clipped group is blended as one, where Create blends a shadow and
+    # then what casts it.
+    return c.clip != 0 and casts_outer_shadow(c)
+
+
+def _svg_blend_mode(mode: BlendMode) -> Optional[String]:
+    """What SVG calls `mode`, if it has it."""
+    if mode == BlendMode.MULTIPLY:
+        return String("multiply")
+    if mode == BlendMode.SCREEN:
+        return String("screen")
+    return None
 
 
 def _paints(c: RenderCommand) -> Bool:
@@ -600,8 +641,77 @@ def _has_one_inside(c: RenderCommand) -> Bool:
 def _draws_as_vectors(c: RenderCommand) -> Bool:
     """Whether the elements written for `c` look as it does. Anything else is
     embedded as an image."""
-    if casts_outer_shadow(c) or casts_inset_shadow(c):
+    if casts_inset_shadow(c) or not _draws_itself(c):
         return False
+    if not casts_outer_shadow(c):
+        return True
+    if (
+        c.paint.shadow_blur > 0.0
+        and (blurs_analytically(c) or c.payload.isa[TextPayload]())
+        and not _even_scale(c.transform)
+    ):
+        # Create stretches this blur with the shape or the letters.
+        return False
+    return Bool(_silhouette(c))
+
+
+def _silhouette(c: RenderCommand) -> Optional[RenderCommand]:
+    """What `c`'s outer shadow is before it is moved, blurred, and faded, as a
+    command that casts none; none where no command draws it."""
+    var s = c.copy()
+    ref paint = s.paint
+    var color = c.paint.shadow_color
+    color.alpha = 255
+    var spread = c.paint.shadow_spread
+    paint.shadow_enabled = False
+    paint.blend_mode = BlendMode.NORMAL
+    paint.fill_source = None
+    paint.fill_color = color
+    if c.payload.isa[TextPayload]():
+        s.payload[TextPayload].recolor(color)
+        return s^
+    if c.payload.isa[ImagePayload]():
+        s.payload[ImagePayload].silhouette = True
+        return s^
+    paint.stroke_color = color
+    if not c.is_region() or not c.paint._fill_visible():
+        # The stroke alone, widened on both sides.
+        if (
+            spread != 0.0
+            and c.is_region()
+            and (
+                c.paint.stroke_alignment != StrokeAlign.CENTER
+                # Create widens a triangle's inwards only.
+                or c.payload.isa[TrianglePayload]()
+            )
+        ):
+            return None
+        paint.fill_enabled = False
+        paint.stroke_thickness += 2.0 * spread
+        # Widened, a dashed stroke can cover the middle of its shape, where
+        # its dashes have no outline to follow.
+        if paint.stroke_thickness <= 0.0 or not _draws_itself(s):
+            return None
+        return s^
+    # The whole shape, out to its stroke's outer edge, and the spread past it.
+    var grow = spread
+    if c.paint._stroke_visible():
+        grow += (
+            c.paint.stroke_alignment._offset_fraction()
+            * c.paint.stroke_thickness
+        )
+    if grow < 0.0:
+        return None
+    paint.stroke_enabled = grow > 0.0
+    paint.stroke_thickness = 2.0 * grow
+    paint.stroke_alignment = StrokeAlign.CENTER
+    paint.stroke_dash = StrokeDash.SOLID
+    return s^
+
+
+def _draws_itself(c: RenderCommand) -> Bool:
+    """Whether the elements written for `c` look as it does, its shadow
+    aside."""
     if not c.is_region():
         return True
     if c.paint._fill_visible() and c.paint._fill_shader():
@@ -877,7 +987,7 @@ struct _SvgWriter(Movable):
             ):
                 first = i
                 seeded = False
-            elif _reads_below(c):
+            elif _reads_below(c, self._is_outlined(backend, c)):
                 last_barrier = i
         if seeded or last_barrier >= first:
             for i in range(first, last_barrier + 1):
@@ -971,6 +1081,9 @@ struct _SvgWriter(Movable):
         var as_vectors = outlined and _draws_as_vectors(c)
         if as_vectors and not _paints(c):
             return
+        var blended = _svg_blend_mode(c.paint.blend_mode)
+        if blended:
+            self._leave_clips(backend)
         if not self._enter(backend, c.clip):
             return
         if not outlined:
@@ -984,15 +1097,22 @@ struct _SvgWriter(Movable):
             self._wait(c)
             return
         self._flush(backend)
-        var m = self.from_device @ c.transform
-        if c.is_region():
-            self._region(c, m)
-        elif c.payload.isa[TextPayload]():
-            self._text(backend.resources.text, c.payload[TextPayload], m)
-        elif c.payload.isa[ImagePayload]():
-            self._image(backend.resources, c.payload[ImagePayload], m)
-        else:
-            self._stroked_line(c, m)
+        var before = len(self.parent.children()) if blended else 0
+        if casts_outer_shadow(c):
+            self._shadow(backend, c)
+        self._element(backend, c, self.from_device @ c.transform)
+        if not blended:
+            return
+        var style = "mix-blend-mode:" + blended.value()
+        if len(self.groups) > 0:
+            # A clipped group is drawn apart and then blended, so what is
+            # inside it would find nothing to blend with.
+            self.groups[0][1].set("style", style)
+            self._leave_clips(backend)
+            return
+        var children = self.parent.children()
+        for i in range(before, len(children)):
+            _add_style(children[i], style)
 
     def _is_outlined(
         self, mut backend: Backend, c: RenderCommand
@@ -1013,7 +1133,77 @@ struct _SvgWriter(Movable):
             text_pixel_scale(self.from_device @ c.transform, 1.0),
         )
 
+    def _element(
+        mut self, mut backend: Backend, c: RenderCommand, m: Transform
+    ) raises:
+        """Write `c`, mapped to the document by `m`, without its shadow."""
+        if c.is_region():
+            self._region(c, m)
+        elif c.payload.isa[TextPayload]():
+            self._text(backend.resources.text, c.payload[TextPayload], m)
+        elif c.payload.isa[ImagePayload]():
+            self._image(backend.resources, c, m)
+        else:
+            self._stroked_line(c, m)
+
+    # Shadows
+
+    def _shadow(mut self, mut backend: Backend, c: RenderCommand) raises:
+        """`c`'s outer shadow, a group."""
+        var silhouette = _silhouette(c)
+        if not silhouette:
+            return
+        # The offset is in device pixels, at the frame's scale.
+        var scale = 1.0 / abs(backend.screen_inv._xx)
+        var m = self.from_device @ shadow_transform(c, scale)
+        var group = self.parent.append("g")
+        var alpha = c.paint.shadow_color.alpha
+        if alpha < 255:
+            group.set("opacity", _number(Float64(Int(alpha)) / 255.0))
+        var unit = pixel_scale(m, 1.0)
+        if c.payload.isa[TextPayload]():
+            unit = text_pixel_scale(m, 1.0)
+        elif blurs_analytically(c):
+            unit = _even_scale(m).or_else(1.0)
+            if c.payload.isa[LinePayload]() and c.paint.shadow_blur > 0.0:
+                # A line's blurred shadow is scaled with it however it is
+                # turned, though the line's own stroke isn't.
+                silhouette.value().paint.stroke_thickness *= unit / pixel_scale(
+                    m, 1.0
+                )
+        var deviation = c.paint.shadow_blur * unit / 2.0
+        if deviation > 0.0:
+            group.set("filter", self._blur(deviation))
+        var parent = self.parent
+        self.parent = group
+        self._element(backend, silhouette.value(), m)
+        self.parent = parent
+
+    def _blur(mut self, deviation: Float64) -> String:
+        """The `url(…)` of a Gaussian blur of the standard `deviation`. It
+        takes in what lies outside the document near enough to blur into
+        it."""
+        var margin = 3.0 * deviation
+        var filter = XML("filter")
+        filter.set("filterUnits", "userSpaceOnUse")
+        filter.set("x", _number(-margin))
+        filter.set("y", _number(-margin))
+        filter.set("width", _number(self.width + 2.0 * margin))
+        filter.set("height", _number(self.height + 2.0 * margin))
+        # Create mixes colours as they are stored, where a filter would mix
+        # them as light.
+        filter.set("color-interpolation-filters", "sRGB")
+        var blur = filter.append("feGaussianBlur")
+        blur.set("stdDeviation", _number(deviation))
+        return self._define(filter, "blur")
+
     # Clips
+
+    def _leave_clips(mut self, mut backend: Backend) raises:
+        """Close every group, so that the next element opens its own."""
+        self._flush(backend)
+        self.groups.clear()
+        self.parent = self.base
 
     def _enter(mut self, mut backend: Backend, clip: Int) raises -> Bool:
         """Make the next element's parent the group of `clip`, opening the
@@ -1186,9 +1376,10 @@ struct _SvgWriter(Movable):
         )
 
     def _image(
-        mut self, resources: Resources, payload: ImagePayload, m: Transform
+        mut self, resources: Resources, c: RenderCommand, m: Transform
     ) raises:
-        """An image, as a `<use>` of its pixels."""
+        """An image, or the silhouette of one, as a `<use>` of its pixels."""
+        ref payload = c.payload[ImagePayload]
         var kept = resources.images.get(payload.image)
         if not kept:
             return
@@ -1202,7 +1393,8 @@ struct _SvgWriter(Movable):
             image.pixels,
             image.width,
             image.height,
-            payload.tint,
+            c.paint.fill_color if payload.silhouette else payload.tint,
+            silhouette=payload.silhouette,
         )
         var top_left = payload.center + Vector(-payload.w, payload.h) / 2.0
         var to_document = _texels_to(m, top_left, texel)
@@ -1214,7 +1406,7 @@ struct _SvgWriter(Movable):
             # Create draws an enlarged image as sharp squares. Drawing
             # programs know the first name for that, and browsers the second.
             use.set("image-rendering", "optimizeSpeed")
-            use.set("style", "image-rendering:pixelated")
+            _add_style(use, "image-rendering:pixelated")
 
     def _use(
         mut self,
@@ -1224,17 +1416,27 @@ struct _SvgWriter(Movable):
         width: Int,
         height: Int,
         tint: Color,
+        *,
+        silhouette: Bool = False,
     ) raises -> XML:
         """Add to `parent` a `<use>` of the image whose backend id is `id`,
         a unit to the pixel, embedding it the first time. The tint is in the
-        pixels, but for its alpha, so a fading image is embedded once."""
-        var key = String(id, _hex(tint))
+        pixels, but for its alpha, so a fading image is embedded once. A
+        `silhouette` is all in the colour `tint`."""
+        var key = String(id, _hex(tint), silhouette)
         var embedded = self.images.get(key)
         if not embedded:
             var image = XML("image")
             image.set("width", width)
             image.set("height", height)
-            if tint.red & tint.green & tint.blue == 255:
+            if silhouette:
+                var painted = pixels[].copy()
+                for i in range(0, len(painted), 4):
+                    painted[i] = tint.red
+                    painted[i + 1] = tint.green
+                    painted[i + 2] = tint.blue
+                self._set_pixels(image, painted, width, height)
+            elif tint.red & tint.green & tint.blue == 255:
                 self._set_pixels(image, pixels[], width, height)
             else:
                 var tinted = pixels[].copy()
@@ -1541,7 +1743,12 @@ struct _SvgWriter(Movable):
         var solid_stroke = c.paint.stroke_color.alpha == 255 and not dashed
 
         if alignment == StrokeAlign.OUTSIDE:
-            var over = filled and solid_stroke and _fill_is_opaque(c)
+            var over = (
+                filled
+                and solid_stroke
+                and _fill_is_opaque(c)
+                and c.paint.blend_mode == BlendMode.NORMAL
+            )
             if filled and not over:
                 var fill = self._path(self.parent, outlines, even_odd, placing)
                 self._set_fill(fill, c, placing)
