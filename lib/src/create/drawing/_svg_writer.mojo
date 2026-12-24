@@ -3,7 +3,9 @@ writes.
 
 `frame_svg` turns each `RenderCommand` into the element that draws the same,
 from the command's exact geometry rather than from the pieces a replay cuts it
-into, so a curve stays a curve at any size. Coordinates are design units, with
+into, so a curve stays a curve at any size. A gradient is written in the units
+of the shape it fills, and each level of `canvas.clip` as a group clipped to its
+region. Coordinates are design units, with
 the origin at the top left of the saved region and y down, as an SVG's are.
 
 **What SVG can't draw is embedded as an image**, so nothing a frame shows is
@@ -51,6 +53,7 @@ from create.image._png import encode_png
 from create.math import TAU, Point, Transform, Vector
 
 from ._backend import Backend, _seed
+from ._clip import _Clip
 from ._command import (
     CirclePayload,
     ClearPayload,
@@ -63,7 +66,8 @@ from ._command import (
     RenderCommand,
     SectorPayload,
     TrianglePayload,
-    _clear_is_opaque,
+    _fill_box,
+    _fill_is_opaque,
     covers_pixels,
 )
 from ._dash import _fitted, _uncut
@@ -71,6 +75,7 @@ from ._shadow import casts_inset_shadow, casts_outer_shadow
 from ._stroke import aligned_stroke
 from ._surface import MemorySurface, _force_opaque
 from ._transform import pixel_scale, uniform
+from .gradient import _DEGENERATE, _LINEAR, Gradient
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
 from .stroke_dash import StrokeDash
@@ -91,6 +96,11 @@ rounding can't push its last dash past the end, where it wouldn't be drawn."""
 comptime _CURVED_FIT_SLACK = 0.1
 """The same for a path with curves, whose length a program that draws the file
 finds from straight pieces, a little shorter than the curve."""
+
+
+comptime _BLEND_STEPS = 8
+"""The straight steps a blend between two stops of different colours and
+alphas is written in."""
 
 
 def frame_svg(
@@ -179,6 +189,43 @@ def _set_matrix(element: XML, attribute: String, m: Transform):
             ")",
         ),
     )
+
+
+def _add_stop(gradient: XML, position: Float64, color: Color, alpha: UInt8):
+    var stop = gradient.append("stop")
+    stop.set("offset", _number(position, 5))
+    stop.set("stop-color", _hex(color))
+    if alpha < 255:
+        stop.set("stop-opacity", _number(Float64(Int(alpha)) / 255.0))
+
+
+def _add_stops(element: XML, gradient: Gradient):
+    """Give `element` `gradient`'s stops. SVG blends a colour and its alpha
+    apart, where Create blends them together, so stops go in between where
+    that shows."""
+    ref stops = gradient._stops[]
+    for i in range(len(stops)):
+        var (position, color) = stops[i]
+        if i > 0:
+            var (last_position, last) = stops[i - 1]
+            if (
+                last.alpha != color.alpha
+                and _hex(last) != _hex(color)
+                and position > last_position
+            ):
+                if last.alpha == 0:
+                    # A fade in or out keeps the other stop's colour.
+                    _add_stop(element, last_position, color, 0)
+                elif color.alpha == 0:
+                    _add_stop(element, position, last, 0)
+                else:
+                    for k in range(1, _BLEND_STEPS):
+                        var at = last_position + (
+                            position - last_position
+                        ) * Float64(k) / Float64(_BLEND_STEPS)
+                        var between = gradient._at(at)
+                        _add_stop(element, at, between, between.alpha)
+        _add_stop(element, position, color, color.alpha)
 
 
 # Where geometry lands
@@ -514,13 +561,17 @@ def _has_one_inside(c: RenderCommand) -> Bool:
 def _draws_as_vectors(c: RenderCommand) -> Bool:
     """Whether the elements written for `c` look as it does. Anything else is
     embedded as an image."""
-    if not c.is_shape() or c.clip != 0:
+    if not c.is_shape():
         return False
     if casts_outer_shadow(c) or casts_inset_shadow(c):
         return False
     if not c.is_region():
         return True
-    if c.paint._fill_visible() and c.paint.fill_source:
+    if (
+        c.paint._fill_visible()
+        and c.paint.fill_source
+        and not c.paint._fill_gradient()
+    ):
         return False
     if not c.paint._stroke_visible():
         return True
@@ -703,14 +754,27 @@ struct _SvgWriter(Movable):
 
     var root: XML
     var defs: XML
-    """What elements refer to: clips and masks."""
+    """What elements refer to: gradients, clips, and masks."""
+    var defined: Dict[String, String]
+    """The `url(…)` of each definition written, by its text, so that an equal
+    one is written once."""
+    var base: XML
+    """What holds everything: the document, or the group that keeps it to the
+    screen."""
     var parent: XML
-    """The element the next one is added to."""
+    """The element the next one is added to: `base`, or the innermost group
+    of `groups`."""
+    var groups: List[Tuple[Int, XML]]
+    """The clips the next element is under, outermost first: each one's id,
+    and the group clipped to it."""
     var width: Float64
     var height: Float64
     var region: Rectangle
     var to_document: Transform
     """Screen space to the document's coordinates."""
+    var from_device: Transform
+    """Window pixels, which commands are mapped to, to the document's
+    coordinates."""
     var transparent: Bool
     var ids: Int
     """How many definitions have been named."""
@@ -726,7 +790,10 @@ struct _SvgWriter(Movable):
             @ Transform(scale_x=1.0, scale_y=-1.0)
             @ Transform(translation=-Vector(region.position))
         )
+        self.from_device = Transform()
         self.transparent = transparent
+        self.defined = Dict[String, String]()
+        self.groups = List[Tuple[Int, XML]]()
         self.ids = 0
         self.waiting = List[RenderCommand]()
         self.root = XML("svg")
@@ -738,13 +805,15 @@ struct _SvgWriter(Movable):
             String("0 0 ", _number(self.width), " ", _number(self.height)),
         )
         self.defs = self.root.append("defs")
+        self.base = self.root
         self.parent = self.root
 
     def write(mut self, mut backend: Backend) raises:
         """Write every command `backend` has recorded for the frame."""
         var commands = backend.buffer.commands.copy()
+        self.from_device = self.to_document @ backend.screen_inv
         for ref c in commands:
-            self._thicken_hairline(backend, c)
+            self._thicken_hairline(c)
         self._keep_to_screen(backend)
 
         # An opaque background hides whatever came before it, so the file
@@ -758,7 +827,7 @@ struct _SvgWriter(Movable):
                 c.payload.isa[ClearPayload]()
                 and not self.transparent
                 and c.clip == 0
-                and _clear_is_opaque(c)
+                and _fill_is_opaque(c)
             ):
                 first = i
                 seeded = False
@@ -776,11 +845,10 @@ struct _SvgWriter(Movable):
         if len(self.defs.children()) == 0:
             self.root.remove(self.defs)
 
-    def _thicken_hairline(self, backend: Backend, mut c: RenderCommand):
+    def _thicken_hairline(self, mut c: RenderCommand):
         """Make `c`'s stroke at least a unit thick in the document, as
         `stroke_thickness_px` keeps a frame's to a pixel."""
-        var m = self.to_document @ backend.screen_inv @ c.transform
-        var unit = pixel_scale(m, 1.0)
+        var unit = pixel_scale(self.from_device @ c.transform, 1.0)
         if c.paint._stroke_visible() and unit > 0.0:
             c.paint.stroke_thickness = max(c.paint.stroke_thickness, 1.0 / unit)
 
@@ -797,22 +865,31 @@ struct _SvgWriter(Movable):
             and bottom_right.y >= self.height - 1e-9
         ):
             return
-        var clip = self._define("clipPath", "clip")
-        var screen = clip[0].append("rect")
+        var clip = XML("clipPath")
+        var screen = clip.append("rect")
         screen.set("x", _number(top_left.x))
         screen.set("y", _number(top_left.y))
         screen.set("width", _number(bottom_right.x - top_left.x))
         screen.set("height", _number(bottom_right.y - top_left.y))
-        self.parent = self.root.append("g")
-        self.parent.set("clip-path", clip[1])
+        self.base = self.root.append("g")
+        self.base.set("clip-path", self._define(clip, "clip"))
+        self.parent = self.base
 
-    def _define(mut self, element: String, name: String) -> Tuple[XML, String]:
-        """A new definition, and the `url(…)` that refers to it."""
+    def _define(mut self, definition: XML, name: String) -> String:
+        """The `url(…)` that refers to `definition`, which is added to the
+        document, with an id that starts with `name`, unless an equal one is
+        there."""
+        var text = String(definition)
+        var known = self.defined.get(text)
+        if known:
+            return known.value()
         self.ids += 1
         var id = String(name, self.ids)
-        var definition = self.defs.append(element)
         definition.set("id", id)
-        return (definition, String("url(#", id, ")"))
+        self.defs.append(definition)
+        var url = String("url(#", id, ")")
+        self.defined[text] = url
+        return url
 
     def _command(mut self, mut backend: Backend, c: RenderCommand) raises:
         """Write `c`, or leave it waiting to be embedded."""
@@ -821,32 +898,142 @@ struct _SvgWriter(Movable):
         if c.payload.isa[ClearPayload]():
             if self.transparent:
                 return
-            if c.clip != 0 or c.paint.fill_source:
-                self.waiting.append(c.copy())
+            if not self._enter(backend, c.clip):
+                return
+            if c.paint.fill_source and not c.paint._fill_gradient():
+                self._wait(c)
                 return
             self._flush(backend)
             var background = self.parent.append("rect")
             background.set("width", _number(self.width))
             background.set("height", _number(self.height))
-            _set_color(background, "fill", c.paint.fill_color)
+            var placing = _Placing.on_the_document(
+                self.from_device @ c.transform
+            )
+            self._set_fill(background, c, placing)
             return
         if not covers_pixels(c):
             return
         if c.is_shape() and not _has_finite_numbers(c):
             return
-        if not _draws_as_vectors(c):
-            self.waiting.append(c.copy())
+        var as_vectors = _draws_as_vectors(c)
+        if as_vectors and not _paints(c):
             return
-        if not _paints(c):
+        if not self._enter(backend, c.clip):
+            return
+        if not as_vectors:
+            self._wait(c)
             return
         self._flush(backend)
-        var m = self.to_document @ backend.screen_inv @ c.transform
+        var m = self.from_device @ c.transform
         if c.is_region():
             self._region(c, m)
         else:
             self._stroked_line(c, m)
 
+    # Clips
+
+    def _enter(mut self, mut backend: Backend, clip: Int) raises -> Bool:
+        """Make the next element's parent the group of `clip`, opening the
+        groups it needs, or return False if nothing under it can show. What
+        waits to be embedded was drawn under one clip, so it is embedded
+        before the clip changes."""
+        ref clips = backend.buffer.clips
+        var chain = List[Int]()
+        var level = clip
+        while level != 0:
+            ref c = clips[level - 1]
+            # A region with no inside keeps nothing, or everything when it is
+            # inverted.
+            if covers_pixels(c.region) and _has_finite_numbers(c.region):
+                chain.append(level)
+            elif not c.invert:
+                return False
+            level = c.parent
+        chain.reverse()
+        var shared = 0
+        while (
+            shared < min(len(chain), len(self.groups))
+            and self.groups[shared][0] == chain[shared]
+        ):
+            shared += 1
+        if shared == len(chain) and shared == len(self.groups):
+            return True
+        self._flush(backend)
+        while len(self.groups) > shared:
+            _ = self.groups.pop()
+        self.parent = self.base
+        if shared > 0:
+            self.parent = self.groups[shared - 1][1]
+        for i in range(shared, len(chain)):
+            var opened = backend.buffer.clips[chain[i] - 1].copy()
+            var group = self.parent.append("g")
+            self._clip(group, opened)
+            self.groups.append((chain[i], group))
+            self.parent = group
+        return True
+
+    def _clip(mut self, group: XML, clip: _Clip):
+        """Show only what `clip` keeps of `group`."""
+        ref region = clip.region
+        var m = self.from_device @ region.transform
+        if not clip.invert:
+            var definition = XML("clipPath")
+            var placing = _Placing(m)
+            var box = _Box.of(region)
+            if box:
+                _ = self._box(definition, box.value(), placing)
+            else:
+                var path = definition.append("path")
+                path.set(
+                    "d",
+                    _path_data(_region_outlines(region), placing, closed=True),
+                )
+                if _is_even_odd(region):
+                    path.set("clip-rule", "evenodd")
+                placing.place(path)
+            group.set("clip-path", self._define(definition, "clip"))
+            return
+        var inside = _path_data(
+            _region_outlines(region), _Placing.on_the_document(m), closed=True
+        )
+        if _is_even_odd(region) or _has_one_inside(region):
+            # Every edge parts the inside from the outside, so one more
+            # outline round it all swaps the two.
+            var definition = XML("clipPath")
+            var path = definition.append("path")
+            path.set(
+                "d",
+                String(
+                    "M0 0 H",
+                    _number(self.width),
+                    " V",
+                    _number(self.height),
+                    " H0 Z ",
+                    inside,
+                ),
+            )
+            path.set("clip-rule", "evenodd")
+            group.set("clip-path", self._define(definition, "clip"))
+            return
+        var mask = _mask(
+            _Placing(Transform()),
+            Point(0.0, 0.0),
+            Point(self.width, self.height),
+        )
+        var hidden = mask.append("path")
+        hidden.set("d", inside)
+        hidden.set("fill", "#000000")
+        group.set("mask", self._define(mask, "mask"))
+
     # Images
+
+    def _wait(mut self, c: RenderCommand):
+        """Leave `c` to be embedded, inside the group of its clip, which cuts
+        it sharply where the image's pixels couldn't."""
+        var waiting = c.copy()
+        waiting.clip = 0
+        self.waiting.append(waiting^)
 
     def _flush(mut self, mut backend: Backend) raises:
         """Embed the commands waiting, if there are any."""
@@ -983,12 +1170,22 @@ struct _SvgWriter(Movable):
 
     # Regions
 
-    def _set_fill(self, element: XML, c: RenderCommand):
-        """Fill `element` as `c` is filled, or not at all."""
-        if c.paint._fill_visible():
-            _set_color(element, "fill", c.paint.fill_color)
-        else:
+    def _set_fill(mut self, element: XML, c: RenderCommand, placing: _Placing):
+        """Fill `element`, written by `placing`, as `c` is filled, or not at
+        all."""
+        if not c.paint._fill_visible():
             element.set("fill", "none")
+            return
+        var gradient = c.paint._fill_gradient()
+        if not gradient:
+            _set_color(element, "fill", c.paint.fill_color)
+            return
+        var definition = _gradient(gradient.value(), _fill_box(c), placing)
+        if definition:
+            var url = self._define(definition.value(), "gradient")
+            element.set("fill", url)
+        else:
+            _set_color(element, "fill", gradient.value()._at(0.0))
 
     def _region(mut self, c: RenderCommand, m: Transform):
         """A shape with an inside: its fill, its stroke, or both."""
@@ -997,12 +1194,12 @@ struct _SvgWriter(Movable):
             var box = _Box.of(c)
             var element: XML
             if box:
-                element = self._box(box.value(), placing)
+                element = self._box(self.parent, box.value(), placing)
             else:
                 element = self._path(
                     self.parent, _region_outlines(c), _is_even_odd(c), placing
                 )
-            self._set_fill(element, c)
+            self._set_fill(element, c, placing)
             return
         var stroke = _BoxStroke.of(c)
         if stroke:
@@ -1010,18 +1207,18 @@ struct _SvgWriter(Movable):
         else:
             self._stroked_shape(c, m, placing)
 
-    def _box(self, box: _Box, placing: _Placing) -> XML:
-        """Add `box` as a `<rect>` or a `<circle>`."""
+    def _box(self, parent: XML, box: _Box, placing: _Placing) -> XML:
+        """Add `box` to `parent` as a `<rect>` or a `<circle>`."""
         var center = placing.points.apply(box.center)
         if box.circle:
-            var circle = self.parent.append("circle")
+            var circle = parent.append("circle")
             circle.set("cx", placing.number(center.x))
             circle.set("cy", placing.number(center.y))
             circle.set("r", placing.length(box.width / 2.0))
             placing.place(circle)
             return circle
         var half = Vector(box.width, box.height) * (placing.unit / 2.0)
-        var rect = self.parent.append("rect")
+        var rect = parent.append("rect")
         rect.set("x", placing.number(center.x - half.x))
         rect.set("y", placing.number(center.y - half.y))
         rect.set("width", placing.length(box.width))
@@ -1058,20 +1255,23 @@ struct _SvgWriter(Movable):
         if stroke.inner.is_empty():
             # The stroke meets itself in the middle, and covers it all.
             _set_color(
-                self._box(stroke.outer, placing), "fill", c.paint.stroke_color
+                self._box(self.parent, stroke.outer, placing),
+                "fill",
+                c.paint.stroke_color,
             )
             return
         var dashed = c.paint._stroke_dashed()
         var filled = c.paint._fill_visible()
         if filled and (dashed or c.paint.stroke_color.alpha < 255):
-            self._set_fill(self._box(stroke.inner, placing), c)
+            var inside = self._box(self.parent, stroke.inner, placing)
+            self._set_fill(inside, c, placing)
             filled = False
         if dashed:
             self._dashed_outlines(c, stroke.middle.outlines(), m, stroke.join)
             return
-        var element = self._box(stroke.middle, placing)
+        var element = self._box(self.parent, stroke.middle, placing)
         if filled:
-            self._set_fill(element, c)
+            self._set_fill(element, c, placing)
         else:
             element.set("fill", "none")
         # A box's corners are square, so no cap is ever drawn: only the join
@@ -1120,21 +1320,17 @@ struct _SvgWriter(Movable):
         var solid_stroke = c.paint.stroke_color.alpha == 255 and not dashed
 
         if alignment == StrokeAlign.OUTSIDE:
-            var over = (
-                filled and solid_stroke and c.paint.fill_color.alpha == 255
-            )
+            var over = filled and solid_stroke and _fill_is_opaque(c)
             if filled and not over:
-                self._set_fill(
-                    self._path(self.parent, outlines, even_odd, placing), c
-                )
+                var fill = self._path(self.parent, outlines, even_odd, placing)
+                self._set_fill(fill, c, placing)
             var ring = self._path(self.parent, outlines, False, placing)
             ring.set("fill", "none")
             self._set_stroke(ring, c, thickness, placing)
             if over:
                 # An opaque fill hides the stroke's inner half by itself.
-                self._set_fill(
-                    self._path(self.parent, outlines, even_odd, placing), c
-                )
+                var fill = self._path(self.parent, outlines, even_odd, placing)
+                self._set_fill(fill, c, placing)
             else:
                 ring.set(
                     "mask",
@@ -1144,7 +1340,7 @@ struct _SvgWriter(Movable):
 
         if filled and not solid_stroke:
             var fill = self._path(self.parent, outlines, even_odd, placing)
-            self._set_fill(fill, c)
+            self._set_fill(fill, c, placing)
             fill.set("mask", self._stroke_mask(c, outlines, thickness, placing))
             filled = False
         if dashed:
@@ -1154,30 +1350,28 @@ struct _SvgWriter(Movable):
             self.parent, outlines, even_odd and filled, placing
         )
         if filled:
-            self._set_fill(element, c)
+            self._set_fill(element, c, placing)
         else:
             element.set("fill", "none")
         self._set_stroke(element, c, thickness, placing)
         if alignment == StrokeAlign.INSIDE:
-            var clip = self._define("clipPath", "clip")
+            var clip = XML("clipPath")
             # The clip is in the units of the element it cuts, so its path
             # has no matrix of its own.
-            var inside = clip[0].append("path")
+            var inside = clip.append("path")
             inside.set("d", _path_data(outlines, placing, closed=True))
             if even_odd:
                 inside.set("clip-rule", "evenodd")
-            element.set("clip-path", clip[1])
+            element.set("clip-path", self._define(clip, "clip"))
 
-    def _mask(
-        mut self,
+    def _reach_mask(
+        self,
         outlines: List[_Outline],
         thickness: Float64,
         placing: _Placing,
-    ) -> Tuple[XML, String]:
-        """A mask showing everything a stroke `thickness` thick can reach,
-        for a black shape to be added to that hides what it covers, and the
-        `url(…)` that refers to it. Like a clip, it is in the units of the
-        element it masks."""
+    ) -> XML:
+        """A `_mask` showing everything a stroke `thickness` thick along
+        `outlines` can reach."""
         var low = Point(Float64.MAX, Float64.MAX)
         var high = Point(-Float64.MAX, -Float64.MAX)
         for ref outline in outlines:
@@ -1189,16 +1383,8 @@ struct _SvgWriter(Movable):
                 _reach(low, high, segment.curve.end)
         # A mitred corner reaches furthest.
         var margin = thickness * placing.unit / 2.0 * _MITER_LIMIT + 1.0
-        var mask = self._define("mask", "mask")
-        mask[0].set("maskUnits", "userSpaceOnUse")
-        var everything = mask[0].append("rect")
-        for element in [mask[0], everything]:
-            element.set("x", placing.number(low.x - margin))
-            element.set("y", placing.number(low.y - margin))
-            element.set("width", placing.number(high.x - low.x + 2.0 * margin))
-            element.set("height", placing.number(high.y - low.y + 2.0 * margin))
-        everything.set("fill", "#ffffff")
-        return mask^
+        var out = Vector(margin, margin)
+        return _mask(placing, low - out, high + out)
 
     def _outside_mask(
         mut self,
@@ -1208,13 +1394,13 @@ struct _SvgWriter(Movable):
         placing: _Placing,
     ) -> String:
         """A mask hiding what `outlines` enclose."""
-        var mask = self._mask(outlines, thickness, placing)
-        var inside = mask[0].append("path")
+        var mask = self._reach_mask(outlines, thickness, placing)
+        var inside = mask.append("path")
         inside.set("d", _path_data(outlines, placing, closed=True))
         if even_odd:
             inside.set("fill-rule", "evenodd")
         inside.set("fill", "#000000")
-        return mask[1]
+        return self._define(mask, "mask")
 
     def _stroke_mask(
         mut self,
@@ -1225,15 +1411,83 @@ struct _SvgWriter(Movable):
     ) -> String:
         """A mask hiding what `c`'s stroke covers along `outlines`, its
         gaps included."""
-        var mask = self._mask(outlines, thickness, placing)
-        var ring = mask[0].append("path")
+        var mask = self._reach_mask(outlines, thickness, placing)
+        var ring = mask.append("path")
         ring.set("d", _path_data(outlines, placing, closed=True))
         ring.set("fill", "none")
         self._set_stroke(ring, c, thickness, placing)
         ring.set("stroke", "#000000")
         if ring.has_attribute("stroke-opacity"):
             ring.set("stroke-opacity", "1")
-        return mask[1]
+        return self._define(mask, "mask")
+
+
+def _mask(placing: _Placing, low: Point, high: Point) -> XML:
+    """A mask showing everything from `low` to `high`, for a black shape to be
+    added to that hides what it covers. Like a clip, it is in the units of the
+    element it masks, which `placing` writes."""
+    var mask = XML("mask")
+    mask.set("maskUnits", "userSpaceOnUse")
+    var everything = mask.append("rect")
+    for element in [mask, everything]:
+        element.set("x", placing.number(low.x))
+        element.set("y", placing.number(low.y))
+        element.set("width", placing.number(high.x - low.x))
+        element.set("height", placing.number(high.y - low.y))
+    everything.set("fill", "#ffffff")
+    return mask
+
+
+def _gradient(
+    gradient: Gradient, box: Tuple[Point, Vector], placing: _Placing
+) -> Optional[XML]:
+    """`gradient` over the local `box`, its centre and half-extents, in the
+    units `placing` writes; none where it has nothing to run along, and paints
+    its first stop."""
+    var (center, half) = box
+    var element: XML
+    if gradient._kind == _LINEAR:
+        var length = gradient.direction.magnitude()
+        if length < _DEGENERATE:
+            return None
+        var along = gradient.direction / length
+        var reach = half.x * abs(along.x) + half.y * abs(along.y)
+        if reach < _DEGENERATE:
+            return None
+        # `placing` turns and scales evenly at most, so the colours still run
+        # square to the line between the two.
+        var start = placing.points.apply(center - along * reach)
+        var end = placing.points.apply(center + along * reach)
+        element = XML("linearGradient")
+        element.set("gradientUnits", "userSpaceOnUse")
+        element.set("x1", placing.number(start.x))
+        element.set("y1", placing.number(start.y))
+        element.set("x2", placing.number(end.x))
+        element.set("y2", placing.number(end.y))
+    else:
+        if half.x < _DEGENERATE or half.y < _DEGENERATE:
+            return None
+        # The box's unit space, where the last stop is a circle of radius 1.
+        var to_box = (
+            placing.points
+            @ Transform(translation=Vector(center))
+            @ Transform(scale_x=half.x, scale_y=half.y)
+        )
+        element = XML("radialGradient")
+        element.set("gradientUnits", "userSpaceOnUse")
+        var radius = _even_scale(to_box)
+        if radius:
+            var middle = to_box.apply(gradient.center)
+            element.set("cx", placing.number(middle.x))
+            element.set("cy", placing.number(middle.y))
+            element.set("r", placing.number(radius.value()))
+        else:
+            element.set("cx", _number(gradient.center.x, 8))
+            element.set("cy", _number(gradient.center.y, 8))
+            element.set("r", "1")
+            _set_matrix(element, "gradientTransform", to_box)
+    _add_stops(element, gradient)
+    return element
 
 
 def _reach(mut low: Point, mut high: Point, p: Point):

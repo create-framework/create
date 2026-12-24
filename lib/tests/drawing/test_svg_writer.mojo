@@ -441,6 +441,25 @@ def test_an_infinite_corner_radius_is_clamped() raises -> None:
     assert_equal(shapes[0].string("rx"), "10")
 
 
+def _clipped_without_limit(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Color.RED)
+    with canvas.clip(
+        Rectangle((0, 0), 80, 20, corner_radius=FloatLiteral.infinity)
+    ):
+        canvas.circle((0, 0), 50)
+
+
+def test_a_clip_with_an_infinite_corner_radius_keeps_its_inside() raises -> (
+    None
+):
+    var document = _write[_clipped_without_limit]()
+    assert_equal(_names(_shapes(document)), "g")
+    var clip = document.child("defs").child("clipPath")
+    assert_equal(clip.child("rect").string("rx"), "10")
+
+
 def _caps_and_joins(mut canvas: Canvas) raises:
     canvas.background(Color.WHITE)
     canvas.disable_fill()
@@ -525,6 +544,175 @@ def test_overlapping_dashes_are_faded_together() raises -> None:
     assert_equal(_names(rings), "path path")
     for ring in rings:
         assert_false(ring.has_attribute("stroke-opacity"))
+
+
+# Gradients
+
+
+def _gradients(mut canvas: Canvas) raises:
+    canvas.background(
+        Gradient.linear(Color.WHITE, Color.BLUE, direction=Vector.RIGHT)
+    )
+    canvas.disable_stroke()
+    canvas.fill(Gradient.linear(Color.RED, Color.GREEN, Color.YELLOW))
+    canvas.rectangle((-60, 25), 60, 50)
+    canvas.fill(
+        Gradient.linear(
+            [(0.2, Color.RED), (0.5, Color.WHITE), (0.5, Color.BLACK)],
+            direction=Vector(1, 1),
+        )
+    )
+    canvas.ellipse((10, 25), 60, 40)
+    canvas.fill(Gradient.radial(Color.WHITE, Color.BLACK))
+    canvas.circle((70, 25), 22)
+    canvas.fill(Gradient.radial(Color.YELLOW, Color.RED, center=(0.3, 0.4)))
+    canvas.rectangle((-55, -35), 70, 30)
+    canvas.stroke(Color.BLACK, thickness=4)
+    canvas.fill(Gradient.linear(Color.RED, Color.BLUE, direction=Vector.RIGHT))
+    with canvas.transform(
+        Transform(translation=Vector(40, -30), rotation=0.5, scale=1.5)
+    ):
+        canvas.rectangle((0, 0), 30, 20)
+
+
+def test_a_gradient_runs_as_the_frames_does() raises -> None:
+    _assert_reads_back[_gradients](most=5)
+
+
+def _fades(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(
+        Gradient.linear(
+            Color.RED, Color.TRANSPARENT, Color.BLUE, direction=Vector.RIGHT
+        )
+    )
+    canvas.rectangle((0, 25), 160, 40)
+    canvas.fill(
+        Gradient.linear(
+            Color(255, 0, 0, 40), Color.BLUE, direction=Vector.RIGHT
+        )
+    )
+    canvas.rectangle((0, -25), 160, 40)
+
+
+def test_a_fade_blends_premultiplied() raises -> None:
+    _assert_reads_back[_fades](most=6)
+
+
+def _one_gradient_twice(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Gradient.linear(Color.RED, Color.BLUE, direction=Vector(0, 0)))
+    canvas.circle((0, 0), 10)
+    canvas.fill(Gradient.linear(Color.RED, Color.BLUE))
+    canvas.circle((0, 0), 10)
+    canvas.circle((0, 0), 10)
+
+
+def test_equal_definitions_are_written_once() raises -> None:
+    var document = _write[_one_gradient_twice]()
+    var shapes = _shapes(document)
+    assert_equal(shapes[0].string("fill"), "#ff0000", "nothing to run along")
+    assert_equal(shapes[1].string("fill"), "url(#gradient1)")
+    assert_equal(shapes[2].string("fill"), "url(#gradient1)")
+    assert_equal(len(document.child("defs").children()), 1)
+
+
+# Clips
+
+
+def _clips(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Color.RED)
+    with canvas.clip(Rectangle((0, 0), 100, 60)):
+        canvas.circle((-50, 0), 20)
+        with canvas.clip(Circle((50, 0), 30)):
+            canvas.circle((50, 0), 20)
+        canvas.circle((0, 0), 10)
+    canvas.circle((80, 0), 10)
+    with canvas.clip(Rectangle((0, 0), 100, 60)):
+        canvas.background(Color.BLUE)
+
+
+def test_each_level_of_a_clip_is_a_group() raises -> None:
+    var document = _write[_clips]()
+    var shapes = _shapes(document)
+    assert_equal(_names(shapes), "g circle g")
+    assert_equal(shapes[0].string("clip-path"), "url(#clip1)")
+    var inside = shapes[0].children()
+    assert_equal(_names(inside), "circle g circle")
+    assert_equal(inside[1].string("clip-path"), "url(#clip2)")
+    assert_equal(_names(inside[1].children()), "circle")
+    # The same clip again is a new group, but no new definition.
+    assert_equal(shapes[2].string("clip-path"), "url(#clip1)")
+    assert_equal(_names(shapes[2].children()), "rect")
+    var clips = document.child("defs").children()
+    assert_equal(len(clips), 2)
+    assert_equal(clips[0].child("rect").float("x"), 50)
+    assert_equal(clips[1].child("circle").float("cx"), 150)
+
+
+def _inverted_clips(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Color.RED)
+    with canvas.clip(Rectangle((0, 0), 20, 20), invert=True):
+        canvas.circle((0, 0), 30)
+    var star: List[Point] = [
+        Point(0, 50),
+        Point(-30, -40),
+        Point(48, 16),
+        Point(-48, 16),
+        Point(30, -40),
+    ]
+    with canvas.clip(Polygon(star^), invert=True):
+        canvas.circle((0, 0), 30)
+    # A clip with no inside keeps nothing, and inverted, everything.
+    with canvas.transform(Transform(scale=0)):
+        with canvas.clip(Circle((0, 0), 10)):
+            with canvas.transform():
+                canvas.background(Color.BLUE)
+        with canvas.clip(Circle((0, 0), 10), invert=True):
+            canvas.background(Color.GREEN)
+
+
+def test_an_inverted_clip_keeps_the_outside() raises -> None:
+    var document = _write[_inverted_clips]()
+    var definitions = document.child("defs").children()
+    assert_equal(_names(definitions), "clipPath mask")
+    var path = definitions[0].child("path")
+    assert_equal(path.string("clip-rule"), "evenodd")
+    assert_equal(
+        path.string("d"),
+        "M0 0 H200 V120 H0 Z M90 50 L90 70 L110 70 L110 50 Z",
+    )
+    # A star's edges run through its inside, so no path has its outside.
+    assert_equal(_names(definitions[1].children()), "rect path")
+    var shapes = _shapes(document)
+    assert_equal(_names(shapes), "g g")
+    assert_equal(shapes[1].string("mask"), "url(#mask2)")
+    ref last = document.children()[len(document.children()) - 1]
+    assert_equal(last.string("fill"), "#00ff00")
+
+
+def _stroked_under_a_clip(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.stroke(Color.RED, thickness=4)
+    with canvas.clip(Rectangle((0, 0), 100, 60)):
+        canvas.triangle((-90, 0), (-40, 0), (-65, 45))
+        canvas.shadow(Color.BLACK, blur=4, inset=True)
+        canvas.fill(Color.RED)
+        canvas.circle((0, 0), 20)
+
+
+def test_a_clip_and_an_elements_own_are_both_kept() raises -> None:
+    var shapes = _shapes(_write[_stroked_under_a_clip]())
+    assert_equal(_names(shapes), "g")
+    assert_equal(shapes[0].string("clip-path"), "url(#clip1)")
+    assert_equal(_names(shapes[0].children()), "path image")
+    assert_equal(shapes[0].children()[0].string("clip-path"), "url(#clip2)")
 
 
 # What is embedded

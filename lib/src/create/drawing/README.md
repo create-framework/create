@@ -196,7 +196,7 @@ captures. Reads and captures replay on the CPU either way.
 
 The autoclear is a recorded `ClearPayload`, so every path handles it: the GPU turns it into
 `glClear`, an opaque `canvas.background()` replaces it via `CommandBuffer.record_clear`
-(`_clear_is_opaque`), and a transparent `save_image` masks it out. `Canvas`'s constructor records it
+(`_fill_is_opaque`), and a transparent `save_image` masks it out. `Canvas`'s constructor records it
 through `CommandBuffer.open_with_clear`, which sets `autoclear_head` when the clear is the frame's
 first command: the flag then says the first command is still that clear. It is left unset when
 commands were recorded before it, as when a canvas is built over a frame that wasn't presented.
@@ -296,7 +296,7 @@ shader's `image_fill` does `_sample`'s sums with `texelFetch`, rather than throu
 gradients.
 
 **Background:** `background(pattern)` and `background(image)` record a `ClearPayload` as a gradient
-background does. An image clear never replaces the autoclear (`_clear_is_opaque`), since knowing
+background does. An image clear never replaces the autoclear (`_fill_is_opaque`), since knowing
 whether an image is opaque throughout costs a scan of its pixels.
 
 ## Shaders

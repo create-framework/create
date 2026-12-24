@@ -819,10 +819,10 @@ Illustrator can edit it. Use it for print, for a logo, or to carry on
 drawing by hand, and `save_image` for pixels.
 
 **The file looks like the frame.** Shapes and curves in plain colours
-are written as shapes and curves, with their strokes, dashes, and
-transforms. An SVG can't hold everything Create draws, so the rest is
-embedded as an image, at two pixels to the unit, in its place among
-the shapes. `canvas.filter` and every blend mode but
+and gradients are written as shapes and curves, with their strokes,
+dashes, transforms, and clips. An SVG can't hold everything Create
+draws, so the rest is embedded as an image, at two pixels to the unit,
+in its place among the shapes. `canvas.filter` and every blend mode but
 `BlendMode.NORMAL` change what is already drawn, so everything
 drawn up to there becomes one image.
 
