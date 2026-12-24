@@ -8,7 +8,7 @@ no event pump. `pixi run benchmark frame --cpu` is the other half of the
 picture: a sketch through the real window loop, which is what a program
 actually pays.
 
-It has two parts:
+It has three parts:
 
 - **Primitives**, at 1920x1080: the raster calls on their own, on the calling
   thread, and the image filters on a 1024x1024 image.
@@ -17,6 +17,8 @@ It has two parts:
   scale 2), at antialiasing `OFF` and `MEDIUM`. Each replay is timed on the
   calling thread alone and in tiles on the pool, `thread_count()` threads,
   so the last column is what the tiles gain.
+- **Recording**: the `Canvas` calls that record each of those frames, which a
+  program pays every frame before the replay.
 
 Every case seeds `Random(1234)`, so every run measures the same geometry.
 Times are ms a frame, the mean over the repetitions.
@@ -241,6 +243,10 @@ def cases() -> List[String]:
         "200 images turned",
         "60 text lines turned",
         "200 inset shadowed rects",
+        "2000 ellipses, alpha",
+        "20 stroked ellipses r200",
+        "200 rounded polygons",
+        "50 stroked shapes, a hole",
     ]
 
 
@@ -267,6 +273,23 @@ struct Scanlines(Shader):
         if Int(pixel.position.y) % 2 == 0:
             return c.lerp(Color.BLACK, 0.4)
         return c
+
+
+def blob(x: Float64, y: Float64, size: Float64) -> Shape:
+    """A shape of four curves about `(x, y)`, with a round hole."""
+    return (
+        Path((x - size, y))
+        .bezier_to((x - size, y + size), (x, y + size * 0.6), (x, y + size))
+        .bezier_to(
+            (x + size * 0.5, y + size), (x + size, y + size), (x + size, y)
+        )
+        .bezier_to((x + size, y - size), (x, y - size * 0.6), (x, y - size))
+        .bezier_to(
+            (x - size * 0.5, y - size), (x - size, y - size), (x - size, y)
+        )
+        .close()
+        .add(Circle((x, y), size * 0.3))
+    )
 
 
 def draw_case(mut canvas: Canvas, kind: Int) raises:
@@ -373,6 +396,40 @@ def draw_case(mut canvas: Canvas, kind: Int) raises:
                 canvas.rectangle((x, y), rng.float(20.0, 80.0), 40)
             else:
                 canvas.line((x, y), (x + rng.float(20.0, 80.0), y + 30.0))
+    elif kind == 14:
+        canvas.disable_stroke()
+        canvas.fill(Color(200, 60, 60, 192))
+        for _ in range(SHAPES):
+            var x = rng.float(-600.0, 600.0)
+            var y = rng.float(-330.0, 330.0)
+            var size = rng.float(5.0, 23.0)
+            canvas.ellipse((x, y), size, size * 0.7)
+    elif kind >= 15:
+        canvas.fill(Color(200, 60, 60, 192))
+        canvas.stroke(Color(240, 240, 240), 2)
+        if kind == 15:
+            for _ in range(20):
+                var x = rng.float(-400.0, 400.0)
+                var y = rng.float(-220.0, 220.0)
+                canvas.ellipse((x, y), 400, 200)
+        elif kind == 16:
+            for _ in range(200):
+                var x = rng.float(-600.0, 600.0)
+                var y = rng.float(-330.0, 330.0)
+                var s = rng.float(15.0, 40.0)
+                canvas.polygon(
+                    (x, y + s),
+                    (x + s, y + s * 0.2),
+                    (x + s * 0.6, y - s),
+                    (x - s * 0.6, y - s),
+                    (x - s, y + s * 0.2),
+                    corner_radius=s * 0.25,
+                )
+        else:
+            for _ in range(50):
+                var x = rng.float(-560.0, 560.0)
+                var y = rng.float(-300.0, 300.0)
+                canvas.draw(blob(x, y, rng.float(20.0, 60.0)))
     else:
         canvas.fill(Color.WHITE)
         canvas.font_size(16)
@@ -485,6 +542,25 @@ def replay_bench(mut pool: _Pool, rows: Int) raises:
                 )
 
 
+def record_bench() raises:
+    """What recording each frame costs, in ms: `draw_case` on a canvas whose
+    last frame has been dropped, which is where a frame starts."""
+    print("\nrecording, pixel scale 1.5")
+    var names = cases()
+    for kind in range(len(names)):
+        var canvas = Canvas(DESIGN_WIDTH, DESIGN_HEIGHT, pixel_scale=1.5)
+        var total = 0
+        # Once untimed, so the command buffer has grown.
+        for rep in range(REPS + 1):
+            canvas._state._backend[].buffer.commands.clear()
+            with canvas.transform(), canvas.style():
+                var t0 = perf_counter_ns()
+                draw_case(canvas, kind)
+                if rep > 0:
+                    total += Int(perf_counter_ns() - t0)
+        report(pad(names[kind], 48), 0, total)
+
+
 def filter_bench() raises:
     """What a filter over the whole frame costs, in ms: the replay of a
     frame with `Scanlines` at its end, less the replay of the frame without
@@ -532,4 +608,5 @@ def main() raises:
     line_bench()
     var pool = _Pool(thread_count())
     replay_bench(pool, _TILE_ROWS)
+    record_bench()
     filter_bench()
