@@ -301,8 +301,8 @@ def keeps_outline(c: RenderCommand) -> Bool:
 
 def flatten_again(mut c: RenderCommand, pre: Transform, scale: Float64):
     """Flatten the shape `c` keeps, if it keeps one, as finely as a replay
-    under `pre` and `scale` draws it (see `CpuReplay.replay`). Everything but its geometry stays as it was recorded.
-    """
+    under `pre` and `scale` draws it (see `CpuReplay.replay`). Everything but
+    its geometry stays as it was recorded."""
     if not keeps_outline(c):
         return
     var m = pre @ c.transform

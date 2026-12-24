@@ -20,6 +20,7 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `drawable.mojo` | `Drawable`, a program's own type that draws its parts onto a canvas |
 | `drawing.mojo` | `Drawing`, vector art loaded from an SVG file: its loaders, which parse in the compiled library, and its shapes, frame, and verbs |
 | `_svg.mojo` | `_DrawingPart`, one shape of a drawing with its paint and styles, and `_read_svg`, the walk from an SVG's XML to parts (see [Drawings](#drawings)) |
+| `_svg_writer.mojo` | `frame_svg`, a frame's recorded commands as an SVG document: what `canvas.save_svg` writes (see [Saving an SVG](#saving-an-svg)) |
 | `_svg_path.mojo` | Path data (`d`) and point lists to `_Subpath`s, elliptical arcs as Béziers |
 | `_svg_values.mojo` | SVG's colours, lengths with units, and `transform` lists |
 | `_svg_css.mojo` | A `<style>` sheet's rules, their simple selectors, and their declarations |
@@ -147,9 +148,10 @@ take the resolved style. The visibility checks the replays gate on (`_fill_visib
 library](../../../ARCHITECTURE.md#the-compiled-library)). The recording calls stay source: they
 build a command and append it through `self._state._backend[].buffer`, which compiles only the
 command buffer. Every method that reaches a replay, the text renderer, or a capture (`color_at`,
-`snapshot`, `save_image`, `save_screenshot`, the recording calls, `text_width`, and `text_height`,
-and interning an image) does its work in a `_here` twin, which the program reaches through the
-library's entry point and the library calls directly. A new such method follows the same pattern.
+`snapshot`, `save_image`, `save_svg`, `save_screenshot`, the recording calls, `text_width`, and
+`text_height`, and interning an image) does its work in a `_here` twin, which the program reaches
+through the library's entry point and the library calls directly. A new such method follows the same
+pattern.
 
 `Canvas` holds no `Surface`, and takes its geometry from the `Viewport` alone. Don't add a `Surface`
 field or parameter, and don't import `_window` from `canvas.mojo`. Two things survive the frame
@@ -828,6 +830,48 @@ needs no readback and both backends capture the same pixels.
     the standard library has none. `cancel_recording` deletes the partial file instead.
 
 See [lib/examples/capture/main.mojo](../../../examples/capture/main.mojo).
+
+## Saving an SVG
+
+`canvas.save_svg` writes the frame's commands as elements, through `frame_svg` (`_svg_writer.mojo`).
+It is a third replay beside the CPU's and the GPU's, but one that rasterises nothing: it reads each
+command's own geometry, so it works from the exact curves rather than the pieces a rasteriser cuts
+them into (`_region_outlines`), and doesn't depend on the window's size.
+
+**What SVG can't draw is replayed instead**, so no frame loses anything:
+
+- **`_draws_as_vectors` decides for each command.** One it refuses is left waiting (`_wait`), and
+  the commands waiting are replayed together by `Backend.replay` onto a transparent surface, two
+  pixels to the unit, cropped to what they cover, and embedded in their place (`_embed`). It must
+  refuse whatever the elements wouldn't match, so when a style gains a feature, refuse it there
+  first and write it as elements afterwards.
+- **`_reads_below` finds what is drawn from the pixels under it**: a filter, `ADD`, `SUBTRACT`, and
+  a `MULTIPLY` or `SCREEN` that no element matches. The last of these and everything before it
+  become one image, and the commands after it are written as elements.
+
+**A command's elements are placed by `_Placing`.** Under an even, unturned scale the coordinates are
+written in the document's units. Under any other transform they stay local, with a `transform` on
+the element, so that a stroke stretches with its shape as Create's does. A line, a curve, and a dash
+are stroked in pixels whatever the transform, so they are always mapped first.
+
+**A stroke lies inside its shape's edge by default, where SVG centres it.** A rectangle's or a
+circle's becomes a centred stroke on a smaller one (`_BoxStroke`). Any other shape gets a stroke
+twice as thick, clipped to its inside or masked to its outside. A stroke that runs through a shape's
+inside (`_has_one_inside`) has no such form, and is embedded.
+
+**A stroke is at least a unit thick** (`_thicken_hairline`), as `stroke_thickness_px` keeps a
+frame's to a pixel, so a drawing under a small scale keeps its lines.
+
+**Text in a bitmap font is embedded** (`_is_outlined`), since it has no outlines to write. Its
+glyphs have the same pixels at any scale, so its image has one pixel to the unit.
+
+**Definitions are written once.** `_define` keeps each gradient, clip, mask, pattern, and blur by
+its text, and an equal one gets the same `url(…)`. An image is kept by its backend id and tint.
+
+**A clip is a group.** Each level of `canvas.clip` opens a `<g clip-path>` in its parent's
+(`_enter`), rather than a clip path clipped by another, which librsvg doesn't draw. `MULTIPLY` and
+`SCREEN` are `mix-blend-mode`, and a clipped group is blended as a whole, so a blended command under
+a clip gets groups of its own.
 
 ## Text
 

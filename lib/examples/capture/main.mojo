@@ -1,10 +1,12 @@
-"""Saving the frame, three ways: a screenshot, an image, and a recording.
+"""Saving the frame, four ways: a screenshot, an image, an SVG, and a recording.
 
     S          screenshot: what the window shows, at its own pixel size,
                letterbox bars and all
     I          image: what the program drew, at the 800x500 design
                resolution, no bars, identical on every machine
     Shift+I    the same image at 2x, with a transparent background
+    V          an SVG of the same frame, sharp at any size
+    Shift+V    the same SVG, with a transparent background
     R          start or stop recording an animated GIF of what the program
                draws, as the image is drawn, for up to ten seconds
     Shift+R    the same recording, with a transparent background
@@ -77,7 +79,10 @@ struct Capture(Program):
             text_alignment=Align.TOP,
         ):
             canvas.text(
-                "S: screenshot   I: image   R: record   Shift: transparent",
+                (
+                    "S: screenshot   I: image   V: SVG   R: record   Shift:"
+                    " transparent"
+                ),
                 (0, canvas.top() - 30),
             )
 
@@ -148,6 +153,9 @@ struct Capture(Program):
             else:
                 canvas.save_image("out/image.png")
                 self.message = "Wrote image.png: 800x500, no bars"
+        elif app.input.just_pressed(Key.V):
+            canvas.save_svg("out/image.svg", transparent=transparent)
+            self.message = "Wrote image.svg: shapes, not pixels"
         elif app.input.just_pressed(Key.R):
             # Recording runs on by itself, frame after frame, until its
             # limit or a stop; the file is complete once it ends.

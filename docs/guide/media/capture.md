@@ -1,9 +1,10 @@
 # Capture
 
-A program can save what it draws: a single frame as a PNG image, to share or print, or a stretch of
-frames as an animated GIF. This page explains both. Reading the colours of what has been drawn from
-inside the program is in [Pixels](../drawing/pixels.md#reading-the-screen), and making images of
-your own in [Images](images.md).
+A program can save what it draws: a single frame as a PNG image or an SVG drawing, to share or
+print, or a stretch of frames as an animated GIF. This page explains all three. Reading the colours
+of what has been drawn from inside the program is in
+[Pixels](../drawing/pixels.md#reading-the-screen), and making images of your own in
+[Images](images.md).
 
 ## Saving images
 
@@ -47,6 +48,44 @@ into an image](images.md#drawing-into-an-image)). To save an image the program m
 generated texture, without drawing it, use `image.save(path)` (see [Saving an
 image](images.md#saving-an-image)).
 
+### Saving an SVG
+
+**`canvas.save_svg(path, transparent=False)`** saves the frame as an SVG file. A PNG holds pixels,
+which blur or turn blocky when they are enlarged. An SVG describes the shapes themselves, so it
+stays sharp at any size, and a drawing program such as Inkscape or Illustrator can edit each shape:
+
+```mojo
+# At the end of `update`: V saves the frame as an SVG.
+if app.input.just_pressed(Key.V):
+    canvas.save_svg("poster.svg")
+```
+
+Choose an SVG for a logo, a large print, a laser cutter or a pen plotter, or a drawing to carry on
+with by hand. Choose a PNG for a picture made of pixels, such as a photo with a filter over it, and
+for sharing where SVGs aren't accepted.
+
+- **Shapes and curves stay shapes and curves**, with their gradients, patterns, strokes, dashes,
+  outer shadows, and clips.
+- **Text is written as the outlines of its letters.** It looks the same on a computer without the
+  font, but a drawing program can't edit its words.
+- **An image is stored in the file as its own pixels**, once, however often it is drawn.
+- **What an SVG can't describe is stored as an image**, at two pixels to the unit, in its place
+  among the shapes: a fill by a [shader](../drawing/shaders.md), an inset shadow, and a few strokes,
+  such as a dashed one inside the edge of a polygon.
+- **A filter, `BlendMode.ADD`, and `BlendMode.SUBTRACT` flatten what is under them.** They work on
+  the pixels already drawn, so everything drawn up to there becomes one image. What is drawn
+  afterwards is written as shapes again.
+
+**Only this frame's shapes are in the file**, so draw the whole picture in the frame that saves it.
+With the autoclear off, what earlier frames left on the screen is stored as an image underneath.
+
+`transparent=True` leaves the background out, as `save_image`'s does. There is no `pixel_scale`,
+since an SVG has no pixels: the file is the design size, and is enlarged where it is used.
+
+**For a pen plotter**, draw lines only. A plotter follows each path with its pen and ignores fills,
+so switch them off with `canvas.disable_fill()`, and leave out the background with
+`transparent=True`.
+
 ### Saving part of the screen
 
 **A rectangle before the path saves only what is inside it**, such as one panel, or the play area
@@ -68,6 +107,9 @@ upright, and cover at least one pixel at that `pixel_scale`; otherwise the progr
 rectangle reaches past the edge of the screen, the frame has nothing, so the file is transparent
 there with `transparent=True`, and black without it.
 
+`save_svg` takes a rectangle in the same way, `canvas.save_svg(left_half, "left-half.svg")`. The
+file is transparent past the edge of the screen either way.
+
 ### When a save fails
 
 **Saving can fail**, such as when the folder has been deleted, the disk is full, or the program may
@@ -87,11 +129,12 @@ if app.input.just_pressed(Key.S):
 ## Naming the files
 
 **Without a path, every capture gets a file of its own.** `save_image()` saves `image-0001.png`,
-then `image-0002.png`, and so on, `save_screenshot()` saves `screenshot-0001.png` and onwards, and
-`start_recording()` saves `recording-0001.gif` and onwards. The files go beside the source file that
-makes the call, as every path does (see [File paths](../data/files.md#file-paths)). The first
-capture of a run looks for the highest number already in the folder and carries on from there, so a
-new run never replaces what an earlier one saved.
+then `image-0002.png`, and so on, `save_svg()` saves `image-0001.svg` and onwards,
+`save_screenshot()` saves `screenshot-0001.png` and onwards, and `start_recording()` saves
+`recording-0001.gif` and onwards. The files go beside the source file that makes the call, as every
+path does (see [File paths](../data/files.md#file-paths)). The first capture of a run looks for the
+highest number already in the folder and carries on from there, so a new run never replaces what an
+earlier one saved.
 
 **With a path, the file is saved there**, replacing a file already there, so
 `save_image("poster.png")` always leaves one `poster.png`, the latest. The folder must exist
