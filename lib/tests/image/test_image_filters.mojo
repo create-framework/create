@@ -455,6 +455,20 @@ def test_blend_outside_the_other_image_keeps_this_one() raises -> None:
                 assert_equal(blended.pixel(x, y), base.pixel(x, y))
 
 
+def test_blend_fills_a_transparent_background_until_masked() raises -> None:
+    var sprite = _patterned(6, 5, 1, alpha=True)
+    var paper = _patterned(6, 5, 2, alpha=False)
+    var blended = sprite.blend(paper, BlendMode.MULTIPLY)
+    var masked = blended.mask(sprite.threshold(0))
+    for y in range(5):
+        for x in range(6):
+            var alpha = sprite.pixel(x, y).alpha
+            assert_equal(blended.pixel(x, y).alpha, 255)
+            if alpha == 0:
+                assert_equal(blended.pixel(x, y), paper.pixel(x, y))
+            assert_equal(masked.pixel(x, y).alpha, alpha)
+
+
 def test_blend_is_a_new_image() raises -> None:
     var base = _patterned(2, 2, 1, alpha=False)
     assert_true(base.blend(base)._id != base._id)

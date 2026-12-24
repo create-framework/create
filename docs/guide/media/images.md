@@ -189,9 +189,9 @@ Two methods combine an image with a second one, each returning a new image:
   background, as a PNG often is, or white on black, as a grayscale JPEG is. The image keeps its
   colours, and a mask of another size is stretched to fit, as `resize` stretches it.
 - **`image.blend(other, mode)`** blends `other` into the image by a blend mode, such as
-  `BlendMode.SCREEN` for a light leak over a photo or `BlendMode.MULTIPLY` for a texture over a
-  sprite (see [Tint, opacity, and blend modes](../drawing/style.md#tint-opacity-and-blend-modes) for
-  what each mode does). The result has the image's size, with `other` centred on it as
+  `BlendMode.SCREEN` for a light leak over a photo or `BlendMode.MULTIPLY` for a paper texture over
+  a photo (see [Tint, opacity, and blend modes](../drawing/style.md#tint-opacity-and-blend-modes)
+  for what each mode does). The result has the image's size, with `other` centred on it as
   `canvas.image` centres an image; outside `other` the image is unchanged, and what of `other`
   reaches past its edge is cut off. The mode is `BlendMode.NORMAL` if you leave it out, which puts
   `other` over the image, and `blend(other, mode, opacity=0.5)` blends it half as strongly.
@@ -206,8 +206,22 @@ self.lit = photo.blend(Image.load("assets/light-leak.png"), BlendMode.SCREEN)
 
 **`blend` gives the pixels that drawing gives.** `photo.blend(leak, BlendMode.SCREEN)` is what
 drawing `leak` over `photo` with `blend_mode=BlendMode.SCREEN` on an offscreen canvas of the photo's
-size would give, without the canvas. Like the filters, both work through every pixel, so combine
-images once and keep the result.
+size would give, without the canvas.
+
+**Where the image is transparent, `other` shows as it is.** There is nothing there to blend with, so
+an opaque texture blended into a sprite fills the sprite's transparent background too. To keep the
+sprite's outline, mask the result with the sprite's own shape. `sprite.threshold(0)` is that shape:
+every pixel turned white, with its alpha kept.
+
+```mojo
+# In `__init__`, with a `textured` field:
+var sprite = Image.load("assets/hero.png")
+var paper = Image.load("assets/paper.png")
+self.textured = sprite.blend(paper, BlendMode.MULTIPLY).mask(sprite.threshold(0))
+```
+
+Like the filters, `mask` and `blend` work through every pixel, so combine images once and keep the
+result.
 
 ## Drawing into an image
 
