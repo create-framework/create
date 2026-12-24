@@ -1,9 +1,9 @@
-"""Writing an RGBA buffer out as a PNG file.
+"""Writing an RGBA buffer out as a PNG, to a file or as bytes.
 
 The encoder half of what `Image._load_png` does for decoding: libpng's
 *simplified* API, reached through `_DLHandle`, with the 104-byte `png_image`
 control struct laid out by hand. Nothing here knows what the pixels mean: it
-takes a buffer, its extent, and a path, which is what keeps it usable by
+takes a buffer, its extent, and perhaps a path, which is what keeps it usable by
 `Image.save`, by the design-size capture, and by a raw framebuffer screenshot
 whose bytes were never a `MemorySurface`.
 
@@ -53,6 +53,38 @@ def _message(buf: List[UInt8]) -> String:
     return out^
 
 
+def _checked_library(
+    pixels: List[UInt8], width: Int, height: Int
+) raises -> _DLHandle:
+    """libpng, for writing `width` x `height` RGBA `pixels`, once they are
+    known to be that many."""
+    if width <= 0 or height <= 0:
+        raise Error("cannot write a PNG with no area")
+    var need = width * height * 4
+    if len(pixels) < need:
+        raise Error(
+            "cannot write the PNG (need ",
+            need,
+            " bytes, got ",
+            len(pixels),
+            ")",
+        )
+    try:
+        return load_library("libpng16", 16)
+    except:
+        raise Error("cannot write the PNG (PNG library unavailable)")
+
+
+def _control(width: Int, height: Int) -> List[UInt8]:
+    """The control struct for a `width` x `height` RGBA image."""
+    var img = List[UInt8](length=_PNG_IMAGE_SIZE, fill=0)
+    _put_u32(img, 8, _PNG_IMAGE_VERSION)
+    _put_u32(img, 12, width)
+    _put_u32(img, 16, height)
+    _put_u32(img, 20, _PNG_FORMAT_RGBA)
+    return img^
+
+
 def write_png(
     pixels: List[UInt8],
     width: Int,
@@ -69,29 +101,12 @@ def write_png(
     explicitly, so a silent no-op would be the worse failure. The error
     names `path` but not the call: the caller adds its own name.
     """
-    if width <= 0 or height <= 0:
-        raise Error("cannot write a PNG with no area: ", path)
-    var need = width * height * 4
-    if len(pixels) < need:
-        raise Error(
-            "cannot write the PNG (need ",
-            need,
-            " bytes, got ",
-            len(pixels),
-            "): ",
-            path,
-        )
-
     var lib: _DLHandle
     try:
-        lib = load_library("libpng16", 16)
-    except:
-        raise Error("cannot write the PNG (PNG library unavailable): ", path)
-    var img = List[UInt8](length=_PNG_IMAGE_SIZE, fill=0)
-    _put_u32(img, 8, _PNG_IMAGE_VERSION)
-    _put_u32(img, 12, width)
-    _put_u32(img, 16, height)
-    _put_u32(img, 20, _PNG_FORMAT_RGBA)
+        lib = _checked_library(pixels, width, height)
+    except e:
+        raise Error(e, ": ", path)
+    var img = _control(width, height)
     var cpath = cstr(path)
 
     var ok = lib.call["png_image_write_to_file", Int](
@@ -110,3 +125,46 @@ def write_png(
     _ = img^
     if ok == 0:
         raise Error("cannot write the PNG (", why.lower(), "): ", path)
+
+
+def encode_png(
+    pixels: List[UInt8], width: Int, height: Int
+) raises -> List[UInt8]:
+    """The bytes of the PNG `write_png` writes for the same `pixels`, for an
+    image inside another file."""
+    var lib = _checked_library(pixels, width, height)
+    # libpng compresses the image either way, so it is given room for one
+    # that doesn't compress, `PNG_IMAGE_PNG_SIZE_MAX` in png.h, rather than
+    # asked for the size first, which would compress it twice.
+    var rows = (4 * width + 1) * height
+    var most = (
+        rows
+        + (rows >> 12)
+        + (rows >> 14)
+        + (rows >> 25)
+        + 13  # zlib's own overhead
+        + 12 * (rows // 8192 + 1)  # one header for each chunk of pixels
+        + 1024  # the signature and the other chunks
+    )
+    var bytes = List[UInt8](length=most, fill=0)
+    var length = Array[UInt64, 1](fill=UInt64(most))
+    var img = _control(width, height)
+    var ok = lib.call["png_image_write_to_memory", Int](
+        img.unsafe_ptr(),
+        bytes.unsafe_ptr(),
+        length.unsafe_ptr(),  # the room, then the bytes written
+        Int(0),  # convert_to_8bit: the buffer is already 8-bit
+        pixels.unsafe_ptr(),
+        Int(0),  # row_stride: rows are packed
+        Int(0),  # colormap: none
+    )
+    var why = _message(img)
+    var written = Int(length[0])
+    # FFI rule 1, as in `write_png`.
+    _ = length^
+    _ = pixels
+    _ = img^
+    if ok == 0:
+        raise Error("cannot write the PNG (", why.lower(), ")")
+    bytes.resize(written, 0)
+    return bytes^

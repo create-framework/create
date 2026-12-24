@@ -1,5 +1,5 @@
-"""Byte decoding shared by the file and FFI readers: little-endian integers,
-C strings, and base64.
+"""Byte decoding and encoding shared by the file and FFI code: little-endian
+integers, C strings, and base64.
 
 A leaf module: it imports nothing and nothing re-exports it. The image
 decoders in `image`, the FreeType struct readers in `text`, the PNG and GIF
@@ -88,3 +88,25 @@ def decode_base64(text: StringSlice) -> List[UInt8]:
         o += 3
     bytes.resize(len(bytes) - padding, 0)
     return bytes^
+
+
+def encode_base64(bytes: List[UInt8]) -> String:
+    """`bytes` in standard base64, padded to a whole number of four-character
+    groups, with no line breaks: how a text file holds an image."""
+    var alphabet = (
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    ).as_bytes()
+    var length = len(bytes)
+    var text = List[UInt8](length=(length + 2) // 3 * 4, fill=UInt8(ord("=")))
+    var o = 0
+    for i in range(0, length, 3):
+        # The bytes of this group: three, but for the last one.
+        var count = min(length - i, 3)
+        var group = 0
+        for k in range(3):
+            group = group << 8 | (Int(bytes[i + k]) if k < count else 0)
+        # `count` bytes need one more character than there are of them.
+        for k in range(count + 1):
+            text[o + k] = alphabet[(group >> (18 - 6 * k)) & 0x3F]
+        o += 4
+    return String(unsafe_from_utf8=text)
