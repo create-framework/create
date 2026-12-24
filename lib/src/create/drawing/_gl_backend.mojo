@@ -2094,7 +2094,7 @@ struct GLRenderer(Movable):
         The other modes cannot be written against straight alpha (`MULTIPLY`
         needs `s * a * d`, `SCREEN` needs `s * a * (1 - d)`), so the shader
         premultiplies for them, and each becomes one fixed-function equation
-        matching `_raster._blend_lanes`:
+        matching `blend_mode._blend_lanes`:
 
         | Mode | Colour |
         |---|---|

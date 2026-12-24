@@ -1,3 +1,6 @@
+from std.math import max, min
+
+
 struct BlendMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """How a shape, glyph, or image combines with what is already rendered.
 
@@ -63,3 +66,57 @@ struct BlendMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             writer.write("BlendMode.SCREEN")
         else:
             writer.write("BlendMode(", self.value, ")")
+
+
+def _blend_lanes[
+    w: Int
+](
+    src: SIMD[DType.uint32, w],
+    dst: SIMD[DType.uint32, w],
+    a: SIMD[DType.uint32, w],
+    mode: BlendMode,
+) -> SIMD[DType.uint32, w]:
+    """`w // 4` RGBA pixels of `dst` with `src` composited by `mode`.
+
+    Lanes are widened bytes, 0 to 255. `src` carries `255` in its alpha
+    lanes rather than the colour's alpha, as in `_raster.fill_span`, and `a`
+    holds each pixel's alpha in all four of its lanes. Every mode is the
+    lerp from `dst` towards its blend result by `a`, except `ADD` and
+    `SUBTRACT`, which add or take away `src * a` outright; the alpha lanes
+    composite source-over in every mode. The one formula for all modes but
+    `NORMAL`, so `_raster.blend` and `_raster.fill_span` cannot disagree
+    about one.
+
+    Those formulas hold over an opaque `dst`. Over a translucent one, the
+    mode applies only as far as `dst` is there: as `Color.over` does, the
+    source counts by its alpha times what of it `dst` doesn't cover, and the
+    mode's result by `dst`'s alpha. So over a transparent pixel every mode
+    leaves the source as it is, rather than blending it with black.
+    """
+    var av = a
+    var iav = SIMD[DType.uint32, w](255) - a
+    var over = (src * av + dst * iav) // 255
+    var blended = over
+    if mode == BlendMode.ADD:
+        blended = min(dst + src * av // 255, SIMD[DType.uint32, w](255))
+    elif mode == BlendMode.SUBTRACT:
+        blended = dst - min(dst, src * av // 255)
+    elif mode == BlendMode.MULTIPLY:
+        blended = ((src * dst // 255) * av + dst * iav) // 255
+    elif mode == BlendMode.SCREEN:
+        blended = ((src + dst - src * dst // 255) * av + dst * iav) // 255
+    var alpha_lane = SIMD[DType.bool, w](fill=False)
+    comptime for i in range(3, w, 4):
+        alpha_lane[i] = True
+    var full = SIMD[DType.uint32, w](255)
+    if alpha_lane.select(dst, full).reduce_min() == 255:
+        return alpha_lane.select(over, blended)
+    # Each pixel's own alpha, in every one of its lanes.
+    var b = SIMD[DType.uint32, w](0)
+    comptime for i in range(w):
+        b[i] = dst[i - i % 4 + 3]
+    var top = av * (full - b)
+    var under = b * 255
+    var total = max(top + under, SIMD[DType.uint32, w](1))
+    var mixed = (src * top + blended * under + total // 2) // total
+    return alpha_lane.select(over, mixed)
