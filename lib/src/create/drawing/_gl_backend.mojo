@@ -1327,6 +1327,9 @@ struct GLRenderer(Movable):
         # batch.
         if c.payload.isa[ClearPayload]():
             if c.paint.fill_source:
+                # Before the slot is claimed: changing the mode can flush,
+                # and the new batch wouldn't hold the slot.
+                self._blend_mode(BlendMode.NORMAL)
                 var row = self._fill_slot(c, images)
                 self._clear_shaded(c, row, width, height)
             else:
@@ -2007,10 +2010,10 @@ struct GLRenderer(Movable):
     ) raises:
         """A gradient or image `ClearPayload`: one framebuffer-sized quad,
         shaded like a gradient or image fill, `row` the fill's slot
-        (`_fill_slot`). Never a `glClear`, which takes one colour, but an
+        (`_fill_slot`), claimed with the blend mode already `NORMAL`. Never a
+        `glClear`, which takes one colour, but an
         opaque gradient composited over the frame replaces it all the same,
         and it batches with what is around it."""
-        self._blend_mode(BlendMode.NORMAL)
         var w = Float64(width)
         var h = Float64(height)
         var first = self.vertices.count()

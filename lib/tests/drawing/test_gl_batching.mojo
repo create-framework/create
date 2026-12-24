@@ -70,6 +70,23 @@ struct TwoImages(Program):
         canvas.image(b, (20, 0), 16, 16)
 
 
+struct PatternBackgroundAfterBlend(Program):
+    """A pattern background just after a rectangle in another blend mode,
+    with another image drawn over it."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        with canvas.style(blend_mode=BlendMode.ADD):
+            canvas.rectangle((0, 0), 16, 16)
+        canvas.background(Pattern(Image.solid(2, 2, Color(255, 0, 255))))
+        canvas.image(Image.solid(2, 2, Color(0, 255, 255)), (20, 0), 16, 16)
+
+
 def _many_images_color(i: Int) -> Color:
     """The colour of `ManyImages`'s image `i`, a different one for each."""
     return Color(UInt8(i * 19), UInt8(255 - i * 19), 128)
@@ -518,6 +535,23 @@ def _two_images_both_blit(mut win: GLWindow) raises:
     )
 
 
+def _a_pattern_background_keeps_its_image(mut win: GLWindow) raises:
+    # The background sets the blend mode back to `NORMAL`, which flushes. Its
+    # image's slot must belong to the batch after that flush, or the next
+    # image takes the slot and the background shows it instead.
+    var frame = _gpu_frame[PatternBackgroundAfterBlend](win, 64, 64)
+    assert_equal(
+        frame.pixel(12, 32),
+        Color(255, 0, 255),
+        "pattern background: shows another image",
+    )
+    assert_equal(
+        frame.pixel(52, 32),
+        Color(0, 255, 255),
+        "pattern background: image over it",
+    )
+
+
 def _images_share_a_batch_until_the_slots_run_out(mut win: GLWindow) raises:
     # Each image takes an image slot of its own, so as many images as there
     # are slots ride in one batch, one more breaks it once, and every image
@@ -768,6 +802,7 @@ def test_gl_batching_behaviours() raises -> None:
     var failures = List[String]()
     _check[_a_clear_mid_frame_flushes_the_batch](win, failures)
     _check[_two_images_both_blit](win, failures)
+    _check[_a_pattern_background_keeps_its_image](win, failures)
     _check[_images_share_a_batch_until_the_slots_run_out](win, failures)
     _check[_strokes_over_themselves_composite_once_each](win, failures)
     _check[_a_clip_change_clears_the_last_clip](win, failures)
