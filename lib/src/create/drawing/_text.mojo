@@ -3,6 +3,8 @@ from std.memory import ArcPointer
 from std.math import floor, max, min
 from create.geometry import Align
 from create.color.color import Color
+from create.math.point import Point
+from create.text._glyph_outline import _GlyphOutline
 from create.text.font import (
     Font,
     _GlyphInfo,
@@ -18,6 +20,8 @@ from ._surface import Surface
 
 comptime _MAX_SIZE = 4095
 """The largest pixel size text is rasterised at: 12 bits of the glyph key."""
+comptime _CODEPOINT_MASK = (1 << 21) - 1
+"""The bits of a glyph key that hold its codepoint, the lowest."""
 comptime _MAX_WEIGHT = 1023
 """The largest weight a key can hold, 10 bits; faces stop at 900 anyway."""
 comptime _MAX_BLUR = 511
@@ -97,6 +101,19 @@ struct PlacedGlyph(Copyable, Movable):
         self.height = height
 
 
+struct PlacedOutline(Copyable, Movable):
+    """One glyph of a string laid out as curves, in local units, y up."""
+
+    var outline: _GlyphOutline
+    """In ems: the style's font size is what one of them measures."""
+    var position: Point
+    """Where the glyph's pen is, on its line's baseline."""
+
+    def __init__(out self, var outline: _GlyphOutline, position: Point):
+        self.outline = outline^
+        self.position = position
+
+
 comptime _NEWLINE = 10
 comptime _CARRIAGE_RETURN = 13
 comptime _SPACE = 32
@@ -145,6 +162,29 @@ struct _Run(Movable):
 
     def end_line(mut self, start: Int, end: Int):
         self.lines.append(_Line(start, end, self.width(start, end)))
+
+
+def _shift(align: Align) -> Float64:
+    """How much of a line's width lies left of the anchor: none, half, or
+    all of it."""
+    if align._right():
+        return 1.0
+    return 0.0 if align._left() else 0.5
+
+
+def _first_baseline(
+    metrics: Tuple[Int, Int, Int], lines: Int, align: Align
+) -> Int:
+    """How far below the anchor the first of `lines` baselines lies, in
+    pixels, for a face with these vertical `metrics`: `align` anchors the box
+    from the first line's ascent to the last line's descent."""
+    var (ascent, descent, line_height) = metrics
+    var block = (lines - 1) * line_height
+    if align._top():
+        return ascent
+    if align._bottom():
+        return descent - block
+    return (ascent + descent - block) // 2
 
 
 struct TextRenderer(Movable):
@@ -308,30 +348,31 @@ struct TextRenderer(Movable):
             blurred.pixels = mask.pixels.copy()
             self._glyphs[key] = ArcPointer(blurred^)
             return key
-        # Both faces are set to the requested weight here rather than at the
-        # call site, because this is the only place either one rasterises.
-        # A copy shares the face, so this is where it rasterises.
-        var face = self._fonts[slot].copy()
         # FreeType's offsets are in 64ths of a pixel, with y up.
         comptime step = 64 // _SUBPIXELS
         var dx = (offset % _SUBPIXELS) * step
         var dy = -(offset // _SUBPIXELS) * step
-        if len(self._fallback_font) > 0 and not face.has_glyph(codepoint):
-            # Italic text falls back to the fallback's italic. The key names
-            # the primary face's slot, so the two never share an entry.
-            var fallback = self._fallback_font[0].copy()
-            if face._draws_italic:
-                fallback = fallback._italic()
-            fallback._set_weight(weight)
-            self._glyphs[key] = ArcPointer(
-                fallback._render(codepoint, size, dx, dy)
-            )
-        else:
-            face._set_weight(weight)
-            self._glyphs[key] = ArcPointer(
-                face._render(codepoint, size, dx, dy)
-            )
+        # The key names the primary face's slot, so a glyph from the fallback
+        # never shares an entry with one of the fallback's own.
+        var face = self._glyph_face(slot, codepoint, weight)
+        self._glyphs[key] = ArcPointer(face._render(codepoint, size, dx, dy))
         return key
+
+    def _glyph_face(
+        self, slot: Int, codepoint: Int, weight: Int
+    ) raises -> Font:
+        """The face `codepoint` is drawn in for text in the face in `slot`,
+        set to `weight`: that one, or the fallback where it has no such glyph.
+        Italic text falls back to the fallback's italic."""
+        # A copy shares the face, so its weight is the shared face's.
+        var face = self._fonts[slot].copy()
+        if len(self._fallback_font) > 0 and not face.has_glyph(codepoint):
+            var italic = face._draws_italic
+            face = self._fallback_font[0].copy()
+            if italic:
+                face = face._italic()
+        face._set_weight(weight)
+        return face^
 
     def glyph_mask(
         self, key: Int
@@ -483,27 +524,12 @@ struct TextRenderer(Movable):
         var run = self._measure(slot, s, size, weight, blur_px, wrap, offset)
 
         var metrics = face._vertical_metrics(size)
-        var asc = metrics[0]
-        var desc = metrics[1]
-        var line_height = metrics[2]
-        # From the first baseline to the last.
-        var block = (len(run.lines) - 1) * line_height
         var align = style.text_alignment
-        var baseline_y = y[0]
-        if align._top():
-            baseline_y += asc
-        elif align._bottom():
-            baseline_y += desc - block
-        else:
-            baseline_y += (asc + desc - block) // 2
+        var baseline_y = y[0] + _first_baseline(metrics, len(run.lines), align)
 
         var placed = List[PlacedGlyph]()
         for ref line in run.lines:
-            var cx = x[0]
-            if align._right():
-                cx -= line.width
-            elif not align._left():
-                cx -= line.width // 2
+            var cx = x[0] - Int(Float64(line.width) * _shift(align))
             for i in range(line.start, line.end):
                 # Bound by reference: the mask stays in the cache rather than
                 # being copied out of it once per character.
@@ -520,7 +546,56 @@ struct TextRenderer(Movable):
                             g.height,
                         )
                     )
-            baseline_y += line_height
+            baseline_y += metrics[2]
+        return placed^
+
+    def layout_outlines(
+        mut self,
+        s: String,
+        style: TextStyle,
+        pixel_scale: Float64,
+        wrap: Float64 = NO_WRAP,
+    ) raises -> List[PlacedOutline]:
+        """Place `s` around the origin as curves, in local units, y up: what
+        `layout` places as masks at `pixel_scale` pixels to the unit, wrapped
+        at `wrap` pixels.
+
+        The lines are the ones `layout` breaks, and sit where it puts them. A
+        glyph follows the one before it by its own advance, which a mask's
+        rounds to a whole pixel, so letters are spaced evenly at any size, and
+        a line may be a little narrower or wider than its masks. A glyph that
+        draws nothing is left out.
+        """
+        var size = _pixel_size(style, pixel_scale)
+        var face = self._face(style)
+        var slot = self._slot(face)
+        var weight = _key_weight(style)
+        var run = self._measure(slot, s, size, weight, 0, wrap)
+
+        var metrics = face._vertical_metrics(size)
+        var align = style.text_alignment
+        var baseline = _first_baseline(metrics, len(run.lines), align)
+
+        var placed = List[PlacedOutline]()
+        for ref line in run.lines:
+            var first = len(placed)
+            var pen = 0.0
+            for i in range(line.start, line.end):
+                var codepoint = run.keys[i] & _CODEPOINT_MASK
+                var drawn_in = self._glyph_face(slot, codepoint, weight)
+                var outline = drawn_in._outline(codepoint)
+                var advance = outline.advance * style.font_size
+                if len(outline.contours) > 0:
+                    placed.append(
+                        PlacedOutline(
+                            outline^,
+                            Point(pen, -Float64(baseline) / pixel_scale),
+                        )
+                    )
+                pen += advance
+            for i in range(first, len(placed)):
+                placed[i].position.x -= pen * _shift(align)
+            baseline += metrics[2]
         return placed^
 
     def laid(self, placed: List[PlacedGlyph]) raises -> List[LaidGlyph]:
