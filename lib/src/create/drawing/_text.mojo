@@ -549,6 +549,25 @@ struct TextRenderer(Movable):
             baseline_y += metrics[2]
         return placed^
 
+    def has_outlines(
+        mut self, s: String, style: TextStyle, pixel_scale: Float64
+    ) raises -> Bool:
+        """Whether `layout_outlines` can place every glyph of `s` that
+        `layout` draws: false where a font holds one only as a bitmap."""
+        var size = _pixel_size(style, pixel_scale)
+        var slot = self._slot(self._face(style))
+        var weight = _key_weight(style)
+        var run = self._measure(slot, s, size, weight, 0)
+        for key in run.keys:
+            ref mask = self._glyphs[key][]
+            if mask.width == 0 or mask.height == 0:
+                continue
+            var codepoint = key & _CODEPOINT_MASK
+            var drawn_in = self._glyph_face(slot, codepoint, weight)
+            if len(drawn_in._outline(codepoint).contours) == 0:
+                return False
+        return True
+
     def layout_outlines(
         mut self,
         s: String,
