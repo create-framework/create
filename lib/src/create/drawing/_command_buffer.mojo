@@ -7,7 +7,7 @@ draws: it is the seam between recording and replay.
 """
 
 from ._clip import _Clip
-from ._command import ClearPayload, RenderCommand, _clear_is_opaque
+from ._command import ClearPayload, RenderCommand, _fill_is_opaque
 
 
 struct CommandBuffer(Movable):
@@ -88,7 +88,7 @@ struct CommandBuffer(Movable):
         self.recorded += 1
         if (
             c.clip == 0
-            and _clear_is_opaque(c)
+            and _fill_is_opaque(c)
             and len(self.commands) > 0
             and self.commands[len(self.commands) - 1].payload.isa[
                 ClearPayload
@@ -150,7 +150,7 @@ struct CommandBuffer(Movable):
             len(self.commands) > 0
             and self.commands[0].payload.isa[ClearPayload]()
             and self.commands[0].clip == 0
-            and _clear_is_opaque(self.commands[0])
+            and _fill_is_opaque(self.commands[0])
         ):
             return
         clear.clip = 0

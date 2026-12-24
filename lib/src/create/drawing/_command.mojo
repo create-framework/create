@@ -609,13 +609,13 @@ def filter_command(
     return RenderCommand(FilterPayload(w, h), screen, s)
 
 
-def _clear_is_opaque(c: RenderCommand) -> Bool:
-    """Whether the clear `c` hides everything under it."""
+def _fill_is_opaque(c: RenderCommand) -> Bool:
+    """Whether `c`'s fill hides everything under it."""
     if c.paint.fill_source:
         ref source = c.paint.fill_source.value()
         # Whether an image is opaque throughout would cost a scan of its
         # pixels on every record, and a shader's colours are known only when
-        # it shades, so a clear with either always blends.
+        # it shades, so either always blends.
         return source.isa[Gradient]() and source[Gradient]._opaque()
     return c.paint.fill_color.alpha == 255
 
