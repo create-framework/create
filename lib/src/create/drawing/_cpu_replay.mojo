@@ -153,6 +153,13 @@ def _fill_paint(c: RenderCommand, m: Transform) -> FillPaint:
     )
 
 
+def _frame_scale(scale: Float64, pre: Transform) -> Float64:
+    """The pixels to a unit that commands were recorded at, for a replay at
+    `scale` whose `pre` maps the frame's pixels to its own. A shadow is moved
+    in the frame's pixels, before `pre`."""
+    return scale / abs(pre._xx)
+
+
 def _blurred_shadow[
     o: Origin[mut=True]
 ](s: Surface[o], sh: RenderCommand, scale: Float64, m: Transform):
@@ -1311,7 +1318,7 @@ struct CpuReplay(Movable):
         var text = c.payload.isa[TextPayload]()
         var image = c.payload.isa[ImagePayload]()
         if casts_outer_shadow(c):
-            var sh = shadow_command(c, scale)
+            var sh = shadow_command(c, _frame_scale(scale, pre))
             var sm = pre @ sh.transform
             var blur = shadow_blur_px(c, sm, scale)
             if blur == 0:
@@ -1350,7 +1357,7 @@ struct CpuReplay(Movable):
                 ref placed = p.shadow.value()
                 p.reach((placed.y, placed.y + placed.mask.height))
         if casts_inset_shadow(c):
-            var sm = pre @ shadow_transform(c, scale)
+            var sm = pre @ shadow_transform(c, _frame_scale(scale, pre))
             var grid = self.antialiasing._cpu_grid()
             if text or image:
                 p.inset_layer = inset_layer(
@@ -1545,7 +1552,7 @@ struct CpuReplay(Movable):
         # An outer shadow is the command's silhouette, replayed under it
         # through this same dispatch.
         if casts_outer_shadow(c):
-            var sh = shadow_command(c, scale)
+            var sh = shadow_command(c, _frame_scale(scale, pre))
             var sm = pre @ sh.transform
             var blur = shadow_blur_px(c, sm, scale)
             if blur == 0:
