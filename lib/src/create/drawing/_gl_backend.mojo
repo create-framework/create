@@ -337,6 +337,13 @@ vec4 premultiplied(vec4 c) {
     return vec4(c.rgb * c.a, c.a);
 }
 
+// Texel index `i` wrapped into an image `n` texels across. In integers,
+// since a driver may round a float division, and so `mod(n, n)`, either
+// way; and never `%` of a negative number, which GLSL 3.30 leaves undefined.
+int wrapped(int i, int n) {
+    return i >= 0 ? i % n : n - 1 - (-1 - i) % n;
+}
+
 // An image fill: `_image_fill.mojo`'s `_ImageFill._sample`, term for term.
 // Bilinear by hand between the four nearest texels rather than through
 // `GL_REPEAT`: a texture's wrap mode belongs to the texture, and the same
@@ -345,14 +352,16 @@ vec4 image_fill(vec2 uv, float slot, bool cover, vec2 size) {
     vec2 p = uv - 0.5;
     vec2 f = floor(p);
     vec2 t = p - f;
-    vec2 lo = f;
-    vec2 hi = f + 1.0;
+    // Rounded, since interpolation may leave `size` just under a whole number.
+    ivec2 n = ivec2(size + 0.5);
+    ivec2 lo = ivec2(f);
+    ivec2 hi = lo + 1;
     if (cover) {
-        lo = clamp(lo, vec2(0.0), size - 1.0);
-        hi = clamp(hi, vec2(0.0), size - 1.0);
+        lo = clamp(lo, ivec2(0), n - 1);
+        hi = clamp(hi, ivec2(0), n - 1);
     } else {
-        lo = clamp(mod(lo, size), vec2(0.0), size - 1.0);
-        hi = clamp(mod(hi, size), vec2(0.0), size - 1.0);
+        lo = ivec2(wrapped(lo.x, n.x), wrapped(lo.y, n.y));
+        hi = ivec2(wrapped(hi.x, n.x), wrapped(hi.y, n.y));
     }
     vec4 a = premultiplied(image_fetch(slot, ivec2(lo.x, lo.y)));
     vec4 b = premultiplied(image_fetch(slot, ivec2(hi.x, lo.y)));
