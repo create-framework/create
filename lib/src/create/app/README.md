@@ -156,6 +156,17 @@ outlive the frame, so when the window was exposed this frame (`app.window._expos
 viewport of the last frame presented; a frame whose viewport differs sets `app.time._redraw_needed`,
 which `is_redraw_needed()` reads in `ON_DEMAND`, and is never kept.
 
+**A program without an `update` is a still picture.** `Program.update`'s default only sets
+`state.still`, so a program compiles nothing for it, and `_frame` hands the rest to `_still_frame`.
+At frame 1 that keeps the commands `__init__` recorded (`Backend.keep_picture`), and sets
+`app.time._still`, which makes the loop wait and keep the last image as `ON_DEMAND` does, while
+`frame_mode()` still reads the program's own. It asks for frame 2, since a design size, autoscale,
+or density set in `__init__` applies from there. A later frame that has to be presented, after a
+resize, in a recording, or in a headless run (`app.time._presents_every_frame`), records the picture
+again (`Backend.record_picture`), with each command's transform moved to the window's new mapping,
+and its curved shapes flattened again. Both replays and every capture then see an ordinary frame.
+The picture always opens with a clear, since each frame of it is the whole picture.
+
 **A kept frame is held to the display's rate.** Presenting waits for the display (vsync), which is
 what paces a frame, so a kept frame, which presents nothing, would otherwise end at once. A stream
 of events, such as a fast mouse's, would then run hundreds of frames a second. `_finish_frame` is

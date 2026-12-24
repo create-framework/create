@@ -75,6 +75,7 @@ def _run_headless_gl(
     state._backend[].antialiasing = antialiasing
     state.color_scheme = color_scheme
     var app = App()
+    app.time._presents_every_frame = True
     app.window.set_design_size(width, height)
     app.window.set_autoscale(autoscale)
     # Before `__init__`, from the arguments, as in the windowed loops.

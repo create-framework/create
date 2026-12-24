@@ -4,7 +4,7 @@
 trait Program
 ```
 
-What `run` and `run_headless` drive: `__init__`, which builds the program at the start of frame 1, then `update` once per frame, frame 1's included.
+What `run` and `run_headless` drive: `__init__`, which builds the program at the start of frame 1, then `update` once per frame, frame 1's included. A program that only draws a still picture leaves `update` out.
 
 One per-frame method, not two. A separate `render` would have to be handed
 a canvas it may not write to and no input at all, which is what forced a
@@ -66,3 +66,8 @@ frame is drawn: it is built fresh, rendered on, and dropped before
 presentation, so it must not be stored anywhere. The first `update`
 draws frame 1, on the canvas `__init__` was given, with
 `app.time.frame_count()` 1 and an `app.time.delta` of 0.
+
+Leave it out for a still picture: what `__init__` drew then stays on
+screen, drawn again at the window's new size when that changes, and
+the program waits without using the CPU or the GPU. A program that
+moves, or reads input, needs an `update`.

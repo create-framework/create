@@ -169,6 +169,9 @@ struct _PersistentCanvasState(Movable):
     """Whether the last frame's program drew anything, as `Canvas._drew`
     says, set by the loop's `step`. A windowed loop in
     `FrameMode.ON_DEMAND` keeps the last image when it didn't."""
+    var still: Bool
+    """Whether the program has no `update` of its own, which the default
+    `Program.update` says, so what `__init__` drew is its picture."""
     var letterbox_color: Color
     """The window's letterbox colour as the frame began, handed over by
     `App._new_canvas`: what a `save_screenshot` paints the bars in, since
@@ -182,6 +185,7 @@ struct _PersistentCanvasState(Movable):
         self.style = _ResolvedStyle._starting(self.color_scheme)
         self.camera = Camera()
         self.drew = True
+        self.still = False
         self.letterbox_color = Color.BLACK
 
     def _set_viewport(
@@ -682,6 +686,25 @@ struct Canvas(Movable, _GeometryTarget):
         ref backend = self._state._backend[]
         return backend.buffer.recorded != backend.buffer.opened_at
 
+    def _is_empty(self) -> Bool:
+        """Whether the frame holds nothing the program drew, only the clear
+        it opened with, if that. Unlike `_drew`, a setting such as the
+        autoclear or the colour scheme doesn't count as drawing."""
+        ref buffer = self._state._backend[].buffer
+        return len(buffer.commands) == (1 if buffer.autoclear_head else 0)
+
+    def _keep_picture(mut self):
+        """Keep what `__init__` drew as the still picture. It always opens
+        with a clear, even with the autoclear off: that keeps the last
+        frame's pixels, and every frame of a still picture is the whole of
+        it."""
+        self.set_autoclear_enabled(True)
+        self._state._backend[].keep_picture()
+
+    def _record_picture(mut self):
+        """Record the still picture as this frame, at this frame's size."""
+        self._state._backend[].record_picture(self._base, self._scale)
+
     def _render_letterbox(mut self, color: Color):
         """Record the window area outside the design bounds, in `color`.
 
@@ -1012,7 +1035,11 @@ struct Canvas(Movable, _GeometryTarget):
         Closes on exit, including on an early return or a raise.
         """
         self._check_camera()
-        var capture = RegionCapture(self._transform, self._scale)
+        var capture = RegionCapture(
+            self._transform,
+            self._scale,
+            self._state._backend[].buffer.keep_outlines,
+        )
         draw_geometry(shape, capture)
         return _ClipGuard[origin_of(self)](
             _canvas=self, _region=capture.command.take(), _invert=invert
@@ -2451,14 +2478,28 @@ struct Canvas(Movable, _GeometryTarget):
 
     def _ellipse(mut self, e: Ellipse):
         self._check_camera()
-        self._state._backend[].buffer.record(
-            shape_command(e, self._transform, self._style, self._scale)
+        ref buffer = self._state._backend[].buffer
+        buffer.record(
+            shape_command(
+                e,
+                self._transform,
+                self._style,
+                self._scale,
+                keep_outline=buffer.keep_outlines,
+            )
         )
 
     def _capsule(mut self, c: Capsule):
         self._check_camera()
-        self._state._backend[].buffer.record(
-            shape_command(c, self._transform, self._style, self._scale)
+        ref buffer = self._state._backend[].buffer
+        buffer.record(
+            shape_command(
+                c,
+                self._transform,
+                self._style,
+                self._scale,
+                keep_outline=buffer.keep_outlines,
+            )
         )
 
     def _triangle(mut self, t: Triangle):
@@ -2469,20 +2510,41 @@ struct Canvas(Movable, _GeometryTarget):
 
     def _sector(mut self, s: Sector):
         self._check_camera()
-        self._state._backend[].buffer.record(
-            shape_command(s, self._transform, self._style, self._scale)
+        ref buffer = self._state._backend[].buffer
+        buffer.record(
+            shape_command(
+                s,
+                self._transform,
+                self._style,
+                self._scale,
+                keep_outline=buffer.keep_outlines,
+            )
         )
 
     def _polygon(mut self, p: Polygon):
         self._check_camera()
-        self._state._backend[].buffer.record(
-            shape_command(p, self._transform, self._style, self._scale)
+        ref buffer = self._state._backend[].buffer
+        buffer.record(
+            shape_command(
+                p,
+                self._transform,
+                self._style,
+                self._scale,
+                keep_outline=buffer.keep_outlines,
+            )
         )
 
     def _shape(mut self, p: Shape):
         self._check_camera()
-        self._state._backend[].buffer.record(
-            shape_command(p, self._transform, self._style, self._scale)
+        ref buffer = self._state._backend[].buffer
+        buffer.record(
+            shape_command(
+                p,
+                self._transform,
+                self._style,
+                self._scale,
+                keep_outline=buffer.keep_outlines,
+            )
         )
 
     def _line(mut self, l: Line):

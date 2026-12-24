@@ -559,5 +559,25 @@ def test_a_recording_failure_no_call_reports_raises_as_the_run_ends() raises:
     assert_true(not exists(_BLOCKED + ".partial"), "the partial file is gone")
 
 
+comptime _STILL = "/tmp/mojo_create_test_record_still.gif"
+
+
+struct RecordsAStill(Program):
+    """Red, with no `update` to draw it again."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.RED)
+        canvas.start_recording(_STILL, frames=3)
+
+
+def test_a_still_program_records_its_picture_in_every_frame() raises -> None:
+    _ = run_headless[RecordsAStill](20, 20, 20)
+    var gif = decode_gif(_STILL)
+    assert_true(len(gif.frames) > 0)
+    for i in range(len(gif.frames)):
+        assert_equal(_rgb(gif, i, 10, 10)[0], 255)
+        assert_equal(_rgb(gif, i, 10, 10)[1], 0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

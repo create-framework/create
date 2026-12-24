@@ -72,6 +72,14 @@ struct Resources(Movable):
         self.interned_ids[source] = id
         return id
 
+    def keep_image(mut self, id: Int):
+        """Count the interned image `id` as used this frame, for a still
+        picture, which may draw it again without interning it again."""
+        try:
+            self.images[id].last_used = self.frame
+        except:
+            pass  # unreachable: a still picture's images never expire
+
     def expire_images(mut self) raises -> List[Int]:
         """Advance the frame clock and drop every image no render has used
         for `IMAGE_KEEP_FRAMES` frames, returning their ids so a GPU present

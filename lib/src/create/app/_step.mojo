@@ -1,3 +1,5 @@
+from std.sys import stderr
+
 from create.drawing.canvas import Canvas, _PersistentCanvasState
 from create.app.app import App
 from ._driver import _Driver
@@ -27,7 +29,11 @@ def first_step(
     state._backend[].captures.clock = app.time.real_elapsed
     var canvas = app._new_canvas(state^)
     try:
+        # Only `__init__`'s drawing can become a still picture, which
+        # flattens its curves again at each size.
+        canvas._state._backend[].buffer.keep_outlines = True
         driver.build(app, canvas)
+        canvas._state._backend[].buffer.keep_outlines = False
         # `update` starts from the style `__init__` left, as every later
         # frame does, and from no transform.
         canvas._keep_style_and_reset_transform()
@@ -90,7 +96,42 @@ def _frame(
     # Read before the letterbox, which the loop records, not the program. A
     # new letterbox colour is a change the frame has to show, as a draw is.
     var drew = canvas._drew() or app.window.letterbox_color() != bars
+    if canvas._state.still:
+        drew = _still_frame(app, canvas)
     # Recorded last, so it doubles as the clip for anything rendered out of
     # bounds: the replay honours the buffer's order.
     canvas._render_letterbox(app.window.letterbox_color())
     return drew
+
+
+def _still_frame(mut app: App, mut canvas: Canvas) -> Bool:
+    """The frame of a program without an `update`; return whether it changed
+    the picture, for `_frame` to report.
+
+    Frame 1 keeps what `__init__` drew, with a warning if that is nothing,
+    and makes the loop wait for events. A later frame records the
+    picture again when it is to be presented, such as after the window is
+    resized, and is otherwise dropped, leaving the last image up.
+    """
+    ref backend = canvas._state._backend[]
+    if not backend.picture:
+        if canvas._is_empty() and not app.window._closing:
+            print(_NOTHING_DRAWN, file=stderr)
+        canvas._keep_picture()
+        app.time._still = True
+        # A design size, autoscale, or density `__init__` set applies from
+        # frame 2, which would otherwise wait for an event.
+        app.time.request_frame()
+        return True
+    if not app.time._keeps_last_image(False, Bool(backend.captures.recording)):
+        canvas._record_picture()
+    return False
+
+
+comptime _NOTHING_DRAWN = (
+    "create: warning: the program has no update, and its __init__ draws"
+    " nothing, so it shows an empty window. If it has an update, declare it as"
+    " `def update(mut self, mut app: App, mut canvas: Canvas) raises:`"
+)
+"""What a program that shows nothing prints: the likely sign of an `update`
+misspelt or declared with other parameters, which the default hides."""

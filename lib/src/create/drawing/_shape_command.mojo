@@ -4,12 +4,14 @@
 call records for it, in `style`, mapped by `transform`. Ellipses, capsules,
 `Shape`s, and rounded polygons and sectors are flattened here, as finely as
 a circle of their radius is drawn at that transform and `scale`, so every
-replay sees a plain polygon. `Canvas`'s geometry primitives record these,
+replay sees a plain polygon; `flatten_again` flattens one a still picture kept
+afresh. `Canvas`'s geometry primitives record these,
 and `RegionCapture` takes the one a `clip` region draws as, so a clip and a
 fill of the same shape are the same command but for its style.
 """
 
 from std.math import max
+from std.memory import ArcPointer
 from create.math import TAU
 
 from create.geometry.bezier import Bezier
@@ -37,6 +39,7 @@ from create.math.vector import Vector
 
 from ._clip import clip_style
 from ._command import (
+    CurvedOutline,
     PolygonPayload,
     RenderCommand,
     bezier_chain_command,
@@ -92,7 +95,12 @@ def shape_command(
 
 
 def shape_command(
-    e: Ellipse, transform: Transform, style: _ResolvedStyle, scale: Float64
+    e: Ellipse,
+    transform: Transform,
+    style: _ResolvedStyle,
+    scale: Float64,
+    *,
+    keep_outline: Bool = False,
 ) -> RenderCommand:
     """The polygon through the ellipse's outline, flattened as finely as a
     circle of its larger radius is drawn, in a multiple of four segments so
@@ -108,6 +116,7 @@ def shape_command(
             @ Transform(rotation=e.rotation),
             style,
             scale,
+            keep_outline=keep_outline,
         )
     if e._is_flat():
         return rect_command(
@@ -115,11 +124,19 @@ def shape_command(
         )
     var radius_px = max(e.width, e.height) / 2.0 * pixel_scale(transform, scale)
     var segments = (circle_segments(radius_px) + 3) // 4 * 4
-    return polygon_command(transform, style, e._vertices(segments))
+    var command = polygon_command(transform, style, e._vertices(segments))
+    if keep_outline:
+        _keep_outline(command, CurvedOutline(e))
+    return command^
 
 
 def shape_command(
-    c: Capsule, transform: Transform, style: _ResolvedStyle, scale: Float64
+    c: Capsule,
+    transform: Transform,
+    style: _ResolvedStyle,
+    scale: Float64,
+    *,
+    keep_outline: Bool = False,
 ) -> RenderCommand:
     """The polygon through the capsule's outline, each half circle in half
     the chords a circle of its radius is drawn with, its gradient spanning
@@ -137,7 +154,7 @@ def shape_command(
         (circle_segments(c.radius * pixel_scale(transform, scale)) + 1) // 2, 2
     )
     var b = c.bounds()
-    return framed_polygon_command(
+    var command = framed_polygon_command(
         transform,
         style,
         c._vertices(steps),
@@ -146,6 +163,9 @@ def shape_command(
         b.width / 2.0,
         b.height / 2.0,
     )
+    if keep_outline:
+        _keep_outline(command, CurvedOutline(c))
+    return command^
 
 
 def shape_command(
@@ -165,7 +185,12 @@ def shape_command(
 
 
 def shape_command(
-    s: Sector, transform: Transform, style: _ResolvedStyle, scale: Float64
+    s: Sector,
+    transform: Transform,
+    style: _ResolvedStyle,
+    scale: Float64,
+    *,
+    keep_outline: Bool = False,
 ) -> RenderCommand:
     """Rounded, the polygon through the sector's outline, its curves
     flattened as finely as circles of their radii are drawn; sharp, a
@@ -183,7 +208,7 @@ def shape_command(
         )
     var sf = pixel_scale(transform, scale)
     var fillet = max(radii[0], radii[1])
-    return rounded_sector_command(
+    var command = rounded_sector_command(
         transform,
         style,
         rounded_sector_vertices(
@@ -199,10 +224,18 @@ def shape_command(
         s.position.y,
         s.radius,
     )
+    if keep_outline:
+        _keep_outline(command, CurvedOutline(s))
+    return command^
 
 
 def shape_command(
-    p: Polygon, transform: Transform, style: _ResolvedStyle, scale: Float64
+    p: Polygon,
+    transform: Transform,
+    style: _ResolvedStyle,
+    scale: Float64,
+    *,
+    keep_outline: Bool = False,
 ) -> RenderCommand:
     """The polygon through `p.vertices`, every corner rounded by
     `p.corner_radius` with its fillets flattened now, in local space."""
@@ -210,13 +243,21 @@ def shape_command(
         return polygon_command(transform, style, p.vertices.copy())
     var radius_px = p.corner_radius * pixel_scale(transform, scale)
     var step = TAU / Float64(circle_segments(radius_px))
-    return polygon_command(
+    var command = polygon_command(
         transform, style, rounded_vertices(p.vertices, p.corner_radius, step)
     )
+    if keep_outline:
+        _keep_outline(command, CurvedOutline(p.copy()))
+    return command^
 
 
 def shape_command(
-    p: Shape, transform: Transform, style: _ResolvedStyle, scale: Float64
+    p: Shape,
+    transform: Transform,
+    style: _ResolvedStyle,
+    scale: Float64,
+    *,
+    keep_outline: Bool = False,
 ) -> RenderCommand:
     """The polygon through each of the shape's outlines, one loop apiece,
     every curve flattened now, in local space, as finely as a curve is
@@ -247,6 +288,8 @@ def shape_command(
     )
     c.payload[PolygonPayload].loop_ends = loop_ends^
     c.payload[PolygonPayload].even_odd = p.fill_rule() == FillRule.EVEN_ODD
+    if keep_outline:
+        _keep_outline(c, CurvedOutline(p.copy()))
     return c^
 
 
@@ -256,6 +299,35 @@ def shape_command(
     return line_command(
         transform, style, l.start.x, l.start.y, l.end.x, l.end.y
     )
+
+
+def _keep_outline(mut c: RenderCommand, var outline: CurvedOutline):
+    """Keep in `c`, a polygon, the shape it was flattened from."""
+    c.payload[PolygonPayload].outline = ArcPointer(outline^)
+
+
+def flatten_again(mut c: RenderCommand, scale: Float64):
+    """Flatten the outline `c` keeps, if it keeps one, as finely as its
+    transform and `scale` now ask for. Its paint stays as it was recorded."""
+    if not c.payload.isa[PolygonPayload]():
+        return
+    if not c.payload[PolygonPayload].outline:
+        return
+    var kept = c.payload[PolygonPayload].outline.value()
+    ref outline = kept[]
+    var style = clip_style()  # only the geometry is taken from the command
+    var flat: RenderCommand
+    if outline.isa[Ellipse]():
+        flat = shape_command(outline[Ellipse], c.transform, style, scale)
+    elif outline.isa[Capsule]():
+        flat = shape_command(outline[Capsule], c.transform, style, scale)
+    elif outline.isa[Sector]():
+        flat = shape_command(outline[Sector], c.transform, style, scale)
+    elif outline.isa[Polygon]():
+        flat = shape_command(outline[Polygon], c.transform, style, scale)
+    else:
+        flat = shape_command(outline[Shape], c.transform, style, scale)
+    c.payload = flat.payload.copy()
 
 
 def curves_command(
@@ -284,11 +356,15 @@ struct RegionCapture(_GeometryTarget):
 
     var transform: Transform
     var scale: Float64
+    var keep_outline: Bool
     var command: Optional[RenderCommand]
 
-    def __init__(out self, transform: Transform, scale: Float64):
+    def __init__(
+        out self, transform: Transform, scale: Float64, keep_outline: Bool
+    ):
         self.transform = transform
         self.scale = scale
+        self.keep_outline = keep_outline
         self.command = None
 
     def _rectangle(mut self, r: Rectangle):
@@ -303,12 +379,20 @@ struct RegionCapture(_GeometryTarget):
 
     def _ellipse(mut self, e: Ellipse):
         self.command = shape_command(
-            e, self.transform, clip_style(), self.scale
+            e,
+            self.transform,
+            clip_style(),
+            self.scale,
+            keep_outline=self.keep_outline,
         )
 
     def _capsule(mut self, c: Capsule):
         self.command = shape_command(
-            c, self.transform, clip_style(), self.scale
+            c,
+            self.transform,
+            clip_style(),
+            self.scale,
+            keep_outline=self.keep_outline,
         )
 
     def _triangle(mut self, t: Triangle):
@@ -318,17 +402,29 @@ struct RegionCapture(_GeometryTarget):
 
     def _sector(mut self, s: Sector):
         self.command = shape_command(
-            s, self.transform, clip_style(), self.scale
+            s,
+            self.transform,
+            clip_style(),
+            self.scale,
+            keep_outline=self.keep_outline,
         )
 
     def _polygon(mut self, p: Polygon):
         self.command = shape_command(
-            p, self.transform, clip_style(), self.scale
+            p,
+            self.transform,
+            clip_style(),
+            self.scale,
+            keep_outline=self.keep_outline,
         )
 
     def _shape(mut self, p: Shape):
         self.command = shape_command(
-            p, self.transform, clip_style(), self.scale
+            p,
+            self.transform,
+            clip_style(),
+            self.scale,
+            keep_outline=self.keep_outline,
         )
 
     def _line(mut self, l: Line):

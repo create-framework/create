@@ -420,6 +420,27 @@ def rounded_sector_corners(
     return turns^
 
 
+def sector_vertices(
+    position: Point,
+    r: Float64,
+    start: Float64,
+    sweep: Float64,
+    max_step: Float64,
+) -> List[Point]:
+    """The outline of the sharp sector at `position` with radius `r`, from
+    `start` round by `sweep`: its tip, then its arc in points at most
+    `max_step` radians apart.
+
+    Not `rounded_sector_vertices` with no radius: when the compiled library
+    called that with a constant 0.0 as well as a real radius, Mojo 1.2
+    compiled it as if the radius were always 0.0."""
+    return flattened(
+        [_Turn.sharp(position), _Turn(position, r, start, sweep, _ARC)],
+        max_step,
+        max_step,
+    )
+
+
 def rounded_sector_vertices(
     position: Point,
     r: Float64,

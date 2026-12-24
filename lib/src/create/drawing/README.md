@@ -29,6 +29,7 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_backend_handle.mojo` | `BackendHandle`: how `_PersistentCanvasState` holds its `Backend`: on the heap, built and dropped by the compiled library, reached through `handle[]` |
 | `_resources.mojo` | `Resources`: the text renderer and the interned images, which every replay draws from |
 | `_command_buffer.mojo` | `CommandBuffer`: the frame being recorded: its commands, its `canvas.clip` levels, the record count reads are cached against, and the opening clear `autoclear` switches |
+| `_still_picture.mojo` | `_StillPicture`: what `__init__` drew in a program without an `update`, kept as commands and recorded again under a new window mapping |
 | `_captures.mojo` | `Captures`: the recording's state (GIF writer, slot timing) and a failure that stopped it; the backend does its replays |
 | `_cpu_replay.mojo` | `CpuReplay`: commands rasterised onto a `Surface`: the CPU backend's presents and every capture and read; shadows, clips, and antialiasing around the rasterisers. Handed the images, clips, and antialiasing by `Backend.replay`, as `GLRenderer.render` is |
 | `_raster.mojo` | CPU rasteriser over a `Surface`; called only from `_cpu_replay.mojo` |
@@ -551,6 +552,13 @@ Its stroke, dashes, shadows, and clip are a polygon's of several loops. An open 
 `shape_command`: `draw_geometry` hands it to `_curves` as its Béziers, so the curve stroker draws
 it, caps and dashes included, as it draws a `Spline`. Stroked, tiling a blob of 100 curves (806
 edges) takes ~7.5 ms, nearly all of it the sweep, and filled only, ~0.3 ms.
+
+**What `__init__` draws keeps its curved outlines.** A polygon flattened for one size shows its
+corners when it is enlarged, and a still picture is drawn again at other sizes. While `__init__`
+runs, `CommandBuffer.keep_outlines` is on, and `shape_command` keeps the ellipse, capsule, rounded
+sector or polygon, or `Shape` in `PolygonPayload.outline`, in a clip's region too.
+`_StillPicture.record` flattens it again for the new transform (`flatten_again`). It also gives a
+gradient or shader background, and a filter, the new screen's size.
 
 An **ellipse** has no command of its own: its `shape_command` records a `PolygonPayload` through
 `Ellipse._vertices`, as many as `circle_segments` gives its larger radius at the current transform,

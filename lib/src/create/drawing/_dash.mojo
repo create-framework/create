@@ -39,7 +39,7 @@ from std.math import atan2, floor, max, min, sqrt
 
 from create.geometry._fillet import (
     rect_corner_radius,
-    rounded_sector_vertices,
+    sector_vertices,
     rounded_vertices,
     triangle_corner_radius,
 )
@@ -962,8 +962,8 @@ def _region_middle(
                 sf,
             )
         var step = _step(sector.r * sf)
-        var outline = rounded_sector_vertices(
-            sector.center, sector.r, sector.start_angle, sweep, 0.0, step, step
+        var outline = sector_vertices(
+            sector.center, sector.r, sector.start_angle, sweep, step
         )
         return _inset(outline, half - sector.grow, join, sf)
     return List[Point]()
