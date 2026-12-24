@@ -136,6 +136,9 @@ def _fill_paint(c: RenderCommand, m: Transform) -> FillPaint:
     var fill_image = c.paint._fill_image()
     if fill_image:
         ref image = fill_image.value()
+        if not image._visible():
+            # A clear asks for its paint without checking that it's visible.
+            return Color.TRANSPARENT
         var box = _fill_box(c)
         return FillPaint(
             image, image._device_mapping(m.inverse(), box[0], box[1])

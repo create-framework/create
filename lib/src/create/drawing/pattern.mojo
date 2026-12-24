@@ -22,7 +22,8 @@ struct Pattern(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     Leave both out and a tile is the image's own size, one unit for each of
     its pixels, as `canvas.image` draws it. Give one and the other keeps the
     image's proportions. Give both and the image is stretched to fit them.
-    A width or height of 0 or less stops the program.
+    A width or height of 0 or less stops the program, and so does an image
+    with no pixels.
 
     **Placed by the world, not the shape.** Tiles start at the origin,
     `(0, 0)`, and repeat every `width` and `height` from there, whatever
@@ -59,6 +60,17 @@ struct Pattern(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         """A pattern of `image`, each tile `width` by `height` world units:
         the image's own size if neither is given, and its proportions kept
         if only one is."""
+        if image.width() == 0 or image.height() == 0:
+            _stop(
+                "Pattern",
+                String(
+                    "image must not be empty, got width=",
+                    image.width(),
+                    ", height=",
+                    image.height(),
+                ),
+                call_location(),
+            )
         var w = Float64(image.width())
         var h = Float64(image.height())
         if width and height:

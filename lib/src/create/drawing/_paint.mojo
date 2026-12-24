@@ -62,9 +62,9 @@ struct Paint(Copyable, ImplicitlyCopyable, Movable):
         """Whether the fill actually paints anything.
 
         `fill_enabled` alone isn't enough: a fully transparent color, a
-        gradient whose every stop is, or an image or a shader under a
-        transparent tint paints nothing either, and every rasteriser gate
-        should skip that work rather than render an invisible fill.
+        gradient whose every stop is, an empty image, or an image or a shader
+        under a transparent tint paints nothing either, and every rasteriser
+        gate should skip that work rather than render an invisible fill.
         """
         if not self.fill_enabled:
             return False

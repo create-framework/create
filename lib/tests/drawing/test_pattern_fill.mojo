@@ -62,6 +62,7 @@ comptime SMOOTH_STAR = 16
 comptime SMOOTH_COVER = 17
 comptime TRANSLUCENT_IMAGE = 18
 comptime SWITCHED_OFF_AND_ON = 19
+comptime EMPTY_IMAGE = 20
 
 
 struct Scene[n: Int](Program):
@@ -139,6 +140,13 @@ struct Scene[n: Int](Program):
             canvas.disable_fill()
             canvas.enable_fill()
             canvas.rectangle((0, 0), 90, 90)
+        elif Self.n == EMPTY_IMAGE:
+            var empty = Image(PixelBuffer(0, 0))
+            canvas.background(empty)
+            canvas.fill(empty)
+            canvas.rectangle((-20, 0), 30, 30)
+            canvas.circle((20, 0), 15)
+            canvas.triangle((-10, 20), (10, 20), (0, 40))
 
 
 def _render[n: Int]() raises -> Image:
@@ -275,6 +283,25 @@ def test_a_style_takes_an_image() raises -> None:
     for y in range(0, 100):
         for x in range(0, 100):
             assert_equal(styled.pixel(x, y), filled.pixel(x, y))
+
+
+def _is_all_black(m: Image) raises:
+    for y in range(100):
+        for x in range(100):
+            assert_equal(m.pixel(x, y), Color.BLACK)
+
+
+def test_an_empty_image_paints_nothing() raises -> None:
+    _is_all_black(_render[EMPTY_IMAGE]())
+    var gpu: Image
+    try:
+        gpu = run_headless[Scene[EMPTY_IMAGE]](
+            100, 100, backend=RenderBackend.GPU
+        )
+    except:
+        print("SKIP — no GL context")
+        return
+    _is_all_black(gpu)
 
 
 def _gpu_matches_cpu[n: Int](frames: Int = 1) raises -> Bool:

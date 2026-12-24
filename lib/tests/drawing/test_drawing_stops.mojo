@@ -184,6 +184,11 @@ def test_pattern_arguments() raises:
             " height=-1.0"
         ),
     )
+    assert_stops(
+        "stops_drawing.mojo",
+        "pattern-empty-image",
+        "Pattern: image must not be empty, got width=0, height=5",
+    )
 
 
 def test_dash_arguments() raises:

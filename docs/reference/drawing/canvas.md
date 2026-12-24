@@ -486,7 +486,7 @@ def fill(mut self, image: Image)
 Paint the inside of shapes with `image`, switching the fill on: a photo in a circle. The image covers each shape's bounding box, the box a `Gradient` spans: scaled to reach both of its edges, keeping its proportions, centred, and cropped where it overhangs. It moves and turns with the shape. To repeat an image instead, fill with a `Pattern`.
 
 It is tinted and faded by the style's `tint` and `opacity`, and holds
-as `fill(pattern)` does.
+as `fill(pattern)` does. An image with no pixels fills nothing.
 
 ### `stroke`
 
@@ -672,7 +672,7 @@ including the autoclear, even where the image is opaque.
 def background(mut self, image: Image)
 ```
 
-Paint the whole framebuffer with `image`, covering the screen, `left()` to `right()` and `bottom()` to `top()`, as `fill(image)` covers a shape: its proportions kept, centred, and cropped where it overhangs. It ignores the camera, and blends over what is there as `background(pattern)` does.
+Paint the whole framebuffer with `image`, covering the screen, `left()` to `right()` and `bottom()` to `top()`, as `fill(image)` covers a shape: its proportions kept, centred, and cropped where it overhangs. It ignores the camera, and blends over what is there as `background(pattern)` does. An image with no pixels paints nothing.
 
 ```mojo
 def background[S: Shader](mut self, shader: S)
