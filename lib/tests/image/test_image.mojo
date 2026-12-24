@@ -17,6 +17,7 @@ from create._native import (
     entry,
     layout_of,
 )
+from create.image._png import encode_png, write_png
 from create.image.image import Image, _LoadImage, _SaveImage
 from create.image.pixel_buffer import PixelBuffer
 
@@ -799,6 +800,28 @@ def test_save_keeps_every_pixel_alpha_included() raises -> None:
         var path = _scratch(name)
         image.save(path)
         _assert_same_pixels(Image.load(path), image)
+
+
+def test_an_encoded_png_is_the_file_write_png_writes() raises -> None:
+    var path = "/tmp/create_test_image_encoded.png"
+    # Noise, which barely compresses, needs the most room.
+    var width = 120
+    var height = 90
+    var pixels = List[UInt8](capacity=width * height * 4)
+    var state: UInt32 = 1
+    for _ in range(width * height * 4):
+        state = state * 1664525 + 1013904223
+        pixels.append(UInt8(state >> 24))
+    write_png(pixels, width, height, path)
+    assert_equal(
+        encode_png(pixels, width, height), open(path, "r").read_bytes()
+    )
+    remove(path)
+
+
+def test_encoding_a_png_with_no_area_raises() raises -> None:
+    with assert_raises(contains="cannot write a PNG with no area"):
+        _ = encode_png(List[UInt8](), 0, 4)
 
 
 def test_save_replaces_a_file_and_leaves_nothing_beside_it() raises -> None:

@@ -1,5 +1,10 @@
 from std.testing import TestSuite, assert_equal
-from create._bytes import le_uint, sign_extend_32
+from create._bytes import (
+    decode_base64,
+    encode_base64,
+    le_uint,
+    sign_extend_32,
+)
 
 
 def test_le_uint_two_bytes() raises -> None:
@@ -47,6 +52,26 @@ def test_sign_extend_32_flips_at_the_boundary() raises -> None:
     assert_equal(sign_extend_32(0x80000000), -2147483648)
     assert_equal(sign_extend_32(0xFFFFFFFF), -1)
     assert_equal(sign_extend_32(0xFFFFFFF6), -10)
+
+
+def _bytes(text: String) -> List[UInt8]:
+    return List[UInt8](text.as_bytes())
+
+
+def test_encode_base64_pads_the_last_group() raises -> None:
+    # The examples of RFC 4648, section 10.
+    assert_equal(encode_base64(_bytes("")), "")
+    assert_equal(encode_base64(_bytes("f")), "Zg==")
+    assert_equal(encode_base64(_bytes("fo")), "Zm8=")
+    assert_equal(encode_base64(_bytes("foo")), "Zm9v")
+    assert_equal(encode_base64(_bytes("foobar")), "Zm9vYmFy")
+
+
+def test_base64_brings_every_byte_back() raises -> None:
+    var bytes = List[UInt8]()
+    for i in range(256):
+        bytes.append(UInt8(i))
+        assert_equal(decode_base64(encode_base64(bytes)), bytes)
 
 
 def main() raises:
