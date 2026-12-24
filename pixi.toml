@@ -25,7 +25,8 @@ precompile = { cmd = "sh lib/scripts/build.sh package > /dev/null", description 
 native = { cmd = "sh lib/scripts/build.sh library > /dev/null", description = "Build the compiled library into build/lib" }
 build = { cmd = "sh lib/scripts/build.sh both > /dev/null", description = "Build the precompiled package and the compiled library at once" }
 embed-fonts = { cmd = "sh lib/scripts/embed_fonts.sh", description = "Regenerate text/_noto.mojo after changing a face in text/fonts" }
-format = { cmd = "mojo format lib/src lib/examples lib/benchmarks lib/tests lib/template && python scripts/wrap_markdown.py", description = "Format the Mojo at 80 columns and wrap Markdown prose at 100" }
+format = { cmd = "mojo format lib/src lib/examples lib/benchmarks lib/tests lib/template assets/logo && python scripts/wrap_markdown.py", description = "Format the Mojo at 80 columns and wrap Markdown prose at 100" }
+logo = { cmd = "bash lib/scripts/example.sh assets/logo/generator.mojo", depends-on = ["build"], description = "Draw the logo's files in assets/logo, and the template's, afresh" }
 # The lint and its rules are in scripts/lint/.
 lint = { cmd = "python -m scripts.lint", description = "Check the conventions the contributing guides describe; --list lists the rules" }
 lint-tests = { cmd = "python -m unittest discover -q -s scripts/lint/tests -t .", description = "Run the lint's own tests" }

@@ -52,6 +52,7 @@ pixi run reference                        # regenerate docs/reference from the d
 pixi run docs                             # the same, then build the documentation site into build/docs/site
 pixi run docs-serve                       # preview it, rebuilt as you edit (rerun after a docstring change)
 pixi run docs-site                        # the published site, main and the latest release, into build/docs/published
+pixi run logo                             # redraw the logo's files from assets/logo/generator.mojo
 pixi run setup                            # once per clone: git hooks + blame ignore-revs
 pixi task list                            # every task, with what it does
 ```
