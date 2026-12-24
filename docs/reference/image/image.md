@@ -290,6 +290,11 @@ formula, the one drawing uses, and `opacity` fades `other` as the
 style's `opacity` fades an image: 1 blends it fully, and 0 leaves
 this image as it is.
 
+Where this image is transparent, `other` shows as it is in every
+mode, so an opaque `other` fills a sprite's transparent background.
+To keep the sprite's outline, mask the result with the sprite's own
+shape: `sprite.blend(paper, mode).mask(sprite.threshold(0))`.
+
 ```mojo
 # In `__init__`: a light leak screened over a photo.
 var photo = Image.load("photo.jpg")
