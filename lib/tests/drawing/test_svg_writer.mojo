@@ -1,0 +1,604 @@
+"""The elements `_svg_writer.mojo` writes for a frame's commands: which ones,
+and that they draw what the frame does. `Drawing` reads back what it
+supports, and its pixels are compared with the frame's own.
+
+A 200 x 120 canvas, at the design size unless a test says otherwise.
+"""
+
+from std.os import makedirs
+from std.testing import (
+    TestSuite,
+    assert_equal,
+    assert_false,
+    assert_true,
+)
+
+from create import *
+from create.data import XML
+from create.drawing._svg_writer import _number, frame_svg
+
+comptime _FOLDER = "/tmp/create_test_svg_writer"
+comptime _Scene = def(mut Canvas) thin raises -> None
+
+
+struct Written[scene: _Scene, transparent: Bool](Program):
+    """Draws `scene` and writes the frame."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        Self.scene(canvas)
+        frame_svg(
+            canvas._state._backend[], canvas.bounds(), Self.transparent
+        ).save(_path())
+
+
+struct ReadBack(Program):
+    """Draws the file `Written` wrote."""
+
+    var drawing: Drawing
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.drawing = Drawing.load(_path())
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.draw(self.drawing)
+
+
+def _path() -> String:
+    return String(_FOLDER, "/frame.svg")
+
+
+def _write[
+    scene: _Scene, *, transparent: Bool = False
+](window_width: Int = 200, window_height: Int = 120) raises -> XML:
+    """The document written for `scene`, in a window that may be larger than
+    the 200 x 120 design."""
+    makedirs(_FOLDER, exist_ok=True)
+    _ = run_headless[Written[scene, transparent]](
+        200, 120, window_size=(window_width, window_height)
+    )
+    return XML.load(_path())
+
+
+def _shapes(document: XML) -> List[XML]:
+    """The document's elements, without its definitions and background."""
+    var shapes = List[XML]()
+    for child in document.children():
+        if child.name() != "defs" and not (
+            child.name() == "rect" and not child.has_attribute("x")
+        ):
+            shapes.append(child)
+    return shapes^
+
+
+def _names(elements: List[XML]) -> String:
+    var names = String()
+    for element in elements:
+        if names.byte_length() > 0:
+            names += " "
+        names += element.name()
+    return names^
+
+
+def _is_flat(image: Image, x: Int, y: Int) -> Bool:
+    """Whether the pixels round `(x, y)` are all alike: no edge is near."""
+    for dy in range(-1, 2):
+        for dx in range(-1, 2):
+            if _differ(image.pixel(x + dx, y + dy), image.pixel(x, y)) > 2:
+                return False
+    return True
+
+
+def _differ(a: Color, b: Color) -> Int:
+    return max(
+        abs(Int(a.red) - Int(b.red)),
+        max(abs(Int(a.green) - Int(b.green)), abs(Int(a.blue) - Int(b.blue))),
+    )
+
+
+def _assert_reads_back[scene: _Scene](most: Int = 2) raises:
+    """Assert that the file written for `scene` draws as the frame does, each
+    pixel away from an edge within `most` levels, and that it holds no
+    image."""
+    makedirs(_FOLDER, exist_ok=True)
+    var frame = run_headless[Written[scene, False]](200, 120)
+    var file = open(_path(), "r").read()
+    assert_false("<image" in file, file)
+    var read = run_headless[ReadBack](200, 120)
+    for y in range(1, 119):
+        for x in range(1, 199):
+            if not (_is_flat(frame, x, y) and _is_flat(read, x, y)):
+                continue
+            var a = frame.pixel(x, y)
+            var b = read.pixel(x, y)
+            if _differ(a, b) > most:
+                raise Error(
+                    "at ", x, ", ", y, ": ", a, " became ", b, "\n", file
+                )
+
+
+# Numbers
+
+
+def test_a_number_is_rounded_without_trailing_zeros() raises -> None:
+    assert_equal(_number(0.0), "0")
+    assert_equal(_number(12.0), "12")
+    assert_equal(_number(-0.5), "-0.5")
+    assert_equal(_number(1.0 / 3.0), "0.333")
+    assert_equal(_number(2.0 / 3.0), "0.667")
+    assert_equal(_number(0.05), "0.05")
+    assert_equal(_number(1.9996), "2")
+    assert_equal(_number(-0.0001), "0", "no -0")
+    assert_equal(_number(0.00012345678, 8), "0.00012346")
+
+
+# The document
+
+
+def _circle_in_the_middle(mut canvas: Canvas) raises:
+    canvas.background(Color(10, 20, 30))
+    canvas.disable_stroke()
+    canvas.fill(Color(255, 0, 0, 51))
+    canvas.circle((0, 0), 25)
+
+
+def test_the_document_is_the_design_size_with_y_down() raises -> None:
+    var document = _write[_circle_in_the_middle]()
+    assert_equal(document.string("width"), "200")
+    assert_equal(document.string("height"), "120")
+    assert_equal(document.string("viewBox"), "0 0 200 120")
+    var children = document.children()
+    assert_equal(_names(children), "rect circle")
+    assert_equal(children[0].string("fill"), "#0a141e")
+    ref circle = children[1]
+    assert_equal(circle.string("cx"), "100")
+    assert_equal(circle.string("cy"), "60")
+    assert_equal(circle.string("r"), "25")
+    assert_equal(circle.string("fill"), "#ff0000")
+    assert_equal(circle.string("fill-opacity"), "0.2")
+
+
+def test_the_window_size_changes_nothing() raises -> None:
+    var small = String(_write[_solid_shapes]())
+    var large = String(_write[_solid_shapes](437, 311))
+    assert_equal(small, large)
+
+
+def test_a_transparent_document_has_no_background() raises -> None:
+    var document = _write[_circle_in_the_middle, transparent=True]()
+    assert_equal(_names(document.children()), "circle")
+
+
+def _covered_by_a_background(mut canvas: Canvas) raises:
+    canvas.rectangle((0, 0), 40, 40)
+    canvas.background(Color.WHITE)
+    canvas.disable_fill()
+    canvas.disable_stroke()
+    canvas.rectangle((0, 0), 40, 40)  # shows nothing
+
+
+def test_what_shows_nothing_is_left_out() raises -> None:
+    var document = _write[_covered_by_a_background]()
+    assert_equal(_names(document.children()), "rect")
+    assert_equal(document.children()[0].string("fill"), "#ffffff")
+
+
+def _at_a_nan(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.circle((FloatLiteral.nan, 0), 10)
+    canvas.line((0, 0), (FloatLiteral.infinity, 0))
+    canvas.triangle((0, 0), (FloatLiteral.nan, 0), (5, 5))
+
+
+def test_a_shape_with_no_place_is_left_out() raises -> None:
+    assert_equal(_names(_write[_at_a_nan]().children()), "rect")
+
+
+struct RegionPastTheScreen(Program):
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.WHITE)
+        canvas.circle((90, 0), 30)
+        var region = Rectangle((100, 0), 60, 50)
+        frame_svg(canvas._state._backend[], region, False).save(_path())
+
+
+def test_a_region_past_the_screen_is_cut_at_its_edge() raises -> None:
+    makedirs(_FOLDER, exist_ok=True)
+    _ = run_headless[RegionPastTheScreen](200, 120)
+    var document = XML.load(_path())
+    assert_equal(document.string("viewBox"), "0 0 60 50")
+    var group = document.child("g")
+    assert_equal(group.string("clip-path"), "url(#clip1)")
+    assert_equal(_names(group.children()), "rect circle")
+    assert_equal(group.child("circle").string("cx"), "20")
+    var screen = document.child("defs").child("clipPath").child("rect")
+    assert_equal(screen.string("x"), "-170")
+    assert_equal(screen.string("width"), "200")
+
+
+# Shapes
+
+
+def _solid_shapes(mut canvas: Canvas) raises:
+    """One of each shape, and one of each curve."""
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Color.BLUE)
+    canvas.rectangle((-80, 40), 30, 20)
+    canvas.rectangle((-40, 40), 30, 20, corner_radius=6)
+    canvas.circle((0, 40), 10)
+    canvas.ellipse((35, 40), 30, 16, rotation=0.4)
+    canvas.draw(Capsule((60, 35), (80, 45), 6))
+    canvas.triangle((-90, 5), (-60, 5), (-75, 25))
+    canvas.triangle((-50, 5), (-20, 5), (-35, 25), corner_radius=4)
+    canvas.polygon((-10, 5), (15, 8), (5, 25))
+    canvas.polygon((25, 5), (55, 8), (45, 25), corner_radius=4)
+    canvas.sector((75, 5), 18, 0.3, 2.0)
+    canvas.draw(Sector((-75, -30), 18, 0.3, -4.0, corner_radius=3))
+    canvas.draw(Shape(Circle((-35, -25), 15)).add(Circle((-35, -25), 7)))
+    canvas.stroke(Color.RED, thickness=4)
+    canvas.line((0, -40), (30, -10))
+    canvas.bezier((40, -40), (50, 10), (70, -60), (85, -10))
+
+
+def test_every_shape_draws_as_the_frame_does() raises -> None:
+    _assert_reads_back[_solid_shapes]()
+    assert_equal(
+        _names(_shapes(XML.load(_path()))),
+        (
+            "rect rect circle path path path path path path path path path"
+            " line path"
+        ),
+    )
+
+
+def test_a_curve_stays_a_curve() raises -> None:
+    var shapes = _shapes(_write[_solid_shapes]())
+    # An ellipse is eight Béziers at most, however large it is drawn.
+    var ellipse = shapes[3].string("d")
+    assert_true(ellipse.count("C") > 0 and ellipse.count("C") <= 8, ellipse)
+    assert_equal(ellipse.count("L"), 0)
+    assert_equal(shapes[11].string("fill-rule"), "evenodd")
+
+
+def _mapped_shapes(mut canvas: Canvas) raises:
+    """Stroked shapes moved, scaled, and turned."""
+    canvas.background(Color.WHITE)
+    canvas.fill(Color.YELLOW)
+    canvas.stroke(Color.RED, thickness=6)
+    with canvas.transform(Transform(translation=Vector(-60, 0), scale=1.5)):
+        canvas.rectangle((0, 0), 30, 20)
+    with canvas.transform(Transform(rotation=0.5)):
+        canvas.rectangle((0, 0), 40, 30, corner_radius=8)
+
+
+def test_a_transform_moves_shapes_and_their_strokes() raises -> None:
+    _assert_reads_back[_mapped_shapes]()
+    var shapes = _shapes(XML.load(_path()))
+    assert_false(shapes[0].has_attribute("transform"), "only moved and scaled")
+    assert_equal(shapes[0].string("stroke-width"), "9")
+    assert_true(shapes[1].has_attribute("transform"))
+
+
+def _stretched_shapes(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.stroke(Color.RED, thickness=6)
+    with canvas.transform(
+        Transform(translation=Vector(60, 0), scale_x=2.0, scale_y=0.8)
+    ):
+        canvas.circle((0, 0), 15)
+        canvas.line((0, 0), (10, 10))
+
+
+def test_only_a_shapes_stroke_stretches_with_it() raises -> None:
+    var shapes = _shapes(_write[_stretched_shapes]())
+    assert_equal(shapes[0].string("transform"), "matrix(2 0 0 -0.8 160 60)")
+    # A line is as thick whichever way it runs.
+    assert_false(shapes[1].has_attribute("transform"))
+    assert_equal(shapes[1].string("x2"), "180")
+    assert_equal(shapes[1].string("y2"), "52")
+    assert_equal(shapes[1].string("stroke-width"), "6")
+
+
+def _turned_and_scaled_strokes(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_fill()
+    canvas.stroke(Color.RED, thickness=4)
+    with canvas.transform(Transform(rotation=0.5) @ Transform(scale=4.0)):
+        canvas.line((-10, 0), (10, 0))
+        canvas.bezier((-10, -8), (-4, -2), (4, -14), (10, -8))
+        canvas.stroke_dash(StrokeDash(12, 6))
+        canvas.line((-10, 5), (10, 5))
+        canvas.stroke_alignment(StrokeAlign.CENTER)
+        canvas.rectangle((14, 0), 5, 8)
+
+
+def test_a_turned_strokes_thickness_is_the_frames() raises -> None:
+    _assert_reads_back[_turned_and_scaled_strokes]()
+    var shapes = _shapes(XML.load(_path()))
+    assert_equal(_names(shapes), "line path path path")
+    for shape in shapes:
+        assert_equal(shape.string("stroke-width"), "4")
+    assert_equal(shapes[2].string("stroke-dasharray"), "12 6")
+
+
+# Strokes
+
+
+def _box_strokes(mut canvas: Canvas) raises:
+    """Rectangles and circles at each alignment, opaque and translucent."""
+    canvas.background(Color.WHITE)
+    canvas.fill(Color.YELLOW)
+    var x = -75.0
+    for alignment in [
+        StrokeAlign.INSIDE,
+        StrokeAlign.CENTER,
+        StrokeAlign.OUTSIDE,
+    ]:
+        canvas.stroke_alignment(alignment)
+        canvas.stroke(Color.RED, thickness=6)
+        canvas.rectangle((x, 35), 30, 24)
+        canvas.stroke(Color(255, 0, 0, 128), thickness=6)
+        canvas.rectangle((x + 40, 35), 24, 24, corner_radius=8)
+        canvas.circle((x, -20), 16)
+        x += 75.0
+    canvas.stroke_alignment(StrokeAlign.INSIDE)
+    canvas.stroke(Color.BLUE, thickness=20)
+    canvas.rectangle((-35, -20), 24, 12)  # all stroke
+    canvas.stroke_alignment(StrokeAlign.CENTER)
+    canvas.stroke_join(StrokeJoin.ROUND)
+    canvas.stroke(Color.BLUE, thickness=8)
+    canvas.rectangle((40, -25), 20, 20)
+
+
+def test_a_boxs_stroke_lies_where_the_frames_does() raises -> None:
+    _assert_reads_back[_box_strokes]()
+
+
+def _shape_strokes(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.fill(Color.YELLOW)
+    canvas.stroke(Color.RED, thickness=6)
+    canvas.triangle((-90, 0), (-40, 0), (-65, 45))
+    canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+    canvas.ellipse((0, 20), 40, 30)
+    canvas.fill(Color(255, 255, 0, 128))
+    canvas.ellipse((60, 20), 40, 30)
+    canvas.stroke_alignment(StrokeAlign.CENTER)
+    canvas.sector((-60, -40), 25, 0.2, 2.5)
+    canvas.stroke(Color(255, 0, 0, 128), thickness=6)
+    canvas.sector((0, -40), 25, 0.2, 2.5)
+    canvas.stroke_alignment(StrokeAlign.INSIDE)
+    canvas.sector((60, -40), 25, 0.2, 2.5)
+
+
+def test_a_shapes_stroke_is_cut_to_its_side() raises -> None:
+    var document = _write[_shape_strokes]()
+    var shapes = _shapes(document)
+    assert_equal(
+        _names(shapes), "path path path path path path path path path path"
+    )
+
+    # Inside: twice as thick, clipped to the shape.
+    assert_equal(shapes[0].string("stroke-width"), "12")
+    assert_equal(shapes[0].string("clip-path"), "url(#clip1)")
+    # Outside under an opaque fill: the fill hides the inner half.
+    assert_equal(shapes[1].string("fill"), "none")
+    assert_equal(shapes[1].string("stroke-width"), "12")
+    assert_false(shapes[1].has_attribute("mask"))
+    assert_equal(shapes[2].string("fill"), "#ffff00")
+    # Outside beside a translucent fill: masked.
+    assert_equal(shapes[3].string("fill-opacity"), "0.502")
+    assert_equal(shapes[4].string("mask"), "url(#mask2)")
+    # Centred: a path's own stroke, over the fill while it is opaque.
+    assert_equal(shapes[5].string("stroke-width"), "6")
+    assert_equal(shapes[5].string("fill"), "#ffff00")
+    # Translucent: the fill stops where the stroke starts.
+    assert_equal(shapes[6].string("mask"), "url(#mask3)")
+    assert_equal(shapes[7].string("fill"), "none")
+    assert_equal(shapes[8].string("mask"), "url(#mask4)")
+    assert_equal(shapes[9].string("clip-path"), "url(#clip5)")
+
+
+def _hairlines(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_fill()
+    canvas.stroke(Color.BLACK, thickness=2)
+    with canvas.transform(Transform(scale=0.05)):
+        canvas.line((-1600, 0), (-800, 0))
+        canvas.rectangle((0, 0), 800, 800)
+        canvas.triangle((800, -400), (1600, -400), (1200, 400))
+    canvas.stroke(Color.BLACK, thickness=0.1)
+    canvas.line((-80, 50), (80, 50))
+
+
+def test_a_thin_stroke_is_a_unit_thick() raises -> None:
+    var shapes = _shapes(_write[_hairlines]())
+    assert_equal(_names(shapes), "line rect path line")
+    assert_equal(shapes[0].string("stroke-width"), "1")
+    assert_equal(shapes[1].string("stroke-width"), "1")
+    # Inside its edge: twice as thick, and clipped to it.
+    assert_equal(shapes[2].string("stroke-width"), "2")
+    assert_equal(shapes[3].string("stroke-width"), "1")
+
+
+def _rounded_without_limit(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Color.RED)
+    canvas.rectangle((-50, 0), 80, 20, corner_radius=FloatLiteral.infinity)
+    canvas.triangle(
+        (10, -40), (90, -40), (50, 40), corner_radius=FloatLiteral.infinity
+    )
+
+
+def test_an_infinite_corner_radius_is_clamped() raises -> None:
+    _assert_reads_back[_rounded_without_limit]()
+    var shapes = _shapes(XML.load(_path()))
+    assert_equal(_names(shapes), "rect path")
+    assert_equal(shapes[0].string("rx"), "10")
+
+
+def _caps_and_joins(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_fill()
+    canvas.stroke(Color.BLUE, thickness=10)
+    canvas.stroke_cap(StrokeCap.ROUND)
+    canvas.line((-80, 30), (-30, 40))
+    canvas.stroke_cap(StrokeCap.SQUARE)
+    canvas.line((0, 30), (60, 40))
+    canvas.stroke_alignment(StrokeAlign.CENTER)
+    canvas.stroke_cap(StrokeCap.BUTT)
+    canvas.stroke_join(StrokeJoin.ROUND)
+    canvas.triangle((-90, -50), (-40, -50), (-65, -10))
+    canvas.stroke_join(StrokeJoin.BEVEL)
+    canvas.triangle((-20, -50), (30, -50), (5, -10))
+    canvas.stroke_join(StrokeJoin.MITER)
+    canvas.polygon((50, -50), (90, -45), (52, -40), (60, -10))
+
+
+def test_caps_and_joins_are_the_frames() raises -> None:
+    _assert_reads_back[_caps_and_joins]()
+    var shapes = _shapes(XML.load(_path()))
+    assert_equal(shapes[0].string("stroke-linecap"), "round")
+    assert_equal(shapes[1].string("stroke-linecap"), "square")
+    assert_equal(shapes[2].string("stroke-linejoin"), "round")
+    assert_equal(shapes[3].string("stroke-linejoin"), "bevel")
+    assert_false(shapes[4].has_attribute("stroke-linejoin"))
+
+
+def _dashes(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_fill()
+    canvas.stroke(Color.BLUE, thickness=6)
+    canvas.stroke_dash(StrokeDash.DASHED)
+    canvas.line((-90, 50), (90, 50))
+    canvas.rectangle((-60, 10), 50, 40)
+    canvas.circle((0, 10), 22)
+    canvas.stroke_alignment(StrokeAlign.CENTER)
+    canvas.triangle((40, -10), (85, -10), (62, 32))
+    canvas.stroke_dash(StrokeDash.DOTTED)
+    canvas.bezier((-90, -30), (-60, 0), (-40, -80), (-10, -30))
+    canvas.stroke_dash(StrokeDash(20, 8, offset=5))
+    canvas.ellipse((45, -38), 70, 30)
+    with canvas.transform(
+        Transform(translation=Vector(-50, -48), scale_x=2, scale_y=0.5)
+    ):
+        canvas.draw(Capsule((-10, 0), (10, 0), 8))
+
+
+def test_dashes_fall_where_the_frames_do() raises -> None:
+    _assert_reads_back[_dashes]()
+
+
+def _dashed_beside_a_fill(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.fill(Color.YELLOW)
+    canvas.stroke(Color.BLUE, thickness=10)
+    canvas.stroke_dash(StrokeDash.DASHED)
+    canvas.rectangle((0, 0), 100, 60)
+
+
+def test_a_gap_shows_what_is_behind_the_shape() raises -> None:
+    _assert_reads_back[_dashed_beside_a_fill]()
+    var shapes = _shapes(XML.load(_path()))
+    assert_equal(_names(shapes), "rect path")
+    assert_equal(shapes[0].string("width"), "80")
+
+
+def _overlapping_dashes(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_fill()
+    canvas.stroke_alignment(StrokeAlign.CENTER)
+    canvas.stroke(Color(255, 0, 0, 128), thickness=8)
+    canvas.stroke_dash(StrokeDash(12, 6))
+    canvas.draw(Shape(Circle((0, 0), 40)).add(Circle((0, 0), 36)))
+
+
+def test_overlapping_dashes_are_faded_together() raises -> None:
+    var shapes = _shapes(_write[_overlapping_dashes]())
+    assert_equal(_names(shapes), "g")
+    assert_equal(shapes[0].string("opacity"), "0.502")
+    var rings = shapes[0].children()
+    assert_equal(_names(rings), "path path")
+    for ring in rings:
+        assert_false(ring.has_attribute("stroke-opacity"))
+
+
+# What is embedded
+
+
+def _shader_between_circles(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Color.RED)
+    canvas.circle((-20, 0), 20)
+    canvas.shadow(Color.BLACK, offset=Vector(0, 0), blur=4, inset=True)
+    canvas.circle((0, 0), 20)
+    canvas.circle((10, 0), 10)
+    canvas.disable_shadow()
+    canvas.circle((20, 0), 20)
+
+
+def test_an_image_keeps_its_place_in_the_order() raises -> None:
+    var shapes = _shapes(_write[_shader_between_circles]())
+    assert_equal(_names(shapes), "circle image circle")
+    # Two commands in a row share it, and it is only as large as they are.
+    ref image = shapes[1]
+    assert_equal(image.float("x"), 80)
+    assert_equal(image.float("y"), 40)
+    assert_equal(image.float("width"), 40)
+    assert_equal(image.float("height"), 40)
+    assert_true(
+        image.string("xlink:href").startswith("data:image/png;base64,iVBOR")
+    )
+
+
+def _filtered(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Color(80, 0, 0))
+    canvas.circle((-20, 0), 20)
+    with canvas.style(blend_mode=BlendMode.ADD):
+        canvas.circle((0, 0), 20)
+    canvas.circle((20, 0), 20)
+
+
+def test_what_reads_the_frame_flattens_what_is_under_it() raises -> None:
+    var document = _write[_filtered]()
+    assert_equal(_names(document.children()), "image circle")
+    ref image = document.children()[0]
+    assert_equal(image.float("width"), 200, "the background is in it")
+
+
+def test_a_transparent_document_leaves_it_out_of_an_image_too() raises -> None:
+    var document = _write[_filtered, transparent=True]()
+    assert_equal(_names(document.children()), "image circle")
+    assert_equal(document.children()[0].float("width"), 60)
+
+
+def _seams(mut canvas: Canvas) raises:
+    """A star drawn as one outline, whose edges run through its inside."""
+    canvas.background(Color.WHITE)
+    canvas.stroke(Color.RED, thickness=4)
+    var star: List[Point] = [
+        Point(0, 50),
+        Point(-30, -40),
+        Point(48, 16),
+        Point(-48, 16),
+        Point(30, -40),
+    ]
+    canvas.draw(Polygon(star^))
+
+
+def test_an_inside_stroke_with_seams_is_embedded() raises -> None:
+    assert_equal(_names(_shapes(_write[_seams]())), "image")
+
+
+def main() raises:
+    TestSuite.discover_tests[__functions_in_module()]().run()
