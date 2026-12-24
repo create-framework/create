@@ -162,6 +162,7 @@ from ._tessellate import (
     _shade_fill,
     emit_blurred_shadow,
     emit_circle,
+    emit_fill,
     emit_glyph,
     emit_inset_shadow,
     emit_letterbox,
@@ -1246,7 +1247,10 @@ struct GLRenderer(Movable):
         if c.payload.isa[FilterPayload]():
             self._filter(c, width, height)
             return
-        if c.paint.fill_shader:
+        # Text, images, and lines carry the style's shader but have no fill.
+        if c.paint.fill_shader and (
+            c.is_region() or c.payload.isa[ClearPayload]()
+        ):
             self._shader_fill(c, images, text, width, height, scale)
             return
         # A fill gradient's ramp row is looked up before its command emits
@@ -1293,16 +1297,16 @@ struct GLRenderer(Movable):
         height: Int,
         scale: Float64,
     ) raises:
-        """A command whose fill is a program's shader, which only the CPU
-        can run: its fill emitted as a white one, the CPU's colours for the
+        """A region or a clear whose fill is a program's shader, which only
+        the CPU can run: its fill emitted as a white one, inset to its
+        stroke's inner edge as any fill is, the CPU's colours for the
         fill's device box uploaded as a texture for this frame, and the
         fill's vertices turned to sample it (`MODE_TEXTURE`), one texel a
-        device pixel. Its stroke follows, drawn as usual over the fill."""
+        device pixel. Its stroke follows, drawn as usual around the fill."""
         if c.paint._fill_visible():
             var fill = c.copy()
             fill.paint._clear_fill_paints()
             fill.paint.fill_color = Color.WHITE
-            fill.paint.stroke_enabled = False
             # The texture goes on a slot the batch doesn't sample yet, and
             # binding it must not flush the fill's vertices before they are
             # turned: so a slot is freed now, if none is, before they exist.
@@ -1315,7 +1319,7 @@ struct GLRenderer(Movable):
                 var h = Float64(height)
                 self.vertices.quad(0.0, 0.0, w, 0.0, w, h, 0.0, h, Color.WHITE)
             else:
-                self._one(fill, images, text, width, height, scale)
+                emit_fill(self.vertices, fill, scale)
             self._shade_vertices(c, first, width, height)
         if c.payload.isa[ClearPayload]():
             return
