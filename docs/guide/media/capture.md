@@ -43,7 +43,9 @@ canvas.text("Score: " + String(self.score), (0, canvas.top() - 20))
 
 Every call saves a file, so a frame can be saved more than once, such as a preview and a print at a
 larger `pixel_scale`. On an offscreen canvas both save what it has drawn so far too (see [Drawing
-into an image](images.md#drawing-into-an-image)).
+into an image](images.md#drawing-into-an-image)). To save an image the program made, such as a
+generated texture, without drawing it, use `image.save(path)` (see [Saving an
+image](images.md#saving-an-image)).
 
 ### Saving part of the screen
 
