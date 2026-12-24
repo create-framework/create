@@ -28,6 +28,7 @@ from create.drawing._text import (
     _MAX_WEIGHT,
     _pixel_size,
     LaidGlyph,
+    PlacedOutline,
 )
 from create.drawing.style import _ResolvedStyle
 
@@ -674,6 +675,115 @@ def test_laid_glyphs_draw_after_the_slots_run_out() raises -> None:
         _ = t._slot(copy)
     assert_equal(len(t._glyphs), 0, "the slots ran out and started over")
     assert_true(_same_pixels(_drawn(glyphs), before))
+
+
+comptime _PARAGRAPH = (
+    "The quick brown fox jumps over the lazy dog, and then it does the same"
+    " again for anyone who missed it.\nThe end."
+)
+
+
+def _outline_box(
+    placed: List[PlacedOutline], font_size: Float64
+) -> Tuple[Float64, Float64, Float64, Float64]:
+    """The box round every glyph's points on the curve, y down as in pixels:
+    `(x0, y0, x1, y1)`."""
+    var x0 = Float64.MAX
+    var y0 = Float64.MAX
+    var x1 = -Float64.MAX
+    var y1 = -Float64.MAX
+    for ref glyph in placed:
+        for contour in glyph.outline.contours:
+            for segment in contour.segments:
+                var x = glyph.position.x + segment.end.x * font_size
+                var y = -(glyph.position.y + segment.end.y * font_size)
+                x0 = min(x0, x)
+                y0 = min(y0, y)
+                x1 = max(x1, x)
+                y1 = max(y1, y)
+    return (x0, y0, x1, y1)
+
+
+def _baselines(placed: List[PlacedOutline]) -> List[Tuple[Float64, Int]]:
+    """Each baseline, from the top, and how many glyphs draw on it."""
+    var lines = List[Tuple[Float64, Int]]()
+    for ref glyph in placed:
+        if len(lines) == 0 or lines[len(lines) - 1][0] != glyph.position.y:
+            lines.append((glyph.position.y, 0))
+        lines[len(lines) - 1][1] += 1
+    return lines^
+
+
+def test_outlines_break_into_the_frames_own_lines() raises -> None:
+    # Every size here gives the masks other rounded advances, so lines broken
+    # by the outlines' own widths would differ at some of them.
+    var t = TextRenderer()
+    for size in [11, 16, 24, 37]:
+        var style = _style(Align.TOP_LEFT)
+        style.font_size = Float64(size)
+        var wrap = Float64(size) * 12.0
+        var face = t._face(style)
+        var slot = t._slot(face)
+        var run = t._measure(slot, _PARAGRAPH, size, 400, 0, wrap)
+        var lines = _baselines(t.layout_outlines(_PARAGRAPH, style, 1.0, wrap))
+        assert_true(len(run.lines) > 4)
+        assert_equal(len(lines), len(run.lines))
+        var spacing = lines[0][0] - lines[1][0]
+        assert_equal(spacing, Float64(face._vertical_metrics(size)[2]))
+        for i in range(len(lines)):
+            var drawn = 0
+            for j in range(run.lines[i].start, run.lines[i].end):
+                if not run.spaces[j]:
+                    drawn += 1
+            assert_equal(lines[i][1], drawn, String("line ", i, " at ", size))
+
+
+def test_outlines_lie_where_the_masks_do() raises -> None:
+    # One short line, so its unrounded advances can't add up to much.
+    var t = TextRenderer()
+    for align in [
+        Align.TOP_LEFT,
+        Align.TOP,
+        Align.TOP_RIGHT,
+        Align.LEFT,
+        Align.CENTER,
+        Align.RIGHT,
+        Align.BOTTOM_LEFT,
+        Align.BOTTOM,
+        Align.BOTTOM_RIGHT,
+    ]:
+        var style = _style(align)
+        style.font_size = 40.0
+        var m = MemorySurface(200, 200)
+        t.render(m.surface(), "Hi\nEl", 100.0, 100.0, style, 1.0)
+        var ink = _ink_box(m)
+        var box = _outline_box(t.layout_outlines("Hi\nEl", style, 1.0), 40.0)
+        var name = String(align)
+        assert_true(abs(box[0] + 100.0 - Float64(ink[0])) <= 1.5, name)
+        assert_true(abs(box[1] + 100.0 - Float64(ink[1])) <= 1.5, name)
+        assert_true(abs(box[2] + 99.0 - Float64(ink[2])) <= 1.5, name)
+        assert_true(abs(box[3] + 99.0 - Float64(ink[3])) <= 1.5, name)
+
+
+def test_outlines_are_in_local_units_at_any_scale() raises -> None:
+    var t = TextRenderer()
+    var style = _style(Align.LEFT)
+    var one = _outline_box(t.layout_outlines("Hi", style, 1.0), 24.0)
+    var three = _outline_box(t.layout_outlines("Hi", style, 3.0), 24.0)
+    assert_equal(three[0], one[0])
+    assert_equal(three[2], one[2])
+    assert_true(abs(three[1] - one[1]) <= 1.0)
+
+
+def test_an_outline_comes_from_the_fallback_too() raises -> None:
+    var t = TextRenderer()
+    var style = _style(Align.LEFT)
+    var placed = t.layout_outlines("\u2648", style, 1.0)
+    assert_equal(len(placed), 1)
+    var fallback = _fallback_font()
+    var expected = fallback._outline(0x2648)
+    assert_equal(placed[0].outline.advance, expected.advance)
+    assert_equal(len(placed[0].outline.contours), len(expected.contours))
 
 
 def main() raises:
