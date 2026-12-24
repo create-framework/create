@@ -1649,11 +1649,13 @@ struct Canvas(Movable, _GeometryTarget):
         Illustrator can edit it. Use it for print, for a logo, or to carry on
         drawing by hand, and `save_image` for pixels.
 
-        **The file looks like the frame.** Shapes and curves in plain colours
-        and gradients are written as shapes and curves, with their strokes,
-        dashes, transforms, and clips. An SVG can't hold everything Create
-        draws, so the rest is embedded as an image, at two pixels to the unit,
-        in its place among the shapes. `canvas.filter` and every blend mode but
+        **The file looks like the frame.** Shapes and curves are written as
+        shapes and curves, with their gradients, patterns, strokes, dashes,
+        transforms, and clips. Text is written as its letters' outlines, so it
+        looks the same where the font isn't installed, but can't be edited as
+        text. An image keeps its own pixels. An SVG can't hold everything
+        Create draws, so the rest is embedded as an image, at two pixels to
+        the unit, in its place among the shapes. `canvas.filter` and every blend mode but
         `BlendMode.NORMAL` change what is already drawn, so everything
         drawn up to there becomes one image.
 

@@ -107,11 +107,13 @@ def _assert_reads_back[scene: _Scene](most: Int = 2) raises:
     var read = run_headless[ReadBack](200, 120)
     for y in range(1, 119):
         for x in range(1, 199):
-            if not (_is_flat(frame, x, y) and _is_flat(read, x, y)):
-                continue
             var a = frame.pixel(x, y)
             var b = read.pixel(x, y)
-            if _differ(a, b) > most:
+            if (
+                _differ(a, b) > most
+                and _is_flat(frame, x, y)
+                and _is_flat(read, x, y)
+            ):
                 raise Error(
                     "at ", x, ", ", y, ": ", a, " became ", b, "\n", file
                 )
@@ -617,6 +619,192 @@ def test_equal_definitions_are_written_once() raises -> None:
     assert_equal(shapes[1].string("fill"), "url(#gradient1)")
     assert_equal(shapes[2].string("fill"), "url(#gradient1)")
     assert_equal(len(document.child("defs").children()), 1)
+
+
+# Text
+
+
+def _text(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    with canvas.style(text_color=Color.BLACK, font_size=60):
+        canvas.text("Ågj", (-40, 10))
+    with canvas.style(text_color=Color.RED, font_size=40, italic=True):
+        with canvas.transform(
+            Transform(translation=Vector(50, 0), rotation=PI / 2)
+        ):
+            canvas.text("Hi", (0, 0))
+
+
+def test_text_is_its_letters_outlines() raises -> None:
+    _assert_reads_back[_text]()
+    var shapes = _shapes(XML.load(_path()))
+    assert_equal(_names(shapes), "path path", "one for each string")
+    assert_equal(shapes[1].string("fill"), "#ff0000")
+
+
+def _wrapped(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Color.BLACK)
+    with canvas.style(text_color=Color.BLACK, font_size=40):
+        canvas.text("MM MM", (0, 0), width=100)
+        canvas.text("", (0, 0))
+        canvas.text(" ", (0, 0))
+
+
+def test_wrapped_text_keeps_its_lines() raises -> None:
+    _assert_reads_back[_wrapped]()
+    assert_equal(_names(_shapes(XML.load(_path()))), "path")
+
+
+def _wrapped_without_limit(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    with canvas.style(text_color=Color.BLACK, font_size=40):
+        canvas.text("MM MM", (0, 0), width=FloatLiteral.infinity)
+
+
+def test_text_with_an_infinite_width_is_one_line() raises -> None:
+    _assert_reads_back[_wrapped_without_limit]()
+    assert_equal(_names(_shapes(XML.load(_path()))), "path")
+
+
+def _bitmap_font() raises -> Font:
+    """A font holding one letter, `A`, a solid 16-pixel square with no
+    outline."""
+    var bdf = String(
+        "STARTFONT 2.1\n",
+        "FONT -a-a-medium-r-normal--16-160-72-72-c-160-iso10646-1\n",
+        "SIZE 16 72 72 8\n",
+        "FONTBOUNDINGBOX 16 16 0 0\n",
+        "STARTPROPERTIES 4\n",
+        "FONT_ASCENT 16\n",
+        "FONT_DESCENT 0\n",
+        'CHARSET_REGISTRY "ISO10646"\n',
+        'CHARSET_ENCODING "1"\n',
+        "ENDPROPERTIES\n",
+        "CHARS 1\n",
+        "STARTCHAR A\n",
+        "ENCODING 65\n",
+        "SWIDTH 1000 0\n",
+        "DWIDTH 16 0\n",
+        "BBX 16 16 0 0\n",
+        "BITMAP\n",
+    )
+    for _ in range(16):
+        bdf += "FF" * 16 + "\n"
+    bdf += "ENDCHAR\nENDFONT\n"
+    var path = String(_FOLDER, "/bitmap.bdf")
+    with open(path, "w") as file:
+        file.write(bdf)
+    return Font.load(path)
+
+
+def _bitmap_text(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Color.RED)
+    canvas.circle((-60, 0), 10)
+    with canvas.style(
+        text_color=Color.BLACK, font_size=16, font=_bitmap_font()
+    ):
+        canvas.text("AA", (0, 0))
+    canvas.circle((60, 0), 10)
+
+
+def test_text_in_a_bitmap_font_is_embedded_at_its_size() raises -> None:
+    var shapes = _shapes(_write[_bitmap_text]())
+    assert_equal(_names(shapes), "circle image circle")
+    assert_equal(shapes[1].float("width"), 32)
+    assert_equal(shapes[1].float("height"), 16)
+    # Where the frame has it.
+    var frame = run_headless[Written[_bitmap_text, False]](200, 120)
+    var x = shapes[1].int("x")
+    var y = shapes[1].int("y")
+    assert_equal(frame.pixel(x, y), Color.BLACK)
+    assert_equal(frame.pixel(x + 31, y + 15), Color.BLACK)
+    assert_equal(frame.pixel(x - 1, y), Color.WHITE)
+    assert_equal(frame.pixel(x + 32, y), Color.WHITE)
+
+
+# Images
+
+
+def _checks() -> Image:
+    """Two pixels by two: red, green, blue, and white."""
+    var pixels = PixelBuffer(2, 2)
+    pixels.set(0, 0, Color.RED)
+    pixels.set(1, 0, Color.GREEN)
+    pixels.set(0, 1, Color.BLUE)
+    pixels.set(1, 1, Color.WHITE)
+    return Image(pixels^)
+
+
+def _images(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    var image = _checks()
+    canvas.image(image, (0, 0))
+    canvas.image(image, (50, 0), width=20, height=10)
+    with canvas.style(opacity=0.5):
+        canvas.image(image, (-50, 0), width=1, height=1)
+    with canvas.style(tint=Color(255, 0, 0)):
+        canvas.image(image, (0, 40))
+
+
+def test_an_image_is_embedded_once() raises -> None:
+    var document = _write[_images]()
+    var definitions = document.child("defs").children()
+    assert_equal(_names(definitions), "image image", "untinted and tinted")
+    assert_equal(definitions[0].int("width"), 2)
+    var shapes = _shapes(document)
+    assert_equal(_names(shapes), "use use use use")
+    for i in range(3):
+        assert_equal(shapes[i].string("xlink:href"), "#image1")
+    assert_equal(shapes[3].string("xlink:href"), "#image2")
+    assert_equal(shapes[0].string("transform"), "matrix(1 0 0 1 99 59)")
+    assert_equal(shapes[1].string("transform"), "matrix(10 0 0 5 140 55)")
+    # Only an enlarged image is drawn as sharp squares.
+    assert_false(shapes[0].has_attribute("image-rendering"))
+    assert_true(shapes[1].has_attribute("image-rendering"))
+    assert_false(shapes[2].has_attribute("image-rendering"))
+    assert_equal(shapes[2].string("opacity"), "0.498")
+
+
+def _an_empty_image(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.shadow(Color.BLACK)
+    canvas.image(Image(PixelBuffer(0, 0)), (0, 0), width=10, height=10)
+
+
+def test_an_empty_image_is_left_out() raises -> None:
+    assert_equal(_names(_write[_an_empty_image]().children()), "rect")
+
+
+def _image_fills(mut canvas: Canvas) raises:
+    var image = _checks()
+    canvas.background(Pattern(image, width=8))
+    canvas.disable_stroke()
+    canvas.fill(Pattern(image, width=20, height=10))
+    canvas.circle((0, 0), 20)
+    canvas.circle((50, 0), 20)
+    canvas.fill(image)
+    canvas.rectangle((-50, 0), 40, 20)
+
+
+def test_an_image_fill_is_a_pattern() raises -> None:
+    var document = _write[_image_fills]()
+    var definitions = document.child("defs").children()
+    assert_equal(_names(definitions), "image pattern pattern pattern")
+    var tiles = definitions[2]
+    assert_equal(tiles.string("width"), "2")
+    assert_equal(tiles.string("patternTransform"), "matrix(10 0 0 5 100 60)")
+    assert_equal(tiles.child("use").string("xlink:href"), "#image1")
+    # Covering a box twice as wide as high, it reaches past its top.
+    assert_equal(
+        definitions[3].string("patternTransform"), "matrix(20 0 0 20 30 40)"
+    )
+    var shapes = _shapes(document)
+    assert_equal(shapes[0].string("fill"), "url(#pattern3)")
+    assert_equal(shapes[1].string("fill"), "url(#pattern3)")
 
 
 # Clips

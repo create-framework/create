@@ -5,7 +5,8 @@ writes.
 from the command's exact geometry rather than from the pieces a replay cuts it
 into, so a curve stays a curve at any size. A gradient is written in the units
 of the shape it fills, and each level of `canvas.clip` as a group clipped to its
-region. Coordinates are design units, with
+region. Text is written as its letters' outlines, so the file needs no font, and
+an image as its own pixels, embedded once however often it is drawn. Coordinates are design units, with
 the origin at the top left of the saved region and y down, as an SVG's are.
 
 **What SVG can't draw is embedded as an image**, so nothing a frame shows is
@@ -29,10 +30,11 @@ since a frame at the design size draws none thinner than a pixel.
 """
 
 from std.math import abs, ceil, floor, isnan, max, min, sqrt
+from std.memory import ArcPointer
 
 from create._bytes import encode_base64
 from create.color.blend_mode import BlendMode
-from create.color.color import Color
+from create.color.color import Color, _multiplied
 from create.data import XML
 from create.geometry import (
     Arc,
@@ -59,22 +61,27 @@ from ._command import (
     ClearPayload,
     CurvesPayload,
     FilterPayload,
+    ImagePayload,
     LetterboxPayload,
     LinePayload,
     PolygonPayload,
     RectPayload,
     RenderCommand,
     SectorPayload,
+    TextPayload,
     TrianglePayload,
     _fill_box,
     _fill_is_opaque,
     covers_pixels,
 )
 from ._dash import _fitted, _uncut
+from ._image_fill import _ImageFill
 from ._shadow import casts_inset_shadow, casts_outer_shadow
+from ._resources import Resources
 from ._stroke import aligned_stroke
 from ._surface import MemorySurface, _force_opaque
-from ._transform import pixel_scale, uniform
+from ._text import PlacedOutline, TextRenderer
+from ._transform import pixel_scale, text_pixel_scale, uniform
 from .gradient import _DEGENERATE, _LINEAR, Gradient
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
@@ -530,6 +537,33 @@ struct _BoxStroke(ImplicitlyCopyable, Movable):
         self.join = StrokeJoin.MITER
 
 
+def _text_outlines(
+    glyphs: List[PlacedOutline], font_size: Float64, anchor: Point
+) -> List[_Outline]:
+    """The contours of `glyphs`, laid out round `anchor`, in local units."""
+    var outlines = List[_Outline]()
+    for ref glyph in glyphs:
+        var place = Transform(
+            translation=Vector(anchor) + Vector(glyph.position)
+        ) @ Transform(scale=font_size)
+        for ref contour in glyph.outline.contours:
+            var outline = _Outline(contour.start)
+            for piece in contour.segments:
+                outline.segments.append(
+                    _Segment(
+                        Bezier(
+                            outline.end(),
+                            piece.control1,
+                            piece.control2,
+                            piece.end,
+                        ),
+                        straight=piece.straight,
+                    )
+                )
+            outlines.append(outline.mapped(place))
+    return outlines^
+
+
 # What becomes an element
 
 
@@ -541,7 +575,12 @@ def _reads_below(c: RenderCommand) -> Bool:
 
 
 def _paints(c: RenderCommand) -> Bool:
-    """Whether the shape or curve `c` shows anything, its shadow aside."""
+    """Whether `c` shows anything, its shadow aside."""
+    if c.payload.isa[TextPayload]():
+        return c.payload[TextPayload].style[].text_color.alpha > 0
+    if c.payload.isa[ImagePayload]():
+        ref image = c.payload[ImagePayload]
+        return image.tint.alpha > 0 and image.w > 0.0 and image.h > 0.0
     return c.paint._stroke_visible() or (
         c.is_region() and c.paint._fill_visible()
     )
@@ -561,17 +600,11 @@ def _has_one_inside(c: RenderCommand) -> Bool:
 def _draws_as_vectors(c: RenderCommand) -> Bool:
     """Whether the elements written for `c` look as it does. Anything else is
     embedded as an image."""
-    if not c.is_shape():
-        return False
     if casts_outer_shadow(c) or casts_inset_shadow(c):
         return False
     if not c.is_region():
         return True
-    if (
-        c.paint._fill_visible()
-        and c.paint.fill_source
-        and not c.paint._fill_gradient()
-    ):
+    if c.paint._fill_visible() and c.paint._fill_shader():
         return False
     if not c.paint._stroke_visible():
         return True
@@ -589,9 +622,9 @@ def _draws_as_vectors(c: RenderCommand) -> Bool:
 
 
 def _has_finite_numbers(c: RenderCommand) -> Bool:
-    """Whether every number that places the shape or curve `c` is finite: one
-    placed at a NaN draws nothing. A corner radius may be infinite, since it is clamped to
-    what the shape can hold."""
+    """Whether every number that places `c` is finite: what is placed at a NaN
+    draws nothing. A corner radius may be infinite, since it is clamped to what
+    the shape can hold, and so may the width text wraps at."""
     var m = c.transform
     if not _is_finite(
         [m._xx, m._xy, m._x0, m._yx, m._yy, m._y0, c.paint.stroke_thickness]
@@ -625,6 +658,14 @@ def _has_finite_numbers(c: RenderCommand) -> Bool:
                 sector.sweep_angle,
             ]
         )
+    if c.payload.isa[TextPayload]():
+        ref text = c.payload[TextPayload]
+        return _is_finite(
+            [text.position.x, text.position.y, text.style[].font_size]
+        )
+    if c.payload.isa[ImagePayload]():
+        ref image = c.payload[ImagePayload]
+        return _is_finite([image.center.x, image.center.y, image.w, image.h])
     if c.payload.isa[CurvesPayload]():
         return _are_finite(c.payload[CurvesPayload].points)
     return _are_finite(c.payload[PolygonPayload].vertices)
@@ -754,10 +795,14 @@ struct _SvgWriter(Movable):
 
     var root: XML
     var defs: XML
-    """What elements refer to: gradients, clips, and masks."""
+    """What elements refer to: gradients, images, patterns, clips, and
+    masks."""
     var defined: Dict[String, String]
     """The `url(…)` of each definition written, by its text, so that an equal
     one is written once."""
+    var images: Dict[String, String]
+    """The id of each image embedded at its own size, by its backend id and
+    tint."""
     var base: XML
     """What holds everything: the document, or the group that keeps it to the
     screen."""
@@ -793,6 +838,7 @@ struct _SvgWriter(Movable):
         self.from_device = Transform()
         self.transparent = transparent
         self.defined = Dict[String, String]()
+        self.images = Dict[String, String]()
         self.groups = List[Tuple[Int, XML]]()
         self.ids = 0
         self.waiting = List[RenderCommand]()
@@ -883,24 +929,29 @@ struct _SvgWriter(Movable):
         var known = self.defined.get(text)
         if known:
             return known.value()
+        var url = String("url(#", self._keep(definition, name), ")")
+        self.defined[text] = url
+        return url
+
+    def _keep(mut self, definition: XML, name: String) -> String:
+        """Add `definition` to the document, and return its id, which starts
+        with `name`."""
         self.ids += 1
         var id = String(name, self.ids)
         definition.set("id", id)
         self.defs.append(definition)
-        var url = String("url(#", id, ")")
-        self.defined[text] = url
-        return url
+        return id
 
     def _command(mut self, mut backend: Backend, c: RenderCommand) raises:
         """Write `c`, or leave it waiting to be embedded."""
         if c.payload.isa[LetterboxPayload]():
             return
         if c.payload.isa[ClearPayload]():
-            if self.transparent:
+            if self.transparent or not c.paint._fill_visible():
                 return
             if not self._enter(backend, c.clip):
                 return
-            if c.paint.fill_source and not c.paint._fill_gradient():
+            if c.paint._fill_shader():
                 self._wait(c)
                 return
             self._flush(backend)
@@ -914,12 +965,20 @@ struct _SvgWriter(Movable):
             return
         if not covers_pixels(c):
             return
-        if c.is_shape() and not _has_finite_numbers(c):
+        if not _has_finite_numbers(c):
             return
-        var as_vectors = _draws_as_vectors(c)
+        var outlined = self._is_outlined(backend, c)
+        var as_vectors = outlined and _draws_as_vectors(c)
         if as_vectors and not _paints(c):
             return
         if not self._enter(backend, c.clip):
+            return
+        if not outlined:
+            # A bitmap font has the same pixels at any scale, so its text is
+            # the size a frame draws it only at a pixel to the unit.
+            self._flush(backend)
+            self._wait(c)
+            self._embed(backend, seeded=False, scale=1.0)
             return
         if not as_vectors:
             self._wait(c)
@@ -928,8 +987,31 @@ struct _SvgWriter(Movable):
         var m = self.from_device @ c.transform
         if c.is_region():
             self._region(c, m)
+        elif c.payload.isa[TextPayload]():
+            self._text(backend.resources.text, c.payload[TextPayload], m)
+        elif c.payload.isa[ImagePayload]():
+            self._image(backend.resources, c.payload[ImagePayload], m)
         else:
             self._stroked_line(c, m)
+
+    def _is_outlined(
+        self, mut backend: Backend, c: RenderCommand
+    ) raises -> Bool:
+        """Whether `c` has outlines to write: false only for text that shows
+        letters its font holds as bitmaps alone."""
+        if (
+            not c.payload.isa[TextPayload]()
+            or not _has_finite_numbers(c)
+            or not covers_pixels(c)
+            or not (_paints(c) or casts_outer_shadow(c))
+        ):
+            return True
+        ref payload = c.payload[TextPayload]
+        return backend.resources.text[].has_outlines(
+            payload.text,
+            payload.style[],
+            text_pixel_scale(self.from_device @ c.transform, 1.0),
+        )
 
     # Clips
 
@@ -1040,10 +1122,15 @@ struct _SvgWriter(Movable):
         if len(self.waiting) > 0:
             self._embed(backend, seeded=False)
 
-    def _embed(mut self, mut backend: Backend, seeded: Bool) raises:
+    def _embed(
+        mut self,
+        mut backend: Backend,
+        seeded: Bool,
+        scale: Float64 = _EMBEDDED_PIXEL_SCALE,
+    ) raises:
         """Add the commands waiting as an image of what they draw together,
-        starting from the last frame's pixels if `seeded`."""
-        comptime scale = _EMBEDDED_PIXEL_SCALE
+        `scale` pixels to the unit, starting from the last frame's pixels if
+        `seeded`."""
         var mem = MemorySurface(
             Int(ceil(self.width * scale)), Int(ceil(self.height * scale))
         )
@@ -1097,6 +1184,133 @@ struct _SvgWriter(Movable):
                 encode_base64(encode_png(pixels, width, height)),
             ),
         )
+
+    def _image(
+        mut self, resources: Resources, payload: ImagePayload, m: Transform
+    ) raises:
+        """An image, as a `<use>` of its pixels."""
+        var kept = resources.images.get(payload.image)
+        if not kept:
+            return
+        ref image = kept.value()
+        var texel = Vector(
+            payload.w / Float64(image.width), payload.h / Float64(image.height)
+        )
+        var use = self._use(
+            self.parent,
+            payload.image,
+            image.pixels,
+            image.width,
+            image.height,
+            payload.tint,
+        )
+        var top_left = payload.center + Vector(-payload.w, payload.h) / 2.0
+        var to_document = _texels_to(m, top_left, texel)
+        _set_matrix(use, "transform", to_document)
+        if (
+            Vector(to_document._xx, to_document._yx).magnitude() > 1.0 + 1e-9
+            or Vector(to_document._xy, to_document._yy).magnitude() > 1.0 + 1e-9
+        ):
+            # Create draws an enlarged image as sharp squares. Drawing
+            # programs know the first name for that, and browsers the second.
+            use.set("image-rendering", "optimizeSpeed")
+            use.set("style", "image-rendering:pixelated")
+
+    def _use(
+        mut self,
+        var parent: XML,
+        id: Int,
+        pixels: ArcPointer[List[UInt8]],
+        width: Int,
+        height: Int,
+        tint: Color,
+    ) raises -> XML:
+        """Add to `parent` a `<use>` of the image whose backend id is `id`,
+        a unit to the pixel, embedding it the first time. The tint is in the
+        pixels, but for its alpha, so a fading image is embedded once."""
+        var key = String(id, _hex(tint))
+        var embedded = self.images.get(key)
+        if not embedded:
+            var image = XML("image")
+            image.set("width", width)
+            image.set("height", height)
+            if tint.red & tint.green & tint.blue == 255:
+                self._set_pixels(image, pixels[], width, height)
+            else:
+                var tinted = pixels[].copy()
+                for i in range(0, len(tinted), 4):
+                    tinted[i] = _multiplied(tinted[i], tint.red)
+                    tinted[i + 1] = _multiplied(tinted[i + 1], tint.green)
+                    tinted[i + 2] = _multiplied(tinted[i + 2], tint.blue)
+                self._set_pixels(image, tinted, width, height)
+            embedded = self._keep(image, "image")
+            self.images[key] = embedded.value()
+        var use = parent.append("use")
+        use.set("xlink:href", "#" + embedded.value())
+        if tint.alpha < 255:
+            use.set("opacity", _number(Float64(Int(tint.alpha)) / 255.0))
+        return use
+
+    def _pattern(
+        mut self, fill: _ImageFill, box: Tuple[Point, Vector], placing: _Placing
+    ) raises -> Optional[String]:
+        """The `url(…)` of `fill` as a pattern, in the units `placing` writes:
+        its tiles, or, for an image covering the local `box`, one tile that
+        reaches past every edge of it. None for a box with no size."""
+        var width = Float64(fill.image.width())
+        var height = Float64(fill.image.height())
+        var corner = Point(0.0, 0.0)
+        var texel = Vector(fill.width / width, fill.height / height)
+        if fill.cover:
+            var (center, half) = box
+            var size = max(2.0 * half.x / width, 2.0 * half.y / height)
+            if size < _DEGENERATE:
+                return None
+            texel = Vector(size, size)
+            corner = center + Vector(-width, height) * (size / 2.0)
+        var pattern = XML("pattern")
+        pattern.set("patternUnits", "userSpaceOnUse")
+        pattern.set("width", _number(width))
+        pattern.set("height", _number(height))
+        _set_matrix(
+            pattern,
+            "patternTransform",
+            _texels_to(placing.points, corner, texel),
+        )
+        _ = self._use(
+            pattern,
+            fill.id,
+            fill.image._pixels,
+            fill.image.width(),
+            fill.image.height(),
+            fill.tint,
+        )
+        return self._define(pattern, "pattern")
+
+    # Text
+
+    def _text(
+        mut self,
+        text: ArcPointer[TextRenderer],
+        payload: TextPayload,
+        m: Transform,
+    ) raises:
+        """A string, as one path. It is laid out at the design size, whatever
+        the window's, so its lines break in the same places in every file."""
+        ref style = payload.style[]
+        var scale = text_pixel_scale(m, 1.0)
+        var glyphs = text[].layout_outlines(
+            payload.text, style, scale, payload.wrap_pixels(scale)
+        )
+        if len(glyphs) == 0:
+            return
+        var path = self._path(
+            self.parent,
+            _text_outlines(glyphs, style.font_size, payload.position),
+            False,
+            _Placing(m),
+        )
+        _set_color(path, "fill", style.text_color)
 
     # Lines and curves
 
@@ -1170,11 +1384,18 @@ struct _SvgWriter(Movable):
 
     # Regions
 
-    def _set_fill(mut self, element: XML, c: RenderCommand, placing: _Placing):
+    def _set_fill(
+        mut self, element: XML, c: RenderCommand, placing: _Placing
+    ) raises:
         """Fill `element`, written by `placing`, as `c` is filled, or not at
         all."""
         if not c.paint._fill_visible():
             element.set("fill", "none")
+            return
+        var image = c.paint._fill_image()
+        if image:
+            var url = self._pattern(image.value(), _fill_box(c), placing)
+            element.set("fill", url.or_else("none"))
             return
         var gradient = c.paint._fill_gradient()
         if not gradient:
@@ -1187,7 +1408,7 @@ struct _SvgWriter(Movable):
         else:
             _set_color(element, "fill", gradient.value()._at(0.0))
 
-    def _region(mut self, c: RenderCommand, m: Transform):
+    def _region(mut self, c: RenderCommand, m: Transform) raises:
         """A shape with an inside: its fill, its stroke, or both."""
         var placing = _Placing(m)
         if not c.paint._stroke_visible():
@@ -1249,7 +1470,7 @@ struct _SvgWriter(Movable):
         stroke: _BoxStroke,
         m: Transform,
         placing: _Placing,
-    ):
+    ) raises:
         """A rectangle or a circle whose stroke is one of its own kind."""
         var thickness = c.paint.stroke_thickness
         if stroke.inner.is_empty():
@@ -1306,7 +1527,7 @@ struct _SvgWriter(Movable):
 
     def _stroked_shape(
         mut self, c: RenderCommand, m: Transform, placing: _Placing
-    ):
+    ) raises:
         """Any region, its stroke drawn along its own edge."""
         var outlines = _region_outlines(c)
         var even_odd = _is_even_odd(c)
@@ -1420,6 +1641,17 @@ struct _SvgWriter(Movable):
         if ring.has_attribute("stroke-opacity"):
             ring.set("stroke-opacity", "1")
         return self._define(mask, "mask")
+
+
+def _texels_to(m: Transform, top_left: Point, texel: Vector) -> Transform:
+    """An image's pixels, y down, to where `m` maps the local units it is
+    drawn in, with its top left corner at `top_left` and each pixel the size of
+    `texel`."""
+    return (
+        m
+        @ Transform(translation=Vector(top_left))
+        @ Transform(scale_x=texel.x, scale_y=-texel.y)
+    )
 
 
 def _mask(placing: _Placing, low: Point, high: Point) -> XML:
