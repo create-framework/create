@@ -11,7 +11,7 @@ file extension), and blitted many times afterwards. `Image(buffer^)`
 takes over the pixels of a `PixelBuffer`, the way to build one pixel by
 pixel; `Image.solid` and `Image.from_rgba` build one without a file,
 `resize` returns a resampled copy, `crop` a region of it, and the
-filters (`blur`, `gray`, `mask`, …) a filtered copy. `pixel` reads one
+filters (`blur`, `gray`, `mask`, `blend`, …) a filtered copy. `pixel` reads one
 pixel, by its column and row or under a point where the image is drawn,
 and `save` writes the image to a PNG file. Since nothing changes an
 image, a backend's cached copy of one is never stale.
@@ -265,6 +265,35 @@ is stretched to this image's size first, as `resize` stretches it.
 # In `__init__`: a portrait cut to a soft-edged circle.
 var face = Image.load("face.jpg")
 self.portrait = face.mask(Image.load("soft-circle.png"))
+```
+
+### `blend`
+
+```mojo
+def blend(
+    self,
+    other: Self,
+    mode: BlendMode = BlendMode.NORMAL,
+    opacity: Number = SIMD(1),
+) -> Self
+```
+
+A copy of this image with `other` blended into it by `mode`, as drawing `other` over this image with that `blend_mode` would combine them. This image is unchanged; the copy is a new image, with its own identity.
+
+The copy is this image's size, and `other` is centred on it, as
+`canvas.image` centres an image on its position: the centre pixels
+of the two, column `width() // 2` of this image and column
+`other.width() // 2` of `other`, and likewise for rows, coincide.
+Outside `other`, the pixels are this image's; what of `other` falls
+outside this image is cut off. Each pixel follows `BlendMode`'s
+formula, the one drawing uses, and `opacity` fades `other` as the
+style's `opacity` fades an image: 1 blends it fully, and 0 leaves
+this image as it is.
+
+```mojo
+# In `__init__`: a light leak screened over a photo.
+var photo = Image.load("photo.jpg")
+self.lit = photo.blend(Image.load("light-leak.png"), BlendMode.SCREEN)
 ```
 
 ### `edges`

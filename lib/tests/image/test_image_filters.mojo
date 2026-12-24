@@ -1,6 +1,8 @@
 from std.testing import TestSuite, assert_equal, assert_true
 
+from create.color.blend_mode import BlendMode
 from create.color.color import Color
+from create.drawing.canvas import Canvas
 from create.image.image import Image
 from create.image.pixel_buffer import PixelBuffer
 
@@ -358,6 +360,104 @@ def test_a_mask_of_another_size_is_stretched() raises -> None:
 def test_a_mask_is_a_new_image() raises -> None:
     var image = _rainbow()
     assert_true(image.mask(_filled(4, 4, Color.WHITE))._id != image._id)
+
+
+def _patterned(width: Int, height: Int, seed: Int, alpha: Bool) -> Image:
+    """A `width` x `height` image of varied colours; with `alpha`, its
+    alphas vary too, 0 and 255 among them."""
+    var buffer = PixelBuffer(width, height)
+    for y in range(height):
+        for x in range(width):
+            var n = (x * 7 + y * 13 + seed * 31) % 256
+            var a = 255
+            if alpha:
+                a = [0, 64, 128, 200, 255][(x + 2 * y + seed) % 5]
+            buffer.set(
+                x,
+                y,
+                Color(
+                    UInt8(n),
+                    UInt8((n * 3 + 50) % 256),
+                    UInt8((255 - n) % 256),
+                    UInt8(a),
+                ),
+            )
+    return Image(buffer^)
+
+
+def _drawn(
+    base: Image, other: Image, mode: BlendMode, opacity: Float64
+) raises -> Image:
+    """`other` drawn over `base` on an offscreen canvas of `base`'s size,
+    each centred, with `mode` and `opacity`."""
+    var canvas = Canvas(base.width(), base.height())
+    canvas.image(base, (0, 0))
+    with canvas.style(blend_mode=mode, opacity=opacity):
+        canvas.image(other, (0, 0))
+    return canvas.snapshot()
+
+
+comptime MODES = [
+    BlendMode.NORMAL,
+    BlendMode.ADD,
+    BlendMode.MULTIPLY,
+    BlendMode.SUBTRACT,
+    BlendMode.SCREEN,
+]
+
+
+def test_blend_gives_the_pixels_drawing_gives() raises -> None:
+    var base = _patterned(6, 5, 1, alpha=False)
+    var other = _patterned(6, 5, 2, alpha=True)
+    for mode in materialize[MODES]():
+        _assert_same_pixels(
+            base.blend(other, mode), _drawn(base, other, mode, 1.0)
+        )
+
+
+def test_blend_fades_by_opacity_as_drawing_does() raises -> None:
+    var base = _patterned(6, 5, 3, alpha=False)
+    var other = _patterned(6, 5, 4, alpha=True)
+    for mode in materialize[MODES]():
+        for opacity in [0.5, 0.25]:
+            _assert_same_pixels(
+                base.blend(other, mode, opacity=opacity),
+                _drawn(base, other, mode, opacity),
+            )
+
+
+def test_blend_at_opacity_zero_keeps_this_image() raises -> None:
+    var base = _patterned(4, 4, 5, alpha=False)
+    var other = _patterned(4, 4, 6, alpha=False)
+    _assert_same_pixels(base.blend(other, BlendMode.SCREEN, opacity=0.0), base)
+
+
+def test_blend_centres_the_other_image_as_drawing_does() raises -> None:
+    # Smaller and larger, with even and odd differences in size.
+    var sizes = [(5, 5, 2, 2), (4, 4, 1, 3), (6, 3, 3, 1), (4, 3, 7, 6)]
+    for size in sizes:
+        var base = _patterned(size[0], size[1], 7, alpha=False)
+        var other = _patterned(size[2], size[3], 8, alpha=False)
+        var blended = base.blend(other)
+        _assert_same_pixels(blended, _drawn(base, other, BlendMode.NORMAL, 1.0))
+        assert_equal(blended.width(), size[0])
+        assert_equal(blended.height(), size[1])
+
+
+def test_blend_outside_the_other_image_keeps_this_one() raises -> None:
+    var base = _patterned(5, 5, 9, alpha=False)
+    var blended = base.blend(_filled(1, 1, Color.RED))
+    for y in range(5):
+        for x in range(5):
+            if x == 2 and y == 2:
+                assert_equal(blended.pixel(x, y), Color.RED)
+            else:
+                assert_equal(blended.pixel(x, y), base.pixel(x, y))
+
+
+def test_blend_is_a_new_image() raises -> None:
+    var base = _patterned(2, 2, 1, alpha=False)
+    assert_true(base.blend(base)._id != base._id)
 
 
 def main() raises:
