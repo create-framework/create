@@ -19,7 +19,8 @@ canvas.polygon((-200, -100), (200, -100), (200, 100), (-200, 100))
 Leave both out and a tile is the image's own size, one unit for each of
 its pixels, as `canvas.image` draws it. Give one and the other keeps the
 image's proportions. Give both and the image is stretched to fit them.
-A width or height of 0 or less stops the program.
+A width or height of 0 or less stops the program, and so does an image
+with no pixels.
 
 **Placed by the world, not the shape.** Tiles start at the origin,
 `(0, 0)`, and repeat every `width` and `height` from there, whatever

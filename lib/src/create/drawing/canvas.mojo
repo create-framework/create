@@ -1215,7 +1215,7 @@ struct Canvas(Movable, _GeometryTarget):
         `Pattern`.
 
         It is tinted and faded by the style's `tint` and `opacity`, and holds
-        as `fill(pattern)` does.
+        as `fill(pattern)` does. An image with no pixels fills nothing.
         """
         self.fill(Pattern(_covering=image))
 
@@ -1412,7 +1412,8 @@ struct Canvas(Movable, _GeometryTarget):
         `left()` to `right()` and `bottom()` to `top()`, as
         `fill(image)` covers a shape: its proportions kept, centred, and
         cropped where it overhangs. It ignores the camera, and blends over
-        what is there as `background(pattern)` does.
+        what is there as `background(pattern)` does. An image with no pixels
+        paints nothing.
         """
         self.background(Pattern(_covering=image))
 

@@ -82,8 +82,13 @@ struct _ImageFill(Copyable, ImplicitlyCopyable, Movable):
     sample. White until the command folds the style's in."""
 
     def _visible(self) -> Bool:
-        """Whether it paints anything at all: the tint isn't transparent."""
-        return self.tint.alpha > 0
+        """Whether it paints anything at all: the tint isn't transparent, and the
+        image has pixels to sample. A covering image may have none."""
+        return (
+            self.tint.alpha > 0
+            and self.image.width() > 0
+            and self.image.height() > 0
+        )
 
     def _local_mapping(
         self, center: Point, half: Vector

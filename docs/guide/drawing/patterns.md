@@ -40,7 +40,7 @@ A **tile** is the whole image. Its size is set when the pattern is built:
 - `Pattern(image, width=32)` makes each tile 32 units wide, and as tall as the image's proportions
   say. `height=` alone works the same way the other way round.
 - `Pattern(image, width=32, height=16)` stretches the image to fit both.
-- A width or height of 0 or less stops the program.
+- A width or height of 0 or less stops the program, and so does an image with no pixels.
 
 ## How tiles line up
 

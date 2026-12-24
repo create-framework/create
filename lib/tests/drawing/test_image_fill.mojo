@@ -10,6 +10,7 @@ from std.testing import (
 from create.color.color import Color
 from create.drawing._image_fill import _ImageFill
 from create.image.image import Image
+from create.image.pixel_buffer import PixelBuffer
 from create.math.point import Point
 from create.math.transform import Transform
 from create.math.vector import Vector
@@ -179,6 +180,12 @@ def test_a_transparent_tint_paints_nothing() raises -> None:
     assert_true(f._visible())
     f.tint = Color.TRANSPARENT
     assert_false(f._visible())
+
+
+def test_an_empty_image_paints_nothing() raises -> None:
+    assert_false(_covering(Image(PixelBuffer(0, 0)))._visible())
+    assert_false(_covering(Image(PixelBuffer(0, 5)))._visible())
+    assert_false(_covering(Image(PixelBuffer(5, 0)))._visible())
 
 
 def main() raises:

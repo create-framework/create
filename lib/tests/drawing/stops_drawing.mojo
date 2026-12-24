@@ -35,6 +35,8 @@ def main() raises:
         _ = Pattern(Image.solid(2, 2, Color.RED), width=0)
     elif which == "pattern-height":
         _ = Pattern(Image.solid(2, 2, Color.RED), width=4, height=-1)
+    elif which == "pattern-empty-image":
+        _ = Pattern(Image(PixelBuffer(0, 5)), width=4, height=4)
     elif which == "snapshot-scale":
         _ = canvas.snapshot(pixel_scale=0)
     elif which == "snapshot-turned":
