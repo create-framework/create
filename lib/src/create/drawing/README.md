@@ -288,10 +288,12 @@ rather than copied.
 
 **GPU:** `_fill_slot` binds the image on one of the image slots, as `canvas.image` does, so an image
 fill breaks a batch only as an image does, and `_shade_fill` rewrites the fill's vertices to
-`MODE_IMAGE_FILL`. The fragment shader's `image_fill` does `_sample`'s sums with `texelFetch`,
-rather than through `GL_REPEAT` and `texture`: a wrap mode belongs to a texture, and the same image
-may be drawn clamped by `canvas.image` in the same batch. Parity is checked per pixel in
-`test_pattern_fill.mojo`, as for gradients.
+`MODE_IMAGE_FILL`. A tiled fill's texel coordinates are counted from the tile under the shape's
+centre, since a vertex's `Float32`s are too coarse for them far from the origin. The fragment
+shader's `image_fill` does `_sample`'s sums with `texelFetch`, rather than through `GL_REPEAT` and
+`texture`: a wrap mode belongs to a texture, and the same image may be drawn clamped by
+`canvas.image` in the same batch. Parity is checked per pixel in `test_pattern_fill.mojo`, as for
+gradients.
 
 **Background:** `background(pattern)` and `background(image)` record a `ClearPayload` as a gradient
 background does. An image clear never replaces the autoclear (`_clear_is_opaque`), since knowing

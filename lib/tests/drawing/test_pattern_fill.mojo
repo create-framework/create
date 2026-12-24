@@ -63,6 +63,7 @@ comptime SMOOTH_COVER = 17
 comptime TRANSLUCENT_IMAGE = 18
 comptime SWITCHED_OFF_AND_ON = 19
 comptime EMPTY_IMAGE = 20
+comptime FAR_AWAY = 21
 
 
 struct Scene[n: Int](Program):
@@ -147,6 +148,12 @@ struct Scene[n: Int](Program):
             canvas.rectangle((-20, 0), 30, 30)
             canvas.circle((20, 0), 15)
             canvas.triangle((-10, 20), (10, 20), (0, 40))
+        elif Self.n == FAR_AWAY:
+            # So far that a texel coordinate in `Float32` is off by half a
+            # texel.
+            canvas.camera = Camera((20_000_000, -20_000_000))
+            canvas.fill(Pattern(self.smooth, width=27, height=19))
+            canvas.rectangle((20_000_000, -20_000_000), 90, 90)
 
 
 def _render[n: Int]() raises -> Image:
@@ -366,6 +373,7 @@ def test_the_gpu_paints_the_same_patterns() raises -> None:
     _ = _gpu_matches_cpu[SMOOTH_STAR]()
     _ = _gpu_matches_cpu[SMOOTH_COVER]()
     _ = _gpu_matches_cpu[TRANSLUCENT_IMAGE]()
+    _ = _gpu_matches_cpu[FAR_AWAY]()
 
 
 def test_the_gpu_keeps_an_image_that_is_only_a_fill() raises -> None:
