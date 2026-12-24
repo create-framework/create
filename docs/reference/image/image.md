@@ -10,10 +10,11 @@ Decoded once at load (`Image.load` picks a BMP, PNG, or JPEG decoder by
 file extension), and blitted many times afterwards. `Image(buffer^)`
 takes over the pixels of a `PixelBuffer`, the way to build one pixel by
 pixel; `Image.solid` and `Image.from_rgba` build one without a file,
-`resize` returns a resampled copy, and `crop` a region of it. `pixel` reads one pixel, by its column
-and row or under a point where the image is drawn, and `save` writes the
-image to a PNG file. Since nothing
-changes an image, a backend's cached copy of one is never stale.
+`resize` returns a resampled copy, `crop` a region of it, and the
+filters (`blur`, `gray`, `mask`, …) a filtered copy. `pixel` reads one
+pixel, by its column and row or under a point where the image is drawn,
+and `save` writes the image to a PNG file. Since nothing changes an
+image, a backend's cached copy of one is never stale.
 
 Deliberately not a render type: `_raster.blit_image` takes a pixel pointer
 with a width and a height rather than this struct, so the image decoders
@@ -242,6 +243,29 @@ def dilate(self) -> Self
 ```
 
 A copy of this image with its light parts grown by a pixel: each pixel becomes the lightest of itself and its four neighbours, by its gray as `gray` makes it times its alpha, so a transparent pixel counts as dark whatever its colour. The neighbour is taken whole, alpha included, so no new colour appears, and a sprite on a transparent background grows. Past the image's edge, the neighbour is the edge pixel itself. Call it again to grow further. This image is unchanged; the copy is a new image, with its own identity.
+
+### `mask`
+
+```mojo
+def mask(self, mask: Self) -> Self
+```
+
+A copy of this image showing only where `mask` is white: each pixel keeps as much of its alpha as the pixel of `mask` at the same place is light and opaque. This image is unchanged; the copy is a new image, with its own identity.
+
+A white, opaque pixel of `mask` keeps the pixel as it is, and a
+black or transparent one removes it; a gray in between, or a white
+that is half transparent, keeps it partly, which is what gives a
+soft edge. So a mask can be either kind of file: a white shape on a
+transparent background, as a PNG often is, or white on black, as a
+grayscale JPEG is. Brightness is measured as `gray` measures it, and
+red, green, and blue are kept as they are. A `mask` of another size
+is stretched to this image's size first, as `resize` stretches it.
+
+```mojo
+# In `__init__`: a portrait cut to a soft-edged circle.
+var face = Image.load("face.jpg")
+self.portrait = face.mask(Image.load("soft-circle.png"))
+```
 
 ### `edges`
 

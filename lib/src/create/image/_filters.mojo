@@ -4,7 +4,8 @@ in `_blur.mojo`.
 Each takes the `width` x `height` RGBA pixels at `src`, row-major from the
 top, and returns a new `PixelBuffer` of the same size, keeping each pixel's
 alpha, except `erode` and `dilate`, which copy a neighbour's alpha with its
-colour. The filters that go by brightness measure it as `gray` does: the gray
+colour, and `mask`, which takes a second image of the same size and changes
+only alpha. The filters that go by brightness measure it as `gray` does: the gray
 of the pixel's luminance, from 0 for black to 1 for white. Those that compare
 a pixel with its neighbours (`erode`, `dilate`, and `edges`) weigh that gray
 by the pixel's alpha, as if over black, so a transparent pixel's colour,
@@ -273,4 +274,29 @@ def edges_rgba[
             dst[unsafe_offset=d + 1] = level
             dst[unsafe_offset=d + 2] = level
             dst[unsafe_offset=d + 3] = src[unsafe_offset=d + 3]
+    return out^
+
+
+def mask_rgba[
+    so: Origin, mo: Origin
+](
+    src: Pointer[UInt8, so],
+    mask: Pointer[UInt8, mo],
+    width: Int,
+    height: Int,
+) -> PixelBuffer:
+    """Each pixel of `src` with its alpha times the gray of the pixel of
+    `mask` at the same place, itself times that pixel's alpha. Both are
+    `width` x `height`; red, green, and blue are kept."""
+    var grays = gray_values[by_alpha=True](mask, width, height)
+    var g = grays.unsafe_ptr()
+    var out = PixelBuffer(_width=width, _height=height)
+    var dst = out._data.unsafe_ptr()
+    for i in range(width * height):
+        var d = i * 4
+        dst[unsafe_offset=d] = src[unsafe_offset=d]
+        dst[unsafe_offset=d + 1] = src[unsafe_offset=d + 1]
+        dst[unsafe_offset=d + 2] = src[unsafe_offset=d + 2]
+        var alpha = Float32(src[unsafe_offset=d + 3]) / 255.0
+        dst[unsafe_offset=d + 3] = _byte(alpha * g[unsafe_offset=i])
     return out^
