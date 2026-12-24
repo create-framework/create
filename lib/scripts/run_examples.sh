@@ -1,7 +1,7 @@
 #!/bin/sh
-# Builds every example and benchmark entrypoint, and the project template
-# (lib/template/main.mojo), and runs each one that calls `run` without a window
-# for a few frames, several at a time.
+# Builds every example and benchmark entrypoint, the project template
+# (lib/template/main.mojo), and the logo's generator (assets/logo), and runs each
+# one that calls `run` without a window for a few frames, several at a time.
 #
 #   pixi run run-examples                  -> every entrypoint
 #   pixi run run-examples --shard 2/3      -> every 3rd from the 2nd; CI runs 2
@@ -16,8 +16,9 @@
 # anything still has its startup checked.
 #
 # An entrypoint that doesn't call `run`, a benchmark that times its own loop
-# (lib/benchmarks/raster.mojo, lib/benchmarks/ui.mojo), is only built, with --emit
-# llvm, which stops after type-checking and IR generation.
+# (lib/benchmarks/raster.mojo, lib/benchmarks/ui.mojo) or the logo's generator,
+# which would write its files, is only built, with --emit llvm, which stops
+# after type-checking and IR generation.
 #
 # Building a program type-checks only the `def` bodies it reaches, so this
 # catches API drift in examples and benchmarks that neither precompile nor
@@ -47,7 +48,8 @@ done
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
-entrypoints=$(grep -rlE '^def main' lib/examples lib/benchmarks lib/template --include='*.mojo' \
+entrypoints=$(grep -rlE '^def main' lib/examples lib/benchmarks lib/template \
+    assets/logo --include='*.mojo' \
     | sort)
 if [ -z "$entrypoints" ]; then
     echo "No example or benchmark entrypoints found." >&2
