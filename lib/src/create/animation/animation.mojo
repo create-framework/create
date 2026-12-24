@@ -6,7 +6,6 @@ from create._path import _caller_relative, _sorted_names
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
 from create.image.image import Image
-from create.image.pixel_buffer import PixelBuffer
 
 
 comptime _LoadFolder = def(Int, Float64, Int, Int, Int) thin abi("C") -> Bool
@@ -212,9 +211,9 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
 
         var frames = List[Image]()
         for index in range(start, start + take):
+            # The sizes were checked in `from_sheet`.
             frames.append(
-                Animation._cut(
-                    sheet,
+                sheet._crop(
                     (index % cols) * frame_width,
                     (index // cols) * frame_height,
                     frame_width,
@@ -278,19 +277,6 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
         for name in names:
             frames.append(Image._load(path + "/" + name))
         return Animation(_frames=frames^, _fps=fps)
-
-    @staticmethod
-    def _cut(sheet: Image, x: Int, y: Int, w: Int, h: Int) raises -> Image:
-        """Copy one w x h cell at (x, y) out of the sheet, RGBA row by row."""
-        var frame = PixelBuffer(w, h)
-        var src = sheet._pixels[].unsafe_ptr()
-        var dst = frame._data.unsafe_ptr()
-        for row in range(h):
-            var s = ((y + row) * sheet.width() + x) * 4
-            var d = row * w * 4
-            for i in range(w * 4):
-                dst[unsafe_offset=d + i] = src[unsafe_offset=s + i]
-        return Image(frame^)
 
 
 @always_inline
