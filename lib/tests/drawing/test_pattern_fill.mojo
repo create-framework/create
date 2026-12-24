@@ -64,6 +64,20 @@ comptime TRANSLUCENT_IMAGE = 18
 comptime SWITCHED_OFF_AND_ON = 19
 comptime EMPTY_IMAGE = 20
 comptime FAR_AWAY = 21
+comptime TURNED_RECTANGLE = 22
+comptime RECTANGLE_UNDER_A_TURN = 23
+comptime TURNED_ELLIPSE = 24
+comptime ELLIPSE_UNDER_A_TURN = 25
+comptime BARELY_TURNED = 26
+comptime NOT_TURNED = 27
+
+
+def _turn_about(center: Point, angle: Float64) -> Transform:
+    return (
+        Transform(translation=Vector(center))
+        @ Transform(rotation=angle)
+        @ Transform(translation=-Vector(center))
+    )
 
 
 struct Scene[n: Int](Program):
@@ -154,6 +168,26 @@ struct Scene[n: Int](Program):
             canvas.camera = Camera((20_000_000, -20_000_000))
             canvas.fill(Pattern(self.smooth, width=27, height=19))
             canvas.rectangle((20_000_000, -20_000_000), 90, 90)
+        elif Self.n == TURNED_RECTANGLE:
+            canvas.fill(Pattern(self.smooth, width=27, height=19))
+            canvas.draw(Rectangle((13, -7), 60, 50, rotation=0.4))
+        elif Self.n == RECTANGLE_UNDER_A_TURN:
+            canvas.fill(Pattern(self.smooth, width=27, height=19))
+            with canvas.transform(_turn_about((13, -7), 0.4)):
+                canvas.draw(Rectangle((13, -7), 60, 50))
+        elif Self.n == TURNED_ELLIPSE:
+            canvas.fill(Pattern(self.smooth, width=27, height=19))
+            canvas.draw(Ellipse((13, -7), 60, 50, rotation=0.4))
+        elif Self.n == ELLIPSE_UNDER_A_TURN:
+            canvas.fill(Pattern(self.smooth, width=27, height=19))
+            with canvas.transform(_turn_about((13, -7), 0.4)):
+                canvas.draw(Ellipse((13, -7), 60, 50))
+        elif Self.n == BARELY_TURNED:
+            canvas.fill(Pattern(self.smooth, width=27, height=19))
+            canvas.draw(Rectangle((13, -7), 60, 50, rotation=1e-6))
+        elif Self.n == NOT_TURNED:
+            canvas.fill(Pattern(self.smooth, width=27, height=19))
+            canvas.draw(Rectangle((13, -7), 60, 50))
 
 
 def _render[n: Int]() raises -> Image:
@@ -196,6 +230,24 @@ def test_tiles_turn_with_the_shape() raises -> None:
     # A quarter turn counter-clockwise: world (10, 30) was local (30, -10).
     var m = _render[ROTATED]()
     _near(_at(m, 10.5, 30.5), Color.GREEN)
+
+
+def _same_picture(a: Image, b: Image) raises:
+    for y in range(100):
+        for x in range(100):
+            _near(a.pixel(x, y), b.pixel(x, y), tolerance=1)
+
+
+def test_a_shapes_own_rotation_turns_its_tiles_about_its_centre() raises:
+    # As the upright shape does under a canvas turned about its centre.
+    _same_picture(
+        _render[TURNED_RECTANGLE](), _render[RECTANGLE_UNDER_A_TURN]()
+    )
+    _same_picture(_render[TURNED_ELLIPSE](), _render[ELLIPSE_UNDER_A_TURN]())
+
+
+def test_the_tiles_dont_jump_as_a_shape_starts_to_turn() raises -> None:
+    _same_picture(_render[BARELY_TURNED](), _render[NOT_TURNED]())
 
 
 def test_two_walls_line_up() raises -> None:
@@ -374,6 +426,8 @@ def test_the_gpu_paints_the_same_patterns() raises -> None:
     _ = _gpu_matches_cpu[SMOOTH_COVER]()
     _ = _gpu_matches_cpu[TRANSLUCENT_IMAGE]()
     _ = _gpu_matches_cpu[FAR_AWAY]()
+    _ = _gpu_matches_cpu[TURNED_RECTANGLE]()
+    _ = _gpu_matches_cpu[TURNED_ELLIPSE]()
 
 
 def test_the_gpu_keeps_an_image_that_is_only_a_fill() raises -> None:

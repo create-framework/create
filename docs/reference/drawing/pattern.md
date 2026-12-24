@@ -25,9 +25,10 @@ with no pixels.
 **Placed by the world, not the shape.** Tiles start at the origin,
 `(0, 0)`, and repeat every `width` and `height` from there, whatever
 shape they fill. So two walls drawn side by side line up, and a shape
-drawn under `translate` or `rotate` carries its tiles with it. This is
-where a pattern differs from a `Gradient`, which stretches over each
-shape's bounding box.
+drawn under `translate` or `rotate` carries its tiles with it. A shape's
+own `rotation` turns its tiles with it, about its centre. This is where a
+pattern differs from a `Gradient`, which stretches over each shape's
+bounding box.
 
 `canvas.fill(image)` fills with one image instead, covering the shape's
 bounding box (see `Canvas.fill`).
