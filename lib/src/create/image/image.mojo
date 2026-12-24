@@ -18,6 +18,7 @@ from create._path import (
     _sync_file,
 )
 from create._stop import _stop
+from create.color.blend_mode import BlendMode
 from create.color.color import Color
 from create.math.number import Number
 from create.math.point import Point
@@ -25,6 +26,7 @@ from create.math.transform import Transform
 from ._blur import blur_rgba
 from ._png import write_png
 from ._filters import (
+    blend_rgba,
     dilate_rgba,
     edges_rgba,
     erode_rgba,
@@ -137,7 +139,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
     takes over the pixels of a `PixelBuffer`, the way to build one pixel by
     pixel; `Image.solid` and `Image.from_rgba` build one without a file,
     `resize` returns a resampled copy, `crop` a region of it, and the
-    filters (`blur`, `gray`, `mask`, …) a filtered copy. `pixel` reads one
+    filters (`blur`, `gray`, `mask`, `blend`, …) a filtered copy. `pixel` reads one
     pixel, by its column and row or under a point where the image is drawn,
     and `save` writes the image to a PNG file. Since nothing changes an
     image, a backend's cached copy of one is never stale.
@@ -569,6 +571,48 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
                 mask._pixels[].unsafe_ptr(),
                 self._width,
                 self._height,
+            )
+        )
+
+    def blend(
+        self,
+        other: Image,
+        mode: BlendMode = BlendMode.NORMAL,
+        opacity: Number = 1.0,
+    ) -> Image:
+        """A copy of this image with `other` blended into it by `mode`, as
+        drawing `other` over this image with that `blend_mode` would
+        combine them. This image is unchanged; the copy is a new image, with
+        its own identity.
+
+        The copy is this image's size, and `other` is centred on it, as
+        `canvas.image` centres an image on its position: the centre pixels
+        of the two, column `width() // 2` of this image and column
+        `other.width() // 2` of `other`, and likewise for rows, coincide.
+        Outside `other`, the pixels are this image's; what of `other` falls
+        outside this image is cut off. Each pixel follows `BlendMode`'s
+        formula, the one drawing uses, and `opacity` fades `other` as the
+        style's `opacity` fades an image: 1 blends it fully, and 0 leaves
+        this image as it is.
+
+        ```mojo
+        # In `__init__`: a light leak screened over a photo.
+        var photo = Image.load("photo.jpg")
+        self.lit = photo.blend(Image.load("light-leak.png"), BlendMode.SCREEN)
+        ```
+        """
+        # As the style's opacity reaches an image's texels (`_tinted`).
+        var faded = UInt8(max(0.0, min(255.0, 255.0 * Float64(opacity))))
+        return Image(
+            blend_rgba(
+                self._pixels[].unsafe_ptr(),
+                self._width,
+                self._height,
+                other._pixels[].unsafe_ptr(),
+                other._width,
+                other._height,
+                mode,
+                faded,
             )
         )
 

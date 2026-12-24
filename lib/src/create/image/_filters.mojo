@@ -5,7 +5,7 @@ Each takes the `width` x `height` RGBA pixels at `src`, row-major from the
 top, and returns a new `PixelBuffer` of the same size, keeping each pixel's
 alpha, except `erode` and `dilate`, which copy a neighbour's alpha with its
 colour, and `mask`, which takes a second image of the same size and changes
-only alpha. The filters that go by brightness measure it as `gray` does: the gray
+only alpha. `blend` takes a second image of any size and blends it in. The filters that go by brightness measure it as `gray` does: the gray
 of the pixel's luminance, from 0 for black to 1 for white. Those that compare
 a pixel with its neighbours (`erode`, `dilate`, and `edges`) weigh that gray
 by the pixel's alpha, as if over black, so a transparent pixel's colour,
@@ -14,7 +14,10 @@ which is invisible, doesn't count.
 
 from std.math import sqrt
 
-from create.color.color import _encode, _linear, _luminance
+from std.memory import unsafe_memcpy
+
+from create.color.blend_mode import BlendMode, _blend_lanes
+from create.color.color import Color, _encode, _linear, _luminance
 from .pixel_buffer import PixelBuffer
 
 
@@ -299,4 +302,83 @@ def mask_rgba[
         dst[unsafe_offset=d + 2] = src[unsafe_offset=d + 2]
         var alpha = Float32(src[unsafe_offset=d + 3]) / 255.0
         dst[unsafe_offset=d + 3] = _byte(alpha * g[unsafe_offset=i])
+    return out^
+
+
+def blend_rgba[
+    so: Origin, oo: Origin
+](
+    src: Pointer[UInt8, so],
+    width: Int,
+    height: Int,
+    other: Pointer[UInt8, oo],
+    other_width: Int,
+    other_height: Int,
+    mode: BlendMode,
+    opacity: UInt8,
+) -> PixelBuffer:
+    """`src` with `other` blended into it by `mode`, as the canvas's image
+    blit blends a texel: its alpha times `opacity` as the canvas fades it,
+    then `Color.over` under `NORMAL` and `_blend_lanes` under any other
+    mode. `other` is placed so that the two images' centre pixels, column
+    `width // 2` and `other_width // 2` and likewise for rows, coincide, as
+    `canvas.image` centres it; what of it falls outside `src` is cut off."""
+    var out = PixelBuffer(_width=width, _height=height)
+    var dst = out._data.unsafe_ptr()
+    if width == 0 or height == 0:
+        return out^
+    unsafe_memcpy(dest=dst, src=src, count=width * height * 4)
+    # Where `other`'s top-left pixel lands, and the rows and columns of
+    # `src` it covers.
+    var left = width // 2 - other_width // 2
+    var top = height // 2 - other_height // 2
+    var x_lo = max(left, 0)
+    var x_hi = min(left + other_width, width)
+    var y_lo = max(top, 0)
+    var y_hi = min(top + other_height, height)
+    for y in range(y_lo, y_hi):
+        for x in range(x_lo, x_hi):
+            var o = ((y - top) * other_width + (x - left)) * 4
+            var alpha = other[unsafe_offset=o + 3]
+            if opacity != 255:
+                alpha = UInt8(Int(alpha) * Int(opacity) // 255)
+            if alpha == 0:
+                continue
+            var d = (y * width + x) * 4
+            if mode != BlendMode.NORMAL:
+                var lanes = SIMD[DType.uint8, 4](
+                    other[unsafe_offset=o],
+                    other[unsafe_offset=o + 1],
+                    other[unsafe_offset=o + 2],
+                    255,
+                ).cast[DType.uint32]()
+                var under = dst.unsafe_load[width=4](offset=d).cast[
+                    DType.uint32
+                ]()
+                var blended = _blend_lanes[4](
+                    lanes, under, SIMD[DType.uint32, 4](UInt32(alpha)), mode
+                )
+                dst.unsafe_store[width=4](
+                    offset=d, val=blended.cast[DType.uint8]()
+                )
+                continue
+            var color = Color(
+                other[unsafe_offset=o],
+                other[unsafe_offset=o + 1],
+                other[unsafe_offset=o + 2],
+                alpha,
+            )
+            if alpha != 255:
+                color = color.over(
+                    Color(
+                        dst[unsafe_offset=d],
+                        dst[unsafe_offset=d + 1],
+                        dst[unsafe_offset=d + 2],
+                        dst[unsafe_offset=d + 3],
+                    )
+                )
+            dst[unsafe_offset=d] = color.red
+            dst[unsafe_offset=d + 1] = color.green
+            dst[unsafe_offset=d + 2] = color.blue
+            dst[unsafe_offset=d + 3] = color.alpha
     return out^

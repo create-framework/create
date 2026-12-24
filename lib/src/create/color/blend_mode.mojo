@@ -84,8 +84,8 @@ def _blend_lanes[
     lerp from `dst` towards its blend result by `a`, except `ADD` and
     `SUBTRACT`, which add or take away `src * a` outright; the alpha lanes
     composite source-over in every mode. The one formula for all modes but
-    `NORMAL`, so `_raster.blend` and `_raster.fill_span` cannot disagree
-    about one.
+    `NORMAL`, so `_raster.blend`, `_raster.fill_span`, and `Image.blend`
+    cannot disagree about one.
 
     Those formulas hold over an opaque `dst`. Over a translucent one, the
     mode applies only as far as `dst` is there: as `Color.over` does, the
