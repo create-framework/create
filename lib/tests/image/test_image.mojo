@@ -1,3 +1,5 @@
+from std.os import makedirs, remove
+from std.os.path import exists
 from std.reflection import call_location
 from std.testing import (
     TestSuite,
@@ -15,7 +17,7 @@ from create._native import (
     entry,
     layout_of,
 )
-from create.image.image import Image, _LoadImage
+from create.image.image import Image, _LoadImage, _SaveImage
 from create.image.pixel_buffer import PixelBuffer
 
 
@@ -700,6 +702,94 @@ def test_pixel_under_a_point_with_no_size_is_transparent() raises -> None:
         image.pixel(Point(0, 0), drawn_at=at, width=2, height=-1),
         Color.TRANSPARENT,
     )
+
+
+comptime SCRATCH = "/tmp/create_test_image/"
+
+
+def _scratch(name: String) raises -> String:
+    makedirs(SCRATCH, exist_ok=True)
+    var path = SCRATCH + name
+    if exists(path):
+        remove(path)
+    return path
+
+
+def _four_colours() -> Image:
+    """A 3x2 image of different colours, one of them half transparent."""
+    var buffer = PixelBuffer(3, 2)
+    buffer.set(0, 0, Color(255, 0, 0))
+    buffer.set(1, 0, Color(0, 255, 0))
+    buffer.set(2, 0, Color(0, 0, 255, 128))
+    buffer.set(0, 1, Color(10, 20, 30))
+    buffer.set(1, 1, Color(255, 255, 255, 0))
+    buffer.set(2, 1, Color(200, 100, 50))
+    return Image(buffer^)
+
+
+def _assert_same_pixels(a: Image, b: Image) raises:
+    assert_equal(a.width(), b.width())
+    assert_equal(a.height(), b.height())
+    for i in range(len(a._pixels[])):
+        assert_equal(a._pixels[][i], b._pixels[][i], String("byte ", i))
+
+
+def test_save_keeps_every_pixel_alpha_included() raises -> None:
+    var image = _four_colours()
+    for name in ["saved.png", "upper.PNG"]:
+        var path = _scratch(name)
+        image.save(path)
+        _assert_same_pixels(Image.load(path), image)
+
+
+def test_save_replaces_a_file_and_leaves_nothing_beside_it() raises -> None:
+    var path = _scratch("replaced.png")
+    with open(path, "w") as file:
+        file.write("not an image")
+    _four_colours().save(path)
+    assert_equal(Image.load(path).width(), 3)
+    assert_false(exists(path + ".partial"))
+
+
+def test_save_creates_missing_folders() raises -> None:
+    var path = _scratch("new/folder/image.png")
+    _four_colours().save(path)
+    assert_equal(Image.load(path).height(), 2)
+
+
+def test_save_to_a_folder_raises_naming_the_file() raises -> None:
+    var path = String(SCRATCH, "a-folder.png")
+    makedirs(path, exist_ok=True)
+    with assert_raises(
+        contains=String(
+            "Image.save: cannot replace the file (is a directory): ", path
+        )
+    ):
+        _four_colours().save(path)
+    assert_false(exists(path + ".partial"))
+
+
+def test_save_of_an_empty_image_raises() raises -> None:
+    var path = _scratch("empty.png")
+    with assert_raises(
+        contains=String("Image.save: cannot write a PNG with no area: ", path)
+    ):
+        Image.solid(0, 3, Color.RED).save(path)
+    assert_false(exists(path))
+    assert_false(exists(path + ".partial"))
+
+
+def test_a_save_from_another_layout_is_refused() raises -> None:
+    var image = _four_colours()
+    var path = String("/nonexistent/a.png")
+    var error = Slot(String())
+    var ok = entry[_SaveImage, "create_image_save"]()(
+        address(image), address(path), layout_of[Image]() + 1, error.address()
+    )
+    assert_false(ok)
+    assert_equal(error^.take(), DIFFERENT_VERSION)
+    _ = image^
+    _ = path^
 
 
 def main() raises:

@@ -7,13 +7,23 @@ from std.reflection import call_location
 from create._bytes import le_uint, sign_extend_32
 from create._library import load_library
 from create._native import Slot, address, check, entry, layout_of
-from create._path import _caller_relative, _file_read_error, _open_file
+from create._path import (
+    _caller_relative,
+    _file_open_error,
+    _file_read_error,
+    _open_file,
+    _partial_file,
+    _remove_if_there,
+    _replace_with_partial,
+    _sync_file,
+)
 from create._stop import _stop
 from create.color.color import Color
 from create.math.number import Number
 from create.math.point import Point
 from create.math.transform import Transform
 from ._blur import blur_rgba
+from ._png import write_png
 from ._filters import (
     dilate_rgba,
     edges_rgba,
@@ -35,6 +45,13 @@ comptime _LoadImage = def(Int, Int, Int, Int) thin abi("C") -> Bool
 `layout_of[Image]()`, and the address of the error `String`; `False`,
 having written the error, if the file can't be read or decoded or the
 layouts differ."""
+
+
+comptime _SaveImage = def(Int, Int, Int, Int) thin abi("C") -> Bool
+"""`create_image_save`: the addresses of the `Image` and of the resolved
+path, the program's `layout_of[Image]()`, and the address of the error
+`String`; `False`, having written the error, if the file can't be written or
+the layouts differ."""
 
 
 def _new_image_ids() -> Atomic[Int64]:
@@ -119,7 +136,8 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
     takes over the pixels of a `PixelBuffer`, the way to build one pixel by
     pixel; `Image.solid` and `Image.from_rgba` build one without a file, and
     `resize` returns a resampled copy. `pixel` reads one pixel, by its column
-    and row or under a point where the image is drawn. Since nothing
+    and row or under a point where the image is drawn, and `save` writes the
+    image to a PNG file. Since nothing
     changes an image, a backend's cached copy of one is never stale.
 
     Deliberately not a render type: `_raster.blit_image` takes a pixel pointer
@@ -642,6 +660,67 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
             raise Error("Image.load: ", e)
         var loaded = image^.take()
         return loaded.take()
+
+    @always_inline
+    def save(self, path: String) raises:
+        """Save the image to a PNG file, replacing anything there, with every
+        pixel as it is, alpha included.
+
+        ```mojo
+        # In `__init__`: a texture made in code, kept as a file.
+        var buffer = PixelBuffer(64, 64)
+        for y in range(64):
+            for x in range(64):
+                buffer.set(x, y, Color.hsv(Float64(x + y) * 2.8, 0.6, 1.0))
+        Image(buffer^).save("texture.png")
+        ```
+
+        The save happens whole or not at all, as `save_text`'s does: a crash
+        or a power cut during the save leaves the old file as it was. A
+        missing folder on the way is created. A relative `path` is resolved
+        against the directory of the calling source file, as `load`'s is. A
+        file that can't be written raises, naming the file, and so does an
+        image with no pixels, since a PNG can't hold one.
+
+        The program stops unless `path` ends in `.png`, in any case.
+        """
+        var resolved = _caller_relative(path)
+        if Image._extension(resolved) != "png":
+            _stop(
+                "Image.save",
+                String('path must end in ".png", got "', path, '"'),
+                call_location(),
+            )
+        var error = Slot(String())
+        try:
+            var ok = entry[_SaveImage, "create_image_save"]()(
+                address(self),
+                address(resolved),
+                layout_of[Image](),
+                error.address(),
+            )
+            _ = resolved^  # passed by address only: kept alive past the call
+            check(ok, error^)
+        except e:
+            raise Error("Image.save: ", e)
+
+    def _save(self, path: String) raises:
+        """`save`, to a path already resolved: the library's half."""
+        var partial = _partial_file(path)
+        # Opened here first, so a file that can't be created raises the
+        # system's reason, as every other save does.
+        try:
+            var file = open(partial, "w")
+            file.close()
+        except e:
+            raise _file_open_error(path, e, opened=partial)
+        try:
+            write_png(self._pixels[], self._width, self._height, partial)
+        except e:
+            _remove_if_there(partial)
+            raise Error(String(e).replace(partial, path))
+        _sync_file(path, partial)
+        _replace_with_partial(path, partial)
 
     @staticmethod
     def _load(path: String) raises -> Image:

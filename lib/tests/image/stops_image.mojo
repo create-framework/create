@@ -23,3 +23,8 @@ def main():
         _ = Image.solid(1, 1, Color.RED).posterize(1)
     elif which == "posterize-too-many-levels":
         _ = Image.solid(1, 1, Color.RED).posterize(257)
+    elif which == "save-extension":
+        try:
+            Image.solid(1, 1, Color.RED).save("image.jpg")
+        except:
+            pass
