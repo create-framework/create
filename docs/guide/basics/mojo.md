@@ -89,9 +89,9 @@ struct Game(Program):
   be used in any other way: a method of the program can't be called on it yet, since it would read a
   field that isn't there.
 - **`(Program)`** after the name says that the struct conforms to the `Program` **trait**, a promise
-  that it has the methods `Program` asks for, `__init__` and `update`. `run` accepts only a type
-  that keeps that promise. Create has a few other traits, such as `Drawable` for a type that
-  [`canvas.draw`](../drawing/canvas.md#your-own-types) can draw.
+  that it has the methods `Program` asks for: `__init__`, and `update` unless the program is a still
+  picture. `run` accepts only a type that keeps that promise. Create has a few other traits, such as
+  `Drawable` for a type that [`canvas.draw`](../drawing/canvas.md#your-own-types) can draw.
 - **`Self`**, inside a struct, is the struct's own type: inside `Game`, `Self` is `Game`.
 
 **`@fieldwise_init` writes a constructor for you**, for a struct of your own that isn't a program,

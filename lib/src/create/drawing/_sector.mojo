@@ -33,7 +33,7 @@ from create.geometry._shared import _normalized_sweep
 from create.math.transform import Transform
 from create.math.point import Point
 
-from create.geometry._fillet import rounded_sector_vertices
+from create.geometry._fillet import sector_vertices
 from create.math.vector import Vector
 
 from ._command import PolygonPayload, RenderCommand, SectorPayload
@@ -147,8 +147,8 @@ def _as_polygon(
     whole circle."""
     ref sector = c.payload[SectorPayload]
     var step = TAU / Float64(circle_segments(sector.r * sf))
-    var outline = rounded_sector_vertices(
-        sector.center, sector.r, sweep[0], sweep[1], 0.0, step, step
+    var outline = sector_vertices(
+        sector.center, sector.r, sweep[0], sweep[1], step
     )
     var p = c.copy()
     p.payload = PolygonPayload(

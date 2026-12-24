@@ -28,6 +28,9 @@ These look like Processing but behave differently, and each one catches people o
   its frame, where in Processing it would carry into the next `draw`. There is nothing to push and
   pop between frames; within a frame, a `with` block limits a change to the code inside it. See
   [What lasts how long](programs.md#what-lasts-how-long).
+- **A sketch without `draw()` is a program without `update`.** What `__init__` draws stays on
+  screen, and is drawn again when the window changes size. There is no `noLoop()` to call. See
+  [Still pictures](programs.md#still-pictures).
 - **There are no event callbacks** such as `keyPressed()` or `mousePressed()`. `update` asks the
   devices instead, every frame. See [Input](../interaction/input.md).
 - **`just_` means "this frame".** Processing's `mousePressed` variable, true while the button is

@@ -7,6 +7,7 @@ from ._paint import Paint, TextStyle
 from ._text import NO_WRAP
 from .stroke_join import StrokeJoin, _MITER_LIMIT
 from .style import _ResolvedStyle
+from create.geometry import Capsule, Ellipse, Polygon, Sector, Shape
 from create.geometry.bezier import Bezier
 from create.geometry._rings import _Rings
 from create.math.transform import Transform
@@ -174,6 +175,10 @@ struct SectorPayload(Copyable, Movable):
     var grow: Float64
 
 
+comptime CurvedOutline = Variant[Ellipse, Capsule, Sector, Polygon, Shape]
+"""A shape recorded as the polygon through its flattened outline."""
+
+
 struct PolygonPayload(Copyable, Movable):
     """A region of one or more closed loops through `vertices`, filled by
     the nonzero rule or, if `even_odd`, the even-odd one. The loops sit in
@@ -181,13 +186,17 @@ struct PolygonPayload(Copyable, Movable):
     each one's last vertex; empty, it is one loop through them all. `grow`
     is as for a sector. `gradient_box`, when set, is the centre and
     half-extents a fill gradient spans instead of the vertices' bounds: a
-    curved shape flattened to a polygon, whose chords fall short of it."""
+    curved shape flattened to a polygon, whose chords fall short of it.
+    `outline`, when set, is the curved shape `vertices` were flattened from,
+    kept only for what `__init__` draws (`CommandBuffer.keep_outlines`), so
+    that a still picture can flatten it again at another size."""
 
     var vertices: List[Point]
     var grow: Float64
     var gradient_box: Optional[Tuple[Point, Vector]]
     var loop_ends: List[Int]
     var even_odd: Bool
+    var outline: Optional[ArcPointer[CurvedOutline]]
 
     def __init__(
         out self,
@@ -203,6 +212,7 @@ struct PolygonPayload(Copyable, Movable):
         self.gradient_box = gradient_box
         self.loop_ends = loop_ends^
         self.even_odd = even_odd
+        self.outline = None
 
     def loops(self) -> List[List[Point]]:
         """Each loop's vertices, in order."""

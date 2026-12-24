@@ -63,6 +63,11 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
     # Whether the window's size or the design's mapping changed since the
     # last frame shown, which the loop sets before `update`.
     var _redraw_needed: Bool
+    # Whether the program has no `update` of its own, so the loop waits as in
+    # `ON_DEMAND`, whatever the frame mode.
+    var _still: Bool
+    # Whether the loop presents every frame it runs, as the headless ones do.
+    var _presents_every_frame: Bool
 
     def __init__(out self):
         self.delta = 0.0
@@ -83,6 +88,8 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._frame_requested = False
         self._frame_wanted_at = None
         self._redraw_needed = False
+        self._still = False
+        self._presents_every_frame = False
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
@@ -235,6 +242,11 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         if not self._frame_wanted_at or seconds < self._frame_wanted_at.value():
             self._frame_wanted_at = seconds
 
+    def _waits(self) -> Bool:
+        """Whether a frame runs only when something happens: in `ON_DEMAND`,
+        and in a program without an `update`."""
+        return self._frame_mode == FrameMode.ON_DEMAND or self._still
+
     def _wake_time(self, every_frame: Bool) -> Optional[Float64]:
         """When the loop should run the next frame, on the `real_elapsed`
         clock: `None` to run it at once, infinity to wait for an event. Read
@@ -242,12 +254,8 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         `every_frame` is the loop's own reason to run every frame: a
         recording runs, the run is limited to a number of frames, or the
         program asked to stop. Any mode but `ON_DEMAND` runs every frame, as
-        `CONTINUOUS` does."""
-        if (
-            self._frame_mode != FrameMode.ON_DEMAND
-            or self._frame_requested
-            or every_frame
-        ):
+        `CONTINUOUS` does, unless the program has no `update`."""
+        if not self._waits() or self._frame_requested or every_frame:
             return None
         if self._frame_wanted_at:
             return self._frame_wanted_at.value()
@@ -255,10 +263,11 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     def _keeps_last_image(self, drew: Bool, recording: Bool) -> Bool:
         """Whether the loop keeps the last image rather than presenting this
-        frame: in `ON_DEMAND`, when `update` drew nothing, no redraw is
+        frame: when it waits (`_waits`), `update` drew nothing, no redraw is
         needed and no recording runs."""
         return (
-            self._frame_mode == FrameMode.ON_DEMAND
+            self._waits()
+            and not self._presents_every_frame
             and not drew
             and not self._redraw_needed
             and not recording

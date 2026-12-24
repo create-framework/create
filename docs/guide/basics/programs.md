@@ -9,12 +9,13 @@ Mojo is new to you, [Mojo](mojo.md) explains the parts of it the examples use.
 
 ## `__init__` and `update`
 
-`Program` asks for two methods:
+A program has two methods, and can leave out the second:
 
 - `__init__(out self, mut app, mut canvas)`, the program's constructor, called once, at the start of
   the first frame. It builds the program: it gives each of the program's fields its starting value.
 - `update(mut self, mut app, mut canvas)`, called once for every frame, the first included. It reads
-  input, changes the program's state, and draws the frame.
+  input, changes the program's state, and draws the frame. A program that only shows a [still
+  picture](#still-pictures) leaves it out.
 
 Both are handed the same two things: `app`, the run's state, with the window, the time, and the
 input in it (`app.window`, `app.time`, and `app.input`), and `canvas`, the frame to draw on.
@@ -190,8 +191,8 @@ the same canvas. The frame is shown once both have run. In both, `app.time.frame
 `app.time.delta` is 0, and no key or button is down. (Read the window's size every frame rather than
 keeping it from `__init__`; see [The window's size](#the-windows-size).)
 
-- **Draw in `update`.** It runs in the first frame too, so a program draws everything there, fields
-  included, and `__init__` only sets the program up.
+- **Draw in `update`, if the program has one.** It runs in the first frame too, so the program draws
+  everything there, fields included, and `__init__` only sets the program up.
 - **What `__init__` draws stays under the first `update`'s drawing,** such as paper painted once for
   a sketch that keeps its drawing with the autoclear off (see [The canvas](../drawing/canvas.md)).
 - **The style `__init__` leaves is the style every frame starts from,** the first included: a fill
@@ -205,6 +206,46 @@ keeping it from `__init__`; see [The window's size](#the-windows-size).)
 frames, the first included, and returns the last one as an `Image`, so `frames=1` gives the first
 frame. `run_headless[P](settings)` takes the size and the number of frames from a `RunSettings`
 instead.
+
+## Still pictures
+
+**A program without an `update` shows what its `__init__` drew**, and keeps it on screen until the
+window is closed, as a Processing sketch with only a `setup` does:
+
+```mojo
+from create import *
+
+
+struct Rings(Program):
+    def __init__(out self, mut app: App, mut canvas: Canvas):
+        canvas.disable_fill()
+        for i in range(10):
+            canvas.circle((0, 0), 30 * (i + 1))
+
+
+def main() raises:
+    run[Rings]()
+```
+
+The program then waits, using no CPU or graphics card, whatever its [frame
+mode](../motion/time.md#waiting-for-something-to-happen).
+
+- **The picture stays sharp when the window changes size.** It is drawn again at the new size, from
+  what `__init__` drew, without running `__init__` again: a picture made with random numbers stays
+  the same picture.
+- **Its layout is the one `__init__` gave it.** Under `Autoscale.EXTEND` or `OFF`, where the
+  canvas's edges move with the window, the picture stays centred and the background fills the rest.
+  To lay it out again for the new size, draw it in an `update`.
+- **The background is always cleared**, so the autoclear makes no difference.
+- **Anything that moves or responds to input needs an `update`**, widgets included. The [built-in
+  actions](../interaction/actions.md#built-in-actions), such as F11 for full screen, work without
+  one.
+
+**If the window is empty when it shouldn't be, check how `update` is declared.** An `update` with a
+misspelt name or other parameters is a method of your own, which Create never calls, so the program
+counts as having none. When its `__init__` draws nothing either, Create prints a warning. The
+declaration is `def update(mut self, mut app: App, mut canvas: Canvas)`, with `raises` after it if
+it calls something that raises.
 
 ## Parameters and fields
 

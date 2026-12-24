@@ -12,6 +12,7 @@ from ._resources import Resources
 from ._captures import Captures
 from ._command_buffer import CommandBuffer
 from ._cpu_replay import CpuReplay
+from ._still_picture import _StillPicture
 from .antialiasing import Antialiasing
 
 
@@ -156,6 +157,9 @@ struct Backend(Movable):
     replays onto this instead, and its reads come from it."""
     var buffer: CommandBuffer
     """The frame being recorded: its commands and clips."""
+    var picture: Optional[_StillPicture]
+    """What `__init__` drew, for a program without an `update`; kept at frame
+    1 by `keep_picture`."""
 
     def __init__(out self) raises:
         self.antialiasing = Antialiasing.OFF
@@ -174,6 +178,7 @@ struct Backend(Movable):
         self.keep_frames = False
         self.last_frame = None
         self.target = None
+        self.picture = None
 
     def lend_window[
         o: Origin[mut=True]
@@ -485,7 +490,34 @@ struct Backend(Movable):
         self.buffer.clips.clear()
         self.buffer.clip = 0
         self.frame_read = None
-        _ = self.resources.expire_images()
+        _ = self._expire_images()
+
+    def keep_picture(mut self):
+        """Keep the frame recorded so far as the program's still picture."""
+        self.picture = _StillPicture(self.buffer, self.screen_inv)
+
+    def record_picture(mut self, base: Transform, scale: Float64):
+        """Record the still picture as this frame, mapped to the window by
+        `base`, at `scale` pixels per screen unit. `base` is handed in rather
+        than worked out from `screen_inv`, whose inverse is off by a rounding
+        error."""
+        self.picture.value().record(
+            self.buffer,
+            base,
+            self.screen_inv,
+            self.screen_w,
+            self.screen_h,
+            scale,
+        )
+
+    def _expire_images(mut self) raises -> List[Int]:
+        """`Resources.expire_images`, but for the still picture's images.
+        They are kept at every present, not only when the picture is recorded:
+        presenting the kept image again, as when the window is uncovered,
+        advances the clock without drawing them."""
+        if self.picture:
+            self.picture.value().keep_images(self.resources)
+        return self.resources.expire_images()
 
     def _keep_last_frame(mut self):
         """Drop the frame's commands without replaying them, so the pixels
@@ -537,7 +569,7 @@ struct Backend(Movable):
         if self.buffer.clip == 0:
             self.buffer.clips.clear()
         self.buffer.recorded += 1
-        _ = self.resources.expire_images()
+        _ = self._expire_images()
 
     def present_gpu(
         mut self,
@@ -590,7 +622,7 @@ struct Backend(Movable):
         self.buffer.clips.clear()
         self.buffer.clip = 0
         self.frame_read = None
-        gl.forget_images(self.resources.expire_images())
+        gl.forget_images(self._expire_images())
 
     def replay[
         o: Origin[mut=True]
