@@ -4,6 +4,7 @@ from std.ffi import external_call
 from std.sys import CompilationTarget
 from std.testing import (
     TestSuite,
+    assert_almost_equal,
     assert_equal,
     assert_false,
     assert_raises,
@@ -19,6 +20,8 @@ from create._native import (
 )
 from create.files import source_path
 
+from create.math import Point
+from create.text._glyph_outline import _GlyphOutline, _contour
 from create.text.font_weight import FontWeight
 from create.text.font import (
     Font,
@@ -26,6 +29,7 @@ from create.text.font import (
     _FontSource,
     _GlyphInfo,
     _LoadFont,
+    _SHEAR,
     _default_font,
     _fallback_font,
     _noto_sans,
@@ -317,6 +321,133 @@ def test_a_load_from_another_layout_is_refused() raises -> None:
     assert_false(Bool(font^.take()))
     _ = path^
     _ = italic^
+
+
+def _bounds(outline: _GlyphOutline) -> Tuple[Point, Point]:
+    """The corners of the box round every contour's points on the curve."""
+    var low = outline.contours[0].start
+    var high = low
+    for contour in outline.contours:
+        for segment in contour.segments:
+            low = Point(min(low.x, segment.end.x), min(low.y, segment.end.y))
+            high = Point(max(high.x, segment.end.x), max(high.y, segment.end.y))
+    return (low, high)
+
+
+def test_a_glyphs_outline_is_the_fonts_own_curves() raises -> None:
+    # An "o" is a ring: an outer contour and a hole, in ems.
+    var face = _Face(_noto_sans(), 16, FontWeight.REGULAR.value)
+    var o = face.outline(ord("o"))
+    assert_equal(len(o.contours), 2)
+    assert_equal(o.advance, 0.605)
+    var (low, high) = _bounds(o)
+    assert_equal(low, Point(0.055, -0.01))
+    assert_equal(high, Point(0.551, 0.546))
+    for contour in o.contours:
+        var last = contour.segments[len(contour.segments) - 1]
+        assert_equal(last.end, contour.start, "closed")
+
+
+def test_an_outline_lies_where_the_glyph_is_drawn() raises -> None:
+    var face = _Face(_noto_sans(), 200, FontWeight.REGULAR.value)
+    var drawn = face.render(ord("A"), 200)
+    var (low, high) = _bounds(face.outline(ord("A")))
+    assert_true(abs(low.x * 200 - Float64(drawn.bearing_x)) <= 1.0)
+    assert_true(abs(high.y * 200 - Float64(drawn.bearing_y)) <= 1.0)
+    assert_true(abs((high.x - low.x) * 200 - Float64(drawn.width)) <= 2.0)
+
+
+def test_an_outline_has_its_faces_weight() raises -> None:
+    var face = _Face(_noto_sans(), 16, FontWeight.REGULAR.value)
+    var regular = face.outline(ord("o"))
+    face._set_weight(FontWeight.EXTRA_BOLD.value)
+    var bold = face.outline(ord("o"))
+    assert_equal(bold.advance, 0.63)
+    assert_true(_bounds(bold)[1].x > _bounds(regular)[1].x)
+
+
+def _top_lean(outline: _GlyphOutline) -> Float64:
+    """How far right of the outline's lowest points its highest ones start."""
+    var (low, high) = _bounds(outline)
+    var bottom = Float64.MAX
+    var top = Float64.MAX
+    for contour in outline.contours:
+        for segment in contour.segments:
+            if segment.end.y == low.y:
+                bottom = min(bottom, segment.end.x)
+            if segment.end.y == high.y:
+                top = min(top, segment.end.x)
+    return top - bottom
+
+
+def test_an_italic_outline_leans() raises -> None:
+    var upright = _Face(_noto_sans(), 16, 400)
+    var sheared = _Face(_noto_sans(), 16, 400, slanted=True)
+    var file = _FontSource.file(source_path(_SLNT_FIXTURE))
+    var axis = _Face(file, 16, 400, slanted=True)
+    assert_equal(_top_lean(upright.outline(ord("l"))), 0.0)
+    var stem = sheared.outline(ord("l"))
+    var (low, high) = _bounds(stem)
+    # As far as the shear FreeType draws it with, and no further.
+    assert_almost_equal(
+        _top_lean(stem), Float64(_SHEAR) / 65536.0 * (high.y - low.y)
+    )
+    assert_true(_top_lean(axis.outline(ord("l"))) > 0.05)
+    assert_equal(
+        sheared.outline(ord("l")).advance, upright.outline(ord("l")).advance
+    )
+
+
+def test_a_spaces_outline_only_advances() raises -> None:
+    var face = _Face(_noto_sans(), 16, FontWeight.REGULAR.value)
+    var space = face.outline(ord(" "))
+    assert_equal(len(space.contours), 0)
+    assert_equal(space.advance, 0.26)
+
+
+def test_reading_an_outline_leaves_the_masks_as_they_were() raises -> None:
+    for slanted in [False, True]:
+        var face = _Face(_noto_sans(), 24, 400, slanted=slanted)
+        var before = face.render(ord("g"), 24)
+        _ = face.outline(ord("g"))
+        var after = face.render(ord("g"), 24)
+        assert_equal(after.advance_x, before.advance_x)
+        assert_equal(after.bearing_x, before.bearing_x)
+        assert_equal(after.bearing_y, before.bearing_y)
+        assert_true(after.pixels == before.pixels)
+
+
+def test_a_contour_of_controls_alone_starts_between_them() raises -> None:
+    # TrueType may write a round contour with no point on the curve: each
+    # lies halfway between two controls.
+    var corners: List[Point] = [
+        Point(0, 0),
+        Point(2, 0),
+        Point(2, 2),
+        Point(0, 2),
+    ]
+    var ring = _contour(corners, [0, 0, 0, 0])
+    assert_equal(ring.start, Point(0, 1))
+    assert_equal(len(ring.segments), 4)
+    assert_equal(ring.segments[0].end, Point(1, 0))
+    assert_equal(ring.segments[3].end, Point(0, 1))
+
+
+def test_a_contour_may_hold_cubics_and_lines() raises -> None:
+    var points: List[Point] = [
+        Point(0, 0),
+        Point(1, 0),
+        Point(2, 1),
+        Point(2, 2),
+        Point(0, 2),
+    ]
+    var contour = _contour(points, [1, 2, 2, 1, 1])
+    assert_equal(len(contour.segments), 3)
+    assert_false(contour.segments[0].straight)
+    assert_equal(contour.segments[0].control2, Point(2, 1))
+    assert_equal(contour.segments[0].end, Point(2, 2))
+    assert_true(contour.segments[1].straight)
+    assert_equal(contour.segments[2].end, Point(0, 0))
 
 
 def main() raises:

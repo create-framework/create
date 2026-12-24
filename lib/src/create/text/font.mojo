@@ -9,6 +9,8 @@ from create._bytes import cstr, decode_base64, le_uint, sign_extend_32
 from create._library import load_library
 from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative
+from create.math import Point
+from ._glyph_outline import _GlyphOutline, _contour
 from ._noto import _NOTO_SANS, _NOTO_SANS_ITALIC, _NOTO_SANS_SYMBOLS
 from .font_weight import FontWeight
 
@@ -110,6 +112,7 @@ def _fallback_font() raises -> Font:
 
 
 # FT_FaceRec offsets
+comptime _FACE_UNITS_PER_EM = 136  # FT_UShort
 comptime _FACE_GLYPH = 152
 comptime _FACE_SIZE = 160  # FT_Size* pointer
 
@@ -145,6 +148,15 @@ comptime _GLYPH_BITMAP = 152  # FT_Bitmap struct
 comptime _GLYPH_BMP_LEFT = 192  # FT_Int (signed, 4 bytes)
 comptime _GLYPH_BMP_TOP = 196  # FT_Int (signed, 4 bytes)
 
+comptime _GLYPH_FORMAT = 144  # FT_Glyph_Format, a 4-char tag
+comptime _GLYPH_OUTLINE = 200  # FT_Outline struct
+
+# FT_Outline field offsets (relative to outline start)
+comptime _OUTLINE_N_CONTOURS = 0  # 16-bit count
+comptime _OUTLINE_POINTS = 8  # FT_Vector*: two FT_Pos (8 bytes each)
+comptime _OUTLINE_TAGS = 16  # 1 byte for each point
+comptime _OUTLINE_CONTOURS = 24  # 16-bit index of each contour's last point
+
 # FT_Bitmap field offsets (relative to bitmap start)
 comptime _BMP_ROWS = 0
 comptime _BMP_WIDTH = 4
@@ -152,6 +164,9 @@ comptime _BMP_PITCH = 8
 comptime _BMP_BUFFER = 16
 
 comptime _FT_LOAD_DEFAULT = 0
+comptime _FT_LOAD_NO_SCALE = 1  # font units, unhinted
+comptime _FT_LOAD_IGNORE_TRANSFORM = 1 << 11
+comptime _FT_GLYPH_FORMAT_OUTLINE = 0x6F75746C  # 'outl'
 comptime _FT_RENDER_MODE_NORMAL = 0
 
 
@@ -199,6 +214,12 @@ def _could_be_pointer(word: Int) -> Bool:
 def _foreign(addr: Int) -> Pointer[UInt8, MutUntrackedOrigin]:
     """The bytes FreeType owns at `addr`."""
     return Pointer[UInt8, MutUntrackedOrigin](unsafe_from_address=addr)
+
+
+def _read_u16(addr: Int) raises -> Int:
+    var buf = Array[UInt8, 2](fill=0)
+    unsafe_memcpy(dest=buf.unsafe_ptr(), src=_foreign(addr), count=2)
+    return le_uint(buf.unsafe_ptr(), 0, 2)
 
 
 def _read_u32(addr: Int) raises -> Int:
@@ -534,6 +555,54 @@ struct _Face(Movable):
                 )
         return g^
 
+    def outline(mut self, codepoint: Int) raises -> _GlyphOutline:
+        """One glyph's curves, at the face's weight and slant, in ems.
+
+        The glyph loads in the font's own units, so nothing is hinted or
+        rounded, and neither the face's size nor its transform takes part:
+        the shear of a face without an italic is applied here. A codepoint
+        this face can't load yields no contours and advances by an em, as
+        `render` does.
+        """
+        var missing = _GlyphOutline(advance=1.0)
+        var units = Float64(_read_u16(self._face + _FACE_UNITS_PER_EM))
+        if (
+            units == 0.0
+            or self._ft.call["FT_Load_Char", Int32](
+                self._face,
+                codepoint,
+                Int32(_FT_LOAD_NO_SCALE | _FT_LOAD_IGNORE_TRANSFORM),
+            )
+            != 0
+        ):
+            return missing^
+        var glyph = _read_ptr(self._face + _FACE_GLYPH)
+        if _read_u32(glyph + _GLYPH_FORMAT) != _FT_GLYPH_FORMAT_OUTLINE:
+            return missing^
+
+        var out = _GlyphOutline(
+            advance=Float64(_read_ptr(glyph + _GLYPH_ADVANCE)) / units
+        )
+        var shear = Float64(_SHEAR) / 65536.0 if self.sheared else 0.0
+        var outline = glyph + _GLYPH_OUTLINE
+        var positions = _read_ptr(outline + _OUTLINE_POINTS)
+        var point_tags = _read_ptr(outline + _OUTLINE_TAGS)
+        var ends = _read_ptr(outline + _OUTLINE_CONTOURS)
+        var next = 0
+        for i in range(_read_u16(outline + _OUTLINE_N_CONTOURS)):
+            var points = List[Point]()
+            var tags = List[UInt8]()
+            var end = _read_u16(ends + 2 * i) + 1
+            for j in range(next, end):
+                var x = Float64(_read_ptr(positions + 16 * j)) / units
+                var y = Float64(_read_ptr(positions + 16 * j + 8)) / units
+                points.append(Point(x + shear * y, y))
+                tags.append(_foreign(point_tags + j)[])
+            next = end
+            if len(points) > 0:
+                out.contours.append(_contour(points, tags))
+        return out^
+
 
 struct _FontFaces(Movable):
     """What every copy of one `Font` shares: its upright face, its italic once
@@ -725,3 +794,7 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
             .face(self._draws_italic)
             .render(codepoint, size, dx, dy)
         )
+
+    def _outline(mut self, codepoint: Int) raises -> _GlyphOutline:
+        """One glyph's curves, in ems; see `_Face.outline`."""
+        return self._faces[].face(self._draws_italic).outline(codepoint)
