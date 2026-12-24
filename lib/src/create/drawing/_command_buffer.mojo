@@ -49,12 +49,6 @@ struct CommandBuffer(Movable):
     anything recorded after it is the program's, which is how a frame tells
     whether `update` drew anything (`Canvas._drew`)."""
 
-    var keep_outlines: Bool
-    """Whether a curved shape recorded now keeps its outline beside the
-    polygon it is flattened to (`PolygonPayload.outline`). On only while the
-    program's `__init__` runs, whose drawing a still picture draws again at
-    other sizes, so later frames don't pay for the copy."""
-
     def __init__(out self):
         self.commands = List[RenderCommand]()
         self.clips = List[_Clip]()
@@ -63,7 +57,6 @@ struct CommandBuffer(Movable):
         self.autoclear_head = False
         self.autoclear = True
         self.opened_at = 0
-        self.keep_outlines = False
 
     def record(mut self, var c: RenderCommand):
         """Append one render to the frame being recorded, under the current

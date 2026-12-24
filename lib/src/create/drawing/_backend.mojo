@@ -5,6 +5,7 @@ from std.memory import unsafe_memcpy
 from create.math.transform import Transform
 from create.math.vector import Vector
 
+from ._clip import _Clip
 from ._command import RenderCommand
 from ._gl_backend import GLRenderer
 from ._surface import MemorySurface, Surface, _force_opaque
@@ -12,6 +13,7 @@ from ._resources import Resources
 from ._captures import Captures
 from ._command_buffer import CommandBuffer
 from ._cpu_replay import CpuReplay
+from ._shape_command import flatten_again, keeps_outline
 from ._still_picture import _StillPicture
 from .antialiasing import Antialiasing
 
@@ -73,6 +75,25 @@ def _seed(
             var dst = (y * mem.width + x) * 4
             for k in range(4):
                 mem.data[dst + k] = last.data[src + k]
+
+
+def _rescales(pre: Transform) -> Bool:
+    """Whether `pre`, the mapping from a frame's pixels to a capture's,
+    changes their size. A capture at the frame's own scale composes two
+    inverse mappings, so it is off 1 by a rounding error."""
+    return abs(abs(pre._xx) - 1.0) > 1e-9 or abs(abs(pre._yy) - 1.0) > 1e-9
+
+
+def _any_outline(cmds: List[RenderCommand], clips: List[_Clip]) -> Bool:
+    """Whether any command or clip is a curved shape flattened when it was
+    recorded, which another scale flattens again."""
+    for ref c in cmds:
+        if keeps_outline(c):
+            return True
+    for ref clip in clips:
+        if keeps_outline(clip.region):
+            return True
+    return False
 
 
 struct _WindowFrame(Copyable, Movable):
@@ -636,7 +657,31 @@ struct Backend(Movable):
         skip_clear: Bool = False,
     ) raises:
         """Render `cmds` onto `s` on the CPU, against this backend's images,
-        clips, and antialiasing level; see `CpuReplay.replay`."""
+        clips, and antialiasing level; see `CpuReplay.replay`.
+
+        A curved shape was flattened when it was recorded, for the frame's
+        own pixels. A `pre` that scales them, as a large `save_image`'s does,
+        would show the polygon's corners, so such a replay flattens each
+        shape afresh, on copies: the frame's commands stay as they are."""
+        if _rescales(pre) and _any_outline(cmds, self.buffer.clips):
+            var fresh = cmds.copy()
+            for ref c in fresh:
+                flatten_again(c, pre, scale)
+            var clips = self.buffer.clips.copy()
+            for ref clip in clips:
+                flatten_again(clip.region, pre, scale)
+            self.cpu.replay(
+                self.resources,
+                s,
+                fresh,
+                clips,
+                self.antialiasing,
+                scale,
+                pre,
+                skip_letterbox,
+                skip_clear,
+            )
+            return
         self.cpu.replay(
             self.resources,
             s,
