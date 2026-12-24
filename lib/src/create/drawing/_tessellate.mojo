@@ -24,7 +24,7 @@ one-pixel floor is shared with the CPU path) and converted back to local units
 where the ring has to follow a rotated edge.
 """
 
-from std.math import abs, ceil, cos, max, min, sin, sqrt
+from std.math import abs, ceil, cos, floor, max, min, sin, sqrt
 from std.memory import bitcast
 from create.math import PI
 
@@ -475,6 +475,15 @@ def _shade_fill(
     if fill_image:
         ref image = fill_image.value()
         var texels = image._device_mapping(inverse, box[0], box[1])
+        var width = Float64(image.image.width())
+        var height = Float64(image.image.height())
+        if not image.cover:
+            # A vertex holds `Float32`s, too coarse for the texel coordinates
+            # of a shape far from the origin. The tiles repeat, so count from
+            # the tile under the shape's centre instead.
+            var middle = image._texel_at(box[0], box[0], box[1])
+            texels.u[2] -= floor(middle[0] / width) * width
+            texels.v[2] -= floor(middle[1] / height) * height
         var tint = SIMD[DType.uint8, 4](
             image.tint.red, image.tint.green, image.tint.blue, image.tint.alpha
         )
@@ -489,8 +498,8 @@ def _shade_fill(
             vb.data[at + _MODE] = MODE_IMAGE_FILL
             vb.data[at + _SHAPE] = Float32(fill_slot)
             vb.data[at + _SHAPE + 1] = 1.0 if image.cover else 0.0
-            vb.data[at + _SHAPE + 2] = Float32(image.image.width())
-            vb.data[at + _SHAPE + 3] = Float32(image.image.height())
+            vb.data[at + _SHAPE + 2] = Float32(width)
+            vb.data[at + _SHAPE + 3] = Float32(height)
         return
     var fill_gradient = c.paint._fill_gradient()
     if not fill_gradient:
