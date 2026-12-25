@@ -11,7 +11,7 @@ project's row in the table below links to where its own organisation is describe
 | [lib/](lib/) | The library: its source (`lib/src/`), tests, examples, benchmarks, the project template, the package recipe, and the scripts that build, test, and run it. [lib/ARCHITECTURE.md](lib/ARCHITECTURE.md) describes its code |
 | [cli/](cli/) | The command line tool, `create-cli`: the `create` command (`cli/bin/create`, one POSIX `sh` script), its tests, and its package recipe. [How it is organised](cli/CONTRIBUTING.md#how-it-is-organised) describes it |
 | [docs/](docs/) | The documentation site's pages: the user guide, and the API reference generated from the library's docstrings. The site's config is `zensical.toml` at the root. [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) describes how the site is built |
-| [assets/](assets/) | The logo, drawn by its [generator](assets/logo/generator.mojo) (`pixi run logo`), and the GIFs, shown by the README and the site and loaded by some examples |
+| [assets/](assets/) | The logo, drawn by its [generator](assets/logo/generator.mojo) (`pixi run logo`), and its animation, a GIF recorded by the [logo example](lib/examples/logo/main.mojo). The README and the site show them, and some examples load the logo |
 | [scripts/](scripts/) | What the whole repository uses: the lint (`scripts/lint/`), the scripts that build the site (`docs.py`, `docs_site.py`, `docs_theme/`) and the Markdown wrapper (`wrap_markdown.py`) |
 | [.githooks/](.githooks/), [.github/](.github/) | The git hooks and CI, which check every project (see [Checks](CONTRIBUTING.md#checks)) |
 | `.agents/`, `.vscode/`, `skills-lock.json` | The agent and editor config |
