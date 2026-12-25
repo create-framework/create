@@ -27,7 +27,7 @@ triangle](https://en.wikipedia.org/wiki/Sierpi%C5%84ski_triangle) using the rand
 grow into place on top of it, forming the **Create** logo.
 
 <p align="center">
-    <img src="assets/gifs/logo-animation.gif" alt="The Create logo assembling: a Sierpiński triangle drawn in points, then the logo's triangles growing in over it">
+    <img src="assets/logo/gif/logo-animation.gif" alt="The Create logo assembling: a Sierpiński triangle drawn in points, then the logo's triangles growing in over it">
     <br>
     <sub>The logo drawn, animated, and recorded to a GIF using the <b>Create</b> library itself. See <a href="lib/examples/logo/main.mojo">lib/examples/logo</a> for the source code.</sub>
 </p>
