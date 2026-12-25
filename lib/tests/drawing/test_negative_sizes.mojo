@@ -27,6 +27,7 @@ struct Sizes[extent: Int](Program):
         var image = Image.solid(2, 2, Color.GREEN)
         canvas.image(image, (24, 10), size, 12)
         canvas.image(image, (48, 10), 12, size)
+        canvas.image(Image(PixelBuffer(0, 0)), (48, 10), 12, 12)
         with canvas.clip(Rectangle((0, 24), size, 24)):
             canvas.rectangle((0, 24), 128, 48)
 
