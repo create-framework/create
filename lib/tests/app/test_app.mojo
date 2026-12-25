@@ -15,7 +15,7 @@ from create.app.app import App
 from create.time._run_clock import _scaled_now, _real_now, _set_run_clock
 from create.app._events import apply_events
 from create.drawing._viewport import Viewport
-from create.app._window.event import ClipboardChanged, Event, Exposed
+from create.app._platform.event import ClipboardChanged, Event, Exposed
 
 
 def test_advancing_a_frame_counts_it_and_ticks_the_clock() raises -> None:

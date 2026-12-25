@@ -14,7 +14,7 @@ from create.math.vector import Vector
 from create.app.app import App
 from create.app._events import apply_events
 from create.drawing._viewport import Viewport
-from create.app._window.event import (
+from create.app._platform.event import (
     Event,
     FocusLost,
     MouseButtonDown,

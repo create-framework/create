@@ -6,7 +6,7 @@ from create.ui._text_buffer import _TextBuffer
 from create.input.key import Key
 from create.app._events import apply_events
 from create.drawing._viewport import Viewport
-from create.app._window.event import Event, KeyDown, KeyUp, TextInput
+from create.app._platform.event import Event, KeyDown, KeyUp, TextInput
 
 
 def _type(mut field: _TextBuffer, var events: List[Event]) raises:

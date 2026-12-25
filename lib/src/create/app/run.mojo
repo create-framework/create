@@ -1,4 +1,4 @@
-from create.app._window.cpu_window import CPUWindow
+from create.app._platform.cpu_window import CPUWindow
 from create.color.color_scheme import ColorScheme
 from create.drawing.antialiasing import Antialiasing
 from create.drawing.autoscale import Autoscale

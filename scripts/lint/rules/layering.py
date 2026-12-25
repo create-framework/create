@@ -5,8 +5,8 @@ import re
 from scripts.lint.core import Failure
 from scripts.lint.layering import (
     LAYERS,
-    WINDOW,
-    WINDOW_ALLOWED,
+    PLATFORM,
+    PLATFORM_ALLOWED,
     forbidden,
     layer_of,
 )
@@ -21,7 +21,7 @@ _IMPORT = re.compile(r"^\s*(?:from\s+(\.*[\w.]*)\s+import\b|import\s+([\w.]+))")
 
 
 def owner(path: str) -> str | None:
-    """The package a source file belongs to, `_window` for app's platform
+    """The package a source file belongs to, `_platform` for app's platform
     layer, or None for the root `__init__.mojo` and files outside it."""
     if not path.startswith(SOURCE) or not path.endswith(".mojo"):
         return None
@@ -29,8 +29,8 @@ def owner(path: str) -> str | None:
     if len(parts) == 1:
         name = parts[0][: -len(".mojo")]
         return None if name == "__init__" else name
-    if parts[0] == "app" and parts[1] == WINDOW:
-        return WINDOW
+    if parts[0] == "app" and parts[1] == PLATFORM:
+        return PLATFORM
     return parts[0]
 
 
@@ -57,12 +57,12 @@ def imported(path: str, line: str) -> list | None:
 
 
 def target(parts: list) -> str | None:
-    """The package an import's parts reach, `_window` for app's platform
+    """The package an import's parts reach, `_platform` for app's platform
     layer, or None for the root."""
     if not parts:
         return None
-    if parts[0] == "app" and len(parts) > 1 and parts[1] == WINDOW:
-        return WINDOW
+    if parts[0] == "app" and len(parts) > 1 and parts[1] == PLATFORM:
+        return PLATFORM
     return parts[0]
 
 
@@ -85,14 +85,14 @@ def imports(files):
 
 def _refusal(importer: str, reached: str) -> str | None:
     """Why `importer` may not import `reached`, or None when it may."""
-    if importer == WINDOW:
-        if reached in WINDOW_ALLOWED:
+    if importer == PLATFORM:
+        if reached in PLATFORM_ALLOWED:
             return None
-        return f"{WINDOW} imports nothing from create but " + ", ".join(
-            sorted(WINDOW_ALLOWED)
+        return f"{PLATFORM} imports nothing from create but " + ", ".join(
+            sorted(PLATFORM_ALLOWED)
         )
-    if reached == WINDOW:
-        return None if importer == "app" else f"only app imports {WINDOW}"
+    if reached == PLATFORM:
+        return None if importer == "app" else f"only app imports {PLATFORM}"
     if layer_of(reached) is None:
         return (
             f"{reached} has no place in the layering: add it to "
@@ -118,14 +118,14 @@ def layering(files):
     edges = {}
     for file in files:
         importer = owner(file.path)
-        if importer is not None and importer != WINDOW and layer_of(importer) is None:
+        if importer is not None and importer != PLATFORM and layer_of(importer) is None:
             yield Failure(
                 file.path, 1, "layering",
                 f"{importer} has no place in the layering: add it to "
                 "scripts/lint/layering.py and lib/ARCHITECTURE.md's table",
             )
     for file, number, importer, reached in imports(files):
-        if importer != WINDOW and layer_of(importer) is None:
+        if importer != PLATFORM and layer_of(importer) is None:
             continue
         if reached is None:
             yield Failure(
@@ -266,7 +266,7 @@ def layering_doc(files):
 # The graph of each package's imports leaves out the leaves and `files`,
 # as the sentence above it says.
 GRAPH_INTRO = "Each package's imports, as a graph"
-GRAPH_LEFT_OUT = {"files", WINDOW}
+GRAPH_LEFT_OUT = {"files", PLATFORM}
 _EDGE = re.compile(r"^\s*(\w+)\s*-->\s*(\w+)\s*$")
 
 

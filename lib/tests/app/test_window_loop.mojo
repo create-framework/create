@@ -5,8 +5,8 @@
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
-from create.app._window import NativeWindow
-from create.app._window.event import Event
+from create.app._platform import NativeWindow
+from create.app._platform.event import Event
 from create.app._window_loop import (
     _AppliedWindow,
     _FramePacer,
@@ -17,7 +17,7 @@ from create.app._window_loop import (
     _wait_if_idle,
 )
 from create.drawing._viewport import Viewport
-from create.app._window import SYSTEM_CURSOR_ARROW, SYSTEM_CURSOR_CROSSHAIR
+from create.app._platform import SYSTEM_CURSOR_ARROW, SYSTEM_CURSOR_CROSSHAIR
 
 
 struct CountingWindow(NativeWindow):

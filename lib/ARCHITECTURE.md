@@ -14,7 +14,7 @@ internals](#package-internals).
 | root | `lib/src/create/__init__.mojo` | Star-imports the fourteen subpackages below, and has no names of its own |
 | `ui` | `lib/src/create/ui/` | The widgets, and `UI`, the tree that lays them out, scrolls them, moves focus between them, and draws popups over them |
 | `app` | `lib/src/create/app/` | Running a program: `Program`, `run` and its `RunSettings`, `App` and its `Window`, and the loops that drive each frame |
-| `_window` | `lib/src/create/app/_window/` | `app`'s internal platform layer: `CPUWindow`, `GLWindow`, typed `Event`s, SDL3 video bindings |
+| `_platform` | `lib/src/create/app/_platform/` | `app`'s internal platform layer: `CPUWindow`, `GLWindow`, typed `Event`s, SDL3 video bindings |
 | `input` | `lib/src/create/input/` | What the user did: `Input`, the keyboard, mouse, and gamepads, and the actions bound to them |
 | `drawing` | `lib/src/create/drawing/` | Turning what a program draws into pixels: `Canvas`, `Style`, `Camera`, `Gradient`, `Pattern`, `Drawing` (SVG files, read with `data`'s `XML`), text layout, the command buffer, both backends (CPU and OpenGL 3.3), and the writer that turns the commands into an SVG |
 | `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG), its filters (`blur`, `gray`, `threshold`, …), cropping, masking, and blending, and the PNG writer that saves it and the canvas's captures, `PixelBuffer`; the `Shader` trait and the `Pixel` it shades; the Gaussian blur passes the shadows share |
@@ -44,7 +44,7 @@ did, and `drawing` turns what the program draws into pixels.
 2. **Frame 1 starts with `__init__`.** The loop derives the viewport (the design size mapped onto
    the window), then `first_step` builds the program with its `__init__` and runs frame 1's `update`
    on the same canvas, presents what they drew, and starts the clock.
-3. **Every later frame**, the loop pumps the window's events (from `_window`) and folds them into
+3. **Every later frame**, the loop pumps the window's events (from `_platform`) and folds them into
    `app.input` with `apply_events`, ticks `app.time`, then calls `step`. `step` reads every player's
    actions from the devices, builds a fresh `Canvas`, and calls `update`. Once `update` returns, it
    acts on the built-in actions the run handles itself: full screen and quit.
@@ -80,7 +80,7 @@ The packages form six layers, named after what they hold; the innermost holds th
 every layer uses. **A package imports only from its own layer and the layers further in, and the
 imports form no cycle**: within a layer, `color` may import `math`, but then `math` may not import
 `color`. One import the order allows is ruled out: **Core imports neither `_library` nor
-`_native`**. `_window`, `app`'s platform layer, has a rule of its own. The rules below say why.
+`_native`**. `_platform`, `app`'s platform layer, has a rule of its own. The rules below say why.
 
 | Layer | Packages |
 |---|---|
@@ -194,12 +194,12 @@ flowchart TD
 
 The rules behind it, and what each one buys:
 
-- **`_window`** is `app`'s platform layer, inside it as `app/_window`. It imports nothing from
+- **`_platform`** is `app`'s platform layer, inside it as `app/_platform`. It imports nothing from
   `create` but `_library`, nothing outside `app` uses it, and nothing re-exports it.
 - **`input`** sits in the application layer beside `app`, the code that fills it, so nothing in
   drawing, media and data or Core can depend on what the user did. `Input` is plain state: `app`'s
   `apply_events` folds each window event in through one `_`-prefixed method per kind, so `input`
-  never sees an `Event` and `_window` stays `app`'s alone.
+  never sees an `Event` and `_platform` stays `app`'s alone.
 - **`drawing` never imports `app`** (it would be a cycle), so it works without a run loop. The
   settings that map the design onto the window reach `drawing` as plain values, which `app` passes
   in when it builds the frame's canvas.

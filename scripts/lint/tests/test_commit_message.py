@@ -64,7 +64,7 @@ class CommitMessageTest(unittest.TestCase):
         self.assertIn("geometry", allowed)
         self.assertIn("lib", allowed)
         self.assertIn("cli", allowed)
-        self.assertNotIn("_window", allowed)
+        self.assertNotIn("_platform", allowed)
 
 
     def test_the_subject_ignores_a_verbose_commits_diff(self):

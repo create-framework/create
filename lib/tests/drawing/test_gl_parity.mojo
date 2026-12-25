@@ -59,7 +59,7 @@ from create.drawing._gl import GL
 from create.drawing._gl_target import _GLTarget
 from create.drawing._gl_backend import GLRenderer
 from create.drawing.canvas import _PersistentCanvasState
-from create.app._window import GLWindow
+from create.app._platform import GLWindow
 
 comptime _DESIGN_W = 200
 comptime _DESIGN_H = 150

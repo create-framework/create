@@ -5,7 +5,7 @@
 from std.os import setenv
 from std.time import sleep
 from std.testing import TestSuite, assert_true, assert_false, assert_equal
-from create.app._window import (
+from create.app._platform import (
     CPUWindow,
     SYSTEM_CURSOR_ARROW,
     SYSTEM_CURSOR_CROSSHAIR,
@@ -20,8 +20,8 @@ from create.app._window import (
     SYSTEM_CURSOR_TEXT,
     SYSTEM_CURSOR_WAIT,
 )
-from create.app._window import KeyDown
-from create.app._window._sdl import SDL, SDL_EVENT_KEY_DOWN
+from create.app._platform import KeyDown
+from create.app._platform._sdl import SDL, SDL_EVENT_KEY_DOWN
 from _raw_event import events_without_focus, new_event_buffer
 
 

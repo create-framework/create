@@ -12,7 +12,13 @@ from create.input.key import Key
 from create.app.app import App
 from create.drawing._viewport import Viewport
 from create.app._events import apply_events
-from create.app._window.event import Event, FocusLost, KeyDown, KeyUp, TextInput
+from create.app._platform.event import (
+    Event,
+    FocusLost,
+    KeyDown,
+    KeyUp,
+    TextInput,
+)
 
 
 def test_key_prints_as_its_constant() raises -> None:

@@ -5,7 +5,7 @@
 
 from std.testing import TestSuite, assert_equal, assert_true
 
-from create.app._window import GLWindow
+from create.app._platform import GLWindow
 
 from create import *
 from create._native import Slot

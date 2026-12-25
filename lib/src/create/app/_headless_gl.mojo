@@ -11,7 +11,7 @@ Does **not** cover the drawable-size-versus-logical-size distinction that
 window manager to disagree with it. That stays a windowed-only concern.
 """
 
-from create.app._window import GLWindow
+from create.app._platform import GLWindow
 
 from create.drawing._gl import GL
 from create.drawing._gl_target import _GLTarget

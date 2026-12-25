@@ -112,13 +112,13 @@ class LayeringTest(unittest.TestCase):
         found = failures("lib/src/create/math/point.mojo", "from create import *\n")
         self.assertIn("the package that owns it", found[0][1])
 
-    def test_only_app_imports_its_window_layer(self):
-        line = "from create.app._window import Window\n"
+    def test_only_app_imports_its_platform_layer(self):
+        line = "from create.app._platform import GLWindow\n"
         self.assertEqual(failures("lib/src/create/app/run.mojo", line), [])
         self.assertEqual(len(failures("lib/src/create/ui/ui.mojo", line)), 1)
 
-    def test_the_window_layer_imports_only_library(self):
-        path = "lib/src/create/app/_window/window.mojo"
+    def test_the_platform_layer_imports_only_library(self):
+        path = "lib/src/create/app/_platform/gl_window.mojo"
         self.assertEqual(failures(path, "from create._library import load_library\n"), [])
         self.assertEqual(len(failures(path, "from create.math import Point\n")), 1)
 

@@ -5,7 +5,7 @@ import and which must not pull in a window."""
 from std.math import ceil
 from std.time import sleep
 
-from create.app._window import (
+from create.app._platform import (
     NativeWindow,
     SYSTEM_CURSOR_ARROW,
     SYSTEM_CURSOR_CROSSHAIR,

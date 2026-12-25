@@ -72,7 +72,7 @@ class MojoTest(unittest.TestCase):
         self.assertTrue(is_public_file("lib/src/create/image/image.mojo"))
         self.assertTrue(is_public_file("lib/src/create/image/__init__.mojo"))
         self.assertFalse(is_public_file("lib/src/create/drawing/_png.mojo"))
-        self.assertFalse(is_public_file("lib/src/create/app/_window/window.mojo"))
+        self.assertFalse(is_public_file("lib/src/create/app/_platform/gl_window.mojo"))
         load, twin = functions(LOADER)
         self.assertTrue(is_public(load))
         self.assertFalse(is_public(twin))

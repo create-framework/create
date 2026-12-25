@@ -13,7 +13,7 @@ from create.input.gamepad_event_kind import GamepadEventKind
 from create.input.gamepad import Gamepad
 from create.app._events import apply_events
 from create.drawing._viewport import Viewport
-from create.app._window.event import (
+from create.app._platform.event import (
     Event,
     GamepadAdded,
     GamepadAxisMoved,

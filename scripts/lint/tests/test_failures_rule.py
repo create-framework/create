@@ -91,7 +91,7 @@ class MessageWordingTest(unittest.TestCase):
 
     def test_runtime_diagnostics_are_left_out(self):
         text = 'def f() raises:\n    raise Error("SDL_CreateWindow failed: ", e)\n'
-        self.assertEqual(found(message_wording, text, "lib/src/create/app/_window/_sdl.mojo"), [])
+        self.assertEqual(found(message_wording, text, "lib/src/create/app/_platform/_sdl.mojo"), [])
 
 
 class RaiseSubjectTest(unittest.TestCase):
