@@ -8,7 +8,7 @@ every stop in the library has an `assert_stops` case (see [Lint](../../CONTRIBUT
 ## Layout and naming
 
 `lib/tests/` has a folder for each package, holding that package's tests: `lib/tests/drawing/` tests
-`drawing`. `window/` holds the tests of `app`'s platform layer, `_window`, and the tests of the
+`drawing`. `platform/` holds the tests of `app`'s platform layer, `_platform`, and the tests of the
 leaves sit at the top level (`test_bytes.mojo`, `test_path.mojo`). `fixtures/` and `assets/` hold
 the files the tests load.
 

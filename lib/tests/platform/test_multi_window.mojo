@@ -8,7 +8,7 @@ assumption instead of just asserting it in prose.
 from std.os import setenv
 from std.testing import TestSuite, assert_true, assert_false, assert_equal
 
-from create.app._window import CPUWindow
+from create.app._platform import CPUWindow
 from _raw_event import events_without_focus
 
 

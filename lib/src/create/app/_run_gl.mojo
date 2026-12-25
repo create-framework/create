@@ -14,7 +14,7 @@ Everything else (the event arms, the clock, `step`) is shared code, so the
 two loops cannot drift in what a frame is.
 """
 
-from create.app._window import GLWindow
+from create.app._platform import GLWindow
 
 from create.drawing._gl_backend import GLRenderer
 from create.drawing.canvas import _PersistentCanvasState

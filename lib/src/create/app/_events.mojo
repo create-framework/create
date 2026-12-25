@@ -10,7 +10,7 @@ The window itself is deliberately absent: the arms only ever need to say
 `CPUWindow` and `GLWindow` without being generic over either.
 """
 
-from create.app._window.event import (
+from create.app._platform.event import (
     ClipboardChanged,
     Event,
     Exposed,

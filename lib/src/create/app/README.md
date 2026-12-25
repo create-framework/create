@@ -53,10 +53,10 @@ seeded before `__init__` runs, from `run`'s arguments and from the state `_SDLWi
 in: the default arrow cursor, the pointer free, and text input off. So a dial that `__init__` sets
 is sent with frame 1. Title, resizability, cursor, pointer lock, and text input go before
 presenting, so they show with their frame; the mode goes after, since the frame just presented was
-laid out for the old size. `set_mode` in `_window` leaves the current mode before entering the next;
-restore and maximize are requests a window manager may refuse, so they never raise.
+laid out for the old size. `set_mode` in `_platform` leaves the current mode before entering the
+next; restore and maximize are requests a window manager may refuse, so they never raise.
 
-**Cursors** map from `Cursor` to `_window`'s `SYSTEM_CURSOR_*` ids in `_system_cursor`, so no SDL
+**Cursors** map from `Cursor` to `_platform`'s `SYSTEM_CURSOR_*` ids in `_system_cursor`, so no SDL
 name reaches `app`. `HIDDEN` is `show_cursor(False)` and sets no shape; leaving it shows the cursor
 before setting the new one. `_SDLWindow` creates each system cursor on first use and keeps it (SDL
 shows a cursor without holding it), freeing them before the window in `__deinit__`. A driver without
@@ -107,10 +107,10 @@ flipped) by mapping both of its ends, and it adds up the same way. It keeps coun
 
 SDL's dummy driver (the window tests') hides, shows, and refocuses every window a process opens on
 its own, so window tests read events through `events_without_focus` in
-`lib/tests/window/_raw_event.mojo`.
+`lib/tests/platform/_raw_event.mojo`.
 
-**Gamepads are opened in `_window`, read in `input`.** SDL sends no axis or button events for a pad
-until it is opened, so `_SDLWindow.events()`, the one event pump both windows own, tries
+**Gamepads are opened in `_platform`, read in `input`.** SDL sends no axis or button events for a
+pad until it is opened, so `_SDLWindow.events()`, the one event pump both windows own, tries
 `translate_gamepad_device` before `translate_event`. That opens a pad when it is added (reading its
 name, which needs the open pad) and closes it when it is removed; a pad that fails to open is never
 announced. `apply_events` only assigns slots by SDL's id. The gamepad subsystem is best-effort:

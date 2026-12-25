@@ -30,10 +30,10 @@ FORBIDDEN = [
     ),
 ]
 
-# `app`'s platform layer, app/_window: it imports only `_library`, and only
+# `app`'s platform layer, app/_platform: it imports only `_library`, and only
 # `app` imports it.
-WINDOW = "_window"
-WINDOW_ALLOWED = {"_library"}
+PLATFORM = "_platform"
+PLATFORM_ALLOWED = {"_library"}
 
 
 def layer_of(package: str) -> int | None:

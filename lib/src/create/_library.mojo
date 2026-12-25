@@ -1,7 +1,7 @@
 """Shared libraries by platform-neutral name.
 
 A leaf module: it imports nothing from `create` and nothing re-exports it.
-Every FFI binding (`image`, `text`, `render`, `audio`, `_window`) opens its
+Every FFI binding (`image`, `text`, `render`, `audio`, `_platform`) opens its
 library through `load_library`, so the platform's file naming and search
 rules are decided in one place.
 

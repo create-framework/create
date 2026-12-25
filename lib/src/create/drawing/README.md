@@ -154,7 +154,7 @@ through the library's entry point and the library calls directly. A new such met
 pattern.
 
 `Canvas` holds no `Surface`, and takes its geometry from the `Viewport` alone. Don't add a `Surface`
-field or parameter, and don't import `_window` from `canvas.mojo`. Two things survive the frame
+field or parameter, and don't import `_platform` from `canvas.mojo`. Two things survive the frame
 boundary:
 
 - `_PersistentCanvasState`: the `Backend` and the `Viewport`, which `_release` moves in and back
@@ -1231,7 +1231,7 @@ to the current single `glBufferData`. Spreading tessellation over the thread poo
 than one thread (2.5 ms against 1.9 on `frame`). `pixi run benchmark raster` measures CPU
 rasterisation headless.
 
-**`drawing` reaches GL without `_window`:** `_gl.mojo` `dlopen`s SDL itself and resolves through
+**`drawing` reaches GL without `_platform`:** `_gl.mojo` `dlopen`s SDL itself and resolves through
 `SDL_GL_GetProcAddress`. A GL context must be current before `GL()` is constructed.
 
 **FFI rules for `_gl.mojo`** (calls go through bitcast `thin abi("C")` pointers; this works):

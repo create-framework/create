@@ -7,7 +7,7 @@
 # rather than once per case.
 
 
-from create.app._window import GLWindow
+from create.app._platform import GLWindow
 
 from create import *
 from create.drawing._surface import MemorySurface
