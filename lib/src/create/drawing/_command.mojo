@@ -396,9 +396,14 @@ def covers_pixels(c: RenderCommand) -> Bool:
     """Whether `c` can cover any pixels. A transform that can't be undone,
     such as `canvas.scale(0)`, squashes everything onto a line or a point,
     so a region, text, or an image under it covers nothing, and has no
-    inverse to sample through: the replays skip it. A line's or a curve's
-    stroke is still as thick in device pixels as `stroke_thickness_px`
-    makes it, and is lowered in device space, so it is drawn."""
+    inverse to sample through: the replays skip it. An image with no pixels
+    of its own covers nothing either. A line's or a curve's stroke is still
+    as thick in device pixels as `stroke_thickness_px` makes it, and is
+    lowered in device space, so it is drawn."""
+    if c.payload.isa[ImagePayload]():
+        ref image = c.payload[ImagePayload]
+        if image.image_w == 0 or image.image_h == 0:
+            return False
     return (
         c.payload.isa[LinePayload]()
         or c.payload.isa[CurvesPayload]()
