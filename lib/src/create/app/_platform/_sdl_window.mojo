@@ -151,8 +151,12 @@ struct _SDLWindow:
     var handle: Int
     var open: Bool
     var width: Int
-    """Logical size: what resize events report, not the backing pixels."""
+    """SDL's size: what resize events report, not the backing pixels."""
     var height: Int
+    var content_scale: Float64
+    """SDL's window coordinates to one logical pixel: the system's display
+    scale where SDL sizes windows in pixels (X11), and 1 where it sizes them
+    in logical pixels (Wayland, macOS)."""
     var cursors: List[Int]
     """Each system cursor's handle by `SYSTEM_CURSOR_*` id, created on
     first use and kept: SDL holds no reference to the one it shows. 0 where
@@ -179,18 +183,20 @@ struct _SDLWindow:
         self.sdl = SDL()
         self.cursors = List[Int](length=SDL_SYSTEM_CURSOR_COUNT, fill=0)
         self.sdl.init_subsystems(offscreen)
+        self.content_scale = 1.0
         var window_width = width
         var window_height = height
         try:
-            # Where SDL sizes windows in pixels (X11, Windows), the requested
+            # Where SDL sizes windows in pixels (X11), the requested
             # size is scaled by the display's content scale so it covers as
             # much of the screen as on Wayland and macOS, where SDL sizes in
             # logical units and the content scale is 1. Taken from the primary
-            # display, since the window has none before it exists.
+            # display, since the window has none before it exists, and X11 has
+            # one scale for every display.
             if not offscreen:
-                var scale = self.sdl.primary_display_content_scale()
-                window_width = Int(round(Float64(width) * scale))
-                window_height = Int(round(Float64(height) * scale))
+                self.content_scale = self.sdl.primary_display_content_scale()
+                window_width = Int(round(Float64(width) * self.content_scale))
+                window_height = Int(round(Float64(height) * self.content_scale))
             for attribute in gl_attributes:
                 self.sdl.gl_set_attribute(attribute[0], attribute[1])
             self.handle = self.sdl.create_window(
@@ -229,6 +235,16 @@ struct _SDLWindow:
             self.sdl.quit_subsystems()
         except:
             pass
+
+    def logical_size(self) raises -> Tuple[Float64, Float64]:
+        """The window's size in logical pixels, the same on every platform:
+        SDL's size over `content_scale`. Not rounded, so that both axes have
+        the same number of pixels to a logical one."""
+        var size = self.sdl.get_window_size(self.handle)
+        return (
+            Float64(size[0]) / self.content_scale,
+            Float64(size[1]) / self.content_scale,
+        )
 
     def settle(mut self) raises:
         """Wait until the window has the size its mode gives it, so the

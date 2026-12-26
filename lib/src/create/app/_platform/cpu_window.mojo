@@ -10,7 +10,7 @@ struct CPUWindow(NativeWindow):
     var _native: _SDLWindow
     var _width: Int
     """The pixel buffer's size, which the run loop sets with `resize`. At
-    the window's logical size until it does."""
+    SDL's size for the window until it does."""
     var _height: Int
     var _renderer: Int
     var _texture: Int
@@ -73,10 +73,16 @@ struct CPUWindow(NativeWindow):
         return self._height
 
     def window_size(self) raises -> Tuple[Int, Int]:
-        """The window's logical size, which pointer positions are measured
-        in. Asked of SDL, as `drawable_size()` is, so the two agree even
+        """The window's size in SDL's coordinates, which pointer positions
+        are measured in. Asked of SDL, as `drawable_size()` is, so the two agree even
         before a resize's event is delivered."""
         return self._native.sdl.get_window_size(self._native.handle)
+
+    def logical_size(self) raises -> Tuple[Float64, Float64]:
+        """The window's size in logical pixels, the units of a program that
+        doesn't scale its design: `window_size()` over the system's display
+        scale where SDL sizes windows in pixels, and equal to it elsewhere."""
+        return self._native.logical_size()
 
     def drawable_size(self) raises -> Tuple[Int, Int]:
         """The window's size in the display's pixels: larger than

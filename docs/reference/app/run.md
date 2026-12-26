@@ -42,8 +42,9 @@ its layout on any display:
 
 `Autoscale.OFF` is the opt-out, and the only way the size here stops
 meaning anything: the design size goes unused and coordinates become
-the window's own pixels, which is how a program authors against the
-display rather than against a fixed space. `app.window.set_autoscale(mode)`
+the window's logical pixels, which is how a program authors against the
+window rather than against a fixed space, at the size the system's
+display settings ask for. `app.window.set_autoscale(mode)`
 switches it later in the run.
 
 `app.window.set_design_size(w, h)` pins the same space from inside `__init__`, which

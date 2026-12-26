@@ -62,11 +62,12 @@ def _update_dimensions(
     mut win: GLWindow, mut state: _PersistentCanvasState, mut app: App
 ) raises -> Float64:
     """Point the viewport at the frame, the drawable at the density the
-    program draws at; return the frame's pixels per logical pixel.
+    program draws at; return what to multiply a pointer position by to have
+    it in the frame's pixels.
 
     The ratio goes to the event arms, which receive pointer positions in
-    logical coordinates and must map them through a viewport measured in
-    pixels. `window_size()` is SDL's logical size, which differs from the
+    SDL's coordinates and must map them through a viewport measured in
+    pixels. `window_size()` is in those coordinates, and differs from the
     drawable's under HiDPI or fractional scaling. A window with no area
     keeps the viewport it had, as on the CPU.
     """
@@ -74,9 +75,10 @@ def _update_dimensions(
     var drawable = win.drawable_size()
     if min(window[0], window[1], drawable[0], drawable[1]) < 1:
         return app.window.pixel_density()
-    app.window._measure_display(window[0], drawable[0])
+    var logical = win.logical_size()
+    app.window._measure_display(logical[0], drawable[0])
     var frame = app.window._frame_size(drawable)
-    app.window._set_viewport(state, frame[0], frame[1], window)
+    app.window._set_viewport(state, frame[0], frame[1], logical)
     return Float64(frame[0]) / Float64(window[0])
 
 
@@ -136,8 +138,8 @@ def _run_loop(
             )
             + settling
         )
-        var px_per_point = _update_dimensions(win, state, app)
-        if apply_events(win.events(), state._view, app, px_per_point):
+        var pointer_scale = _update_dimensions(win, state, app)
+        if apply_events(win.events(), state._view, app, pointer_scale):
             win.close()
         # Re-read after events: a resize this frame changed the drawable, and
         # the bars have to reach the edge of the *new* one. The viewport is

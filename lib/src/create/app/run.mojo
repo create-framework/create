@@ -32,12 +32,13 @@ def _update_dimensions(
     mut win: CPUWindow, mut state: _PersistentCanvasState, mut app: App
 ) raises -> Float64:
     """Size the pixel buffer for the window and the density, and point the
-    viewport at it; return its pixels per logical pixel.
+    viewport at it; return what to multiply a pointer position by to have it
+    in the buffer's pixels.
 
-    The buffer is sized from the drawable, not the window's logical size, so
+    The buffer is sized from the drawable, not the window's own size, so
     a display scaled above 100% is drawn at its full density, as on the GPU,
     unless the program lowers it with `set_pixel_density`. The ratio goes to
-    the event arms, which receive pointer positions in logical coordinates.
+    the event arms, which receive pointer positions in SDL's coordinates.
 
     A window with no area, such as a minimised one on some platforms, keeps
     the buffer and viewport it had: a buffer can't be sized to nothing, and
@@ -47,10 +48,11 @@ def _update_dimensions(
     var drawable = win.drawable_size()
     if min(window[0], window[1], drawable[0], drawable[1]) < 1:
         return app.window.pixel_density()
-    app.window._measure_display(window[0], drawable[0])
+    var logical = win.logical_size()
+    app.window._measure_display(logical[0], drawable[0])
     var frame = app.window._frame_size(drawable)
     win.resize(frame[0], frame[1])
-    app.window._set_viewport(state, frame[0], frame[1], window)
+    app.window._set_viewport(state, frame[0], frame[1], logical)
     return Float64(frame[0]) / Float64(window[0])
 
 
@@ -70,9 +72,9 @@ def _process_events(
     mut win: CPUWindow,
     state: _PersistentCanvasState,
     mut app: App,
-    px_per_point: Float64,
+    pointer_scale: Float64,
 ) raises:
-    if apply_events(win.events(), state._view, app, px_per_point):
+    if apply_events(win.events(), state._view, app, pointer_scale):
         win.close()
 
 
@@ -118,8 +120,8 @@ def _run_loop(
         )
         # Dimensions are refreshed before events so pointer positions are
         # mapped with this frame's scale, not the previous one's.
-        var px_per_point = _update_dimensions(win, state, app)
-        _process_events(win, state, app, px_per_point)
+        var pointer_scale = _update_dimensions(win, state, app)
+        _process_events(win, state, app, pointer_scale)
         # Re-derive after events: a resize this frame changed the window, so
         # the buffer is resized for it here and the mapping taken above is
         # one frame stale. Rendering that frame against the old mapping puts
@@ -202,8 +204,9 @@ def run[
 
     `Autoscale.OFF` is the opt-out, and the only way the size here stops
     meaning anything: the design size goes unused and coordinates become
-    the window's own pixels, which is how a program authors against the
-    display rather than against a fixed space. `app.window.set_autoscale(mode)`
+    the window's logical pixels, which is how a program authors against the
+    window rather than against a fixed space, at the size the system's
+    display settings ask for. `app.window.set_autoscale(mode)`
     switches it later in the run.
 
     `app.window.set_design_size(w, h)` pins the same space from inside `__init__`, which

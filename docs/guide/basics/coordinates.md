@@ -230,7 +230,7 @@ later with `app.window.set_autoscale(mode)`:
 |---|---|
 | `FIT` (default) | Scales the design evenly until it fits, and centres it. Any space left over is filled with bars, as a widescreen film on an old television is (*letterboxing*). `canvas.width()` and `height()` never change |
 | `EXTEND` | Scales the design the same way, but shows more of the world in the space left over instead of bars, so `canvas.width()` or `height()` grows with the window. Place things against the edges |
-| `OFF` | No scaling: one unit is one of the window's logical pixels (see [Pixel density](#pixel-density)) |
+| `OFF` | The design isn't scaled: one unit is one of the window's logical pixels, so everything appears at the size set in the system's display settings (see [Pixel density](#pixel-density)) |
 
 The bars `FIT` leaves are black unless you colour them with `app.window.set_letterbox_color(color)`.
 
@@ -244,8 +244,12 @@ images: one unit is `canvas.pixel_scale()` of the window's pixels. See
 
 Many displays pack more pixels into the same space than an ordinary one, and the system scales
 everything on them up so that it stays a readable size: a 4K laptop screen is often scaled to 200%,
-and a desktop to 125% or 150%. A window then has two sizes. Its **logical** size is the one the
-system lays out and the pointer moves in, and its size in **pixels** is that times the scaling.
+and a desktop to 125% or 150%. A window then has two sizes. Its **logical** size is the one it would
+have on a display that isn't scaled, and its size in **pixels** is that times the scaling.
+
+**A tool that fits its window uses `Autoscale.OFF`.** One unit is then one logical pixel on every
+platform, so text 14 units high is 14 pixels at 100% and 21 at 150%, the size it is in the system's
+own applications, with no code of yours.
 
 **Create draws at the display's full density.** The **pixel density** is how many of the frame's
 pixels there are to each logical pixel. By default it is the display's, so on a display scaled to

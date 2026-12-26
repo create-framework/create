@@ -45,7 +45,7 @@ def apply_events(
     events: List[Event],
     view: Viewport,
     mut app: App,
-    px_per_point: Float64 = 1.0,
+    pointer_scale: Float64 = 1.0,
 ) -> Bool:
     """Fold a frame's events into `app`'s keyboard, mouse, and gamepads;
     True means quit.
@@ -54,10 +54,10 @@ def apply_events(
     runs *before* the canvas is built: pointer positions have to be mapped with
     this frame's mapping, which the loop has just re-derived.
 
-    `px_per_point` converts a pointer position from SDL's logical window
-    coordinates into the frame's pixels the viewport was built from: the
-    frame's width over the window's logical width. It is the display's
-    density at the default `pixel_density`, and 1 when the two agree.
+    `pointer_scale` converts a pointer position from SDL's window coordinates
+    into the frame's pixels the viewport was built from: the frame's width
+    over SDL's width for the window. It isn't the pixel density where SDL
+    sizes windows in pixels (X11), and is 1 when the two agree.
     """
     app._new_input_frame()
     var quit = False
@@ -87,11 +87,11 @@ def apply_events(
             var e = event[MouseMoved]
             # Pointer positions reach the program in screen space, the same
             # camera-independent space `canvas.left`/`right`/`bottom`/`top` use.
-            var position = _to_screen(view, e.x, e.y, px_per_point)
+            var position = _to_screen(view, e.x, e.y, pointer_scale)
             # The motion mapped as the position is (scaled, y flipped), by
             # mapping where the pointer came from.
             var origin = _to_screen(
-                view, e.x - e.x_motion, e.y - e.y_motion, px_per_point
+                view, e.x - e.x_motion, e.y - e.y_motion, pointer_scale
             )
             app.input._mouse_move(
                 position,
@@ -102,14 +102,14 @@ def apply_events(
             var e = event[MouseButtonDown]
             app.input._mouse_button_down(
                 Mouse(e.button),
-                _to_screen(view, e.x, e.y, px_per_point),
+                _to_screen(view, e.x, e.y, pointer_scale),
                 app.time._seconds_at(e.timestamp),
             )
         elif event.isa[MouseButtonUp]():
             var e = event[MouseButtonUp]
             app.input._mouse_button_up(
                 Mouse(e.button),
-                _to_screen(view, e.x, e.y, px_per_point),
+                _to_screen(view, e.x, e.y, pointer_scale),
                 app.time._seconds_at(e.timestamp),
             )
         elif event.isa[MouseWheel]():
@@ -156,7 +156,7 @@ def apply_events(
 
 
 def _to_screen(
-    view: Viewport, x: Float64, y: Float64, px_per_point: Float64
+    view: Viewport, x: Float64, y: Float64, pointer_scale: Float64
 ) -> Point:
     """A pointer position from SDL's window coordinates into screen space."""
-    return view.pixel_to_screen(Point(x * px_per_point, y * px_per_point))
+    return view.pixel_to_screen(Point(x * pointer_scale, y * pointer_scale))

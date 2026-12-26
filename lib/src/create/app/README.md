@@ -178,14 +178,17 @@ tighter, through the same `_FramePacer`.
 windowed loops send the queue after presenting (`_finish_frame`), and `_advance_frame` empties it,
 which is also how the headless loop drops it.
 
-**Size the frame from `drawable_size()`, never the logical size.** A window's `width()`/`height()`
-(`window_size()` on `CPUWindow`) are logical, and differ from its pixels under HiDPI. Both loops
-measure the display's density from the two (`app.window._measure_display`), then size the frame from
-the drawable with `app.window._frame_size`: the drawable at the default `pixel_density`, smaller
-below it. The CPU loop resizes its pixel buffer to the frame (`CPUWindow.resize`), which SDL
-stretches over the window; the GL loop hands the drawable to `present_gpu`, which stretches the
-frame over it. Pointer positions are mapped by the frame's width over the logical width. Re-read
-after event processing, since a resize changes the drawable.
+**Size the frame from `drawable_size()`, never the window's own size.** A window has three sizes.
+`drawable_size()` is in the display's pixels. `window_size()` is in SDL's coordinates, which pointer
+positions are in: logical pixels on Wayland and macOS, but the display's pixels on X11.
+`logical_size()` is in logical pixels on every platform, since it divides SDL's size by the system's
+scale where SDL doesn't apply it. Both loops measure the display's density from the drawable and the
+logical size (`app.window._measure_display`), then size the frame from the drawable with
+`app.window._frame_size`: the drawable at the default `pixel_density`, smaller below it. The CPU
+loop resizes its pixel buffer to the frame (`CPUWindow.resize`), which SDL stretches over the
+window; the GL loop hands the drawable to `present_gpu`, which stretches the frame over it. Pointer
+positions are mapped by the frame's width over `window_size()`'s. Re-read after event processing,
+since a resize changes the drawable.
 
 **Take the CPU `Surface` after the buffer is resized**, sized from the window's buffer, never the
 viewport: `CPUWindow.resize` reallocates the buffer, and a stale extent defeats every raster loop's
