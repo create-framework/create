@@ -1,7 +1,7 @@
 # GPU-only coverage the CPU-vs-GPU parity test cannot reach, because it renders
-# one shape kind per frame by design: a batch breaks on an opaque clear, on a
-# second distinct image texture, and at the end of the frame, and none of
-# those three are exercised by a single shape. Every case runs through the
+# one shape kind per frame by design: a batch breaks on a change of blending or
+# clip, on more images than there are slots, and at the end of the frame, and
+# none of those are exercised by a single shape. Every case runs through the
 # GL backend into an offscreen target and skips with no GL context, same as
 # the parity test — and shares its one `GLWindow`, built once per file
 # rather than once per case.
@@ -49,8 +49,8 @@ struct ClearMidFrame(Program):
         canvas.disable_stroke()
         canvas.fill(Color.BLUE)
         canvas.rectangle((0.0, 0.0), 40.0, 40.0)
-        # An opaque clear must flush the blue rect to the framebuffer before
-        # wiping it, not queue it behind the clear where it would survive.
+        # An opaque clear after something is drawn must cover the blue rect,
+        # not wipe the framebuffer before the rect is drawn into it.
         canvas.background(Color.RED)
         canvas.fill(Color.GREEN)
         canvas.rectangle((10.0, 10.0), 16.0, 16.0)
@@ -155,6 +155,55 @@ struct ClipsOneAfterAnother(Program):
             canvas.rectangle((0, 35), 100, 20)
         canvas.fill(Color.RED)
         with canvas.clip(Rectangle((0, -35), 100, 20)):
+            canvas.rectangle((0, 0), 100, 100)
+
+
+struct ClearUnderClip(Program):
+    """A blue square, then an opaque red clear under a clip of the right half
+    of a 100 x 100 frame, then a green square across the clip's edge."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.WHITE)
+        canvas.disable_stroke()
+        canvas.fill(Color.BLUE)
+        canvas.rectangle((0, 25), 80, 20)
+        with canvas.clip(Rectangle((25, 0), 50, 100)):
+            canvas.background(Color.RED)
+            canvas.fill(Color.GREEN)
+            canvas.rectangle((0, -25), 80, 20)
+
+
+struct ClipAfterStroke[clipped: Bool](Program):
+    """A translucent stroke that doubles back over itself along the x axis of
+    a 100 x 100 frame, under a clip of the top three quarters when `clipped`,
+    then a clip of the bottom half filled blue all over."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def _stroke(self, mut canvas: Canvas) raises:
+        canvas.disable_fill()
+        canvas.stroke(Color(255, 0, 0, 128), thickness=20)
+        canvas.stroke_cap(StrokeCap.BUTT)
+        canvas.bezier((-40, 0), (60, 0), (-60, 0), (40, 0))
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.WHITE)
+        comptime if Self.clipped:
+            with canvas.clip(Rectangle((0, 12.5), 100, 75)):
+                self._stroke(canvas)
+        else:
+            self._stroke(canvas)
+        canvas.disable_stroke()
+        canvas.fill(Color.BLUE)
+        with canvas.clip(Rectangle((0, -25), 100, 50)):
             canvas.rectangle((0, 0), 100, 100)
 
 
@@ -563,8 +612,8 @@ struct WideImages(Program):
         canvas.rectangle((0, -25), 160, 50)
 
 
-def _a_clear_mid_frame_flushes_the_batch(mut win: GLWindow) raises:
-    # An opaque clear mid-frame must flush the batch queued before it, not let
+def _a_clear_mid_frame_covers_the_batch(mut win: GLWindow) raises:
+    # An opaque clear mid-frame must cover the batch queued before it, not let
     # it survive alongside — or behind — what follows the clear.
     var clear_mid_frame = _gpu_frame[ClearMidFrame](win, 64, 64)
     assert_equal(
@@ -687,6 +736,31 @@ def _a_clip_change_clears_the_last_clip(mut win: GLWindow) raises:
         _near(frame.pixel(50, 85), Color.RED),
         String("the second clip's band, got ") + String(frame.pixel(50, 85)),
     )
+
+
+def _a_clear_under_a_clip_stays_inside_it(mut win: GLWindow) raises:
+    # The clear covers what was drawn before it inside the clip only, and
+    # what follows it is still clipped.
+    var frame = _gpu_frame[ClearUnderClip](win, 100, 100)
+    assert_equal(frame.pixel(25, 25), Color.BLUE, "left of the clip: blue")
+    assert_equal(frame.pixel(75, 25), Color.RED, "in the clip: cleared")
+    assert_equal(frame.pixel(25, 75), Color.WHITE, "left of the clip: kept")
+    assert_equal(frame.pixel(75, 75), Color.GREEN, "in the clip: green")
+
+
+def _a_clip_after_a_stroke_over_itself_clears_its_marks[
+    clipped: Bool
+](mut win: GLWindow) raises:
+    # The stroke's marks in the stencil must be gone before the clip counts
+    # its levels there, or the clip has a hole where the stroke was.
+    var frame = _gpu_frame[ClipAfterStroke[clipped]](win, 100, 100)
+    assert_equal(frame.pixel(50, 55), Color.BLUE, "over the stroke")
+    assert_equal(frame.pixel(50, 90), Color.BLUE, "below the stroke")
+    assert_true(
+        _near(frame.pixel(50, 45), Color(255, 127, 127)),
+        String("the stroke, got ") + String(frame.pixel(50, 45)),
+    )
+    assert_equal(frame.pixel(50, 10), Color.WHITE, "above the clip")
 
 
 def _text_and_an_image_keep_their_units(mut win: GLWindow) raises:
@@ -986,12 +1060,19 @@ def test_gl_batching_behaviours() raises -> None:
         return
 
     var failures = List[String]()
-    _check[_a_clear_mid_frame_flushes_the_batch](win, failures)
+    _check[_a_clear_mid_frame_covers_the_batch](win, failures)
+    _check[_a_clear_under_a_clip_stays_inside_it](win, failures)
     _check[_two_images_both_blit](win, failures)
     _check[_a_pattern_background_keeps_its_image](win, failures)
     _check[_images_share_a_batch_until_the_slots_run_out](win, failures)
     _check[_strokes_over_themselves_composite_once_each](win, failures)
     _check[_a_clip_change_clears_the_last_clip](win, failures)
+    _check[_a_clip_after_a_stroke_over_itself_clears_its_marks[False]](
+        win, failures
+    )
+    _check[_a_clip_after_a_stroke_over_itself_clears_its_marks[True]](
+        win, failures
+    )
     _check[_text_and_an_image_keep_their_units](win, failures)
     _check[_a_full_vertex_buffer_is_reused](win, failures)
     _check[_blend_modes_match_the_cpu](win, failures)
