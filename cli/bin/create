@@ -16,7 +16,7 @@ CHANNELS="https://conda.modular.com/max https://prefix.dev/create-framework/crea
 # on the other.
 PLATFORMS="linux-64 osx-arm64"
 
-# What `create watch` uses to rerun the program; pixi fetches it on first use.
+# What `create watch` uses to notice a saved file; pixi fetches it on first use.
 WATCHEXEC_SPEC="watchexec>=2,<3"
 
 GUIDE="https://create-framework.org/guide/"
@@ -79,7 +79,7 @@ usage() {
     printf '%s\n' "$(out bold Usage:)"
     line 'create new <path>' 'Create a new project at <path> with mojo, create and a main.mojo'
     line 'create run [args...]' "Run the project's main.mojo, passing args to the program"
-    line 'create watch [args...]' 'Run main.mojo, and run it again whenever a .mojo file is saved'
+    line 'create watch [args...]' 'Run main.mojo, and build and restart it whenever a .mojo file is saved'
     line 'create build [options]' 'Build main.mojo into an optimised program in build/'
     line 'create update' 'Update Mojo and Create within the versions the project allows'
     line 'create upgrade' 'Upgrade Mojo and Create beyond the versions the project allows'
@@ -125,9 +125,11 @@ usage_watch() {
     cat <<EOF
 $(out bold Usage:) create watch [args...]
 
-Runs the project's main.mojo like '$(out command 'create run')', and restarts it whenever a
-.mojo file in the project is saved. Stop it with Ctrl-C. watchexec does the
-watching; pixi downloads it the first time.
+Runs the project's main.mojo like '$(out command 'create run')', and builds it again whenever a
+.mojo file in the project is saved. The program keeps running during the build,
+and restarts once it succeeds; if it fails, the program runs on. A program that
+has ended starts again after the next save. Stop watching with Ctrl-C.
+watchexec does the watching; pixi downloads it the first time.
 
 To pass --help to the program, put '--' first: $(out command 'create watch -- --help')
 EOF
@@ -524,6 +526,109 @@ cmd_run() {
     exec pixi run mojo run main.mojo "$@"
 }
 
+# cmd_watch keeps its files in $watch, a temporary folder:
+#
+#   start               runs a command, noting its process id
+#   events              the pipe watchexec writes a line to for each change
+#   stamp, sources      when the last build started, and the files it had
+#   <n>/<project>       the program the nth build made
+#   <name>.pid, .ended  a command's process id, and that it has ended
+#
+# start_command <name> <command...>: runs <command>, which is pixi running
+# $watch/start, in the background. Stopping pixi would not always stop what it
+# runs, so $watch/start notes the id of the command itself. The command keeps
+# this script's stderr, but the shell's own, where some shells report a
+# command that was stopped, is dropped.
+start_command() {
+    name=$1
+    shift
+    rm -f "$watch/$name.pid" "$watch/$name.ended"
+    {
+        "$@" 2>&4 4>&- || true
+        : >"$watch/$name.ended"
+    } 4>&2 2>/dev/null &
+}
+
+# stop_command <name>: ends the command and waits until it has: a program
+# closes its window when asked to, and one that has not after 5 seconds, such
+# as one stuck in a loop, is killed. With $stopping set, a command pixi has
+# not started after 2 seconds, such as while it downloads watchexec, is left:
+# $watch/start is gone by the time pixi would run it.
+stop_command() {
+    tries=0
+    unstarted=0
+    asked=
+    while [ ! -e "$watch/$1.ended" ]; do
+        if [ -s "$watch/$1.pid" ]; then
+            if [ -z "$asked" ]; then
+                kill "$(cat "$watch/$1.pid")" 2>/dev/null || true
+                asked=1
+            elif [ "$tries" -eq 50 ]; then
+                kill -9 "$(cat "$watch/$1.pid")" 2>/dev/null || true
+            fi
+            tries=$((tries + 1))
+        elif [ -n "$stopping" ]; then
+            unstarted=$((unstarted + 1))
+            [ "$unstarted" -le 20 ] || return 0
+        fi
+        sleep 0.1
+    done
+}
+
+# Writes a line to the pipe for each .mojo file that changes. The pipe opens
+# only once it has a reader too, so this runs in the background.
+send_events() {
+    pixi exec --spec "$WATCHEXEC_SPEC" -- \
+        sh "$watch/start" "$watch/watchexec.pid" watchexec \
+        --only-emit-events --emit-events-to=stdio \
+        --exts mojo --ignore '.pixi/**' --ignore 'build/**' >"$watch/events"
+}
+
+# Ends everything `create watch` started, and removes its files.
+stop_watch() {
+    trap '' INT TERM
+    stopping=1
+    for ended in program watchexec; do
+        [ -z "${watching:-}" ] || stop_command "$ended"
+    done
+    rm -rf "$watch"
+}
+
+# The project's .mojo files, but for those of its packages and builds; with
+# arguments, only the ones find's tests <...> pick.
+mojo_files() {
+    find . \( -path ./.pixi -o -path ./build \) -prune -o -name '*.mojo' "$@" -print
+}
+
+# Whether a .mojo file was saved, added, or removed since the last build
+# started. One save can be several events, and a save during a build is an
+# event once it is done, so not every event needs a build.
+sources_changed() {
+    [ -n "$(mojo_files -newer "$watch/stamp")" ] \
+        || [ "$(mojo_files | sort)" != "$(cat "$watch/sources")" ]
+}
+
+# build_and_restart [args...]: builds the program, and if that succeeds, runs
+# it with <args> in place of the one running.
+build_and_restart() {
+    build=$((build + 1))
+    : >"$watch/stamp"
+    mojo_files | sort >"$watch/sources"
+    mkdir "$watch/$build"
+    step "Building project '${root##*/}'"
+    if ! pixi run mojo build main.mojo -o "$watch/$build/${root##*/}"; then
+        rm -rf "${watch:?}/$build"
+        printf '%s %s\n' "$(err bad 'create:')" \
+            'the build failed; save a change to build again' >&2
+        return
+    fi
+    stop_command program
+    [ -z "$running" ] || rm -rf "${watch:?}/$running"
+    running=$build
+    start_command program \
+        pixi run sh "$watch/start" "$watch/program.pid" "$watch/$build/${root##*/}" "$@"
+}
+
 cmd_watch() {
     program_args usage_watch "$@"
     shift "$skip"
@@ -531,9 +636,30 @@ cmd_watch() {
     require_platform
     root=$(require_project)
     cd "$root"
-    exec pixi exec --spec "$WATCHEXEC_SPEC" -- watchexec \
-        --restart --exts mojo --ignore '.pixi/**' --ignore 'build/**' --shell=none \
-        -- pixi run mojo run main.mojo "$@"
+
+    watch=$(mktemp -d)
+    trap stop_watch EXIT
+    trap 'exit 130' INT TERM
+    # shellcheck disable=SC2016 # expanded when $watch/start runs
+    printf 'echo $$ >"$1"\nshift\nexec "$@"\n' >"$watch/start"
+    mkfifo "$watch/events"
+    : >"$watch/program.ended"
+    build=0
+    running=
+    stopping=
+
+    # Watching starts before the first build, so a save during it counts.
+    start_command watchexec send_events
+    watching=1
+    exec 3<"$watch/events"
+
+    build_and_restart "$@"
+    while read -r _ <&3; do
+        if sources_changed; then
+            build_and_restart "$@"
+        fi
+    done
+    die 'watchexec stopped, so changes are no longer noticed'
 }
 
 cmd_build() {

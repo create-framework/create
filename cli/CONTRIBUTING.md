@@ -47,8 +47,9 @@ every task from the repository's root, not from this folder.
 3. **Make the change on a branch**, from an up-to-date `main`: `git switch -c some-change`. [How it
    is organised](#how-it-is-organised) says where it belongs.
 
-4. **Test it**: `pixi run cli-lint` and `pixi run cli-test` take a second. New behaviour gets a test
-   in `tests/unit.sh`; a change that reaches pixi or Create for real also runs `pixi run cli-e2e`.
+4. **Test it**: `pixi run cli-lint` and `pixi run cli-test` take a few seconds. New behaviour gets a
+   test in `tests/unit.sh`; a change that reaches pixi or Create for real also runs `pixi run
+   cli-e2e`.
 
 5. **Commit** with a [Conventional Commits](../CONTRIBUTING.md#commit-messages) message, scoped
    `cli`: `fix(cli): Pass over a pixi.toml without a main.mojo`. The pre-commit hook runs the lint
@@ -82,7 +83,7 @@ template, and `create new` says so.
 ```bash
 cli/bin/create new /tmp/demo   # the CLI runs from the checkout
 pixi run cli-lint              # shellcheck every script
-pixi run cli-test              # offline tests against a stub pixi, about a second
+pixi run cli-test              # offline tests against a stub pixi, a few seconds
 pixi run cli-e2e               # end to end against the real pixi; needs the network, takes minutes
 pixi run cli-package           # the conda package, built and tested, into build/cli/
 pixi run setup                 # once per clone: the git hooks
@@ -94,7 +95,7 @@ Two tiers of automated checks:
 
 | Where | Runs |
 |---|---|
-| `pre-commit` hook (after `pixi run setup`) | `pixi run cli-lint` and `pixi run cli-test`, when a staged path can reach them (see `.githooks/_inert.sh`). About a second |
+| `pre-commit` hook (after `pixi run setup`) | `pixi run cli-lint` and `pixi run cli-test`, when a staged path can reach them (see `.githooks/_inert.sh`). A few seconds |
 | CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)), every PR and push to `main` that can reach the CLI, and weekly | `linux-x86-64-cli`: the lint, the offline tests, the end-to-end test, and the package; `macos-cli`: the same without the lint, not required to merge. The weekly run tests the CLI against new pixi and Create releases while it is unchanged |
 
 ## Code conventions
