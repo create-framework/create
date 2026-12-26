@@ -60,7 +60,7 @@ struct Empty(Program):
 
 @fieldwise_init
 struct Stripes(Shader):
-    var count: Float64
+    var count: Float32
 
     def color(self, pixel: Pixel) -> Color:
         return Color.MAGENTA.lerp(Color.CYAN, pixel.local.x * self.count % 1)

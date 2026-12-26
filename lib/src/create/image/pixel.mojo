@@ -1,5 +1,5 @@
 from create.color.color import Color
-from create.math.point import Point
+from create.math.point import Point, Point32
 from ._source import _Source
 
 
@@ -22,11 +22,15 @@ struct Pixel(Copyable, ImplicitlyCopyable, Movable, Writable):
       filtered, or for `canvas.filter`, the canvas as it was drawn just
       before the call. **A fill has no source,** so for a fill `color` and
       `sample` are `Color.TRANSPARENT`.
+
+    `position` and `local` are `Point32`s, since a shader calculates in
+    `Float32`: move one by a `Vector32`, as in
+    `pixel.position + Vector32(2, 0)`.
     """
 
-    var position: Point
+    var position: Point32
     """Where the pixel's centre is."""
-    var local: Point
+    var local: Point32
     """Where the pixel is across what is shaded, from `(0, 0)` at its
     bottom-left corner to `(1, 1)` at its top-right."""
     var color: Color
@@ -37,13 +41,15 @@ struct Pixel(Copyable, ImplicitlyCopyable, Movable, Writable):
         out self, *, _position: Point, _local: Point, _source: _Source
     ):
         """The pixel at `_position` and `_local`, reading `_source`; for the
-        library's own use."""
-        self.position = _position
-        self.local = _local
+        library's own use. They are rounded to `Float32` only after the
+        source is read, so the rounding can't pick the pixel beside this one.
+        """
+        self.position = Point32(_position)
+        self.local = Point32(_local)
         self.color = _source.nearest(_position)
         self._source = _source
 
-    def sample(self, point: Point) -> Color:
+    def sample(self, point: Point32) -> Color:
         """The source's colour at `point`, in the same coordinates as
         `position`, read smoothly between the pixels around it. Past the
         source's edge it reads the edge's colour. For a fill, which has no

@@ -23,12 +23,16 @@ One pixel a `Shader` shades: where it is, and what it is drawn over.
   before the call. **A fill has no source,** so for a fill `color` and
   `sample` are `Color.TRANSPARENT`.
 
+`position` and `local` are `Point32`s, since a shader calculates in
+`Float32`: move one by a `Vector32`, as in
+`pixel.position + Vector32(2, 0)`.
+
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
 ## Fields
 
-- `position: Point`: Where the pixel's centre is.
-- `local: Point`: Where the pixel is across what is shaded, from `(0, 0)` at its bottom-left corner to `(1, 1)` at its top-right.
+- `position: Point32`: Where the pixel's centre is.
+- `local: Point32`: Where the pixel is across what is shaded, from `(0, 0)` at its bottom-left corner to `(1, 1)` at its top-right.
 - `color: Color`: The source's colour at this pixel, `Color.TRANSPARENT` for a fill.
 
 ## Methods
@@ -36,7 +40,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 ### `sample`
 
 ```mojo
-def sample(self, point: Point) -> Color
+def sample(self, point: Point32) -> Color
 ```
 
 The source's colour at `point`, in the same coordinates as `position`, read smoothly between the pixels around it. Past the source's edge it reads the edge's colour. For a fill, which has no source, it is `Color.TRANSPARENT`.

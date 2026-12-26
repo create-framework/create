@@ -12,13 +12,13 @@ from create import *
 
 @fieldwise_init
 struct Ripple(Shader):
-    var time: Float64
-    var center: Point
+    var time: Float32
+    var center: Point32
 
     def color(self, pixel: Pixel) -> Color:
         var d = pixel.position.distance(self.center)
         var offset = sin(d / 8 - self.time * 4) * 3
-        return pixel.sample(pixel.position + Vector(offset, offset))
+        return pixel.sample(pixel.position + Vector32(offset, offset))
 ```
 
 A shader is used in three places:
@@ -31,9 +31,15 @@ A shader is used in three places:
 - **Over what is drawn:** `canvas.filter(shader)` shades everything
   drawn so far on the canvas.
 
+**It calculates in `Float32`,** the precision graphics cards work in:
+`position` and `local` are `Point32`s, a number field is a `Float32`, and
+a point or vector field is a `Point32` or `Vector32`. The maths functions,
+such as `sin`, give a `Float32` for a `Float32`.
+
 **Its settings are its fields.** Build a new value whenever they change,
 such as every frame for a shader that moves with time:
-`canvas.filter(Ripple(app.time.elapsed, app.input.mouse_position))`.
+`canvas.filter(Ripple(Float32(app.time.elapsed), (0, 0)))`, which rounds
+the time, a `Float64`, to a `Float32`.
 The canvas keeps a copy of the value when it is drawn with, so two
 shapes drawn with different settings each keep their own.
 

@@ -17,7 +17,7 @@ struct Invert(Shader):
 
 @fieldwise_init
 struct Shift(Shader):
-    var offset: Vector
+    var offset: Vector32
 
     def color(self, pixel: Pixel) -> Color:
         return pixel.sample(pixel.position + self.offset)
@@ -58,7 +58,7 @@ struct Scene[n: Int](Program):
         comptime if Self.n == INVERTED:
             canvas.filter(Invert())
         elif Self.n == SHIFTED:
-            canvas.filter(Shift(Vector(3, -2)))
+            canvas.filter(Shift(Vector32(3, -2)))
         elif Self.n == CLIPPED:
             with canvas.clip(Rectangle((0, 0), 40, 40)):
                 canvas.filter(Flat(Color.BLUE))
@@ -67,7 +67,7 @@ struct Scene[n: Int](Program):
             canvas.fill(Color.RED)
             canvas.rectangle((0, 0), 20, 20)
         elif Self.n == TWICE:
-            canvas.filter(Shift(Vector(5, 0)))
+            canvas.filter(Shift(Vector32(5, 0)))
             canvas.filter(Invert())
 
 

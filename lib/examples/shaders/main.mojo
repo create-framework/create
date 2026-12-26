@@ -38,7 +38,7 @@ struct Shaders(Program):
             self.crt = not self.crt
 
         # The rings move with time, so the fill is a new value every frame.
-        var rings = Rings(time=app.time.elapsed * RING_SPEED)
+        var rings = Rings(time=Float32(app.time.elapsed * RING_SPEED))
         with canvas.style(fill=rings, stroke_enabled=False):
             canvas.circle((-SPACING, 0), TILE / 2)
 
@@ -66,7 +66,7 @@ struct Shaders(Program):
 struct Rings(Shader):
     """Coloured rings moving out from the centre of the shape they fill."""
 
-    var time: Float64
+    var time: Float32
 
     def color(self, pixel: Pixel) -> Color:
         # `local` runs from 0 to 1 across the shape, so its middle is
@@ -86,8 +86,8 @@ struct Duotone(Shader):
     var levels: Int
 
     def color(self, pixel: Pixel) -> Color:
-        var steps = Float64(self.levels - 1)
-        var lightness = sqrt(pixel.color.luminance())
+        var steps = Float32(self.levels - 1)
+        var lightness = sqrt(pixel.color.luminance32())
         var level = floor(lightness * steps + 0.5) / steps
         var mixed = self.dark.lerp(self.light, level)
         return mixed.with(alpha=pixel.color.alpha)
@@ -98,7 +98,7 @@ struct Crt(Shader):
     """An old screen: dark scan lines, and the red and blue a little apart."""
 
     def color(self, pixel: Pixel) -> Color:
-        var split = Vector(1.5, 0)
+        var split = Vector32(1.5, 0)
         var red = pixel.sample(pixel.position + split).red
         var blue = pixel.sample(pixel.position - split).blue
         var shifted = Color(red, pixel.color.green, blue)

@@ -5,8 +5,10 @@ from create.image.image import Image
 from create.image.pixel_buffer import PixelBuffer
 from create.image.pixel import Pixel
 from create.image.shader import Shader
+from create.image._source import _Source
 from create.math.point import Point
-from create.math.vector import Vector
+from create.math.transform import Transform
+from create.math.vector import Vector, Vector32
 
 
 @fieldwise_init
@@ -33,7 +35,7 @@ struct _Local(Shader):
 struct _Shift(Shader):
     """Reads the source `offset` away from each pixel."""
 
-    var offset: Vector
+    var offset: Vector32
 
     def color(self, pixel: Pixel) -> Color:
         return pixel.sample(pixel.position + self.offset)
@@ -87,7 +89,7 @@ struct _Position(Shader):
     var image: Image
 
     def color(self, pixel: Pixel) -> Color:
-        return self.image.pixel(pixel.position, drawn_at=Point(0, 0))
+        return self.image.pixel(Point(pixel.position), drawn_at=Point(0, 0))
 
 
 def test_position_is_the_image_drawn_centred_on_the_origin() raises -> None:
@@ -101,16 +103,16 @@ def test_position_is_the_image_drawn_centred_on_the_origin() raises -> None:
 def test_sample_reads_a_neighbour() raises -> None:
     var image = _numbered(5, 4)
     # One unit to the right in y-up coordinates is the next column.
-    var filtered = image.filter(_Shift(Vector(1, 0)))
+    var filtered = image.filter(_Shift(Vector32(1, 0)))
     assert_equal(filtered.pixel(1, 2), image.pixel(2, 2))
     # One unit up is the row above.
-    filtered = image.filter(_Shift(Vector(0, 1)))
+    filtered = image.filter(_Shift(Vector32(0, 1)))
     assert_equal(filtered.pixel(1, 2), image.pixel(1, 1))
 
 
 def test_sample_past_the_edge_reads_the_edge() raises -> None:
     var image = _numbered(5, 4)
-    var filtered = image.filter(_Shift(Vector(100, 0)))
+    var filtered = image.filter(_Shift(Vector32(100, 0)))
     for y in range(4):
         assert_equal(filtered.pixel(0, y), image.pixel(4, y))
 
@@ -120,7 +122,7 @@ def test_sample_between_pixels_mixes_them() raises -> None:
     buffer.set(0, 0, Color(0, 0, 0))
     buffer.set(1, 0, Color(200, 0, 0))
     var image = Image(buffer^)
-    var filtered = image.filter(_Shift(Vector(0.5, 0)))
+    var filtered = image.filter(_Shift(Vector32(0.5, 0)))
     assert_equal(filtered.pixel(0, 0), Color(100, 0, 0))
 
 
@@ -129,7 +131,7 @@ def test_sample_doesnt_take_a_transparent_pixels_colour() raises -> None:
     buffer.set(0, 0, Color(0, 0, 255, 0))
     buffer.set(1, 0, Color(200, 0, 0))
     var image = Image(buffer^)
-    var filtered = image.filter(_Shift(Vector(0.5, 0)))
+    var filtered = image.filter(_Shift(Vector32(0.5, 0)))
     assert_equal(filtered.pixel(0, 0), Color(200, 0, 0, 128))
 
 
@@ -145,6 +147,24 @@ def test_an_empty_image_filters_to_an_empty_image() raises -> None:
     var filtered = Image.solid(0, 0, Color.BLACK).filter(_Same())
     assert_equal(filtered.width(), 0)
     assert_equal(filtered.height(), 0)
+
+
+def test_color_is_read_before_the_position_is_rounded() raises -> None:
+    # So far out that a Float32 can't tell this pixel from the next.
+    comptime far = 16777216.0
+    var bytes: List[UInt8] = [10, 0, 0, 255, 20, 0, 0, 255, 30, 0, 0, 255]
+    var source = _Source(
+        bytes.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
+        3,
+        1,
+        Transform(translation=Vector(-far, 0)),
+    )
+    var pixel = Pixel(
+        _position=Point(far + 1.5, 0.5), _local=Point(0, 0), _source=source
+    )
+    assert_equal(Float64(pixel.position.x), far + 2)
+    assert_equal(pixel.color, Color(20, 0, 0))
+    _ = bytes^
 
 
 def main() raises:

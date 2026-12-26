@@ -27,7 +27,7 @@ struct Invert(Shader):
 struct Shift(Shader):
     """Reads the canvas `offset` away from each pixel."""
 
-    var offset: Vector
+    var offset: Vector32
 
     def color(self, pixel: Pixel) -> Color:
         return pixel.sample(pixel.position + self.offset)
@@ -55,7 +55,7 @@ struct Across(Shader):
 struct Where(Shader):
     """Red right of `x`, blue left of it, by `position`."""
 
-    var x: Float64
+    var x: Float32
 
     def color(self, pixel: Pixel) -> Color:
         return Color.RED if pixel.position.x > self.x else Color.BLUE
@@ -183,7 +183,7 @@ struct Shifted(Program):
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.stripes.update(app, canvas)
         # Each pixel takes the colour of the one below it.
-        canvas.filter(Shift(Vector(0, -1)))
+        canvas.filter(Shift(Vector32(0, -1)))
 
 
 def test_a_filter_reads_across_the_tiles() raises -> None:

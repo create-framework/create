@@ -34,7 +34,7 @@ struct Across(Shader):
 struct Where(Shader):
     """Red right of `x`, blue left of it, by `position`."""
 
-    var x: Float64
+    var x: Float32
 
     def color(self, pixel: Pixel) -> Color:
         return Color.RED if pixel.position.x > self.x else Color.BLUE
