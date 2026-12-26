@@ -301,7 +301,8 @@ def test_only_a_shapes_stroke_stretches_with_it() raises -> None:
     assert_false(shapes[1].has_attribute("transform"))
     assert_equal(shapes[1].string("x2"), "180")
     assert_equal(shapes[1].string("y2"), "52")
-    assert_equal(shapes[1].string("stroke-width"), "6")
+    # 6 units under an area scale of 1.6.
+    assert_equal(shapes[1].string("stroke-width"), "7.589")
 
 
 def _turned_and_scaled_strokes(mut canvas: Canvas) raises:
@@ -322,8 +323,8 @@ def test_a_turned_strokes_thickness_is_the_frames() raises -> None:
     var shapes = _shapes(XML.load(_path()))
     assert_equal(_names(shapes), "line path path path")
     for shape in shapes:
-        assert_equal(shape.string("stroke-width"), "4")
-    assert_equal(shapes[2].string("stroke-dasharray"), "12 6")
+        assert_equal(shape.string("stroke-width"), "16")
+    assert_equal(shapes[2].string("stroke-dasharray"), "48 24")
 
 
 # Strokes
@@ -906,11 +907,14 @@ def test_a_turned_lines_blurred_shadow_is_scaled() raises -> None:
     var shapes = _shapes(document)
     assert_equal(_names(shapes), "g line")
     assert_equal(shapes[0].child("line").string("stroke-width"), "16")
-    assert_equal(shapes[1].string("stroke-width"), "4")
-    # The frame's shadow is as thick: 7 pixels from the line's middle is
-    # inside it, and past the line itself.
+    assert_equal(shapes[1].string("stroke-width"), "16")
+    # The frame's are as thick: 7 pixels from the line's middle is inside
+    # it, and 10 is past it, in its shadow's blur.
     var frame = run_headless[Written[_turned_lines_shadow, False]](200, 120)
-    assert_true(frame.pixel(97, 54).red < 128, String(frame.pixel(97, 54)))
+    assert_equal(frame.pixel(97, 54), Color.RED)
+    var shadow = frame.pixel(95, 51)
+    assert_true(shadow.red < 220, String(shadow))
+    assert_equal(shadow.red, shadow.green)
 
 
 def _dashed_shadow_past_the_middle(mut canvas: Canvas) raises:

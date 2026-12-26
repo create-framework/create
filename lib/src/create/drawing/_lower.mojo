@@ -99,7 +99,7 @@ def is_plain_triangle(c: RenderCommand) -> Bool:
 def shape_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     """`c` (`is_lowered`) mapped by the device matrix `m` and cut into
     convex pieces, keeping only the parts its paint shows. `scale` is the
-    fallback pixel scale for a transform that is not uniform."""
+    fallback pixel scale for a transform that flattens."""
     if c.paint._stroke_dashed():
         return _dashed_pieces(c, m, scale)
     var out: Pieces

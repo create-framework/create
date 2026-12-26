@@ -115,7 +115,7 @@ struct _Recording(Movable):
     var height: Int
     var scale: Float64
     """The capture's pixel scale: the fallback for commands whose transform
-    is not uniform, exactly as the live frame's autoscale factor is."""
+    flattens them, exactly as the live frame's autoscale factor is."""
     var capture_base: Transform
     """Design space to the capture's pixels; composed with each frame's own
     `screen_inv` at present, so a resized window records the same."""

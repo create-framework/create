@@ -1924,20 +1924,81 @@ struct ThickLineUnderNonUniformScale(Program):
             canvas.line((-10.0 / 3.0, 0.0), (10.0 / 3.0, 0.0))
 
 
-def test_stroke_thickness_under_non_uniform_transform_follows_autoscale() raises -> (
+def test_stroke_thickness_under_a_stretch_is_scaled_by_its_average() raises -> (
     None
 ):
-    # Transform(scale_x=3.0, scale_y=1.0) makes the transform non-uniform, so _pixel_scale must
-    # fall back to canvas.pixel_scale() (the autoscale factor, 2x here) rather than
-    # the local transform's own 3x — a 3-unit stroke comes out 6 pixels
-    # thick, not 18.
+    # The 2x autoscale and the 3x stretch along x scale area by 12, so a
+    # 3-unit stroke is 3 * sqrt(12), about 10.4, pixels thick: rows 45..54,
+    # and a little of the rows either side.
     var m = run_headless[ThickLineUnderNonUniformScale](
         50, 50, 1, window_size=(100, 100)
     )
-    for row in range(47, 53):
+    for row in range(45, 55):
         assert_equal(m.pixel(50, row), Color.WHITE, "pixel 50," + String(row))
-    assert_equal(m.pixel(50, 46), Color.BLACK)
-    assert_equal(m.pixel(50, 53), Color.BLACK)
+    for row in [44, 55]:
+        assert_true(m.pixel(50, row).red < 128, "pixel 50," + String(row))
+    assert_equal(m.pixel(50, 43), Color.BLACK)
+    assert_equal(m.pixel(50, 56), Color.BLACK)
+
+
+struct TurnedShapes[units: Int](Program):
+    """Shapes turned by 0.3, drawn in a space scaled by `units` with every
+    length divided by it, so they land in the same place whatever it is."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        var u = 1.0 / Float64(Self.units)
+        canvas.background(Color.BLACK)
+        canvas.fill(Color.BLUE)
+        canvas.stroke(Color.WHITE, 4 * u)
+        canvas.rotate(0.3)
+        canvas.scale(Self.units)
+        canvas.triangle((-80 * u, 30 * u), (-30 * u, 30 * u), (-55 * u, 80 * u))
+        canvas.ellipse((45 * u, 50 * u), 70 * u, 40 * u)
+        canvas.draw(
+            Polygon(
+                [
+                    Point(-80 * u, -20 * u),
+                    Point(-30 * u, -10 * u),
+                    Point(-40 * u, 15 * u),
+                    Point(-75 * u, 15 * u),
+                ]
+            )
+        )
+        canvas.rectangle((45 * u, 0), 60 * u, 30 * u, corner_radius=8 * u)
+        canvas.line((-80 * u, -40 * u), (-20 * u, -40 * u))
+        canvas.shadow(Color.RED, offset=Vector(0, -10 * u), blur=6 * u)
+        canvas.ellipse((40 * u, -50 * u), 60 * u, 30 * u)
+
+
+def _assert_same_when_scaled(backend: RenderBackend) raises:
+    var plain = run_headless[TurnedShapes[1]](240, 240, backend=backend)
+    var scaled = run_headless[TurnedShapes[20]](240, 240, backend=backend)
+    var differing = 0
+    for y in range(240):
+        for x in range(240):
+            var a = plain.pixel(x, y)
+            var b = scaled.pixel(x, y)
+            if (
+                abs(Int(a.red) - Int(b.red)) > 32
+                or abs(Int(a.green) - Int(b.green)) > 32
+                or abs(Int(a.blue) - Int(b.blue)) > 32
+            ):
+                differing += 1
+    # Rounding may move a few pixels on an edge.
+    assert_true(differing < 20, String(differing) + " pixels differ")
+
+
+def test_a_scale_keeps_its_strokes_curves_and_shadows_when_turned() raises:
+    _assert_same_when_scaled(RenderBackend.CPU)
+    try:
+        _ = run_headless[TurnedShapes[1]](240, 240, backend=RenderBackend.GPU)
+    except e:
+        print("SKIP — no GL context:", e)
+        return
+    _assert_same_when_scaled(RenderBackend.GPU)
 
 
 def _non_background_box(m: Image, bg: Color) -> Tuple[Int, Int, Int, Int]:

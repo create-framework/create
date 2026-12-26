@@ -194,7 +194,6 @@ from ._texture_size import shrunk, texture_size
 from ._transform import (
     glyph_transform,
     pixel_scale,
-    text_pixel_scale,
     text_upright,
 )
 from create.color.blend_mode import BlendMode
@@ -1703,7 +1702,7 @@ struct GLRenderer(Movable):
             self._drop_large_glyphs()
             self.atlas_generation = text.atlas_generation
         var m = c.transform
-        var sf = text_pixel_scale(m, scale)
+        var sf = pixel_scale(m, scale)
         # Upright, only the anchor is mapped and the layout happens in pixel
         # space; otherwise the upright layout around the origin is mapped
         # corner by corner, as the CPU replay maps it.

@@ -67,7 +67,6 @@ from ._transform import (
     glyph_transform,
     stroke_thickness_px,
     pixel_scale,
-    text_pixel_scale,
     text_upright,
     uniform,
 )
@@ -716,7 +715,7 @@ def _glyph_rows(
         return (lo, hi)
     ref text = c.payload[TextPayload]
     var mapped = glyph_transform(
-        m, text.position.x, text.position.y, text_pixel_scale(m, scale)
+        m, text.position.x, text.position.y, pixel_scale(m, scale)
     )
     for ref g in glyphs:
         ref mask = g.glyph[]
@@ -765,7 +764,7 @@ def _layout_text(
     """The text command `c` laid out as `CpuReplay._text` draws it under
     `m`: upright, around the mapped anchor in device pixels; otherwise
     around the origin, for `glyph_transform` to map."""
-    var sf = text_pixel_scale(m, scale)
+    var sf = pixel_scale(m, scale)
     ref text = c.payload[TextPayload]
     var wrap = text.wrap_pixels(sf)
     var x = 0.0
@@ -966,7 +965,7 @@ struct CpuReplay(Movable):
         """Render `cmds` onto `s`, in order.
 
         `scale` is the frame's autoscale factor: the fallback pixel scale for
-        commands whose transform is not uniform. It is constant for a frame, so
+        commands whose transform flattens them. It is constant for a frame, so
         it travels here rather than on every command.
 
         `pre` multiplies every command's transform on the left, and exists
@@ -2363,7 +2362,7 @@ struct CpuReplay(Movable):
         if text_upright(m):
             draw_glyphs(s, glyphs, color)
         else:
-            var sf = text_pixel_scale(m, scale)
+            var sf = pixel_scale(m, scale)
             draw_glyphs_mapped(
                 s,
                 glyphs,
