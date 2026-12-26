@@ -1,8 +1,15 @@
 from std.math import abs, atan2, cos, max, min, pi, sin, sqrt
-from create.math import Number, OptionalNumber
+from create.math import (
+    Number,
+    Number32,
+    OptionalNumber,
+    OptionalNumber32,
+)
+from create.math.number import NumberOf
+from create.math.optional_number import OptionalNumberOf
 
 
-def _channel(v: Float64) -> UInt8:
+def _channel[dtype: DType, //](v: Scalar[dtype]) -> UInt8:
     """Round a 0..1 channel to a byte, clamped."""
     return UInt8(Int(min(max(v, 0.0), 1.0) * 255.0 + 0.5))
 
@@ -15,7 +22,7 @@ def _linear(v: UInt8) -> Float64:
     return ((c + 0.055) / 1.055) ** 2.4
 
 
-def _encode(c: Float64) -> Float64:
+def _encode[dtype: DType, //](c: Scalar[dtype]) -> Scalar[dtype]:
     """Apply the sRGB transfer curve to one linear channel; `_linear` undoes
     it. The two thresholds are the standard's, 0.0031308 * 12.92 = 0.04045.
     """
@@ -34,9 +41,11 @@ def _cube_root(x: Float64) -> Float64:
     return x ** (1.0 / 3.0) if x >= 0.0 else -((-x) ** (1.0 / 3.0))
 
 
-def _oklab_to_linear(
-    l: Float64, a: Float64, b: Float64
-) -> Tuple[Float64, Float64, Float64]:
+def _oklab_to_linear[
+    dtype: DType, //
+](l: Scalar[dtype], a: Scalar[dtype], b: Scalar[dtype]) -> Tuple[
+    Scalar[dtype], Scalar[dtype], Scalar[dtype]
+]:
     """An OKLab colour as linear sRGB, each channel 0 to 1 when the screen
     can show it (Björn Ottosson's matrices)."""
     var l_ = l + 0.3963377774 * a + 0.2158037573 * b
@@ -52,10 +61,12 @@ def _oklab_to_linear(
     )
 
 
-def _in_gamut(rgb: Tuple[Float64, Float64, Float64]) -> Bool:
+def _in_gamut[
+    dtype: DType, //
+](rgb: Tuple[Scalar[dtype], Scalar[dtype], Scalar[dtype]]) -> Bool:
     """Whether every channel is one the screen can show, allowing for
     rounding."""
-    comptime slack = 1e-4
+    comptime slack = Scalar[dtype](1e-4)
     return (
         -slack <= rgb[0] <= 1.0 + slack
         and -slack <= rgb[1] <= 1.0 + slack
@@ -75,14 +86,16 @@ def _hex_digit(byte: UInt8) -> Int:
     return -1
 
 
-def _mix(a: UInt8, b: UInt8, t: Float64) -> UInt8:
-    var fa = Float64(Int(a))
-    var fb = Float64(Int(b))
+def _mix[dtype: DType, //](a: UInt8, b: UInt8, t: Scalar[dtype]) -> UInt8:
+    var fa = Scalar[dtype](Int(a))
+    var fb = Scalar[dtype](Int(b))
     return UInt8(Int(fa + (fb - fa) * t + 0.5))
 
 
 @always_inline
-def _byte(channel: OptionalNumber, kept: UInt8) -> UInt8:
+def _byte[
+    dtype: DType, //
+](channel: OptionalNumberOf[dtype], kept: UInt8) -> UInt8:
     """A channel given to `Color.with`, rounded and kept from 0 to 255 (NaN
     gives 0), or `kept` when none was given."""
     if not channel:
@@ -262,6 +275,24 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             _byte(alpha, self.alpha),
         )
 
+    def `with`[
+        _float32: Bool = True
+    ](
+        self,
+        *,
+        red: OptionalNumber32 = None,
+        green: OptionalNumber32 = None,
+        blue: OptionalNumber32 = None,
+        alpha: OptionalNumber32 = None,
+    ) -> Color:
+        """`with`, calculated in `Float32`."""
+        return Color(
+            _byte(red, self.red),
+            _byte(green, self.green),
+            _byte(blue, self.blue),
+            _byte(alpha, self.alpha),
+        )
+
     @staticmethod
     def hex(rgb: Int) -> Color:
         """Build a color from a packed literal: `Color.hex(0x336699)`."""
@@ -337,20 +368,37 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         Hue cycling is the point: `Color.hsv(app.time.frame_count() % 360, 1, 1)`
         sweeps the spectrum without hand-mixing channels.
         """
-        var hh = Float64(hue)
-        hh -= 360.0 * Float64(Int(hh / 360.0))
+        return Color._hsv(hue, saturation, value)
+
+    @staticmethod
+    def hsv[
+        _float32: Bool = True
+    ](hue: Number32, saturation: Number32, value: Number32) -> Color:
+        """`hsv`, calculated in `Float32`."""
+        return Color._hsv(hue, saturation, value)
+
+    @staticmethod
+    def _hsv[
+        dtype: DType, //
+    ](
+        hue: NumberOf[dtype],
+        saturation: NumberOf[dtype],
+        value: NumberOf[dtype],
+    ) -> Color:
+        var hh = hue._value
+        hh -= 360.0 * Scalar[dtype](Int(hh / 360.0))
         if hh < 0.0:
             hh += 360.0
-        var ss = min(max(Float64(saturation), 0.0), 1.0)
-        var vv = min(max(Float64(value), 0.0), 1.0)
+        var ss = min(max(saturation._value, 0.0), 1.0)
+        var vv = min(max(value._value, 0.0), 1.0)
         var c = vv * ss
         var seg = hh / 60.0
-        var f = seg - 2.0 * Float64(Int(seg / 2.0))
+        var f = seg - 2.0 * Scalar[dtype](Int(seg / 2.0))
         var x = c * (1.0 - abs(f - 1.0))
         var m = vv - c
-        var r = 0.0
-        var g = 0.0
-        var b = 0.0
+        var r = Scalar[dtype](0)
+        var g = Scalar[dtype](0)
+        var b = Scalar[dtype](0)
         if hh < 60.0:
             r = c
             g = x
@@ -383,13 +431,31 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         the screen to show is brought inside by lowering its chroma, keeping
         its lightness and hue.
         """
-        var l = min(max(Float64(lightness), 0.0), 1.0)
-        var c = max(Float64(chroma), 0.0)
-        var h = Float64(hue) * pi / 180.0
+        return Color._oklch(lightness, chroma, hue)
+
+    @staticmethod
+    def oklch[
+        _float32: Bool = True
+    ](lightness: Number32, chroma: Number32, hue: Number32) -> Color:
+        """`oklch`, calculated in `Float32`."""
+        return Color._oklch(lightness, chroma, hue)
+
+    @staticmethod
+    def _oklch[
+        dtype: DType, //
+    ](
+        lightness: NumberOf[dtype],
+        chroma: NumberOf[dtype],
+        hue: NumberOf[dtype],
+    ) -> Color:
+        comptime assert dtype.is_floating_point(), "a hue is a float"
+        var l = min(max(lightness._value, 0.0), 1.0)
+        var c = max(chroma._value, 0.0)
+        var h = hue._value * pi / 180.0
         var rgb = _oklab_to_linear(l, c * cos(h), c * sin(h))
         if not _in_gamut(rgb):
             # Lower the chroma until the colour fits, by halving the gap.
-            var low = 0.0
+            var low = Scalar[dtype](0)
             var high = c
             for _ in range(24):
                 var middle = (low + high) / 2
@@ -442,7 +508,16 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         to 0..1; this one is unchanged. Mixes in sRGB, like a paint program's
         gradient, not perceptually uniform, but what the eye expects from two
         swatches."""
-        var tt = min(max(Float64(t), 0.0), 1.0)
+        return self._lerp(other, t)
+
+    def lerp[_float32: Bool = True](self, other: Color, t: Number32) -> Color:
+        """`lerp`, calculated in `Float32`."""
+        return self._lerp(other, t)
+
+    def _lerp[
+        dtype: DType, //
+    ](self, other: Color, t: NumberOf[dtype]) -> Color:
+        var tt = min(max(t._value, 0.0), 1.0)
         return Color(
             _mix(self.red, other.red, tt),
             _mix(self.green, other.green, tt),

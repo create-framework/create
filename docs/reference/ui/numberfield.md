@@ -53,7 +53,7 @@ def __init__(
     value: Number,
     minimum: Number,
     maximum: Number,
-    rect: Rectangle = Rectangle(Point(Number(0), Number(0)), Number(0), Number(0), anchor=Align.CENTER, corner_radius=OptionalNumber(SIMD(0)), rotation=OptionalNumber(SIMD(0))),
+    rect: Rectangle = Rectangle(Point(Number(0), Number(0)), Number(0), Number(0), anchor=Align.CENTER, corner_radius=OptionalNumber(0), rotation=OptionalNumber(0)),
     *,
     step: OptionalNumber = None,
     decimals: Int = Int(0),

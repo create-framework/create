@@ -61,8 +61,8 @@ def __init__(
     height: Number,
     *,
     anchor: Align = Align.CENTER,
-    corner_radius: OptionalNumber = SIMD(0),
-    rotation: OptionalNumber = SIMD(0),
+    corner_radius: OptionalNumber = 0,
+    rotation: OptionalNumber = 0,
 )
 ```
 

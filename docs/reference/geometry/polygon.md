@@ -39,14 +39,9 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `Movable`, `Region
 
 ```mojo
 @staticmethod
-def __init__(out self, *vertices: Point, *, corner_radius: OptionalNumber = SIMD(0))
+def __init__(out self, *vertices: Point, *, corner_radius: OptionalNumber = 0)
 @staticmethod
-def __init__(
-    out self,
-    var vertices: List[Point],
-    *,
-    corner_radius: OptionalNumber = SIMD(0),
-)
+def __init__(out self, var vertices: List[Point], *, corner_radius: OptionalNumber = 0)
 ```
 
 ### `regular`
@@ -59,7 +54,7 @@ def regular(
     sides: Int,
     start_angle: Number = 1.5707963267948966,
     *,
-    corner_radius: OptionalNumber = SIMD(0),
+    corner_radius: OptionalNumber = 0,
 ) -> Self
 ```
 
@@ -76,7 +71,7 @@ def star(
     tips: Int,
     start_angle: Number = 1.5707963267948966,
     *,
-    corner_radius: OptionalNumber = SIMD(0),
+    corner_radius: OptionalNumber = 0,
 ) -> Self
 ```
 

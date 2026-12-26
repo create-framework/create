@@ -87,6 +87,13 @@ Build a colour from hue in degrees (wraps) and saturation and value in 0..1.
 Hue cycling is the point: `Color.hsv(app.time.frame_count() % 360, 1, 1)`
 sweeps the spectrum without hand-mixing channels.
 
+```mojo
+@staticmethod
+def hsv(hue: Number32, saturation: Number32, value: Number32) -> Self
+```
+
+`hsv`, calculated in `Float32`.
+
 ### `oklch`
 
 ```mojo
@@ -101,6 +108,13 @@ to the eye, whatever the hue: a yellow and a blue at the same
 lightness look about as light as each other. A colour too vivid for
 the screen to show is brought inside by lowering its chroma, keeping
 its lightness and hue.
+
+```mojo
+@staticmethod
+def oklch(lightness: Number32, chroma: Number32, hue: Number32) -> Self
+```
+
+`oklch`, calculated in `Float32`.
 
 ## Methods
 
@@ -162,6 +176,19 @@ This colour with the channels named changed, and the rest kept.
 a whole number and kept from 0 to 255, so `alpha=opacity * 255`
 works for an `opacity` from 0 to 1.
 
+```mojo
+def with(
+    self,
+    *,
+    red: OptionalNumber32 = None,
+    green: OptionalNumber32 = None,
+    blue: OptionalNumber32 = None,
+    alpha: OptionalNumber32 = None,
+) -> Self
+```
+
+`with`, calculated in `Float32`.
+
 ### `to_oklch`
 
 ```mojo
@@ -177,6 +204,12 @@ def lerp(self, other: Self, t: Number) -> Self
 ```
 
 A new colour `t` of the way from this one to `other`, `t` clamped to 0..1; this one is unchanged. Mixes in sRGB, like a paint program's gradient, not perceptually uniform, but what the eye expects from two swatches.
+
+```mojo
+def lerp(self, other: Self, t: Number32) -> Self
+```
+
+`lerp`, calculated in `Float32`.
 
 ## Special methods
 

@@ -207,6 +207,10 @@ def run_mojo_doc() -> dict:
     return doc
 
 
+# The parameter that sends a call fitting both overloads to the `Float64` one
+# (see lib/src/create/math/functions.mojo), which a program never gives.
+TIE_BREAK = "[_float32: Bool = True]"
+
 # A name for one precision of a type generic over it, `PointOf[.float64]`.
 PRECISION = re.compile(r"(\w+Of)\[\.(float64|float32)\]")
 
@@ -228,6 +232,7 @@ def with_named_precisions(doc: dict) -> dict:
 
     def named(text: str) -> str:
         text = PRECISION.sub(lambda m: names.get(m.groups(), m.group()), text)
+        text = text.replace(TIE_BREAK, "")
         # A default value leaves the precision out: `PointOf(NumberOf(0), …)`.
         for generic in generics:
             text = text.replace(f"{generic}(", f"{names[generic, 'float64']}(")

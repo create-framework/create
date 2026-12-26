@@ -157,5 +157,54 @@ def test_take_int_variables() raises -> None:
     assert_equal(acos(one), 0.0)
 
 
+def _bits(x: Float64) -> Int:
+    return 64
+
+
+def _bits(x: Float32) -> Int:
+    return 32
+
+
+def test_a_float32_gives_a_float32() raises -> None:
+    var x = Float32(0.5)
+    assert_equal(_bits(sin(x)), 32)
+    assert_equal(_bits(cos(x)), 32)
+    assert_equal(_bits(tan(x)), 32)
+    assert_equal(_bits(asin(x)), 32)
+    assert_equal(_bits(acos(x)), 32)
+    assert_equal(_bits(atan2(1, x)), 32)
+    assert_equal(_bits(sqrt(x)), 32)
+    assert_equal(_bits(exp(x)), 32)
+    assert_equal(_bits(log(x)), 32)
+    assert_equal(_bits(log(x, base=2)), 32)
+    assert_equal(_bits(floor(x)), 32)
+    assert_equal(_bits(ceiling(x)), 32)
+    assert_equal(_bits(clamp(x, 0, 1)), 32)
+    assert_true(is_finite(x))
+    assert_false(is_nan(x) or is_infinite(x))
+
+
+def test_other_numbers_give_a_float64() raises -> None:
+    var count = 3
+    assert_equal(_bits(sin(1)), 64)
+    assert_equal(_bits(sin(1.5)), 64)
+    assert_equal(_bits(sin(count)), 64)
+    assert_equal(_bits(sin(UInt8(3))), 64)
+    assert_equal(_bits(atan2(1, 2.5)), 64)
+    assert_equal(_bits(clamp(count, 0, 10)), 64)
+    assert_equal(_bits(log(8, base=2)), 64)
+
+
+def test_float32_results_match_float64_ones() raises -> None:
+    for i in range(-9, 10):
+        var x = Float64(i) / 10
+        var y = Float32(x)
+        assert_almost_equal(Float64(sin(y)), sin(x), atol=1e-6)
+        assert_almost_equal(Float64(acos(y)), acos(x), atol=1e-6)
+        assert_almost_equal(Float64(exp(y)), exp(x), atol=1e-6)
+    assert_equal(log(Float32(8), base=2), 3)
+    assert_equal(log(Float32(243), base=3), 5)
+
+
 def main() raises -> None:
     TestSuite.discover_tests[__functions_in_module()]().run()

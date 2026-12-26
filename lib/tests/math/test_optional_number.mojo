@@ -1,5 +1,5 @@
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
-from create.math import OptionalNumber
+from create.math import OptionalNumber, OptionalNumber32
 
 
 def given(number: OptionalNumber = None) -> OptionalNumber:
@@ -31,6 +31,15 @@ def test_or_else() raises -> None:
 def test_prints_as_written() raises -> None:
     assert_equal(String(given(12)), "OptionalNumber(12.0)")
     assert_equal(String(given()), "OptionalNumber(None)")
+
+
+def test_optional_number32_takes_a_float32() raises -> None:
+    var number: OptionalNumber32 = Float32(1.5)
+    assert_equal(number.value(), 1.5)
+    assert_equal(String(number), "OptionalNumber32(1.5)")
+    number = None
+    assert_equal(number.or_else(4), 4)
+    assert_equal(String(number), "OptionalNumber32(None)")
 
 
 def main() raises:

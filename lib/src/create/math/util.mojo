@@ -3,7 +3,7 @@
 Reached through `from create import *`, or by name from `create.math`.
 """
 
-from .number import Number
+from .number import Number, Number32, NumberOf
 from std.math import floor, clamp
 from .constants import PI
 
@@ -15,6 +15,14 @@ def lerp(a: Number, b: Number, t: Number) -> Float64:
     return start + (Float64(b) - start) * Float64(t)
 
 
+def lerp[
+    _float32: Bool = True
+](a: Number32, b: Number32, t: Number32) -> Float32:
+    """`lerp`, calculated in `Float32`."""
+    var start = a._value
+    return start + (b._value - start) * t._value
+
+
 def map(
     value: Number,
     in_low: Number,
@@ -24,10 +32,35 @@ def map(
 ) -> Float64:
     """Re-scale `value` from one range onto another: a slider position to a
     world coordinate, say. Linear and unclamped."""
-    var low = Float64(in_low)
-    var start = Float64(out_low)
-    return start + (Float64(value) - low) / (Float64(in_high) - low) * (
-        Float64(out_high) - start
+    return _map(value, in_low, in_high, out_low, out_high)
+
+
+def map[
+    _float32: Bool = True
+](
+    value: Number32,
+    in_low: Number32,
+    in_high: Number32,
+    out_low: Number32,
+    out_high: Number32,
+) -> Float32:
+    """`map`, calculated in `Float32`."""
+    return _map(value, in_low, in_high, out_low, out_high)
+
+
+def _map[
+    dtype: DType, //
+](
+    value: NumberOf[dtype],
+    in_low: NumberOf[dtype],
+    in_high: NumberOf[dtype],
+    out_low: NumberOf[dtype],
+    out_high: NumberOf[dtype],
+) -> Scalar[dtype]:
+    var low = in_low._value
+    var start = out_low._value
+    return start + (value._value - low) / (in_high._value - low) * (
+        out_high._value - start
     )
 
 
@@ -38,18 +71,50 @@ def inverse_lerp(value: Number, low: Number, high: Number) -> Float64:
     return (Float64(value) - start) / (Float64(high) - start)
 
 
+def inverse_lerp[
+    _float32: Bool = True
+](value: Number32, low: Number32, high: Number32) -> Float32:
+    """`inverse_lerp`, calculated in `Float32`."""
+    var start = low._value
+    return (value._value - start) / (high._value - start)
+
+
 def smoothstep(edge0: Number, edge1: Number, x: Number) -> Float64:
     """Like `inverse_lerp`, but clamped to 0..1 and eased at both ends: the usual
     choice for a transition that should not start or stop abruptly."""
-    var start = Float64(edge0)
-    var t = clamp((Float64(x) - start) / (Float64(edge1) - start), 0.0, 1.0)
+    return _smoothstep(edge0, edge1, x)
+
+
+def smoothstep[
+    _float32: Bool = True
+](edge0: Number32, edge1: Number32, x: Number32) -> Float32:
+    """`smoothstep`, calculated in `Float32`."""
+    return _smoothstep(edge0, edge1, x)
+
+
+def _smoothstep[
+    dtype: DType, //
+](edge0: NumberOf[dtype], edge1: NumberOf[dtype], x: NumberOf[dtype]) -> Scalar[
+    dtype
+]:
+    var start = edge0._value
+    var t = clamp((x._value - start) / (edge1._value - start), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
 
 
 def sign(x: Number) -> Float64:
     """-1.0, 0.0, or 1.0 by the sign of `x`. Zero is its own case, not positive.
     """
-    var number = Float64(x)
+    return _sign(x)
+
+
+def sign[_float32: Bool = True](x: Number32) -> Float32:
+    """`sign`, calculated in `Float32`."""
+    return _sign(x)
+
+
+def _sign[dtype: DType, //](x: NumberOf[dtype]) -> Scalar[dtype]:
+    var number = x._value
     if number > 0.0:
         return 1.0
     if number < 0.0:
@@ -60,7 +125,16 @@ def sign(x: Number) -> Float64:
 def fractional_part(x: Number) -> Float64:
     """The part after the decimal point, always positive: `fractional_part(-0.25)` is
     0.75, since it floors rather than truncating."""
-    var number = Float64(x)
+    return _fractional_part(x)
+
+
+def fractional_part[_float32: Bool = True](x: Number32) -> Float32:
+    """`fractional_part`, calculated in `Float32`."""
+    return _fractional_part(x)
+
+
+def _fractional_part[dtype: DType, //](x: NumberOf[dtype]) -> Scalar[dtype]:
+    var number = x._value
     return number - floor(number)
 
 
@@ -68,8 +142,19 @@ def wrap(value: Number, period: Number) -> Float64:
     """`value` wrapped into `[0, period)`. Floored, so a negative `value`
     wraps forward instead of staying negative: what an angle or a scrolling
     offset wants."""
-    var number = Float64(value)
-    var length = Float64(period)
+    return _wrap(value, period)
+
+
+def wrap[_float32: Bool = True](value: Number32, period: Number32) -> Float32:
+    """`wrap`, calculated in `Float32`."""
+    return _wrap(value, period)
+
+
+def _wrap[
+    dtype: DType, //
+](value: NumberOf[dtype], period: NumberOf[dtype]) -> Scalar[dtype]:
+    var number = value._value
+    var length = period._value
     return number - floor(number / length) * length
 
 
@@ -78,7 +163,17 @@ def degrees(radians: Number) -> Float64:
     return Float64(radians) * (180.0 / PI)
 
 
+def degrees[_float32: Bool = True](radians: Number32) -> Float32:
+    """`degrees`, calculated in `Float32`."""
+    return radians._value * (180.0 / PI)
+
+
 def radians(degrees: Number) -> Float64:
     """`degrees` in radians, for feeding `rotate` an angle written in degrees.
     """
     return Float64(degrees) * (PI / 180.0)
+
+
+def radians[_float32: Bool = True](degrees: Number32) -> Float32:
+    """`radians`, calculated in `Float32`."""
+    return degrees._value * (PI / 180.0)

@@ -12,6 +12,7 @@ Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`, `Numbe
 | [`Number`](number.md) | A number given to Create: an `Int`, a `UInt8`, or a `Float64`. |
 | [`Number32`](number32.md) | A number given to one of Create's `Float32` types, such as the `x` and `y` of a `Vector32`: a `Float32`, an `Int`, a `UInt8`, or a number written out, such as `1.5`. It doesn't take a `Float64` variable: write `Float32(x)`, so that where digits are dropped stays visible. |
 | [`OptionalNumber`](optionalnumber.md) | A number that may be left out: an `Int`, a `UInt8`, or a `Float64`, or `None`. |
+| [`OptionalNumber32`](optionalnumber32.md) | An `OptionalNumber` held in `Float32`: a `Float32`, an `Int`, a `UInt8`, or a number written out, such as `1.5`, or `None`. |
 | [`Vector`](vector.md) | A 2D displacement or direction: arithmetic operators, `magnitude`, `normalize`, `dot`, `cross`, `distance`, `lerp`, the angle helpers `from_angle`, `angle`, and `rotate`, the magnitude helpers `with_magnitude` and `limit`, and an explicit constructor from a `Point`. |
 | [`Vector32`](vector32.md) | A `Vector` held in `Float32`, the precision graphics cards calculate in. It does everything a `Vector` does, with `Point32` in the place of `Point`. `Vector32(v)` makes one from a `Vector`, and `Vector(v)` turns it back. |
 | [`Transform`](transform.md) | A change of position applied to points: moving, turning, scaling, mirroring, and shearing, or any combination of them. |
