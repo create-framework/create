@@ -329,6 +329,28 @@ compiler seconds. To measure the build time itself, `pixi run benchmark-compile`
 for each package and one using them all, and compares them with another commit's library. [Compile
 time](CONTRIBUTING.md#compile-time) describes it, and what makes a program slow to compile.
 
+## Reloading a program
+
+A program can be replaced by a newer build of itself while it runs, in the same process and the same
+window. Three parts work together:
+
+- **The wrapper** (`lib/reload/create_wrapper.mojo`) turns a project into a shared library: it
+  imports the project's `main` and exports a function that calls it.
+- **The launcher** (`lib/reload/create_launcher.mojo`) is a small program that calls `libcreate`'s
+  `create_launch`. That opens the library named in the file at `CREATE_RELOAD` and calls its `main`,
+  then does the same for each newer library, until a program ends by itself.
+- **The run loops** read that file about every 100 ms. When it names another library, `run` keeps
+  the window open for the next build and returns, so the program's `main` returns too.
+
+Each build has a file of its own, and none is closed, since a value that is still alive can point
+into it. A library that can't be opened is reported, and the running program goes on. The [`app`
+README](src/create/app/README.md) describes how a run ends and what the next one takes over.
+
+The package installs both files to `share/create/reload`, so they always match the library beside
+them. A module beside the wrapper is found before a module of the project with the same name, so the
+files there are named `create_…`. `pixi run check-reload`, run in CI, reloads a small program with
+them.
+
 ## Package internals
 
 Where a package's internals need explaining, its README does so:

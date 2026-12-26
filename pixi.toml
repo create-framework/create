@@ -15,6 +15,7 @@ benchmark-compile = { cmd = "python lib/scripts/benchmark_compile.py", descripti
 test = { cmd = "bash lib/scripts/test.sh", description = "Run the test suite, or the subpackages, files or paths given" }
 run-examples = { cmd = "bash lib/scripts/run_examples.sh", description = "Build every example, benchmark and the template, and run each headless" }
 check-standalone = { cmd = "bash lib/scripts/check_standalone.sh", description = "Build a program with mojo build and run it outside the environment" }
+check-reload = { cmd = "bash lib/scripts/check_reload.sh", description = "Run two builds of a program through the launcher that create watch reloads with" }
 check-program-size = { cmd = "bash lib/scripts/check_program_size.sh", description = "Check that small programs compile none of the library's machinery" }
 # The precompiled package example and benchmark build against, and the
 # compiled library a program calls into (see lib/src/create/_native.mojo), which
@@ -25,7 +26,7 @@ precompile = { cmd = "sh lib/scripts/build.sh package > /dev/null", description 
 native = { cmd = "sh lib/scripts/build.sh library > /dev/null", description = "Build the compiled library into build/lib" }
 build = { cmd = "sh lib/scripts/build.sh both > /dev/null", description = "Build the precompiled package and the compiled library at once" }
 embed-fonts = { cmd = "sh lib/scripts/embed_fonts.sh", description = "Regenerate text/_noto.mojo after changing a face in text/fonts" }
-format = { cmd = "mojo format lib/src lib/examples lib/benchmarks lib/tests lib/template assets/logo && python scripts/wrap_markdown.py", description = "Format the Mojo at 80 columns and wrap Markdown prose at 100" }
+format = { cmd = "mojo format lib/src lib/examples lib/benchmarks lib/tests lib/template lib/reload lib/scripts assets/logo && python scripts/wrap_markdown.py", description = "Format the Mojo at 80 columns and wrap Markdown prose at 100" }
 logo = { cmd = "bash lib/scripts/example.sh assets/logo/generator.mojo", depends-on = ["build"], description = "Draw the logo's files in assets/logo, and the template's, afresh" }
 # The lint and its rules are in scripts/lint/.
 lint = { cmd = "python -m scripts.lint", description = "Check the conventions the contributing guides describe; --list lists the rules" }

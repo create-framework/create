@@ -19,7 +19,10 @@ them. It names no window, since the headless loops read it too.
 
 from std.ffi import _Global
 from std.os import abort
+from std.sys import stderr
 from std.time import perf_counter_ns
+
+from create._library import open_library
 
 comptime _CHECK_INTERVAL_MS = 100
 """How often a run looks for newer code."""
@@ -33,6 +36,9 @@ struct _Reload(Movable):
     var next: String
     """The library to run next, once a run has seen one announced; empty
     until then."""
+    var refused: String
+    """The library announced last that couldn't be opened, so that it is
+    reported once; empty when there is none."""
     var checked: Int
     """When the file was last read, in `perf_counter_ns`'s nanoseconds."""
 
@@ -40,6 +46,7 @@ struct _Reload(Movable):
         self.announcement = ""
         self.library = ""
         self.next = ""
+        self.refused = ""
         self.checked = 0
 
     def use(mut self, var library: String, *, announcement: String):
@@ -48,6 +55,7 @@ struct _Reload(Movable):
         self.announcement = announcement
         self.library = library^
         self.next = ""
+        self.refused = ""
         self.checked = 0
 
     def is_on(self) -> Bool:
@@ -59,21 +67,39 @@ struct _Reload(Movable):
 
     def check(mut self) -> Bool:
         """Look whether another library is announced, at most every
-        `_CHECK_INTERVAL_MS`; return whether one is."""
+        `_CHECK_INTERVAL_MS`; return whether one is. One that can't be opened
+        is reported, and the running program goes on."""
         if not self.is_on() or self.is_pending():
             return self.is_pending()
         var now = Int(perf_counter_ns())
         if self.checked and now - self.checked < _CHECK_INTERVAL_MS * 1_000_000:
             return False
         self.checked = now
+        var newest: String
         try:
             with open(self.announcement, "r") as file:
-                var newest = String(file.read().strip())
-                if newest != self.library:
-                    self.next = newest
+                newest = String(file.read().strip())
         except:
-            pass  # nothing is announced yet
-        return self.is_pending()
+            return False  # nothing is announced yet
+        if not newest or newest == self.library or newest == self.refused:
+            return False
+        try:
+            # Opened while the running program can still go on without it.
+            # The launcher opens it again to run it, which costs nothing.
+            _ = open_library(newest)
+        except e:
+            self.refused = newest
+            print(
+                (
+                    "create: could not load the new build, so the program"
+                    " running goes on:"
+                ),
+                e,
+                file=stderr,
+            )
+            return False
+        self.next = newest
+        return True
 
 
 def _new_reload() -> _Reload:

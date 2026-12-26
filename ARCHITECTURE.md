@@ -8,7 +8,7 @@ project's row in the table below links to where its own organisation is describe
 
 | Folder | Holds |
 |---|---|
-| [lib/](lib/) | The library: its source (`lib/src/`), tests, examples, benchmarks, the project template, the package recipe, and the scripts that build, test, and run it. [lib/ARCHITECTURE.md](lib/ARCHITECTURE.md) describes its code |
+| [lib/](lib/) | The library: its source (`lib/src/`), tests, examples, benchmarks, the project template, the launcher that reloads a program (`lib/reload/`), the package recipe, and the scripts that build, test, and run it. [lib/ARCHITECTURE.md](lib/ARCHITECTURE.md) describes its code |
 | [cli/](cli/) | The command line tool, `create-cli`: the `create` command (`cli/bin/create`, one POSIX `sh` script), its tests, and its package recipe. [How it is organised](cli/CONTRIBUTING.md#how-it-is-organised) describes it |
 | [docs/](docs/) | The documentation site's pages: the user guide, and the API reference generated from the library's docstrings. The site's config is `zensical.toml` at the root. [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) describes how the site is built |
 | [assets/](assets/) | The logo, drawn by its [generator](assets/logo/generator.mojo) (`pixi run logo`), and its animation, a GIF recorded by the [logo example](lib/examples/logo/main.mojo). The README and the site show them, and some examples load the logo |

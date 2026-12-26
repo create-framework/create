@@ -4,7 +4,7 @@
 # driver once a process: `dummy` for the CPU loop, and `offscreen` for the GPU
 # one, except on macOS, which has no such driver.
 
-from std.os import remove
+from std.os import getenv, remove
 from std.os.path import exists
 from std.reflection import call_location
 from std.subprocess import run as run_command
@@ -160,12 +160,19 @@ def test_only_another_library_is_news() raises -> None:
     reload.checked = 0
     assert_false(reload.check())
     with open(_ANNOUNCEMENT, "w") as file:
-        file.write("two\n")
+        file.write("/nowhere/two.so\n")
+    reload.checked = 0
+    # It can't be opened, so the program running goes on.
+    assert_false(reload.check())
+    assert_equal(reload.refused, "/nowhere/two.so")
+    var library = getenv("CREATE_LIBRARY")
+    with open(_ANNOUNCEMENT, "w") as file:
+        file.write(library, "\n")
     # Looked at too recently to look again.
     assert_false(reload.check())
     reload.checked = 0
     assert_true(reload.check())
-    assert_equal(reload.next, "two")
+    assert_equal(reload.next, library)
     reload.use(reload.next, announcement=_ANNOUNCEMENT)
     assert_false(reload.is_pending())
     assert_false(reload.check())

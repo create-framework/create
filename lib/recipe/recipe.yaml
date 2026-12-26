@@ -55,6 +55,8 @@ build:
         # The project template create-cli's `create new` copies.
         mkdir -p "${PREFIX}/share/create"
         cp -R lib/template "${PREFIX}/share/create/template"
+        # The launcher create-cli's `create watch` reloads a program with.
+        cp -R lib/reload "${PREFIX}/share/create/reload"
 
 requirements:
   build:
@@ -77,6 +79,8 @@ tests:
           - mojo run test.mojo
           - test -f "${PREFIX}/share/create/template/main.mojo"
           - test -f "${PREFIX}/share/create/template/assets/logo.png"
+          - test -f "${PREFIX}/share/create/reload/create_launcher.mojo"
+          - test -f "${PREFIX}/share/create/reload/create_wrapper.mojo"
     files:
       recipe:
         - test.mojo

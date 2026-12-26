@@ -29,7 +29,9 @@ builds it with rattler-build, in its own `package` environment, and runs
 [lib/recipe/test.mojo](lib/recipe/test.mojo) against the installed package. It is the only check
 that sees Create as installed rather than as source. Besides the library, the package installs the
 [project template](lib/examples/CONTRIBUTING.md#the-project-template) to `share/create/template`,
-where the command line tool's `create new` reads it, and its test checks it is there.
+where the command line tool's `create new` reads it, and the
+[launcher](lib/ARCHITECTURE.md#reloading-a-program) in `lib/reload/` to `share/create/reload`. Its
+test checks both are there.
 
 [cli/recipe/recipe.yaml](cli/recipe/recipe.yaml) builds the command line tool's package, which is
 `noarch`: one build serves every platform. `pixi run cli-package` (CI's `linux-x86-64-cli` and
