@@ -129,6 +129,14 @@ WCAG relative luminance, 0.0 (black) to 1.0 (white).
 Answers "is this background light or dark": the usual caller picks
 black or white text against it, with 0.18 as the crossover.
 
+### `luminance32`
+
+```mojo
+def luminance32(self) -> Float32
+```
+
+`luminance`, calculated in `Float32`, for a `Shader`.
+
 ### `to_hsv`
 
 ```mojo
@@ -138,6 +146,14 @@ def to_hsv(self) -> Tuple[Float64, Float64, Float64]
 Inverse of `hsv`: hue in degrees, saturation, and value in 0..1.
 
 Hue is 0.0 for grays, which have none.
+
+### `to_hsv32`
+
+```mojo
+def to_hsv32(self) -> Tuple[Float32, Float32, Float32]
+```
+
+`to_hsv`, calculated in `Float32`, for a `Shader`.
 
 ### `over`
 
@@ -196,6 +212,14 @@ def to_oklch(self) -> Tuple[Float64, Float64, Float64]
 ```
 
 Inverse of `oklch`: perceived lightness from 0 to 1, chroma, and hue in degrees from 0 to 360. Hue is 0.0 for greys, which have none.
+
+### `to_oklch32`
+
+```mojo
+def to_oklch32(self) -> Tuple[Float32, Float32, Float32]
+```
+
+`to_oklch`, calculated in `Float32`, for a `Shader`.
 
 ### `lerp`
 

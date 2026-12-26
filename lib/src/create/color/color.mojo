@@ -14,9 +14,9 @@ def _channel[dtype: DType, //](v: Scalar[dtype]) -> UInt8:
     return UInt8(Int(min(max(v, 0.0), 1.0) * 255.0 + 0.5))
 
 
-def _linear(v: UInt8) -> Float64:
+def _linear[dtype: DType = .float64](v: UInt8) -> Scalar[dtype]:
     """Undo the sRGB transfer curve for one channel; `_encode` applies it."""
-    var c = Float64(Int(v)) / 255.0
+    var c = Scalar[dtype](Int(v)) / 255.0
     if c <= 0.04045:
         return c / 12.92
     return ((c + 0.055) / 1.055) ** 2.4
@@ -31,13 +31,17 @@ def _encode[dtype: DType, //](c: Scalar[dtype]) -> Scalar[dtype]:
     return 1.055 * c ** (1.0 / 2.4) - 0.055
 
 
-def _luminance(red: Float64, green: Float64, blue: Float64) -> Float64:
+def _luminance[
+    dtype: DType, //
+](red: Scalar[dtype], green: Scalar[dtype], blue: Scalar[dtype]) -> Scalar[
+    dtype
+]:
     """WCAG relative luminance of three linear channels, as `_linear` gives
     them: what `Color.luminance` and the image filters measure."""
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 
 
-def _cube_root(x: Float64) -> Float64:
+def _cube_root[dtype: DType, //](x: Scalar[dtype]) -> Scalar[dtype]:
     return x ** (1.0 / 3.0) if x >= 0.0 else -((-x) ** (1.0 / 3.0))
 
 
@@ -182,8 +186,17 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         Answers "is this background light or dark": the usual caller picks
         black or white text against it, with 0.18 as the crossover.
         """
+        return self._luminance[.float64]()
+
+    def luminance32(self) -> Float32:
+        """`luminance`, calculated in `Float32`, for a `Shader`."""
+        return self._luminance[.float32]()
+
+    def _luminance[dtype: DType](self) -> Scalar[dtype]:
         return _luminance(
-            _linear(self.red), _linear(self.green), _linear(self.blue)
+            _linear[dtype](self.red),
+            _linear[dtype](self.green),
+            _linear[dtype](self.blue),
         )
 
     def to_hsv(self) -> Tuple[Float64, Float64, Float64]:
@@ -191,13 +204,22 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
         Hue is 0.0 for grays, which have none.
         """
-        var r = Float64(Int(self.red)) / 255.0
-        var g = Float64(Int(self.green)) / 255.0
-        var b = Float64(Int(self.blue)) / 255.0
+        return self._to_hsv[.float64]()
+
+    def to_hsv32(self) -> Tuple[Float32, Float32, Float32]:
+        """`to_hsv`, calculated in `Float32`, for a `Shader`."""
+        return self._to_hsv[.float32]()
+
+    def _to_hsv[
+        dtype: DType
+    ](self) -> Tuple[Scalar[dtype], Scalar[dtype], Scalar[dtype]]:
+        var r = Scalar[dtype](Int(self.red)) / 255.0
+        var g = Scalar[dtype](Int(self.green)) / 255.0
+        var b = Scalar[dtype](Int(self.blue)) / 255.0
         var mx = max(r, max(g, b))
         var mn = min(r, min(g, b))
         var d = mx - mn
-        var h = 0.0
+        var h = Scalar[dtype](0)
         if d > 0.0:
             if mx == r:
                 h = 60.0 * ((g - b) / d)
@@ -207,7 +229,7 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
                 h = 60.0 * ((r - g) / d + 4.0)
             if h < 0.0:
                 h += 360.0
-        var s = 0.0 if mx == 0.0 else d / mx
+        var s = Scalar[dtype](0) if mx == 0.0 else d / mx
         return (h, s, mx)
 
     def over(self, dst: Color) -> Color:
@@ -476,9 +498,19 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         """Inverse of `oklch`: perceived lightness from 0 to 1, chroma, and
         hue in degrees from 0 to 360. Hue is 0.0 for greys, which have none.
         """
-        var r = _linear(self.red)
-        var g = _linear(self.green)
-        var b = _linear(self.blue)
+        return self._to_oklch[.float64]()
+
+    def to_oklch32(self) -> Tuple[Float32, Float32, Float32]:
+        """`to_oklch`, calculated in `Float32`, for a `Shader`."""
+        return self._to_oklch[.float32]()
+
+    def _to_oklch[
+        dtype: DType
+    ](self) -> Tuple[Scalar[dtype], Scalar[dtype], Scalar[dtype]]:
+        comptime assert dtype.is_floating_point(), "a hue is a float"
+        var r = _linear[dtype](self.red)
+        var g = _linear[dtype](self.green)
+        var b = _linear[dtype](self.blue)
         var l_ = _cube_root(
             0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
         )
@@ -494,7 +526,7 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         var a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_
         var bb = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
         var chroma = sqrt(a * a + bb * bb)
-        var hue = 0.0
+        var hue = Scalar[dtype](0)
         if chroma > 1e-4:
             hue = atan2(bb, a) * 180.0 / pi
             if hue < 0.0:
