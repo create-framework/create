@@ -189,10 +189,10 @@ struct _Rings(Shader):
     """Rings around the origin, coloured by where the pixel lies across
     what it shades."""
 
-    var spacing: Float64
+    var spacing: Float32
 
     def color(self, pixel: Pixel) -> Color:
-        var d = pixel.position.distance(Point(0, 0))
+        var d = pixel.position.distance((0, 0))
         var t = (sin(d / self.spacing) + 1.0) / 2.0
         return Color(
             UInt8(t * 255.0),

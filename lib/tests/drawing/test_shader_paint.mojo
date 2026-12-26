@@ -6,7 +6,7 @@ from create.drawing._shader_paint import _ShadeRow, _ShaderPaint
 from create.image._source import _Source
 from create.image.pixel import Pixel
 from create.image.shader import Shader
-from create.math.point import Point
+from create.math.point import Point, Point32
 from create.math.transform import Transform
 from create.math.vector import Vector
 
@@ -16,7 +16,7 @@ struct _Coordinates(Shader):
     """`position` as red and green, and `local` as blue and alpha, each
     offset so that small negative numbers still fit in a byte."""
 
-    var offset: Float64
+    var offset: Float32
 
     def color(self, pixel: Pixel) -> Color:
         return Color(
@@ -86,7 +86,7 @@ def test_a_fill_has_no_source() raises -> None:
         _position=Point(0, 0), _local=Point(0, 0), _source=_Source.none()
     )
     assert_equal(pixel.color, Color.TRANSPARENT)
-    assert_equal(pixel.sample(Point(3, 4)), Color.TRANSPARENT)
+    assert_equal(pixel.sample(Point32(3, 4)), Color.TRANSPARENT)
 
 
 def test_copies_share_the_shader_and_the_last_frees_it() raises -> None:

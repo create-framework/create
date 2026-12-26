@@ -1,6 +1,6 @@
 from create.color.color import Color
 from create.math.functions import floor
-from create.math.point import Point
+from create.math.point import Point, Point32
 from create.math.transform import Transform
 
 
@@ -50,23 +50,23 @@ struct _Source(Copyable, ImplicitlyCopyable, Movable):
         var ty = t.y if t.y == t.y else 0.0
         return self.texel(Int(floor(tx)), Int(floor(ty)))
 
-    def sample(self, point: Point) -> Color:
+    def sample(self, point: Point32) -> Color:
         """The colour at `point`, read bilinearly between the four pixels
         around it, the edge's colour past the edge. Mixed with the colours
         weighted by their alpha, so a transparent pixel's colour doesn't
         tint its neighbours."""
         if not self.pixels or self.width <= 0 or self.height <= 0:
             return Color.TRANSPARENT
-        var t = self.to_texel.apply(point)
-        var tx = t.x - 0.5 if t.x == t.x else 0.0
-        var ty = t.y - 0.5 if t.y == t.y else 0.0
+        var t = Point32(self.to_texel.apply(Point(point)))
+        var tx = t.x - 0.5 if t.x == t.x else Float32(0)
+        var ty = t.y - 0.5 if t.y == t.y else Float32(0)
         # Clamped before `floor`, so a point far outside can't overflow `Int`.
-        tx = min(max(tx, -1.0), Float64(self.width))
-        ty = min(max(ty, -1.0), Float64(self.height))
+        tx = min(max(tx, -1.0), Float32(self.width))
+        ty = min(max(ty, -1.0), Float32(self.height))
         var x0 = Int(floor(tx))
         var y0 = Int(floor(ty))
-        var fx = tx - Float64(x0)
-        var fy = ty - Float64(y0)
+        var fx = tx - Float32(x0)
+        var fy = ty - Float32(y0)
         var c00 = self.texel(x0, y0)
         var c10 = self.texel(x0 + 1, y0)
         var c01 = self.texel(x0, y0 + 1)
@@ -75,30 +75,30 @@ struct _Source(Copyable, ImplicitlyCopyable, Movable):
         var w10 = fx * (1.0 - fy)
         var w01 = (1.0 - fx) * fy
         var w11 = fx * fy
-        var a00 = w00 * Float64(c00.alpha)
-        var a10 = w10 * Float64(c10.alpha)
-        var a01 = w01 * Float64(c01.alpha)
-        var a11 = w11 * Float64(c11.alpha)
+        var a00 = w00 * Float32(c00.alpha)
+        var a10 = w10 * Float32(c10.alpha)
+        var a01 = w01 * Float32(c01.alpha)
+        var a11 = w11 * Float32(c11.alpha)
         var alpha = a00 + a10 + a01 + a11
         if alpha <= 0.0:
             return Color.TRANSPARENT
         var red = (
-            a00 * Float64(c00.red)
-            + a10 * Float64(c10.red)
-            + a01 * Float64(c01.red)
-            + a11 * Float64(c11.red)
+            a00 * Float32(c00.red)
+            + a10 * Float32(c10.red)
+            + a01 * Float32(c01.red)
+            + a11 * Float32(c11.red)
         ) / alpha
         var green = (
-            a00 * Float64(c00.green)
-            + a10 * Float64(c10.green)
-            + a01 * Float64(c01.green)
-            + a11 * Float64(c11.green)
+            a00 * Float32(c00.green)
+            + a10 * Float32(c10.green)
+            + a01 * Float32(c01.green)
+            + a11 * Float32(c11.green)
         ) / alpha
         var blue = (
-            a00 * Float64(c00.blue)
-            + a10 * Float64(c10.blue)
-            + a01 * Float64(c01.blue)
-            + a11 * Float64(c11.blue)
+            a00 * Float32(c00.blue)
+            + a10 * Float32(c10.blue)
+            + a01 * Float32(c01.blue)
+            + a11 * Float32(c11.blue)
         ) / alpha
         return Color(
             _byte(red),
@@ -109,6 +109,6 @@ struct _Source(Copyable, ImplicitlyCopyable, Movable):
 
 
 @always_inline
-def _byte(value: Float64) -> UInt8:
+def _byte(value: Float32) -> UInt8:
     """`value` rounded to the nearest byte, clamped to 0–255."""
     return UInt8(min(max(value + 0.5, 0.0), 255.0))

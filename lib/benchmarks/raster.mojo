@@ -255,7 +255,7 @@ struct Ripple(Shader):
     """A cheap shader of the kind a sketch fills a frame with: rings of
     colour around a point, a `sin` and a `sqrt` a pixel."""
 
-    var center: Point
+    var center: Point32
 
     def color(self, pixel: Pixel) -> Color:
         var d = pixel.position.distance(self.center)
@@ -269,7 +269,7 @@ struct Scanlines(Shader):
     darkened, read through `sample` with a little sideways smear."""
 
     def color(self, pixel: Pixel) -> Color:
-        var c = pixel.sample(pixel.position + Vector(0.5, 0))
+        var c = pixel.sample(pixel.position + Vector32(0.5, 0))
         if Int(pixel.position.y) % 2 == 0:
             return c.lerp(Color.BLACK, 0.4)
         return c
@@ -337,7 +337,7 @@ def draw_case(mut canvas: Canvas, kind: Int) raises:
             )
             canvas.rectangle((x, y), rng.float(40.0, 160.0), 60)
     elif kind == 9:
-        canvas.background(Ripple(Point(100, 50)))
+        canvas.background(Ripple((100, 50)))
     elif kind == 10:
         canvas.disable_stroke()
         var bytes = List[UInt8](capacity=16 * 16 * 4)
