@@ -21,7 +21,8 @@ it its own way:
 
 The GPU draws the frame into an offscreen multisampled framebuffer and
 resolves it into the window (or a headless target), capped at the
-driver's maximum sample count. The CPU replays each shape through its own
+driver's maximum sample count, or at fewer samples when the graphics card
+is short of memory. The CPU replays each shape through its own
 rasteriser on a grid that much finer and composites the coverage once,
 fill and stroke together, so a shape's edge has no seam between the two.
 Shapes only: text and images are smooth already. A clip's edge is

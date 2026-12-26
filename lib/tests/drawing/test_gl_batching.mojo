@@ -14,7 +14,7 @@ from create.drawing._surface import MemorySurface
 from create._native import Slot
 from create.app._driver import _Driver, _Host
 from create.app._step import first_step, step
-from create.drawing._gl import GL, _bind, _sdl
+from create.drawing._gl import GL, GL_FRAMEBUFFER, _bind, _sdl
 from create.drawing._gl_target import _GLTarget
 from create.drawing.autoscale import Autoscale
 from create.drawing._gl_backend import GLRenderer
@@ -921,9 +921,46 @@ def _a_frame_the_card_cannot_hold_is_found_early(mut win: GLWindow) raises:
         gl.prepare(1 << 24, 1 << 24, Antialiasing.MEDIUM)
     except:
         raised = True
-    # The failure's own GL error, so the next case starts with none.
-    _ = gl.gl.get_error()
     assert_true(raised, "a frame of 16 million pixels a side was made")
+    _ = gl^
+
+
+def _at_most_two_samples(
+    target: UInt32, samples: Int32, format: UInt32, width: Int32, height: Int32
+) abi("C") -> None:
+    """`glRenderbufferStorageMultisample` on a graphics card with no room for
+    more than two samples a pixel: it makes no storage for them."""
+    if samples > 2:
+        return
+    try:
+        GL().renderbuffer_storage_multisample(
+            target, samples, format, width, height
+        )
+    except:
+        pass
+
+
+def _a_frame_short_of_memory_gets_fewer_samples(mut win: GLWindow) raises:
+    var gl = GLRenderer()
+    if gl.max_samples < 4:
+        return
+    gl.gl.renderbuffer_storage_multisample = _at_most_two_samples
+    var raised = False
+    try:
+        gl.prepare(64, 64, Antialiasing.MEDIUM)
+    except:
+        raised = True
+    assert_true(raised, "a run without room for its antialiasing was started")
+    # Once the program runs, a frame is drawn with the samples there is room
+    # for, and into the same framebuffer every time, which keeps its pixels.
+    gl._fit_frame(80, 64, Antialiasing.MEDIUM)
+    ref target = gl.frame.value()
+    assert_equal(target.samples, 2)
+    var made = target.fbo
+    gl._fit_frame(80, 64, Antialiasing.MEDIUM)
+    assert_equal(gl.frame.value().fbo, made)
+    gl.gl.check("making a frame with fewer samples")
+    gl.gl.bind_framebuffer(GL_FRAMEBUFFER, 0)
     _ = gl^
 
 
@@ -970,6 +1007,7 @@ def test_gl_batching_behaviours() raises -> None:
     _check[_a_large_glyph_stays_sharp_shaded_at_each_sample](win, failures)
     _check[_an_image_too_large_for_a_texture_is_shrunk](win, failures)
     _check[_a_frame_the_card_cannot_hold_is_found_early](win, failures)
+    _check[_a_frame_short_of_memory_gets_fewer_samples](win, failures)
     _ = win^
     if failures:
         raise Error(len(failures), " cases failed:\n", "\n".join(failures))

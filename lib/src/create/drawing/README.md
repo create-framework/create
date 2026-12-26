@@ -704,8 +704,9 @@ the frame, so with the autoclear off a frame starts from the last one's pixels: 
 buffer holds nothing defined after a swap, so the frame is never drawn straight into it. The target
 is rebuilt, transparent, when the drawable size or the sample count changes. So on the GPU, changing
 the antialiasing level loses the kept pixels, which the CPU keeps: a blit can't write into a
-multisampled target. The count is capped at `GL_MAX_SAMPLES`. Windows open single-sampled, so the
-level can change without recreating the GL context.
+multisampled target. The count is capped at `GL_MAX_SAMPLES`, and halved, down to none, while the
+graphics card has no room for the target (`_fit_frame`), so a window that grows doesn't end the run.
+Windows open single-sampled, so the level can change without recreating the GL context.
 
 **CPU:** `Backend.antialiasing` (an `Antialiasing`, seeded by the run loops and set by
 `canvas.set_antialiasing`) applies to the CPU replay of the shape kinds (rect, circle, line, Bézier,
