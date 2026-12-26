@@ -44,7 +44,7 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_gl.mojo` | GL entry points resolved at runtime; the only file that talks to the driver |
 | `_text.mojo` | `TextRenderer`: the glyph cache and layout both backends place text with; faces are `create.text.Font` |
 | `_gl_backend.mojo` | `GLRenderer`: shader, vertex buffer, glyph atlas, image textures, batching |
-| `_frame_plan.mojo` | `DrawState`: how a GPU batch blends and what it does with the stencil (`StencilUse`), as one value |
+| `_frame_plan.mojo` | How the GPU draws, as values: `DrawState`, how a batch blends and what it does with the stencil (`StencilUse`), and `TextureUpload`, the pixels a texture is given |
 | `_tessellate.mojo` | `RenderCommand` to triangles for the GPU |
 | `_texture_size.mojo` | Pixels averaged down to the largest texture the graphics card takes |
 | `_stroke.mojo` | Stroke alignment for both replays: `stroke_offset` (how far a command grows) and `aligned_stroke` (the command grown so its inset ring lands where `stroke_alignment` says) |
@@ -1231,14 +1231,19 @@ the batch's `DrawState` (`_frame_plan.mojo`), which `_draw_with` sets and `_flus
 glyph atlas is on texture unit 0 and gradient ramps on unit 2, neither ever rebound, so text and
 gradients batch with anything; refilling the ramp texture flushes once. Images go on the image
 slots, units 3 to 14, and an image vertex names its slot in `s0`; the shader picks the slot's
-sampler in a branch, since GLSL 3.30 indexes a sampler array by constants alone. `GLRenderer._bind`
-keeps a texture on its slot across frames, and puts a new one on a slot the batch doesn't sample
-yet, so a batch flushes only when it already samples all twelve. A texture is uploaded on unit 1,
-which no batch samples, so an upload needs no flush either. Pixels over `GL_MAX_TEXTURE_SIZE` are
-averaged down to it there (`_upload`), and an image fill's texel coordinates are scaled to match
-(`_shade_fill`). A blurred image shadow's mask, and a blurred Bézier's, sector's, or polygon's, are
-textures on slots of their own like any image's. Blurred text shadows live in the atlas. Per frame,
-only the viewport is written, and only on resize.
+sampler in a branch, since GLSL 3.30 indexes a sampler array by constants alone.
+
+**Textures have ids of the renderer's own,** counted up and never used again; `names` maps each to
+its OpenGL texture. Each batch lists the ids it samples, in slot order (`batch_images`), and
+`_flush` binds them, so a slot `_bind` gives holds only until the next flush: set the batch's state
+first, then claim the slot, then emit. A batch flushes for an image only when it already samples
+twelve others. The pixels go to a texture as a `TextureUpload` (`_frame_plan.mojo`), which
+`_carry_out` uploads on unit 1, which no batch samples, so an upload needs no flush. A texture
+nothing needs any more goes on `released`, and is deleted after the frame's last batch. Pixels over
+`GL_MAX_TEXTURE_SIZE` are averaged down to it in `_new_texture`, and an image fill's texel
+coordinates are scaled to match (`_shade_fill`). A blurred image shadow's mask, and a blurred
+Bézier's, sector's, or polygon's, are textures on slots of their own like any image's. Blurred text
+shadows live in the atlas. Per frame, only the viewport is written, and only on resize.
 
 Before optimising: `pixi run benchmark frame` measures ~2 ms/frame at 1920x1080 (vsync off, an RTX
 2070), and `pixi run benchmark gpu --scene <scene>` times what it leaves out: image switches

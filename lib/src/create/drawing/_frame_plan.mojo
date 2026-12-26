@@ -1,11 +1,16 @@
-"""How the GPU backend draws a batch: its blending and its use of the stencil,
-as one value.
+"""How the GPU backend draws a frame, as values: a batch's blending and its use
+of the stencil (`DrawState`), and the pixels a texture is given
+(`TextureUpload`).
 
 `GLRenderer` reads a frame's commands and says how the vertices that follow are
 drawn by setting a `DrawState`; it is put into effect only when a batch is
-drawn. So nothing here, or in the code that reads commands, calls a graphics
-API, and two batches can be drawn as one exactly when their states are equal.
+drawn. It names each texture by an id of its own, and only what carries out the
+uploads and the draws knows the texture behind it. So nothing here, or in the
+code that reads commands, calls a graphics API, and two batches can be drawn as
+one exactly when their states are equal.
 """
+
+from std.memory import ArcPointer
 
 from create.color.blend_mode import BlendMode
 
@@ -115,3 +120,129 @@ struct DrawState(Equatable, ImplicitlyCopyable, Movable):
         var out = self
         out.stencil = stencil
         return out
+
+
+struct TextureFormat(Equatable, ImplicitlyCopyable, Movable):
+    """What a texture's texels hold, and how the shader reads them."""
+
+    var value: Int
+
+    comptime RGBA = TextureFormat(0)
+    """Four bytes: red, green, blue, and alpha."""
+    comptime ALPHA = TextureFormat(1)
+    """One byte, read as alpha: a mask on an image slot."""
+    comptime RED = TextureFormat(2)
+    """One byte, read as red: the glyph atlas."""
+
+    def __init__(out self, value: Int):
+        self.value = value
+
+    def __eq__(self, other: TextureFormat) -> Bool:
+        return self.value == other.value
+
+    def __ne__(self, other: TextureFormat) -> Bool:
+        return self.value != other.value
+
+    def channels(self) -> Int:
+        """The bytes a texel takes."""
+        return 4 if self == TextureFormat.RGBA else 1
+
+
+comptime ATLAS_TEXTURE = 0
+"""The id of the glyph atlas's texture."""
+comptime RAMP_TEXTURE = 1
+"""The id of the gradient ramps' texture."""
+comptime FIRST_TEXTURE = 2
+"""The id of the first texture made after those two. Ids count up and are never
+used again, so one never names another texture later."""
+
+
+struct TextureUpload(Movable):
+    """Pixels to put in a texture: a new texture's, or a part of one there
+    is."""
+
+    var texture: Int
+    """The texture's id."""
+    var creates: Bool
+    """Whether the texture is made, `width` x `height`, to hold the pixels.
+    Otherwise it exists, and they replace a part of it."""
+    var format: TextureFormat
+    var smooth: Bool
+    """Whether a new texture is read bilinearly, rather than by its nearest
+    texel."""
+    var x: Int
+    var y: Int
+    """Where the pixels' top-left one goes in the texture."""
+    var width: Int
+    var height: Int
+    var pixels: ArcPointer[List[UInt8]]
+    """The rows from the top, without a gap between them. Shared, so an
+    image's own pixels aren't copied."""
+
+    @staticmethod
+    def create(
+        texture: Int,
+        width: Int,
+        height: Int,
+        var pixels: ArcPointer[List[UInt8]],
+        format: TextureFormat,
+        smooth: Bool,
+    ) -> TextureUpload:
+        """A new texture's pixels."""
+        return TextureUpload(
+            texture, True, format, smooth, 0, 0, width, height, pixels^
+        )
+
+    @staticmethod
+    def replace(
+        texture: Int,
+        x: Int,
+        y: Int,
+        width: Int,
+        height: Int,
+        var pixels: List[UInt8],
+        format: TextureFormat,
+    ) -> TextureUpload:
+        """The pixels for a part of a texture of `format` there is already."""
+        return TextureUpload(
+            texture,
+            False,
+            format,
+            False,
+            x,
+            y,
+            width,
+            height,
+            ArcPointer(pixels^),
+        )
+
+    def __init__(
+        out self,
+        texture: Int,
+        creates: Bool,
+        format: TextureFormat,
+        smooth: Bool,
+        x: Int,
+        y: Int,
+        width: Int,
+        height: Int,
+        var pixels: ArcPointer[List[UInt8]],
+    ):
+        debug_assert(
+            len(pixels[]) == width * height * format.channels(),
+            "a texture's pixels don't fill it: ",
+            len(pixels[]),
+            " bytes for ",
+            width,
+            " x ",
+            height,
+        )
+        self.texture = texture
+        self.creates = creates
+        self.format = format
+        self.smooth = smooth
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
+        self.pixels = pixels^
