@@ -147,7 +147,8 @@ struct Window(Copyable, Movable):
     def display_density(self) -> Float64:
         """How many of the display's pixels there are to each of the
         window's logical pixels: 2.0 on a display the system scales to
-        200%, 1.25 at 125%, and 1.0 unscaled or headless."""
+        200%, 1.25 at 125%, and 1.0 unscaled or headless. It follows the
+        window to a display at another scale."""
         return self._display_density
 
     def title(self) -> String:
@@ -263,13 +264,11 @@ struct Window(Copyable, Movable):
         self._cursor_request = cursor
         self._cursor_requested = True
 
-    def _measure_display(mut self, window_width: Int, drawable_width: Int):
+    def _measure_display(mut self, logical_width: Float64, drawable_width: Int):
         """Record the display's density from the window's logical width and
         its width in pixels, at the top of a frame."""
-        if window_width > 0 and drawable_width > 0:
-            self._display_density = Float64(drawable_width) / Float64(
-                window_width
-            )
+        if logical_width > 0.0 and drawable_width > 0:
+            self._display_density = Float64(drawable_width) / logical_width
 
     def _frame_size(self, drawable: Tuple[Int, Int]) -> Tuple[Int, Int]:
         """The size in pixels to draw the frame at, for a window whose
@@ -289,7 +288,7 @@ struct Window(Copyable, Movable):
         mut state: _PersistentCanvasState,
         pixel_w: Int,
         pixel_h: Int,
-        logical: Optional[Tuple[Int, Int]] = None,
+        logical: Optional[Tuple[Float64, Float64]] = None,
     ):
         """Remap `state` onto a framebuffer of this size under the design
         size and autoscale settings, at the top of a frame.

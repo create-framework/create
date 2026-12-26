@@ -49,7 +49,7 @@ struct Viewport(Copyable, ImplicitlyCopyable, Movable):
         mut self,
         pixel_w: Int,
         pixel_h: Int,
-        logical: Optional[Tuple[Int, Int]] = None,
+        logical: Optional[Tuple[Float64, Float64]] = None,
     ):
         """Recompute the design-space mapping for a framebuffer of this size,
         stretched over a window `logical` pixels in size: the framebuffer's
@@ -96,10 +96,10 @@ struct Viewport(Copyable, ImplicitlyCopyable, Movable):
                     Float64(pixel_h) - self._design_h * self.scale
                 ) / 2.0
         else:
-            var size = logical.or_else((pixel_w, pixel_h))
-            self.width = Float64(size[0])
-            self.height = Float64(size[1])
-            self.scale = Float64(pixel_w) / Float64(size[0])
+            var size = logical.or_else((Float64(pixel_w), Float64(pixel_h)))
+            self.width = size[0]
+            self.height = size[1]
+            self.scale = Float64(pixel_w) / size[0]
             self.offset_x = 0.0
             self.offset_y = 0.0
 

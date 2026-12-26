@@ -113,19 +113,25 @@ struct GLWindow(NativeWindow):
         return self._native.height
 
     def window_size(self) raises -> Tuple[Int, Int]:
-        """The window's logical size, which pointer positions are measured
-        in. Asked of SDL, as `drawable_size()` is, so the two agree even
+        """The window's size in SDL's coordinates, which pointer positions
+        are measured in. Asked of SDL, as `drawable_size()` is, so the two agree even
         before a resize's event is delivered, where `width()` waits for it.
         """
         return self._native.sdl.get_window_size(self._native.handle)
+
+    def logical_size(self) raises -> Tuple[Float64, Float64]:
+        """The window's size in logical pixels, the units of a program that
+        doesn't scale its design: `window_size()` over the system's display
+        scale where SDL sizes windows in pixels, and equal to it elsewhere."""
+        return self._native.logical_size()
 
     def drawable_size(self) raises -> Tuple[Int, Int]:
         """Backing pixel size of the drawable, for `glViewport`.
 
         Not the same number as `width()`/`height()` under display scaling
-        (HiDPI, Wayland fractional scale): those track the SDL logical
+        (HiDPI, Wayland fractional scale): those track SDL's
         window size, which is what resize events report. Query this after
-        events are pumped and use it for `glViewport`; using the logical
+        events are pumped and use it for `glViewport`; using SDL's
         size there clips or stretches the rendered frame on a scaled
         display."""
         return self._native.sdl.get_window_size_in_pixels(self._native.handle)

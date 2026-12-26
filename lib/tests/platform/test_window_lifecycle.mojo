@@ -128,6 +128,18 @@ def test_cursors_change_hide_and_free_with_the_window() raises -> None:
         assert_true(w.is_open())
 
 
+def test_the_logical_size_leaves_out_the_content_scale() raises -> None:
+    # The dummy driver has no scale, so it is set by hand to X11's at 150%,
+    # where SDL's size and the drawable are both in pixels.
+    var w = CPUWindow("t", 90, 60)
+    assert_equal(w.logical_size()[0], 90.0)
+    w._native.content_scale = 1.5
+    assert_equal(w.logical_size()[0], 60.0)
+    assert_equal(w.logical_size()[1], 40.0)
+    assert_equal(w.window_size()[0], 90)
+    assert_equal(w.drawable_size()[0], 90)
+
+
 def test_ticks_monotonic() raises -> None:
     var w = CPUWindow("t", 64, 64)
     var a = w.ticks()

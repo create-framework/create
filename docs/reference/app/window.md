@@ -109,7 +109,7 @@ the program.
 def display_density(self) -> Float64
 ```
 
-How many of the display's pixels there are to each of the window's logical pixels: 2.0 on a display the system scales to 200%, 1.25 at 125%, and 1.0 unscaled or headless.
+How many of the display's pixels there are to each of the window's logical pixels: 2.0 on a display the system scales to 200%, 1.25 at 125%, and 1.0 unscaled or headless. It follows the window to a display at another scale.
 
 ### `title`
 

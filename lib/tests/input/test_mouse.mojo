@@ -170,6 +170,18 @@ def test_position_keeps_its_fraction() raises -> None:
     assert_equal(app.input.mouse_position, Point(10.5, -20.25))
 
 
+def test_position_is_in_logical_pixels_where_sdl_counts_pixels() raises -> None:
+    # X11 at 150%: SDL's coordinates and the frame are both 900 x 600 pixels,
+    # so a position isn't scaled into the frame, and the window is 600 x 400
+    # logical pixels.
+    var app = App()
+    var view = Viewport()
+    view.set_size(900, 600, logical=(600.0, 400.0))
+    var events: List[Event] = [MouseMoved(900.0, 0.0)]
+    _ = apply_events(events, view, app, pointer_scale=1.0)
+    assert_equal(app.input.mouse_position, Point(300.0, 200.0))
+
+
 def test_focus_lost_releases_held_buttons() raises -> None:
     var app = App()
     var events: List[Event] = [MouseButtonDown(Mouse.LEFT.value, 0, 0)]

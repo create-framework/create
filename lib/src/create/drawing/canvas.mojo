@@ -202,7 +202,7 @@ struct _PersistentCanvasState(Movable):
         design_h: Float64,
         pixel_w: Int,
         pixel_h: Int,
-        logical: Optional[Tuple[Int, Int]] = None,
+        logical: Optional[Tuple[Float64, Float64]] = None,
     ):
         """Remap onto a framebuffer of this size, stretched over a window
         `logical` pixels in size: the framebuffer's own when not given.
