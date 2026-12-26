@@ -1,5 +1,6 @@
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
+from create._native import at, hand_over, take
 from create.color.color import Color
 from create.drawing._shader_paint import _ShadeRow, _ShaderPaint
 from create.image._source import _Source
@@ -28,13 +29,13 @@ struct _Coordinates(Shader):
 
 @fieldwise_init
 struct _Held(Shader):
-    """Adds one to what `freed` points at when it goes, so a test can see
-    when the copies do."""
+    """Adds one to the `Int` at the address `freed` when it goes, so a test
+    can see when the copies do. A shader may not have a `Pointer` field."""
 
-    var freed: Pointer[Int, MutUntrackedOrigin]
+    var freed: Int
 
     def __deinit__(deinit self):
-        self.freed[] += 1
+        at[Int](self.freed) += 1
 
     def color(self, pixel: Pixel) -> Color:
         return Color.WHITE
@@ -93,18 +94,16 @@ def test_a_fill_has_no_source() raises -> None:
 
 
 def test_copies_share_the_shader_and_the_last_frees_it() raises -> None:
-    var freed = 0
-    var paint = _ShaderPaint.of(
-        _Held(Pointer(to=freed).unsafe_origin_cast[MutUntrackedOrigin]())
-    )
+    var freed = hand_over(0)
+    var paint = _ShaderPaint.of(_Held(freed))
     # The shader given has gone, and the paint holds a copy of its own.
-    assert_equal(freed, 1)
+    assert_equal(at[Int](freed), 1)
     var copy = paint
     assert_true(copy == paint)
     _ = paint^
-    assert_equal(freed, 1)
+    assert_equal(at[Int](freed), 1)
     _ = copy^
-    assert_equal(freed, 2)
+    assert_equal(take[Int](freed), 2)
 
 
 def test_two_paints_of_one_shader_are_not_equal() raises -> None:

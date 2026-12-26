@@ -70,9 +70,9 @@ this way will be ready to run on one. In practice:
   `to_oklch32()`. The ones without it give `Float64`s, which don't mix with a shader's numbers.
 
 **A shader's fields are plain values:** numbers, `Bool`s, `Color`s, `Point32`s, `Vector32`s, and
-structs or `Array`s of them. A program whose shader has another kind of field, such as a `List`, a
-`String`, an `Image`, or a `Float64`, doesn't compile, and the error names the field. To work on an
-image, [filter it](#three-places-to-use-a-shader) rather than keeping it in a field.
+structs, `Array`s, or `Optional`s of them. A program whose shader has another kind of field, such as
+a `List`, a `String`, an `Image`, or a `Float64`, doesn't compile, and the error names the field. To
+work on an image, [filter it](#three-places-to-use-a-shader) rather than keeping it in a field.
 
 ## What a shader knows about each pixel
 
