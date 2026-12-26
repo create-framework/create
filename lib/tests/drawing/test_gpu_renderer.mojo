@@ -4,7 +4,7 @@ Each program's frame is recorded as the loops record it, and drawn by a
 `GPURenderer` and by the CPU backend. The frames are compared as
 `test_gl_parity.mojo` compares them: by what a real difference breaks, the box,
 the size, and the colours of what is drawn, and not by the pixels of an edge,
-which two rasterisers may place differently. Antialiasing is off in both.
+which two rasterisers may place differently.
 
 One device draws every frame, so each case also starts from what the earlier
 ones left in the atlas and the buffers. The file skips without a device.
@@ -15,7 +15,14 @@ from create.app._driver import _Driver, _Host
 from create.app._platform._sdl import SDL
 from create.app._step import first_step, step
 from create.app.headless import run_headless
-from create.drawing._gpu_renderer import GPURenderer, _largest_texture
+from create._library import load_library
+from create.drawing._gpu import TextureCreateInfo, _Address
+from create.drawing._gpu_renderer import (
+    GPURenderer,
+    _largest_texture,
+    _nearest_count,
+    _next_fewer,
+)
 from create.drawing.canvas import _PersistentCanvasState
 from std.testing import TestSuite, assert_equal, assert_raises, assert_true
 
@@ -302,6 +309,110 @@ struct Nothing(Program):
         pass
 
 
+struct NestedClips(Program):
+    """A circle's clip inside a rectangle's, with a hole in it, drawn over from
+    edge to edge, then a square across the edge of a clip of its own."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(_BACKGROUND)
+        canvas.disable_stroke()
+        canvas.fill(Color(0xE0, 0x90, 0x40))
+        with canvas.clip(Rectangle((-10, 10), 90, 70)):
+            with canvas.clip(Circle((0, 0), 45)):
+                with canvas.clip(Rectangle((-5, 5), 30, 30), invert=True):
+                    canvas.rectangle((0, 0), 120, 120)
+                canvas.fill(Color(0x40, 0xC0, 0xE0))
+                canvas.rectangle((-30, 5), 12, 12)
+        with canvas.clip(Rectangle((40, -45), 20, 20)):
+            canvas.rectangle((30, -45), 20, 40)
+
+
+struct DoubledStroke[clipped: Bool](Program):
+    """Two translucent strokes that each double back over themselves, crossing
+    in the centre, under a clip of the left three quarters when `clipped`."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def _strokes(self, mut canvas: Canvas) raises:
+        canvas.disable_fill()
+        canvas.stroke(Color(0xFF, 0x40, 0x40, 0x80), thickness=16)
+        canvas.stroke_cap(StrokeCap.BUTT)
+        canvas.bezier((-40, 0), (60, 0), (-60, 0), (40, 0))
+        canvas.bezier((0, -40), (0, 60), (0, -60), (0, 40))
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(_BACKGROUND)
+        comptime if Self.clipped:
+            with canvas.clip(Rectangle((-15, 0), 90, 120)):
+                self._strokes(canvas)
+        else:
+            self._strokes(canvas)
+
+
+@fieldwise_init
+struct Invert(Shader):
+    def color(self, pixel: Pixel) -> Color:
+        var c = pixel.color
+        return Color(255 - c.red, 255 - c.green, 255 - c.blue, c.alpha)
+
+
+struct Filtered(Program):
+    """A circle, the frame inverted twice over, the second time inside a clip,
+    and a square over that."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(_BACKGROUND)
+        canvas.disable_stroke()
+        canvas.fill(Color(0xE0, 0x90, 0x40))
+        canvas.circle((-20, 0), 30)
+        canvas.filter(Invert())
+        with canvas.clip(Rectangle((0, 0), 80, 80)):
+            canvas.filter(Invert())
+            canvas.fill(Color(0x40, 0xC0, 0xE0))
+            canvas.rectangle((35, 0), 30, 30)
+
+
+struct FilteredFirst(Program):
+    """A frame whose first command is a filter, of what the last frame left."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.set_autoclear_enabled(False)
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.filter(Invert())
+
+
+struct HalfPixel(Program):
+    """A white rectangle on black whose left edge is halfway across a pixel."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        canvas.disable_stroke()
+        canvas.fill(Color.WHITE)
+        canvas.rectangle((0.5, 0), 40, 40)
+
+
 struct _Frame(Movable):
     """A frame's pixels, top-down RGBA."""
 
@@ -325,7 +436,10 @@ struct _Frame(Movable):
 def _gpu_frame[
     P: Program
 ](
-    mut renderer: GPURenderer, frames: Int = 1, size: Int = _SIZE
+    mut renderer: GPURenderer,
+    frames: Int = 1,
+    size: Int = _SIZE,
+    antialiasing: Antialiasing = Antialiasing.OFF,
 ) raises -> _Frame:
     """Frame `frames` of `P`, each drawn by `renderer`."""
     var state = _PersistentCanvasState()
@@ -349,6 +463,7 @@ def _gpu_frame[
             size,
             size,
             state._view.scale,
+            antialiasing,
         )
         backend.buffer.commands.clear()
         backend.buffer.clips.clear()
@@ -357,17 +472,17 @@ def _gpu_frame[
     var ids = List[Int]()
     for id in renderer.planner.textures:
         ids.append(id)
-    renderer.planner.forget_images(ids)
+    renderer.forget_images(ids)
     _ = state^
     _ = program^
     _ = host^
     return _Frame(renderer.read_frame(), size)
 
 
-def _cpu_frame[P: Program](frames: Int = 1) raises -> _Frame:
-    var image = run_headless[P](
-        _SIZE, _SIZE, frames=frames, antialiasing=Antialiasing.OFF
-    )
+def _cpu_frame[
+    P: Program
+](antialiasing: Antialiasing = Antialiasing.OFF) raises -> _Frame:
+    var image = run_headless[P](_SIZE, _SIZE, antialiasing=antialiasing)
     var pixels = List[UInt8](capacity=_SIZE * _SIZE * 4)
     for y in range(_SIZE):
         for x in range(_SIZE):
@@ -548,6 +663,156 @@ def _a_frame_starts_from_the_last(mut renderer: GPURenderer) raises:
     assert_equal(frame.at(32, 32), Color.TRANSPARENT, "a frame of a new size")
 
 
+comptime _LEVELS: List[Antialiasing] = [
+    Antialiasing.OFF,
+    Antialiasing.LOW,
+    Antialiasing.MEDIUM,
+    Antialiasing.HIGH,
+]
+
+
+def _clips_strokes_and_filters_match_the_cpu(
+    mut renderer: GPURenderer,
+) raises:
+    for level in [Antialiasing.OFF, Antialiasing.MEDIUM]:
+        var at = String(" at ", level)
+        _assert_match(
+            "nested clips" + at,
+            _cpu_frame[NestedClips](level),
+            _gpu_frame[NestedClips](renderer, antialiasing=level),
+        )
+        _assert_match(
+            "doubled strokes" + at,
+            _cpu_frame[DoubledStroke[False]](level),
+            _gpu_frame[DoubledStroke[False]](renderer, antialiasing=level),
+        )
+        _assert_match(
+            "clipped doubled strokes" + at,
+            _cpu_frame[DoubledStroke[True]](level),
+            _gpu_frame[DoubledStroke[True]](renderer, antialiasing=level),
+        )
+        _assert_match(
+            "filters" + at,
+            _cpu_frame[Filtered](level),
+            _gpu_frame[Filtered](renderer, antialiasing=level),
+        )
+
+
+def _a_doubled_stroke_is_painted_once(mut renderer: GPURenderer) raises:
+    # Half-transparent red over the background once, and twice where the two
+    # strokes cross.
+    for level in [Antialiasing.OFF, Antialiasing.MEDIUM]:
+        for frame_is_clipped in [False, True]:
+            var frame = _gpu_frame[DoubledStroke[False]](
+                renderer, antialiasing=level
+            )
+            if frame_is_clipped:
+                frame = _gpu_frame[DoubledStroke[True]](
+                    renderer, antialiasing=level
+                )
+            var once = frame.at(40, 60)
+            assert_true(
+                _apart(once, Color(0x90, 0x38, 0x40)) <= 1,
+                String("one stroke at ", level, ": ", once),
+            )
+            var twice = frame.at(60, 60)
+            assert_true(
+                _apart(twice, Color(0xC7, 0x3C, 0x40)) <= 2,
+                String("both strokes at ", level, ": ", twice),
+            )
+
+
+def _each_level_smooths_an_edge(mut renderer: GPURenderer) raises:
+    # The pixels from x = 40 to 80, the first of them half covered.
+    for level in materialize[_LEVELS]():
+        var frame = _gpu_frame[HalfPixel](renderer, antialiasing=level)
+        var edge = Int(frame.at(40, 60).red)
+        assert_equal(frame.at(39, 60), Color.BLACK, "left of the edge")
+        assert_equal(frame.at(41, 60), Color.WHITE, "right of the edge")
+        ref target = renderer.target.value()
+        if target.samples == 1:
+            assert_true(edge == 0 or edge == 255, "a hard edge")
+        else:
+            assert_true(
+                60 <= edge <= 195, String("the edge at ", level, ": ", edge)
+            )
+        assert_equal(
+            target.samples,
+            _nearest_count(
+                renderer.sample_counts, max(level._gpu_samples(), 1)
+            ),
+            String("samples at ", level),
+        )
+
+
+def _an_antialiased_frame_starts_from_the_last(
+    mut renderer: GPURenderer,
+) raises:
+    var frame = _gpu_frame[Trail](
+        renderer, frames=3, size=100, antialiasing=Antialiasing.MEDIUM
+    )
+    for x in [20, 50, 80]:
+        assert_equal(frame.at(x, 50), Color.RED, String("the square at ", x))
+    assert_equal(frame.at(50, 5), Color.TRANSPARENT, "where nothing drew")
+    frame = _gpu_frame[FilteredFirst](
+        renderer, size=100, antialiasing=Antialiasing.MEDIUM
+    )
+    assert_equal(frame.at(50, 50), Color(0, 255, 255), "the last, inverted")
+
+
+def _a_kept_frame_is_read_at_its_own_size(mut renderer: GPURenderer) raises:
+    var frame = _gpu_frame[ManyImages](renderer)
+    var kept = renderer.read_kept_frame(_SIZE, _SIZE)
+    assert_true(Bool(kept), "nothing was kept")
+    assert_true(kept.value() == frame.pixels, "another frame was kept")
+    assert_true(not renderer.read_kept_frame(_SIZE, _SIZE + 1), "another size")
+
+
+def _a_prepared_target_is_the_one_drawn_into(mut renderer: GPURenderer) raises:
+    renderer.prepare(90, 90, Antialiasing.MEDIUM)
+    var prepared = renderer.target.value().color
+    _ = _gpu_frame[Nothing](renderer, size=90, antialiasing=Antialiasing.MEDIUM)
+    assert_equal(renderer.target.value().color, prepared)
+
+
+def _at_most_two_samples(device: _Address, info: _Address) abi("C") -> _Address:
+    """`SDL_CreateGPUTexture` on a graphics card with no room for more than two
+    samples a pixel."""
+    ref asked = Pointer[TextureCreateInfo, MutUntrackedOrigin](
+        unsafe_from_address=info
+    )[]
+    # SDL's number for a count is its power of two.
+    if asked.sample_count > 1:
+        return 0
+    try:
+        return load_library("libSDL3", 0).call[
+            "SDL_CreateGPUTexture", _Address
+        ](device, info)
+    except:
+        return 0
+
+
+def _a_frame_short_of_memory_gets_fewer_samples(
+    mut renderer: GPURenderer,
+) raises:
+    if len(renderer.sample_counts) == 1:
+        return
+    var create_texture = renderer.gpu._create_texture
+    renderer.gpu._create_texture = _at_most_two_samples
+    # `HIGH` asks for 8, and no card draws with 2 at most.
+    with assert_raises(contains="no room for the antialiasing"):
+        renderer.prepare(70, 70, Antialiasing.HIGH)
+    # Once the program runs, a frame is drawn with the samples there is room
+    # for, and into the same target every time, which keeps its pixels.
+    _ = _gpu_frame[Trail](renderer, size=72, antialiasing=Antialiasing.HIGH)
+    ref target = renderer.target.value()
+    var made = target.color
+    assert_equal(target.samples, 2 if 2 in renderer.sample_counts else 1)
+    _ = _gpu_frame[Nothing](renderer, size=72, antialiasing=Antialiasing.HIGH)
+    assert_equal(renderer.target.value().color, made)
+    renderer.gpu._create_texture = create_texture
+
+
 def _textures_are_released(mut renderer: GPURenderer) raises:
     # The two there always are, whatever the frames before used.
     _ = _gpu_frame[Nothing](renderer)
@@ -561,6 +826,20 @@ def test_the_largest_texture_is_the_cards() raises -> None:
     assert_equal(_largest_texture("V3D 7.1.7.0"), 4096)
 
 
+def test_a_count_the_card_lacks_is_the_next_one_up() raises -> None:
+    assert_equal(_nearest_count([1, 4, 8], 1), 1)
+    assert_equal(_nearest_count([1, 4, 8], 2), 4)
+    assert_equal(_nearest_count([1, 2, 4], 4), 4)
+    assert_equal(_nearest_count([1, 2, 4], 8), 4)
+    assert_equal(_nearest_count([1], 4), 1)
+
+
+def test_a_card_short_of_memory_gets_the_next_count_down() raises -> None:
+    assert_equal(_next_fewer([1, 4, 8], 8), 4)
+    assert_equal(_next_fewer([1, 4, 8], 4), 1)
+    assert_equal(_next_fewer([1, 2, 4], 4), 2)
+
+
 def test_frames_drawn_through_sdl() raises -> None:
     var sdl = SDL()
     try:
@@ -572,6 +851,7 @@ def test_frames_drawn_through_sdl() raises -> None:
         var renderer = GPURenderer()
         with assert_raises(contains="no frame to read"):
             _ = renderer.read_frame()
+        assert_true(not renderer.read_kept_frame(_SIZE, _SIZE), "kept a frame")
         _every_mode_matches_the_cpu(renderer)
         _every_blend_mode_matches_the_cpu(renderer)
         _a_texture_that_starts_over_keeps_what_was_drawn(renderer)
@@ -579,6 +859,13 @@ def test_frames_drawn_through_sdl() raises -> None:
         _the_buffers_grow(renderer)
         _a_clear_covers_what_came_before_it(renderer)
         _a_frame_starts_from_the_last(renderer)
+        _clips_strokes_and_filters_match_the_cpu(renderer)
+        _a_doubled_stroke_is_painted_once(renderer)
+        _each_level_smooths_an_edge(renderer)
+        _an_antialiased_frame_starts_from_the_last(renderer)
+        _a_kept_frame_is_read_at_its_own_size(renderer)
+        _a_prepared_target_is_the_one_drawn_into(renderer)
+        _a_frame_short_of_memory_gets_fewer_samples(renderer)
         _textures_are_released(renderer)
         _ = renderer^
     except e:

@@ -7,7 +7,11 @@ which commands share a draw call.
 
 **A segment is a copy pass, then a render pass.** SDL allows no upload inside a
 render pass, and clears a target only as one begins. A target keeps its pixels
-from one pass to the next.
+and its stencil from one pass to the next.
+
+**An antialiased frame is drawn into a multisampled texture and resolved into a
+single-sampled one,** as the last pass before anything reads it ends. Whatever
+reads the frame reads the single-sampled one, antialiased or not.
 
 **Whatever can fail comes first.** A command buffer must be submitted once SDL
 has given it out, so `_draw_segments` makes the textures, the pipelines, and the
@@ -26,10 +30,12 @@ from std.sys import CompilationTarget
 
 from create._bytes import decode_base64
 
+from .antialiasing import Antialiasing
 from ._clip import _Clip
 from ._command import RenderCommand
 from ._frame_plan import (
     ATLAS_TEXTURE,
+    PAINTED,
     RAMP_TEXTURE,
     DrawState,
     Segment,
@@ -54,20 +60,35 @@ from ._gpu import (
     SDL_GPU_BLENDOP_REVERSE_SUBTRACT,
     SDL_GPU_BUFFERUSAGE_INDEX,
     SDL_GPU_BUFFERUSAGE_VERTEX,
+    SDL_GPU_COMPAREOP_ALWAYS,
+    SDL_GPU_COMPAREOP_EQUAL,
+    SDL_GPU_COMPAREOP_NOT_EQUAL,
     SDL_GPU_FILTER_LINEAR,
     SDL_GPU_FILTER_NEAREST,
     SDL_GPU_LOADOP_CLEAR,
+    SDL_GPU_LOADOP_DONT_CARE,
     SDL_GPU_LOADOP_LOAD,
     SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
     SDL_GPU_SHADERFORMAT_MSL,
     SDL_GPU_SHADERFORMAT_SPIRV,
     SDL_GPU_SHADERSTAGE_FRAGMENT,
     SDL_GPU_SHADERSTAGE_VERTEX,
+    SDL_GPU_STENCILOP_DECREMENT_AND_CLAMP,
+    SDL_GPU_STENCILOP_INCREMENT_AND_CLAMP,
+    SDL_GPU_STENCILOP_INVERT,
+    SDL_GPU_STENCILOP_KEEP,
+    SDL_GPU_STENCILOP_REPLACE,
+    SDL_GPU_STENCILOP_ZERO,
+    SDL_GPU_STOREOP_DONT_CARE,
+    SDL_GPU_STOREOP_RESOLVE_AND_STORE,
     SDL_GPU_STOREOP_STORE,
     SDL_GPU_TEXTUREFORMAT_A8_UNORM,
+    SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT,
+    SDL_GPU_TEXTUREFORMAT_D32_FLOAT_S8_UINT,
     SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
     SDL_GPU_TEXTUREFORMAT_R8_UNORM,
     SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,
+    SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET,
     SDL_GPU_TEXTUREUSAGE_SAMPLER,
     SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD,
     SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
@@ -81,9 +102,12 @@ from ._gpu import (
     ColorTargetBlendState,
     ColorTargetDescription,
     ColorTargetInfo,
+    DepthStencilState,
+    DepthStencilTargetInfo,
     FColor,
     GraphicsPipelineCreateInfo,
     SamplerCreateInfo,
+    StencilOpState,
     TextureCreateInfo,
     TextureRegion,
     TextureSamplerBinding,
@@ -93,6 +117,7 @@ from ._gpu import (
     VertexAttribute,
     VertexBufferDescription,
     _Address,
+    sample_count,
     zeroed,
 )
 from ._interned_image import _InternedImage
@@ -133,21 +158,43 @@ struct _Buffer(Copyable, Movable):
 
 @fieldwise_init
 struct _Pipeline(Copyable, Movable):
-    """The pipeline that draws with a `DrawState`."""
+    """The pipeline that draws with a `DrawState` onto a target of `samples`
+    samples a pixel."""
 
     var state: DrawState
+    var samples: Int
     var handle: _Address
 
 
-@fieldwise_init
 struct _Target(Copyable, Movable):
-    """The texture every frame is drawn into, at the frame's size. It outlives
+    """The textures every frame is drawn into, at the frame's size. They outlive
     the frame, so a frame drawn with the autoclear off starts from the last
     one's pixels, as the CPU backend's do."""
 
     var color: _Address
+    """The frame, one sample a pixel: what everything reads."""
+    var multisampled: _Address
+    """What an antialiased frame is drawn into before it is resolved into
+    `color`; 0 when there is one sample a pixel."""
+    var stencil: _Address
+    """Depth and stencil in one, at `samples`, for `canvas.clip`. No format is
+    sure to hold a stencil alone."""
     var width: Int
     var height: Int
+    var asked: Int
+    """The samples a pixel the frame asked for."""
+    var samples: Int
+    """The samples a pixel it has: more or fewer where the graphics card has no
+    such count, and fewer where it had no room for them."""
+
+    def __init__(out self, width: Int, height: Int, asked: Int, samples: Int):
+        self.color = 0
+        self.multisampled = 0
+        self.stencil = 0
+        self.width = width
+        self.height = height
+        self.asked = asked
+        self.samples = samples
 
 
 struct GPURenderer(Movable):
@@ -164,8 +211,11 @@ struct GPURenderer(Movable):
     var vertex_shader: _Address
     var fragment_shader: _Address
     var pipelines: List[_Pipeline]
-    """One for each state drawn with so far. There are few states, so they are
-    looked through in turn."""
+    """One for each state and sample count drawn with so far. There are few, so
+    they are looked through in turn."""
+    var stencil_format: UInt32
+    var sample_counts: List[Int]
+    """The samples a pixel the graphics card can draw with, fewest first."""
     var smooth: _Address
     """The sampler that reads bilinearly."""
     var nearest: _Address
@@ -182,16 +232,32 @@ struct GPURenderer(Movable):
     after another."""
     var target: Optional[_Target]
     """What the last frame was drawn into. None before the first."""
+    var clears_stencil: Bool
+    """Whether the next render pass clears the stencil: a frame's first, since
+    the last frame's marks may be anywhere."""
 
     def __init__(out self) raises:
         self.gpu = GPU()
         self.planner = FramePlanner(_largest_texture(self.gpu.name()))
         self.pipelines = List[_Pipeline]()
+        self.stencil_format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT_S8_UINT
+        if self.gpu.supports_format(
+            SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT,
+            SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET,
+        ):
+            self.stencil_format = SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT
+        self.sample_counts = [1]
+        for samples in [2, 4, 8]:
+            if self.gpu.supports_samples(
+                SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, samples
+            ) and self.gpu.supports_samples(self.stencil_format, samples):
+                self.sample_counts.append(samples)
         self.textures = Dict[Int, TextureSamplerBinding]()
         self.staging = _Buffer()
         self.vertices = _Buffer()
         self.indices = _Buffer()
         self.target = None
+        self.clears_stencil = True
         var format = SDL_GPU_SHADERFORMAT_SPIRV
         var vertex: List[UInt8]
         var fragment: List[UInt8]
@@ -237,9 +303,9 @@ struct GPURenderer(Movable):
             self.gpu.release_texture(entry.value.texture)
         self.gpu.release_sampler(self.smooth)
         self.gpu.release_sampler(self.nearest)
+        # SDL takes a 0, for what was never made, as nothing to release.
         if self.target:
-            self.gpu.release_texture(self.target.value().color)
-        # SDL takes a 0, for a buffer never made, as nothing to release.
+            _release_target(self.gpu, self.target.value())
         self.gpu.release_buffer(self.vertices.handle)
         self.gpu.release_buffer(self.indices.handle)
         self.gpu.release_transfer_buffer(self.staging.handle)
@@ -253,20 +319,65 @@ struct GPURenderer(Movable):
         width: Int,
         height: Int,
         scale: Float64,
+        antialiasing: Antialiasing = Antialiasing.OFF,
     ) raises:
         """Draw `cmds` as a frame of `width` x `height` pixels, `scale` of them
-        a screen unit, over what the last frame left. A frame of another size
-        than the last starts transparent."""
-        self._fit_target(width, height)
-        self.planner.begin(width, height, scale, grid=1)
-        if not self.planner.advance(cmds, clips, images, text):
-            raise Error("GPURenderer can't draw a filter")
-        var segments = self.planner.take_segments()
-        self._draw_segments(segments)
-        self.planner.reuse(segments^)
-        for texture in self.planner.released:
-            self.gpu.release_texture(self.textures.pop(texture).texture)
-        self.planner.released.clear()
+        a screen unit, multisampled as `antialiasing` says, over what the last
+        frame left.
+
+        A frame of another size or level than the last starts transparent: the
+        last one's pixels are lost then, as a resized window's are on the CPU.
+        The level may change from one frame to the next. Where the graphics card
+        has no such sample count, the frame gets the next one up, or else the
+        most there are.
+        """
+        self._fit_target(width, height, antialiasing)
+        self.clears_stencil = True
+        # The masks built on the CPU are antialiased as the CPU would draw
+        # them, since multisampling doesn't reach a texture's contents.
+        self.planner.begin(width, height, scale, antialiasing._cpu_grid())
+        var finished = self.planner.advance(cmds, clips, images, text)
+        self._draw_planned()
+        while not finished:
+            # A filter reads the frame, which waits for the graphics card to
+            # draw everything before it.
+            finished = self.planner.advance(
+                cmds, clips, images, text, self.read_frame()
+            )
+            self._draw_planned()
+        self._release_textures()
+
+    def prepare(
+        mut self, width: Int, height: Int, antialiasing: Antialiasing
+    ) raises:
+        """Make what a frame of `width` x `height` pixels is drawn into ahead of
+        the first `render`, which then uses it. Raises when the graphics card
+        has no room for it at `antialiasing`, where `render` would settle for
+        fewer samples, so a caller can find out before the program is built."""
+        self._fit_target(width, height, antialiasing)
+        ref target = self.target.value()
+        if target.samples < _nearest_count(self.sample_counts, target.asked):
+            raise Error("the graphics card has no room for the antialiasing")
+
+    def forget_images(mut self, ids: List[Int]) raises:
+        """Release the textures of backend images the cache has dropped. Called
+        between frames, when nothing is planned."""
+        self.planner.forget_images(ids)
+        self._release_textures()
+
+    def read_kept_frame(
+        self, width: Int, height: Int
+    ) raises -> Optional[List[UInt8]]:
+        """The pixels the next `width` x `height` frame starts from with the
+        autoclear off, as top-down RGBA bytes. `None` when the last frame had
+        another size or there is none yet, since the next one then starts
+        transparent."""
+        if not self.target:
+            return None
+        ref target = self.target.value()
+        if target.width != width or target.height != height:
+            return None
+        return self.read_frame()
 
     def read_frame(self) raises -> List[UInt8]:
         """The last frame's pixels, as top-down RGBA bytes. Waits for the
@@ -298,40 +409,95 @@ struct GPURenderer(Movable):
         self.gpu.release_transfer_buffer(buffer)
         return out^
 
-    def _fit_target(mut self, width: Int, height: Int) raises:
-        """Make `target` one of `width` x `height` pixels, transparent, unless
-        it is that size already."""
+    def _fit_target(
+        mut self, width: Int, height: Int, antialiasing: Antialiasing
+    ) raises:
+        """Make `target` one of `width` x `height` pixels multisampled as
+        `antialiasing` says, transparent, unless it was made for the same.
+
+        The window can grow, or the antialiasing be raised, past what the
+        graphics card has memory for while the program runs. The target then
+        gets the next fewer samples there are, down to one, and this raises only
+        when even that doesn't fit."""
+        var asked = max(antialiasing._gpu_samples(), 1)
         if self.target:
             ref last = self.target.value()
-            if last.width == width and last.height == height:
+            if (
+                last.width == width
+                and last.height == height
+                and last.asked == asked
+            ):
                 return
-            self.gpu.release_texture(last.color)
+            _release_target(self.gpu, last)
             self.target = None
-        var target = _Target(
-            _texture(
+        var samples = _nearest_count(self.sample_counts, asked)
+        while not self.target:
+            # What was released takes up memory until the graphics card is done
+            # with it.
+            self.gpu.wait_for_idle()
+            try:
+                self.target = self._make_target(width, height, asked, samples)
+            except e:
+                if samples == 1:
+                    raise e^
+                samples = _next_fewer(self.sample_counts, samples)
+        var commands = self.gpu.acquire_commands()
+        var onto = _onto(self.target.value(), resolves=True)
+        onto.load_op = SDL_GPU_LOADOP_CLEAR
+        self.gpu.end_render_pass(self.gpu.begin_render_pass(commands, onto))
+        self.gpu.submit(commands)
+
+    def _make_target(
+        self, width: Int, height: Int, asked: Int, samples: Int
+    ) raises -> _Target:
+        var out = _Target(width, height, asked, samples)
+        try:
+            out.color = _texture(
                 self.gpu,
                 width,
                 height,
                 SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
                 SDL_GPU_TEXTUREUSAGE_COLOR_TARGET
                 | SDL_GPU_TEXTUREUSAGE_SAMPLER,
-            ),
-            width,
-            height,
-        )
-        self.target = target.copy()
-        var commands = self.gpu.acquire_commands()
-        var transparent = _onto(target)
-        transparent.load_op = SDL_GPU_LOADOP_CLEAR
-        self.gpu.end_render_pass(
-            self.gpu.begin_render_pass(commands, transparent)
-        )
-        self.gpu.submit(commands)
+            )
+            if samples > 1:
+                out.multisampled = _texture(
+                    self.gpu,
+                    width,
+                    height,
+                    SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+                    SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,
+                    samples,
+                )
+            out.stencil = _texture(
+                self.gpu,
+                width,
+                height,
+                self.stencil_format,
+                SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET,
+                samples,
+            )
+        except e:
+            _release_target(self.gpu, out)
+            raise e^
+        return out^
 
     # ------------------------------------------------------------- drawing
 
+    def _draw_planned(mut self) raises:
+        """Carry out the segments planned so far."""
+        var segments = self.planner.take_segments()
+        self._draw_segments(segments)
+        self.planner.reuse(segments^)
+
+    def _release_textures(mut self) raises:
+        """Release the textures the planner is done with."""
+        for texture in self.planner.released:
+            self.gpu.release_texture(self.textures.pop(texture).texture)
+        self.planner.released.clear()
+
     def _draw_segments(mut self, segments: List[Segment]) raises:
-        """Carry out `segments`, in order, onto `target`.
+        """Carry out `segments`, in order, onto `target`, and resolve it.
 
         Their bytes are laid out in `staging` with every segment's vertices
         first, then every segment's indices, and then the pixels of each
@@ -345,6 +511,7 @@ struct GPURenderer(Movable):
             index_bytes += len(segment.indices) * 4
         var size = vertex_bytes + index_bytes
         var pipelines = List[_Address]()
+        var last_pass = -1
         for i in range(len(segments)):
             ref segment = segments[i]
             for k in range(len(segment.uploads)):
@@ -354,6 +521,8 @@ struct GPURenderer(Movable):
                     self._create_texture(upload)
             for ref draw in segment.draws:
                 pipelines.append(self._pipeline(draw.state))
+            if segment.draws or segment.clear_color:
+                last_pass = i
         _fit_buffer(
             self.gpu, self.vertices, vertex_bytes, SDL_GPU_BUFFERUSAGE_VERTEX
         )
@@ -387,7 +556,9 @@ struct GPURenderer(Movable):
                     first_index,
                     pipelines,
                     first_pipeline,
+                    resolves=i == last_pass,
                 )
+                self.clears_stencil = False
             first_vertex += len(segment.vertices) * 4
             first_index += len(segment.indices) * 4
             first_pipeline += len(segment.draws)
@@ -476,13 +647,15 @@ struct GPURenderer(Movable):
         first_index: Int,
         pipelines: List[_Address],
         first_pipeline: Int,
+        resolves: Bool,
     ) raises:
         """Clear `target` if `segment` does, and then carry out its draws, in
         one render pass. Its vertices and indices start `first_vertex` and
         `first_index` bytes into their buffers, and its draws' pipelines at
-        `pipelines[first_pipeline]`."""
+        `pipelines[first_pipeline]`. Resolves the target after them if
+        `resolves`."""
         ref target = self.target.value()
-        var onto = _onto(target)
+        var onto = _onto(target, resolves)
         if segment.clear_color:
             var color = segment.clear_color.value()
             onto.load_op = SDL_GPU_LOADOP_CLEAR
@@ -492,7 +665,15 @@ struct GPURenderer(Movable):
                 Float32(Int(color.blue)) / 255.0,
                 1.0,
             )
-        var render_pass = self.gpu.begin_render_pass(commands, onto)
+        var stencil = zeroed[DepthStencilTargetInfo]()
+        stencil.texture = target.stencil
+        stencil.load_op = SDL_GPU_LOADOP_DONT_CARE
+        stencil.store_op = SDL_GPU_STOREOP_DONT_CARE
+        stencil.stencil_load_op = (
+            SDL_GPU_LOADOP_CLEAR if self.clears_stencil else SDL_GPU_LOADOP_LOAD
+        )
+        stencil.stencil_store_op = SDL_GPU_STOREOP_STORE
+        var render_pass = self.gpu.begin_render_pass(commands, onto, stencil^)
         if segment.draws:
             self.gpu.push_vertex_uniforms(
                 commands,
@@ -510,6 +691,7 @@ struct GPURenderer(Movable):
             )
             self._bind_shared(render_pass)
         var bound = 0
+        var reference = 0
         for i in range(len(segment.draws)):
             ref draw = segment.draws[i]
             var pipeline = pipelines[first_pipeline + i]
@@ -519,6 +701,10 @@ struct GPURenderer(Movable):
                     commands, Int32(1 if _premultiplies(draw.state) else 0)
                 )
                 bound = pipeline
+            # A render pass starts with a reference of 0.
+            if draw.reference != reference:
+                self.gpu.set_stencil_reference(render_pass, draw.reference)
+                reference = draw.reference
             if draw.images:
                 var images = List[TextureSamplerBinding](
                     capacity=len(draw.images)
@@ -564,12 +750,12 @@ struct GPURenderer(Movable):
         )
 
     def _pipeline(mut self, state: DrawState) raises -> _Address:
-        """The pipeline that draws with `state`, made on first use."""
+        """The pipeline that draws with `state` onto `target`, made on first
+        use."""
+        var samples = self.target.value().samples
         for ref pipeline in self.pipelines:
-            if pipeline.state == state:
+            if pipeline.state == state and pipeline.samples == samples:
                 return pipeline.handle
-        if state.stencil != StencilUse.NONE:
-            raise Error("GPURenderer can't draw with the stencil")
         var buffers = List[VertexBufferDescription]()
         buffers.append(
             VertexBufferDescription(0, UInt32(_VERTEX_FLOATS * 4), 0, 0)
@@ -604,13 +790,17 @@ struct GPURenderer(Movable):
         info.vertex_input_state.num_vertex_attributes = UInt32(len(attributes))
         # Off, it would need a feature the device wasn't asked for.
         info.rasterizer_state.enable_depth_clip = True
+        info.multisample_state.sample_count = sample_count(samples)
+        info.depth_stencil_state = _stencil(state.stencil)
+        info.target_info.depth_stencil_format = self.stencil_format
+        info.target_info.has_depth_stencil_target = True
         info.target_info.color_target_descriptions = Int(targets.unsafe_ptr())
         info.target_info.num_color_targets = UInt32(len(targets))
         var handle = self.gpu.create_pipeline(info)
         _ = buffers^
         _ = attributes^
         _ = targets^
-        self.pipelines.append(_Pipeline(state, handle))
+        self.pipelines.append(_Pipeline(state, samples, handle))
         return handle
 
 
@@ -619,6 +809,31 @@ def _largest_texture(device: String) -> Int:
     to ask, and doesn't refuse a larger one, so this is what every card Create
     runs on has: a Raspberry Pi's V3D has less than the rest."""
     return 4096 if "v3d" in device.lower() else 16384
+
+
+def _nearest_count(counts: List[Int], asked: Int) -> Int:
+    """The fewest samples a pixel in `counts`, which start at 1 and rise, that
+    are at least `asked`, or else the most there are."""
+    for count in counts:
+        if count >= asked:
+            return count
+    return counts[len(counts) - 1]
+
+
+def _next_fewer(counts: List[Int], samples: Int) -> Int:
+    """The most samples a pixel in `counts`, which start at 1 and rise, that are
+    fewer than `samples`, or 1."""
+    var fewer = 1
+    for count in counts:
+        if count < samples:
+            fewer = count
+    return fewer
+
+
+def _release_target(gpu: GPU, target: _Target):
+    gpu.release_texture(target.color)
+    gpu.release_texture(target.multisampled)
+    gpu.release_texture(target.stencil)
 
 
 def _premultiplies(state: DrawState) -> Bool:
@@ -646,6 +861,8 @@ def _blending(state: DrawState) -> ColorTargetBlendState:
     an opaque frame stays opaque.
     """
     var out = zeroed[ColorTargetBlendState]()
+    # Its zeros write no channel.
+    out.enable_color_write_mask = not state.stencil.paints()
     if state.replaces:
         return out^
     out.enable_blend = True
@@ -670,13 +887,50 @@ def _blending(state: DrawState) -> ColorTargetBlendState:
     return out^
 
 
-def _onto(target: _Target) -> ColorTargetInfo:
+def _stencil(use: StencilUse) -> DepthStencilState:
+    """What `use` tests the stencil for and writes into it. The reference is
+    each draw's own."""
+    var out = zeroed[DepthStencilState]()
+    if use == StencilUse.NONE:
+        return out^
+    var test = SDL_GPU_COMPAREOP_EQUAL
+    var passed = SDL_GPU_STENCILOP_KEEP
+    if use == StencilUse.RAISE:
+        passed = SDL_GPU_STENCILOP_INCREMENT_AND_CLAMP
+    elif use == StencilUse.LOWER:
+        passed = SDL_GPU_STENCILOP_DECREMENT_AND_CLAMP
+    elif use == StencilUse.TAG:
+        test = SDL_GPU_COMPAREOP_NOT_EQUAL
+        passed = SDL_GPU_STENCILOP_REPLACE
+    elif use == StencilUse.PAINT_ONCE:
+        passed = SDL_GPU_STENCILOP_INVERT
+    elif use == StencilUse.CLEAR or use == StencilUse.CLEAR_MARKS:
+        test = SDL_GPU_COMPAREOP_ALWAYS
+        passed = SDL_GPU_STENCILOP_ZERO
+    var marks = use == StencilUse.PAINT_ONCE or use == StencilUse.CLEAR_MARKS
+    var both = StencilOpState(
+        SDL_GPU_STENCILOP_KEEP, passed, SDL_GPU_STENCILOP_KEEP, test
+    )
+    out.enable_stencil_test = True
+    out.compare_mask = 0xFF
+    out.write_mask = PAINTED if marks else 0xFF
+    out.front_stencil_state = both.copy()
+    out.back_stencil_state = both^
+    return out^
+
+
+def _onto(target: _Target, resolves: Bool) -> ColorTargetInfo:
     """A render pass's drawing onto `target`, over the pixels it holds, which
-    it keeps."""
+    it keeps. A multisampled one is resolved as the pass ends if `resolves`."""
     var out = zeroed[ColorTargetInfo]()
     out.texture = target.color
     out.load_op = SDL_GPU_LOADOP_LOAD
     out.store_op = SDL_GPU_STOREOP_STORE
+    if target.multisampled != 0:
+        out.texture = target.multisampled
+        if resolves:
+            out.store_op = SDL_GPU_STOREOP_RESOLVE_AND_STORE
+            out.resolve_texture = target.color
     return out^
 
 
@@ -693,7 +947,12 @@ def _sampler(gpu: GPU, filter: UInt32) raises -> _Address:
 
 
 def _texture(
-    gpu: GPU, width: Int, height: Int, format: UInt32, usage: UInt32
+    gpu: GPU,
+    width: Int,
+    height: Int,
+    format: UInt32,
+    usage: UInt32,
+    samples: Int = 1,
 ) raises -> _Address:
     """A new texture, whose texels hold nothing defined yet."""
     var info = zeroed[TextureCreateInfo]()
@@ -703,6 +962,7 @@ def _texture(
     info.height = UInt32(height)
     info.layer_count_or_depth = 1
     info.num_levels = 1
+    info.sample_count = sample_count(samples)
     return gpu.create_texture(info)
 
 
