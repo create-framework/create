@@ -890,13 +890,13 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
 - **One layout, two backends:** `layout` returns `PlacedGlyph`s (cache key and device position); the
   CPU blits each mask, the GPU packs it into the atlas. Neither re-derives a pen position.
 - **Turned text:** under a transform that isn't `text_upright` (rotation, shear, mirror, a
-  non-uniform scale), `layout` runs around the origin at `text_pixel_scale` (√|det|, so a zoomed,
-  turned string is rasterised at the density it lands at) and each glyph's rect is mapped through
+  non-uniform scale), `layout` runs around the origin at `pixel_scale` (√|det|, so a zoomed, turned
+  string is rasterised at the density it lands at) and each glyph's rect is mapped through
   `glyph_transform`. The CPU reads the mask bilinearly (`blit_alpha_mapped`, zero outside, so the
   edge needs no antialiasing of its own); the GPU draws the four mapped corners, grown half a texel
   into the atlas gutter to match the CPU's reach. Every glyph has a blank texel all round it, and
   the first shelf starts at `_FIRST_SHELF_Y` to keep the white texel's row out of reach. A text
-  shadow's blur is quantised at `text_pixel_scale` too, on both backends.
+  shadow's blur is quantised at `pixel_scale` too, on both backends.
 - **Quarter-pixel placement:** `layout` rounds its anchor to the nearest `1 / _SUBPIXELS` of a pixel
   (`_subpixel_offset`, floored so negative positions step alike), lays out from the whole pixel, and
   rasterises every glyph moved by the fraction (`FT_Set_Transform`'s delta, set for the one load).
@@ -930,8 +930,8 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
   is the widest line.
 - **Wrapping is decided at replay**, like the rest of the layout: `TextPayload.wrap` is in local
   units (`NO_WRAP` for none), and each replay converts it at the scale it lays the text out at
-  (`wrap_pixels`, `text_pixel_scale`). `canvas.text_width`/`text_height` measure at that same scale,
-  so a measured string breaks where the drawn one does.
+  (`wrap_pixels`, `pixel_scale`). `canvas.text_width`/`text_height` measure at that same scale, so a
+  measured string breaks where the drawn one does.
 - **Metrics:** the layout reads them through `Font._vertical_metrics(size)` (ascent, descent, and
   line height), which scales the face to that size first. With every glyph cached, nothing else
   would have scaled it.

@@ -67,7 +67,6 @@ from ._text import PlacedGlyph, TextRenderer
 from ._transform import (
     glyph_transform,
     pixel_scale,
-    text_pixel_scale,
     text_upright,
 )
 from ._triangle import triangle_pieces
@@ -83,7 +82,7 @@ def inset_uncovered(
 
     `m` is `c`'s device matrix and `sm` its shadow transform's
     (`shadow_transform`, under the same pre-matrix). `scale` is the fallback
-    pixel scale for a transform that is not uniform, and `grid` the
+    pixel scale for a transform that flattens, and `grid` the
     antialiasing's samples along each axis of a pixel
     (`Antialiasing._cpu_grid`), so a rasterised silhouette's edge is as
     smooth as the shape's.
@@ -232,7 +231,7 @@ def inset_layer(
     if c.payload.isa[TextPayload]():
         # Blurred where it is laid out, at its own scale, as a text drop
         # shadow is; its glyphs are already antialiased.
-        var blur = Int(c.paint.shadow_blur * text_pixel_scale(sm, scale) + 0.5)
+        var blur = Int(c.paint.shadow_blur * pixel_scale(sm, scale) + 0.5)
         var ink = c.payload[TextPayload].style[].text_color
         return _shadowed(
             _text_layer(text, c, m, scale, 0, ink),
@@ -265,7 +264,7 @@ def _text_layer(
     `color` on transparent pixels where `m` places them: laid out and
     blitted as `CpuReplay._text` draws them."""
     ref payload = c.payload[TextPayload]
-    var sf = text_pixel_scale(m, scale)
+    var sf = pixel_scale(m, scale)
     var wrap = payload.wrap_pixels(sf)
     var upright = text_upright(m)
     var glyphs: List[PlacedGlyph]

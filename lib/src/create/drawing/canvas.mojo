@@ -73,7 +73,7 @@ from ._command import RenderCommand
 from ._shape_command import RegionCapture, curves_command, shape_command
 from ._svg_writer import frame_svg
 from ._text import NO_WRAP
-from ._transform import pixel_scale, text_pixel_scale
+from ._transform import pixel_scale
 
 
 # The library's entry points a canvas calls, by type; each takes the canvas's
@@ -3189,7 +3189,7 @@ struct Canvas(Movable, _GeometryTarget):
         """The pixels per unit text is laid out at under the current
         transform, as the replays lay it out, so a measured string wraps
         where a drawn one does."""
-        return text_pixel_scale(self._current_transform(), self._scale)
+        return pixel_scale(self._current_transform(), self._scale)
 
     def _measure_width(self, text: String, wrap: Float64) raises -> Float64:
         return self._measure(text, wrap, height=False)
@@ -3335,7 +3335,7 @@ struct _CaptureArea(ImplicitlyCopyable):
     var height: Int
     var scale: Float64
     """Pixels per screen unit: the fallback for commands whose transform
-    is not uniform, as the live frame's autoscale factor is."""
+    flattens them, as the live frame's autoscale factor is."""
     var to_target: Transform
     """Screen space to the capture's pixels."""
 

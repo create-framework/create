@@ -32,24 +32,15 @@ def uniform(m: Transform) -> Bool:
 
 
 def pixel_scale(m: Transform, fallback: Float64) -> Float64:
-    """Pixels per world unit along `m`.
+    """Pixels per world unit under `m`.
 
-    Stroke thickness, font size, and image extents are authored in world
-    units but rasterised in pixels, so they all scale by this. `fallback` is
-    the frame's autoscale factor, used when `m` is not uniform and no single
-    factor exists.
+    Stroke thickness, font size, blur, and curve flattening are authored in
+    world units but rasterised in pixels, so they all scale by this. It is
+    the square root of `m`'s area scale: exact however `m` turns or mirrors,
+    and the average stretch where it stretches or shears. `fallback`, the
+    frame's autoscale factor, is used only where `m` flattens everything
+    onto a line and so has no area scale.
     """
-    if uniform(m):
-        return abs(m._xx)
-    return fallback
-
-
-def text_pixel_scale(m: Transform, fallback: Float64) -> Float64:
-    """Pixels per world unit that text is laid out and rasterised at under
-    `m`: `pixel_scale` where that has a single factor, and otherwise the
-    square root of `m`'s area scale, so a turned, sheared, or stretched
-    string is rasterised at about the density it lands at rather than at
-    the frame's. `fallback` only for a singular `m`."""
     if uniform(m):
         return abs(m._xx)
     var area = abs(m._xx * m._yy - m._xy * m._yx)

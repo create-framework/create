@@ -89,7 +89,7 @@ from ._resources import Resources
 from ._stroke import aligned_stroke
 from ._surface import MemorySurface, _force_opaque
 from ._text import PlacedOutline, TextRenderer
-from ._transform import pixel_scale, text_pixel_scale, uniform
+from ._transform import pixel_scale, uniform
 from .gradient import _DEGENERATE, _LINEAR, Gradient
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
@@ -304,7 +304,7 @@ struct _Placing(ImplicitlyCopyable, Movable):
     def on_the_document(m: Transform) -> Self:
         """For what Create strokes in device space, equally thick whichever
         way it runs: a line, a curve, or a dash. As in a frame, a length is
-        scaled by `m` only where `m` doesn't turn or stretch it."""
+        scaled by `m`'s average stretch."""
         var placing = Self(Transform())
         placing.points = m
         placing.unit = pixel_scale(m, 1.0)
@@ -1130,7 +1130,7 @@ struct _SvgWriter(Movable):
         return backend.resources.text[].has_outlines(
             payload.text,
             payload.style[],
-            text_pixel_scale(self.from_device @ c.transform, 1.0),
+            pixel_scale(self.from_device @ c.transform, 1.0),
         )
 
     def _element(
@@ -1160,18 +1160,7 @@ struct _SvgWriter(Movable):
         var alpha = c.paint.shadow_color.alpha
         if alpha < 255:
             group.set("opacity", _number(Float64(Int(alpha)) / 255.0))
-        var unit = pixel_scale(m, 1.0)
-        if c.payload.isa[TextPayload]():
-            unit = text_pixel_scale(m, 1.0)
-        elif blurs_analytically(c):
-            unit = _even_scale(m).or_else(1.0)
-            if c.payload.isa[LinePayload]() and c.paint.shadow_blur > 0.0:
-                # A line's blurred shadow is scaled with it however it is
-                # turned, though the line's own stroke isn't.
-                silhouette.value().paint.stroke_thickness *= unit / pixel_scale(
-                    m, 1.0
-                )
-        var deviation = c.paint.shadow_blur * unit / 2.0
+        var deviation = c.paint.shadow_blur * pixel_scale(m, 1.0) / 2.0
         if deviation > 0.0:
             group.set("filter", self._blur(deviation))
         var parent = self.parent
@@ -1500,7 +1489,7 @@ struct _SvgWriter(Movable):
         """A string, as one path. It is laid out at the design size, whatever
         the window's, so its lines break in the same places in every file."""
         ref style = payload.style[]
-        var scale = text_pixel_scale(m, 1.0)
+        var scale = pixel_scale(m, 1.0)
         var glyphs = text[].layout_outlines(
             payload.text, style, scale, payload.wrap_pixels(scale)
         )

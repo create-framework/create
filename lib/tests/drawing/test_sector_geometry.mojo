@@ -232,8 +232,9 @@ def test_non_uniform_scale_gives_an_elliptical_sector() raises -> None:
     for p in q.stroke_quads:
         wide = max(wide, abs(p.x))
         tall = max(tall, abs(p.y))
+    # The arc's corners lie on it, but need not fall on its very top.
     assert_true(abs(wide - 36.0) < 1e-9)
-    assert_true(abs(tall - 12.0) < 1e-9)
+    assert_true(tall <= 12.0 + 1e-9 and tall > 11.75, String(tall))
 
 
 def test_stroke_wider_than_the_radius_covers_it() raises -> None:
