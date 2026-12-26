@@ -347,21 +347,23 @@ struct _SDLWindow:
     def set_mode(
         mut self, fullscreen: Bool, borderless: Bool, maximized: Bool
     ) raises:
-        """Leave whatever mode the window is in (windowed, bordered, and
-        restored), then enter the one asked for, so any mode can follow any
-        other.
+        """Leave whatever mode the window is in, then enter the one asked
+        for, so any mode can follow any other.
+
+        The title bar is only ever switched to what the new mode wants: shown
+        for a moment on the way to borderless, its height could stay in the
+        window's size. Fullscreen hides it anyway, so it is left as it is.
 
         Restoring and maximizing are requests a window manager may ignore,
         so a refusal leaves the window as it is rather than raising; the
         loop reads the size it ends up with each frame either way."""
         self.sdl.set_window_fullscreen(self.handle, False)
-        _ = self.sdl.set_window_bordered(self.handle, True)
         _ = self.sdl.restore_window(self.handle)
         if fullscreen:
             self.sdl.set_window_fullscreen(self.handle, True)
-        elif borderless:
-            _ = self.sdl.set_window_bordered(self.handle, False)
-        elif maximized:
+            return
+        _ = self.sdl.set_window_bordered(self.handle, not borderless)
+        if maximized:
             _ = self.sdl.maximize_window(self.handle)
 
     def rumble_gamepad(
