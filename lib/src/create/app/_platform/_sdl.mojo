@@ -369,6 +369,22 @@ struct SDL:
         var flags = self.lib.call["SDL_GetWindowFlags", UInt64](window)
         return (flags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED)) != 0
 
+    def is_window_borderless(self, window: Int) -> Bool:
+        """Whether `window` was asked to have no title bar."""
+        var flags = self.lib.call["SDL_GetWindowFlags", UInt64](window)
+        return (flags & SDL_WINDOW_BORDERLESS) != 0
+
+    def title_bar_height(self, window: Int) -> Int:
+        """The height of `window`'s title bar, in the units `get_window_size`
+        uses; 0 if it has none yet, or if SDL can't tell."""
+        var top = List[Int32](length=1, fill=0)
+        # SDL takes null for the sides that aren't wanted.
+        if not self.lib.call["SDL_GetWindowBordersSize", Bool](
+            window, top.unsafe_ptr(), Int(0), Int(0), Int(0)
+        ):
+            return 0
+        return Int(top[0])
+
     def display_size(self, window: Int) -> Tuple[Int, Int]:
         """The size of the display `window` is on, in the units
         `get_window_size` uses; (0, 0) if SDL can't tell."""
