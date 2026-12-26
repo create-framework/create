@@ -216,11 +216,12 @@ a window fullscreen while it still leaves room for its top bar. Only on X11, sin
 fullscreen window can rightly stay smaller than the display (below a MacBook's notch).
 `_wait_for_dimensions` calls it before frame 1, after the CPU loop's renderer is created, since
 creating it recreates the window, and `_apply_window_mode` calls it after each change of mode and
-returns how long it waited, which the loop passes to the next frame's clock as waited time, so the
-wait stays out of `app.time.delta`. Fullscreen can also fire a bogus `(1, 1)` resize first, which
-`_wait_for_dimensions` pumps past. A size can still settle late (`SDL_SyncWindow` gives up, the 250
-ms run out, or an X11 GPU window leaving fullscreen settles a frame late), so the loop re-reads
-dimensions every frame.
+returns how long the switch and the wait took, which the loop passes to the next frame's clock as
+waited time, so neither reaches `app.time.delta`. The switch can wait too: on X11, `set_mode` waits
+for the title bar before it maximizes a window, for at most a second. Fullscreen can also fire a
+bogus `(1, 1)` resize first, which `_wait_for_dimensions` pumps past. A size can still settle late
+(`SDL_SyncWindow` gives up, the 250 ms run out, or an X11 GPU window leaving fullscreen settles a
+frame late), so the loop re-reads dimensions every frame.
 
 `run_gl` and `_run_headless_gl` create their `GLWindow` before their `GLRenderer`, which needs a
 current context, and keep the window alive until the renderer is dropped. The renderer is the loop's

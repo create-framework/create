@@ -28,6 +28,7 @@ struct CountingWindow(NativeWindow):
     var title: String
     var resizable: Bool
     var modes: Int
+    """How many times `set_mode` was called; each call takes 50 ms."""
     var fullscreen: Bool
     var settles: Int
     """How many times `settle` waited; each wait takes 200 ms."""
@@ -108,6 +109,7 @@ struct CountingWindow(NativeWindow):
         mut self, fullscreen: Bool, borderless: Bool, maximized: Bool
     ) raises:
         self.modes += 1
+        self.now += 50_000_000
         self.fullscreen = fullscreen
 
     def settle(mut self) raises:
@@ -274,8 +276,8 @@ def test_a_mode_change_is_sent_once_and_only_by_the_mode_step() raises -> None:
     assert_equal(win.settles, 0, "nor settled")
     assert_equal(
         _apply_window_mode(win, applied, app),
-        200_000_000,
-        "the wait for the window, which the clock leaves out",
+        250_000_000,
+        "the switch and the wait for the window, which the clock leaves out",
     )
     assert_equal(_apply_window_mode(win, applied, app), 0)
     assert_equal(win.modes, 1)
