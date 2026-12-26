@@ -42,7 +42,12 @@ after which the loop goes on with the size the window has."""
 
 comptime _TITLE_BAR_TIMEOUT_NS: UInt64 = 1_000_000_000
 """How long `set_mode` waits for a title bar to appear or go before it goes on
-without. GNOME can take half a second over a program's first."""
+without."""
+
+comptime _HIDDEN_TIMEOUT_NS: UInt64 = 5_000_000_000
+"""How long it waits instead while the window manager has the window hidden,
+which it does to add a title bar. GNOME can take two seconds over a program's
+first."""
 
 # The system cursors `set_system_cursor` takes, named here so that no SDL
 # name leaves the package. The resize ones are named by the line they run
@@ -385,11 +390,16 @@ struct _SDLWindow:
 
     def _wait_for_title_bar(mut self) raises:
         """Wait on X11 until the window's title bar has appeared or gone, as
-        `set_window_bordered` last asked, for at most `_TITLE_BAR_TIMEOUT_NS`.
+        `set_window_bordered` last asked, for at most `_TITLE_BAR_TIMEOUT_NS`,
+        or `_HIDDEN_TIMEOUT_NS` while the window manager has it hidden.
 
-        Mutter adds a title bar some time after it is asked to. Maximized
-        before then, the window keeps a size to come back to that is short by
-        the title bar's height, or isn't maximized at all.
+        Mutter adds a title bar some time after it is asked to: it hides the
+        window, puts it in a frame that holds the title bar, and shows it
+        again. Asked to maximize a hidden window, SDL sends no request, so the
+        window isn't maximized. Maximized before it is hidden, the window
+        keeps a size to come back to that is short by the title bar's height.
+        So a title bar has appeared once the window is in a frame and visible.
+        Its height alone doesn't tell, as Mutter can report it before then.
 
         A window manager may give windows no title bar. The first wait for one
         then runs out its timeout, and later ones are skipped until a title
@@ -397,18 +407,25 @@ struct _SDLWindow:
         if self.sdl.video_driver() != "x11":
             return
         var wanted = not self.sdl.is_window_borderless(self.handle)
+        var window = self.sdl.x11_window(self.handle)
         var start = self.sdl.get_ticks_ns()
         self.sdl.pump_events()
         while True:
-            var shown = self.sdl.title_bar_height(self.handle) > 0
-            if shown:
+            var visible = window.is_visible()
+            var has_title_bar = self.sdl.title_bar_height(self.handle) > 0
+            if wanted:
+                has_title_bar = has_title_bar and window.is_framed()
+            if visible and has_title_bar:
                 self.lacks_title_bars = False
-            if shown == wanted:
+            if visible and has_title_bar == wanted:
                 break
-            if wanted and self.lacks_title_bars:
+            if visible and wanted and self.lacks_title_bars:
                 return
-            if self.sdl.get_ticks_ns() - start >= _TITLE_BAR_TIMEOUT_NS:
-                self.lacks_title_bars = wanted
+            var timeout = (
+                _TITLE_BAR_TIMEOUT_NS if visible else _HIDDEN_TIMEOUT_NS
+            )
+            if self.sdl.get_ticks_ns() - start >= timeout:
+                self.lacks_title_bars = wanted and visible
                 return
             self.sdl.delay_ms(1)
             self.sdl.pump_events()

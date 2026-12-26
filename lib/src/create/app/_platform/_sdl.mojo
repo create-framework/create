@@ -26,7 +26,7 @@ from std.ffi import _DLHandle
 from std.sys.info import CompilationTarget
 
 from create._library import load_library
-from ._x11 import IgnoredXErrors
+from ._x11 import IgnoredXErrors, X11Window
 
 comptime _SDL_ABI_MAJOR_VERSION: Int32 = 3
 """Major version this file's `SDL_Event` byte offsets were verified
@@ -390,6 +390,22 @@ struct SDL:
         ):
             return 0
         return Int(top[0])
+
+    def x11_window(self, window: Int) raises -> X11Window:
+        """The X window behind `window`, when `video_driver` is "x11"."""
+        var properties = self.lib.call["SDL_GetWindowProperties", UInt32](
+            window
+        )
+        var display = String("SDL.window.x11.display")
+        var number = String("SDL.window.x11.window")
+        return X11Window(
+            self.lib.call["SDL_GetPointerProperty", Int](
+                properties, display.as_c_string_span().ptr(), Int(0)
+            ),
+            self.lib.call["SDL_GetNumberProperty", Int](
+                properties, number.as_c_string_span().ptr(), Int(0)
+            ),
+        )
 
     def display_size(self, window: Int) -> Tuple[Int, Int]:
         """The size of the display `window` is on, in the units
