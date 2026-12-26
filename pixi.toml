@@ -63,6 +63,17 @@ cli-test = { cmd = "sh cli/tests/unit.sh", description = "Run the command line t
 cli-e2e = { cmd = "sh cli/tests/e2e.sh", description = "Test the command line tool end to end against the real pixi; needs the network" }
 cli-package = { cmd = "sh cli/scripts/package.sh", description = "Build the command line tool's conda package and test it, into build/cli" }
 
+# The GPU backend's shaders: glslang compiles them to SPIR-V for Vulkan, and
+# spirv-cross turns that into Metal's language. Both are pinned by the lock
+# file, so the generated file is the same on every machine. An environment of
+# its own, since only a change to a shader needs it.
+[feature.shaders.dependencies]
+glslang = ">=16.7,<17"
+spirv-cross = ">=1.4.370,<1.5"
+
+[feature.shaders.tasks]
+embed-shaders = { cmd = "sh lib/scripts/embed_shaders.sh", description = "Regenerate drawing/_shaders.mojo after changing a shader in drawing/shaders" }
+
 # The documentation site (zensical.toml): Zensical renders it, and the default
 # feature's mojo writes the API reference's JSON (`mojo doc`).
 [feature.docs.dependencies]
@@ -80,3 +91,4 @@ reference = { cmd = "python scripts/docs.py --reference", description = "Regener
 package = { features = ["package"], no-default-feature = true }
 docs = { features = ["docs"], solve-group = "default" }
 cli = { features = ["cli"], no-default-feature = true }
+shaders = { features = ["shaders"], no-default-feature = true }

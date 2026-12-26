@@ -88,6 +88,8 @@ holds their steps.
   the job.
 - **`linux-x86-64-package`, `linux-aarch64-package`, and `macos-package`:** the conda package (`pixi
   run check-package`).
+- **`linux-x86-64-shaders`:** the GPU backend's shaders compiled again (`pixi run embed-shaders`),
+  which fails when the committed `lib/src/create/drawing/_shaders.mojo` differs.
 - **`linux-x86-64-lint`:** the lint (`pixi run lint`), its self-tests (`pixi run lint-tests`) and
   every commit message of a pull request.
 - **`linux-x86-64-docs`:** the documentation site (`pixi run docs`), which fails when the committed

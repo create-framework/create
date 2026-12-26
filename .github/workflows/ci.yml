@@ -190,6 +190,25 @@ jobs:
           path: ~/.cache/create
           key: build-${{ matrix.name }}-${{ steps.build-key.outputs.key }}
 
+  # The GPU backend's shaders, compiled again from their GLSL: a committed
+  # _shaders.mojo that differs (`pixi run embed-shaders` not rerun) fails it.
+  # The compilers' versions are the lock file's, so the output is the same here
+  # as where it was committed.
+  shaders:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    name: linux-x86-64-shaders
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.0
+        with:
+          cache: true
+          locked: true
+          environments: shaders
+      # `git diff` leaves the file's own lines out, as .gitattributes asks.
+      - run: pixi run embed-shaders && git diff --exit-code
+
   # The conda package, built and tested as installed, on each platform a
   # release publishes, so a change that breaks one platform's package fails
   # its pull request rather than the release. rattler-build compiles in
@@ -338,7 +357,7 @@ jobs:
   # required directly. macos-package and macos-cli aren't among them (see
   # above).
   ci:
-    needs: [changes, check, package, cli, docs, lint]
+    needs: [changes, check, shaders, package, cli, docs, lint]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -346,8 +365,8 @@ jobs:
         run: |
           [ "${{ needs.docs.result }}" = success ] || exit 1
           [ "${{ needs.lint.result }}" = success ] || exit 1
-          case "${{ needs.changes.result }}/${{ needs.check.result }}/${{ needs.package.result }}" in
-              success/success/success | success/skipped/skipped) ;;
+          case "${{ needs.changes.result }}/${{ needs.check.result }}/${{ needs.shaders.result }}/${{ needs.package.result }}" in
+              success/success/success/success | success/skipped/skipped/skipped) ;;
               *) exit 1 ;;
           esac
           case "${{ needs.cli.result }}" in

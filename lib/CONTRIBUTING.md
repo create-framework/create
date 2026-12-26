@@ -65,6 +65,7 @@ pixi run check-standalone                 # a `mojo build` program, run outside 
 pixi run check-program-size               # three programs compile none of the machinery (ARCHITECTURE.md)
 pixi run check-package                    # the conda package from lib/recipe/, built and tested as installed
 pixi run embed-fonts                      # regenerate text/_noto.mojo after changing a face in text/fonts/
+pixi run embed-shaders                    # regenerate drawing/_shaders.mojo after changing a shader in drawing/shaders/
 ```
 
 **`-I lib/src` is required for every `mojo run`**, or `from create import *` fails. Pixi tasks add
