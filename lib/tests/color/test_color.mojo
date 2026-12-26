@@ -511,5 +511,34 @@ def _assert_close(a: Color, b: Color) raises:
     assert_true(abs(Int(a.alpha) - Int(b.alpha)) <= 1)
 
 
+def test_float32_readings_match_float64_ones() raises -> None:
+    for color in [
+        Color.BLACK,
+        Color.WHITE,
+        Color.GRAY,
+        Color.RED,
+        Color.ORANGE,
+        Color(12, 200, 90),
+        Color(40, 3, 250),
+    ]:
+        # Each only compiles if the result is a Float32.
+        var luminance: Float32 = color.luminance32()
+        assert_almost_equal(Float64(luminance), color.luminance(), atol=1e-6)
+        var hsv: Tuple[Float32, Float32, Float32] = color.to_hsv32()
+        _assert_near(hsv, color.to_hsv())
+        var oklch: Tuple[Float32, Float32, Float32] = color.to_oklch32()
+        _assert_near(oklch, color.to_oklch())
+
+
+def _assert_near(
+    a: Tuple[Float32, Float32, Float32], b: Tuple[Float64, Float64, Float64]
+) raises:
+    """Every number the same but for `Float32`'s rounding, which a hue in
+    degrees shows most."""
+    assert_almost_equal(Float64(a[0]), b[0], atol=1e-3)
+    assert_almost_equal(Float64(a[1]), b[1], atol=1e-3)
+    assert_almost_equal(Float64(a[2]), b[2], atol=1e-3)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
