@@ -33,8 +33,67 @@ def test_first_tick_measures_from_the_seed_not_the_epoch() raises -> None:
 
 def test_delta_is_nanoseconds_in_seconds() raises -> None:
     var t = _started(0)
-    t._tick(250_000_000)
-    assert_almost_equal(t.delta, 0.25)
+    t._tick(50_000_000)
+    assert_almost_equal(t.delta, 0.05)
+
+
+def test_a_slow_frame_moves_scaled_time_by_the_limit() raises -> None:
+    # A 3 s hitch: scaled time takes one 0.1 s step, and real time all of it.
+    var t = _started(0)
+    t._tick(3_000_000_000)
+    assert_almost_equal(t.delta, 0.1)
+    assert_almost_equal(t.elapsed, 0.1)
+    assert_almost_equal(t.real_delta, 3.0)
+    assert_almost_equal(t.real_elapsed, 3.0)
+    # The next frame is an ordinary one: the time cut off is never made up.
+    t._tick(3_016_000_000)
+    assert_almost_equal(t.delta, 0.016)
+    assert_almost_equal(t.elapsed, 0.116)
+
+
+def test_a_frame_as_long_as_the_limit_counts_in_full() raises -> None:
+    var t = _started(0)
+    t._tick(100_000_000)
+    assert_almost_equal(t.delta, 0.1)
+
+
+def test_the_limit_applies_before_the_scale() raises -> None:
+    # An ordinary frame at 10 times the speed isn't mistaken for a slow one,
+    # and a slow frame is scaled from the limit.
+    var t = _started(0)
+    t._tick(16_000_000, 10.0)
+    assert_almost_equal(t.delta, 0.16)
+    t._tick(3_016_000_000, 10.0)
+    assert_almost_equal(t.delta, 1.0)
+    t._tick(6_016_000_000, 0.5)
+    assert_almost_equal(t.delta, 0.05)
+
+
+def test_the_limit_applies_after_a_wait_is_left_out() raises -> None:
+    # 5 s since the last frame: 4.98 s waiting, then 4 s of 5 s waiting.
+    var t = _started(0)
+    t._tick(5_000_000_000, 1.0, waited=4_980_000_000)
+    assert_almost_equal(t.delta, 0.02)
+    t._tick(10_000_000_000, 1.0, waited=4_000_000_000)
+    assert_almost_equal(t.delta, 0.1)
+
+
+def test_a_low_frame_rate_cap_raises_the_limit() raises -> None:
+    # Frames held to 5 a second last 0.2 s on purpose, or a little more when
+    # the loop wakes late, and count in full; a hitch is still limited.
+    var time = Time()
+    time._start(0)
+    time.set_max_frame_rate(5)
+    time._advance(200_000_000)
+    assert_almost_equal(time.delta, 0.2)
+    time._advance(410_000_000)
+    assert_almost_equal(time.delta, 0.21)
+    time._advance(3_410_000_000)
+    assert_almost_equal(time.delta, 0.4)
+    # A cap of 60 leaves the limit at 0.1 s.
+    time.set_max_frame_rate(60)
+    time._advance(6_410_000_000)
+    assert_almost_equal(time.delta, 0.1)
 
 
 def test_delta_spans_only_the_last_frame() raises -> None:
@@ -101,13 +160,13 @@ def test_scale_multiplies_the_scaled_clock_only() raises -> None:
 
 
 def test_a_new_scale_does_not_make_elapsed_jump() raises -> None:
-    # Summed per step, not derived from real time: the half-speed second
-    # stays half a second when the scale goes back to 1.
+    # Summed per step, not derived from real time: the half-speed frame
+    # still counts half when the scale goes back to 1.
     var t = _started(0)
-    t._tick(1_000_000_000, 0.5)
-    t._tick(2_000_000_000, 1.0)
-    assert_almost_equal(t.elapsed, 1.5)
-    assert_almost_equal(t.real_elapsed, 2.0)
+    t._tick(100_000_000, 0.5)
+    t._tick(200_000_000, 1.0)
+    assert_almost_equal(t.elapsed, 0.15)
+    assert_almost_equal(t.real_elapsed, 0.2)
 
 
 def test_a_zero_scale_holds_scaled_time() raises -> None:
@@ -168,7 +227,7 @@ def test_time_writes_its_public_fields() raises -> None:
     t._tick(1_250_000_000)
     assert_equal(
         String(t),
-        "Time(delta=0.25, elapsed=0.25, real_delta=0.25, real_elapsed=0.25)",
+        "Time(delta=0.1, elapsed=0.1, real_delta=0.25, real_elapsed=0.25)",
     )
 
 
@@ -213,8 +272,8 @@ def test_pause_and_resume_switch_the_scaled_clock() raises -> None:
     assert_equal(time.delta, 0.0)
     time.resume()
     assert_true(not time.is_paused())
-    time._advance(300_000_000)
-    assert_almost_equal(time.delta, 0.2)
+    time._advance(150_000_000)
+    assert_almost_equal(time.delta, 0.05)
 
 
 def test_frame_rate_ignores_the_scale() raises -> None:

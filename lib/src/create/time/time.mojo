@@ -7,6 +7,11 @@ from .frame_mode import FrameMode
 
 comptime _FRAME_RATE_SAMPLE_SECONDS = 0.5
 
+comptime _LONGEST_STEP = 100_000_000
+"""The most nanoseconds a frame moves scaled time by, before the scale:
+0.1 s, unless `max_frame_rate` asks for frames about as long (see
+`Time._longest_step`)."""
+
 
 struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
     """The run's time: the frame clock, ticked once per frame by the run
@@ -17,9 +22,11 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
     the program's: the time scale slows or speeds it and pausing stops it
     (`app.time.set_scale`, `app.time.pause()`), and every
     `Animator` and `Tween` keeps time by it. Move things by `delta` and they
-    slow and pause along with the animations. **Real time**, `real_delta`
-    and `real_elapsed`, is the wall clock's and ignores both, for what must
-    keep going while the program's time is paused, like a pause menu.
+    slow and pause along with the animations. After a slow frame, such as
+    one that loads a file, scaled time moves on by at most 0.1 s, so nothing
+    leaps ahead. **Real time**, `real_delta` and `real_elapsed`, is the wall
+    clock's and ignores all of that, for what must keep going while the
+    program's time is paused, like a pause menu.
 
     Owns the previous tick stamp so the frame delta is derived in one place.
     `_start` must seed that stamp before the first `_tick`: the window clock
@@ -29,10 +36,15 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     var delta: Float64
     """Seconds of scaled time since the previous frame: multiply motion by
-    this. Zero while the run's time is paused."""
+    this. Zero while the run's time is paused. A frame longer than 0.1 s
+    counts as 0.1 s, before the time scale, so a slow frame is never one
+    huge step. A `set_max_frame_rate` below 20 raises that limit to the
+    length of two of its frames, so they count in full."""
 
     var elapsed: Float64
-    """Seconds of scaled time accumulated since the first frame."""
+    """Seconds of scaled time accumulated since the first frame: every
+    `delta` added up, so it falls behind `real_elapsed` after a slow
+    frame."""
 
     var real_delta: Float64
     """Seconds of real time since the previous frame, whatever the time
@@ -319,6 +331,15 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
             return 0.0
         return Float64(timestamp - self._origin) / 1e9
 
+    def _longest_step(self) -> Int:
+        """The most nanoseconds a frame moves scaled time by, before the
+        scale. The loop sleeps between frames to keep to `max_frame_rate`, so
+        a low cap makes every frame long on purpose: two of its frames
+        always fit, which leaves room for one that wakes late."""
+        if self._max_frame_rate == 0:
+            return _LONGEST_STEP
+        return max(_LONGEST_STEP, 2_000_000_000 // self._max_frame_rate)
+
     def _tick(mut self, now: Int, scale: Float64 = 1.0, waited: Int = 0):
         """Advance both clocks to the window clock's `now`, in nanoseconds,
         scaled time by `scale` times the real step.
@@ -331,12 +352,15 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         clock's, which event times are measured on. Scaled time leaves them
         out, as a pause does, so the first frame after a wait has an
         ordinary `delta` and no animation jumps ahead.
+
+        What is left is limited to `_longest_step` before it is scaled, so a
+        slow frame is no huge step, and fast motion isn't mistaken for one.
         """
         var nanoseconds = now - self._last
         self._real_nanoseconds += nanoseconds
         self.real_delta = Float64(nanoseconds) / 1e9
         self.real_elapsed = Float64(self._real_nanoseconds) / 1e9
-        var running = max(nanoseconds - waited, 0)
+        var running = min(max(nanoseconds - waited, 0), self._longest_step())
         self.delta = Float64(running) / 1e9 * scale
         self.elapsed += self.delta
         self._last = now
