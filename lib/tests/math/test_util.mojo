@@ -210,6 +210,23 @@ def test_wrap_by_zero() raises -> None:
     assert_true(isnan(wrap(-5.0, 0.0)))
 
 
+def test_wrap_stays_below_the_period() raises -> None:
+    assert_equal(wrap(Float32(-1e-9), 1), 0)
+    assert_equal(wrap(-1e-20, 1.0), 0.0)
+    assert_equal(wrap(-1.0, -3.0), -1.0)
+    for i in range(1, 20000):
+        var period = Float32(0.1)
+        var wrapped = wrap(Float32(i) * period, period)
+        assert_true(
+            wrapped >= 0 and wrapped < period, String(i, " gives ", wrapped)
+        )
+
+
+def test_fractional_part_stays_below_one() raises -> None:
+    assert_equal(fractional_part(Float32(-1e-9)), 0)
+    assert_equal(fractional_part(-1e-20), 0.0)
+
+
 def test_sign_negative_zero() raises -> None:
     assert_equal(sign(-0.0), 0.0)
 

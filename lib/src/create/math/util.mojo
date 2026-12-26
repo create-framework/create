@@ -135,7 +135,9 @@ def fractional_part[_float32: Bool = True](x: Number32) -> Float32:
 
 def _fractional_part[dtype: DType, //](x: NumberOf[dtype]) -> Scalar[dtype]:
     var number = x._value
-    return number - floor(number)
+    var part = number - floor(number)
+    # Just below a whole number, the part rounds up to 1.
+    return 0.0 if part == 1.0 else part
 
 
 def wrap(value: Number, period: Number) -> Float64:
@@ -155,7 +157,11 @@ def _wrap[
 ](value: NumberOf[dtype], period: NumberOf[dtype]) -> Scalar[dtype]:
     var number = value._value
     var length = period._value
-    return number - floor(number / length) * length
+    var wrapped = number - floor(number / length) * length
+    # Rounding can take a value beside a multiple of the period out of the
+    # range at either end. A period of 0 still gives nan.
+    var part = wrapped / length
+    return 0.0 if part < 0.0 or part >= 1.0 else wrapped
 
 
 def degrees(radians: Number) -> Float64:
