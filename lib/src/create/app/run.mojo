@@ -401,15 +401,6 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
         _ = _run_headless(_RunSettings(settings.title, run), driver)
         return
     var title = settings.title
-    var mode = run.mode
-    var width = run.width
-    var height = run.height
-    var resizable = run.resizable
-    var antialiasing = run.antialiasing
-    var autoscale = run.autoscale
-    var fullscreen = mode == WindowMode.FULLSCREEN
-    var borderless = mode == WindowMode.BORDERLESS
-    var maximized = mode == WindowMode.MAXIMIZED
     if run.backend == RenderBackend.GPU:
         run_gpu(driver, title, run)
         return
@@ -418,19 +409,30 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
             return
     var win = CPUWindow(
         title,
-        width,
-        height,
-        fullscreen,
-        resizable=resizable,
-        borderless=borderless,
-        maximized=maximized,
+        run.width,
+        run.height,
+        fullscreen=run.mode == WindowMode.FULLSCREEN,
+        resizable=run.resizable,
+        borderless=run.mode == WindowMode.BORDERLESS,
+        maximized=run.mode == WindowMode.MAXIMIZED,
     )
+    _run_in(win, driver, title, run)
+
+
+def _run_in(
+    mut win: CPUWindow,
+    mut driver: _Driver,
+    title: String,
+    settings: RunSettings,
+) raises:
+    """Run the program `driver` calls on the CPU backend, in a window already
+    open, which is still open when this returns unless it was closed."""
     # Style and loaded fonts live here rather than in the Canvas, which is
     # rebuilt every frame; the transform stack deliberately does not, so each
     # frame starts unrotated and untranslated.
     var state = _PersistentCanvasState()
-    state._backend[].antialiasing = antialiasing
-    state.color_scheme = run.color_scheme
+    state._backend[].antialiasing = settings.antialiasing
+    state.color_scheme = settings.color_scheme
     # The size the program is authored against is always what the caller asked
     # for, never what the display handed back. In fullscreen SDL ignores the
     # requested size, so seeding this from the window would make the design
@@ -441,11 +443,11 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     # break on a display the author never had. `autoscale=Autoscale.OFF` opts
     # back out.
     var app = App()
-    app.window.set_design_size(width, height)
-    app.window.set_autoscale(autoscale)
+    app.window.set_design_size(settings.width, settings.height)
+    app.window.set_autoscale(settings.autoscale)
     app.window.set_title(title)
-    app.window.set_resizable(resizable)
-    app.window.set_mode(mode)
+    app.window.set_resizable(settings.resizable)
+    app.window.set_mode(settings.mode)
     # The mapping comes from `run`'s arguments and is in place before
     # `__init__`, so a dial `__init__` turns applies from the next frame, as it
     # does from `update`.
@@ -458,4 +460,4 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     _present(win, state)
     # The clock starts in the loop, so a wait here never reaches a delta.
     _ = _apply_window_mode(win, applied, app)
-    _run_loop(driver, win, state^, app, applied^, run.frames)
+    _run_loop(driver, win, state^, app, applied^, settings.frames)

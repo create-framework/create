@@ -29,6 +29,7 @@ from ._sdl import (
 from .event import (
     ClipboardChanged,
     Event,
+    GamepadAdded,
     Quit,
     Resized,
     translate_event,
@@ -141,6 +142,12 @@ trait NativeWindow:
         or let it go; a request, like `set_system_cursor`."""
         ...
 
+    def start_over(mut self) raises:
+        """Forget what the window holds of the run that used it: the events
+        waiting and the pixels. The next `events()` announces the gamepads
+        already connected, as a new window's does."""
+        ...
+
     def settle(mut self) raises:
         """Wait until the window manager has given the window the size its
         mode asks for, so the next frame is drawn at that size."""
@@ -179,6 +186,8 @@ struct _SDLWindow:
     """Each system cursor's handle by `SYSTEM_CURSOR_*` id, created on
     first use and kept: SDL holds no reference to the one it shows. 0 where
     not yet created, or where the driver had none."""
+    var announced: List[Event]
+    """Events of the window's own for the next `events()` to begin with."""
 
     def __init__(
         out self,
@@ -196,6 +205,7 @@ struct _SDLWindow:
         keeps it off the screen on macOS."""
         self.sdl = SDL()
         self.lacks_title_bars = False
+        self.announced = []
         self.cursors = List[Int](length=SDL_SYSTEM_CURSOR_COUNT, fill=0)
         self.sdl.init_subsystems(offscreen)
         self.content_scale = 1.0
@@ -315,6 +325,15 @@ struct _SDLWindow:
         ):
             self.sdl.delay_ms(1)
             self.sdl.pump_events()
+
+    def start_over(mut self) raises:
+        # Drained rather than flushed, so a resize or a closed window among
+        # them still counts.
+        _ = self.events()
+        for id in self.sdl.open_gamepads():
+            self.announced.append(
+                Event(GamepadAdded(Int(id), self.sdl.gamepad_name(id)))
+            )
 
     def set_title(mut self, title: String) raises:
         self.sdl.set_window_title(self.handle, title)
@@ -449,7 +468,8 @@ struct _SDLWindow:
     def events(mut self) raises -> List[Event]:
         """Drains this frame's events; quit closes, resize updates
         `width`/`height`. The owner reacts to the new size afterwards."""
-        var events: List[Event] = []
+        var events = self.announced^
+        self.announced = []
         var buf = Array[UInt8, SDL_EVENT_SIZE](fill=0)
         var ptr = buf.unsafe_ptr()
         while self.sdl.poll_event(ptr):

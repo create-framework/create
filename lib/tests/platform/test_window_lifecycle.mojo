@@ -20,7 +20,7 @@ from create.app._platform import (
     SYSTEM_CURSOR_TEXT,
     SYSTEM_CURSOR_WAIT,
 )
-from create.app._platform import KeyDown
+from create.app._platform import GamepadAdded, KeyDown
 from create.app._platform._sdl import SDL, SDL_EVENT_KEY_DOWN
 from _raw_event import events_without_focus, new_event_buffer
 
@@ -60,6 +60,52 @@ def test_title_resizability_and_mode_change_after_opening() raises -> None:
     w.set_mode(False, False, True)
     w.set_mode(False, False, False)
     assert_true(w.is_open())
+
+
+def test_a_window_starts_over_as_a_new_one() raises -> None:
+    """For a run that takes over the window of the run before: no event or
+    pixel of that run's is left, and the gamepads are announced again."""
+    var w = CPUWindow("t", 8, 8)
+    var id = _attach_gamepad(w)
+    var connected = 0
+    for event in w.events():
+        if event.isa[GamepadAdded]():
+            connected += Int(event[GamepadAdded].id == id)
+    assert_equal(connected, 1)
+    w.pixels()[] = 255
+    var key = new_event_buffer(SDL_EVENT_KEY_DOWN)
+    _ = w._native.sdl.lib.call["SDL_PushEvent", Bool](key.unsafe_ptr())
+
+    w.start_over()
+
+    assert_equal(w.pixels()[], 0)
+    connected = 0
+    for event in w.events():
+        assert_false(event.isa[KeyDown]())
+        if event.isa[GamepadAdded]():
+            connected += Int(event[GamepadAdded].id == id)
+    assert_equal(connected, 1)
+    # Once, not every frame.
+    for event in w.events():
+        assert_false(event.isa[GamepadAdded]())
+    _ = w._native.sdl.lib.call["SDL_DetachVirtualJoystick", Bool](UInt32(id))
+
+
+def _attach_gamepad(window: CPUWindow) raises -> Int:
+    """Connect a gamepad that exists only in SDL, and return its id."""
+    # An `SDL_VirtualJoystickDesc`, which begins with its own size and says
+    # what the pad is at byte 4, and how many axes and buttons it has at 12
+    # and 14. The rest may be 0.
+    var description = Array[UInt64, 17](fill=0)
+    var bytes = description.unsafe_ptr().unsafe_bitcast[UInt8]()
+    bytes.unsafe_bitcast[UInt32]()[] = 136
+    bytes.unsafe_offset(4).unsafe_bitcast[UInt16]()[] = 1
+    bytes.unsafe_offset(12).unsafe_bitcast[UInt16]()[] = 6
+    bytes.unsafe_offset(14).unsafe_bitcast[UInt16]()[] = 15
+    ref sdl = window._native.sdl
+    var id = sdl.lib.call["SDL_AttachVirtualJoystick", UInt32](bytes)
+    assert_true(id != 0, sdl.get_error())
+    return Int(id)
 
 
 def test_a_built_title_reaches_the_window_whole() raises -> None:

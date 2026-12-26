@@ -56,6 +56,12 @@ struct CPUWindow(NativeWindow):
     def settle(mut self) raises:
         self._native.settle()
 
+    def start_over(mut self) raises:
+        self._native.start_over()
+        # A program with the autoclear off draws over the last frame's pixels.
+        for ref byte in self._pixels:
+            byte = 0
+
     def is_open(self) -> Bool:
         return self._native.open
 

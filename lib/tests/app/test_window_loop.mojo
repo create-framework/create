@@ -12,6 +12,7 @@ from create.app._window_loop import (
     _FramePacer,
     _apply_window_dials,
     _frame_rate_cap,
+    _reset_window,
     _apply_window_mode,
     _ShownFrame,
     _wait_if_idle,
@@ -44,6 +45,8 @@ struct CountingWindow(NativeWindow):
     var clipboard_text: String
     var now: Int
     """What `ticks` reads, in nanoseconds; a wait moves it on."""
+    var starts: Int
+    """How many times `start_over` was called."""
     var waits: List[Int]
     """The timeout of each `wait_events`, in milliseconds."""
 
@@ -66,6 +69,7 @@ struct CountingWindow(NativeWindow):
         self.clipboard_writes = 0
         self.clipboard_text = ""
         self.now = 0
+        self.starts = 0
         self.waits = []
 
     def is_open(self) -> Bool:
@@ -85,6 +89,9 @@ struct CountingWindow(NativeWindow):
         seconds: Float64,
     ) raises:
         pass
+
+    def start_over(mut self) raises:
+        self.starts += 1
 
     def events(mut self) raises -> List[Event]:
         return []
@@ -340,6 +347,24 @@ def test_a_widgets_text_input_request_lasts_its_frame() raises -> None:
     _apply_window_dials(win, applied, app)
     assert_equal(win.text_input, False)
     assert_equal(win.text_input_changes, 2)
+
+
+def test_a_reset_window_is_as_a_new_one() raises -> None:
+    var win = CountingWindow()
+    var app = App()
+    var applied = _AppliedWindow(app)
+    app.window.set_cursor(Cursor.CROSSHAIR)
+    _apply_window_dials(win, applied, app)
+    app.window.set_cursor(Cursor.HIDDEN)
+    app.input.lock_mouse()
+    app.input.enable_text_input()
+    _apply_window_dials(win, applied, app)
+    _reset_window(win)
+    assert_true(win.cursor_visible)
+    assert_equal(win.cursor, SYSTEM_CURSOR_ARROW)
+    assert_false(win.mouse_locked)
+    assert_false(win.text_input)
+    assert_equal(win.starts, 1)
 
 
 def test_each_clipboard_write_is_sent_once() raises -> None:

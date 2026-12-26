@@ -54,6 +54,17 @@ struct _AppliedWindow(Movable):
         self.mode = app.window._window_mode
 
 
+def _reset_window[W: NativeWindow](mut win: W) raises:
+    """Make a window one run has used ready for another: as `_AppliedWindow`
+    takes a new one to be, with nothing left of the first run's input or
+    drawing. The title, resizability, and mode are the next run's to set."""
+    win.show_cursor(True)
+    win.set_system_cursor(SYSTEM_CURSOR_ARROW)
+    win.lock_mouse(False)
+    win.set_text_input(False)
+    win.start_over()
+
+
 struct _FramePacer(Movable):
     """When each frame may end under `max_frame_rate`. It keeps a deadline
     that steps on by exactly one frame's length, so the frames average the
