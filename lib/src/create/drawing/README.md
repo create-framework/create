@@ -44,6 +44,7 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_gl.mojo` | GL entry points resolved at runtime; the only file that talks to the driver |
 | `_text.mojo` | `TextRenderer`: the glyph cache and layout both backends place text with; faces are `create.text.Font` |
 | `_gl_backend.mojo` | `GLRenderer`: shader, vertex buffer, glyph atlas, image textures, batching |
+| `_frame_plan.mojo` | `DrawState`: how a GPU batch blends and what it does with the stencil (`StencilUse`), as one value |
 | `_tessellate.mojo` | `RenderCommand` to triangles for the GPU |
 | `_texture_size.mojo` | Pixels averaged down to the largest texture the graphics card takes |
 | `_stroke.mojo` | Stroke alignment for both replays: `stroke_offset` (how far a command grows) and `aligned_stroke` (the command grown so its inset ring lands where `stroke_alignment` says) |
@@ -199,16 +200,17 @@ backend kind to get wrong. Everything a canvas needs, whichever loop presents it
 the CPU either way.
 
 The autoclear is a recorded `ClearPayload`, so every path handles it: the GPU turns it into
-`glClear`, an opaque `canvas.background()` replaces it via `CommandBuffer.record_clear`
-(`_fill_is_opaque`), and a transparent `save_image` masks it out. `Canvas`'s constructor records it
-through `CommandBuffer.open_with_clear`, which sets `autoclear_head` when the clear is the frame's
-first command: the flag then says the first command is still that clear. It is left unset when
-commands were recorded before it, as when a canvas is built over a frame that wasn't presented.
-`canvas.set_autoclear_enabled(...)`, which `enable_autoclear` and `disable_autoclear` call, calls
-`CommandBuffer.set_autoclear`. Switching the autoclear off takes the clear back out, but only while
-`autoclear_head` holds: a `background()` that replaced the clear stays. Switching it on inserts the
-clear at index 0. Either way, it bumps `recorded`. `set_autoclear` asserts that the frame still
-opens with a clear while `autoclear_head` holds, before taking it out.
+`glClear` when nothing is drawn before it, an opaque `canvas.background()` replaces it via
+`CommandBuffer.record_clear` (`_fill_is_opaque`), and a transparent `save_image` masks it out.
+`Canvas`'s constructor records it through `CommandBuffer.open_with_clear`, which sets
+`autoclear_head` when the clear is the frame's first command: the flag then says the first command
+is still that clear. It is left unset when commands were recorded before it, as when a canvas is
+built over a frame that wasn't presented. `canvas.set_autoclear_enabled(...)`, which
+`enable_autoclear` and `disable_autoclear` call, calls `CommandBuffer.set_autoclear`. Switching the
+autoclear off takes the clear back out, but only while `autoclear_head` holds: a `background()` that
+replaced the clear stays. Switching it on inserts the clear at index 0. Either way, it bumps
+`recorded`. `set_autoclear` asserts that the frame still opens with a clear while `autoclear_head`
+holds, before taking it out.
 
 **Whether a frame drew anything** is `Canvas._drew()`, which an on-demand loop reads to keep the
 last image (see the [`app` README](../app/README.md)). The frame canvas's constructor sets
@@ -674,18 +676,20 @@ the same shape cover the same pixels:
   - The rows live in a local `List` that the surfaces point into untracked (`MutUntrackedOrigin`),
     built in full before the first command so it never reallocates under them.
 - **GPU:** the stencil buffer. When `c.clip` differs from what the stencil holds,
-  `GLRenderer._apply_clip` flushes, clears the stencil, and draws the chain outermost first through
-  `_one` with colour writes off. Every clear of the stencil is scissored to the box its writes since
-  the last clear cover (`stencil_box`, grown by each batch drawn into it), rather than the whole
-  frame. Level `d` increments the pixels at `d − 1` that its region covers. An inverted level
-  increments everything at `d − 1`, then decrements its region. Draws then test `EQUAL` to the
-  depth. `glClear` ignores the stencil, so a clipped opaque clear is a quad. The window requests 8
-  stencil bits; `_GLTarget` and the multisampled target attach a depth-stencil renderbuffer. Under
-  multisampling the stencil is per sample, so a GPU clip's edge is antialiased like a shape's, as
-  the CPU's is by coverage. The levels use the stencil's low 7 bits: its top bit marks what a stroke
-  that overlaps itself has painted (see Curves). Disabling `GL_MULTISAMPLE` while writing the
-  stencil would make it hard by the spec, but Mesa's llvmpipe then leaves part of each interior
-  pixel's samples unmarked, so don't retry it without checking on that driver.
+  `GLRenderer._apply_clip` clears the stencil and draws the chain outermost first through `_one`
+  with colour writes off. Every clear of the stencil within a frame is a quad over the box its
+  writes since the last clear cover (`stencil_box`, grown by each batch drawn into it), rather than
+  the whole frame. What each batch does with the stencil is a `StencilUse` (`_frame_plan.mojo`),
+  which `_apply_stencil` turns into OpenGL's settings. Level `d` increments the pixels at `d − 1`
+  that its region covers. An inverted level increments everything at `d − 1`, then decrements its
+  region. Draws then test `EQUAL` to the depth. `glClear` ignores the stencil, so a clipped opaque
+  clear is a quad. The window requests 8 stencil bits; `_GLTarget` and the multisampled target
+  attach a depth-stencil renderbuffer. Under multisampling the stencil is per sample, so a GPU
+  clip's edge is antialiased like a shape's, as the CPU's is by coverage. The levels use the
+  stencil's low 7 bits: its top bit marks what a stroke that overlaps itself has painted (see
+  Curves). Disabling `GL_MULTISAMPLE` while writing the stencil would make it hard by the spec, but
+  Mesa's llvmpipe then leaves part of each interior pixel's samples unmarked, so don't retry it
+  without checking on that driver.
 - Cost: on the GPU, a clip change is a flush plus one draw per level of its chain. On the CPU, each
   clip is one rasterisation of its region per frame (per capture too), plus an index lookup per
   span.
@@ -1126,8 +1130,8 @@ tile.
 The command's `BlendMode` rides on the `Surface` (`_with_blend_mode`, set once in `CpuReplay._one`),
 as does its clip (see Clips), so no raster loop threads either; `blend` and `fill_span` read it and
 share `_blend_lanes` for every mode but `NORMAL`. A new mode goes there and in
-`GLRenderer._blend_mode`. It must be one fixed-function GL blend equation, which is why there is no
-`DIFFERENCE`.
+`GLRenderer._apply_blending`. It must be one fixed-function GL blend equation, which is why there is
+no `DIFFERENCE`.
 
 ## Tiles and threads
 
@@ -1221,19 +1225,20 @@ quantities affine across a triangle, so interpolation evaluates them exactly.
 | `MODE_SHADOW_CAPSULE` | 9 | Blurred round-capped line shadow: `s0` the core's half-length, `s1` the radius |
 | `MODE_IMAGE_FILL` | 10 | Image fill: `uv` the texel coordinate, `s0` the image slot, `s1` 1 to clamp (cover) or 0 to wrap (tiles), `s2, s3` the image's size; samples bilinearly with `texelFetch`, times the colour (the tint) |
 
-A batch breaks only on an opaque clear, more distinct image textures than there are image slots
-(`_IMAGE_SLOTS`, 12), a `BlendMode` change, a clip change (see Clips), or frame end. The glyph atlas
-is on texture unit 0 and gradient ramps on unit 2, neither ever rebound, so text and gradients batch
-with anything; refilling the ramp texture flushes once. Images go on the image slots, units 3 to 14,
-and an image vertex names its slot in `s0`; the shader picks the slot's sampler in a branch, since
-GLSL 3.30 indexes a sampler array by constants alone. `GLRenderer._bind` keeps a texture on its slot
-across frames, and puts a new one on a slot the batch doesn't sample yet, so a batch flushes only
-when it already samples all twelve. A texture is uploaded on unit 1, which no batch samples, so an
-upload needs no flush either. Pixels over `GL_MAX_TEXTURE_SIZE` are averaged down to it there
-(`_upload`), and an image fill's texel coordinates are scaled to match (`_shade_fill`). A blurred
-image shadow's mask, and a blurred Bézier's, sector's, or polygon's, are textures on slots of their
-own like any image's. Blurred text shadows live in the atlas. Per frame, only the viewport is
-written, and only on resize.
+A batch breaks only on more distinct image textures than there are image slots (`_IMAGE_SLOTS`, 12),
+a `BlendMode` change, a clip change (see Clips), or frame end. Blending and clips are both part of
+the batch's `DrawState` (`_frame_plan.mojo`), which `_draw_with` sets and `_flush` applies. The
+glyph atlas is on texture unit 0 and gradient ramps on unit 2, neither ever rebound, so text and
+gradients batch with anything; refilling the ramp texture flushes once. Images go on the image
+slots, units 3 to 14, and an image vertex names its slot in `s0`; the shader picks the slot's
+sampler in a branch, since GLSL 3.30 indexes a sampler array by constants alone. `GLRenderer._bind`
+keeps a texture on its slot across frames, and puts a new one on a slot the batch doesn't sample
+yet, so a batch flushes only when it already samples all twelve. A texture is uploaded on unit 1,
+which no batch samples, so an upload needs no flush either. Pixels over `GL_MAX_TEXTURE_SIZE` are
+averaged down to it there (`_upload`), and an image fill's texel coordinates are scaled to match
+(`_shade_fill`). A blurred image shadow's mask, and a blurred Bézier's, sector's, or polygon's, are
+textures on slots of their own like any image's. Blurred text shadows live in the atlas. Per frame,
+only the viewport is written, and only on resize.
 
 Before optimising: `pixi run benchmark frame` measures ~2 ms/frame at 1920x1080 (vsync off, an RTX
 2070), and `pixi run benchmark gpu --scene <scene>` times what it leaves out: image switches

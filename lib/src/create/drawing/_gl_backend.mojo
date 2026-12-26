@@ -7,11 +7,10 @@ here decides geometry.
 
 **One batch spans as many commands as it can.** The vertex buffer accumulates
 across commands and is flushed only when something makes a shared draw call
-impossible: an opaque `ClearPayload` (which resets the framebuffer, so earlier
-vertices must already have landed), more distinct image textures than there
-are image units (`_IMAGE_SLOTS`; a blurred image shadow's mask counts: it is
-a texture of its own), a change of `BlendMode` (blend state is per draw
-call), and the end of the frame. Solids, glyphs, and images share a batch
+impossible: more distinct image textures than there are image units
+(`_IMAGE_SLOTS`; a blurred image shadow's mask counts: it is a texture of its
+own), a change of `DrawState` (`_frame_plan.mojo`: the blending and the
+stencil are per draw call), and the end of the frame. Solids, glyphs, and images share a batch
 because they sample different things: the atlas is permanently on texture
 unit 0 and images go on units of their own, each vertex naming its unit, so
 an image between two glyphs costs no rebind and text rendered over an image
@@ -30,9 +29,9 @@ of its chain: a few per frame for a typical program, never per command.
 
 **Clearing follows the CPU replay rather than the obvious GL call.**
 `_raster.fill_all` *composites* (a `background` with `a < 255` blends over
-what was already rendered), so only an opaque clear becomes `glClear`. A
-translucent one is a full-drawable quad in the batch, which blends, and an
-`a == 0` one renders nothing at all.
+what was already rendered), so only an opaque clear that nothing has been drawn before
+becomes `glClear`. Any other is a full-drawable quad in the batch, which
+blends, and an `a == 0` one renders nothing at all.
 """
 
 from std.collections import Dict, Optional
@@ -58,8 +57,10 @@ from ._command import (
     RenderCommand,
     covers_pixels,
 )
+from ._frame_plan import PAINTED, DrawState, StencilUse
 from ._gl import (
     GL,
+    GL_ALWAYS,
     GL_ARRAY_BUFFER,
     GL_ELEMENT_ARRAY_BUFFER,
     GL_BLEND,
@@ -106,7 +107,6 @@ from ._gl import (
     GL_RED,
     GL_SRC_ALPHA,
     GL_STENCIL_BUFFER_BIT,
-    GL_SCISSOR_TEST,
     GL_STENCIL_TEST,
     GL_STREAM_DRAW,
     GL_TRUE,
@@ -126,6 +126,7 @@ from ._gl import (
     GL_UNSIGNED_BYTE,
     GL_UNSIGNED_INT,
     GL_VERTEX_SHADER,
+    GL_ZERO,
     _Bytes,
     _Address,
     _Ints,
@@ -200,9 +201,10 @@ from create.color.blend_mode import BlendMode
 from create.color.color import Color
 from create.drawing.gradient import Gradient, _RAMP_SIZE
 
-comptime _PAINTED = 0x80
-"""The stencil bit `GLRenderer._once` marks a painted sample with: the top
-of the 8 every target has, so the clip's levels keep the 7 below it."""
+comptime _EMPTY_BOX = SIMD[DType.float32, 4](
+    Float32.MAX, Float32.MAX, -Float32.MAX, -Float32.MAX
+)
+"""A box around nothing, which growing by another box makes that box."""
 comptime _VERTEX_FLOATS = 10
 """Mirrors `_tessellate._VERTEX_FLOATS`, which the attribute layout below
 unpacks into five attributes: the colour is four normalised bytes in one
@@ -537,7 +539,7 @@ void main() {
         frag_color = vec4(v_color.rgb, v_color.a * max(c, 0.0));
     }
     // Every blend mode but NORMAL is written against premultiplied colour;
-    // see `GLRenderer._blend_mode`.
+    // see `GLRenderer._apply_blending`.
     if (u_premultiply != 0) {
         frag_color.rgb *= frag_color.a;
     }
@@ -782,9 +784,15 @@ struct GLRenderer(Movable):
     var program: UInt32
     var u_viewport: Int32
     var u_premultiply: Int32
-    var blend_mode: BlendMode
-    """The mode the GL blend state is set for. Kept across frames, like
-    `bound`, since nothing else in the library sets blend state."""
+    var state: DrawState
+    """How the vertices accumulated now are to be drawn."""
+    var reference: Int
+    """What `state`'s use of the stencil compares with."""
+    var applied: DrawState
+    """The state OpenGL is set for. A new one's between frames, so whatever
+    else is drawn or cleared then writes every channel and stencil bit."""
+    var applied_reference: Int
+    """The reference OpenGL is set for."""
     var viewport_w: Int
     var viewport_h: Int
     """What `u_viewport` and `glViewport` were last set to. The program, the
@@ -849,11 +857,8 @@ struct GLRenderer(Movable):
     var stencil_box: SIMD[DType.float32, 4]
     """The device pixels, as `(x0, y0, x1, y1)`, the stencil may hold
     anything but 0 in: what was drawn into it since its last clear, which
-    clears only this box. The whole frame when that is unknown, at the
-    start of a `render`."""
-    var stencil_writes: Bool
-    """Whether batches are drawn into the stencil now, so each flush grows
-    `stencil_box` by what it draws."""
+    clears only this box. Empty at the start of a `render`, which clears the
+    whole stencil."""
     var draw_calls: Int
     """Batches flushed by the last `render`. Read by the bench example and the
     Phase 8 performance work; it costs one increment a batch."""
@@ -891,8 +896,7 @@ struct GLRenderer(Movable):
         self.clip = 0
         self.clip_depth = 0
         self.tag = 0
-        self.stencil_box = SIMD[DType.float32, 4](0.0)
-        self.stencil_writes = False
+        self.stencil_box = _EMPTY_BOX
         self.atlas = _gen_object(self.gl.gen_textures)
         self.glyphs = Dict[Int, _AtlasRect]()
         self.shelf_x = _ATLAS_PAD
@@ -922,7 +926,10 @@ struct GLRenderer(Movable):
         self.u_premultiply = _uniform_location(
             self.gl, self.program, "u_premultiply"
         )
-        self.blend_mode = BlendMode.NORMAL
+        self.state = DrawState()
+        self.reference = 0
+        self.applied = DrawState()
+        self.applied_reference = 0
         self._setup_vertex_array()
         self._setup_atlas()
         self._setup_ramps()
@@ -1292,10 +1299,9 @@ struct GLRenderer(Movable):
         self.vertices.clear()
         self.draw_calls = 0
         self.tag = 0
-        # The last frame's marks, or another renderer's, may be anywhere.
-        self.stencil_box = SIMD[DType.float32, 4](
-            0.0, 0.0, Float32(width), Float32(height)
-        )
+        # The last frame's marks may be anywhere.
+        self.gl.clear(GL_STENCIL_BUFFER_BIT)
+        self.stencil_box = _EMPTY_BOX
         for ref c in cmds:
             # A command that covers nothing under its transform is skipped
             # before anything is set or aligned for it, as `CpuReplay._one`
@@ -1306,8 +1312,7 @@ struct GLRenderer(Movable):
                 self._apply_clip(
                     c.clip, clips, images, text, width, height, scale
                 )
-            # An opaque clear draws nothing, so its mode (always `NORMAL`)
-            # must not force a flush; a translucent one sets it in `_clear`.
+            # A clear is always `NORMAL`, which `_clear` sets if it draws.
             if not c.payload.isa[ClearPayload]():
                 self._blend_mode(c.paint.blend_mode)
             # Aligned once, before its shadows, so they see the same shape.
@@ -1325,6 +1330,7 @@ struct GLRenderer(Movable):
                 self._command(c, images, text, width, height, scale)
         self._apply_clip(0, clips, images, text, width, height, scale)
         self._flush()
+        self._apply(DrawState(), 0)
         for name in self.frame_textures:
             self._delete_texture(name)
         self.frame_textures.clear()
@@ -1532,6 +1538,8 @@ struct GLRenderer(Movable):
         )
         var rgba = shade_rect(placed, 0, 0, width, height)
         _ = pixels^
+        var before = self.state
+        self._draw_with(before.replacing(), self.reference)
         var slot = self._frame_texture(rgba, width, height)
         _ = rgba^
         emit_silhouette_mask(
@@ -1544,9 +1552,7 @@ struct GLRenderer(Movable):
             MODE_TEXTURE,
             slot,
         )
-        self.gl.disable(GL_BLEND)
-        self._flush()
-        self.gl.enable(GL_BLEND)
+        self._draw_with(before, self.reference)
 
     def _shade_vertices(
         mut self, c: RenderCommand, first: Int, width: Int, height: Int
@@ -2182,14 +2188,17 @@ struct GLRenderer(Movable):
     ) raises:
         """A `ClearPayload`, composited the way the CPU replay composites it.
 
-        `glClear` ignores the stencil test, so a clipped clear is always a
-        quad, opaque or not."""
+        Only the frame's first clear can be a `glClear`, which wipes what is
+        there and ignores the stencil test. After anything is drawn, or under
+        a clip, an opaque clear is a quad like a translucent one."""
         if color.alpha == 0:
             return
-        if color.alpha == 255 and not clipped:
-            # Opaque: the cheap path, but it wipes the framebuffer, so
-            # anything already batched has to land first.
-            self._flush()
+        if (
+            color.alpha == 255
+            and not clipped
+            and self.draw_calls == 0
+            and self.vertices.index_count() == 0
+        ):
             self.gl.clear_color(
                 Float32(Int(color.red)) / 255.0,
                 Float32(Int(color.green)) / 255.0,
@@ -2229,52 +2238,41 @@ struct GLRenderer(Movable):
         scale: Float64,
     ) raises:
         """Make the stencil hold clip `id` and test every later draw
-        against it, flushing first: the test applies to a whole draw call.
+        against it.
 
         The stencil counts levels: the chain is drawn outermost first, level
-        `d` incrementing exactly the pixels at `d - 1` its region covers, so
-        a pixel ends at the chain's depth only if every level kept it. An
-        inverted level increments everything at `d - 1`, then takes its
-        region back down. Colour writes are off throughout; each region is
-        drawn by `_one`, so its pixels are the ones the shape would paint.
+        `d` raising exactly the pixels at `d - 1` its region covers, so a
+        pixel ends at the chain's depth only if every level kept it. An
+        inverted level raises everything at `d - 1`, then lowers its region
+        again. Nothing is painted throughout; each region is drawn by `_one`,
+        so its pixels are the ones the shape would paint.
         """
-        self._flush()
         self.clip = id
         self.clip_depth = 0
         self.tag = 0
         if id == 0:
-            self.gl.disable(GL_STENCIL_TEST)
+            self._draw_with(self.state.using(StencilUse.NONE), 0)
             return
         var chain = List[Int]()
         var at = id
         while at != 0:
             chain.append(at)
             at = clips[at - 1].parent
-        self.gl.enable(GL_STENCIL_TEST)
         self._clear_stencil()
-        self.gl.color_mask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE)
-        self.stencil_writes = True
         for depth in range(1, len(chain) + 1):
             ref level = clips[chain[len(chain) - depth] - 1]
-            self.gl.stencil_func(GL_EQUAL, Int32(depth - 1), 0xFF)
-            self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_INCR)
+            self._draw_with(self.state.using(StencilUse.RAISE), depth - 1)
             if level.invert:
                 var w = Float64(width)
                 var h = Float64(height)
                 self.vertices.quad(0.0, 0.0, w, 0.0, w, h, 0.0, h, Color.WHITE)
-                self._flush()
-                self.gl.stencil_func(GL_EQUAL, Int32(depth), 0xFF)
-                self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_DECR)
+                self._draw_with(self.state.using(StencilUse.LOWER), depth)
             # A region whose transform can't be undone covers nothing, as
             # `CpuReplay._one` skips it for the CPU's clip rows.
             if covers_pixels(level.region):
                 self._one(level.region, images, text, width, height, scale)
-            self._flush()
-        self.stencil_writes = False
-        self.gl.color_mask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE)
         self.clip_depth = len(chain)
-        self.gl.stencil_func(GL_EQUAL, Int32(self.clip_depth), 0xFF)
-        self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_KEEP)
+        self._draw_with(self.state.using(StencilUse.INSIDE), self.clip_depth)
 
     def _once(mut self, c: RenderCommand, pieces: Pieces, row: Int) raises:
         """Emit `c`'s pieces so that each sample is painted once, however
@@ -2291,76 +2289,91 @@ struct GLRenderer(Movable):
         clearing after each stroke, which cost a clear of the whole
         stencil: only once every 255 strokes, when the values run out.
         """
+        var before = self.state
         if self.clip == 0:
-            self._flush()
             if self.tag == 0 or self.tag == 255:
                 self._clear_stencil()
                 self.tag = 0
             self.tag += 1
-            self.gl.enable(GL_STENCIL_TEST)
-            self.gl.stencil_func(GL_NOTEQUAL, Int32(self.tag), 0xFF)
-            self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_REPLACE)
+            self._draw_with(before.using(StencilUse.TAG), self.tag)
             emit_pieces(self.vertices, c, pieces, row)
-            self.stencil_writes = True
-            self._flush()
-            self.stencil_writes = False
-            self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_KEEP)
-            self.gl.disable(GL_STENCIL_TEST)
+            self._draw_with(before, 0)
             return
         debug_assert(
-            self.clip_depth < _PAINTED,
+            self.clip_depth < PAINTED,
             "the clip is nested too deeply to leave the stencil's top bit",
             " free",
         )
-        self._flush()
-        self.gl.enable(GL_STENCIL_TEST)
-        self.gl.stencil_func(GL_EQUAL, Int32(self.clip_depth), 0xFF)
-        self.gl.stencil_mask(UInt32(_PAINTED))
-        self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_INVERT)
+        self._draw_with(before.using(StencilUse.PAINT_ONCE), self.clip_depth)
         emit_pieces(self.vertices, c, pieces, row)
-        var marked = self.vertices.bounds()
-        self._flush()
-        self._clear_stencil_in(marked)
-        self.gl.stencil_mask(0xFF)
-        self.gl.stencil_op(GL_KEEP, GL_KEEP, GL_KEEP)
-        if self.clip == 0:
-            self.gl.disable(GL_STENCIL_TEST)
+        # The batch holds this command's vertices alone: the state is new.
+        self._clear_stencil_in(self.vertices.bounds(), StencilUse.CLEAR_MARKS)
+        self._draw_with(before, self.clip_depth)
 
-    def _clear_stencil(mut self):
+    def _clear_stencil(mut self) raises:
         """Clear the stencil wherever it may hold anything (`stencil_box`),
         and note that it holds nothing."""
-        self._clear_stencil_in(self.stencil_box)
-        self.stencil_box = SIMD[DType.float32, 4](
-            Float32.MAX, Float32.MAX, -Float32.MAX, -Float32.MAX
-        )
+        # What is batched may write into it, and grows the box once drawn.
+        self._flush()
+        self._clear_stencil_in(self.stencil_box, StencilUse.CLEAR)
+        self.stencil_box = _EMPTY_BOX
 
-    def _clear_stencil_in(mut self, box: SIMD[DType.float32, 4]):
-        """Clear the stencil, through its write mask, over the device pixels
-        `(x0, y0, x1, y1)` `box` touches, and a pixel round them: a clear of
-        the whole stencil, at a clip change or a stroke that overlaps
-        itself, measured as a fifth of a frame of many small clips."""
+    def _clear_stencil_in(
+        mut self, box: SIMD[DType.float32, 4], use: StencilUse
+    ) raises:
+        """Clear what `use` clears of the stencil over the device pixels
+        `(x0, y0, x1, y1)` `box` touches, and a pixel round them, leaving
+        `state` with that use. A clear of the whole stencil, at a clip change
+        or a stroke that overlaps itself, measured as a fifth of a frame of
+        many small clips."""
         if box[0] > box[2] or box[1] > box[3]:
             return
-        var x0 = max(Int(floor(box[0])) - 1, 0)
-        var y0 = max(Int(floor(box[1])) - 1, 0)
-        var x1 = min(Int(ceil(box[2])) + 1, self.viewport_w)
-        var y1 = min(Int(ceil(box[3])) + 1, self.viewport_h)
+        var x0 = max(floor(box[0]) - 1, 0)
+        var y0 = max(floor(box[1]) - 1, 0)
+        var x1 = min(ceil(box[2]) + 1, Float32(self.viewport_w))
+        var y1 = min(ceil(box[3]) + 1, Float32(self.viewport_h))
         if x0 >= x1 or y0 >= y1:
             return
-        # GL counts rows from the bottom.
-        self.gl.scissor(
-            Int32(x0),
-            Int32(self.viewport_h - y1),
-            Int32(x1 - x0),
-            Int32(y1 - y0),
+        self._draw_with(self.state.using(use), 0)
+        var left = Float64(x0)
+        var top = Float64(y0)
+        var right = Float64(x1)
+        var bottom = Float64(y1)
+        self.vertices.quad(
+            left, top, right, top, right, bottom, left, bottom, Color.WHITE
         )
-        self.gl.enable(GL_SCISSOR_TEST)
-        self.gl.clear(GL_STENCIL_BUFFER_BIT)
-        self.gl.disable(GL_SCISSOR_TEST)
 
     def _blend_mode(mut self, mode: BlendMode) raises:
-        """Set the GL blend state for `mode`, flushing first if that changes
-        it: blend state applies to a whole draw call.
+        """Blend the vertices that follow by `mode`."""
+        self._draw_with(self.state.blended(mode), self.reference)
+
+    def _draw_with(mut self, state: DrawState, reference: Int) raises:
+        """Draw the vertices that follow with `state` and `reference`,
+        flushing first if either changes: they apply to a whole draw call."""
+        if state == self.state and reference == self.reference:
+            return
+        self._flush()
+        self.state = state
+        self.reference = reference
+
+    def _apply(mut self, state: DrawState, reference: Int):
+        """Set OpenGL to draw with `state` and `reference`, touching only
+        what differs from what it is set for."""
+        if (
+            state.blend_mode != self.applied.blend_mode
+            or state.replaces != self.applied.replaces
+        ):
+            self._apply_blending(state)
+        if (
+            state.stencil != self.applied.stencil
+            or reference != self.applied_reference
+        ):
+            self._apply_stencil(state.stencil, reference)
+        self.applied = state
+        self.applied_reference = reference
+
+    def _apply_blending(mut self, state: DrawState):
+        """Set the GL blend state for `state`.
 
         `NORMAL` is the straight-alpha `glBlendFunc` set at construction.
         The other modes cannot be written against straight alpha (`MULTIPLY`
@@ -2377,30 +2390,60 @@ struct GLRenderer(Movable):
 
         Alpha is `a + d.a * (1 - a)` for all four, source-over as on the CPU.
         """
-        if mode == self.blend_mode:
+        if state.replaces:
+            self.gl.disable(GL_BLEND)
+            self.gl.uniform_1i(self.u_premultiply, 0)
             return
-        self._flush()
+        self.gl.enable(GL_BLEND)
+        var mode = state.blend_mode
         if mode == BlendMode.NORMAL:
             self.gl.blend_equation_separate(GL_FUNC_ADD, GL_FUNC_ADD)
             self.gl.blend_func(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
             self.gl.uniform_1i(self.u_premultiply, 0)
-        else:
-            var src = GL_ONE
-            var dst = GL_ONE
-            var equation = GL_FUNC_ADD
-            if mode == BlendMode.SUBTRACT:
-                equation = GL_FUNC_REVERSE_SUBTRACT
-            elif mode == BlendMode.MULTIPLY:
-                src = GL_DST_COLOR
-                dst = GL_ONE_MINUS_SRC_ALPHA
-            elif mode == BlendMode.SCREEN:
-                src = GL_ONE_MINUS_DST_COLOR
-            self.gl.blend_equation_separate(equation, GL_FUNC_ADD)
-            self.gl.blend_func_separate(
-                src, dst, GL_ONE, GL_ONE_MINUS_SRC_ALPHA
-            )
-            self.gl.uniform_1i(self.u_premultiply, 1)
-        self.blend_mode = mode
+            return
+        var src = GL_ONE
+        var dst = GL_ONE
+        var equation = GL_FUNC_ADD
+        if mode == BlendMode.SUBTRACT:
+            equation = GL_FUNC_REVERSE_SUBTRACT
+        elif mode == BlendMode.MULTIPLY:
+            src = GL_DST_COLOR
+            dst = GL_ONE_MINUS_SRC_ALPHA
+        elif mode == BlendMode.SCREEN:
+            src = GL_ONE_MINUS_DST_COLOR
+        self.gl.blend_equation_separate(equation, GL_FUNC_ADD)
+        self.gl.blend_func_separate(src, dst, GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
+        self.gl.uniform_1i(self.u_premultiply, 1)
+
+    def _apply_stencil(mut self, use: StencilUse, reference: Int):
+        """Set the GL stencil test, its writes, and the colour writes for
+        `use`."""
+        var color = GL_TRUE if use.paints() else GL_FALSE
+        self.gl.color_mask(color, color, color, color)
+        var marks = (
+            use == StencilUse.PAINT_ONCE or use == StencilUse.CLEAR_MARKS
+        )
+        self.gl.stencil_mask(UInt32(PAINTED if marks else 0xFF))
+        if use == StencilUse.NONE:
+            self.gl.disable(GL_STENCIL_TEST)
+            return
+        self.gl.enable(GL_STENCIL_TEST)
+        var test = GL_EQUAL
+        var passed = GL_KEEP
+        if use == StencilUse.RAISE:
+            passed = GL_INCR
+        elif use == StencilUse.LOWER:
+            passed = GL_DECR
+        elif use == StencilUse.TAG:
+            test = GL_NOTEQUAL
+            passed = GL_REPLACE
+        elif use == StencilUse.PAINT_ONCE:
+            passed = GL_INVERT
+        elif use == StencilUse.CLEAR or use == StencilUse.CLEAR_MARKS:
+            test = GL_ALWAYS
+            passed = GL_ZERO
+        self.gl.stencil_func(test, Int32(reference), 0xFF)
+        self.gl.stencil_op(GL_KEEP, GL_KEEP, passed)
 
     def _flush(mut self) raises:
         """Upload what has accumulated and render it as one batch.
@@ -2414,7 +2457,7 @@ struct GLRenderer(Movable):
         var count = self.vertices.index_count()
         if count == 0:
             return
-        if self.stencil_writes:
+        if self.state.stencil.leaves_values():
             var box = self.vertices.bounds()
             self.stencil_box = SIMD[DType.float32, 4](
                 min(self.stencil_box[0], box[0]),
@@ -2422,6 +2465,8 @@ struct GLRenderer(Movable):
                 max(self.stencil_box[2], box[2]),
                 max(self.stencil_box[3], box[3]),
             )
+        var state = self.state
+        self._apply(state, self.reference)
         var size = len(self.vertices.data) * 4
         var src = Int(self.vertices.data.unsafe_ptr())
         self.gl.bind_buffer(GL_ARRAY_BUFFER, self.vbo)
