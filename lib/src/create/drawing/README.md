@@ -45,6 +45,7 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_text.mojo` | `TextRenderer`: the glyph cache and layout both backends place text with; faces are `create.text.Font` |
 | `_gl_backend.mojo` | `GLRenderer`: shader, vertex buffer, glyph atlas, image textures, batching |
 | `_tessellate.mojo` | `RenderCommand` to triangles for the GPU |
+| `_texture_size.mojo` | Pixels averaged down to the largest texture the graphics card takes |
 | `_stroke.mojo` | Stroke alignment for both replays: `stroke_offset` (how far a command grows) and `aligned_stroke` (the command grown so its inset ring lands where `stroke_alignment` says) |
 | `stroke_cap.mojo` / `stroke_join.mojo` / `stroke_align.mojo` | The public `StrokeCap`, `StrokeJoin`, and `StrokeAlign` enums; `_MITER_LIMIT` |
 | `_join.mojo` | `join_corner`, how every stroker turns the outside of a corner: a mitre's point, a bevel, or an arc; `mitred_corner`, the mitre's point alone where the join is drawn as one, asked first at every joint since it allocates nothing |
@@ -916,7 +917,9 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
   a glyph no longer fits (`GLRenderer._pack`): it flushes the batch, which still reads the old
   glyphs, blanks every texel (`_reset_atlas`) and packs again from the top. A blurred text shadow
   fills it fastest, since each blur gives each glyph a mask of its own: a blur slider dragged across
-  fills it in a few dozen frames.
+  fills it in a few dozen frames. A glyph too large for an empty atlas, about 1000 pixels, gets a
+  texture of its own on an image slot (`GLRenderer._large_glyph`), at most `_LARGE_GLYPH_LIMIT` of
+  them kept.
 - **Lines:** `_measure` caches a string's glyphs and breaks it into `_Line`s at each newline (a
   carriage return takes no glyph) and, given a wrap width in pixels, greedily before the last run of
   spaces that fits, or between glyphs in a word wider than the wrap. `layout` aligns each line on
@@ -1224,9 +1227,11 @@ and an image vertex names its slot in `s0`; the shader picks the slot's sampler 
 GLSL 3.30 indexes a sampler array by constants alone. `GLRenderer._bind` keeps a texture on its slot
 across frames, and puts a new one on a slot the batch doesn't sample yet, so a batch flushes only
 when it already samples all twelve. A texture is uploaded on unit 1, which no batch samples, so an
-upload needs no flush either. A blurred image shadow's mask, and a blurred Bézier's, sector's, or
-polygon's, are textures on slots of their own like any image's. Blurred text shadows live in the
-atlas. Per frame, only the viewport is written, and only on resize.
+upload needs no flush either. Pixels over `GL_MAX_TEXTURE_SIZE` are averaged down to it there
+(`_upload`), and an image fill's texel coordinates are scaled to match (`_shade_fill`). A blurred
+image shadow's mask, and a blurred Bézier's, sector's, or polygon's, are textures on slots of their
+own like any image's. Blurred text shadows live in the atlas. Per frame, only the viewport is
+written, and only on resize.
 
 Before optimising: `pixi run benchmark frame` measures ~2 ms/frame at 1920x1080 (vsync off, an RTX
 2070), and `pixi run benchmark gpu --scene <scene>` times what it leaves out: image switches

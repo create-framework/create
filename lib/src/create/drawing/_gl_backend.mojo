@@ -74,6 +74,7 @@ from ._gl import (
     GL_FRAMEBUFFER,
     GL_FRAMEBUFFER_COMPLETE,
     GL_MAX_SAMPLES,
+    GL_MAX_TEXTURE_SIZE,
     GL_READ_FRAMEBUFFER,
     GL_READ_FRAMEBUFFER_BINDING,
     GL_RENDERBUFFER,
@@ -154,6 +155,7 @@ from ._surface import PlacedSurface
 from ._image_mapping import upright, upright_rect
 from ._interned_image import _InternedImage
 from ._tessellate import (
+    MODE_SILHOUETTE,
     MODE_SOLID,
     MODE_TEXTURE,
     VertexBuffer,
@@ -188,6 +190,7 @@ from ._shadow import (
     shadow_transform,
 )
 from ._text import PlacedGlyph, TextRenderer
+from ._texture_size import shrunk, texture_size
 from ._transform import (
     glyph_transform,
     pixel_scale,
@@ -223,8 +226,13 @@ still renders, at a draw call per refill."""
 
 comptime ATLAS_SIZE = 1024
 """The glyph atlas is square and fixed: a resize would have to re-pack and
-re-upload every glyph mid-frame, and a face large enough to overflow a
-megatexel of coverage is past what this backend is for."""
+re-upload every glyph mid-frame. A glyph too large for it is drawn from a
+texture of its own (`GLRenderer._large_glyph`)."""
+
+comptime _LARGE_GLYPH_LIMIT = 32
+"""Glyphs too large for the atlas kept as textures before they are dropped
+whole. Each takes a megabyte or more, so far fewer than the glyphs an atlas
+holds, but more than a line of text that large shows at once."""
 
 comptime _ATLAS_PAD = 1
 """Texels of blank left between packed glyphs, and before the first one.
@@ -723,6 +731,14 @@ struct _AtlasRect(ImplicitlyCopyable, Movable):
         self.h = h
 
 
+def _fits_atlas(g: PlacedGlyph) -> Bool:
+    """Whether an empty atlas has room for `g`."""
+    return (
+        g.width + 2 * _ATLAS_PAD <= ATLAS_SIZE
+        and _FIRST_SHELF_Y + g.height + _ATLAS_PAD <= ATLAS_SIZE
+    )
+
+
 struct GLRenderer(Movable):
     """Everything the GPU path owns: the entry points, one VAO/VBO, the shader
     program, the glyph atlas, and the vertex buffer they are fed from.
@@ -760,6 +776,9 @@ struct GLRenderer(Movable):
     freed: the atlas is reset whole or not at all."""
     var atlas_generation: Int
     """The `TextRenderer.atlas_generation` these rects were packed against."""
+    var large_glyphs: Dict[Int, UInt32]
+    """Glyph cache key to texture name, for the glyphs too large for the
+    atlas, each with a blank texel all round as the atlas's have."""
     var textures: Dict[Int, UInt32]
     """Backend image id to GL texture name. The id is already the interning
     key on `Resources.images`, so an image rendered a thousand times is one entry
@@ -850,6 +869,7 @@ struct GLRenderer(Movable):
         self.shelf_y = _FIRST_SHELF_Y
         self.shelf_h = 1
         self.atlas_generation = 0
+        self.large_glyphs = Dict[Int, UInt32]()
         self.textures = Dict[Int, UInt32]()
         self.shadow_textures = Dict[Int, UInt32]()
         self.frame_textures = List[UInt32]()
@@ -859,6 +879,7 @@ struct GLRenderer(Movable):
         self.bound = List[UInt32](length=_IMAGE_SLOTS, fill=0)
         self.batch_slots = 0
         self.vertices = VertexBuffer()
+        self.vertices.max_texture_size = self.gl.read_int(GL_MAX_TEXTURE_SIZE)
         self.draw_calls = 0
         self.frame = None
         self.resolved = None
@@ -904,6 +925,8 @@ struct GLRenderer(Movable):
         _delete_object(self.gl.delete_vertex_arrays, self.vao)
         _delete_object(self.gl.delete_textures, self.atlas)
         _delete_object(self.gl.delete_textures, self.ramps)
+        for ref entry in self.large_glyphs.items():
+            _delete_object(self.gl.delete_textures, entry.value)
         for ref entry in self.textures.items():
             _delete_object(self.gl.delete_textures, entry.value)
         for ref entry in self.shadow_textures.items():
@@ -1106,24 +1129,12 @@ struct GLRenderer(Movable):
         last frame's pixels are lost then, as a resized window's are on the
         CPU.
         """
-        var count = min(antialiasing._gpu_samples(), self.max_samples)
         # The masks built on the CPU are antialiased as the CPU would draw
         # them, since multisampling doesn't reach a texture's contents.
         self.grid = antialiasing._cpu_grid()
-        if count < 2:
-            count = 0
         var destination = UInt32(self.gl.read_int(GL_DRAW_FRAMEBUFFER_BINDING))
-        if self.frame:
-            ref target = self.frame.value()
-            if (
-                target.width != width
-                or target.height != height
-                or target.samples != count
-            ):
-                target.delete(self.gl)
-                self.frame = None
-        if not self.frame:
-            self.frame = _FrameTarget(self.gl, width, height, count)
+        self._fit_frame(width, height, antialiasing)
+        var count = self.frame.value().samples
         var fbo = self.frame.value().fbo
         self.gl.bind_framebuffer(GL_FRAMEBUFFER, fbo)
         self._render(cmds, clips, images, text, width, height, scale)
@@ -1144,6 +1155,39 @@ struct GLRenderer(Movable):
         self._copy(source, destination, width, height, size[0], size[1])
         self.drawn = source if stretched else destination
         self.gl.bind_framebuffer(GL_FRAMEBUFFER, destination)
+
+    def prepare(
+        mut self, width: Int, height: Int, antialiasing: Antialiasing
+    ) raises:
+        """Make the framebuffer a frame of `width` x `height` pixels is drawn
+        into ahead of the first `render`, which then uses it. Raises when
+        the graphics card can't, such as when it is short of memory, so a
+        caller can find out before the program is built."""
+        var bound = UInt32(self.gl.read_int(GL_DRAW_FRAMEBUFFER_BINDING))
+        self._fit_frame(width, height, antialiasing)
+        self.gl.bind_framebuffer(GL_FRAMEBUFFER, bound)
+        self.gl.check("making the frame's framebuffer")
+
+    def _fit_frame(
+        mut self, width: Int, height: Int, antialiasing: Antialiasing
+    ) raises:
+        """Make `frame` a target of `width` x `height` pixels multisampled as
+        `antialiasing` says, keeping the one there is if it already is. A
+        new one is left bound."""
+        var count = min(antialiasing._gpu_samples(), self.max_samples)
+        if count < 2:
+            count = 0
+        if self.frame:
+            ref target = self.frame.value()
+            if (
+                target.width == width
+                and target.height == height
+                and target.samples == count
+            ):
+                return
+            target.delete(self.gl)
+            self.frame = None
+        self.frame = _FrameTarget(self.gl, width, height, count)
 
     def _drop_resolved(mut self):
         """Free the resolve target, which only a stretched, multisampled
@@ -1605,8 +1649,11 @@ struct GLRenderer(Movable):
             return
         if text.atlas_generation != self.atlas_generation:
             # The renderer handed its font slots out afresh, so the packed
-            # masks may belong to a face a key no longer names: start over.
+            # masks may belong to a face a key no longer names: start over,
+            # once what is batched has drawn from them.
+            self._flush()
             self._reset_atlas()
+            self._drop_large_glyphs()
             self.atlas_generation = text.atlas_generation
         var m = c.transform
         var sf = text_pixel_scale(m, scale)
@@ -1632,6 +1679,11 @@ struct GLRenderer(Movable):
             return
         comptime inv = 1.0 / Float64(ATLAS_SIZE)
         for ref g in placed:
+            if not _fits_atlas(g):
+                self._large_glyph(
+                    g, text, glyphs, upright, text_style.text_color
+                )
+                continue
             var r = self._pack(g, text)
             var u0 = Float64(r.x) * inv
             var v0 = Float64(r.y) * inv
@@ -1704,24 +1756,10 @@ struct GLRenderer(Movable):
     def _pack(
         mut self, g: PlacedGlyph, mut text: TextRenderer
     ) raises -> _AtlasRect:
-        """The glyph's rect in the atlas, uploading its mask on first sight."""
+        """The rect in the atlas of a glyph that fits it (`_fits_atlas`),
+        uploading its mask on first sight."""
         if g.key in self.glyphs:
             return self.glyphs[g.key]
-        if (
-            g.width + 2 * _ATLAS_PAD > ATLAS_SIZE
-            or _FIRST_SHELF_Y + g.height + _ATLAS_PAD > ATLAS_SIZE
-        ):
-            raise Error(
-                "a glyph of "
-                + String(g.width)
-                + "x"
-                + String(g.height)
-                + " pixels is too large for the "
-                + String(ATLAS_SIZE)
-                + "x"
-                + String(ATLAS_SIZE)
-                + " GL glyph atlas"
-            )
         if not self._fits(g):
             # Full: the glyphs packed so far are drawn, and the atlas starts
             # over, keeping what is still in use by packing it again. A
@@ -1755,6 +1793,86 @@ struct GLRenderer(Movable):
         )
         self.glyphs[g.key] = rect
         return rect
+
+    def _large_glyph(
+        mut self,
+        g: PlacedGlyph,
+        mut text: TextRenderer,
+        glyphs: Transform,
+        upright: Bool,
+        color: Color,
+    ) raises:
+        """Draw a glyph too large for the atlas from a texture of its own,
+        uploaded on first sight. `glyphs` maps the glyph's rect onto the
+        device unless the text is `upright`."""
+        # A blank texel all round, as in the atlas, so a turned glyph's
+        # bilinear reads fade out at its edges.
+        var width = g.width + 2
+        var height = g.height + 2
+        if g.key not in self.large_glyphs:
+            if len(self.large_glyphs) >= _LARGE_GLYPH_LIMIT:
+                # The batch so far may sample a glyph about to be deleted.
+                self._flush()
+                self._drop_large_glyphs()
+            ref mask = text.glyph_mask(g.key)
+            var padded = List[UInt8](length=width * height, fill=0)
+            for row in range(g.height):
+                unsafe_memcpy(
+                    dest=padded.unsafe_ptr().unsafe_offset(
+                        (row + 1) * width + 1
+                    ),
+                    src=mask.unsafe_ptr().unsafe_offset(row * g.width),
+                    count=g.width,
+                )
+            self.large_glyphs[g.key] = self._upload(
+                width,
+                height,
+                Int(padded.unsafe_ptr()),
+                GL_LINEAR,
+                alpha_only=True,
+            )
+            _ = padded^
+        var slot = self._bind(self.large_glyphs[g.key])
+        if upright:
+            emit_silhouette_mask(
+                self.vertices,
+                Float64(g.x - 1),
+                Float64(g.y - 1),
+                Float64(width),
+                Float64(height),
+                color,
+                slot=slot,
+            )
+            return
+        # Half a texel into the blank all round, as `_text` draws one from
+        # the atlas.
+        var u = 0.5 / Float64(width)
+        var v = 0.5 / Float64(height)
+        emit_mapped_glyph(
+            self.vertices,
+            glyphs,
+            Float64(g.x) - 0.5,
+            Float64(g.y) - 0.5,
+            Float64(g.width) + 1.0,
+            Float64(g.height) + 1.0,
+            u,
+            v,
+            1.0 - u,
+            1.0 - v,
+            color,
+            MODE_SILHOUETTE,
+            slot,
+        )
+
+    def _drop_large_glyphs(mut self):
+        """Delete every large glyph's texture. The batch must not sample
+        them: call it after a flush."""
+        for ref entry in self.large_glyphs.items():
+            _delete_object(self.gl.delete_textures, entry.value)
+            for k in range(_IMAGE_SLOTS):
+                if self.bound[k] == entry.value:
+                    self.bound[k] = 0
+        self.large_glyphs.clear()
 
     def _bind(mut self, name: UInt32) raises -> Int:
         """The image slot `name` is on, putting it on one the batch so far
@@ -1954,7 +2072,31 @@ struct GLRenderer(Movable):
         `pixels`, uploaded on `_UPLOAD_UNIT`, which no batch samples, so
         nothing need be flushed first; `_bind` puts it on an image slot.
         With `alpha_only`, `pixels` holds one byte a texel, read as white
-        with that byte in alpha: a quarter of the upload."""
+        with that byte in alpha: a quarter of the upload.
+
+        Pixels wider or taller than the graphics card's largest texture are
+        shrunk to it (`_texture_size.mojo`)."""
+        var limit = self.vertices.max_texture_size
+        var held_width = texture_size(width, limit)
+        var held_height = texture_size(height, limit)
+        if held_width < width or held_height < height:
+            var smaller = shrunk(
+                _Bytes(unsafe_from_address=pixels),
+                width,
+                height,
+                1 if alpha_only else 4,
+                held_width,
+                held_height,
+            )
+            var held = self._upload(
+                held_width,
+                held_height,
+                Int(smaller.unsafe_ptr()),
+                filter,
+                alpha_only,
+            )
+            _ = smaller^
+            return held
         var name = _gen_object(self.gl.gen_textures)
         self.gl.active_texture(GL_TEXTURE0 + UInt32(_UPLOAD_UNIT))
         self.gl.bind_texture(GL_TEXTURE_2D, name)
