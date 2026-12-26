@@ -26,6 +26,7 @@ from std.ffi import _DLHandle
 from std.sys.info import CompilationTarget
 
 from create._library import load_library
+from ._x11 import IgnoredXErrors
 
 comptime _SDL_ABI_MAJOR_VERSION: Int32 = 3
 """Major version this file's `SDL_Event` byte offsets were verified
@@ -585,9 +586,19 @@ struct SDL:
         can't change it (dummy, offscreen) fails rather than doing nothing."""
         return self.lib.call["SDL_SetWindowResizable", Bool](window, enabled)
 
-    def set_window_bordered(self, window: Int, enabled: Bool) -> Bool:
-        """A request, like `set_window_resizable`, and for the same reason."""
-        return self.lib.call["SDL_SetWindowBordered", Bool](window, enabled)
+    def set_window_bordered(self, window: Int, enabled: Bool) raises -> Bool:
+        """A request, like `set_window_resizable`, and for the same reason.
+
+        On X11, SDL gives a focused window the focus again once it has
+        switched the title bar. The window manager can hide the window for a
+        moment just then, to add or remove the title bar, and focusing a hidden
+        window is an X error, which ends the program. So X errors are ignored
+        during the call: SDL waits for the X server's answers before it
+        returns, so the error can't arrive later."""
+        if self.video_driver() != "x11":
+            return self.lib.call["SDL_SetWindowBordered", Bool](window, enabled)
+        with IgnoredXErrors():
+            return self.lib.call["SDL_SetWindowBordered", Bool](window, enabled)
 
     def maximize_window(self, window: Int) -> Bool:
         """A request the window manager may ignore, and some video drivers
