@@ -1,7 +1,7 @@
 #!/bin/sh
 # Offline tests: runs bin/create against a stub pixi on PATH that records how
 # it is called, so argument handling, cleanup, finding the project, and error
-# paths are tested in a second, without the network. tests/e2e.sh tests
+# paths are tested in a few seconds, without the network. tests/e2e.sh tests
 # against the real pixi.
 #
 # Tests that change the environment do it in a subshell, so the change ends
@@ -51,6 +51,21 @@ case $1 in
     run | exec)
         printf 'cwd=%s\n' "$(pwd -P)" >>"$STUB_LOG"
         case "$*" in *"printenv CONDA_PREFIX") printf '%s\n' "$STUB_PREFIX" ;; esac
+        if [ -n "${STUB_EVENTS-}" ]; then
+            # For create watch, what pixi would run does run: the stub mojo
+            # and watchexec below, and the programs that mojo builds.
+            if [ "$1" = exec ]; then
+                # As long as pixi would take to download watchexec, up to 10 s.
+                tries=0
+                while [ -e "${STUB_DOWNLOAD-}" ] && [ "$tries" -lt 200 ]; do
+                    tries=$((tries + 1))
+                    sleep 0.05
+                done
+                [ "$tries" -lt 200 ] || rm "$STUB_DOWNLOAD"
+            fi
+            while [ "$1" != mojo ] && [ "$1" != sh ]; do shift; done
+            "$@"
+        fi
         ;;
     update) : >"$(dirname "$STUB_LOG")/updated" ;;
     upgrade)
@@ -312,14 +327,156 @@ logged "cwd=$dir/demo" "run in a nested workspace"
 
 # --- watch
 
+# A stub mojo, whose program logs that it started, with the first line of the
+# main.mojo it was built from and its arguments, and runs until it is stopped
+# or $STUB_QUIT exists. It fails to build a main.mojo saying `broken`, and
+# waits while $STUB_HOLD exists.
+cat >"$work/bin/mojo" <<'EOF'
+#!/bin/sh
+source=$(head -n 1 main.mojo)
+echo "building $source" >>"$STUB_LOG"
+while [ -e "$STUB_HOLD" ]; do sleep 0.05; done
+if [ "$source" = broken ]; then
+    echo "stub: main.mojo is broken" >&2
+    exit 1
+fi
+for output; do :; done
+cat >"$output" <<PROGRAM
+#!/bin/sh
+trap 'echo "stopped $source" >>"\$STUB_LOG"; exit' TERM
+echo "started $source \$*" >>"\$STUB_LOG"
+while [ ! -e "\$STUB_QUIT" ]; do sleep 0.05; done
+echo "ended $source" >>"\$STUB_LOG"
+PROGRAM
+chmod +x "$output"
+EOF
+# A stub watchexec, which passes on the lines written to $STUB_EVENTS.
+cat >"$work/bin/watchexec" <<'EOF'
+#!/bin/sh
+exec cat "$STUB_EVENTS"
+EOF
+chmod +x "$work/bin/mojo" "$work/bin/watchexec"
+
+# soon <text> <what>: waits until the log has <text>, for 10 seconds at most.
+soon() {
+    waited=0
+    until grep -qF -- "$1" "$STUB_LOG"; do
+        waited=$((waited + 1))
+        if [ "$waited" -gt 200 ]; then
+            fail "$2: no '$1' in $(cat "$STUB_LOG" "$dir/output")"
+            return
+        fi
+        sleep 0.05
+    done
+}
+# count <text> <n> <what>: the log has <text> on <n> lines.
+count() {
+    found=$(grep -cF -- "$1" "$STUB_LOG" || true)
+    [ "$found" -eq "$2" ] || fail "$3: '$1' $found times, not $2: $(cat "$STUB_LOG")"
+}
+# save <text>: saves main.mojo with <text>, and reports the change.
+save() {
+    sleep 0.1
+    echo "$1" >main.mojo
+    echo event >&4
+}
+
 fresh watch
 "$create" new demo >/dev/null
-: >"$STUB_LOG"
-(cd demo && run watch arg && ok "watch")
-logged '[exec][--spec][watchexec>=' "watch"
-logged '[--restart][--exts][mojo]' "watch"
-logged '[--][pixi][run][mojo][run][main.mojo][arg]' "watch"
 (cd demo && run watch --help && ok "watch --help" && says "Usage: create watch" "watch --help")
+(
+    cd demo
+    echo one >main.mojo
+    STUB_EVENTS="$dir/events" STUB_HOLD="$dir/hold" STUB_QUIT="$dir/quit" TMPDIR="$dir/tmp"
+    export STUB_EVENTS STUB_HOLD STUB_QUIT TMPDIR
+    mkdir "$TMPDIR"
+    mkfifo "$STUB_EVENTS"
+    "$create" watch arg 'two words' >"$dir/output" 2>&1 &
+    watcher=$!
+    # Opened to read as well, so opening it never waits.
+    exec 4<>"$STUB_EVENTS"
+
+    soon "started one arg two words" "watch"
+    logged '[exec][--spec][watchexec>=' "watch"
+    logged '[--only-emit-events][--emit-events-to=stdio][--exts][mojo]' "watch"
+
+    # An event with nothing saved builds nothing, and a save builds while the
+    # old program runs on.
+    echo event >&4
+    : >"$STUB_HOLD"
+    save two
+    soon "building two" "watch, on a save"
+    count "building one" 1 "watch, on an event without a save"
+    not_logged "stopped one" "watch, during a build"
+
+    # A save during a build is one more build, however many events it is.
+    save three
+    printf 'event\nevent\n' >&4
+    rm "$STUB_HOLD"
+    soon "started three" "watch, on a save during a build"
+    logged "stopped one" "watch, after a build"
+    logged "stopped two" "watch, after another build"
+
+    # A failed build leaves the program running until one succeeds.
+    save broken
+    soon "building broken" "watch, on a mistake"
+    save four
+    soon "started four" "watch, after a mistake"
+    count "building three" 1 "watch, on several events"
+    awk '/^stopped three/ { stopped = NR } /^building four/ { building = NR }
+        END { exit !(building < stopped) }' "$STUB_LOG" \
+        || fail "watch: a failed build stopped the program: $(cat "$STUB_LOG")"
+    grep -qF 'stub: main.mojo is broken' "$dir/output" || fail "watch hides the compiler's error"
+    ! grep -qF 'Terminated' "$dir/output" || fail "watch shows the shell's report of a stopped program"
+    grep -qF 'create: the build failed' "$dir/output" || fail "watch does not say a build failed"
+
+    # A program that ended starts again after the next save.
+    : >"$STUB_QUIT"
+    soon "ended four" "watch, when the program ends"
+    rm "$STUB_QUIT"
+    echo unused >other.mojo
+    save five
+    soon "started five" "watch, after the program ended"
+
+    # Removing a file is a change too.
+    rm other.mojo
+    echo event >&4
+    soon "stopped five" "watch, after a file is removed"
+    waited=0
+    until [ "$(grep -c "^started five" "$STUB_LOG")" -eq 2 ] || [ "$waited" -gt 200 ]; do
+        waited=$((waited + 1))
+        sleep 0.05
+    done
+    count "started five" 2 "watch, after a file is removed"
+
+    # Stopping it stops the program, and leaves nothing behind.
+    kill "$watcher"
+    if wait "$watcher"; then fail "watch, when stopped, exits 0"; fi
+    count "stopped five" 2 "watch, when stopped"
+    [ -z "$(ls "$TMPDIR")" ] || fail "watch leaves files behind: $(ls "$TMPDIR")"
+)
+
+# Stopping it while pixi still downloads watchexec doesn't wait for that.
+fresh watch-download
+"$create" new demo >/dev/null
+(
+    cd demo
+    echo one >main.mojo
+    STUB_EVENTS="$dir/events" STUB_HOLD="$dir/hold" STUB_QUIT="$dir/quit" TMPDIR="$dir/tmp"
+    STUB_DOWNLOAD="$dir/download"
+    export STUB_EVENTS STUB_HOLD STUB_QUIT TMPDIR STUB_DOWNLOAD
+    mkdir "$TMPDIR"
+    : >"$STUB_DOWNLOAD"
+    "$create" watch >"$dir/output" 2>&1 &
+    watcher=$!
+    soon "started one" "watch, during a download"
+    kill "$watcher"
+    wait "$watcher" || true
+    logged "stopped one" "watch, stopped during a download"
+    [ -e "$STUB_DOWNLOAD" ] || fail "watch waited for the download"
+    [ -z "$(ls "$TMPDIR")" ] || fail "watch, stopped during a download, leaves files behind"
+    rm "$STUB_DOWNLOAD"
+)
 
 # --- build
 
