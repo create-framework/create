@@ -317,7 +317,9 @@ def _run_in(
     settings: RunSettings,
     vsync: Bool,
 ) raises:
-    """`run_gpu`, in a window already open and with its renderer built."""
+    """`run_gpu`, in a window already open and with its renderer built. The
+    renderer is gone when this returns, and the window still open, unless it
+    was closed."""
     var mode = settings.mode
     var width = settings.width
     var height = settings.height

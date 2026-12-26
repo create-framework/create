@@ -100,6 +100,10 @@ struct GPUWindow(NativeWindow):
     def settle(mut self) raises:
         self._native.settle()
 
+    def start_over(mut self) raises:
+        # The pixels are the renderer's, which goes with its run.
+        self._native.start_over()
+
     def is_open(self) -> Bool:
         return self._native.open
 

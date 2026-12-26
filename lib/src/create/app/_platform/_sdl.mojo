@@ -239,6 +239,25 @@ struct SDL:
         if gamepad != 0:
             self.lib.call["SDL_CloseGamepad"](gamepad)
 
+    def open_gamepads(self) raises -> List[UInt32]:
+        """The ids of the gamepads opened and still connected."""
+        var open: List[UInt32] = []
+        if not self._gamepad:
+            return open^
+        var count: Int32 = 0
+        var ids = self.lib.call["SDL_GetGamepads", Int](Pointer(to=count))
+        if ids == 0:
+            return open^
+        var listed = Pointer[UInt32, MutUntrackedOrigin](
+            unsafe_from_address=ids
+        )
+        for i in range(Int(count)):
+            var id = listed[unsafe_offset=i]
+            if self.lib.call["SDL_GetGamepadFromID", Int](id) != 0:
+                open.append(id)
+        self.lib.call["SDL_free"](ids)
+        return open^
+
     def gamepad_name(self, id: UInt32) raises -> String:
         """The open gamepad's product name, or empty if SDL has none."""
         var name = self.lib.call["SDL_GetGamepadNameForID", Int](id)
