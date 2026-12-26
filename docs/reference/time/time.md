@@ -10,9 +10,11 @@ Two clocks run side by side. **Scaled time**, `delta` and `elapsed`, is
 the program's: the time scale slows or speeds it and pausing stops it
 (`app.time.set_scale`, `app.time.pause()`), and every
 `Animator` and `Tween` keeps time by it. Move things by `delta` and they
-slow and pause along with the animations. **Real time**, `real_delta`
-and `real_elapsed`, is the wall clock's and ignores both, for what must
-keep going while the program's time is paused, like a pause menu.
+slow and pause along with the animations. After a slow frame, such as
+one that loads a file, scaled time moves on by at most 0.1 s, so nothing
+leaps ahead. **Real time**, `real_delta` and `real_elapsed`, is the wall
+clock's and ignores all of that, for what must keep going while the
+program's time is paused, like a pause menu.
 
 Owns the previous tick stamp so the frame delta is derived in one place.
 `_start` must seed that stamp before the first `_tick`: the window clock
@@ -23,8 +25,8 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 
 ## Fields
 
-- `delta: Float64`: Seconds of scaled time since the previous frame: multiply motion by this. Zero while the run's time is paused.
-- `elapsed: Float64`: Seconds of scaled time accumulated since the first frame.
+- `delta: Float64`: Seconds of scaled time since the previous frame: multiply motion by this. Zero while the run's time is paused. A frame longer than 0.1 s counts as 0.1 s, before the time scale, so a slow frame is never one huge step. A `set_max_frame_rate` below 20 raises that limit to the length of two of its frames, so they count in full.
+- `elapsed: Float64`: Seconds of scaled time accumulated since the first frame: every `delta` added up, so it falls behind `real_elapsed` after a slow frame.
 - `real_delta: Float64`: Seconds of real time since the previous frame, whatever the time scale.
 - `real_elapsed: Float64`: Seconds of real time accumulated since the first frame.
 

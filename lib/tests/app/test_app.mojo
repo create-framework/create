@@ -39,7 +39,8 @@ def test_advancing_a_frame_publishes_the_run_clock() raises -> None:
     var app = App()
     app.time._start(1_000_000_000)
     app._advance_frame(1_250_000_000)
-    assert_almost_equal(_scaled_now(), 0.25)
+    # A slow frame: scaled time moves on by the limit, real time by it all.
+    assert_almost_equal(_scaled_now(), 0.1)
     assert_almost_equal(_real_now(), 0.25)
 
 
@@ -48,11 +49,11 @@ def test_time_scale_scales_the_next_tick_and_the_run_clock() raises -> None:
     app.time._start(0)
     app.time.set_scale(0.5)
     assert_equal(app.time.scale(), 0.5)
-    app._advance_frame(200_000_000)
-    assert_almost_equal(app.time.delta, 0.1)
-    assert_almost_equal(app.time.real_delta, 0.2)
-    assert_almost_equal(_scaled_now(), 0.1)
-    assert_almost_equal(_real_now(), 0.2)
+    app._advance_frame(80_000_000)
+    assert_almost_equal(app.time.delta, 0.04)
+    assert_almost_equal(app.time.real_delta, 0.08)
+    assert_almost_equal(_scaled_now(), 0.04)
+    assert_almost_equal(_real_now(), 0.08)
 
 
 def test_the_clipboard_follows_the_system() raises -> None:

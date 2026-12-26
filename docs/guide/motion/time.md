@@ -21,6 +21,12 @@ move this frame, so things move at the same speed at any frame rate:
 self.position = self.position + self.velocity * app.time.delta  # velocity in units a second
 ```
 
+**A slow frame counts as at most 0.1 seconds.** Now and then a frame takes far longer than the rest,
+such as one that loads a large file. If `delta` were that long, everything would take one huge step:
+a ball could jump through a wall. So `delta` is never more than 0.1 seconds at normal speed. After a
+slow frame, the program runs slow for a moment, then carries on from where it was. A program whose
+every frame takes longer than that runs in slow motion.
+
 `app.time.elapsed` is the seconds since the run started. Use it for what is worked out afresh from
 the time every frame rather than moved a step at a time, such as an angle that keeps turning:
 `canvas.rotate(app.time.elapsed)`.
@@ -37,8 +43,11 @@ side:
 
 | Field | What it is |
 |---|---|
-| `delta`, `elapsed` | **Scaled time**: the program's, which the time scale slows and a pause stops (below) |
+| `delta`, `elapsed` | **Scaled time**: the program's, which the time scale slows, a pause stops (below), and a slow frame moves on by at most 0.1 seconds |
 | `real_delta`, `real_elapsed` | **Real time**: the seconds that actually passed, whatever the scale or pause |
+
+`elapsed` adds up every `delta`, so it falls behind `real_elapsed` after a slow frame. Use
+`real_elapsed` for what has to keep to the clock on the wall, such as a stopwatch.
 
 Every `Animator` and `Tween` keeps time by `elapsed`, unless it is built on real time (below).
 Nothing needs to update one each frame: each works out where it is from the run's clock whenever it
@@ -56,7 +65,8 @@ is asked.
   default, removes the limit. Most displays already hold a program to their own refresh rate, often
   60 frames a second, so a limit below that slows the program down to the limit, and one above it
   changes nothing. It applies when `update` returns, and headless runs ignore it. A negative limit
-  stops the program.
+  stops the program. With fewer than 20 frames a second, `delta` can be as long as two of those
+  frames rather than 0.1 seconds, so things still move at full speed.
 
 ## Running frames only when something happens
 
@@ -182,8 +192,9 @@ self.position = self.position + self.velocity * app.time.delta  # holds while pa
 ```
 
 The pause is separate from the scale, so unpausing returns to the scale that was set, slow motion
-included. Both apply from the next frame. **Real time**, `app.time.real_delta` and `real_elapsed`,
-ignores both, for what must keep moving while the program's time stands still.
+included. Both apply from the next frame. The scale multiplies `delta` after a slow frame has been
+limited, so at double speed `delta` is at most 0.2 seconds. **Real time**, `app.time.real_delta` and
+`real_elapsed`, ignores both, for what must keep moving while the program's time stands still.
 `app.time.frame_rate()`, recordings, and audio run on real time.
 
 An animator or tween keeps time by scaled time unless it is built on real time, as a pause menu's
