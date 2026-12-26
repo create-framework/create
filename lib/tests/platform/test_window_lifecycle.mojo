@@ -149,6 +149,27 @@ def test_a_changed_content_scale_keeps_the_logical_size() raises -> None:
     assert_equal(w.logical_size()[1], 60.0)
 
 
+def test_a_scale_changed_in_fullscreen_applies_on_leaving_it() raises -> None:
+    var w = CPUWindow("t", 90, 60)
+    w.set_mode(True, False, False)
+    _ = w.events()
+    var fullscreen = w.window_size()
+    w._native.set_content_scale(1.5)
+    w._native.set_content_scale(2.0)
+    _ = w.events()
+    assert_equal(w.window_size()[0], fullscreen[0])
+    assert_equal(w.window_size()[1], fullscreen[1])
+    w.set_mode(False, False, False)
+    _ = w.events()
+    assert_equal(w.window_size()[0], 180)
+    assert_equal(w.window_size()[1], 120)
+    assert_equal(w.logical_size()[0], 90.0)
+    assert_equal(w.logical_size()[1], 60.0)
+    # Applied once: later events leave the size alone.
+    _ = w.events()
+    assert_equal(w.window_size()[0], 180)
+
+
 def test_ticks_monotonic() raises -> None:
     var w = CPUWindow("t", 64, 64)
     var a = w.ticks()
