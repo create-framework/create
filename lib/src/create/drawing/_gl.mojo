@@ -333,8 +333,8 @@ struct GL(Movable):
     var stencil_op: _StencilOp
     var stencil_mask: _StencilMask
     """The stencil buffer holds `canvas.clip`, and marks what a stroke that
-    overlaps itself has painted; see `GLRenderer._apply_clip` and
-    `GLRenderer._once`."""
+    overlaps itself has painted; see `FramePlanner._apply_clip` and
+    `FramePlanner._once`."""
 
     var gen_buffers: _GenObjects
     var bind_buffer: _BindBuffer

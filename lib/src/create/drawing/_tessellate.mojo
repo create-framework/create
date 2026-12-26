@@ -86,7 +86,7 @@ comptime MODE_MASK: Float32 = 1.0
 0 for a turned one, which reads the atlas bilinearly."""
 comptime MODE_TEXTURE: Float32 = 2.0
 """Image: the sampled RGBA multiplies the vertex colour. `s0` is the image
-slot the texture is on (`GLRenderer._bind`)."""
+slot the texture is on (`FramePlanner._bind`)."""
 comptime MODE_SILHOUETTE: Float32 = 3.0
 """Image shadow: the vertex colour, its alpha scaled by the sampled alpha.
 `s0` is the image slot, as for `MODE_TEXTURE`, and `s1` 1 to read the texel
@@ -160,7 +160,7 @@ struct VertexBuffer(Movable):
     segment count."""
     var max_texture_size: Int
     """The most texels a side of a texture may have, which an image larger
-    than that is shrunk to; `GLRenderer` sets it to the graphics card's."""
+    than that is shrunk to; `FramePlanner` sets it to the graphics card's."""
 
     def __init__(out self):
         self.max_texture_size = Int.MAX
@@ -195,13 +195,13 @@ struct VertexBuffer(Movable):
         """Indices: three a triangle."""
         return len(self.indices)
 
-    def bounds(self) -> SIMD[DType.float32, 4]:
-        """The smallest box holding every vertex, as `(x0, y0, x1, y1)`:
-        empty, `x0 > x1`, when there are none."""
+    def bounds(self, first: Int = 0) -> SIMD[DType.float32, 4]:
+        """The smallest box holding every vertex from `first` on, as
+        `(x0, y0, x1, y1)`: empty, `x0 > x1`, when there are none."""
         var low = SIMD[DType.float32, 2](Float32.MAX)
         var high = SIMD[DType.float32, 2](-Float32.MAX)
         var p = self.data.unsafe_ptr()
-        for i in range(len(self.data) // _VERTEX_FLOATS):
+        for i in range(first, self.count()):
             var at = p.unsafe_offset(i * _VERTEX_FLOATS).unsafe_load[width=2]()
             low = min(low, at)
             high = max(high, at)
@@ -465,7 +465,7 @@ def _shade_fill(
     """Turn the fill vertices `c` emitted from `first` on into gradient or
     image ones, when `c` fills with a gradient or an image and `fill_slot`
     holds it: the ramp texture row of a gradient, the image slot of an
-    image (`GLRenderer._fill_slot`).
+    image (`FramePlanner._fill_slot`).
 
     The fill emitters leave every vertex in device pixels, where both a
     gradient's device mapping and an image's texel mapping are affine, so

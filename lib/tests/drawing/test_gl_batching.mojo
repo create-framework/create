@@ -1,7 +1,8 @@
 # GPU-only coverage the CPU-vs-GPU parity test cannot reach, because it renders
 # one shape kind per frame by design: a batch breaks on a change of blending or
 # clip, on more images than there are slots, and at the end of the frame, and
-# none of those are exercised by a single shape. Every case runs through the
+# none of those are exercised by a single shape. Which commands share a batch is
+# `test_frame_plan.mojo`'s, which needs no GL. Every case runs through the
 # GL backend into an offscreen target and skips with no GL context, same as
 # the parity test — and shares its one `GLWindow`, built once per file
 # rather than once per case.
@@ -283,48 +284,6 @@ struct ManyShapes(Program):
                 canvas.rectangle((wx, wy), _CELL - 2.0, _CELL - 2.0)
 
 
-struct RectsAround[bezier: Bool](Program):
-    """Two rects, with a Bézier between them when `bezier` is set."""
-
-    var _unused: Int
-
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        self._unused = 0
-
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        canvas.background(Color.BLACK)
-        canvas.fill(Color.RED)
-        canvas.rectangle((-30.0, 0.0), 20.0, 20.0)
-        comptime if Self.bezier:
-            canvas.bezier((-30, -30), (-10, 30), (10, -30), (30, 30))
-        canvas.rectangle((30.0, 0.0), 20.0, 20.0)
-
-
-struct GradientsAmongSolids[gradients: Bool](Program):
-    """A row of rects, every other one with its own gradient fill when
-    `gradients` is set and solid otherwise."""
-
-    var _unused: Int
-
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        self._unused = 0
-
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        canvas.background(Color.BLACK)
-        canvas.disable_stroke()
-        for i in range(8):
-            comptime if Self.gradients:
-                if i % 2 == 1:
-                    canvas.fill(
-                        Gradient.linear(Color(UInt8(i * 30), 0, 0), Color.BLUE)
-                    )
-                else:
-                    canvas.fill(Color.RED)
-            else:
-                canvas.fill(Color.RED)
-            canvas.rectangle((Float64(i) * 12.0 - 42.0, 0.0), 10.0, 40.0)
-
-
 comptime _RAMP_CELLS_X = 20
 comptime _RAMP_CELLS_Y = 15
 
@@ -390,59 +349,8 @@ def _near(a: Color, b: Color) -> Bool:
     )
 
 
-struct BlurredShapes[shadows: Bool](Program):
-    """One of each analytically blurred kind, with or without its shadow."""
-
-    var _unused: Int
-
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        self._unused = 0
-
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        canvas.background(Color.BLACK)
-        var st = Style(fill=Color.RED, stroke=Color.WHITE, stroke_thickness=3)
-        st = st.with(shadow_enabled=Self.shadows, shadow_blur=8.0)
-        with canvas.style(st):
-            canvas.rectangle((-20.0, 20.0), 20.0, 14.0)
-            canvas.circle((20.0, 20.0), 8.0)
-            canvas.triangle((-30.0, -30.0), (-10.0, -30.0), (-20.0, -10.0))
-            canvas.line((10.0, -30.0), (30.0, -10.0))
-
-
-struct BlurredText[shadows: Bool](Program):
-    """A line of text, with or without a blurred shadow."""
-
-    var _unused: Int
-
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        self._unused = 0
-
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        canvas.background(Color.BLACK)
-        var st = Style(text_color=Color.WHITE, font_size=20)
-        st = st.with(shadow_enabled=Self.shadows, shadow_blur=8.0)
-        with canvas.style(st):
-            canvas.text("shadow", (0.0, 0.0))
-
-
-struct BlurredImage[shadows: Bool](Program):
-    """One image, with or without a blurred shadow."""
-
-    var image: Image
-
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        self.image = Image.solid(20, 20, Color(255, 0, 0))
-
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        canvas.background(Color.BLACK)
-        var st = Style()
-        st = st.with(shadow_enabled=Self.shadows, shadow_blur=8.0)
-        with canvas.style(st):
-            canvas.image(self.image, (0.0, 0.0), 20, 20)
-
-
-struct BlurredBezier[shadows: Bool](Program):
-    """A Bézier between two rects, with or without a blurred shadow."""
+struct BlurredBezier(Program):
+    """A Bézier between two rects, with a blurred shadow."""
 
     var _unused: Int
 
@@ -454,7 +362,7 @@ struct BlurredBezier[shadows: Bool](Program):
         canvas.fill(Color.RED)
         canvas.rectangle((-30.0, 0.0), 20.0, 20.0)
         var st = Style(stroke=Color.GREEN, stroke_thickness=4)
-        st = st.with(shadow_enabled=Self.shadows, shadow_blur=8.0)
+        st = st.with(shadow_enabled=True, shadow_blur=8.0)
         with canvas.style(st):
             canvas.bezier((-30, -30), (-10, 30), (10, -30), (30, 30))
         canvas.rectangle((30.0, 0.0), 20.0, 20.0)
@@ -524,7 +432,7 @@ def _gpu_frame[
 
     var gl = GLRenderer()
     if max_texture_size:
-        gl.vertices.max_texture_size = max_texture_size.value()
+        gl.planner.vertices.max_texture_size = max_texture_size.value()
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     var app = App()
@@ -554,31 +462,6 @@ def _gpu_frame[
     _ = gl^
     _ = target^
     return mem^
-
-
-def _gpu_draw_calls[P: Program](mut win: GLWindow) raises -> Int:
-    """How many draw calls one frame of `P` takes through the GL backend."""
-    var target = _GLTarget(GL(), 100, 100)
-    var gl = GLRenderer()
-    var state = _PersistentCanvasState()
-    var app = App()
-    app.window.set_design_size(100, 100)
-    app.window._set_viewport(state, 100, 100)
-    var host = Slot(_Host[P]())
-    var program = _Driver.of[P](host.address())
-    first_step(program, app, state)
-    state._backend[].present_gpu(gl, 100, 100, state._view.scale)
-    app.time._start(0)
-    app.time._tick(16_000_000)
-    state = step(program, app, state^)
-    state._backend[].present_gpu(gl, 100, 100, state._view.scale)
-    var calls = gl.draw_calls
-    _ = state^
-    _ = program^
-    _ = host^
-    _ = gl^
-    _ = target^
-    return calls
 
 
 struct SweptTextBlur(Program):
@@ -695,20 +578,8 @@ def _a_pattern_background_keeps_its_image(mut win: GLWindow) raises:
     )
 
 
-def _images_share_a_batch_until_the_slots_run_out(mut win: GLWindow) raises:
-    # Each image takes an image slot of its own, so as many images as there
-    # are slots ride in one batch, one more breaks it once, and every image
-    # still blits its own pixels.
-    assert_equal(
-        _gpu_draw_calls[ManyImages[12]](win),
-        _gpu_draw_calls[ManyImages[1]](win),
-        "12 images: extra draw calls",
-    )
-    assert_equal(
-        _gpu_draw_calls[ManyImages[13]](win),
-        _gpu_draw_calls[ManyImages[1]](win) + 1,
-        "13 images: expected one extra draw call",
-    )
+def _more_images_than_slots_each_blit(mut win: GLWindow) raises:
+    # The thirteenth image starts a batch, whose slots are filled afresh.
     var frame = _gpu_frame[ManyImages[13]](win, 140, 20)
     for i in range(13):
         assert_equal(
@@ -829,7 +700,7 @@ def _textures_are_deleted_when_nothing_needs_them(mut win: GLWindow) raises:
     # the image is dropped.
     assert_equal(len(gl.names), kept + 1, "after the frame")
     var ids = List[Int]()
-    for id in gl.textures:
+    for id in gl.planner.textures:
         ids.append(id)
     assert_equal(len(ids), 1, "the image")
     gl.forget_images(ids)
@@ -886,69 +757,13 @@ def _blend_modes_match_the_cpu(mut win: GLWindow) raises:
         )
 
 
-def _blurred_shapes_add_no_draw_calls(mut win: GLWindow) raises:
-    # Blurred shape shadows ride in the shapes' own batch — one quad each, same
-    # texture units, same blend mode — so they add no draw calls.
-    assert_equal(
-        _gpu_draw_calls[BlurredShapes[True]](win),
-        _gpu_draw_calls[BlurredShapes[False]](win),
-        "blurred shadows: extra draw calls",
-    )
-
-
-def _blurred_text_adds_no_draw_calls(mut win: GLWindow) raises:
-    # Blurred glyphs are packed into the atlas beside the sharp ones, so a
-    # blurred text shadow adds no draw call either.
-    assert_equal(
-        _gpu_draw_calls[BlurredText[True]](win),
-        _gpu_draw_calls[BlurredText[False]](win),
-        "blurred text shadow: extra draw calls",
-    )
-
-
-def _a_blurred_image_rides_in_the_batch(mut win: GLWindow) raises:
-    # A blurred image shadow samples a mask texture of its own, on an image
-    # slot beside the image's, so it adds no draw call.
-    assert_equal(
-        _gpu_draw_calls[BlurredImage[True]](win),
-        _gpu_draw_calls[BlurredImage[False]](win),
-        "blurred image shadow: extra draw calls",
-    )
-
-
-def _a_bezier_rides_in_the_batch(mut win: GLWindow) raises:
-    # A Bézier stroke is solid quads like any shape's, so it rides in the batch
-    # it lands in.
-    assert_equal(
-        _gpu_draw_calls[RectsAround[True]](win),
-        _gpu_draw_calls[RectsAround[False]](win),
-        "bezier between rects: extra draw calls",
-    )
-
-
-def _a_blurred_bezier_rides_in_the_batch(mut win: GLWindow) raises:
-    # A blurred Bézier shadow samples a mask texture made for the frame, on
-    # an image slot, so it adds no draw call — and that texture is freed with
+def _a_blurred_bezier_leaves_no_texture(mut win: GLWindow) raises:
+    # The shadow samples a mask texture made for the frame, which is freed with
     # the frame, not left behind by each one.
     assert_equal(
-        _gpu_draw_calls[BlurredBezier[True]](win),
-        _gpu_draw_calls[BlurredBezier[False]](win),
-        "blurred bezier shadow: extra draw calls",
-    )
-    assert_equal(
-        _texture_growth[BlurredBezier[True]](win, 100),
+        _texture_growth[BlurredBezier](win, 100),
         0,
         "blurred bezier shadow: textures leak across frames",
-    )
-
-
-def _gradients_ride_in_the_batch(mut win: GLWindow) raises:
-    # Gradient fills sample a ramp texture that stays bound on its own unit, so
-    # they ride in the batch with solid fills.
-    assert_equal(
-        _gpu_draw_calls[GradientsAmongSolids[True]](win),
-        _gpu_draw_calls[GradientsAmongSolids[False]](win),
-        "gradient fills: extra draw calls",
     )
 
 
@@ -1143,7 +958,7 @@ def test_gl_batching_behaviours() raises -> None:
     _check[_a_clear_under_a_clip_stays_inside_it](win, failures)
     _check[_two_images_both_blit](win, failures)
     _check[_a_pattern_background_keeps_its_image](win, failures)
-    _check[_images_share_a_batch_until_the_slots_run_out](win, failures)
+    _check[_more_images_than_slots_each_blit](win, failures)
     _check[_strokes_over_themselves_composite_once_each](win, failures)
     _check[_a_clip_change_clears_the_last_clip](win, failures)
     _check[_a_clip_after_a_stroke_over_itself_clears_its_marks[False]](
@@ -1157,12 +972,7 @@ def test_gl_batching_behaviours() raises -> None:
     _check[_text_and_an_image_keep_their_units](win, failures)
     _check[_a_full_vertex_buffer_is_reused](win, failures)
     _check[_blend_modes_match_the_cpu](win, failures)
-    _check[_blurred_shapes_add_no_draw_calls](win, failures)
-    _check[_blurred_text_adds_no_draw_calls](win, failures)
-    _check[_a_blurred_image_rides_in_the_batch](win, failures)
-    _check[_a_bezier_rides_in_the_batch](win, failures)
-    _check[_a_blurred_bezier_rides_in_the_batch](win, failures)
-    _check[_gradients_ride_in_the_batch](win, failures)
+    _check[_a_blurred_bezier_leaves_no_texture](win, failures)
     _check[_a_full_ramp_texture_starts_over](win, failures)
     _check[_a_full_glyph_atlas_starts_over](win, failures)
     _check[_glyphs_too_large_for_the_atlas_are_drawn](win, failures)
