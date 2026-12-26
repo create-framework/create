@@ -41,14 +41,15 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_pool.mojo` | `_Pool`, the pthreads the CPU replay draws its tiles on; `thread_count` (`CREATE_THREADS`, or the cores) and `shared_pool`, the process's one pool, with its claim (`claim_shared_pool`) |
 | `_surface.mojo` | `Surface`, the borrowed RGBA view the rasteriser writes, and `MemorySurface`, an owned buffer (headless runs, pixel reads, offscreen canvases); `run_headless` hands its pixels over as an `Image` |
 | `_gif.mojo` | The GIF writer behind `canvas.start_recording`: per-frame quantising (exact up to 256 colours, else median cut, optional Floyd-Steinberg, optionally a transparent index for pixels under half alpha), LZW, frames covering a rectangle of the image with a disposal (`DISPOSE_KEEP`, `DISPOSE_BACKGROUND`), and `GifWriter`, which streams frames to the file |
-| `_gpu.mojo` | `GPU`: a graphics device opened through SDL's GPU API, its functions, and the structs they take; `is_software_renderer`. Nothing draws with it yet |
+| `_gpu.mojo` | `GPU`: a graphics device opened through SDL's GPU API, its functions, and the structs they take; `is_software_renderer` |
+| `_gpu_renderer.mojo` | `GPURenderer`: carries a frame's segments out through SDL's GPU API: pipelines, textures, buffers, and the frame's target. The loops don't use it yet, and it draws no clips, filters, or antialiasing |
 | `_gl.mojo` | GL entry points resolved at runtime; the only file that talks to the driver |
 | `_text.mojo` | `TextRenderer`: the glyph cache and layout both backends place text with; faces are `create.text.Font` |
 | `_frame_planner.mojo` | `FramePlanner`: a frame's commands turned into segments of uploads and draws: batching, clips, the glyph atlas, ramps, and which texture holds what. Calls no graphics API |
 | `_gl_backend.mojo` | `GLRenderer`: carries a frame's segments out: shader, buffers, textures, and the frame's targets |
 | `_frame_plan.mojo` | How the GPU draws, as values: `DrawState`, how a batch blends and what it does with the stencil (`StencilUse`), `TextureUpload`, the pixels a texture is given, `Draw`, a draw call, and `Segment`, a part of a frame |
 | `_tessellate.mojo` | `RenderCommand` to triangles for the GPU |
-| `shaders/`, `_shaders.mojo` | The GPU's shaders for SDL's GPU API, in GLSL 450, and what `pixi run embed-shaders` compiles them to: SPIR-V for Vulkan and Metal's language, embedded in the library. Nothing draws with them yet |
+| `shaders/`, `_shaders.mojo` | The GPU's shaders for SDL's GPU API, in GLSL 450, and what `pixi run embed-shaders` compiles them to: SPIR-V for Vulkan and Metal's language, embedded in the library |
 | `_texture_size.mojo` | Pixels averaged down to the largest texture the graphics card takes |
 | `_stroke.mojo` | Stroke alignment for both replays: `stroke_offset` (how far a command grows) and `aligned_stroke` (the command grown so its inset ring lands where `stroke_alignment` says) |
 | `stroke_cap.mojo` / `stroke_join.mojo` / `stroke_align.mojo` | The public `StrokeCap`, `StrokeJoin`, and `StrokeAlign` enums; `_MITER_LIMIT` |
