@@ -40,6 +40,10 @@ comptime _SETTLE_TIMEOUT_NS: UInt64 = 250_000_000
 """How long `settle` waits for a fullscreen window to cover the display,
 after which the loop goes on with the size the window has."""
 
+comptime _TITLE_BAR_TIMEOUT_NS: UInt64 = 1_000_000_000
+"""How long `set_mode` waits for a title bar to appear before it maximizes the
+window without one. GNOME can take half a second over a program's first."""
+
 # The system cursors `set_system_cursor` takes, named here so that no SDL
 # name leaves the package. The resize ones are named by the line they run
 # along, read left to right with y up: rising is `/`, falling `\`.
@@ -362,9 +366,33 @@ struct _SDLWindow:
         if fullscreen:
             self.sdl.set_window_fullscreen(self.handle, True)
             return
+        var had_title_bar = not self.sdl.is_window_borderless(self.handle)
         _ = self.sdl.set_window_bordered(self.handle, not borderless)
         if maximized:
+            if not had_title_bar:
+                self._wait_for_title_bar()
             _ = self.sdl.maximize_window(self.handle)
+
+    def _wait_for_title_bar(mut self) raises:
+        """Wait on X11 until the window has the title bar it was just given,
+        for at most `_TITLE_BAR_TIMEOUT_NS`, as a window manager may give it
+        none.
+
+        Mutter adds a title bar some time after it is asked to. Maximized
+        before then, the window keeps a size to come back to that is short by
+        the title bar's height, or isn't maximized at all."""
+        if self.sdl.video_driver() != "x11":
+            return
+        var start = self.sdl.get_ticks_ns()
+        while (
+            self.sdl.title_bar_height(self.handle) == 0
+            and self.sdl.get_ticks_ns() - start < _TITLE_BAR_TIMEOUT_NS
+        ):
+            self.sdl.delay_ms(1)
+            self.sdl.pump_events()
+        # SDL can still report the height of an earlier title bar, so wait for
+        # the window to settle too.
+        _ = self.sdl.sync_window(self.handle)
 
     def rumble_gamepad(
         self,
