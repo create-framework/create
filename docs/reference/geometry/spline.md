@@ -45,7 +45,7 @@ Implements `Copyable`, `Curve`, `Deinitable`, `Equatable`, `Geometry`, `Movable`
 def __init__(
     out self,
     var points: List[Point],
-    alpha: Number = SIMD(0.5),
+    alpha: Number = 0.5,
     closed: Bool = False,
 )
 ```

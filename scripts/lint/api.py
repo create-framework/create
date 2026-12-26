@@ -26,6 +26,13 @@ class Struct:
         return self.decl["name"]
 
     @property
+    def source_name(self) -> str:
+        """Its name in the source, `PointOf` for `Point`: scripts/docs.py
+        documents a type generic over its precision under the names a
+        program writes."""
+        return self.decl.get("sourceName", self.name)
+
+    @property
     def traits(self) -> set:
         return {trait["name"] for trait in self.decl.get("parentTraits", [])}
 
@@ -96,7 +103,7 @@ class Api:
         file = self.files.get(struct.path)
         if file is None:
             return 1
-        pattern = re.compile(rf"^struct\s+{re.escape(struct.name)}\b")
+        pattern = re.compile(rf"^(?:struct|comptime)\s+{re.escape(struct.source_name)}\b")
         for number, line in enumerate(file.lines, 1):
             if pattern.match(line):
                 return number
@@ -119,7 +126,7 @@ class Api:
         file = self.files.get(overload.path)
         if file is None:
             return 1
-        owner = overload.owner.name if overload.owner else None
+        owner = overload.owner.source_name if overload.owner else None
         candidates = [
             function
             for function in functions_in(file)

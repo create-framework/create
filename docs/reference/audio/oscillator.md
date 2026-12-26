@@ -28,7 +28,7 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 
 ```mojo
 @staticmethod
-def sine(frequency: Number, amplitude: Number = SIMD(1)) -> Self
+def sine(frequency: Number, amplitude: Number = 1) -> Self
 ```
 
 A sine wave at `frequency` hertz. The program stops unless `frequency` is more than 0 and `amplitude` is 0 or more.
@@ -37,7 +37,7 @@ A sine wave at `frequency` hertz. The program stops unless `frequency` is more t
 
 ```mojo
 @staticmethod
-def square(frequency: Number, amplitude: Number = SIMD(1)) -> Self
+def square(frequency: Number, amplitude: Number = 1) -> Self
 ```
 
 A square wave at `frequency` hertz, half the time up and half down. The program stops unless `frequency` is more than 0 and `amplitude` is 0 or more.
@@ -46,7 +46,7 @@ A square wave at `frequency` hertz, half the time up and half down. The program 
 
 ```mojo
 @staticmethod
-def triangle(frequency: Number, amplitude: Number = SIMD(1)) -> Self
+def triangle(frequency: Number, amplitude: Number = 1) -> Self
 ```
 
 A triangle wave at `frequency` hertz, rising and falling in straight lines. The program stops unless `frequency` is more than 0 and `amplitude` is 0 or more.
@@ -55,7 +55,7 @@ A triangle wave at `frequency` hertz, rising and falling in straight lines. The 
 
 ```mojo
 @staticmethod
-def sawtooth(frequency: Number, amplitude: Number = SIMD(1)) -> Self
+def sawtooth(frequency: Number, amplitude: Number = 1) -> Self
 ```
 
 A sawtooth wave at `frequency` hertz, rising in a straight line and dropping at once. The program stops unless `frequency` is more than 0 and `amplitude` is 0 or more.
@@ -64,7 +64,7 @@ A sawtooth wave at `frequency` hertz, rising in a straight line and dropping at 
 
 ```mojo
 @staticmethod
-def white_noise(amplitude: Number = SIMD(1)) -> Self
+def white_noise(amplitude: Number = 1) -> Self
 ```
 
 White noise: random samples, every pitch equally loud. The program stops unless `amplitude` is 0 or more.
@@ -73,7 +73,7 @@ White noise: random samples, every pitch equally loud. The program stops unless 
 
 ```mojo
 @staticmethod
-def pink_noise(amplitude: Number = SIMD(1)) -> Self
+def pink_noise(amplitude: Number = 1) -> Self
 ```
 
 Pink noise: white noise filtered so each octave is as loud as the next, which sounds deeper and more even. The program stops unless `amplitude` is 0 or more.

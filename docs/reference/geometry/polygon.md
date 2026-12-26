@@ -57,7 +57,7 @@ def regular(
     position: Point,
     radius: Number,
     sides: Int,
-    start_angle: Number = SIMD(1.5707963267948966),
+    start_angle: Number = 1.5707963267948966,
     *,
     corner_radius: OptionalNumber = SIMD(0),
 ) -> Self
@@ -74,7 +74,7 @@ def star(
     radius: Number,
     inner_radius: Number,
     tips: Int,
-    start_angle: Number = SIMD(1.5707963267948966),
+    start_angle: Number = 1.5707963267948966,
     *,
     corner_radius: OptionalNumber = SIMD(0),
 ) -> Self

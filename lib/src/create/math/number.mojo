@@ -1,4 +1,12 @@
-struct Number(
+comptime Number = NumberOf[.float64]
+comptime Number32 = NumberOf[.float32]
+"""A number given to one of Create's `Float32` types, such as the `x` and `y`
+of a `Vector32`: a `Float32`, an `Int`, a `UInt8`, or a number written out,
+such as `1.5`. It doesn't take a `Float64` variable: write `Float32(x)`, so
+that where digits are dropped stays visible."""
+
+
+struct NumberOf[dtype: DType](
     Copyable,
     Floatable,
     ImplicitlyCopyable,
@@ -32,27 +40,37 @@ struct Number(
     A number that may be left out is an `OptionalNumber`.
     """
 
-    var _value: Float64
+    var _value: Scalar[Self.dtype]
 
     @implicit
-    def __init__(out self, value: Float64):
+    def __init__(out self, value: Scalar[Self.dtype]):
         self._value = value
 
     @implicit
+    def __init__(out self, value: FloatLiteral):
+        self._value = Scalar[Self.dtype](value)
+
+    @implicit
     def __init__(out self, value: Int):
-        self._value = Float64(value)
+        self._value = Scalar[Self.dtype](value)
 
     @implicit
     def __init__(out self, value: IntLiteral):
-        self._value = Float64(value)
+        self._value = Scalar[Self.dtype](value)
 
     @implicit
     def __init__(out self, value: UInt8):
-        self._value = Float64(Int(value))
+        self._value = Scalar[Self.dtype](Int(value))
 
     def __float__(self) -> Float64:
         """The number, read with `Float64(n)`."""
-        return self._value
+        return Float64(self._value)
 
     def write_to(self, mut writer: Some[Writer]):
-        writer.write("Number(", self._value, ")")
+        writer.write(_name[Self.dtype]("Number"), "(", self._value, ")")
+
+
+def _name[dtype: DType](name: StaticString) -> String:
+    """The public name of `name`'s type in `dtype`: `Point` for `Float64`, and
+    `Point32` for `Float32`."""
+    return String(name, "32") if dtype == DType.float32 else String(name)

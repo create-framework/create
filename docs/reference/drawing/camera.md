@@ -30,9 +30,9 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 @staticmethod
 def __init__(
     out self,
-    position: Point = Point(Number(SIMD(0)), Number(SIMD(0))),
-    zoom: Number = SIMD(1),
-    rotation: Number = SIMD(0),
+    position: Point = Point(Number(0), Number(0)),
+    zoom: Number = 1,
+    rotation: Number = 0,
 )
 ```
 
@@ -78,7 +78,7 @@ def follow(
     target: Point,
     delta: Number,
     *,
-    half_life: Number = SIMD(0.14999999999999999),
+    half_life: Number = 0.14999999999999999,
 )
 ```
 
@@ -99,7 +99,7 @@ def follow(
     delta: Number,
     *,
     dead_zone: Rectangle,
-    half_life: Number = SIMD(0.14999999999999999),
+    half_life: Number = 0.14999999999999999,
 )
 ```
 

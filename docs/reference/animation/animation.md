@@ -23,7 +23,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`.
 
 ```mojo
 @staticmethod
-def __init__(out self, var frames: List[Image], fps: Number = SIMD(12))
+def __init__(out self, var frames: List[Image], fps: Number = 12)
 ```
 
 Build an animation from frames already in memory.
@@ -41,7 +41,7 @@ def from_sheet(
     frame_height: Int,
     start: Int = Int(0),
     count: Int = Int(0),
-    fps: Number = SIMD(12),
+    fps: Number = 12,
 ) raises -> Self
 ```
 
@@ -66,7 +66,7 @@ is harder to notice than a failed load.
 
 ```mojo
 @staticmethod
-def from_folder(path: String, fps: Number = SIMD(12)) raises -> Self
+def from_folder(path: String, fps: Number = 12) raises -> Self
 ```
 
 Load every image in a directory as a frame, in natural order.

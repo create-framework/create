@@ -37,6 +37,8 @@ Implements `Copyable`, `Deinitable`, `Floatable`, `ImplicitlyCopyable`, `Movable
 @staticmethod
 def __init__(value: Float64) -> Self
 @staticmethod
+def __init__(value: FloatLiteral) -> Self
+@staticmethod
 def __init__(value: Int) -> Self
 @staticmethod
 def __init__(value: IntLiteral) -> Self

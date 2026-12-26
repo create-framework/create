@@ -35,8 +35,8 @@ def __init__(
     out self,
     *,
     translation: Vector = Vector.ZERO,
-    rotation: Number = SIMD(0),
-    scale: Number = SIMD(1),
+    rotation: Number = 0,
+    scale: Number = 1,
 )
 ```
 
@@ -48,7 +48,7 @@ def __init__(
     out self,
     *,
     translation: Vector = Vector.ZERO,
-    rotation: Number = SIMD(0),
+    rotation: Number = 0,
     scale_x: Number,
     scale_y: Number,
 )

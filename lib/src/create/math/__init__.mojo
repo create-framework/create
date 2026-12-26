@@ -31,10 +31,10 @@ from .functions import (
     is_finite,
 )
 from .easing import Easing, ease
-from .point import Point
-from .number import Number
+from .point import Point, Point32
+from .number import Number, Number32
 from .optional_number import OptionalNumber
-from .vector import Vector
+from .vector import Vector, Vector32
 from .transform import Transform
 from .matrix import Matrix, identity, inverse
 from .random import Random

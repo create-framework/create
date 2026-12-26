@@ -202,7 +202,87 @@ def run_mojo_doc() -> dict:
     subprocess.run(
         ["mojo", "doc", "lib/src/create", "-o", str(output)], cwd=ROOT, check=True
     )
-    return json.loads(output.read_text())
+    doc = with_named_precisions(json.loads(output.read_text()))
+    output.write_text(json.dumps(doc))
+    return doc
+
+
+# A name for one precision of a type generic over it, `PointOf[.float64]`.
+PRECISION = re.compile(r"(\w+Of)\[\.(float64|float32)\]")
+
+
+def with_named_precisions(doc: dict) -> dict:
+    """The JSON with each type that is generic over its precision under the
+    names a program writes. `Point` is `PointOf[.float64]`, so `PointOf` is
+    documented as `Point`, a `Float64` type like any other, and `Point32` as a
+    type of its own, whose page says it does the same in `Float32`. Every
+    signature is written with those names too. A struct keeps the name it has
+    in the source as `sourceName`, which the lint finds its line by."""
+    modules = [m for p in doc["decl"]["packages"] for m in p["modules"]]
+    names = {}
+    for module in modules:
+        for alias in module.get("aliases", []):
+            if match := PRECISION.fullmatch(alias["value"]):
+                names[match.groups()] = alias["name"]
+    generics = {generic for generic, _ in names}
+
+    def named(text: str) -> str:
+        text = PRECISION.sub(lambda m: names.get(m.groups(), m.group()), text)
+        # A default value leaves the precision out: `PointOf(NumberOf(0), …)`.
+        for generic in generics:
+            text = text.replace(f"{generic}(", f"{names[generic, 'float64']}(")
+        return text
+
+    def in_float64(text: str) -> str:
+        """Text from inside a generic type, as its `Float64` form reads."""
+        text = text.replace("[other: DType, //]", "")
+        text = text.replace("Scalar[dtype]", "Float64")
+        for generic in generics:
+            text = text.replace(f"{generic}[dtype]", names[generic, "float64"])
+            text = text.replace(f"{generic}[other]", names[generic, "float32"])
+        return text
+
+    for module in modules:
+        structs, traits = [], {}
+        for struct in module.get("structs", []):
+            generic = struct["name"]
+            if generic not in generics:
+                structs.append(struct)
+                continue
+            for function in struct["functions"]:
+                # An overload only the `Float32` form has says so.
+                function["overloads"] = [
+                    overload
+                    for overload in function["overloads"]
+                    if "where (dtype == DType.float32)" not in overload["signature"]
+                ]
+            struct = rewritten(struct, in_float64)
+            name = names[generic, "float64"]
+            struct |= {"name": name, "sourceName": generic, "parameters": []}
+            struct["signature"] = f"struct {name}"
+            traits[generic] = struct["parentTraits"]
+            structs.append(struct)
+        aliases = []
+        for alias in module.get("aliases", []):
+            match = PRECISION.fullmatch(alias["value"])
+            if not match:
+                aliases.append(alias)
+            elif match.group(2) == "float32":
+                shared = {"parentTraits": traits[match.group(1)]}
+                structs.append(alias | {"kind": "struct"} | shared)
+        module["structs"], module["aliases"] = structs, aliases
+    return rewritten(doc, named)
+
+
+def rewritten(value, change):
+    """`value`, from `mojo doc`'s JSON, with `change` made to every string."""
+    if isinstance(value, str):
+        return change(value)
+    if isinstance(value, list):
+        return [rewritten(item, change) for item in value]
+    if isinstance(value, dict):
+        return {key: rewritten(item, change) for key, item in value.items()}
+    return value
 
 
 # Links -----------------------------------------------------------------------

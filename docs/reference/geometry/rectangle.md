@@ -245,7 +245,7 @@ canvas.draw(canvas.bounds().inset(8))
 ### `rows`
 
 ```mojo
-def rows(self, count: Int, *, gap: Number = SIMD(0)) -> List[Self]
+def rows(self, count: Int, *, gap: Number = 0) -> List[Self]
 ```
 
 The rectangle cut into `count` rows of equal height, the top one first, with `gap` between each row and the next.
@@ -257,7 +257,7 @@ for bar in Rectangle((0, 0), 300, 200).rows(3, gap=10):
 ```
 
 ```mojo
-def rows(self, *, weights: List[Float64], gap: Number = SIMD(0)) -> List[Self]
+def rows(self, *, weights: List[Float64], gap: Number = 0) -> List[Self]
 ```
 
 The rectangle cut into one row for each weight, the top one first, with `gap` between each row and the next. The rows share the height left after the gaps in proportion to their weights, so `weights=[1, 3]` gives the top row a quarter of it and the bottom one three quarters.
@@ -265,7 +265,7 @@ The rectangle cut into one row for each weight, the top one first, with `gap` be
 ### `columns`
 
 ```mojo
-def columns(self, count: Int, *, gap: Number = SIMD(0)) -> List[Self]
+def columns(self, count: Int, *, gap: Number = 0) -> List[Self]
 ```
 
 The rectangle cut into `count` columns of equal width, the left one first, with `gap` between each column and the next.
@@ -277,7 +277,7 @@ for cell in Rectangle((0, 0), 400, 60).columns(4, gap=8):
 ```
 
 ```mojo
-def columns(self, *, weights: List[Float64], gap: Number = SIMD(0)) -> List[Self]
+def columns(self, *, weights: List[Float64], gap: Number = 0) -> List[Self]
 ```
 
 The rectangle cut into one column for each weight, the left one first, with `gap` between each column and the next. The columns share the width left after the gaps in proportion to their weights, so `weights=[1, 3]` gives the left column a quarter of it and the right one three quarters.

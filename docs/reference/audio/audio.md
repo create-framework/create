@@ -55,8 +55,8 @@ Set `playback`'s own volume, which `volume()` scales: a playback at `0.5` under 
 def play(
     mut self,
     sound: Sound,
-    volume: Number = SIMD(1),
-    speed: Number = SIMD(1),
+    volume: Number = 1,
+    speed: Number = 1,
     at: OptionalNumber = None,
 ) raises -> Playback
 ```
@@ -67,7 +67,7 @@ Play `sound` once, as a new `Playback` at its own `volume` and `speed`; it is st
 def play(
     mut self,
     synth: Synth,
-    volume: Number = SIMD(1),
+    volume: Number = 1,
     at: OptionalNumber = None,
 ) raises -> Playback
 ```
@@ -80,8 +80,8 @@ Play `synth` live, as a new `Playback` at its own `volume`: its envelope rises a
 def loop(
     mut self,
     sound: Sound,
-    volume: Number = SIMD(1),
-    speed: Number = SIMD(1),
+    volume: Number = 1,
+    speed: Number = 1,
     at: OptionalNumber = None,
 ) raises -> Playback
 ```

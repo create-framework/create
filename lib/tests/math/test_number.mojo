@@ -1,5 +1,5 @@
 from std.testing import TestSuite, assert_equal
-from create.math import Number, OptionalNumber, Point, Vector, lerp
+from create.math import Number, Number32, OptionalNumber, Point, Vector, lerp
 from create.geometry import Circle, Rectangle
 
 
@@ -36,6 +36,13 @@ def test_library_parameters_take_int_variables() raises -> None:
 
 def test_prints_as_written() raises -> None:
     assert_equal(String(Number(12)), "Number(12.0)")
+
+
+def test_number32_takes_a_float32() raises -> None:
+    var number: Number32 = Float32(1.5)
+    assert_equal(Float64(number), 1.5)
+    number = 2
+    assert_equal(String(number), "Number32(2.0)")
 
 
 def main() raises:

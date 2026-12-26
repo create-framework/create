@@ -30,7 +30,7 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 
 ```mojo
 @staticmethod
-def low_pass(cutoff: Number, resonance: Number = SIMD(0.70699999999999996)) -> Self
+def low_pass(cutoff: Number, resonance: Number = 0.70699999999999996) -> Self
 ```
 
 A filter letting through what is below `cutoff` hertz. The program stops unless `cutoff` and `resonance` are more than 0.
@@ -39,7 +39,7 @@ A filter letting through what is below `cutoff` hertz. The program stops unless 
 
 ```mojo
 @staticmethod
-def high_pass(cutoff: Number, resonance: Number = SIMD(0.70699999999999996)) -> Self
+def high_pass(cutoff: Number, resonance: Number = 0.70699999999999996) -> Self
 ```
 
 A filter letting through what is above `cutoff` hertz. The program stops unless `cutoff` and `resonance` are more than 0.
