@@ -6,7 +6,7 @@ from .event import Event
 comptime _BYTES_PER_PIXEL = 4
 
 
-struct CPUWindow(NativeWindow):
+struct CPUWindow(Movable, NativeWindow):
     var _native: _SDLWindow
     var _width: Int
     """The pixel buffer's size, which the run loop sets with `resize`. At

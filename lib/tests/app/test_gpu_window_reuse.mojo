@@ -26,7 +26,7 @@ def _renderer(win: GPUWindow) raises -> GPURenderer:
 def _run_in_window[P: Program](mut win: GPUWindow) raises:
     var host = Slot(_Host[P]())
     var driver = _Driver.of[P](host.address())
-    _run_in(
+    _ = _run_in(
         win,
         _renderer(win),
         driver,

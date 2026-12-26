@@ -32,7 +32,7 @@ struct HeadlessVideo(Movable):
             pass
 
 
-struct GPUWindow(NativeWindow):
+struct GPUWindow(Movable, NativeWindow):
     """A window for a `GPURenderer` to show frames in.
 
     The renderer must be destroyed first: it holds on to the window until it

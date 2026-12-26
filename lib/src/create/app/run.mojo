@@ -23,6 +23,8 @@ from .program import Program
 from .window_mode import WindowMode
 from ._run_gpu import run_gpu, run_gpu_on_hardware
 from ._driver import _Driver, _Host, _Run, _RunSettings
+from ._kept_window import _KeptWindow, _kept_windows
+from ._reload import _reload
 from .headless import _run_headless
 from .run_settings import RunSettings, _check_frames, _more
 from create._native import Slot, address, check, entry
@@ -105,7 +107,10 @@ def _run_loop(
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
     while (
-        win.is_open() and not app.window._closing and _more(frames_run, frames)
+        win.is_open()
+        and not app.window._closing
+        and _more(frames_run, frames)
+        and not _reload()[].check()
     ):
         frames_run += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
@@ -118,6 +123,8 @@ def _run_loop(
             )
             + settling
         )
+        if _reload()[].is_pending():
+            break
         # Dimensions are refreshed before events so pointer positions are
         # mapped with this frame's scale, not the previous one's.
         var pointer_scale = _update_dimensions(win, state, app)
@@ -393,7 +400,12 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
 
     The backend is a branch, taken once, rather than a value the loop holds,
     because Mojo has no dynamic trait dispatch: each loop calls its own
-    replay directly."""
+    replay directly.
+
+    While a reload is pending, the program is on its way out, so a further
+    `run` in its `main` returns at once."""
+    if _reload()[].is_pending():
+        return
     var run = settings.settings
     if settings.command_line:
         run = RunSettings.from_arguments(run)
@@ -401,22 +413,34 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
         _ = _run_headless(_RunSettings(settings.title, run), driver)
         return
     var title = settings.title
+    ref windows = _kept_windows()[]
+    windows.close_unless_for(run.backend)
     if run.backend == RenderBackend.GPU:
         run_gpu(driver, title, run)
         return
-    if run.backend == RenderBackend.AUTO:
+    if run.backend == RenderBackend.AUTO and not windows.cpu:
         if run_gpu_on_hardware(driver, title, run):
             return
-    var win = CPUWindow(
-        title,
-        run.width,
-        run.height,
-        fullscreen=run.mode == WindowMode.FULLSCREEN,
-        resizable=run.resizable,
-        borderless=run.mode == WindowMode.BORDERLESS,
-        maximized=run.mode == WindowMode.MAXIMIZED,
-    )
-    _run_in(win, driver, title, run)
+    var kept: _KeptWindow[CPUWindow]
+    if windows.cpu:
+        kept = windows.cpu.take()
+        run = kept.fit(title, run)
+    else:
+        kept = _KeptWindow(
+            CPUWindow(
+                title,
+                run.width,
+                run.height,
+                fullscreen=run.mode == WindowMode.FULLSCREEN,
+                resizable=run.resizable,
+                borderless=run.mode == WindowMode.BORDERLESS,
+                maximized=run.mode == WindowMode.MAXIMIZED,
+            ),
+            run,
+        )
+    kept.mode = _run_in(kept.window, driver, title, run)
+    if _reload()[].is_pending():
+        windows.cpu = kept^
 
 
 def _run_in(
@@ -424,9 +448,10 @@ def _run_in(
     mut driver: _Driver,
     title: String,
     settings: RunSettings,
-) raises:
+) raises -> WindowMode:
     """Run the program `driver` calls on the CPU backend, in a window already
-    open, which is still open when this returns unless it was closed."""
+    open, which is still open when this returns unless it was closed. Return
+    the mode the program left the window in."""
     # Style and loaded fonts live here rather than in the Canvas, which is
     # rebuilt every frame; the transform stack deliberately does not, so each
     # frame starts unrotated and untranslated.
@@ -461,3 +486,4 @@ def _run_in(
     # The clock starts in the loop, so a wait here never reaches a delta.
     _ = _apply_window_mode(win, applied, app)
     _run_loop(driver, win, state^, app, applied^, settings.frames)
+    return app.window._window_mode
