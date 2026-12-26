@@ -36,7 +36,7 @@ blends, and an `a == 0` one renders nothing at all.
 
 from std.collections import Dict, Optional
 from std.math import ceil, floor
-from std.memory import unsafe_memcpy
+from std.memory import ArcPointer, unsafe_memcpy
 
 from create._bytes import cstr
 from create.math.transform import Transform
@@ -57,7 +57,16 @@ from ._command import (
     RenderCommand,
     covers_pixels,
 )
-from ._frame_plan import PAINTED, DrawState, StencilUse
+from ._frame_plan import (
+    ATLAS_TEXTURE,
+    FIRST_TEXTURE,
+    PAINTED,
+    RAMP_TEXTURE,
+    DrawState,
+    StencilUse,
+    TextureFormat,
+    TextureUpload,
+)
 from ._gl import (
     GL,
     GL_ALWAYS,
@@ -137,7 +146,6 @@ from create.image._blur import blur_reach
 from .antialiasing import Antialiasing
 from ._blur import (
     SHADOW_MASK_LIMIT,
-    BlurredMask,
     PlacedMask,
     blur_image_alpha,
     shadow_mask_key,
@@ -760,6 +768,14 @@ struct _AtlasRect(ImplicitlyCopyable, Movable):
         self.h = h
 
 
+def _blank_atlas() -> List[UInt8]:
+    """The atlas's texels with no glyph packed: blank but for the opaque one
+    at `(0, 0)`."""
+    var texels = List[UInt8](length=ATLAS_SIZE * ATLAS_SIZE, fill=0)
+    texels[0] = 255
+    return texels^
+
+
 def _fits_atlas(g: PlacedGlyph) -> Bool:
     """Whether an empty atlas has room for `g`."""
     return (
@@ -798,7 +814,6 @@ struct GLRenderer(Movable):
     """What `u_viewport` and `glViewport` were last set to. The program, the
     VAO, and the sampler uniforms are set once at construction and never
     touched again, so a steady frame's only fixed cost is the atlas bind."""
-    var atlas: UInt32
     var glyphs: Dict[Int, _AtlasRect]
     """Glyph cache key to its rect in the atlas. Keyed by `TextRenderer`'s own
     key, so a size or weight that misses there misses here too and the two
@@ -811,24 +826,28 @@ struct GLRenderer(Movable):
     freed: the atlas is reset whole or not at all."""
     var atlas_generation: Int
     """The `TextRenderer.atlas_generation` these rects were packed against."""
-    var large_glyphs: Dict[Int, UInt32]
-    """Glyph cache key to texture name, for the glyphs too large for the
+    var large_glyphs: Dict[Int, Int]
+    """Glyph cache key to texture id, for the glyphs too large for the
     atlas, each with a blank texel all round as the atlas's have."""
-    var textures: Dict[Int, UInt32]
-    """Backend image id to GL texture name. The id is already the interning
+    var textures: Dict[Int, Int]
+    """Backend image id to texture id. The image's id is already the interning
     key on `Resources.images`, so an image rendered a thousand times is one entry
     and one upload; the pixels are read from the `_InternedImage` only the first
     time."""
-    var shadow_textures: Dict[Int, UInt32]
+    var shadow_textures: Dict[Int, Int]
     """Blurred image silhouettes as textures, keyed by `shadow_mask_key`
     like the CPU's `CpuReplay.shadow_masks`. Each is a texture of its own on
     an image slot, where a hard shadow samples the image's own texture."""
-    var frame_textures: List[UInt32]
-    """Textures used for one frame only (blurred curve shadows, whose masks
-    have no stable key to cache by) deleted once the frame's last batch has
-    drawn."""
-    var ramps: UInt32
-    """Gradient ramps, `_RAMP_SIZE` texels a row, permanently on unit 2."""
+    var released: List[Int]
+    """The ids of textures no later frame samples: those dropped from the
+    caches above, and those used for one frame only, such as a blurred
+    curve's shadow, whose mask has no stable key to cache by. They are deleted
+    once the frame's last batch has drawn, since any batch until then may
+    sample them."""
+    var next_texture: Int
+    """The id the next new texture gets."""
+    var names: Dict[Int, UInt32]
+    """Texture id to GL texture name: every texture there is."""
     var ramp_rows: Dict[Int, List[Int]]
     """`Gradient._stops_key` to the rows holding ramps of that key: usually
     one; more only on a hash collision, told apart by `ramp_gradients`."""
@@ -836,11 +855,13 @@ struct GLRenderer(Movable):
     """The gradient whose ramp each row holds, in row order. Kept across
     frames, so a gradient built once in `__init__` uploads once."""
     var bound: List[UInt32]
-    """What is on each image slot's texture unit right now. Kept across
-    frames, since nothing else in the library binds there."""
-    var batch_slots: Int
-    """The image slots the batch so far samples, a bit each: a slot not
-    among them may take another texture without a flush."""
+    """The GL texture name on each image slot's unit right now, so a texture
+    already there isn't bound again. Kept across frames, since nothing else in
+    the library binds there."""
+    var batch_images: List[Int]
+    """The texture ids the batch so far samples, in slot order: at most
+    `_IMAGE_SLOTS`. Each batch fills its slots afresh, so a slot holds only
+    until the next flush."""
     var vertices: VertexBuffer
     var clip: Int
     """The clip id the stencil holds and tests now, or 0 with the test
@@ -897,21 +918,21 @@ struct GLRenderer(Movable):
         self.clip_depth = 0
         self.tag = 0
         self.stencil_box = _EMPTY_BOX
-        self.atlas = _gen_object(self.gl.gen_textures)
         self.glyphs = Dict[Int, _AtlasRect]()
         self.shelf_x = _ATLAS_PAD
         self.shelf_y = _FIRST_SHELF_Y
         self.shelf_h = 1
         self.atlas_generation = 0
-        self.large_glyphs = Dict[Int, UInt32]()
-        self.textures = Dict[Int, UInt32]()
-        self.shadow_textures = Dict[Int, UInt32]()
-        self.frame_textures = List[UInt32]()
-        self.ramps = _gen_object(self.gl.gen_textures)
+        self.large_glyphs = Dict[Int, Int]()
+        self.textures = Dict[Int, Int]()
+        self.shadow_textures = Dict[Int, Int]()
+        self.released = List[Int]()
+        self.next_texture = FIRST_TEXTURE
+        self.names = Dict[Int, UInt32]()
         self.ramp_rows = Dict[Int, List[Int]]()
         self.ramp_gradients = List[Gradient]()
         self.bound = List[UInt32](length=_IMAGE_SLOTS, fill=0)
-        self.batch_slots = 0
+        self.batch_images = List[Int](capacity=_IMAGE_SLOTS)
         self.vertices = VertexBuffer()
         self.vertices.max_texture_size = self.gl.read_int(GL_MAX_TEXTURE_SIZE)
         self.draw_calls = 0
@@ -961,13 +982,7 @@ struct GLRenderer(Movable):
         _delete_object(self.gl.delete_buffers, self.vbo)
         _delete_object(self.gl.delete_buffers, self.ebo)
         _delete_object(self.gl.delete_vertex_arrays, self.vao)
-        _delete_object(self.gl.delete_textures, self.atlas)
-        _delete_object(self.gl.delete_textures, self.ramps)
-        for ref entry in self.large_glyphs.items():
-            _delete_object(self.gl.delete_textures, entry.value)
-        for ref entry in self.textures.items():
-            _delete_object(self.gl.delete_textures, entry.value)
-        for ref entry in self.shadow_textures.items():
+        for ref entry in self.names.items():
             _delete_object(self.gl.delete_textures, entry.value)
 
     def _setup_vertex_array(mut self):
@@ -998,8 +1013,8 @@ struct GLRenderer(Movable):
     def _setup_atlas(mut self) raises:
         """A single-channel coverage atlas, allocated blank.
 
-        `_pack` fills it a glyph at a time with `glTexSubImage2D`; allocating
-        it whole up front is what lets those uploads be sub-images and what
+        `_pack` fills it a glyph at a time; making it whole up front is what
+        lets those uploads replace a part of it and what
         makes a sampler safe to read before any text is rendered. Texel (0, 0) is
         left opaque and outside the allocator's reach, so a `MODE_MASK` quad
         can sample "full coverage" without a glyph.
@@ -1007,33 +1022,18 @@ struct GLRenderer(Movable):
         Unit 0 is the atlas's for the life of the renderer: it is bound here
         and never replaced, which is what lets glyphs batch with images.
         """
+        self._carry_out(
+            TextureUpload.create(
+                ATLAS_TEXTURE,
+                ATLAS_SIZE,
+                ATLAS_SIZE,
+                ArcPointer(_blank_atlas()),
+                TextureFormat.RED,
+                smooth=True,
+            )
+        )
         self.gl.active_texture(GL_TEXTURE0)
-        self.gl.bind_texture(GL_TEXTURE_2D, self.atlas)
-        # One byte per texel: the default four-byte row alignment would
-        # mis-stride every upload whose width is not a multiple of four.
-        self.gl.pixel_storei(GL_UNPACK_ALIGNMENT, 1)
-        var blank = List[UInt8](length=ATLAS_SIZE * ATLAS_SIZE, fill=0)
-        blank[0] = 255
-        self.gl.tex_image_2d(
-            GL_TEXTURE_2D,
-            0,
-            GL_R8,
-            Int32(ATLAS_SIZE),
-            Int32(ATLAS_SIZE),
-            0,
-            GL_RED,
-            GL_UNSIGNED_BYTE,
-            Int(blank.unsafe_ptr()),
-        )
-        _ = blank^
-        self.gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        self.gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        self.gl.tex_parameteri(
-            GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE
-        )
-        self.gl.tex_parameteri(
-            GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE
-        )
+        self.gl.bind_texture(GL_TEXTURE_2D, self.names[ATLAS_TEXTURE])
 
     def _setup_ramps(mut self) raises:
         """The gradient ramp texture, allocated blank on unit 2 for good.
@@ -1042,29 +1042,20 @@ struct GLRenderer(Movable):
         ramp entries; a row is sampled at its centre, so its neighbours never
         bleed in.
         """
+        self._carry_out(
+            TextureUpload.create(
+                RAMP_TEXTURE,
+                _RAMP_SIZE,
+                _RAMP_ROWS,
+                ArcPointer(
+                    List[UInt8](length=_RAMP_SIZE * _RAMP_ROWS * 4, fill=0)
+                ),
+                TextureFormat.RGBA,
+                smooth=True,
+            )
+        )
         self.gl.active_texture(GL_TEXTURE2)
-        self.gl.bind_texture(GL_TEXTURE_2D, self.ramps)
-        var blank = List[UInt8](length=_RAMP_SIZE * _RAMP_ROWS * 4, fill=0)
-        self.gl.tex_image_2d(
-            GL_TEXTURE_2D,
-            0,
-            GL_RGBA8,
-            Int32(_RAMP_SIZE),
-            Int32(_RAMP_ROWS),
-            0,
-            GL_RGBA,
-            GL_UNSIGNED_BYTE,
-            Int(blank.unsafe_ptr()),
-        )
-        _ = blank^
-        self.gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        self.gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        self.gl.tex_parameteri(
-            GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE
-        )
-        self.gl.tex_parameteri(
-            GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE
-        )
+        self.gl.bind_texture(GL_TEXTURE_2D, self.names[RAMP_TEXTURE])
 
     def _fill_slot(
         mut self, c: RenderCommand, images: Dict[Int, _InternedImage]
@@ -1072,7 +1063,9 @@ struct GLRenderer(Movable):
         """Where `c`'s fill gradient or image is held for the shader: the
         ramp texture row of a gradient (`_ramp_row`), the image slot of an
         image (`_bind`); -1 when `c` fills with neither, or with nothing
-        visible. Either can flush the batch."""
+        visible. Either can flush the batch, and an image's slot holds only
+        until the next flush, so claim it with the batch's state already
+        set."""
         var fill_image = c.paint._fill_image()
         if fill_image:
             var id = fill_image.value().id
@@ -1110,20 +1103,17 @@ struct GLRenderer(Movable):
             texels.append(color.green)
             texels.append(color.blue)
             texels.append(color.alpha)
-        # An upload targets whatever is bound, so name the ramps' unit.
-        self.gl.active_texture(GL_TEXTURE2)
-        self.gl.tex_sub_image_2d(
-            GL_TEXTURE_2D,
-            0,
-            0,
-            Int32(row),
-            Int32(_RAMP_SIZE),
-            1,
-            GL_RGBA,
-            GL_UNSIGNED_BYTE,
-            _Bytes(unsafe_from_address=Int(texels.unsafe_ptr())),
+        self._carry_out(
+            TextureUpload.replace(
+                RAMP_TEXTURE,
+                0,
+                row,
+                _RAMP_SIZE,
+                1,
+                texels^,
+                TextureFormat.RGBA,
+            )
         )
-        _ = texels^
         return row
 
     def _sampler_unit(mut self, name: String, unit: Int32) raises:
@@ -1331,9 +1321,7 @@ struct GLRenderer(Movable):
         self._apply_clip(0, clips, images, text, width, height, scale)
         self._flush()
         self._apply(DrawState(), 0)
-        for name in self.frame_textures:
-            self._delete_texture(name)
-        self.frame_textures.clear()
+        self._delete_released()
 
     def _command(
         mut self,
@@ -1396,7 +1384,14 @@ struct GLRenderer(Movable):
             )
             if uncovered:
                 ref placed = uncovered.value()
-                var slot = self._frame_texture(placed.mask)
+                var texels = List[UInt8]()
+                swap(texels, placed.mask.pixels)
+                var slot = self._frame_texture(
+                    texels^,
+                    placed.mask.width,
+                    placed.mask.height,
+                    TextureFormat.ALPHA,
+                )
                 emit_masked_pieces(
                     self.vertices,
                     interior_pieces(c, c.transform, scale),
@@ -1449,14 +1444,11 @@ struct GLRenderer(Movable):
             var row = self._fill_slot(c, images)
             emit_plain_triangle(self.vertices, c, row)
         elif is_lowered(c):
-            # Lowered before the fill's slot is claimed, which can flush, and
-            # claimed only for a fill there is.
             var pieces = shape_pieces(c, c.transform, scale)
-            var row = self._fill_slot(c, images) if pieces.has_fill() else -1
             if strokes_over_itself(c):
-                self._once(c, pieces, row)
+                self._once(c, pieces, images)
             else:
-                emit_pieces(self.vertices, c, pieces, row)
+                self._pieces(c, pieces, images)
         elif c.payload.isa[ImagePayload]():
             self._image(c, images, scale)
         elif c.payload.isa[TextPayload]():
@@ -1488,7 +1480,7 @@ struct GLRenderer(Movable):
             # The texture goes on a slot the batch doesn't sample yet, and
             # binding it must not flush the fill's vertices before they are
             # turned: so a slot is freed now, if none is, before they exist.
-            if self.batch_slots == (1 << _IMAGE_SLOTS) - 1:
+            if len(self.batch_images) == _IMAGE_SLOTS:
                 self._flush()
             var first = self.vertices.count()
             if c.payload.isa[ClearPayload]():
@@ -1540,8 +1532,7 @@ struct GLRenderer(Movable):
         _ = pixels^
         var before = self.state
         self._draw_with(before.replacing(), self.reference)
-        var slot = self._frame_texture(rgba, width, height)
-        _ = rgba^
+        var slot = self._frame_texture(rgba^, width, height, TextureFormat.RGBA)
         emit_silhouette_mask(
             self.vertices,
             0.0,
@@ -1585,8 +1576,7 @@ struct GLRenderer(Movable):
         var w = x1 - x0
         var h = y1 - y0
         var rgba = shade_rect(placed_shader(c, c.transform), x0, y0, w, h)
-        var slot = self._frame_texture(rgba, w, h)
-        _ = rgba^
+        var slot = self._frame_texture(rgba^, w, h, TextureFormat.RGBA)
         debug_assert(
             self.vertices.count() == count,
             "binding a shader fill's texture flushed its vertices",
@@ -1788,22 +1778,17 @@ struct GLRenderer(Movable):
         self.shelf_x = _ATLAS_PAD
         self.shelf_y = _FIRST_SHELF_Y
         self.shelf_h = 1
-        var blank = List[UInt8](length=ATLAS_SIZE * ATLAS_SIZE, fill=0)
-        blank[0] = 255
-        self.gl.active_texture(GL_TEXTURE0)
-        self.gl.pixel_storei(GL_UNPACK_ALIGNMENT, 1)
-        self.gl.tex_sub_image_2d(
-            GL_TEXTURE_2D,
-            0,
-            0,
-            0,
-            Int32(ATLAS_SIZE),
-            Int32(ATLAS_SIZE),
-            GL_RED,
-            GL_UNSIGNED_BYTE,
-            _Bytes(unsafe_from_address=Int(blank.unsafe_ptr())),
+        self._carry_out(
+            TextureUpload.replace(
+                ATLAS_TEXTURE,
+                0,
+                0,
+                ATLAS_SIZE,
+                ATLAS_SIZE,
+                _blank_atlas(),
+                TextureFormat.RED,
+            )
         )
-        _ = blank^
 
     def _pack(
         mut self, g: PlacedGlyph, mut text: TextRenderer
@@ -1827,21 +1812,16 @@ struct GLRenderer(Movable):
         self.shelf_x += g.width + _ATLAS_PAD
         self.shelf_h = max(self.shelf_h, g.height)
 
-        # An upload targets whatever is bound, so name the atlas's unit; a
-        # texture may well be current on the upload unit.
-        ref mask = text.glyph_mask(g.key)
-        self.gl.active_texture(GL_TEXTURE0)
-        self.gl.pixel_storei(GL_UNPACK_ALIGNMENT, 1)
-        self.gl.tex_sub_image_2d(
-            GL_TEXTURE_2D,
-            0,
-            Int32(rect.x),
-            Int32(rect.y),
-            Int32(rect.w),
-            Int32(rect.h),
-            GL_RED,
-            GL_UNSIGNED_BYTE,
-            _Bytes(unsafe_from_address=Int(mask.unsafe_ptr())),
+        self._carry_out(
+            TextureUpload.replace(
+                ATLAS_TEXTURE,
+                rect.x,
+                rect.y,
+                rect.w,
+                rect.h,
+                text.glyph_mask(g.key).copy(),
+                TextureFormat.RED,
+            )
         )
         self.glyphs[g.key] = rect
         return rect
@@ -1863,8 +1843,6 @@ struct GLRenderer(Movable):
         var height = g.height + 2
         if g.key not in self.large_glyphs:
             if len(self.large_glyphs) >= _LARGE_GLYPH_LIMIT:
-                # The batch so far may sample a glyph about to be deleted.
-                self._flush()
                 self._drop_large_glyphs()
             ref mask = text.glyph_mask(g.key)
             var padded = List[UInt8](length=width * height, fill=0)
@@ -1876,14 +1854,13 @@ struct GLRenderer(Movable):
                     src=mask.unsafe_ptr().unsafe_offset(row * g.width),
                     count=g.width,
                 )
-            self.large_glyphs[g.key] = self._upload(
+            self.large_glyphs[g.key] = self._new_texture(
                 width,
                 height,
-                Int(padded.unsafe_ptr()),
-                GL_LINEAR,
-                alpha_only=True,
+                ArcPointer(padded^),
+                TextureFormat.ALPHA,
+                smooth=True,
             )
-            _ = padded^
         var slot = self._bind(self.large_glyphs[g.key])
         if upright:
             emit_silhouette_mask(
@@ -1918,44 +1895,35 @@ struct GLRenderer(Movable):
         )
 
     def _drop_large_glyphs(mut self):
-        """Delete every large glyph's texture. The batch must not sample
-        them: call it after a flush."""
+        """Forget every large glyph's texture, for `_delete_released` to
+        delete."""
         for ref entry in self.large_glyphs.items():
-            _delete_object(self.gl.delete_textures, entry.value)
-            for k in range(_IMAGE_SLOTS):
-                if self.bound[k] == entry.value:
-                    self.bound[k] = 0
+            self.released.append(entry.value)
         self.large_glyphs.clear()
 
-    def _bind(mut self, name: UInt32) raises -> Int:
-        """The image slot `name` is on, putting it on one the batch so far
-        doesn't sample if it is on none, and flushing first only if the
-        batch samples every slot."""
-        for k in range(_IMAGE_SLOTS):
-            if self.bound[k] == name:
-                self.batch_slots |= 1 << k
+    def _bind(mut self, texture: Int) raises -> Int:
+        """The image slot texture `texture` is on in this batch, giving it one
+        if it is on none, and flushing first only if the batch samples a
+        texture on every slot. The slot holds until the next flush."""
+        for k in range(len(self.batch_images)):
+            if self.batch_images[k] == texture:
                 return k
-        var slot = -1
-        for k in range(_IMAGE_SLOTS):
-            if not (self.batch_slots >> k) & 1:
-                slot = k
-                break
-        if slot < 0:
+        if len(self.batch_images) == _IMAGE_SLOTS:
             self._flush()
-            slot = 0
-        self.gl.active_texture(GL_TEXTURE0 + UInt32(_FIRST_IMAGE_UNIT + slot))
-        self.gl.bind_texture(GL_TEXTURE_2D, name)
-        self.bound[slot] = name
-        self.batch_slots |= 1 << slot
-        return slot
+        self.batch_images.append(texture)
+        return len(self.batch_images) - 1
 
-    def _delete_texture(mut self, name: UInt32):
-        """Delete texture `name`, no longer on any slot. The batch must not
-        sample it: delete it after a flush."""
-        _delete_object(self.gl.delete_textures, name)
-        for k in range(_IMAGE_SLOTS):
-            if self.bound[k] == name:
-                self.bound[k] = 0
+    def _delete_released(mut self) raises:
+        """Delete the textures in `released`. The batch must not sample them:
+        call it after a flush."""
+        for texture in self.released:
+            var name = self.names.pop(texture)
+            _delete_object(self.gl.delete_textures, name)
+            # OpenGL may give the name to a new texture.
+            for k in range(_IMAGE_SLOTS):
+                if self.bound[k] == name:
+                    self.bound[k] = 0
+        self.released.clear()
 
     def _image(
         mut self,
@@ -1971,23 +1939,28 @@ struct GLRenderer(Movable):
 
     def _texture(
         mut self, id: Int, images: Dict[Int, _InternedImage]
-    ) raises -> UInt32:
-        """The GL texture for a backend image id, uploaded on first use."""
+    ) raises -> Int:
+        """The texture for a backend image id, uploaded on first use."""
         if id in self.textures:
             return self.textures[id]
         ref img = images[id]
-        var name = self._upload(
-            img.width, img.height, Int(img.pixels[].unsafe_ptr()), GL_LINEAR
+        var texture = self._new_texture(
+            img.width,
+            img.height,
+            img.pixels,
+            TextureFormat.RGBA,
+            smooth=True,
         )
-        self.textures[id] = name
-        return name
+        self.textures[id] = texture
+        return texture
 
     def forget_images(mut self, ids: List[Int]) raises:
-        """Delete the textures of backend images the cache has dropped."""
+        """Delete the textures of backend images the cache has dropped.
+        Called between frames, when nothing is batched."""
         for id in ids:
             if id in self.textures:
-                self._delete_texture(self.textures[id])
-                _ = self.textures.pop(id)
+                self.released.append(self.textures.pop(id))
+        self._delete_released()
 
     def _image_shadow(
         mut self,
@@ -2023,40 +1996,41 @@ struct GLRenderer(Movable):
         var key = shadow_mask_key(image.image, dw, dh, blur)
         if key not in self.shadow_textures:
             if len(self.shadow_textures) >= SHADOW_MASK_LIMIT:
-                # The batch so far may sample a mask about to be deleted.
-                self._flush()
                 for ref entry in self.shadow_textures.items():
-                    self._delete_texture(entry.value)
+                    self.released.append(entry.value)
                 self.shadow_textures.clear()
             ref img = images[image.image]
             var mask = blur_image_alpha(
                 img.pixels[].unsafe_ptr(), img.width, img.height, dw, dh, sigma
             )
-            # White with the mask in alpha: `MODE_SILHOUETTE` reads only
-            # alpha, and RGBA keeps every texture on the image slots alike.
-            var rgba = List[UInt8](
-                length=mask.width * mask.height * 4, fill=255
-            )
-            for i in range(mask.width * mask.height):
-                rgba[i * 4 + 3] = mask.pixels[i]
             # Texels land one-to-one on device pixels, so nearest sampling
             # reads each exactly, as `blit_alpha` does.
-            var name = self._upload(
-                mask.width, mask.height, Int(rgba.unsafe_ptr()), GL_NEAREST
+            var width = mask.width
+            var height = mask.height
+            var texels = List[UInt8]()
+            swap(texels, mask.pixels)
+            self.shadow_textures[key] = self._new_texture(
+                width,
+                height,
+                ArcPointer(texels^),
+                TextureFormat.ALPHA,
+                smooth=False,
             )
-            _ = rgba^
-            self.shadow_textures[key] = name
         var slot = self._bind(self.shadow_textures[key])
         emit_image(self.vertices, c, scale, blur_reach(sigma), slot)
 
-    def _mask_shadow(mut self, placed: PlacedMask, color: Color) raises:
+    def _mask_shadow(mut self, var placed: PlacedMask, color: Color) raises:
         """A shadow built as a mask: a blurred curve's, sector's, or
         polygon's. The CPU replay's mask, uploaded for this frame only and
         drawn as one quad where the CPU blits it."""
         ref mask = placed.mask
         if mask.width == 0 or mask.height == 0:
             return
-        var slot = self._frame_texture(mask)
+        var texels = List[UInt8]()
+        swap(texels, mask.pixels)
+        var slot = self._frame_texture(
+            texels^, mask.width, mask.height, TextureFormat.ALPHA
+        )
         emit_silhouette_mask(
             self.vertices,
             Float64(placed.x),
@@ -2067,14 +2041,18 @@ struct GLRenderer(Movable):
             slot=slot,
         )
 
-    def _layer(mut self, layer: PlacedSurface) raises:
+    def _layer(mut self, var layer: PlacedSurface) raises:
         """A command drawn on the CPU with its inset shadow mixed in,
         uploaded for this frame only and drawn one texel a pixel where the
         CPU blits it."""
         ref pixels = layer.pixels
         if pixels.width == 0 or pixels.height == 0:
             return
-        var slot = self._frame_texture(pixels.data, pixels.width, pixels.height)
+        var texels = List[UInt8]()
+        swap(texels, pixels.data)
+        var slot = self._frame_texture(
+            texels^, pixels.width, pixels.height, TextureFormat.RGBA
+        )
         emit_silhouette_mask(
             self.vertices,
             Float64(layer.x),
@@ -2086,46 +2064,32 @@ struct GLRenderer(Movable):
             slot,
         )
 
-    def _frame_texture(mut self, mask: BlurredMask) raises -> Int:
-        """`mask` as a texture on an image slot for this frame only, and
-        that slot. It is uploaded one byte a texel and read as white with
-        the mask in alpha, so `MODE_SILHOUETTE` reads it."""
-        var name = self._upload(
-            mask.width,
-            mask.height,
-            Int(mask.pixels.unsafe_ptr()),
-            GL_NEAREST,
-            alpha_only=True,
-        )
-        self.frame_textures.append(name)
-        return self._bind(name)
-
     def _frame_texture(
-        mut self, rgba: List[UInt8], width: Int, height: Int
+        mut self,
+        var texels: List[UInt8],
+        width: Int,
+        height: Int,
+        format: TextureFormat,
     ) raises -> Int:
-        """The `width` x `height` RGBA pixels `rgba` as a texture on an
-        image slot, and that slot; the texture is deleted after the frame's
-        final flush. Texels land one-to-one on device pixels, so nearest
-        sampling reads each exactly."""
-        var name = self._upload(
-            width, height, Int(rgba.unsafe_ptr()), GL_NEAREST
+        """The `width` x `height` pixels `texels` as a texture on an image
+        slot for this frame only, and that slot. Texels land one-to-one on
+        device pixels, so nearest sampling reads each exactly."""
+        var texture = self._new_texture(
+            width, height, ArcPointer(texels^), format, smooth=False
         )
-        self.frame_textures.append(name)
-        return self._bind(name)
+        self.released.append(texture)
+        return self._bind(texture)
 
-    def _upload(
+    def _new_texture(
         mut self,
         width: Int,
         height: Int,
-        pixels: Int,
-        filter: Int32,
-        alpha_only: Bool = False,
-    ) raises -> UInt32:
-        """A new RGBA texture of the `width` x `height` pixels at address
-        `pixels`, uploaded on `_UPLOAD_UNIT`, which no batch samples, so
-        nothing need be flushed first; `_bind` puts it on an image slot.
-        With `alpha_only`, `pixels` holds one byte a texel, read as white
-        with that byte in alpha: a quarter of the upload.
+        var pixels: ArcPointer[List[UInt8]],
+        format: TextureFormat,
+        smooth: Bool,
+    ) raises -> Int:
+        """The id of a new texture of the `width` x `height` pixels `pixels`,
+        for `_bind` to put on an image slot.
 
         Pixels wider or taller than the graphics card's largest texture are
         shrunk to it (`_texture_size.mojo`)."""
@@ -2133,39 +2097,64 @@ struct GLRenderer(Movable):
         var held_width = texture_size(width, limit)
         var held_height = texture_size(height, limit)
         if held_width < width or held_height < height:
-            var smaller = shrunk(
-                _Bytes(unsafe_from_address=pixels),
-                width,
-                height,
-                1 if alpha_only else 4,
-                held_width,
-                held_height,
+            pixels = ArcPointer(
+                shrunk(
+                    pixels[].unsafe_ptr(),
+                    width,
+                    height,
+                    format.channels(),
+                    held_width,
+                    held_height,
+                )
             )
-            var held = self._upload(
-                held_width,
-                held_height,
-                Int(smaller.unsafe_ptr()),
-                filter,
-                alpha_only,
+        var texture = self.next_texture
+        self.next_texture += 1
+        self._carry_out(
+            TextureUpload.create(
+                texture, held_width, held_height, pixels^, format, smooth
             )
-            _ = smaller^
-            return held
-        var name = _gen_object(self.gl.gen_textures)
+        )
+        return texture
+
+    def _carry_out(mut self, upload: TextureUpload) raises:
+        """Put `upload`'s pixels in its texture, on `_UPLOAD_UNIT`, which no
+        batch samples, so nothing need be flushed first."""
+        var rgba = upload.format == TextureFormat.RGBA
+        var layout = GL_RGBA if rgba else GL_RED
+        var pixels = Int(upload.pixels[].unsafe_ptr())
         self.gl.active_texture(GL_TEXTURE0 + UInt32(_UPLOAD_UNIT))
-        self.gl.bind_texture(GL_TEXTURE_2D, name)
+        # Rows without a gap: the default alignment would mis-stride one-byte
+        # texels whose width isn't a multiple of four.
         self.gl.pixel_storei(GL_UNPACK_ALIGNMENT, 1)
+        if not upload.creates:
+            self.gl.bind_texture(GL_TEXTURE_2D, self.names[upload.texture])
+            self.gl.tex_sub_image_2d(
+                GL_TEXTURE_2D,
+                0,
+                Int32(upload.x),
+                Int32(upload.y),
+                Int32(upload.width),
+                Int32(upload.height),
+                layout,
+                GL_UNSIGNED_BYTE,
+                _Bytes(unsafe_from_address=pixels),
+            )
+            return
+        var name = _gen_object(self.gl.gen_textures)
+        self.names[upload.texture] = name
+        self.gl.bind_texture(GL_TEXTURE_2D, name)
         self.gl.tex_image_2d(
             GL_TEXTURE_2D,
             0,
-            GL_R8 if alpha_only else GL_RGBA8,
-            Int32(width),
-            Int32(height),
+            GL_RGBA8 if rgba else GL_R8,
+            Int32(upload.width),
+            Int32(upload.height),
             0,
-            GL_RED if alpha_only else GL_RGBA,
+            layout,
             GL_UNSIGNED_BYTE,
             pixels,
         )
-        if alpha_only:
+        if upload.format == TextureFormat.ALPHA:
             var one = Int32(GL_ONE)
             self.gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, one)
             self.gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_G, one)
@@ -2173,6 +2162,7 @@ struct GLRenderer(Movable):
             self.gl.tex_parameteri(
                 GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, Int32(GL_RED)
             )
+        var filter = GL_LINEAR if upload.smooth else GL_NEAREST
         self.gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter)
         self.gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter)
         self.gl.tex_parameteri(
@@ -2181,7 +2171,6 @@ struct GLRenderer(Movable):
         self.gl.tex_parameteri(
             GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE
         )
-        return name
 
     def _clear(
         mut self, color: Color, width: Int, height: Int, clipped: Bool
@@ -2274,7 +2263,24 @@ struct GLRenderer(Movable):
         self.clip_depth = len(chain)
         self._draw_with(self.state.using(StencilUse.INSIDE), self.clip_depth)
 
-    def _once(mut self, c: RenderCommand, pieces: Pieces, row: Int) raises:
+    def _pieces(
+        mut self,
+        c: RenderCommand,
+        pieces: Pieces,
+        images: Dict[Int, _InternedImage],
+    ) raises:
+        """Emit `c`'s pieces, claiming its fill's slot only for a fill there
+        is. The batch's state is already set: a change would flush, and the
+        slot would no longer hold."""
+        var row = self._fill_slot(c, images) if pieces.has_fill() else -1
+        emit_pieces(self.vertices, c, pieces, row)
+
+    def _once(
+        mut self,
+        c: RenderCommand,
+        pieces: Pieces,
+        images: Dict[Int, _InternedImage],
+    ) raises:
         """Emit `c`'s pieces so that each sample is painted once, however
         they overlap: a stroke that overlaps itself (`strokes_over_itself`).
 
@@ -2296,7 +2302,7 @@ struct GLRenderer(Movable):
                 self.tag = 0
             self.tag += 1
             self._draw_with(before.using(StencilUse.TAG), self.tag)
-            emit_pieces(self.vertices, c, pieces, row)
+            self._pieces(c, pieces, images)
             self._draw_with(before, 0)
             return
         debug_assert(
@@ -2305,7 +2311,7 @@ struct GLRenderer(Movable):
             " free",
         )
         self._draw_with(before.using(StencilUse.PAINT_ONCE), self.clip_depth)
-        emit_pieces(self.vertices, c, pieces, row)
+        self._pieces(c, pieces, images)
         # The batch holds this command's vertices alone: the state is new.
         self._clear_stencil_in(self.vertices.bounds(), StencilUse.CLEAR_MARKS)
         self._draw_with(before, self.clip_depth)
@@ -2456,6 +2462,8 @@ struct GLRenderer(Movable):
         """
         var count = self.vertices.index_count()
         if count == 0:
+            # Slots may be claimed with nothing emitted for them.
+            self.batch_images.clear()
             return
         if self.state.stencil.leaves_values():
             var box = self.vertices.bounds()
@@ -2467,6 +2475,14 @@ struct GLRenderer(Movable):
             )
         var state = self.state
         self._apply(state, self.reference)
+        for k in range(len(self.batch_images)):
+            var name = self.names[self.batch_images[k]]
+            if self.bound[k] != name:
+                self.gl.active_texture(
+                    GL_TEXTURE0 + UInt32(_FIRST_IMAGE_UNIT + k)
+                )
+                self.gl.bind_texture(GL_TEXTURE_2D, name)
+                self.bound[k] = name
         var size = len(self.vertices.data) * 4
         var src = Int(self.vertices.data.unsafe_ptr())
         self.gl.bind_buffer(GL_ARRAY_BUFFER, self.vbo)
@@ -2478,6 +2494,6 @@ struct GLRenderer(Movable):
             GL_STREAM_DRAW,
         )
         self.gl.draw_elements(GL_TRIANGLES, Int32(count), GL_UNSIGNED_INT, 0)
-        self.batch_slots = 0
+        self.batch_images.clear()
         self.vertices.clear()
         self.draw_calls += 1

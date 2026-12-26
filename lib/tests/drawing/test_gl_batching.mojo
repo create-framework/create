@@ -207,6 +207,44 @@ struct ClipAfterStroke[clipped: Bool](Program):
             canvas.rectangle((0, 0), 100, 100)
 
 
+struct ImageFillWithDashes[clipped: Bool](Program):
+    """An image at the left of a 100 x 100 frame, then a square at the right
+    filled with another, with a translucent dashed stroke round it, under a
+    clip of the whole frame when `clipped`."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        canvas.image(Image.solid(2, 2, Color(255, 0, 255)), (-40, 0), 16, 16)
+        canvas.fill(Pattern(Image.solid(2, 2, Color(0, 255, 255))))
+        canvas.stroke(Color(255, 0, 0, 128), thickness=4)
+        canvas.stroke_dash(StrokeDash(6, 4))
+        comptime if Self.clipped:
+            with canvas.clip(Rectangle((0, 0), 100, 100)):
+                canvas.rectangle((20, 0), 40, 40)
+        else:
+            canvas.rectangle((20, 0), 40, 40)
+
+
+struct ImageAndBlurredBezier(Program):
+    """An image, and a curve with a blurred shadow."""
+
+    var image: Image
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.image = Image.solid(2, 2, Color.RED)
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.WHITE)
+        canvas.image(self.image, (-30, 0), 16, 16)
+        canvas.shadow(blur=6)
+        canvas.bezier((-30, -30), (-10, 30), (10, -30), (30, 30))
+
+
 struct TextAndImage(Program):
     var _unused: Int
 
@@ -763,6 +801,47 @@ def _a_clip_after_a_stroke_over_itself_clears_its_marks[
     assert_equal(frame.pixel(50, 10), Color.WHITE, "above the clip")
 
 
+def _a_stroke_over_itself_keeps_its_fill_image(mut win: GLWindow) raises:
+    # The stroke is drawn in a batch of its own, whose image slots start
+    # empty: the fill's slot belongs to that batch, not to the one before it,
+    # which samples another image.
+    var clipped = _gpu_frame[ImageFillWithDashes[True]](win, 100, 100)
+    var free = _gpu_frame[ImageFillWithDashes[False]](win, 100, 100)
+    assert_equal(clipped.pixel(70, 50), Color(0, 255, 255), "under a clip")
+    assert_equal(clipped.pixel(10, 50), Color(255, 0, 255), "the first image")
+    assert_equal(free.pixel(70, 50), Color(0, 255, 255), "without a clip")
+    assert_equal(free.pixel(10, 50), Color(255, 0, 255), "the first image")
+
+
+def _textures_are_deleted_when_nothing_needs_them(mut win: GLWindow) raises:
+    var target = _GLTarget(GL(), 100, 100)
+    var gl = GLRenderer()
+    var kept = len(gl.names)
+    var state = _PersistentCanvasState()
+    var app = App()
+    app.window.set_design_size(100, 100)
+    app.window._set_viewport(state, 100, 100)
+    var host = Slot(_Host[ImageAndBlurredBezier]())
+    var program = _Driver.of[ImageAndBlurredBezier](host.address())
+    first_step(program, app, state)
+    state._backend[].present_gpu(gl, 100, 100, state._view.scale)
+    # The curve's shadow mask is one frame's; the image's texture stays until
+    # the image is dropped.
+    assert_equal(len(gl.names), kept + 1, "after the frame")
+    var ids = List[Int]()
+    for id in gl.textures:
+        ids.append(id)
+    assert_equal(len(ids), 1, "the image")
+    gl.forget_images(ids)
+    assert_equal(len(gl.names), kept, "after dropping the image")
+    gl.gl.check("deleting textures")
+    _ = state^
+    _ = program^
+    _ = host^
+    _ = gl^
+    _ = target^
+
+
 def _text_and_an_image_keep_their_units(mut win: GLWindow) raises:
     # Text (glyph atlas, unit 0) and an image (an image slot's unit) in one
     # frame must not displace each other.
@@ -1073,6 +1152,8 @@ def test_gl_batching_behaviours() raises -> None:
     _check[_a_clip_after_a_stroke_over_itself_clears_its_marks[True]](
         win, failures
     )
+    _check[_a_stroke_over_itself_keeps_its_fill_image](win, failures)
+    _check[_textures_are_deleted_when_nothing_needs_them](win, failures)
     _check[_text_and_an_image_keep_their_units](win, failures)
     _check[_a_full_vertex_buffer_is_reused](win, failures)
     _check[_blend_modes_match_the_cpu](win, failures)
