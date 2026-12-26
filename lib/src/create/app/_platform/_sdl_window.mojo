@@ -158,6 +158,10 @@ struct _SDLWindow:
     """SDL's window coordinates to one logical pixel: the system's display
     scale where SDL sizes windows in pixels (X11), and 1 where it sizes them
     in logical pixels (Wayland, macOS)."""
+    var windowed_scale: Float64
+    """The `content_scale` the window's windowed size was set at. It differs
+    from `content_scale` only after the scale changed in fullscreen or
+    maximized, until the window leaves that mode."""
     var cursors: List[Int]
     """Each system cursor's handle by `SYSTEM_CURSOR_*` id, created on
     first use and kept: SDL holds no reference to the one it shows. 0 where
@@ -214,6 +218,7 @@ struct _SDLWindow:
         except e:
             self.sdl.quit_subsystems()
             raise e
+        self.windowed_scale = self.content_scale
         try:
             # Fullscreen and maximized make SDL ignore the requested size, so
             # the real one has to be queried before anything is sized from it.
@@ -250,15 +255,28 @@ struct _SDLWindow:
     def set_content_scale(mut self, scale: Float64) raises:
         """Follow the system's display scale to `scale`, asking for the size
         that keeps the window's logical size. A fullscreen or maximized
-        window keeps its size in pixels, so its logical size changes."""
+        window keeps its size in pixels, so its logical size changes until it
+        leaves that mode."""
         if scale == self.content_scale:
             return
-        var logical = self.logical_size()
         self.content_scale = scale
+        self._rescale_windowed_size()
+
+    def _rescale_windowed_size(mut self) raises:
+        """Bring the window's size from `windowed_scale` to `content_scale`.
+        A fullscreen or maximized window can't be resized, so its windowed
+        size waits until the window is back at it."""
+        if self.windowed_scale == self.content_scale:
+            return
+        if self.sdl.is_window_size_fixed(self.handle):
+            return
+        var size = self.sdl.get_window_size(self.handle)
+        var ratio = self.content_scale / self.windowed_scale
+        self.windowed_scale = self.content_scale
         _ = self.sdl.set_window_size(
             self.handle,
-            max(Int(round(logical[0] * scale)), 1),
-            max(Int(round(logical[1] * scale)), 1),
+            max(Int(round(Float64(size[0]) * ratio)), 1),
+            max(Int(round(Float64(size[1]) * ratio)), 1),
         )
         # X11 applies the size later: without the wait, a frame would be drawn
         # at the new scale in a window of the old size.
@@ -382,6 +400,9 @@ struct _SDLWindow:
                 self.width = Int(window_data1(ptr))
                 self.height = Int(window_data2(ptr))
                 events.append(Event(Resized(self.width, self.height)))
+                # Leaving fullscreen or maximized, whether the program or the
+                # user asked, reports the windowed size here.
+                self._rescale_windowed_size()
             elif kind == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
                 # Sent on Wayland and macOS too, where the content scale
                 # stays 1 and SDL keeps the window's logical size itself.

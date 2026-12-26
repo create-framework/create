@@ -363,6 +363,12 @@ struct SDL:
         var flags = self.lib.call["SDL_GetWindowFlags", UInt64](window)
         return (flags & SDL_WINDOW_FULLSCREEN) != 0
 
+    def is_window_size_fixed(self, window: Int) -> Bool:
+        """Whether `window` is fullscreen or maximized, where
+        `set_window_size` does nothing."""
+        var flags = self.lib.call["SDL_GetWindowFlags", UInt64](window)
+        return (flags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED)) != 0
+
     def display_size(self, window: Int) -> Tuple[Int, Int]:
         """The size of the display `window` is on, in the units
         `get_window_size` uses; (0, 0) if SDL can't tell."""
