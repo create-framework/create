@@ -67,6 +67,13 @@ def __init__(out self, v: Vector)
 
 The origin moved by `v`: the position `v` points to.
 
+```mojo
+@staticmethod
+def __init__(out self, p: Point32)
+```
+
+The same position in this type's precision: `Point32(p)` rounds a `Point` to `Float32`, and `Point(p)` turns a `Point32` back.
+
 ## Methods
 
 ### `distance`

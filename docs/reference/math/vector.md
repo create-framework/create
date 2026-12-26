@@ -32,12 +32,12 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 
 ## Constants
 
-- `ZERO = Vector(Number(SIMD(0)), Number(SIMD(0)))`
-- `ONE = Vector(Number(SIMD(1)), Number(SIMD(1)))`
-- `UP = Vector(Number(SIMD(0)), Number(SIMD(1)))`
-- `DOWN = Vector(Number(SIMD(0)), Number(SIMD(-1)))`
-- `LEFT = Vector(Number(SIMD(-1)), Number(SIMD(0)))`
-- `RIGHT = Vector(Number(SIMD(1)), Number(SIMD(0)))`
+- `ZERO = Vector(Number(0), Number(0))`
+- `ONE = Vector(Number(1), Number(1))`
+- `UP = Vector(Number(0), Number(1))`
+- `DOWN = Vector(Number(0), Number(-1))`
+- `LEFT = Vector(Number(-1), Number(0))`
+- `RIGHT = Vector(Number(1), Number(0))`
 
 ## Fields
 
@@ -60,11 +60,18 @@ def __init__(out self, p: Point)
 
 The displacement from the origin to `p`.
 
+```mojo
+@staticmethod
+def __init__(out self, v: Vector32)
+```
+
+The same displacement in this type's precision: `Vector32(v)` rounds a `Vector` to `Float32`, and `Vector(v)` turns a `Vector32` back.
+
 ### `from_angle`
 
 ```mojo
 @staticmethod
-def from_angle(angle: Number, magnitude: Number = SIMD(1)) -> Self
+def from_angle(angle: Number, magnitude: Number = 1) -> Self
 ```
 
 The vector of `magnitude` pointing at `angle` radians, counter-clockwise from +x: `from_angle(0)` is `RIGHT`.

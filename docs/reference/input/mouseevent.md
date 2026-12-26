@@ -50,7 +50,7 @@ def __init__(
     button: Mouse = Mouse.NONE,
     movement: Vector = Vector.ZERO,
     wheel: Vector = Vector.ZERO,
-    time: Number = SIMD(0),
+    time: Number = 0,
 )
 ```
 

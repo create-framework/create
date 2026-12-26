@@ -42,8 +42,8 @@ def __init__(
     out self,
     *,
     octaves: Int = Int(4),
-    falloff: Number = SIMD(0.5),
-    feature_size: Number = SIMD(1),
+    falloff: Number = 0.5,
+    feature_size: Number = 1,
 )
 @staticmethod
 def __init__(
@@ -51,8 +51,8 @@ def __init__(
     seed: UInt64,
     *,
     octaves: Int = Int(4),
-    falloff: Number = SIMD(0.5),
-    feature_size: Number = SIMD(1),
+    falloff: Number = 0.5,
+    feature_size: Number = 1,
 )
 ```
 

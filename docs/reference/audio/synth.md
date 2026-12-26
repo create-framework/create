@@ -26,7 +26,7 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 def __init__(
     out self,
     oscillator: Oscillator,
-    envelope: Envelope = Envelope(Number(SIMD(0.0050000000000000001)), Number(SIMD(0)), Number(SIMD(1)), Number(SIMD(0.0050000000000000001))),
+    envelope: Envelope = Envelope(Number(0.0050000000000000001), Number(0), Number(1), Number(0.0050000000000000001)),
     filter: Filter = Filter.NONE,
 )
 ```

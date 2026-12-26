@@ -1,11 +1,20 @@
-from .number import Number
+from .number import NumberOf, _name
 from std.math import atan2, cos, sin, sqrt
 from .constants import PI
 
-from .point import Point
+from .point import PointOf
 
 
-struct Vector(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
+comptime Vector = VectorOf[.float64]
+comptime Vector32 = VectorOf[.float32]
+"""A `Vector` held in `Float32`, the precision graphics cards calculate in. It
+does everything a `Vector` does, with `Point32` in the place of `Point`.
+`Vector32(v)` makes one from a `Vector`, and `Vector(v)` turns it back."""
+
+
+struct VectorOf[dtype: DType](
+    Copyable, Equatable, ImplicitlyCopyable, Movable, Writable
+):
     """A 2D displacement or direction: arithmetic operators, `magnitude`, `normalize`,
     `dot`, `cross`, `distance`, `lerp`, the angle helpers `from_angle`, `angle`, and
     `rotate`, the magnitude helpers `with_magnitude` and `limit`, and an explicit
@@ -34,90 +43,98 @@ struct Vector(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     `Vector.DOWN * 9.81`.
     """
 
-    var x: Float64
-    var y: Float64
+    var x: Scalar[Self.dtype]
+    var y: Scalar[Self.dtype]
 
-    def __init__(out self, x: Number, y: Number):
-        self.x = Float64(x)
-        self.y = Float64(y)
+    def __init__(out self, x: NumberOf[Self.dtype], y: NumberOf[Self.dtype]):
+        self.x = x._value
+        self.y = y._value
 
-    def __init__(out self, t: Tuple[Float64, Float64]):
-        self = Vector(t[0], t[1])
+    def __init__(out self, t: Tuple[Scalar[Self.dtype], Scalar[Self.dtype]]):
+        self = Self(t[0], t[1])
 
-    def __init__(out self, p: Point):
+    def __init__(out self, p: PointOf[Self.dtype]):
         """The displacement from the origin to `p`."""
-        self = Vector(p.x, p.y)
+        self = Self(p.x, p.y)
 
-    def __add__(self, other: Vector) -> Vector:
-        return Vector(self.x + other.x, self.y + other.y)
+    def __init__[other: DType, //](out self, v: VectorOf[other]):
+        """The same displacement in this type's precision: `Vector32(v)`
+        rounds a `Vector` to `Float32`, and `Vector(v)` turns a `Vector32`
+        back."""
+        self = Self(v.x.cast[Self.dtype](), v.y.cast[Self.dtype]())
 
-    def __sub__(self, other: Vector) -> Vector:
-        return Vector(self.x - other.x, self.y - other.y)
+    def __add__(self, other: Self) -> Self:
+        return Self(self.x + other.x, self.y + other.y)
 
-    def __mul__(self, s: Number) -> Vector:
-        var factor = Float64(s)
-        return Vector(self.x * factor, self.y * factor)
+    def __sub__(self, other: Self) -> Self:
+        return Self(self.x - other.x, self.y - other.y)
 
-    def __rmul__(self, s: Number) -> Vector:
+    def __mul__(self, s: NumberOf[Self.dtype]) -> Self:
+        var factor = s._value
+        return Self(self.x * factor, self.y * factor)
+
+    def __rmul__(self, s: NumberOf[Self.dtype]) -> Self:
         """`s * v`, the same as `v * s`, so a formula reads as written."""
         return self * s
 
-    def __truediv__(self, s: Number) -> Vector:
-        var divisor = Float64(s)
-        return Vector(self.x / divisor, self.y / divisor)
+    def __truediv__(self, s: NumberOf[Self.dtype]) -> Self:
+        var divisor = s._value
+        return Self(self.x / divisor, self.y / divisor)
 
-    def __neg__(self) -> Vector:
-        return Vector(-self.x, -self.y)
+    def __neg__(self) -> Self:
+        return Self(-self.x, -self.y)
 
-    def __iadd__(mut self, other: Vector):
+    def __iadd__(mut self, other: Self):
         self.x += other.x
         self.y += other.y
 
-    def __isub__(mut self, other: Vector):
+    def __isub__(mut self, other: Self):
         self.x -= other.x
         self.y -= other.y
 
-    def __imul__(mut self, s: Number):
-        self.x *= Float64(s)
-        self.y *= Float64(s)
+    def __imul__(mut self, s: NumberOf[Self.dtype]):
+        self.x *= s._value
+        self.y *= s._value
 
-    def __itruediv__(mut self, s: Number):
-        self.x /= Float64(s)
-        self.y /= Float64(s)
+    def __itruediv__(mut self, s: NumberOf[Self.dtype]):
+        self.x /= s._value
+        self.y /= s._value
 
-    def __eq__(self, other: Vector) -> Bool:
+    def __eq__(self, other: Self) -> Bool:
         return self.x == other.x and self.y == other.y
 
-    def __ne__(self, other: Vector) -> Bool:
+    def __ne__(self, other: Self) -> Bool:
         return not (self == other)
 
     def write_to[W: Writer](self, mut writer: W):
-        writer.write("Vector(", self.x, ", ", self.y, ")")
+        writer.write(
+            _name[Self.dtype]("Vector"), "(", self.x, ", ", self.y, ")"
+        )
 
-    def magnitude(self) -> Float64:
+    def magnitude(self) -> Scalar[Self.dtype]:
         """How big it is, its length as an arrow: `Vector(3, 4).magnitude()`
         is 5, by Pythagoras' theorem. A velocity's magnitude is its speed."""
         return sqrt(self.x * self.x + self.y * self.y)
 
-    def magnitude_squared(self) -> Float64:
+    def magnitude_squared(self) -> Scalar[Self.dtype]:
         """The square of `magnitude`, without its square root: a little
         faster, and enough to compare magnitudes."""
         return self.x * self.x + self.y * self.y
 
-    def normalize(self) -> Vector:
+    def normalize(self) -> Self:
         """The vector pointing the same way, of magnitude 1: its direction alone.
         The zero vector has no direction and gives NaN, so check
         `magnitude()` first where it can be zero."""
         var m = self.magnitude()
-        return Vector(self.x / m, self.y / m)
+        return Self(self.x / m, self.y / m)
 
-    def dot(self, other: Vector) -> Float64:
+    def dot(self, other: Self) -> Scalar[Self.dtype]:
         """The dot product: how much the two point the same way. For two
         vectors of magnitude 1, 1 when they point the same way, 0 at right
         angles, and -1 when opposite."""
         return self.x * other.x + self.y * other.y
 
-    def cross(self, other: Vector) -> Float64:
+    def cross(self, other: Self) -> Scalar[Self.dtype]:
         """The cross product: which way, and how far, `other` turns from
         this vector. Positive when `other` points counter-clockwise of it
         (to its left), negative when clockwise, and 0 when they are
@@ -135,67 +152,72 @@ struct Vector(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             return 0.0
         return left - right
 
-    def distance(self, other: Vector) -> Float64:
+    def distance(self, other: Self) -> Scalar[Self.dtype]:
         """The magnitude of the difference between the two vectors."""
         return (self - other).magnitude()
 
-    def distance_squared(self, other: Vector) -> Float64:
+    def distance_squared(self, other: Self) -> Scalar[Self.dtype]:
         """The square of `distance`, without its square root."""
         return (self - other).magnitude_squared()
 
-    def lerp(self, other: Vector, t: Number) -> Vector:
+    def lerp(self, other: Self, t: NumberOf[Self.dtype]) -> Self:
         """A new vector `t` of the way from this one to `other`; this one is
         unchanged. Not clamped: `t` outside 0..1 carries on past either end.
         """
-        var u = Float64(t)
-        return Vector(
+        var u = t._value
+        return Self(
             self.x + (other.x - self.x) * u, self.y + (other.y - self.y) * u
         )
 
     @staticmethod
-    def from_angle(angle: Number, magnitude: Number = 1.0) -> Vector:
+    def from_angle(
+        angle: NumberOf[Self.dtype], magnitude: NumberOf[Self.dtype] = 1.0
+    ) -> Self:
         """The vector of `magnitude` pointing at `angle` radians,
         counter-clockwise from +x: `from_angle(0)` is `RIGHT`."""
-        var turn = Float64(angle)
-        var size = Float64(magnitude)
-        return Vector(cos(turn) * size, sin(turn) * size)
+        comptime assert Self.dtype.is_floating_point(), "a vector holds floats"
+        var turn = angle._value
+        var size = magnitude._value
+        return Self(cos(turn) * size, sin(turn) * size)
 
-    def angle(self) -> Float64:
+    def angle(self) -> Scalar[Self.dtype]:
         """The heading in radians, counter-clockwise from +x, in
         `[-PI, PI]`. `0` for the zero vector."""
+        comptime assert Self.dtype.is_floating_point(), "a vector holds floats"
         return atan2(self.y, self.x)
 
-    def rotate(self, angle: Number) -> Vector:
+    def rotate(self, angle: NumberOf[Self.dtype]) -> Self:
         """This vector turned by `angle` radians, counter-clockwise; its
         magnitude is unchanged."""
-        var turn = Float64(angle)
+        comptime assert Self.dtype.is_floating_point(), "a vector holds floats"
+        var turn = angle._value
         var c = cos(turn)
         var s = sin(turn)
-        return Vector(self.x * c - self.y * s, self.x * s + self.y * c)
+        return Self(self.x * c - self.y * s, self.x * s + self.y * c)
 
-    def with_magnitude(self, magnitude: Number) -> Vector:
+    def with_magnitude(self, magnitude: NumberOf[Self.dtype]) -> Self:
         """This direction at `magnitude`. The zero vector has no direction
         and gives NaN, as with `normalize`."""
-        return self * (Float64(magnitude) / self.magnitude())
+        return self * (magnitude._value / self.magnitude())
 
-    def limit(self, max_magnitude: Number) -> Vector:
+    def limit(self, max_magnitude: NumberOf[Self.dtype]) -> Self:
         """This vector, shortened to `max_magnitude` if its magnitude is more:
         a speed cap. Smaller vectors, the zero vector among them, are
         unchanged."""
-        var cap = Float64(max_magnitude)
+        var cap = max_magnitude._value
         var magnitude_squared = self.magnitude_squared()
         if magnitude_squared <= cap * cap:
             return self
         return self * (cap / sqrt(magnitude_squared))
 
-    def xy(self) -> Tuple[Float64, Float64]:
+    def xy(self) -> Tuple[Scalar[Self.dtype], Scalar[Self.dtype]]:
         """Its two numbers as a pair, to unpack: `var (x, y) = v.xy()`."""
         return (self.x, self.y)
 
-    comptime ZERO = Vector(0.0, 0.0)
-    comptime ONE = Vector(1.0, 1.0)
+    comptime ZERO = Self(0.0, 0.0)
+    comptime ONE = Self(1.0, 1.0)
 
-    comptime UP = Vector(0.0, 1.0)
-    comptime DOWN = Vector(0.0, -1.0)
-    comptime LEFT = Vector(-1.0, 0.0)
-    comptime RIGHT = Vector(1.0, 0.0)
+    comptime UP = Self(0.0, 1.0)
+    comptime DOWN = Self(0.0, -1.0)
+    comptime LEFT = Self(-1.0, 0.0)
+    comptime RIGHT = Self(1.0, 0.0)

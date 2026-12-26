@@ -212,7 +212,7 @@ A copy of this image in its opposite colours, as on a photo's negative: each of 
 ### `threshold`
 
 ```mojo
-def threshold(self, level: Number = SIMD(0.5)) -> Self
+def threshold(self, level: Number = 0.5) -> Self
 ```
 
 A copy of this image in black and white only, keeping each pixel's alpha. A pixel turns white when its gray, as `gray` makes it, is at least `level` on a scale from 0 (black) to 1 (white), and black when it is darker. `level` is clamped to 0..1, so 0 turns every pixel white. This image is unchanged; the copy is a new image, with its own identity.
@@ -274,7 +274,7 @@ def blend(
     self,
     other: Self,
     mode: BlendMode = BlendMode.NORMAL,
-    opacity: Number = SIMD(1),
+    opacity: Number = 1,
 ) -> Self
 ```
 

@@ -68,7 +68,7 @@ def __init__(
     width: Number,
     height: Number,
     *,
-    pixel_scale: Number = SIMD(1),
+    pixel_scale: Number = 1,
     antialiasing: Antialiasing = Antialiasing.MEDIUM,
     color_scheme: Optional[ColorScheme] = None,
 ) raises
@@ -719,7 +719,7 @@ canvas.filter(Ripple(app.time.elapsed, app.input.mouse_position))
 def save_image(
     mut self,
     path: Optional[String] = None,
-    pixel_scale: Number = SIMD(1),
+    pixel_scale: Number = 1,
     transparent: Bool = False,
     *,
     naming: Optional[FileNaming] = None,
@@ -772,7 +772,7 @@ def save_image(
     mut self,
     region: Rectangle,
     path: Optional[String] = None,
-    pixel_scale: Number = SIMD(1),
+    pixel_scale: Number = 1,
     transparent: Bool = False,
     *,
     naming: Optional[FileNaming] = None,
@@ -907,7 +907,7 @@ one onto the canvas's own pixels, at its own `scale`.
 ### `snapshot`
 
 ```mojo
-def snapshot(mut self, pixel_scale: Number = SIMD(1)) raises -> Image
+def snapshot(mut self, pixel_scale: Number = 1) raises -> Image
 ```
 
 What this frame has drawn so far, as an `Image` of the whole screen: `width * pixel_scale` by `height * pixel_scale` pixels.
@@ -921,7 +921,7 @@ on either side stops the program. Everything `color_at` says about what
 is read applies.
 
 ```mojo
-def snapshot(mut self, region: Rectangle, pixel_scale: Number = SIMD(1)) raises -> Image
+def snapshot(mut self, region: Rectangle, pixel_scale: Number = 1) raises -> Image
 ```
 
 What this frame has drawn so far inside `region`, as an `Image` of `region.w * pixel_scale` by `region.h * pixel_scale` pixels.
@@ -982,8 +982,8 @@ def start_recording(
     naming: Optional[FileNaming] = None,
     seconds: OptionalNumber = None,
     frames: Optional[Int] = None,
-    fps: Number = SIMD(30),
-    pixel_scale: Number = SIMD(1),
+    fps: Number = 30,
+    pixel_scale: Number = 1,
     dither: Bool = False,
     transparent: Bool = False,
 ) raises
@@ -1068,8 +1068,8 @@ def start_recording(
     naming: Optional[FileNaming] = None,
     seconds: OptionalNumber = None,
     frames: Optional[Int] = None,
-    fps: Number = SIMD(30),
-    pixel_scale: Number = SIMD(1),
+    fps: Number = 30,
+    pixel_scale: Number = 1,
     dither: Bool = False,
     transparent: Bool = False,
 ) raises
@@ -1282,12 +1282,7 @@ like an image's), and on the GPU uploaded as a texture each frame.
 ### `spline`
 
 ```mojo
-def spline(
-    mut self,
-    var points: List[Point],
-    alpha: Number = SIMD(0.5),
-    closed: Bool = False,
-)
+def spline(mut self, var points: List[Point], alpha: Number = 0.5, closed: Bool = False)
 ```
 
 Stroke a smooth curve through every one of `points`, in order, in the stroke colour and thickness: a `Spline`, which is Catmull-Rom.

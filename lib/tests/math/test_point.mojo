@@ -4,8 +4,8 @@ from std.testing import (
     assert_almost_equal,
     assert_true,
 )
-from create.math.point import Point
-from create.math.vector import Vector
+from create.math.point import Point, Point32
+from create.math.vector import Vector, Vector32
 from create.math import PI
 
 
@@ -179,6 +179,42 @@ def test_subtracting_a_bare_tuple_is_a_displacement() raises -> None:
     displacement between two positions, not a move -- see the docstring."""
     var d: Vector = Point(4.0, 6.0) - (1.0, 2.0)
     assert_equal(d, Vector(3.0, 4.0))
+
+
+def test_point32_takes_float32s_beside_written_numbers() raises -> None:
+    var x = Float32(1.5)
+    var both: Point32 = (x, x)
+    var int_first: Point32 = (2, x)
+    var int_last: Point32 = (x, 2)
+    var float_first: Point32 = (0.5, x)
+    var float_last: Point32 = (x, 0.5)
+    assert_equal(both, Point32(1.5, 1.5))
+    assert_equal(int_first, Point32(2, 1.5))
+    assert_equal(int_last, Point32(1.5, 2))
+    assert_equal(float_first, Point32(0.5, 1.5))
+    assert_equal(float_last, Point32(1.5, 0.5))
+
+
+def test_point32_calculates_in_float32() raises -> None:
+    var point: Point32 = (3, 4)
+    # Each only compiles if the result is a Float32.
+    var distance: Float32 = point.distance((0, 0))
+    var angle: Float32 = Point32(0, 0).angle_to((0, 2))
+    assert_equal(distance, 5)
+    assert_almost_equal(angle, Float32(PI / 2))
+    assert_equal(point + Vector32(1, 0) - point, Vector32(1, 0))
+    assert_equal(point.lerp((5, 8), 0.5), Point32(4, 6))
+
+
+def test_a_point_converts_between_precisions() raises -> None:
+    var point = Point(0.1, 2)
+    assert_equal(Point32(point).x, Float32(0.1))
+    assert_equal(Point(Point32(1.5, 2)), Point(1.5, 2))
+
+
+def test_point32_prints_as_written() raises -> None:
+    assert_equal(String(Point(1, 2)), "Point(1.0, 2.0)")
+    assert_equal(String(Point32(1, 2)), "Point32(1.0, 2.0)")
 
 
 def main() raises:

@@ -42,8 +42,8 @@ def __init__(
     *,
     button: Gamepad = Gamepad.NONE,
     axis: GamepadAxis = GamepadAxis.NONE,
-    value: Number = SIMD(0),
-    time: Number = SIMD(0),
+    value: Number = 0,
+    time: Number = 0,
 )
 ```
 

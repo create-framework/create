@@ -271,8 +271,8 @@ The most recent button pressed on player `player`'s gamepad (`Gamepad.NONE` befo
 def rumble(
     mut self,
     seconds: Number,
-    low_frequency: Number = SIMD(1),
-    high_frequency: Number = SIMD(1),
+    low_frequency: Number = 1,
+    high_frequency: Number = 1,
     *,
     player: Int = Int(0),
 )

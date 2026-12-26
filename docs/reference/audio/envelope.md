@@ -32,10 +32,10 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 @staticmethod
 def __init__(
     out self,
-    attack: Number = SIMD(0.0050000000000000001),
-    decay: Number = SIMD(0),
-    sustain: Number = SIMD(1),
-    release: Number = SIMD(0.0050000000000000001),
+    attack: Number = 0.0050000000000000001,
+    decay: Number = 0,
+    sustain: Number = 1,
+    release: Number = 0.0050000000000000001,
 )
 ```
 

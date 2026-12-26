@@ -72,7 +72,7 @@ def radial(
     first: Color,
     *rest: Color,
     *,
-    center: Point = Point(Number(SIMD(0)), Number(SIMD(0))),
+    center: Point = Point(Number(0), Number(0)),
 ) -> Self
 ```
 
@@ -83,7 +83,7 @@ Evenly spaced colours out from `center` to the box's edges.
 def radial(
     stops: List[GradientStop],
     *,
-    center: Point = Point(Number(SIMD(0)), Number(SIMD(0))),
+    center: Point = Point(Number(0), Number(0)),
 ) -> Self
 ```
 

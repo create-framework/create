@@ -48,7 +48,7 @@ def __init__(
     shift: Bool = False,
     alt: Bool = False,
     super_key: Bool = False,
-    time: Number = SIMD(0),
+    time: Number = 0,
     _label: Int = Int(0),
 )
 ```

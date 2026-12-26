@@ -5,7 +5,7 @@ from std.testing import (
     assert_true,
 )
 from create.math.point import Point
-from create.math.vector import Vector
+from create.math.vector import Vector, Vector32
 from std.math import isnan, isinf
 from create.math import PI
 
@@ -297,6 +297,26 @@ def test_limit_shortens_only_a_longer_vector() raises -> None:
     assert_equal(Vector(3.0, 4.0).limit(5.0), Vector(3.0, 4.0))
     assert_equal(Vector(3.0, 4.0).limit(10.0), Vector(3.0, 4.0))
     assert_equal(Vector.ZERO.limit(1.0), Vector.ZERO)
+
+
+def test_vector32_calculates_in_float32() raises -> None:
+    var wave = Float32(0.5)
+    # Each only compiles if the result is a Float32.
+    var magnitude: Float32 = Vector32(3, 4).magnitude()
+    var angle: Float32 = Vector32(0, wave).angle()
+    assert_equal(magnitude, 5)
+    assert_almost_equal(angle, Float32(PI / 2))
+    assert_equal(2 * Vector32(wave, 1) * wave, Vector32(0.5, 1))
+    assert_equal(Vector32(3, 4).limit(1).magnitude(), 1)
+    var turned = Vector32.RIGHT.rotate(PI / 2)
+    assert_almost_equal(turned.x, 0, atol=1e-6)
+    assert_almost_equal(turned.y, 1)
+
+
+def test_a_vector_converts_between_precisions() raises -> None:
+    assert_equal(Vector32(Vector(0.1, 2)).x, Float32(0.1))
+    assert_equal(Vector(Vector32(1.5, 2)), Vector(1.5, 2))
+    assert_equal(String(Vector32(1, 2)), "Vector32(1.0, 2.0)")
 
 
 def main() raises:

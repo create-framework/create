@@ -1,8 +1,17 @@
-from .number import Number
-from .vector import Vector
+from .number import NumberOf, _name
+from .vector import VectorOf
 
 
-struct Point(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
+comptime Point = PointOf[.float64]
+comptime Point32 = PointOf[.float32]
+"""A `Point` held in `Float32`, the precision graphics cards calculate in. It
+does everything a `Point` does, with `Vector32` in the place of `Vector`.
+`Point32(p)` makes one from a `Point`, and `Point(p)` turns it back."""
+
+
+struct PointOf[dtype: DType](
+    Copyable, Equatable, ImplicitlyCopyable, Movable, Writable
+):
     """A location in world space: `distance`, `lerp`, the affine operators, and
     an explicit constructor from a `Vector` for crossing between the two.
 
@@ -39,87 +48,124 @@ struct Point(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     destructure: `var (x, y) = p.xy()`.
     """
 
-    var x: Float64
-    var y: Float64
+    var x: Scalar[Self.dtype]
+    var y: Scalar[Self.dtype]
 
-    def __init__(out self, x: Number, y: Number):
-        self.x = Float64(x)
-        self.y = Float64(y)
+    def __init__(out self, x: NumberOf[Self.dtype], y: NumberOf[Self.dtype]):
+        self.x = x._value
+        self.y = y._value
 
     @implicit
     def __init__(out self, t: Tuple[Float64, Float64]):
-        self = Point(t[0], t[1])
+        self = Self(t[0].cast[Self.dtype](), t[1].cast[Self.dtype]())
 
     @implicit
     def __init__(out self, t: Tuple[Int, Int]):
-        self = Point(Float64(t[0]), Float64(t[1]))
+        self = Self(t[0], t[1])
 
     @implicit
     def __init__(out self, t: Tuple[Int, Float64]):
-        self = Point(Float64(t[0]), t[1])
+        self = Self(t[0], t[1].cast[Self.dtype]())
 
     @implicit
     def __init__(out self, t: Tuple[Float64, Int]):
-        self = Point(t[0], Float64(t[1]))
+        self = Self(t[0].cast[Self.dtype](), t[1])
 
-    def __init__(out self, v: Vector):
+    # A `Float32` in a pair, for a `Point32`. A number written out, such as
+    # `0.5`, is a `Float64` once it is in a tuple.
+    @implicit
+    def __init__(
+        out self, t: Tuple[Scalar[Self.dtype], Scalar[Self.dtype]]
+    ) where Self.dtype == DType.float32:
+        self = Self(t[0], t[1])
+
+    @implicit
+    def __init__(
+        out self, t: Tuple[Int, Scalar[Self.dtype]]
+    ) where Self.dtype == DType.float32:
+        self = Self(t[0], t[1])
+
+    @implicit
+    def __init__(
+        out self, t: Tuple[Scalar[Self.dtype], Int]
+    ) where Self.dtype == DType.float32:
+        self = Self(t[0], t[1])
+
+    @implicit
+    def __init__(
+        out self, t: Tuple[Float64, Scalar[Self.dtype]]
+    ) where Self.dtype == DType.float32:
+        self = Self(t[0].cast[Self.dtype](), t[1])
+
+    @implicit
+    def __init__(
+        out self, t: Tuple[Scalar[Self.dtype], Float64]
+    ) where Self.dtype == DType.float32:
+        self = Self(t[0], t[1].cast[Self.dtype]())
+
+    def __init__(out self, v: VectorOf[Self.dtype]):
         """The origin moved by `v`: the position `v` points to."""
-        self = Point(v.x, v.y)
+        self = Self(v.x, v.y)
 
-    def __sub__(self, other: Point) -> Vector:
+    def __init__[other: DType, //](out self, p: PointOf[other]):
+        """The same position in this type's precision: `Point32(p)` rounds a
+        `Point` to `Float32`, and `Point(p)` turns a `Point32` back."""
+        self = Self(p.x.cast[Self.dtype](), p.y.cast[Self.dtype]())
+
+    def __sub__(self, other: Self) -> VectorOf[Self.dtype]:
         """The displacement from `other` to `self`."""
-        return Vector(self.x - other.x, self.y - other.y)
+        return VectorOf[Self.dtype](self.x - other.x, self.y - other.y)
 
-    def __add__(self, v: Vector) -> Point:
-        return Point(self.x + v.x, self.y + v.y)
+    def __add__(self, v: VectorOf[Self.dtype]) -> Self:
+        return Self(self.x + v.x, self.y + v.y)
 
-    def __sub__(self, v: Vector) -> Point:
-        return Point(self.x - v.x, self.y - v.y)
+    def __sub__(self, v: VectorOf[Self.dtype]) -> Self:
+        return Self(self.x - v.x, self.y - v.y)
 
-    def __iadd__(mut self, v: Vector):
+    def __iadd__(mut self, v: VectorOf[Self.dtype]):
         self.x += v.x
         self.y += v.y
 
-    def __isub__(mut self, v: Vector):
+    def __isub__(mut self, v: VectorOf[Self.dtype]):
         self.x -= v.x
         self.y -= v.y
 
-    def __eq__(self, other: Point) -> Bool:
+    def __eq__(self, other: Self) -> Bool:
         return self.x == other.x and self.y == other.y
 
-    def __ne__(self, other: Point) -> Bool:
+    def __ne__(self, other: Self) -> Bool:
         return not (self == other)
 
     def write_to[W: Writer](self, mut writer: W):
-        writer.write("Point(", self.x, ", ", self.y, ")")
+        writer.write(_name[Self.dtype]("Point"), "(", self.x, ", ", self.y, ")")
 
-    def distance(self, other: Point) -> Float64:
+    def distance(self, other: Self) -> Scalar[Self.dtype]:
         """How far apart this point and `other` are: the length of the
         vector between them."""
         return (self - other).magnitude()
 
-    def angle_to(self, other: Point) -> Float64:
+    def angle_to(self, other: Self) -> Scalar[Self.dtype]:
         """The angle, in radians, of the direction from this point to
         `other`, from `-PI` to `PI`, counter-clockwise from +x: what to turn
         something at this point by to face `other`. `0` when the two points
         are the same."""
         return (other - self).angle()
 
-    def distance_squared(self, other: Point) -> Float64:
+    def distance_squared(self, other: Self) -> Scalar[Self.dtype]:
         """The square of `distance`, without its square root: a little
         faster, and enough to compare distances, since one distance is
         smaller than another exactly when its square is."""
         return (self - other).magnitude_squared()
 
-    def lerp(self, other: Point, t: Number) -> Point:
+    def lerp(self, other: Self, t: NumberOf[Self.dtype]) -> Self:
         """A new point `t` of the way from this one to `other`; this one is
         unchanged. Not clamped: `t` outside 0..1 carries on past either end.
         """
-        var u = Float64(t)
-        return Point(
+        var u = t._value
+        return Self(
             self.x + (other.x - self.x) * u, self.y + (other.y - self.y) * u
         )
 
-    def xy(self) -> Tuple[Float64, Float64]:
+    def xy(self) -> Tuple[Scalar[Self.dtype], Scalar[Self.dtype]]:
         """Its two numbers as a pair, to unpack: `var (x, y) = p.xy()`."""
         return (self.x, self.y)
