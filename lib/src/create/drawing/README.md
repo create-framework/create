@@ -47,6 +47,7 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_gl_backend.mojo` | `GLRenderer`: carries a frame's segments out: shader, buffers, textures, and the frame's targets |
 | `_frame_plan.mojo` | How the GPU draws, as values: `DrawState`, how a batch blends and what it does with the stencil (`StencilUse`), `TextureUpload`, the pixels a texture is given, `Draw`, a draw call, and `Segment`, a part of a frame |
 | `_tessellate.mojo` | `RenderCommand` to triangles for the GPU |
+| `shaders/`, `_shaders.mojo` | The GPU's shaders for SDL's GPU API, in GLSL 450, and what `pixi run embed-shaders` compiles them to: SPIR-V for Vulkan and Metal's language, embedded in the library. Nothing draws with them yet |
 | `_texture_size.mojo` | Pixels averaged down to the largest texture the graphics card takes |
 | `_stroke.mojo` | Stroke alignment for both replays: `stroke_offset` (how far a command grows) and `aligned_stroke` (the command grown so its inset ring lands where `stroke_alignment` says) |
 | `stroke_cap.mojo` / `stroke_join.mojo` / `stroke_align.mojo` | The public `StrokeCap`, `StrokeJoin`, and `StrokeAlign` enums; `_MITER_LIMIT` |
