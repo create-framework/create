@@ -34,6 +34,14 @@ def __init__(out self)
 
 ## Methods
 
+### `backend`
+
+```mojo
+def backend(self) -> RenderBackend
+```
+
+Which renderer draws the run's frames: `RenderBackend.GPU` or `RenderBackend.CPU`. A run given `RenderBackend.AUTO` reads the one it picked. Fixed for the run, so it has no setter.
+
 ### `design_size`
 
 ```mojo

@@ -39,7 +39,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
     var height: Int
     """The design's height, in units. 720 by default."""
     var backend: RenderBackend
-    """Which renderer draws the frames. `RenderBackend.CPU` by default."""
+    """Which renderer draws the frames. `RenderBackend.AUTO` by default."""
     var resizable: Bool
     """Whether the user can resize the window. `True` by default."""
     var antialiasing: Antialiasing
@@ -67,7 +67,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
         mode: WindowMode = WindowMode.WINDOWED,
         width: Int = 1280,
         height: Int = 720,
-        backend: RenderBackend = RenderBackend.CPU,
+        backend: RenderBackend = RenderBackend.AUTO,
         resizable: Bool = True,
         antialiasing: Antialiasing = Antialiasing.MEDIUM,
         autoscale: Autoscale = Autoscale.FIT,
@@ -261,8 +261,10 @@ def _apply(mut settings: RunSettings, flag: String, value: String) raises:
             settings.backend = RenderBackend.CPU
         elif word == "gpu":
             settings.backend = RenderBackend.GPU
+        elif word == "auto":
+            settings.backend = RenderBackend.AUTO
         else:
-            _not_one_of(flag, "cpu, gpu", value)
+            _not_one_of(flag, "auto, cpu, gpu", value)
     elif flag == "--resizable":
         if word == "true":
             settings.resizable = True

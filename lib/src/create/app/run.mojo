@@ -21,7 +21,7 @@ from ._window_loop import (
 from create.drawing._surface import Surface
 from .program import Program
 from .window_mode import WindowMode
-from ._run_gl import run_gl
+from ._run_gl import run_gl, run_gl_on_hardware
 from ._driver import _Driver, _Host, _Run, _RunSettings
 from .headless import _run_headless
 from .run_settings import RunSettings, _check_frames, _more
@@ -153,7 +153,7 @@ def _run_loop(
             _present(win, state)
             shown = _ShownFrame(state._view)
         settling = _apply_window_mode(win, applied, app)
-        _finish_frame(win, app, pacer, kept)
+        _finish_frame(win, app, pacer, unpaced=kept)
     # A recording still running when the window closes gets its last frame
     # and its trailer, so the file is complete.
     state._backend[].captures.finish_recording()
@@ -170,7 +170,7 @@ def run[
     mode: WindowMode = WindowMode.WINDOWED,
     width: Int = 1280,
     height: Int = 720,
-    backend: RenderBackend = RenderBackend.CPU,
+    backend: RenderBackend = RenderBackend.AUTO,
     resizable: Bool = True,
     antialiasing: Antialiasing = Antialiasing.MEDIUM,
     autoscale: Autoscale = Autoscale.FIT,
@@ -213,10 +213,12 @@ def run[
     is where a program with an opinion of its own states it. The size here is
     the shorthand for the common case where the window and the design agree.
 
-    `backend=RenderBackend.GPU` runs the same program through the GL backend
-    instead: a different window, a different loop, and the same frame. It is
-    a branch, taken once, rather than a value the loop holds, because Mojo
-    has no dynamic trait dispatch: each loop calls its own replay directly.
+    `backend` is what draws the frames. `RenderBackend.AUTO`, the default,
+    draws them on the graphics card, and falls back to the CPU on a machine
+    that has none that can. `RenderBackend.GPU` raises on such a machine
+    instead, and `RenderBackend.CPU` always draws on the CPU. The frame is the
+    same either way, apart from tiny differences along antialiased edges, and
+    `app.window.backend()` says which one draws it.
 
     `antialiasing` smooths the edges of shapes on either backend
     (`Antialiasing.MEDIUM` by default, `OFF` for hard pixels). See
@@ -386,7 +388,11 @@ def _start[
 def _run(settings: _RunSettings, mut driver: _Driver) raises:
     """`run`, in the compiled library: apply the command line's flags unless
     the program said not to, then run the loop the settings pick, headless,
-    on the GPU, or on the CPU."""
+    on the GPU, or on the CPU.
+
+    The backend is a branch, taken once, rather than a value the loop holds,
+    because Mojo has no dynamic trait dispatch: each loop calls its own
+    replay directly."""
     var run = settings.settings
     if settings.command_line:
         run = RunSettings.from_arguments(run)
@@ -406,6 +412,9 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     if run.backend == RenderBackend.GPU:
         run_gl(driver, title, run)
         return
+    if run.backend == RenderBackend.AUTO:
+        if run_gl_on_hardware(driver, title, run):
+            return
     var win = CPUWindow(
         title,
         width,

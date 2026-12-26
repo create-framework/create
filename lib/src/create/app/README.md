@@ -10,12 +10,12 @@ the [user guide](../../../../docs/guide/README.md) covers using it,
 
 | File | Role |
 |---|---|
-| `run.mojo`, `_run_gl.mojo` | `run`, which hands the program to the compiled library, and the windowed loops it runs there (`_run`): CPU, and GPU (`backend == RenderBackend.GPU`); with `headless` set, `_run` runs the headless loop instead |
+| `run.mojo`, `_run_gl.mojo` | `run`, which hands the program to the compiled library, and the windowed loops it runs there (`_run`): CPU, and GPU (`RenderBackend.GPU`, or `AUTO` where a graphics card draws); with `headless` set, `_run` runs the headless loop instead |
 | `run_settings.mojo` | `RunSettings`, `run`'s settings as a value, and `from_arguments`, which reads them from the command line; `_more`, the frame limit every loop checks |
 | `headless.mojo`, `_headless_gl.mojo` | `run_headless`, the same way, and its loops over an owned buffer, CPU and GPU |
 | `_driver.mojo` | `_Driver`, the program's `__init__` and `update` as C callbacks for the library's loops; `_Host[P]`, which keeps the program; `_RunSettings`, the arguments passed across: a `RunSettings`, the title and `run_headless`'s `window_size` |
 | `_step.mojo` | `first_step` (frame 1: `__init__` through the driver, then the frame's body on the same canvas, keeping the style `__init__` left as every frame's starting style and resetting the transforms between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`app.input._read_actions`) before `update` and acts on the built-in ones (`app._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`app.input._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
-| `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a kept frame to the display's rate) |
+| `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a frame that didn't wait for the display to its rate) |
 | `window_mode.mojo`, `cursor.mojo` | The settings' enums: `WindowMode`, `Cursor` |
 | `_events.mojo` | `apply_events`: the one `Event` fold, into `app.input`, through its per-event methods (`_key_down`, `_mouse_move`, …) and the gamepads' slots |
 | `app.mojo` | The run state the loop owns and the program reads: `App`. Its `window` is `Window`, its `time` is `create.time`'s `Time`, and its `input`, which holds the devices and the input settings, is `create.input`'s `Input` |
@@ -44,6 +44,18 @@ pixels go.
 3. Run `first_step`: `__init__`, then frame 1's `update` on the same canvas, under that mapping,
    with `app._count_frame()` and no clock tick, so the first `update`'s `delta` is 0.
 4. Present frame 1, start the clock, and enter the loop.
+
+**`RenderBackend.AUTO` is resolved before step 1.** `_run` calls `run_gl_on_hardware`, which opens
+the GL window, builds its `GLRenderer`, and makes the framebuffer the first frame is drawn into
+(`GLRenderer.prepare`), at the window's size. If any of them fails, or `GL_RENDERER` names an OpenGL
+that draws on the CPU (`is_software_renderer` in `drawing/_gl.mojo`), it closes the window and
+returns `False`, and `_run` goes on into the CPU loop. The program isn't built until `first_step`,
+so it is built once either way. Once it is, an error raises rather than falling back: the program
+has started. The window is the run's real one rather than a hidden one opened to ask, so only a
+machine that falls back opens two, and there the first may show for a moment. The check matters:
+Mesa's llvmpipe takes many times as long as the CPU loop on a large, simple frame. The headless
+loops take `AUTO` as the CPU. The GL loops set `app.window._backend`, which `app.window.backend()`
+reads, before `__init__`.
 
 Headless loops re-derive the viewport at the top of every frame, as the windowed ones do.
 
@@ -170,9 +182,11 @@ The picture always opens with a clear, since each frame of it is the whole pictu
 **A kept frame is held to the display's rate.** Presenting waits for the display (vsync), which is
 what paces a frame, so a kept frame, which presents nothing, would otherwise end at once. A stream
 of events, such as a fast mouse's, would then run hundreds of frames a second. `_finish_frame` is
-told whether the frame was kept, and `_frame_rate_cap` holds a kept frame to the display's refresh
-rate (`win.refresh_rate()`, from `SDL_GetCurrentDisplayMode`), or to `max_frame_rate` when that is
-tighter, through the same `_FramePacer`.
+told whether the frame went unpaced, and `_frame_rate_cap` holds a kept frame to the display's
+refresh rate (`win.refresh_rate()`, from `SDL_GetCurrentDisplayMode`), or to `max_frame_rate` when
+that is tighter, through the same `_FramePacer`. Some drivers, WSLg's for one, refuse to wait for
+the display at all (`set_swap_interval` returns `False`), so the GL loop holds every frame to that
+rate there.
 
 **Rumble flows the other way.** `app.input.rumble` queues a request addressed by SDL's id; both
 windowed loops send the queue after presenting (`_finish_frame`), and `_advance_frame` empties it,

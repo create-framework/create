@@ -31,7 +31,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 - `mode: WindowMode`: How the window presents itself. `WindowMode.WINDOWED` by default.
 - `width: Int`: The design's width, in units. 1280 by default.
 - `height: Int`: The design's height, in units. 720 by default.
-- `backend: RenderBackend`: Which renderer draws the frames. `RenderBackend.CPU` by default.
+- `backend: RenderBackend`: Which renderer draws the frames. `RenderBackend.AUTO` by default.
 - `resizable: Bool`: Whether the user can resize the window. `True` by default.
 - `antialiasing: Antialiasing`: How much edges are smoothed. `Antialiasing.MEDIUM` by default.
 - `autoscale: Autoscale`: How the design size maps onto the window. `Autoscale.FIT` by default.
@@ -49,7 +49,7 @@ def __init__(
     mode: WindowMode = WindowMode.WINDOWED,
     width: Int = Int(1280),
     height: Int = Int(720),
-    backend: RenderBackend = RenderBackend.CPU,
+    backend: RenderBackend = RenderBackend.AUTO,
     resizable: Bool = True,
     antialiasing: Antialiasing = Antialiasing.MEDIUM,
     autoscale: Autoscale = Autoscale.FIT,
@@ -64,7 +64,7 @@ def __init__(
 ```mojo
 @staticmethod
 def from_arguments(
-    base = RunSettings(mode=WindowMode.WINDOWED, width=Int(1280), height=Int(720), backend=RenderBackend.CPU, resizable=True, antialiasing=Antialiasing.MEDIUM, autoscale=Autoscale.FIT, color_scheme=ColorScheme.light(primary=Optional(None), on_primary=Optional(None), secondary=Optional(None), on_secondary=Optional(None), tertiary=Optional(None), on_tertiary=Optional(None), error=Optional(None), on_error=Optional(None), surface=Optional(None), on_surface=Optional(None)), headless=False, frames=Optional(None)),
+    base = RunSettings(mode=WindowMode.WINDOWED, width=Int(1280), height=Int(720), backend=RenderBackend.AUTO, resizable=True, antialiasing=Antialiasing.MEDIUM, autoscale=Autoscale.FIT, color_scheme=ColorScheme.light(primary=Optional(None), on_primary=Optional(None), secondary=Optional(None), on_secondary=Optional(None), tertiary=Optional(None), on_tertiary=Optional(None), error=Optional(None), on_error=Optional(None), surface=Optional(None), on_surface=Optional(None)), headless=False, frames=Optional(None)),
 ) raises -> Self
 ```
 

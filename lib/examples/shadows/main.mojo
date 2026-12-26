@@ -8,8 +8,8 @@ stroke. With Inset on, each casts it inside itself instead: within its fill,
 its stroke, its letters, or its opaque pixels.
 Follows transform turns the turning triangle's shadow with it.
 
-    pixi run example shadows          # CPU
-    pixi run example shadows --gpu    # the same scene through the GPU backend
+    pixi run example shadows          # the GPU, or the CPU without one
+    pixi run example shadows --cpu    # the same scene through the CPU backend
 """
 
 from create import *

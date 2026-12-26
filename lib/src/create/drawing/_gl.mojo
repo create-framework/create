@@ -45,6 +45,7 @@ comptime GL_FALSE: UInt8 = 0
 comptime GL_TRUE: UInt8 = 1
 
 comptime GL_NO_ERROR: UInt32 = 0
+comptime GL_RENDERER: UInt32 = 0x1F01
 comptime GL_VERSION: UInt32 = 0x1F02
 comptime GL_MAJOR_VERSION: UInt32 = 0x821B
 comptime GL_MINOR_VERSION: UInt32 = 0x821C
@@ -282,6 +283,25 @@ def _bind[T: TrivialRegisterPassable](lib: _DLHandle, name: String) raises -> T:
     return Pointer(to=opaque).unsafe_bitcast[T]()[]
 
 
+def is_software_renderer(renderer: String) -> Bool:
+    """Whether `renderer`, a `GL_RENDERER` string, names an OpenGL that draws
+    on the CPU. A layer over another driver, such as Mesa's zink, puts that
+    driver's name inside its own, so the names are looked for anywhere."""
+    var name = renderer.lower()
+    var software: List[String] = [
+        "llvmpipe",  # Mesa's, on a Linux machine without a graphics card
+        "softpipe",  # Mesa's older one
+        "software rasterizer",  # Mesa's oldest
+        "swiftshader",  # Google's
+        "microsoft basic render driver",  # WSL's, without a graphics card
+        "apple software renderer",
+    ]
+    for known in software:
+        if known in name:
+            return True
+    return False
+
+
 struct GL(Movable):
     """Every GL entry point this backend uses, bound at construction.
 
@@ -511,6 +531,11 @@ struct GL(Movable):
     def version(self) -> String:
         """`GL_VERSION` as reported by the driver."""
         return String(unsafe_from_utf8_ptr=self.get_string(GL_VERSION))
+
+    def renderer(self) -> String:
+        """`GL_RENDERER` as reported by the driver: what draws, such as the
+        graphics card's name."""
+        return String(unsafe_from_utf8_ptr=self.get_string(GL_RENDERER))
 
     def read_int(self, name: UInt32) -> Int:
         """One `glGetIntegerv` value, read back through heap memory.

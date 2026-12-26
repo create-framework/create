@@ -27,7 +27,7 @@ def test_the_defaults_are_the_keywords_of_run() raises -> None:
         String(RunSettings()),
         String(
             "RunSettings(mode=WindowMode.WINDOWED, width=1280, height=720,",
-            " backend=RenderBackend.CPU, resizable=True,",
+            " backend=RenderBackend.AUTO, resizable=True,",
             " antialiasing=Antialiasing.MEDIUM, autoscale=Autoscale.FIT,",
             " color_scheme=",
             ColorScheme.light(),
@@ -106,6 +106,9 @@ def test_a_value_can_follow_an_equals_sign() raises -> None:
 def test_shortcuts_name_a_value() raises -> None:
     assert_equal(_parse(["--gpu"]).backend, RenderBackend.GPU)
     assert_equal(_parse(["--gpu", "--cpu"]).backend, RenderBackend.CPU)
+    assert_equal(
+        _parse(["--gpu", "--backend", "auto"]).backend, RenderBackend.AUTO
+    )
     assert_equal(_parse(["--fullscreen"]).mode, WindowMode.FULLSCREEN)
     assert_equal(_parse(["--maximized"]).mode, WindowMode.MAXIMIZED)
     assert_equal(
@@ -129,7 +132,7 @@ def test_the_last_flag_wins() raises -> None:
 def test_unknown_arguments_are_left_for_the_program() raises -> None:
     var settings = _parse(["level-2", "--god-mode", "--width", "900", "gpu"])
     assert_equal(settings.width, 900)
-    assert_equal(settings.backend, RenderBackend.CPU)
+    assert_equal(settings.backend, RenderBackend.AUTO)
 
 
 def test_a_setting_is_locked_by_setting_it_again() raises -> None:
@@ -161,7 +164,7 @@ def test_a_bad_value_raises() raises -> None:
     )
     _assert_raises_with(
         ["--backend", "vulkan"],
-        '--backend must be one of cpu, gpu, got "vulkan"',
+        '--backend must be one of auto, cpu, gpu, got "vulkan"',
     )
     _assert_raises_with(
         ["--mode", "tiny"],

@@ -217,23 +217,27 @@ def _apply_window_mode[
     return win.ticks() - start
 
 
-def _frame_rate_cap(max_frame_rate: Int, kept: Bool, refresh_rate: Int) -> Int:
+def _frame_rate_cap(
+    max_frame_rate: Int, unpaced: Bool, refresh_rate: Int
+) -> Int:
     """The rate `_FramePacer` holds a frame to, 0 for none. A presented
-    frame waits for the display itself, so only `max_frame_rate` caps it. A
-    frame that kept the last image presents nothing, so the display doesn't
-    pace it: it is held to the display's `refresh_rate` too, or a stream of
-    events, such as a fast mouse's, would run a frame for each."""
-    if not kept or (max_frame_rate > 0 and max_frame_rate <= refresh_rate):
+    frame waits for the display itself, so only `max_frame_rate` caps it. An
+    `unpaced` one doesn't, and is held to the display's `refresh_rate` too:
+    a frame that kept the last image, which presents nothing, so a stream of
+    events, such as a fast mouse's, would run a frame for each; and every
+    frame where the driver won't wait for the display."""
+    if not unpaced or (max_frame_rate > 0 and max_frame_rate <= refresh_rate):
         return max_frame_rate
     return refresh_rate
 
 
 def _finish_frame[
     W: NativeWindow
-](mut win: W, app: App, mut pacer: _FramePacer, kept: Bool) raises:
+](mut win: W, app: App, mut pacer: _FramePacer, unpaced: Bool) raises:
     """Hand this frame's `app.input.rumble` calls to the pads, then sleep
     until the frame's deadline under `_frame_rate_cap`, if it has one.
-    `kept` when the frame kept the last image rather than presenting."""
+    `unpaced` when the frame didn't wait for the display: it kept the last
+    image rather than presenting, or the driver doesn't wait."""
     for rumble in app.input._rumbles:
         win.rumble_gamepad(
             rumble.id,
@@ -241,10 +245,10 @@ def _finish_frame[
             rumble.high_frequency,
             rumble.seconds,
         )
-    var refresh_rate = win.refresh_rate() if kept else 0
+    var refresh_rate = win.refresh_rate() if unpaced else 0
     var nanoseconds = pacer.wait(
         win.ticks(),
-        _frame_rate_cap(app.time._max_frame_rate, kept, refresh_rate),
+        _frame_rate_cap(app.time._max_frame_rate, unpaced, refresh_rate),
     )
     if nanoseconds > 0:
         sleep(Float64(nanoseconds) / 1e9)

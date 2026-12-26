@@ -39,8 +39,8 @@ A program's frame passes through three packages: `app` runs the loop, `input` ho
 did, and `drawing` turns what the program draws into pixels.
 
 1. **`run[P]` starts the run** (`app`). It seeds the `App` from its arguments, and branches once on
-   `backend` into the CPU loop or the GL one; `run_headless`, and `run` with `headless` set, run a
-   loop of each kind too.
+   `backend` into the CPU loop or the GL one, trying the GL one first for `RenderBackend.AUTO`;
+   `run_headless`, and `run` with `headless` set, run a loop of each kind too.
 2. **Frame 1 starts with `__init__`.** The loop derives the viewport (the design size mapped onto
    the window), then `first_step` builds the program with its `__init__` and runs frame 1's `update`
    on the same canvas, presents what they drew, and starts the clock.
