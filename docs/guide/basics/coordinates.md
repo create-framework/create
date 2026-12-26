@@ -249,7 +249,8 @@ have on a display that isn't scaled, and its size in **pixels** is that times th
 
 **A tool that fits its window uses `Autoscale.OFF`.** One unit is then one logical pixel on every
 platform, so text 14 units high is 14 pixels at 100% and 21 at 150%, the size it is in the system's
-own applications, with no code of yours.
+own applications, with no code of yours. If the scaling changes while the program runs, the program
+follows it.
 
 **Create draws at the display's full density.** The **pixel density** is how many of the frame's
 pixels there are to each logical pixel. By default it is the display's, so on a display scaled to

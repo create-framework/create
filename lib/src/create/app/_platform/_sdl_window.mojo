@@ -19,6 +19,7 @@ from ._sdl import (
     SDL_SYSTEM_CURSOR_TEXT,
     SDL_SYSTEM_CURSOR_WAIT,
     SDL_EVENT_QUIT,
+    SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED,
     SDL_EVENT_WINDOW_RESIZED,
     SDL_EVENT_CLIPBOARD_UPDATE,
     event_type,
@@ -246,6 +247,23 @@ struct _SDLWindow:
             Float64(size[1]) / self.content_scale,
         )
 
+    def set_content_scale(mut self, scale: Float64) raises:
+        """Follow the system's display scale to `scale`, asking for the size
+        that keeps the window's logical size. A fullscreen or maximized
+        window keeps its size in pixels, so its logical size changes."""
+        if scale == self.content_scale:
+            return
+        var logical = self.logical_size()
+        self.content_scale = scale
+        _ = self.sdl.set_window_size(
+            self.handle,
+            max(Int(round(logical[0] * scale)), 1),
+            max(Int(round(logical[1] * scale)), 1),
+        )
+        # X11 applies the size later: without the wait, a frame would be drawn
+        # at the new scale in a window of the old size.
+        _ = self.sdl.sync_window(self.handle)
+
     def settle(mut self) raises:
         """Wait until the window has the size its mode gives it, so the
         next frame is drawn at that size rather than the one it had before.
@@ -364,6 +382,10 @@ struct _SDLWindow:
                 self.width = Int(window_data1(ptr))
                 self.height = Int(window_data2(ptr))
                 events.append(Event(Resized(self.width, self.height)))
+            elif kind == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+                # Sent on Wayland and macOS too, where the content scale
+                # stays 1 and SDL keeps the window's logical size itself.
+                self.set_content_scale(self.sdl.primary_display_content_scale())
             elif kind == SDL_EVENT_CLIPBOARD_UPDATE:
                 # Read as it changes rather than when asked, so the program
                 # reads it from its `App` with no window in reach.

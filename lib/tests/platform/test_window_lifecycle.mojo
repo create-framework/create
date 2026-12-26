@@ -140,6 +140,15 @@ def test_the_logical_size_leaves_out_the_content_scale() raises -> None:
     assert_equal(w.drawable_size()[0], 90)
 
 
+def test_a_changed_content_scale_keeps_the_logical_size() raises -> None:
+    var w = CPUWindow("t", 90, 60)
+    w._native.set_content_scale(1.5)
+    assert_equal(w.window_size()[0], 135)
+    assert_equal(w.window_size()[1], 90)
+    assert_equal(w.logical_size()[0], 90.0)
+    assert_equal(w.logical_size()[1], 60.0)
+
+
 def test_ticks_monotonic() raises -> None:
     var w = CPUWindow("t", 64, 64)
     var a = w.ticks()

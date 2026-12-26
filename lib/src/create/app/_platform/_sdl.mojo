@@ -62,6 +62,7 @@ comptime SDL_EVENT_QUIT: UInt32 = 0x100
 comptime SDL_EVENT_WINDOW_EXPOSED: UInt32 = 0x204
 comptime SDL_EVENT_WINDOW_RESIZED: UInt32 = 0x206
 comptime SDL_EVENT_WINDOW_FOCUS_LOST: UInt32 = 0x20F
+comptime SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED: UInt32 = 0x214
 comptime SDL_EVENT_KEY_DOWN: UInt32 = 0x300
 comptime SDL_EVENT_KEY_UP: UInt32 = 0x301
 comptime SDL_EVENT_TEXT_INPUT: UInt32 = 0x303
@@ -544,6 +545,13 @@ struct SDL:
         _ = nul_terminated^
         if not set:
             raise Error("SDL_SetWindowTitle failed: " + self.get_error())
+
+    def set_window_size(self, window: Int, width: Int, height: Int) -> Bool:
+        """A request, like `maximize_window`, in the units `get_window_size`
+        uses. It does nothing to a fullscreen or maximized window."""
+        return self.lib.call["SDL_SetWindowSize", Bool](
+            window, Int32(width), Int32(height)
+        )
 
     def set_window_resizable(self, window: Int, enabled: Bool) -> Bool:
         """A request, like `maximize_window`: since SDL 3.4.18 a driver that
