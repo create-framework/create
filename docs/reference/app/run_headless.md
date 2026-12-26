@@ -57,7 +57,8 @@ Run `P` without a window with `settings`, and return the last frame as an `Image
 
 The design size, the frame limit, the backend, the antialiasing, the
 autoscale, and the colour scheme are the settings'; `headless` and the window settings are
-ignored. A run whose `frames` is `None` lasts until `app.window.close()`.
+ignored. `RenderBackend.AUTO` is the CPU here, so the image is the same
+on every machine. A run whose `frames` is `None` lasts until `app.window.close()`.
 `window_size` is the pixel size of the window the run stands in for, as
 in the other form.
 

@@ -18,6 +18,7 @@ from create.drawing._gl_target import _GLTarget
 from create.color.color_scheme import ColorScheme
 from create.drawing.antialiasing import Antialiasing
 from create.drawing.autoscale import Autoscale
+from create.drawing.render_backend import RenderBackend
 from create.drawing._gl_backend import GLRenderer
 from create.drawing.canvas import _PersistentCanvasState
 from create.app.app import App
@@ -75,6 +76,7 @@ def _run_headless_gl(
     state._backend[].antialiasing = antialiasing
     state.color_scheme = color_scheme
     var app = App()
+    app.window._backend = RenderBackend.GPU
     app.time._presents_every_frame = True
     app.window.set_design_size(width, height)
     app.window.set_autoscale(autoscale)

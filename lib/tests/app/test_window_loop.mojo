@@ -180,17 +180,17 @@ def test_no_cap_never_sleeps() raises -> None:
 
 def test_a_presented_frame_is_capped_only_by_the_program() raises -> None:
     # Presenting waits for the display, which paces the frame itself.
-    assert_equal(_frame_rate_cap(0, kept=False, refresh_rate=60), 0)
-    assert_equal(_frame_rate_cap(30, kept=False, refresh_rate=60), 30)
+    assert_equal(_frame_rate_cap(0, unpaced=False, refresh_rate=60), 0)
+    assert_equal(_frame_rate_cap(30, unpaced=False, refresh_rate=60), 30)
 
 
-def test_a_kept_frame_is_held_to_the_display() raises -> None:
-    # A kept frame presents nothing, so nothing else stops a stream of
-    # events from running a frame for each.
-    assert_equal(_frame_rate_cap(0, kept=True, refresh_rate=60), 60)
-    assert_equal(_frame_rate_cap(144, kept=True, refresh_rate=60), 60)
+def test_an_unpaced_frame_is_held_to_the_display() raises -> None:
+    # A kept frame presents nothing, and some drivers present without
+    # waiting, so nothing else stops frames from running flat out.
+    assert_equal(_frame_rate_cap(0, unpaced=True, refresh_rate=60), 60)
+    assert_equal(_frame_rate_cap(144, unpaced=True, refresh_rate=60), 60)
     # A tighter cap of the program's own still holds.
-    assert_equal(_frame_rate_cap(30, kept=True, refresh_rate=60), 30)
+    assert_equal(_frame_rate_cap(30, unpaced=True, refresh_rate=60), 30)
 
 
 def test_an_unchanged_dial_is_not_sent() raises -> None:

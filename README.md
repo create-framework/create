@@ -16,8 +16,8 @@ such as 2D games, simulations, and visualisations.
 With **Create**, you can draw shapes, text, and images and style them with fills, strokes,
 gradients, and shadows. You can animate objects, play sounds, load CSV, JSON, and XML data, and read
 input from keyboards, mice, and gamepads. **Create** also provides mathematical helpers for working
-with geometry as well as scalars, vectors, and matrices. Rendering runs on the CPU by default but
-can also run on the GPU through [OpenGL](https://www.opengl.org/).
+with geometry as well as scalars, vectors, and matrices. Rendering runs on the GPU through
+[OpenGL](https://www.opengl.org/), and on the CPU on a machine without one.
 
 ## Example programs
 

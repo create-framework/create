@@ -1,9 +1,9 @@
 """One scene to run on each backend, CPU and GPU, made of the cases where
 they could disagree.
 
-    pixi run example backends                     # CPU
-    pixi run example backends --gpu               # the same scene through the GPU
-    pixi run example backends --gpu --fullscreen  # letterboxed on a wide display
+    pixi run example backends               # the GPU, or the CPU without one
+    pixi run example backends --cpu         # the same scene through the CPU
+    pixi run example backends --fullscreen  # letterboxed on a wide display
 
 The two frames should look the same, apart from the GPU's multisampled
 edges. Each card holds one case: a filled and stroked shape, translucent
@@ -28,15 +28,11 @@ comptime TURN_SPEED = 0.6
 
 
 struct Backends(Program):
-    var backend: RenderBackend
-    """The backend `run` was given: `from_arguments` reads the same command
-    line here as `run` does."""
     var logo: Image
     var angle: Float64
 
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         var logo = Image.load("../../../assets/logo/png/logo-cutout.png")
-        self.backend = RunSettings.from_arguments().backend
         self.logo = logo^
         self.angle = 0
 
@@ -127,7 +123,8 @@ struct Backends(Program):
 
         canvas.image(self.logo, centers[5], 150, 150)
 
-        var backend = "GPU" if self.backend == RenderBackend.GPU else "CPU"
+        var on_gpu = app.window.backend() == RenderBackend.GPU
+        var backend = "GPU" if on_gpu else "CPU"
         with canvas.style(font_size=20):
             canvas.text_alignment(Align.TOP_LEFT)
             canvas.text(

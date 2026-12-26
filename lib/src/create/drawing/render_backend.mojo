@@ -9,18 +9,27 @@ struct RenderBackend(
     `backend`.
 
     Fixed for the run. Both draw the same frame, apart from tiny differences
-    along antialiased edges. Compare backends with `==`. The command line
-    can choose it, `--gpu` or `--cpu`, through `RunSettings.from_arguments`.
+    along antialiased edges. `AUTO` picks one of the two as the run starts,
+    and `app.window.backend()` says which. Compare backends with `==`. The
+    command line can choose it, `--gpu` or `--cpu`, through
+    `RunSettings.from_arguments`.
     """
 
     var value: Int
 
     comptime CPU = RenderBackend(0)
-    """Create's own rasteriser, on the CPU. The default."""
+    """Create's own rasteriser, on the CPU."""
     # replays onto a Surface through _raster.mojo
     comptime GPU = RenderBackend(1)
-    """OpenGL 3.3."""
+    """OpenGL 3.3. A run raises where it isn't available."""
     # replays through GLRenderer: see _gl_backend.mojo
+    comptime AUTO = RenderBackend(2)
+    """`GPU` where the machine has a graphics card that can draw the frames,
+    and `CPU` elsewhere: where OpenGL 3.3 isn't available, or is itself
+    drawn by the CPU, which is slower than Create's own rasteriser. Without
+    a window it is `CPU`, so a headless run draws the same pixels on every
+    machine. The default."""
+    # resolved by _run, in run.mojo
 
     def __init__(out self, value: Int):
         self.value = value
@@ -36,5 +45,7 @@ struct RenderBackend(
             writer.write("RenderBackend.CPU")
         elif self == RenderBackend.GPU:
             writer.write("RenderBackend.GPU")
+        elif self == RenderBackend.AUTO:
+            writer.write("RenderBackend.AUTO")
         else:
             writer.write("RenderBackend(", self.value, ")")

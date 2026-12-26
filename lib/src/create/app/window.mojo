@@ -5,6 +5,7 @@ from create._stop import _stop
 from create.color.color import Color
 from create.drawing.autoscale import Autoscale
 from create.drawing.canvas import _PersistentCanvasState
+from create.drawing.render_backend import RenderBackend
 from .window_mode import WindowMode
 from .cursor import Cursor
 
@@ -33,6 +34,9 @@ struct Window(Copyable, Movable):
     are set in.
     """
 
+    var _backend: RenderBackend
+    """The renderer the loop draws with, `CPU` or `GPU`, never `AUTO`: the
+    GPU loops set it before `__init__`."""
     var _autoscale: Autoscale
     var _design_w: Int
     var _design_h: Int
@@ -61,6 +65,7 @@ struct Window(Copyable, Movable):
     otherwise lost, so the last frame has to be shown again."""
 
     def __init__(out self):
+        self._backend = RenderBackend.CPU
         self._autoscale = Autoscale.FIT
         self._design_w = 0
         self._design_h = 0
@@ -76,6 +81,12 @@ struct Window(Copyable, Movable):
         self._letterbox_color = Color.BLACK
         self._closing = False
         self._exposed = False
+
+    def backend(self) -> RenderBackend:
+        """Which renderer draws the run's frames: `RenderBackend.GPU` or
+        `RenderBackend.CPU`. A run given `RenderBackend.AUTO` reads the one it
+        picked. Fixed for the run, so it has no setter."""
+        return self._backend
 
     def design_size(self) -> Tuple[Int, Int]:
         """The width and height the program is authored in: the size passed

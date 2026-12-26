@@ -1,7 +1,7 @@
 """Shaders: effects of your own, worked out one pixel at a time.
 
-    pixi run example shaders          # CPU
-    pixi run example shaders --gpu    # the same scene through the GPU backend
+    pixi run example shaders          # the GPU, or the CPU without one
+    pixi run example shaders --cpu    # the same scene through the CPU backend
 
 A shader is used three ways here: the circle is filled with rings that move
 with time, the picture on the right is a copy of the one beside it in two

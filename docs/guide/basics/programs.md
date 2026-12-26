@@ -63,7 +63,7 @@ colour, and paints over everything drawn before it, so call it before anything e
 | `title` | The name of the program's struct in words, so `"Space Game"` for `SpaceGame` | The text in the window's title bar |
 | `mode` | `WindowMode.WINDOWED` | `WINDOWED`, `MAXIMIZED`, `FULLSCREEN`, or `BORDERLESS` |
 | `width`, `height` | `1280`, `720` | The design size, see [Coordinates](coordinates.md#design-size-and-autoscale) |
-| `backend` | `RenderBackend.CPU` | Which renderer draws the frames, below |
+| `backend` | `RenderBackend.AUTO` | Which renderer draws the frames, below |
 | `resizable` | `True` | Whether the user can resize the window |
 | `antialiasing` | `Antialiasing.MEDIUM` | See [The canvas](../drawing/canvas.md#antialiasing) |
 | `autoscale` | `Autoscale.FIT` | How the design size maps onto the window |
@@ -73,15 +73,35 @@ colour, and paints over everything drawn before it, so call it before anything e
 Every setting but `backend` is only a starting value, changed later through a setter (see [The run's
 settings](#the-runs-settings)).
 
-**The backend** is the part of the computer that draws the frames, and it is fixed for the run. By
-default the CPU draws them; `RenderBackend.GPU` draws the same program on the graphics card, through
-OpenGL 3.3, instead. The two draw the same frame, apart from tiny differences along smoothed
-(antialiased) edges:
+**The backend** is the part of the computer that draws the frames, and it is fixed for the run. The
+graphics card (the GPU) draws them through OpenGL 3.3, and the computer's main processor (the CPU)
+draws them with Create's own code. The two draw the same frame, apart from tiny differences along
+smoothed (antialiased) edges. The graphics card is faster at a large or busy frame. There are three
+choices:
+
+- **`RenderBackend.AUTO`**, the default, draws on the graphics card where there is one, and on the
+  CPU elsewhere. It also picks the CPU where OpenGL is available but only imitates a graphics card
+  on the CPU, as on many virtual machines, since that is slower than Create's own code.
+- **`RenderBackend.GPU`** always draws through OpenGL, even one that imitates a graphics card, and
+  `run` raises an error on a machine where OpenGL 3.3 isn't available.
+- **`RenderBackend.CPU`** always draws on the CPU.
 
 ```mojo
 # In `main`:
-run[Example](backend=RenderBackend.GPU)
+run[Example](backend=RenderBackend.CPU)
 ```
+
+`app.window.backend()` is the backend that draws the run's frames, `RenderBackend.GPU` or
+`RenderBackend.CPU`, so a program can tell which one `AUTO` picked:
+
+```mojo
+# In `__init__`:
+if app.window.backend() == RenderBackend.CPU:
+    app.window.set_pixel_density(1)  # fewer pixels to draw
+```
+
+**A run without a window draws on the CPU** unless it is given `RenderBackend.GPU`, so it gives the
+same pixels on every machine.
 
 The person running a program can choose the backend too, with `--gpu` or `--cpu` on the command line
 (see [Settings from the command line](#settings-from-the-command-line)).
@@ -133,8 +153,8 @@ an error. CI runs every example this way.
 
 **Every program takes its settings from the command line too**, so the person running it can change
 them without editing it. `run` applies the flags it is given over the settings in the program:
-`hello` runs in a window on the CPU, but run as `./hello --fullscreen --gpu` it fills the screen and
-draws on the GPU. The examples take them after their name:
+`hello` runs in a window on the GPU where there is one, but run as `./hello --fullscreen --cpu` it
+fills the screen and draws on the CPU. The examples take them after their name:
 
 ```bash
 pixi run example shadows --antialiasing off
@@ -145,7 +165,7 @@ pixi run example shadows --headless --frames 60
 |---|---|
 | `--mode windowed`, `maximized`, `fullscreen`, or `borderless` | `mode` |
 | `--width 800`, `--height 600` | `width`, `height` |
-| `--backend cpu` or `gpu` | `backend` |
+| `--backend auto`, `cpu`, or `gpu` | `backend` |
 | `--resizable true` or `false` | `resizable` |
 | `--antialiasing off`, `low`, `medium`, or `high` | `antialiasing` |
 | `--autoscale fit`, `extend`, or `off` | `autoscale` |
@@ -346,7 +366,8 @@ var resizable = app.window.is_resizable()  # False
 `App`'s only fields are these three groups, `window`, `time`, and `input`.
 
 You can change the settings passed to `run` from the program. Antialiasing is set through
-`canvas.set_antialiasing`, and the others are on `App`'s groups. The backend is chosen at launch.
+`canvas.set_antialiasing`, and the others are on `App`'s groups. The backend is chosen at launch,
+and `app.window.backend()` reads it.
 
 Set the [pixel density](coordinates.md#pixel-density), [cursor](../interaction/mouse.md#the-cursor),
 [mouse lock](../interaction/mouse.md#locking-the-mouse), [text

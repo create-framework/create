@@ -101,7 +101,8 @@ def run_headless[
 
     The design size, the frame limit, the backend, the antialiasing, the
     autoscale, and the colour scheme are the settings'; `headless` and the window settings are
-    ignored. A run whose `frames` is `None` lasts until `app.window.close()`.
+    ignored. `RenderBackend.AUTO` is the CPU here, so the image is the same
+    on every machine. A run whose `frames` is `None` lasts until `app.window.close()`.
     `window_size` is the pixel size of the window the run stands in for, as
     in the other form.
 
@@ -175,6 +176,7 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
     var antialiasing = settings.settings.antialiasing
     var autoscale = settings.settings.autoscale
     var color_scheme = settings.settings.color_scheme
+    # `AUTO` is the CPU here: the same pixels on every machine.
     if backend == RenderBackend.GPU:
         return _image_of(
             _run_headless_gl(

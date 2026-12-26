@@ -6,7 +6,7 @@ def run[P: Program](
     mode: WindowMode = WindowMode.WINDOWED,
     width: Int = Int(1280),
     height: Int = Int(720),
-    backend: RenderBackend = RenderBackend.CPU,
+    backend: RenderBackend = RenderBackend.AUTO,
     resizable: Bool = True,
     antialiasing: Antialiasing = Antialiasing.MEDIUM,
     autoscale: Autoscale = Autoscale.FIT,
@@ -51,10 +51,12 @@ switches it later in the run.
 is where a program with an opinion of its own states it. The size here is
 the shorthand for the common case where the window and the design agree.
 
-`backend=RenderBackend.GPU` runs the same program through the GL backend
-instead: a different window, a different loop, and the same frame. It is
-a branch, taken once, rather than a value the loop holds, because Mojo
-has no dynamic trait dispatch: each loop calls its own replay directly.
+`backend` is what draws the frames. `RenderBackend.AUTO`, the default,
+draws them on the graphics card, and falls back to the CPU on a machine
+that has none that can. `RenderBackend.GPU` raises on such a machine
+instead, and `RenderBackend.CPU` always draws on the CPU. The frame is the
+same either way, apart from tiny differences along antialiased edges, and
+`app.window.backend()` says which one draws it.
 
 `antialiasing` smooths the edges of shapes on either backend
 (`Antialiasing.MEDIUM` by default, `OFF` for hard pixels). See

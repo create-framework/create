@@ -1,7 +1,7 @@
 """Gradients: a sky behind everything, and a fill on every kind of shape.
 
-    pixi run example gradients          # CPU
-    pixi run example gradients --gpu    # the same scene through the GPU backend
+    pixi run example gradients          # the GPU, or the CPU without one
+    pixi run example gradients --cpu    # the same scene through the CPU backend
 
 The background spans the whole window (`EXTEND`), so resize it to watch the
 sky stretch. A gradient spans each shape's own box, so the card's turns with

@@ -16,8 +16,10 @@ two loops cannot drift in what a frame is.
 
 from create.app._platform import GLWindow
 
+from create.drawing._gl import is_software_renderer
 from create.drawing._gl_backend import GLRenderer
 from create.drawing.canvas import _PersistentCanvasState
+from create.drawing.render_backend import RenderBackend
 from create.app.app import App
 
 from ._events import apply_events
@@ -36,25 +38,19 @@ from .run_settings import RunSettings, _more
 from .window_mode import WindowMode
 
 
-def _open_window(
-    title: String,
-    mode: WindowMode,
-    width: Int,
-    height: Int,
-    resizable: Bool,
-) raises -> GLWindow:
+def _open_window(title: String, settings: RunSettings) raises -> GLWindow:
     """A GL window, single-sampled: antialiasing is the renderer's, drawn
     into an offscreen multisampled framebuffer and resolved into this one,
     so it can change at runtime without recreating the window and its
     GL context."""
     return GLWindow(
         title,
-        width,
-        height,
-        fullscreen=mode == WindowMode.FULLSCREEN,
-        resizable=resizable,
-        borderless=mode == WindowMode.BORDERLESS,
-        maximized=mode == WindowMode.MAXIMIZED,
+        settings.width,
+        settings.height,
+        fullscreen=settings.mode == WindowMode.FULLSCREEN,
+        resizable=settings.resizable,
+        borderless=settings.mode == WindowMode.BORDERLESS,
+        maximized=settings.mode == WindowMode.MAXIMIZED,
     )
 
 
@@ -116,7 +112,10 @@ def _run_loop(
     mut app: App,
     var applied: _AppliedWindow,
     frames: Optional[Int],
+    unpaced: Bool,
 ) raises:
+    """The frames after the first. `unpaced` when presenting doesn't wait for
+    the display though it was asked to, so the loop has to."""
     app.time._start(win.ticks())
     var pacer = _FramePacer()
     var shown = _ShownFrame(state._view)
@@ -170,7 +169,7 @@ def _run_loop(
             _present(win, gl, state)
             shown = _ShownFrame(state._view)
         settling = _apply_window_mode(win, applied, app)
-        _finish_frame(win, app, pacer, kept)
+        _finish_frame(win, app, pacer, unpaced=kept or unpaced)
     state._backend[].captures.finish_recording()
     # A recording that failed to write while the run went on, and that no
     # recording call reported since: raised now rather than lost.
@@ -209,23 +208,83 @@ def run_gl(
     are the caller's to have read: this is the windowed GPU loop whatever
     they say.
     """
+    var win = _open_window(title, settings)
+    # Built after the window because its GL resources need a current context.
+    var gl = GLRenderer()
+    _run_in(win, gl^, driver, title, settings, vsync)
+
+
+def run_gl_on_hardware(
+    mut driver: _Driver, title: String, settings: RunSettings
+) raises -> Bool:
+    """`run_gl` where a graphics card draws the frames, for
+    `RenderBackend.AUTO`; return whether the program ran.
+
+    `False` means no window or OpenGL 3.3 context could be made, that the
+    context draws on the CPU, or that the graphics card can't hold the run's
+    frames. The window is closed again and the program not yet built, so the
+    caller can run it on the CPU instead. An error from the run itself
+    raises: the program has started, and can't start again.
+    """
+    var win: GLWindow
+    var gl: GLRenderer
+    try:
+        win = _open_window(title, settings)
+        gl = GLRenderer()
+    except:
+        return False
+    if is_software_renderer(gl.gl.renderer()) or not _holds_frames(
+        win, gl, settings
+    ):
+        # The renderer first: it deletes its GL objects in the window's
+        # context.
+        _ = gl^
+        _ = win^
+        return False
+    _run_in(win, gl^, driver, title, settings, vsync=True)
+    return True
+
+
+def _holds_frames(
+    mut win: GLWindow, mut gl: GLRenderer, settings: RunSettings
+) -> Bool:
+    """Whether the graphics card has room for a frame that fills `win`, at
+    the antialiasing `settings` ask for. The framebuffer this makes is the
+    one the first frame is drawn into."""
+    try:
+        # A fullscreen or maximised window only now has its size.
+        win.settle()
+        var size = win.drawable_size()
+        gl.prepare(max(size[0], 1), max(size[1], 1), settings.antialiasing)
+        return True
+    except:
+        return False
+
+
+def _run_in(
+    mut win: GLWindow,
+    var gl: GLRenderer,
+    mut driver: _Driver,
+    title: String,
+    settings: RunSettings,
+    vsync: Bool,
+) raises:
+    """`run_gl`, in a window already open and with its renderer built."""
     var mode = settings.mode
     var width = settings.width
     var height = settings.height
     var resizable = settings.resizable
-    var win = _open_window(title, mode, width, height, resizable)
     # A driver that can't change it (WSLg's) keeps its own interval, which
-    # may be none: frames then run as fast as they draw unless
-    # `app.time.set_max_frame_rate` caps them. Nothing else depends on vsync.
-    _ = win.set_swap_interval(1 if vsync else 0)
-    # Built after the window because its GL resources need a current context.
+    # may be none: the loop then holds frames to the display's rate itself.
+    var changed = win.set_swap_interval(1 if vsync else 0)
+    var unpaced = vsync and not changed
     # The state carries the viewport, so it has to exist before
     # `_wait_for_dimensions` rather than inside the loop.
-    var gl = GLRenderer()
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = settings.antialiasing
     state.color_scheme = settings.color_scheme
     var app = App()
+    app.window._backend = RenderBackend.GPU
     app.window.set_design_size(width, height)
     app.window.set_autoscale(settings.autoscale)
     app.window.set_title(title)
@@ -240,4 +299,4 @@ def run_gl(
     _present(win, gl, state)
     # The clock starts in the loop, so a wait here never reaches a delta.
     _ = _apply_window_mode(win, applied, app)
-    _run_loop(driver, win, gl^, state^, app, applied^, settings.frames)
+    _run_loop(driver, win, gl^, state^, app, applied^, settings.frames, unpaced)
