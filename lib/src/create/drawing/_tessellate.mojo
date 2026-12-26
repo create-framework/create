@@ -89,7 +89,8 @@ comptime MODE_TEXTURE: Float32 = 2.0
 slot the texture is on (`GLRenderer._bind`)."""
 comptime MODE_SILHOUETTE: Float32 = 3.0
 """Image shadow: the vertex colour, its alpha scaled by the sampled alpha.
-`s0` is the image slot, as for `MODE_TEXTURE`."""
+`s0` is the image slot, as for `MODE_TEXTURE`, and `s1` 1 to read the texel
+whole, for an upright glyph too large for the atlas (see `emit_glyph`)."""
 comptime MODE_SHADOW_BOX: Float32 = 4.0
 """Blurred rectangle, rounded rectangle, circle, or butt- or square-capped
 line shadow: `uv` is the
@@ -922,17 +923,22 @@ def emit_silhouette_mask(
     color: Color,
     mode: Float32 = MODE_SILHOUETTE,
     slot: Int = 0,
+    whole: Bool = False,
 ):
     """One quad in device pixels over a whole texture on image slot `slot`,
     placed where `blit_alpha` would put it, so texels land one-to-one on
     device pixels. `MODE_SILHOUETTE` scales `color`'s alpha by the sampled
     alpha, as for a blurred mask; `MODE_TEXTURE` draws the texture's
-    pixels, as for an inset shadow's layer."""
+    pixels, as for an inset shadow's layer. `whole` has `MODE_SILHOUETTE`
+    read each texel whole rather than filter a linear texture, as
+    `emit_glyph` reads the atlas."""
+    var s0 = Float64(slot)
+    var s1 = 1.0 if whole else 0.0
     var first = vb.count()
-    vb.push(x, y, 0.0, 0.0, color, mode, Float64(slot))
-    vb.push(x + w, y, 1.0, 0.0, color, mode, Float64(slot))
-    vb.push(x + w, y + h, 1.0, 1.0, color, mode, Float64(slot))
-    vb.push(x, y + h, 0.0, 1.0, color, mode, Float64(slot))
+    vb.push(x, y, 0.0, 0.0, color, mode, s0, s1)
+    vb.push(x + w, y, 1.0, 0.0, color, mode, s0, s1)
+    vb.push(x + w, y + h, 1.0, 1.0, color, mode, s0, s1)
+    vb.push(x, y + h, 0.0, 1.0, color, mode, s0, s1)
     vb.join_quad(first)
 
 

@@ -14,7 +14,7 @@ from create.drawing._surface import MemorySurface
 from create._native import Slot
 from create.app._driver import _Driver, _Host
 from create.app._step import first_step, step
-from create.drawing._gl import GL
+from create.drawing._gl import GL, _bind, _sdl
 from create.drawing._gl_target import _GLTarget
 from create.drawing.autoscale import Autoscale
 from create.drawing._gl_backend import GLRenderer
@@ -423,6 +423,7 @@ def _gpu_frame[
     height: Int,
     frames: Int = 1,
     max_texture_size: Optional[Int] = None,
+    antialiasing: Antialiasing = Antialiasing.OFF,
 ) raises -> MemorySurface:
     """One program's frames through the GL backend, into an offscreen
     target sized exactly `width` x `height`, read back top-down.
@@ -438,6 +439,7 @@ def _gpu_frame[
     if max_texture_size:
         gl.vertices.max_texture_size = max_texture_size.value()
     var state = _PersistentCanvasState()
+    state._backend[].antialiasing = antialiasing
     var app = App()
     app.window.set_design_size(width, height)
     app.window._set_viewport(state, width, height)
@@ -858,6 +860,37 @@ def _assert_large_text_matches[turned: Bool](mut win: GLWindow) raises:
     )
 
 
+comptime _GL_SAMPLE_SHADING: UInt32 = 0x8C36
+comptime _MinSampleShading = def(Float32) thin abi("C") -> None
+
+
+def _a_large_glyph_stays_sharp_shaded_at_each_sample(
+    mut win: GLWindow,
+) raises:
+    # macOS's driver shades a multisampled pixel at each sample. OpenGL 4 can
+    # ask any driver to, and one without it ignores the request. A pixel the
+    # CPU leaves blank then has to stay blank.
+    var gl = GL()
+    var min_sample_shading = _bind[_MinSampleShading](
+        _sdl(), "glMinSampleShading"
+    )
+    gl.enable(_GL_SAMPLE_SHADING)
+    min_sample_shading(1.0)
+    _ = gl.get_error()
+    var gpu = _gpu_frame[LargeText[False]](
+        win, 1600, 1200, antialiasing=Antialiasing.MEDIUM
+    )
+    gl.disable(_GL_SAMPLE_SHADING)
+    _ = gl.get_error()
+    var cpu = run_headless[LargeText[False]](1600, 1200)
+    var stray = 0
+    for y in range(1200):
+        for x in range(1600):
+            if cpu.pixel(x, y) == Color.WHITE:
+                stray += Int(gpu.pixel(x, y) != Color.WHITE)
+    assert_equal(stray, 0, "large text: blank pixels with ink")
+
+
 def _an_image_too_large_for_a_texture_is_shrunk(mut win: GLWindow) raises:
     var frame = _gpu_frame[WideImages](win, 160, 100, max_texture_size=64)
     var colors: List[Color] = [Color.RED, Color.GREEN, Color.BLUE, Color.WHITE]
@@ -934,6 +967,7 @@ def test_gl_batching_behaviours() raises -> None:
     _check[_a_full_ramp_texture_starts_over](win, failures)
     _check[_a_full_glyph_atlas_starts_over](win, failures)
     _check[_glyphs_too_large_for_the_atlas_are_drawn](win, failures)
+    _check[_a_large_glyph_stays_sharp_shaded_at_each_sample](win, failures)
     _check[_an_image_too_large_for_a_texture_is_shrunk](win, failures)
     _check[_a_frame_the_card_cannot_hold_is_found_early](win, failures)
     _ = win^

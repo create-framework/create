@@ -1212,7 +1212,7 @@ quantities affine across a triangle, so interpolation evaluates them exactly.
 | `MODE_SOLID` | 0 | Vertex colour, no sampling |
 | `MODE_MASK` | 1 | Glyph: atlas red scales alpha; `s0` 1 for an upright glyph, read texel by texel |
 | `MODE_TEXTURE` | 2 | Image: sampled RGBA × colour |
-| `MODE_SILHOUETTE` | 3 | Image shadow: sampled alpha scales colour alpha |
+| `MODE_SILHOUETTE` | 3 | Image shadow: sampled alpha scales colour alpha; `s1` 1 for an upright glyph too large for the atlas, read texel by texel |
 | `MODE_SHADOW_BOX` | 4 | Blurred rect/rounded rect/circle/butt or square line shadow; `s3` a ring |
 | `MODE_SHADOW_EDGES` | 5 | Blurred triangle shadow, three edge distances; `s3` a ring |
 | `MODE_INSET_BOX` | 6 | 4 without ring, coverage inverted |
