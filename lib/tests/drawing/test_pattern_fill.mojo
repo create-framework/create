@@ -384,15 +384,26 @@ def _gpu_matches_cpu[n: Int](frames: Int = 1) raises -> Bool:
     """Whether the GL backend paints scene `n` as the CPU does, pixel for
     pixel within one level, away from the shapes' edges, where the two
     rasterisers may claim different pixels. False if there is no GL context
-    to try it with."""
+    to try it with.
+
+    Antialiasing is off, so the GPU has one sample to shade, at the pixel's
+    centre, where the CPU shades it. With several, a driver may shade each and
+    average them, as macOS's appears to, which differs wherever the image's
+    colours bend within a pixel."""
     var gpu: Image
     try:
         gpu = run_headless[Scene[n]](
-            100, 100, frames, backend=RenderBackend.GPU
+            100,
+            100,
+            frames,
+            backend=RenderBackend.GPU,
+            antialiasing=Antialiasing.OFF,
         )
     except:
         return False
-    var cpu = run_headless[Scene[n]](100, 100, frames)
+    var cpu = run_headless[Scene[n]](
+        100, 100, frames, antialiasing=Antialiasing.OFF
+    )
     var compared = 0
     for y in range(2, 98):
         for x in range(2, 98):
