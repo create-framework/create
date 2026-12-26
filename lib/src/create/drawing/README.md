@@ -43,8 +43,9 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_gif.mojo` | The GIF writer behind `canvas.start_recording`: per-frame quantising (exact up to 256 colours, else median cut, optional Floyd-Steinberg, optionally a transparent index for pixels under half alpha), LZW, frames covering a rectangle of the image with a disposal (`DISPOSE_KEEP`, `DISPOSE_BACKGROUND`), and `GifWriter`, which streams frames to the file |
 | `_gl.mojo` | GL entry points resolved at runtime; the only file that talks to the driver |
 | `_text.mojo` | `TextRenderer`: the glyph cache and layout both backends place text with; faces are `create.text.Font` |
-| `_gl_backend.mojo` | `GLRenderer`: shader, vertex buffer, glyph atlas, image textures, batching |
-| `_frame_plan.mojo` | How the GPU draws, as values: `DrawState`, how a batch blends and what it does with the stencil (`StencilUse`), and `TextureUpload`, the pixels a texture is given |
+| `_frame_planner.mojo` | `FramePlanner`: a frame's commands turned into segments of uploads and draws: batching, clips, the glyph atlas, ramps, and which texture holds what. Calls no graphics API |
+| `_gl_backend.mojo` | `GLRenderer`: carries a frame's segments out: shader, buffers, textures, and the frame's targets |
+| `_frame_plan.mojo` | How the GPU draws, as values: `DrawState`, how a batch blends and what it does with the stencil (`StencilUse`), `TextureUpload`, the pixels a texture is given, `Draw`, a draw call, and `Segment`, a part of a frame |
 | `_tessellate.mojo` | `RenderCommand` to triangles for the GPU |
 | `_texture_size.mojo` | Pixels averaged down to the largest texture the graphics card takes |
 | `_stroke.mojo` | Stroke alignment for both replays: `stroke_offset` (how far a command grows) and `aligned_stroke` (the command grown so its inset ring lands where `stroke_alignment` says) |
@@ -255,9 +256,9 @@ rect, in `fill_pixels`), never per pixel; a solid `FillPaint` is a colour and fo
 run of vertices to `MODE_GRADIENT` with the mapping's value at each vertex, the same post-pass
 `emit_inset_shadow` uses. So a fill's vertices must be one contiguous run (`emit_circle` emits its
 fan, then its ring). The ramp texture (256x256 RGBA, unit 2) holds one ramp per row, cached by
-`_stops_key` + `_same_stops` across frames; full, it flushes and starts over. Linear filtering along
-the row is the CPU's read between entries; the shader indexes `BAYER` by device pixel counted from
-the top, as the CPU does.
+`_stops_key` + `_same_stops` across frames; full, it ends the segment and starts over. Linear
+filtering along the row is the CPU's read between entries; the shader indexes `BAYER` by device
+pixel counted from the top, as the CPU does.
 
 **Background:** `background(gradient)` records a `ClearPayload` sized to the design area, with the
 canvas's base matrix, so `_fill_box` and the mapping work as for a rect, and a capture's `pre` maps
@@ -337,7 +338,7 @@ other field when the program is compiled, both where `_ShaderPaint.of` wraps a s
   antialiased edge reads one pixel at a time through `FillPaint._at`. The shader runs on the pool's
   threads with everything else in the tile.
 - **GPU:** the GL backend can't run the program's code, so it draws the CPU's colours.
-  `GLRenderer._shader_fill` emits the fill as a white one, inset to the stroke's inner edge
+  `FramePlanner._shader_fill` emits the fill as a white one, inset to the stroke's inner edge
   (`emit_fill`), and `_shade_vertices` finds the device box its vertices cover, clamped to the
   framebuffer, shades it with `shade_rect`, uploads it as a texture for this frame
   (`_frame_texture`), and turns the vertices to `MODE_TEXTURE` on its slot, their `uv` the position
@@ -357,15 +358,16 @@ straight, or mixed by the clip's cover inside a `canvas.clip`. Then the commands
 `_draw` skips a filter, so a frame drawn as windows of rows, as `test_tiled_replay.mojo` draws them,
 can't hold one.
 
-On the GL backend, `GLRenderer._filter` flushes what is batched, reads the frame target back
-(resolving it first into a single-sampled target when it is multisampled), shades the whole frame
-from it with `shade_rect`, uploads the result for this frame, and draws it as one quad
-(`emit_silhouette_mask`, `MODE_TEXTURE`) with blending off, so the pixels the stencil's clip keeps
-are replaced. The readback stalls the GPU until everything before it is drawn, and the upload costs
-a frame's worth of pixels, so a filter costs more there than a fill: about what the CPU shading
-costs, plus a round trip. `test_gl_shader_filter.mojo` checks it against the CPU. `pixi run
-benchmark gpu --scene shaders`, 40 shader circles and a filter at 1920x1080, measures about 20 ms a
-frame (on 12 threads and an RTX 2070).
+On the GL backend, `FramePlanner.advance` stops at a filter. `GLRenderer` draws what is planned so
+far and reads the frame target back (resolving it first into a single-sampled target when it is
+multisampled), and `FramePlanner._filter` shades the whole frame from it with `shade_rect`, uploads
+the result for this frame, and draws it as one quad (`emit_silhouette_mask`, `MODE_TEXTURE`) with
+blending off, so the pixels the stencil's clip keeps are replaced. The readback stalls the GPU until
+everything before it is drawn, and the upload costs a frame's worth of pixels, so a filter costs
+more there than a fill: about what the CPU shading costs, plus a round trip.
+`test_gl_shader_filter.mojo` checks it against the CPU. `pixi run benchmark gpu --scene shaders`, 40
+shader circles and a filter at 1920x1080, measures about 20 ms a frame (on 12 threads and an RTX
+2070).
 
 A shader fill's texture goes on an image slot, and binding it must not flush the batch between
 emitting the fill's vertices and turning them, or they would be drawn white: `_shader_fill` frees a
@@ -408,8 +410,8 @@ twice would show (`strokes_over_itself`: a curve's or a dashed stroke that is tr
 blend `NORMAL`). The CPU's antialiased replay always merges a shape's coverage before blending; the
 CPU merges such a command's coverage on a grid of 1 without antialiasing too, rather than filling
 its pieces straight onto the frame. The GPU draws its pieces in a batch of their own through the
-stencil (`GLRenderer._once`): a sample is painted only if it isn't marked yet, and marks it. Under a
-clip the mark is the stencil's top bit, cleared after each stroke. Without one, each stroke marks
+stencil (`FramePlanner._once`): a sample is painted only if it isn't marked yet, and marks it. Under
+a clip the mark is the stencil's top bit, cleared after each stroke. Without one, each stroke marks
 with a value of its own, from 1 to 255, so the marks need clearing only when the values run out,
 rather than a clear of the whole stencil for every stroke. An opaque `NORMAL` stroke painted twice
 looks the same, so it batches with everything else.
@@ -676,7 +678,7 @@ the same shape cover the same pixels:
   - The rows live in a local `List` that the surfaces point into untracked (`MutUntrackedOrigin`),
     built in full before the first command so it never reallocates under them.
 - **GPU:** the stencil buffer. When `c.clip` differs from what the stencil holds,
-  `GLRenderer._apply_clip` clears the stencil and draws the chain outermost first through `_one`
+  `FramePlanner._apply_clip` clears the stencil and draws the chain outermost first through `_one`
   with colour writes off. Every clear of the stencil within a frame is a quad over the box its
   writes since the last clear cover (`stencil_box`, grown by each batch drawn into it), rather than
   the whole frame. What each batch does with the stencil is a `StencilUse` (`_frame_plan.mojo`),
@@ -718,9 +720,9 @@ sector, polygon, triangle), through `CpuReplay._shape`. Clear, text, images, let
 shadows are untouched; a hard shadow is a shape command, so it is antialiased like one. An inset
 shadow is mixed into the shape's paint, so the grid antialiases it with the shape (see Shadows); a
 silhouette rasterised from pieces is drawn on the grid by `pieces_mask`. The GPU's multisampling
-doesn't reach a texture's contents, so `GLRenderer.render` builds its masks and layers on the CPU's
-grid for the same level. An image that isn't upright has its edge antialiased on the same grid
-inside `blit_image_mapped` (see Images).
+doesn't reach a texture's contents, so `FramePlanner` builds its masks and layers on the CPU's grid
+for the same level. An image that isn't upright has its edge antialiased on the same grid inside
+`blit_image_mapped` (see Images).
 
 - **Record at `grid`×.** `_shape` replays the command through the kind's own rasteriser
   (`_shape_pixels`) onto a recording surface `grid` times wider and taller, with
@@ -920,11 +922,11 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
   cleared and `atlas_generation` is bumped, which the atlas watches. `_GLYPH_CACHE_LIMIT` drops the
   masks (not the slots) whole when full, as the next string is measured, never partway through one,
   since a layout reads every key it measured back from the cache. The GL atlas starts over too when
-  a glyph no longer fits (`GLRenderer._pack`): it flushes the batch, which still reads the old
+  a glyph no longer fits (`FramePlanner._pack`): it ends the segment, which still reads the old
   glyphs, blanks every texel (`_reset_atlas`) and packs again from the top. A blurred text shadow
   fills it fastest, since each blur gives each glyph a mask of its own: a blur slider dragged across
   fills it in a few dozen frames. A glyph too large for an empty atlas, about 1000 pixels, gets a
-  texture of its own on an image slot (`GLRenderer._large_glyph`), at most `_LARGE_GLYPH_LIMIT` of
+  texture of its own on an image slot (`FramePlanner._large_glyph`), at most `_LARGE_GLYPH_LIMIT` of
   them kept.
 - **Lines:** `_measure` caches a string's glyphs and breaks it into `_Line`s at each newline (a
   carriage return takes no glyph) and, given a wrap width in pixels, greedily before the last run of
@@ -962,7 +964,7 @@ grown by its `grow`, since neither kind can hold a bevel. That polygon's vertice
 own, so `_fill_box` spans the shape with nothing to take back out. Only an outward grow turns a
 corner: a rectangle's or triangle's corners are all convex, so an inward one leaves them sharp. It
 is applied once per backend, at its choke point (the CPU's `CpuReplay._one`, the GPU's
-`GLRenderer._command`), so the shape, its hard, blurred, and inset shadows, pixel reads, and
+`FramePlanner._command`), so the shape, its hard, blurred, and inset shadows, pixel reads, and
 captures all see the same geometry, and no rasteriser takes a new parameter. A clip's region has its
 stroke off and is never grown. The grow is kept in `RenderCommand.stroke_grow`, and `_fill_box`
 takes it back out, so a gradient spans the true shape under every alignment.
@@ -999,7 +1001,7 @@ Both replays handle a command's shadow around the command itself, in the command
   each; GPU one quad in `MODE_SHADOW_BOX`/`MODE_SHADOW_EDGES`), and text and images blur a mask
   (`_blur.mojo`): glyph masks are keyed by blur in the glyph cache and packed into the atlas; image
   masks are cached per `shadow_mask_key` in `CpuReplay.shadow_masks` (CPU) and
-  `GLRenderer.shadow_textures` (GPU), both dropped whole at `SHADOW_MASK_LIMIT`. On the CPU every
+  `FramePlanner.shadow_textures` (GPU), both dropped whole at `SHADOW_MASK_LIMIT`. On the CPU every
   mask and inset layer a frame needs is built before its first command is drawn
   (`CpuReplay._prepare`), and the frame holds a share of each cached mask, so emptying the cache
   part-way through a frame loses none of them. That caching holds while the image is upright. Under
@@ -1015,7 +1017,7 @@ Both replays handle a command's shadow around the command itself, in the command
   or polygon's pieces are rasterised into a mask and blurred too (`shape_shadow_mask`, through
   `pieces_shadow_mask`), but **uncached**: they have no stable id to key by, so each blurred Bézier,
   sector, or polygon shadow costs one blur per frame, and on the GPU one texture upload; the
-  textures are deleted after the frame's final flush.
+  textures are deleted after the frame's last draw.
 - **Inset** (`casts_inset_shadow`), *with* the command: the shadow colour wherever the silhouette
   (the interior moved by the shadow transform, shrunk by the spread, and blurred) leaves the
   interior uncovered. It is composited in the same pass as the command, never over the finished
@@ -1206,11 +1208,16 @@ A frame of many small, cheap commands gains least: every tile walks the whole co
 
 `_tessellate.mojo` bakes each command's transform into its vertices (40 bytes: `x, y, u, v` as
 `Float32`, the colour as four bytes the shader reads normalised, then `mode, s0, s1, s2, s3` as
-`Float32`), so everything accumulates into one buffer and flushes as one `glBufferData` of the
-vertices, one of their indices, and a `glDrawElements`. A quad is four vertices and six indices, and
-a fan shares its centre and each point of its rim, so a circle of `n` segments is `n + 2` vertices
-rather than `3n`. `s0..s3` are per-mode shape parameters, zero where unused; they only ever hold
-quantities affine across a triangle, so interpolation evaluates them exactly.
+`Float32`), so everything accumulates into one buffer. `FramePlanner` (`_frame_planner.mojo`) makes
+`Segment`s of a frame: textures to upload, then draws, each a run of the segment's indices.
+`GLRenderer` carries a segment out as one `glBufferData` of its vertices, one of its indices, and a
+`glDrawElements` a draw. A frame is one segment unless the glyph atlas or the ramp texture starts
+over, whose old texels the draws so far still read, or a filter reads the frame. The planner calls
+no graphics API, so `test_frame_plan.mojo` checks what shares a draw without a driver. A quad is
+four vertices and six indices, and a fan shares its centre and each point of its rim, so a circle of
+`n` segments is `n + 2` vertices rather than `3n`. `s0..s3` are per-mode shape parameters, zero
+where unused; they only ever hold quantities affine across a triangle, so interpolation evaluates
+them exactly.
 
 | Mode | Value | Fragment |
 |---|---|---|
@@ -1227,19 +1234,19 @@ quantities affine across a triangle, so interpolation evaluates them exactly.
 
 A batch breaks only on more distinct image textures than there are image slots (`_IMAGE_SLOTS`, 12),
 a `BlendMode` change, a clip change (see Clips), or frame end. Blending and clips are both part of
-the batch's `DrawState` (`_frame_plan.mojo`), which `_draw_with` sets and `_flush` applies. The
-glyph atlas is on texture unit 0 and gradient ramps on unit 2, neither ever rebound, so text and
-gradients batch with anything; refilling the ramp texture flushes once. Images go on the image
-slots, units 3 to 14, and an image vertex names its slot in `s0`; the shader picks the slot's
-sampler in a branch, since GLSL 3.30 indexes a sampler array by constants alone.
+the batch's `DrawState` (`_frame_plan.mojo`), which `_draw_with` sets and `GLRenderer._apply` puts
+into effect. The glyph atlas is on texture unit 0 and gradient ramps on unit 2, neither ever
+rebound, so text and gradients batch with anything; refilling either starts a segment. Images go on
+the image slots, units 3 to 14, and an image vertex names its slot in `s0`; the shader picks the
+slot's sampler in a branch, since GLSL 3.30 indexes a sampler array by constants alone.
 
-**Textures have ids of the renderer's own,** counted up and never used again; `names` maps each to
-its OpenGL texture. Each batch lists the ids it samples, in slot order (`batch_images`), and
-`_flush` binds them, so a slot `_bind` gives holds only until the next flush: set the batch's state
+**Textures have ids of the planner's own,** counted up and never used again; `GLRenderer.names` maps
+each to its OpenGL texture. Each batch lists the ids it samples, in slot order (`batch_images`), and
+its draw binds them, so a slot `_bind` gives holds only until the next flush: set the batch's state
 first, then claim the slot, then emit. A batch flushes for an image only when it already samples
 twelve others. The pixels go to a texture as a `TextureUpload` (`_frame_plan.mojo`), which
-`_carry_out` uploads on unit 1, which no batch samples, so an upload needs no flush. A texture
-nothing needs any more goes on `released`, and is deleted after the frame's last batch. Pixels over
+`_carry_out` uploads on unit 1, which no batch samples, so an upload unbinds no image. A texture
+nothing needs any more goes on `released`, and is deleted after the frame's last draw. Pixels over
 `GL_MAX_TEXTURE_SIZE` are averaged down to it in `_new_texture`, and an image fill's texel
 coordinates are scaled to match (`_shade_fill`). A blurred image shadow's mask, and a blurred
 Bézier's, sector's, or polygon's, are textures on slots of their own like any image's. Blurred text

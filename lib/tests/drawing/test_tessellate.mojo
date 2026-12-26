@@ -59,7 +59,7 @@ from create.drawing.style import _ResolvedStyle
 
 
 def _emit(mut vb: VertexBuffer, c: RenderCommand, scale: Float64):
-    """A lowered kind as `GLRenderer._one` emits it."""
+    """A lowered kind as `FramePlanner._one` emits it."""
     if is_plain_triangle(c):
         emit_plain_triangle(vb, c)
     else:

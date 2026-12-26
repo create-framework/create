@@ -1,18 +1,17 @@
 """How the GPU backend draws a frame, as values: a batch's blending and its use
-of the stencil (`DrawState`), and the pixels a texture is given
-(`TextureUpload`).
+of the stencil (`DrawState`), the pixels a texture is given (`TextureUpload`),
+the draw calls (`Draw`), and the parts of a frame they make up (`Segment`).
 
-`GLRenderer` reads a frame's commands and says how the vertices that follow are
-drawn by setting a `DrawState`; it is put into effect only when a batch is
-drawn. It names each texture by an id of its own, and only what carries out the
-uploads and the draws knows the texture behind it. So nothing here, or in the
-code that reads commands, calls a graphics API, and two batches can be drawn as
-one exactly when their states are equal.
+`FramePlanner` makes them from a frame's commands, and `GLRenderer` carries them
+out. The planner names each texture by an id of its own, and only the renderer
+knows the texture behind it. So nothing here, or in the planner, calls a graphics
+API, and two batches can be drawn as one exactly when their states are equal.
 """
 
 from std.memory import ArcPointer
 
 from create.color.blend_mode import BlendMode
+from create.color.color import Color
 
 comptime PAINTED = 0x80
 """The stencil bit `StencilUse.PAINT_ONCE` marks a painted sample with: the
@@ -246,3 +245,54 @@ struct TextureUpload(Movable):
         self.width = width
         self.height = height
         self.pixels = pixels^
+
+
+struct Draw(Copyable, Movable):
+    """One draw call: a run of its segment's triangles, and all it takes to
+    draw them."""
+
+    var first_index: Int
+    var index_count: Int
+    """The run in `Segment.indices`: three a triangle."""
+    var state: DrawState
+    var reference: Int
+    """What `state`'s use of the stencil compares with."""
+    var images: List[Int]
+    """The id of the texture on each image slot the draw samples, in slot
+    order."""
+
+    def __init__(
+        out self,
+        first_index: Int,
+        index_count: Int,
+        state: DrawState,
+        reference: Int,
+        var images: List[Int],
+    ):
+        self.first_index = first_index
+        self.index_count = index_count
+        self.state = state
+        self.reference = reference
+        self.images = images^
+
+
+struct Segment(Movable):
+    """A part of a frame: uploads, then a clear if there is one, then draws,
+    each in order. No upload replaces a texel that a draw of its own segment
+    reads as it was before."""
+
+    var uploads: List[TextureUpload]
+    var clear_color: Optional[Color]
+    """The opaque colour the frame is cleared to before the draws, or `None`
+    to draw over what it holds."""
+    var draws: List[Draw]
+    var vertices: List[Float32]
+    var indices: List[UInt32]
+    """The draws' triangles, as `VertexBuffer` lays them out."""
+
+    def __init__(out self):
+        self.uploads = List[TextureUpload]()
+        self.clear_color = None
+        self.draws = List[Draw]()
+        self.vertices = List[Float32]()
+        self.indices = List[UInt32]()
