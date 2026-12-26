@@ -33,7 +33,7 @@ from .functions import (
 from .easing import Easing, ease
 from .point import Point, Point32
 from .number import Number, Number32
-from .optional_number import OptionalNumber
+from .optional_number import OptionalNumber, OptionalNumber32
 from .vector import Vector, Vector32
 from .transform import Transform
 from .matrix import Matrix, identity, inverse

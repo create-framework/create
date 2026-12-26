@@ -38,7 +38,7 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 @staticmethod
 def __init__(
     out self,
-    rect: Rectangle = Rectangle(Point(Number(0), Number(0)), Number(0), Number(0), anchor=Align.CENTER, corner_radius=OptionalNumber(SIMD(0)), rotation=OptionalNumber(SIMD(0))),
+    rect: Rectangle = Rectangle(Point(Number(0), Number(0)), Number(0), Number(0), anchor=Align.CENTER, corner_radius=OptionalNumber(0), rotation=OptionalNumber(0)),
     *,
     gap: OptionalNumber = None,
     align: Optional[Align] = None,

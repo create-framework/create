@@ -23,7 +23,7 @@ tool: it maps a *range* onto an eased 0..1, where `ease` reshapes a fraction
 that is already normalised.
 """
 
-from .number import Number
+from .number import Number, Number32, NumberOf
 from std.math import sin, cos, pow, clamp
 from .constants import PI, TAU
 
@@ -143,7 +143,7 @@ comptime _BOUNCE_N = 7.5625
 comptime _BOUNCE_D = 2.75
 
 
-def _out_bounce(t: Float64) -> Float64:
+def _out_bounce[dtype: DType, //](t: Scalar[dtype]) -> Scalar[dtype]:
     """The `OUT_BOUNCE` curve. The other three bounce variants are reflections
     of it, so it is written once here."""
     if t < 1.0 / _BOUNCE_D:
@@ -169,7 +169,17 @@ def ease(curve: Easing, t: Number) -> Float64:
     their run, overshooting the target before settling. Anything consuming the
     result as a colour channel or an index has to clamp it.
     """
-    var x = clamp(Float64(t), 0.0, 1.0)
+    return _ease(curve, t)
+
+
+def ease[_float32: Bool = True](curve: Easing, t: Number32) -> Float32:
+    """`ease`, calculated in `Float32`."""
+    return _ease(curve, t)
+
+
+def _ease[dtype: DType, //](curve: Easing, t: NumberOf[dtype]) -> Scalar[dtype]:
+    comptime assert dtype.is_floating_point(), "a curve is a float"
+    var x = clamp(t._value, 0.0, 1.0)
 
     if curve == Easing.LINEAR:
         return x
@@ -205,19 +215,19 @@ def ease(curve: Easing, t: Number) -> Float64:
     if curve == Easing.IN_EXPO:
         if x == 0.0:
             return 0.0
-        return pow(2.0, 10.0 * x - 10.0)
+        return pow(Scalar[dtype](2.0), 10.0 * x - 10.0)
     if curve == Easing.OUT_EXPO:
         if x == 1.0:
             return 1.0
-        return 1.0 - pow(2.0, -10.0 * x)
+        return 1.0 - pow(Scalar[dtype](2.0), -10.0 * x)
     if curve == Easing.IN_OUT_EXPO:
         if x == 0.0:
             return 0.0
         if x == 1.0:
             return 1.0
         if x < 0.5:
-            return pow(2.0, 20.0 * x - 10.0) / 2.0
-        return (2.0 - pow(2.0, -20.0 * x + 10.0)) / 2.0
+            return pow(Scalar[dtype](2.0), 20.0 * x - 10.0) / 2.0
+        return (2.0 - pow(Scalar[dtype](2.0), -20.0 * x + 10.0)) / 2.0
 
     if curve == Easing.IN_BACK:
         return _BACK_3 * x * x * x - _BACK_1 * x * x
@@ -236,13 +246,19 @@ def ease(curve: Easing, t: Number) -> Float64:
             return 0.0
         if x == 1.0:
             return 1.0
-        return -pow(2.0, 10.0 * x - 10.0) * sin((10.0 * x - 10.75) * _ELASTIC_1)
+        return -pow(Scalar[dtype](2.0), 10.0 * x - 10.0) * sin(
+            (10.0 * x - 10.75) * _ELASTIC_1
+        )
     if curve == Easing.OUT_ELASTIC:
         if x == 0.0:
             return 0.0
         if x == 1.0:
             return 1.0
-        return pow(2.0, -10.0 * x) * sin((10.0 * x - 0.75) * _ELASTIC_1) + 1.0
+        return (
+            pow(Scalar[dtype](2.0), -10.0 * x)
+            * sin((10.0 * x - 0.75) * _ELASTIC_1)
+            + 1.0
+        )
     if curve == Easing.IN_OUT_ELASTIC:
         if x == 0.0:
             return 0.0
@@ -250,8 +266,8 @@ def ease(curve: Easing, t: Number) -> Float64:
             return 1.0
         var s = sin((20.0 * x - 11.125) * _ELASTIC_2)
         if x < 0.5:
-            return -(pow(2.0, 20.0 * x - 10.0) * s) / 2.0
-        return pow(2.0, -20.0 * x + 10.0) * s / 2.0 + 1.0
+            return -(pow(Scalar[dtype](2.0), 20.0 * x - 10.0) * s) / 2.0
+        return pow(Scalar[dtype](2.0), -20.0 * x + 10.0) * s / 2.0 + 1.0
 
     if curve == Easing.IN_BOUNCE:
         return 1.0 - _out_bounce(1.0 - x)

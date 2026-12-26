@@ -1133,7 +1133,7 @@ def rectangle(
     *,
     anchor: Align = Align.CENTER,
     corner_radius: OptionalNumber = None,
-    rotation: OptionalNumber = SIMD(0),
+    rotation: OptionalNumber = 0,
 )
 ```
 
@@ -1156,7 +1156,7 @@ def ellipse(
     width: Number,
     height: Number,
     *,
-    rotation: OptionalNumber = SIMD(0),
+    rotation: OptionalNumber = 0,
 )
 ```
 

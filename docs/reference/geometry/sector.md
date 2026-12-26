@@ -48,7 +48,7 @@ def __init__(
     start_angle: Number,
     sweep_angle: Number,
     *,
-    corner_radius: OptionalNumber = SIMD(0),
+    corner_radius: OptionalNumber = 0,
 )
 ```
 

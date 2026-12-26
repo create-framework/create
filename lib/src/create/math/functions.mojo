@@ -2,13 +2,16 @@
 clamping, and checks that a calculation gave a usable number.
 
 Each takes any number, an `Int` as well as a `Float64`, and gives back a
-`Float64`, as the rest of Create does; the checks give back a `Bool`.
+`Float64`, as the rest of Create does; the checks give back a `Bool`. Given a
+`Float32`, each calculates in `Float32` and gives one back. That overload has
+a parameter nothing uses, since Mojo prefers one without parameters when a
+call fits both: `sin(1)` fits both, and gives a `Float64`.
 Reached through `from create import *`, or by name from `create.math`.
 """
 
 import std.math
 
-from .number import Number
+from .number import Number, Number32, NumberOf
 
 
 def sin(angle: Number) -> Float64:
@@ -17,10 +20,20 @@ def sin(angle: Number) -> Float64:
     return std.math.sin(Float64(angle))
 
 
+def sin[_float32: Bool = True](angle: Number32) -> Float32:
+    """`sin`, calculated in `Float32`."""
+    return std.math.sin(angle._value)
+
+
 def cos(angle: Number) -> Float64:
     """The cosine of `angle`, in radians: how far across the point at that
     angle on a circle of radius 1 is, from -1 to 1."""
     return std.math.cos(Float64(angle))
+
+
+def cos[_float32: Bool = True](angle: Number32) -> Float32:
+    """`cos`, calculated in `Float32`."""
+    return std.math.cos(angle._value)
 
 
 def tan(angle: Number) -> Float64:
@@ -29,16 +42,31 @@ def tan(angle: Number) -> Float64:
     return std.math.tan(Float64(angle))
 
 
+def tan[_float32: Bool = True](angle: Number32) -> Float32:
+    """`tan`, calculated in `Float32`."""
+    return std.math.tan(angle._value)
+
+
 def asin(x: Number) -> Float64:
     """The angle, in radians, whose sine is `x`: the inverse of `sin`, from
     `-PI / 2` to `PI / 2`. NaN for `x` outside -1 to 1."""
     return std.math.asin(Float64(x))
 
 
+def asin[_float32: Bool = True](x: Number32) -> Float32:
+    """`asin`, calculated in `Float32`."""
+    return std.math.asin(x._value)
+
+
 def acos(x: Number) -> Float64:
     """The angle, in radians, whose cosine is `x`: the inverse of `cos`, from
     0 to `PI`. NaN for `x` outside -1 to 1."""
     return std.math.acos(Float64(x))
+
+
+def acos[_float32: Bool = True](x: Number32) -> Float32:
+    """`acos`, calculated in `Float32`."""
+    return std.math.acos(x._value)
 
 
 def atan2(y: Number, x: Number) -> Float64:
@@ -49,16 +77,31 @@ def atan2(y: Number, x: Number) -> Float64:
     return std.math.atan2(Float64(y), Float64(x))
 
 
+def atan2[_float32: Bool = True](y: Number32, x: Number32) -> Float32:
+    """`atan2`, calculated in `Float32`."""
+    return std.math.atan2(y._value, x._value)
+
+
 def sqrt(x: Number) -> Float64:
     """The square root of `x`: the number that gives `x` when multiplied by
     itself, so `sqrt(9)` is 3. NaN for a negative `x`."""
     return std.math.sqrt(Float64(x))
 
 
+def sqrt[_float32: Bool = True](x: Number32) -> Float32:
+    """`sqrt`, calculated in `Float32`."""
+    return std.math.sqrt(x._value)
+
+
 def exp(x: Number) -> Float64:
     """*e* (about 2.718) to the power of `x`: the curve of growth or decay,
     such as a value that halves at a steady rate."""
     return std.math.exp(Float64(x))
+
+
+def exp[_float32: Bool = True](x: Number32) -> Float32:
+    """`exp`, calculated in `Float32`."""
+    return std.math.exp(x._value)
 
 
 def log(x: Number) -> Float64:
@@ -68,16 +111,33 @@ def log(x: Number) -> Float64:
     return std.math.log(Float64(x))
 
 
+def log[_float32: Bool = True](x: Number32) -> Float32:
+    """`log`, calculated in `Float32`."""
+    return std.math.log(x._value)
+
+
 def log(x: Number, *, base: Number) -> Float64:
     """The logarithm of `x` in `base`: the power `base` must be raised to to
     give `x`, so `log(1000, base=10)` is 3 and `log(8, base=2)` is 3. Exact
     when `x` is a whole power of `base`, so `Int(log(243, base=3))` is 5,
     not 4. A base below 1, such as 0.5, works; a base of 0 or less, or of
     exactly 1, has no logarithm and gives NaN."""
-    var number = Float64(x)
-    var base_number = Float64(base)
+    return _log(x, base)
+
+
+def log[_float32: Bool = True](x: Number32, *, base: Number32) -> Float32:
+    """`log` in `base`, calculated in `Float32`."""
+    return _log(x, base)
+
+
+def _log[
+    dtype: DType, //
+](x: NumberOf[dtype], base: NumberOf[dtype]) -> Scalar[dtype]:
+    comptime assert dtype.is_floating_point(), "a logarithm is a float"
+    var number = x._value
+    var base_number = base._value
     if base_number <= 0 or base_number == 1:
-        return std.math.nan[DType.float64]()
+        return std.math.nan[dtype]()
     if base_number == 2:
         return std.math.log2(number)
     if base_number == 10:
@@ -99,11 +159,21 @@ def floor(x: Number) -> Float64:
     return std.math.floor(Float64(x))
 
 
+def floor[_float32: Bool = True](x: Number32) -> Float32:
+    """`floor`, calculated in `Float32`."""
+    return std.math.floor(x._value)
+
+
 def ceiling(x: Number) -> Float64:
     """`x` rounded up to a whole number: `ceiling(1.2)` is 2, and
     `ceiling(-1.2)` is -1. Other languages call it `ceil`. Gives a
     `Float64`, as `floor` does."""
     return std.math.ceil(Float64(x))
+
+
+def ceiling[_float32: Bool = True](x: Number32) -> Float32:
+    """`ceiling`, calculated in `Float32`."""
+    return std.math.ceil(x._value)
 
 
 def clamp(value: Number, low: Number, high: Number) -> Float64:
@@ -113,11 +183,23 @@ def clamp(value: Number, low: Number, high: Number) -> Float64:
     return std.math.clamp(Float64(value), Float64(low), Float64(high))
 
 
+def clamp[
+    _float32: Bool = True
+](value: Number32, low: Number32, high: Number32) -> Float32:
+    """`clamp`, calculated in `Float32`."""
+    return std.math.clamp(value._value, low._value, high._value)
+
+
 def is_nan(x: Number) -> Bool:
     """Whether `x` is NaN, "not a number": what a calculation with no answer
     gives, such as zero divided by zero or `sqrt(-1)`. NaN is not equal even to
     itself, so comparing with `==` can't find it."""
     return std.math.isnan(Float64(x))
+
+
+def is_nan[_float32: Bool = True](x: Number32) -> Bool:
+    """`is_nan` for a `Float32`."""
+    return std.math.isnan(x._value)
 
 
 def is_infinite(x: Number) -> Bool:
@@ -126,7 +208,17 @@ def is_infinite(x: Number) -> Bool:
     return std.math.isinf(Float64(x))
 
 
+def is_infinite[_float32: Bool = True](x: Number32) -> Bool:
+    """`is_infinite` for a `Float32`."""
+    return std.math.isinf(x._value)
+
+
 def is_finite(x: Number) -> Bool:
     """Whether `x` is an ordinary number: neither NaN nor infinite. The check
     to make before using a result that may have divided by zero."""
     return std.math.isfinite(Float64(x))
+
+
+def is_finite[_float32: Bool = True](x: Number32) -> Bool:
+    """`is_finite` for a `Float32`."""
+    return std.math.isfinite(x._value)

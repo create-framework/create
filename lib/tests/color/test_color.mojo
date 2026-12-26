@@ -488,5 +488,28 @@ def test_equal_oklch_lightness_looks_equally_light() raises -> None:
     assert_true(abs(yellow.luminance() - blue.luminance()) < 0.06)
 
 
+def test_float32_numbers_make_the_same_colours() raises -> None:
+    for i in range(11):
+        var x = Float64(i) / 10
+        var y = Float32(x)
+        var mixed = Color.MAGENTA.lerp(Color.CYAN, y)
+        _assert_close(mixed, Color.MAGENTA.lerp(Color.CYAN, x))
+        _assert_close(Color.hsv(y * 360, y, 1), Color.hsv(x * 360, x, 1))
+        _assert_close(
+            Color.oklch(y, 0.1, y * 360), Color.oklch(x, 0.1, x * 360)
+        )
+        _assert_close(
+            Color.RED.`with`(alpha=y * 255), Color.RED.`with`(alpha=x * 255)
+        )
+
+
+def _assert_close(a: Color, b: Color) raises:
+    """Within one step in every channel, which rounding may leave."""
+    assert_true(abs(Int(a.red) - Int(b.red)) <= 1)
+    assert_true(abs(Int(a.green) - Int(b.green)) <= 1)
+    assert_true(abs(Int(a.blue) - Int(b.blue)) <= 1)
+    assert_true(abs(Int(a.alpha) - Int(b.alpha)) <= 1)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

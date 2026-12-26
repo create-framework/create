@@ -65,7 +65,7 @@ Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Mova
 def __init__(
     out self,
     var options: List[String],
-    rect: Rectangle = Rectangle(Point(Number(0), Number(0)), Number(0), Number(0), anchor=Align.CENTER, corner_radius=OptionalNumber(SIMD(0)), rotation=OptionalNumber(SIMD(0))),
+    rect: Rectangle = Rectangle(Point(Number(0), Number(0)), Number(0), Number(0), anchor=Align.CENTER, corner_radius=OptionalNumber(0), rotation=OptionalNumber(0)),
     *,
     selected: Int = Int(0),
     max_items: Int = Int(6),

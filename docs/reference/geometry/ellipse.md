@@ -49,7 +49,7 @@ def __init__(
     width: Number,
     height: Number,
     *,
-    rotation: OptionalNumber = SIMD(0),
+    rotation: OptionalNumber = 0,
 )
 ```
 

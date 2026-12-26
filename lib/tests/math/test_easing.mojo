@@ -172,5 +172,14 @@ def test_every_curve_writes_a_name() raises -> None:
         assert_true(String(curve).startswith("Easing."))
 
 
+def test_a_float32_eases_in_float32() raises -> None:
+    for curve in _all_curves():
+        for i in range(11):
+            var t = Float64(i) / 10
+            # Only compiles if the result is a Float32.
+            var eased: Float32 = ease(curve, Float32(t))
+            assert_almost_equal(Float64(eased), ease(curve, t), atol=1e-5)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
