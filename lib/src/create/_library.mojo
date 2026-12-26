@@ -31,7 +31,7 @@ pays for the search only the first time.
 """
 
 from std.collections import Dict
-from std.ffi import _DLHandle, _Global
+from std.ffi import RTLD, _DLHandle, _Global
 from std.os import abort, getenv
 from std.os.path import exists
 from std.sys.info import CompilationTarget
@@ -73,6 +73,13 @@ def load_library(stem: String, version: Int) raises -> _DLHandle:
     var library = _open(name)
     libraries[][name] = library
     return library
+
+
+def open_library(path: String) raises -> _DLHandle:
+    """Open the shared library at `path`, a build of a program, with its names
+    kept to itself: two builds export the same names, and neither may be given
+    the other's."""
+    return _DLHandle(path, RTLD.NOW | RTLD.LOCAL)
 
 
 def _open(name: String) raises -> _DLHandle:

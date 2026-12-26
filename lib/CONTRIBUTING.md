@@ -62,6 +62,7 @@ pixi run build                            # both of the above, at once
 pixi run run-examples                     # build every example, benchmark and the template, and run each headless; a warning fails it
 pixi run run-examples --shard 2/3         # every 3rd from the 2nd, as for test
 pixi run check-standalone                 # a `mojo build` program, run outside the environment
+pixi run check-reload                     # two builds of a program, run by the launcher in lib/reload/
 pixi run check-program-size               # three programs compile none of the machinery (ARCHITECTURE.md)
 pixi run check-package                    # the conda package from lib/recipe/, built and tested as installed
 pixi run embed-fonts                      # regenerate text/_noto.mojo after changing a face in text/fonts/
@@ -82,11 +83,11 @@ build/lib`), rather than the source, with the compiled library beside it. They d
 task, which builds both into `build/lib/` at once, as `precompile` and `native` do one at a time.
 The compiler works mostly on one core, so the pair takes about as long as the slower of them.
 
-`test`, `run-examples`, and `check-standalone` each build a package of their own into a temporary
-folder, with the compiled library beside it, both at once in the same way, then build every file
-against that package. So the library is parsed once rather than once for every file. `test` also
-builds the compiled library with every `debug_assert` on (`-D ASSERT=all`), and the test files too,
-so the tests check Create's internal invariants, which a normal build doesn't.
+`test`, `run-examples`, `check-standalone`, and `check-reload` each build a package of their own
+into a temporary folder, with the compiled library beside it, both at once in the same way, then
+build every file against that package. So the library is parsed once rather than once for every
+file. `test` also builds the compiled library with every `debug_assert` on (`-D ASSERT=all`), and
+the test files too, so the tests check Create's internal invariants, which a normal build doesn't.
 
 **Both are cached by their source.** `lib/scripts/build.sh` builds the package and the compiled
 library for all of these, and keeps each result in a cache, `~/.cache/create`. A build whose result

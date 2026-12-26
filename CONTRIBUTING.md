@@ -83,7 +83,8 @@ holds their steps.
   headless for 30 frames (`pixi run run-examples`). The first shard also runs a `mojo build` program
   outside the environment (`pixi run check-standalone`) and counts the functions three programs
   compile: hello, a program with a `UI`, and one calling every loader (`pixi run
-  check-program-size`).
+  check-program-size`). The second also reloads a program with the launcher in `lib/reload/` (`pixi
+  run check-reload`).
 - **`linux-x86-64-tests-1`…`-4`:** the test suite in four shards, where a GPU test that skips fails
   the job.
 - **`linux-x86-64-package`, `linux-aarch64-package`, and `macos-package`:** the conda package (`pixi

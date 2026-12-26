@@ -16,9 +16,11 @@ from create.app._platform._sdl import SDL
 from create.app._reload import _reload
 
 
-def _announce(library: String) raises:
+def _announce_new() raises:
+    """Announce a library that opens. Which one doesn't matter, since the test
+    runs `New` itself, so it is Create's own."""
     with open(getenv("RELOAD_ANNOUNCEMENT"), "w") as file:
-        file.write(library, "\n")
+        file.write(getenv("CREATE_LIBRARY"), "\n")
 
 
 def _window() raises -> String:
@@ -57,9 +59,9 @@ struct Old(Program):
         canvas.circle((0, 0), 10)
         if app.time.frame_count() == 3:
             app.window.set_mode(WindowMode.BORDERLESS)
-            _announce("new")
+            _announce_new()
         if app.time.frame_count() == 2 and argv()[1] == "close":
-            _announce("new")
+            _announce_new()
             app.window.close()
 
     def __deinit__(deinit self):
@@ -74,7 +76,8 @@ struct Idle(Program):
         canvas.circle((0, 0), 10)
         # Once the program has been waiting for a while.
         _ = run_command(
-            "(sleep 0.5; echo new >$RELOAD_ANNOUNCEMENT) >/dev/null 2>&1 &"
+            "(sleep 0.5; echo $CREATE_LIBRARY >$RELOAD_ANNOUNCEMENT) >/dev/null"
+            " 2>&1 &"
         )
 
     def __deinit__(deinit self):

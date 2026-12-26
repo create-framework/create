@@ -29,6 +29,7 @@ from create.data.table import Table, _TABLE_LAYOUT
 from create.data.xml import XML, _XML_LAYOUT
 from create.drawing.drawing import Drawing, _DRAWING_LAYOUT
 from create.app._driver import _Driver, _RunSettings
+from create.app._launcher import _launch
 from create.app.app import App
 from create.app.headless import _run_headless
 from create.app.run import _run
@@ -321,6 +322,16 @@ def create_run(settings: Int, driver: Int, error: Int) abi("C") -> Bool:
         ref s = at[_RunSettings](settings)
         s.check_layout()
         _run(s, at[_Driver](driver))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_launch(error: Int) abi("C") -> Bool:
+    try:
+        _launch()
         return True
     except e:
         at[String](error) = String(e)

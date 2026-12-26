@@ -63,6 +63,11 @@ struct _KeptWindows(Movable):
         self.cpu = None
         self.gpu = None
 
+    def close(mut self):
+        """Close the window kept, if there is one."""
+        self.cpu = None
+        self.gpu = None
+
     def close_unless_for(mut self, backend: RenderBackend):
         """Close the window kept, unless its run was asked to draw with
         `backend` too. A window kept for `AUTO` is of the kind `AUTO` picked,
