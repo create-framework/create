@@ -374,6 +374,11 @@ struct SDL:
         var flags = self.lib.call["SDL_GetWindowFlags", UInt64](window)
         return (flags & SDL_WINDOW_BORDERLESS) != 0
 
+    def is_window_resizable(self, window: Int) -> Bool:
+        """Whether `window` can be resized, which `maximize_window` needs."""
+        var flags = self.lib.call["SDL_GetWindowFlags", UInt64](window)
+        return (flags & SDL_WINDOW_RESIZABLE) != 0
+
     def title_bar_height(self, window: Int) -> Int:
         """The height of `window`'s title bar, in the units `get_window_size`
         uses; 0 if it has none yet, or if SDL can't tell."""

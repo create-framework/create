@@ -41,8 +41,8 @@ comptime _SETTLE_TIMEOUT_NS: UInt64 = 250_000_000
 after which the loop goes on with the size the window has."""
 
 comptime _TITLE_BAR_TIMEOUT_NS: UInt64 = 1_000_000_000
-"""How long `set_mode` waits for a title bar to appear before it maximizes the
-window without one. GNOME can take half a second over a program's first."""
+"""How long `set_mode` waits for a title bar to appear or go before it goes on
+without. GNOME can take half a second over a program's first."""
 
 # The system cursors `set_system_cursor` takes, named here so that no SDL
 # name leaves the package. The resize ones are named by the line they run
@@ -166,6 +166,9 @@ struct _SDLWindow:
     """The `content_scale` the window's windowed size was set at. It differs
     from `content_scale` only after the scale changed in fullscreen or
     maximized, until the window leaves that mode."""
+    var lacks_title_bars: Bool
+    """Whether the last wait for a title bar ran out, as it does under a window
+    manager that adds none, and none has been seen since."""
     var cursors: List[Int]
     """Each system cursor's handle by `SYSTEM_CURSOR_*` id, created on
     first use and kept: SDL holds no reference to the one it shows. 0 where
@@ -190,6 +193,7 @@ struct _SDLWindow:
         offscreen driver never shows anyway and which is what keeps it off
         the screen on macOS."""
         self.sdl = SDL()
+        self.lacks_title_bars = False
         self.cursors = List[Int](length=SDL_SYSTEM_CURSOR_COUNT, fill=0)
         self.sdl.init_subsystems(offscreen)
         self.content_scale = 1.0
@@ -366,32 +370,48 @@ struct _SDLWindow:
         if fullscreen:
             self.sdl.set_window_fullscreen(self.handle, True)
             return
-        var had_title_bar = not self.sdl.is_window_borderless(self.handle)
+        # SDL refuses to maximize a window that can't be resized, so there is
+        # nothing to wait for.
+        var maximizes = maximized and self.sdl.is_window_resizable(self.handle)
+        if maximizes and self.sdl.is_window_borderless(self.handle):
+            # The last title bar can still be on its way out. Its height would
+            # be taken for the new one's.
+            self._wait_for_title_bar()
         _ = self.sdl.set_window_bordered(self.handle, not borderless)
+        if maximizes:
+            self._wait_for_title_bar()
         if maximized:
-            if not had_title_bar:
-                self._wait_for_title_bar()
             _ = self.sdl.maximize_window(self.handle)
 
     def _wait_for_title_bar(mut self) raises:
-        """Wait on X11 until the window has the title bar it was just given,
-        for at most `_TITLE_BAR_TIMEOUT_NS`, as a window manager may give it
-        none.
+        """Wait on X11 until the window's title bar has appeared or gone, as
+        `set_window_bordered` last asked, for at most `_TITLE_BAR_TIMEOUT_NS`.
 
         Mutter adds a title bar some time after it is asked to. Maximized
         before then, the window keeps a size to come back to that is short by
-        the title bar's height, or isn't maximized at all."""
+        the title bar's height, or isn't maximized at all.
+
+        A window manager may give windows no title bar. The first wait for one
+        then runs out its timeout, and later ones are skipped until a title
+        bar is seen."""
         if self.sdl.video_driver() != "x11":
             return
+        var wanted = not self.sdl.is_window_borderless(self.handle)
         var start = self.sdl.get_ticks_ns()
-        while (
-            self.sdl.title_bar_height(self.handle) == 0
-            and self.sdl.get_ticks_ns() - start < _TITLE_BAR_TIMEOUT_NS
-        ):
+        self.sdl.pump_events()
+        while True:
+            var shown = self.sdl.title_bar_height(self.handle) > 0
+            if shown:
+                self.lacks_title_bars = False
+            if shown == wanted:
+                break
+            if wanted and self.lacks_title_bars:
+                return
+            if self.sdl.get_ticks_ns() - start >= _TITLE_BAR_TIMEOUT_NS:
+                self.lacks_title_bars = wanted
+                return
             self.sdl.delay_ms(1)
             self.sdl.pump_events()
-        # SDL can still report the height of an earlier title bar, so wait for
-        # the window to settle too.
         _ = self.sdl.sync_window(self.handle)
 
     def rumble_gamepad(
