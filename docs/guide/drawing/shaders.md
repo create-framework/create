@@ -17,7 +17,7 @@ from create import *
 
 @fieldwise_init
 struct Rings(Shader):
-    var time: Float64
+    var time: Float32
 
     def color(self, pixel: Pixel) -> Color:
         var distance = pixel.local.distance((0.5, 0.5))
@@ -30,7 +30,7 @@ struct Sketch(Program):
         pass
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        canvas.fill(Rings(app.time.elapsed * 3))
+        canvas.fill(Rings(Float32(app.time.elapsed * 3)))
         canvas.circle((0, 0), 150)
 
 
@@ -51,6 +51,28 @@ settings each keep their own.
 change the shader's fields, and it can't count or remember the pixels it has seen. The canvas shades
 many pixels at once, on several threads, in no particular order, so a pixel's colour has to come
 from the shader's fields and the `Pixel` alone.
+
+## Numbers in a shader
+
+**A shader calculates in `Float32`.** The rest of Create uses `Float64`, which holds a number to
+about 16 digits. A `Float32` takes half the memory and holds about 7 digits, which is plenty for
+choosing a colour. It is also the kind of number graphics cards are built for, so a shader written
+this way will be ready to run on one. In practice:
+
+- **A number field is a `Float32`.** The time so far is a `Float64`, so `Rings` is given
+  `Float32(app.time.elapsed * 3)`, which rounds it. A number written out, such as the 2 in
+  `Split(2)` below, needs nothing.
+- **Points and vectors are `Point32`s and `Vector32`s.** They do everything a `Point` and a `Vector`
+  do. `Point32(point)` turns a `Point` into one, such as `Point32(app.input.mouse_position)`.
+- **The maths functions follow what they are given.** `sin`, `lerp`, `smoothstep`, and the others
+  give a `Float32` when given one, and so work as they do elsewhere.
+- **To read a colour, use the methods that end in 32:** `luminance32()`, `to_hsv32()`, and
+  `to_oklch32()`. The ones without it give `Float64`s, which don't mix with a shader's numbers.
+
+**A shader's fields are plain values:** numbers, `Bool`s, `Color`s, `Point32`s, `Vector32`s, and
+structs or `Array`s of them. A program whose shader has another kind of field, such as a `List`, a
+`String`, an `Image`, or a `Float64`, doesn't compile, and the error names the field. To work on an
+image, [filter it](#three-places-to-use-a-shader) rather than keeping it in a field.
 
 ## What a shader knows about each pixel
 
@@ -109,10 +131,10 @@ result as usual, so to shade the whole frame, call it last:
 # After the program, red and blue pulled a little apart:
 @fieldwise_init
 struct Split(Shader):
-    var amount: Float64
+    var amount: Float32
 
     def color(self, pixel: Pixel) -> Color:
-        var offset = Vector(self.amount, 0)
+        var offset = Vector32(self.amount, 0)
         var red = pixel.sample(pixel.position + offset).red
         var blue = pixel.sample(pixel.position - offset).blue
         return Color(red, pixel.color.green, blue)
@@ -133,8 +155,8 @@ image](../media/images.md#drawing-into-an-image)).
 **A shader runs for every pixel it covers, every frame it is drawn**, and on the processor rather
 than the graphics card, with either backend. Create spreads the work over the processor's cores, but
 a shader over a large window is still the most expensive thing a frame can draw: on a computer with
-12 cores, a simple shader over a 1920 by 1080 frame takes about 8 ms, half the time a frame has at
-60 frames a second. So:
+6 cores and 12 threads, a simple shader over a 1920 by 1080 frame takes about 6 ms, more than a
+third of the time a frame has at 60 frames a second. So:
 
 - Shade only what needs it: a fill shades only the pixels inside the shape.
 - For an effect over the whole screen, draw into a smaller [offscreen

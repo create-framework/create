@@ -311,6 +311,12 @@ compiled into the program, `_shade_row[S]`, which shades a run of pixels into a 
 `_drop_shader[S]`, which frees the cell when the last share goes. The value is copied there, so two
 shapes drawn with different settings of one shader keep their own.
 
+**A shader calculates in `Float32`, and its fields are plain values,** so that every one could run
+on a graphics card, though none does yet. `_check_fields` (`create/image/shader.mojo`) refuses any
+other field when the program is compiled, both where `_ShaderPaint.of` wraps a shader and in
+`Image.filter`. Each pixel's position is worked out in `Float64`, and the source read there, before
+`Pixel` rounds it to a `Point32`, so the rounding can't move `pixel.color` to the pixel beside it.
+
 - **It rides on `Paint` as `fill_source`,** where a gradient or an image does, so a fill has one of
   the three. Tint and opacity can't be folded into colours not yet known, so
   `RenderCommand.__init__` keeps them as the `tint` of its `_ShaderFill`, which multiplies each
@@ -366,10 +372,10 @@ Costs (`pixi run benchmark raster`, on 6 cores and 12 threads), a cheap shader (
 
 | Frame | 1920×1080 | 2560×1440 |
 |---|---|---|
-| Shader background, one thread against tiles on 12 | 56.9 → 7.8 ms (×7.3) | 103.4 → 12.6 ms (×8.2) |
-| A filter over a frame of 20 stroked circles, on the pool | +11.8 ms | |
+| Shader background, one thread against tiles on 12 | 30.3 → 5.9 ms (×5.1) | 53.5 → 8.4 ms (×6.4) |
+| A filter over a frame of 20 stroked circles, on the pool | +11.2 ms | |
 
-Each pixel costs a call of the program's `color`, a `Pixel` built for it, and a `blend`, about 27 ns
+Each pixel costs a call of the program's `color`, a `Pixel` built for it, and a `blend`, about 15 ns
 on one thread. A shader that costs more per pixel, such as raymarching, is best drawn on a smaller
 offscreen canvas and scaled up.
 

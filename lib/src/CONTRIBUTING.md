@@ -115,11 +115,11 @@ rules keep them working:
 - Don't take a location as separate `x, y` scalars, not even as a convenience overload beside the
   `Point` one: a bare tuple already fills a `Point` parameter, and `(x, y)` keeps the pairs readable
   where a run of numbers doesn't.
-- Don't give any type but `Point` an `@implicit` constructor from a tuple of two numbers. If two
-  types could both be built from the same bare tuple, any function overloaded on those two types
-  would be ambiguous when called with one. Locations are the values most worth writing as a tuple,
-  so only `Point` gets the shorthand. A tuple that holds something else can't be confused with a
-  point: `GradientStop` is built from a `(position, colour)` pair.
+- Don't give any type but `Point`, and its `Float32` form `Point32`, an `@implicit` constructor from
+  a tuple of two numbers. If two types could both be built from the same bare tuple, any function
+  overloaded on those two types would be ambiguous when called with one. Locations are the values
+  most worth writing as a tuple, so only `Point` gets the shorthand. A tuple that holds something
+  else can't be confused with a point: `GradientStop` is built from a `(position, colour)` pair.
 - Don't add `Point.__add__(Point)`. Adding two locations has no meaning, and refusing it is why
   `Point` is a separate type from `Vector`.
 
@@ -139,6 +139,26 @@ once into a local where the body uses it more than once. A number that may be le
 `OptionalNumber`. Return values and fields stay `Float64`, so what comes out of the library is an
 ordinary number. A whole number, such as a count or an index, stays an `Int`. A value whose kind of
 number matters, such as `JSON`'s and `TableRow.set`'s, keeps its `Int` and `Float64` overloads.
+
+**What a `Shader` calls calculates in `Float32` too,** since graphics cards may not have `Float64`
+at all. `Point`, `Vector`, `Number`, and `OptionalNumber` are each the `Float64` form of a type
+generic over its precision, such as `PointOf[dtype]`, and `Point32` and the others are its `Float32`
+form. A program never names the generic type, so `math` doesn't export it. Three rules go with them:
+
+- **A maths function has an overload for `Float32`,** with a parameter nothing uses:
+
+  ```mojo
+  def sin(angle: Number) -> Float64: ...
+  def sin[_float32: Bool = True](angle: Number32) -> Float32: ...
+  ```
+
+  `sin(1)` fits both, and Mojo then prefers the one without parameters. Without `_float32`, the call
+  would be ambiguous. The reference leaves the parameter out.
+- **A method that takes no number has a second name instead,** ending in `32`, such as
+  `luminance32`, since nothing in the call could pick an overload.
+- **Crossing from one precision to the other is written out:** `Point32(point)` and `Float32(x)`. A
+  `Number` doesn't take a `Float32`, nor a `Number32` a `Float64` variable, so a shader can't slip
+  into `Float64` by accident.
 
 ## Printing
 
