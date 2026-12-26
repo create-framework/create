@@ -1,0 +1,175 @@
+# A run ends when newer code is announced, and the next run takes its window
+# over (lib/src/create/app/_reload.mojo and _kept_window.mojo). The runs are a
+# program of their own, `_reload_program.mojo`, since SDL reads the video
+# driver once a process: `dummy` for the CPU loop, and `offscreen` for the GPU
+# one, except on macOS, which has no such driver.
+
+from std.os import remove
+from std.os.path import exists
+from std.reflection import call_location
+from std.subprocess import run as run_command
+from std.sys import CompilationTarget
+from std.testing import TestSuite, assert_equal, assert_false, assert_true
+
+from _stops import _built
+from create import *
+from create.app._reload import _Reload
+
+comptime _ANNOUNCEMENT = "/tmp/create_test_reload_announcement"
+
+
+def _run_under(driver: String, arguments: String) raises -> String:
+    """Run `_reload_program.mojo` with `arguments` under SDL's `driver`, for
+    20 seconds at most, and return what it printed and its exit status."""
+    var test_file = String(call_location().file_name())
+    var program = String(
+        test_file[byte = 0 : test_file.rfind("/") + 1], "_reload_program.mojo"
+    )
+    if exists(_ANNOUNCEMENT):
+        remove(_ANNOUNCEMENT)
+    return run_command(
+        String(
+            # macOS has no `timeout`.
+            "perl -e 'alarm 20; exec @ARGV' env RELOAD_ANNOUNCEMENT=",
+            _ANNOUNCEMENT,
+            " SDL_VIDEODRIVER=",
+            driver,
+            " '",
+            _built(program),
+            "' ",
+            arguments,
+            " 2>&1; echo EXIT:$?",
+        )
+    )
+
+
+def _window_of(output: String, title: String) -> String:
+    """The number of the window called `title` in what the program printed."""
+    var end = output.find(String(" ", title, ";"))
+    if end < 0:
+        return "none"
+    var before = output[byte=:end]
+    var start = before.rfind(" ") + 1
+    return String(before[byte=start:])
+
+
+def _assert_reloaded(
+    output: String,
+    *,
+    backend: String = "RenderBackend.CPU",
+    mode: String = "WindowMode.BORDERLESS",
+) raises:
+    """The second run took over the first one's window, in `mode`, with
+    everything else afresh."""
+    var window = _window_of(output, "Old")
+    assert_equal(
+        output,
+        String(
+            "old ",
+            backend,
+            " window ",
+            window,
+            " Old;\nold dropped\nold returned, pending True\nnew ",
+            backend,
+            " window ",
+            window,
+            (
+                " New;\nframe 1 at 0.0 scale 1.0 cursor Cursor.ARROW autoclear"
+                " True "
+            ),
+            mode,
+            "\nnew ran\nnew returned, pending False\nkept False\nEXIT:0",
+        ),
+    )
+
+
+def test_a_reload_runs_the_next_program_in_the_same_window() raises -> None:
+    _assert_reloaded(_run_under("dummy", "reload --cpu"))
+
+
+def test_a_reload_keeps_the_kind_of_window_auto_picked() raises -> None:
+    # `dummy` can't show a graphics card's frames, so `AUTO` is the CPU.
+    _assert_reloaded(_run_under("dummy", "reload --backend auto"))
+
+
+def test_a_reload_takes_a_mode_the_program_now_asks_for() raises -> None:
+    _assert_reloaded(
+        _run_under("dummy", "mode --cpu"), mode="WindowMode.MAXIMIZED"
+    )
+
+
+def test_an_idle_program_makes_way() raises -> None:
+    _assert_reloaded(
+        _run_under("dummy", "idle --cpu"), mode="WindowMode.WINDOWED"
+    )
+
+
+def test_a_program_that_closes_is_not_reloaded() raises -> None:
+    assert_true(
+        "old returned, pending False\nEXIT:0"
+        in _run_under("dummy", "close --cpu")
+    )
+
+
+def test_a_program_not_told_to_reload_runs_on() raises -> None:
+    # All 5 of its frames, though the 3rd announces newer code.
+    assert_true(
+        "old returned, pending False\nEXIT:0"
+        in _run_under("dummy", "off --cpu")
+    )
+
+
+def test_a_headless_run_makes_way() raises -> None:
+    var output = _run_under("dummy", "reload --headless")
+    assert_true("old returned, pending True\nnew " in output, output)
+    assert_true("new returned, pending False" in output, output)
+
+
+def test_a_reload_runs_on_the_gpu() raises -> None:
+    comptime if CompilationTarget.is_macos():
+        # Not a skip, which CI takes for a missing device.
+        return
+    var output = _run_under("offscreen", "reload --gpu")
+    if "old RenderBackend.GPU" not in output:
+        print("SKIP — no GPU device or window:", output)
+        return
+    _assert_reloaded(output, backend="RenderBackend.GPU")
+    # A run that draws with something else opens a window of its own, once the
+    # old one is closed.
+    output = _run_under("offscreen", "backend --gpu")
+    var new = _window_of(output, "New")
+    assert_true(new != _window_of(output, "Old"), output)
+    # The only window open.
+    assert_true(
+        String("new RenderBackend.CPU window ", new, " New;\n") in output,
+        output,
+    )
+    assert_true("new ran" in output, output)
+
+
+def test_only_another_library_is_news() raises -> None:
+    if exists(_ANNOUNCEMENT):
+        remove(_ANNOUNCEMENT)
+    var reload = _Reload()
+    assert_false(reload.check())
+    reload.use("one", announcement=_ANNOUNCEMENT)
+    # Nothing is announced yet.
+    assert_false(reload.check())
+    with open(_ANNOUNCEMENT, "w") as file:
+        file.write("one\n")
+    reload.checked = 0
+    assert_false(reload.check())
+    with open(_ANNOUNCEMENT, "w") as file:
+        file.write("two\n")
+    # Looked at too recently to look again.
+    assert_false(reload.check())
+    reload.checked = 0
+    assert_true(reload.check())
+    assert_equal(reload.next, "two")
+    reload.use(reload.next, announcement=_ANNOUNCEMENT)
+    assert_false(reload.is_pending())
+    assert_false(reload.check())
+
+
+def main() raises:
+    TestSuite.discover_tests[__functions_in_module()]().run()

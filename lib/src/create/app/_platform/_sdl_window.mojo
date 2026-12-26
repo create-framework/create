@@ -164,7 +164,7 @@ trait NativeWindow:
         ...
 
 
-struct _SDLWindow:
+struct _SDLWindow(Movable):
     var sdl: SDL
     var handle: Int
     var open: Bool

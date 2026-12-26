@@ -21,6 +21,7 @@ from create.app._platform import (
     SYSTEM_CURSOR_WAIT,
 )
 from create.app.app import App
+from ._reload import _CHECK_INTERVAL_MS, _reload
 from create.app.cursor import Cursor
 from create.app.window_mode import WindowMode
 from create.drawing._viewport import Viewport
@@ -127,12 +128,26 @@ def _wait_if_idle[
     `app.time._wake_time` says to wait; return the nanoseconds waited, which
     the clock leaves out of scaled time. `every_frame` never waits: a
     recording runs, or the run is limited to a number of frames, which a
-    wait for an event could hold up for ever."""
+    wait for an event could hold up for ever.
+
+    While a program can reload, the wait looks for newer code every
+    `_CHECK_INTERVAL_MS`, and ends early when there is some."""
     var start = win.ticks()
     var timeout_ms = _idle_ms(win, app, every_frame)
     if timeout_ms == 0:
         return 0
-    _ = win.wait_events(timeout_ms)
+    if not _reload()[].is_on():
+        _ = win.wait_events(timeout_ms)
+        return win.ticks() - start
+    while not _reload()[].check():
+        var slice = _CHECK_INTERVAL_MS
+        if timeout_ms >= 0:
+            var waited_ms = (win.ticks() - start) // 1_000_000
+            if waited_ms >= timeout_ms:
+                break
+            slice = min(slice, timeout_ms - waited_ms)
+        if win.wait_events(slice):
+            break
     return win.ticks() - start
 
 

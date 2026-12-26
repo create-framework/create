@@ -25,6 +25,7 @@ from create.drawing._surface import MemorySurface
 from ._step import first_step, step
 from .headless import _FRAME_NANOSECONDS
 from ._driver import _Driver
+from ._reload import _reload
 from .run_settings import _more
 
 
@@ -73,6 +74,11 @@ def _run_headless_gpu(
     # Frame 1, `__init__` and its `update`, ran in `first_step`.
     var frames_run = 1
     while not app.window._closing and _more(frames_run, frames):
+        # A run with a frame limit ends by itself, and its last frame may be
+        # what the program is after, so only one without makes way for newer
+        # code.
+        if not frames and _reload()[].check():
+            break
         frames_run += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in `__init__` or a previous `update` reaches this one.

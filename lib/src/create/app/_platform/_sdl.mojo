@@ -130,7 +130,7 @@ comptime _OFF_GAMEPAD_BUTTON = 20
 comptime _OFF_GAMEPAD_AXIS_VALUE = 24
 
 
-struct SDL:
+struct SDL(Movable):
     """Thin wrapper over the dynamically-loaded SDL3 library."""
 
     var lib: _DLHandle

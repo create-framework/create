@@ -19,7 +19,7 @@ comptime _PICTURE = "/tmp/create_test_window_reuse.png"
 def _run_in_window[P: Program](mut win: CPUWindow, title: String) raises:
     var host = Slot(_Host[P]())
     var driver = _Driver.of[P](host.address())
-    _run_in(win, driver, title, RunSettings(width=64, height=64))
+    _ = _run_in(win, driver, title, RunSettings(width=64, height=64))
     _ = host^
 
 

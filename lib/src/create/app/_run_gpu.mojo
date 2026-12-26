@@ -35,6 +35,8 @@ from ._window_loop import (
     _wait_if_idle,
 )
 from ._driver import _Driver
+from ._kept_window import _KeptWindow, _kept_windows
+from ._reload import _reload
 from .run_settings import RunSettings, _more
 from .window_mode import WindowMode
 
@@ -128,11 +130,12 @@ def _wait_until_shown(
 ) raises -> Int:
     """`_wait_if_idle`, which also tries every `_RETRY_MS` to show the last
     frame while the window has `refused` it: nothing says when a window takes
-    frames again, and an idle program may never draw another."""
+    frames again, and an idle program may never draw another. Newer code of the
+    program ends it, as it ends `_wait_if_idle`."""
     var start = win.ticks()
     while refused:
         var idle = _idle_ms(win, app, every_frame)
-        if idle == 0:
+        if idle == 0 or _reload()[].check():
             break
         var timeout_ms = _RETRY_MS if idle < 0 else min(idle, _RETRY_MS)
         if win.wait_events(timeout_ms):
@@ -162,7 +165,10 @@ def _run_loop(
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
     while (
-        win.is_open() and not app.window._closing and _more(frames_run, frames)
+        win.is_open()
+        and not app.window._closing
+        and _more(frames_run, frames)
+        and not _reload()[].check()
     ):
         frames_run += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
@@ -177,6 +183,8 @@ def _run_loop(
             )
             + settling
         )
+        if _reload()[].is_pending():
+            break
         var pointer_scale = _update_dimensions(win, state, app)
         if apply_events(win.events(), state._view, app, pointer_scale):
             win.close()
@@ -251,12 +259,51 @@ def run_gpu(
     are the caller's to have read: this is the windowed GPU loop whatever
     they say.
     """
+    if _run_in_kept_window(driver, title, settings, vsync):
+        return
     var win = _open_window(title, settings, vsync)
-    # Built after the window, which starts SDL's video: a graphics device needs
-    # it.
+    var renderer = _open_renderer(win)
+    _run_and_keep(
+        _KeptWindow(win^, settings), renderer^, driver, title, settings, vsync
+    )
+
+
+def _open_renderer(win: GPUWindow) raises -> GPURenderer:
+    """A renderer that shows its frames in `win`. A graphics device needs SDL's
+    video, which the window started."""
     var renderer = GPURenderer()
     renderer.show_in(win.handle(), waits=not win.waits_for_display())
-    _run_in(win, renderer^, driver, title, settings, vsync)
+    return renderer^
+
+
+def _run_in_kept_window(
+    mut driver: _Driver, title: String, settings: RunSettings, vsync: Bool
+) raises -> Bool:
+    """`run_gpu` in the GPU window the last run kept open for this one; return
+    whether there was one. The renderer is new, so nothing it keeps, such as
+    an image's texture, is the last program's."""
+    ref windows = _kept_windows()[]
+    if not windows.gpu:
+        return False
+    var kept = windows.gpu.take()
+    var fitted = kept.fit(title, settings)
+    var renderer = _open_renderer(kept.window)
+    _run_and_keep(kept^, renderer^, driver, title, fitted, vsync)
+    return True
+
+
+def _run_and_keep(
+    var kept: _KeptWindow[GPUWindow],
+    var renderer: GPURenderer,
+    mut driver: _Driver,
+    title: String,
+    settings: RunSettings,
+    vsync: Bool,
+) raises:
+    """`_run_in`, then keep the window open if a reload ended the run."""
+    kept.mode = _run_in(kept.window, renderer^, driver, title, settings, vsync)
+    if _reload()[].is_pending():
+        _kept_windows()[].gpu = kept^
 
 
 def run_gpu_on_hardware(
@@ -272,12 +319,13 @@ def run_gpu_on_hardware(
     error from the run itself raises: the program has started, and can't start
     again.
     """
+    if _run_in_kept_window(driver, title, settings, vsync=True):
+        return True
     var win: GPUWindow
     var renderer: GPURenderer
     try:
         win = _open_window(title, settings)
-        renderer = GPURenderer()
-        renderer.show_in(win.handle(), waits=not win.waits_for_display())
+        renderer = _open_renderer(win)
     except:
         return False
     if is_software_renderer(renderer.gpu.name()) or not _holds_frames(
@@ -287,7 +335,14 @@ def run_gpu_on_hardware(
         _ = renderer^
         _ = win^
         return False
-    _run_in(win, renderer^, driver, title, settings, vsync=True)
+    _run_and_keep(
+        _KeptWindow(win^, settings),
+        renderer^,
+        driver,
+        title,
+        settings,
+        vsync=True,
+    )
     return True
 
 
@@ -316,10 +371,10 @@ def _run_in(
     title: String,
     settings: RunSettings,
     vsync: Bool,
-) raises:
+) raises -> WindowMode:
     """`run_gpu`, in a window already open and with its renderer built. The
     renderer is gone when this returns, and the window still open, unless it
-    was closed."""
+    was closed. Return the mode the program left the window in."""
     var mode = settings.mode
     var width = settings.width
     var height = settings.height
@@ -357,3 +412,4 @@ def _run_in(
         settings.frames,
         refused,
     )
+    return app.window._window_mode
