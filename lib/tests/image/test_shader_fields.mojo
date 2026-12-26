@@ -27,6 +27,8 @@ struct _Plain(Shader):
     var offset: Vector32
     var inner: _Inner
     var weights: Array[Float32, 3]
+    var inners: Array[_Inner, 2]
+    var limit: Optional[Float32]
 
     def color(self, pixel: Pixel) -> Color:
         return self.tone
@@ -42,6 +44,8 @@ def test_plain_fields_compile() raises -> None:
         Vector32(5, 6),
         _Inner(7, False),
         [1, 2, 3],
+        [_Inner(8, True), _Inner(9, False)],
+        None,
     )
     var filtered = Image.solid(1, 1, Color.BLACK).filter(shader)
     assert_equal(filtered.pixel(0, 0), Color.RED)
@@ -77,10 +81,16 @@ def test_other_fields_are_refused_by_name() raises -> None:
         ("List[Int]", FILTER, PLAIN),
         ("String", FILTER, PLAIN),
         ("Image", FILTER, PLAIN),
+        ("StaticString", FILTER, PLAIN),
+        ("Pointer[Int, MutUntrackedOrigin]", FILTER, PLAIN),
+        ("Array[StaticString, 2]", FILTER, PLAIN),
+        ("Tuple[Float32, Float32]", FILTER, PLAIN),
         ("Float64", FILTER, SINGLE),
         ("Point", FILTER, SINGLE),
         ("Array[Float64, 2]", FILTER, SINGLE),
         ("Inner", FILTER, SINGLE),
+        ("Array[Inner, 2]", FILTER, SINGLE),
+        ("Optional[Inner]", FILTER, SINGLE),
         # The other ways in share one check.
         ("Float64", "canvas.fill(shader)", SINGLE),
     ]

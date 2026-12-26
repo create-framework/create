@@ -1,3 +1,4 @@
+from std.iter import downcast
 from std.reflection import reflect
 
 from create.color.color import Color
@@ -46,9 +47,10 @@ trait Shader(Copyable, Deinitable, Movable):
     shapes drawn with different settings each keep their own.
 
     **Its fields are plain values:** numbers, `Bool`s, `Color`s, `Point32`s,
-    `Vector32`s, and structs or `Array`s of them. A `List`, a `String`, or an
-    `Image` holds its contents elsewhere in memory, where a graphics card
-    couldn't read them, so a shader with such a field doesn't compile. Nor
+    `Vector32`s, and structs, `Array`s, or `Optional`s of them. A `List`, a
+    `String`, or an `Image` holds its contents elsewhere in memory, where a
+    graphics card couldn't read them, so a shader with such a field doesn't
+    compile. Nor
     does one with a `Float64`, a `Point`, or a `Vector`. To read an image,
     filter it, and call `pixel.sample`.
 
@@ -79,32 +81,79 @@ def _check_fields[S: Shader]():
             name,
             "` isn't one",
         )
-        comptime assert not _holds_float64[types[i]](), String(
-            "a shader calculates in Float32, but `",
-            name,
-            "` holds a Float64: make it a Float32, a Point32, or a Vector32",
-        )
+        comptime if _is_plain[types[i]]():
+            comptime assert not _holds_float64[types[i]](), String(
+                "a shader calculates in Float32, but `",
+                name,
+                (
+                    "` holds a Float64: make it a Float32, a Point32, or a"
+                    " Vector32"
+                ),
+            )
 
 
 def _is_plain[T: AnyType]() -> Bool:
-    """Whether copying a `T` copies its bytes and nothing else, so that it
-    holds nothing kept elsewhere."""
+    """Whether a `T` is made only of numbers and `Bool`s: one of them, or a
+    struct, an `Array`, or an `Optional` of them. A type that is none of these,
+    such as a `Pointer` or a `Tuple`, isn't plain, even if copying it copies its
+    bytes and nothing else."""
+    comptime if not _copies_bytes[T]():
+        return False
+    elif _is_number[T]():
+        return True
+    elif _is_container[T]():
+        return _is_plain[_Element[T]]()
+    else:
+        comptime type = reflect[T]
+        comptime if not type.is_struct() or type.base_name() == "Tuple":
+            return False
+        else:
+            comptime fields = type.field_types()
+            comptime for i in range(type.field_count()):
+                comptime if not _is_plain[fields[i]]():
+                    return False
+            return True
+
+
+def _holds_float64[T: AnyType]() -> Bool:
+    """Whether `T`, which is plain, is a `Float64` or holds one."""
+    comptime if _is_number[T]():
+        return "DType.float64" in reflect[T].name()
+    elif _is_container[T]():
+        return _holds_float64[_Element[T]]()
+    else:
+        comptime type = reflect[T]
+        comptime fields = type.field_types()
+        comptime for i in range(type.field_count()):
+            comptime if _holds_float64[fields[i]]():
+                return True
+        return False
+
+
+def _copies_bytes[T: AnyType]() -> Bool:
+    """Whether copying a `T` copies its bytes and nothing else."""
     comptime if conforms_to(T, Copyable):
         return T.__copy_ctor_is_trivial
     return False
 
 
-def _holds_float64[T: AnyType]() -> Bool:
-    """Whether `T` is a `Float64`, or a struct or an array with one in it."""
-    comptime type = reflect[T]
-    comptime if type.is_struct():
-        # The name of a `Point`, or of an `Array` of `Float64`s, has the
-        # precision in it.
-        comptime if "DType.float64" in type.name():
-            return True
-        else:
-            comptime fields = type.field_types()
-            comptime for i in range(type.field_count()):
-                comptime if _holds_float64[fields[i]]():
-                    return True
-    return False
+def _is_number[T: AnyType]() -> Bool:
+    """Whether `T` is a `Bool` or a number, each of which is a `SIMD`."""
+    comptime name = reflect[T].name()
+    return name == "Bool" or name.startswith("SIMD[")
+
+
+def _is_container[T: AnyType]() -> Bool:
+    """Whether `T` is an `Array` or an `Optional`, whose fields don't show what
+    type it holds."""
+    comptime name = reflect[T].name()
+    return conforms_to(T, Iterable) and (
+        name.startswith("std.collections.array.Array[")
+        or name.startswith("std.collections.optional.Optional[")
+    )
+
+
+comptime _Element[T: AnyType] = downcast[T, Iterable].IteratorType[
+    ImmStaticOrigin
+].Element
+"""What the container `T` holds, which iterating over it gives."""
