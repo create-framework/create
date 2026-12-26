@@ -43,6 +43,13 @@ the time, a `Float64`, to a `Float32`.
 The canvas keeps a copy of the value when it is drawn with, so two
 shapes drawn with different settings each keep their own.
 
+**Its fields are plain values:** numbers, `Bool`s, `Color`s, `Point32`s,
+`Vector32`s, and structs or `Array`s of them. A `List`, a `String`, or an
+`Image` holds its contents elsewhere in memory, where a graphics card
+couldn't read them, so a shader with such a field doesn't compile. Nor
+does one with a `Float64`, a `Point`, or a `Vector`. To read an image,
+filter it, and call `pixel.sample`.
+
 **`color` takes `self` read only,** since the canvas shades many pixels
 at once on several threads. It has to give a pixel's colour from the
 shader's fields and the `Pixel` alone, the same colour every time.

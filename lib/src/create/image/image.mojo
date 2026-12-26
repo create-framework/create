@@ -39,7 +39,7 @@ from ._filters import (
 from .pixel_buffer import PixelBuffer, _check_dimensions, _fits_rgba
 from ._source import _Source
 from .pixel import Pixel
-from .shader import Shader
+from .shader import Shader, _check_fields
 
 
 comptime _LoadImage = def(Int, Int, Int, Int) thin abi("C") -> Bool
@@ -344,6 +344,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         var swapped = picture.filter(Swap())
         ```
         """
+        _check_fields[S]()
         var w = self._width
         var h = self._height
         var dst = PixelBuffer(_width=w, _height=h)

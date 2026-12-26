@@ -83,21 +83,27 @@ def test_local_runs_from_the_bottom_left_to_the_top_right() raises -> None:
 
 @fieldwise_init
 struct _Position(Shader):
-    """Writes the pixel `position` lands on, read as the image reads a point
-    drawn at `(0, 0)`, so a pixel matching its own colour placed itself."""
-
-    var image: Image
+    """`position` as red and green, moved so that all of a small image's
+    fit in a byte."""
 
     def color(self, pixel: Pixel) -> Color:
-        return self.image.pixel(Point(pixel.position), drawn_at=Point(0, 0))
+        return Color(
+            UInt8(pixel.position.x + 100), UInt8(pixel.position.y + 100), 0
+        )
 
 
 def test_position_is_the_image_drawn_centred_on_the_origin() raises -> None:
     var image = _numbered(5, 4)
-    var filtered = image.filter(_Position(image))
+    var filtered = image.filter(_Position())
     for y in range(4):
         for x in range(5):
-            assert_equal(filtered.pixel(x, y), image.pixel(x, y))
+            # Where the filter says the pixel is, read back from the image.
+            # The image is an even number of pixels high, so their centres
+            # are at half units, which the byte dropped.
+            var c = filtered.pixel(x, y)
+            var at = Point(Int(c.red) - 100, Int(c.green) - 100)
+            var expected = image.pixel(at + Vector(0, 0.5), drawn_at=(0, 0))
+            assert_equal(expected, image.pixel(x, y))
 
 
 def test_sample_reads_a_neighbour() raises -> None:
