@@ -321,6 +321,26 @@ vec4 image_texel(float slot, vec2 uv) {
     return texture(u_images[11], uv);
 }
 
+// The size in texels of the image on slot `slot`, as `image_texel` picks
+// the slot.
+vec2 image_size(float slot) {
+    int k = int(slot + 0.5);
+    if (k < 6) {
+        if (k == 0) return vec2(textureSize(u_images[0], 0));
+        if (k == 1) return vec2(textureSize(u_images[1], 0));
+        if (k == 2) return vec2(textureSize(u_images[2], 0));
+        if (k == 3) return vec2(textureSize(u_images[3], 0));
+        if (k == 4) return vec2(textureSize(u_images[4], 0));
+        return vec2(textureSize(u_images[5], 0));
+    }
+    if (k == 6) return vec2(textureSize(u_images[6], 0));
+    if (k == 7) return vec2(textureSize(u_images[7], 0));
+    if (k == 8) return vec2(textureSize(u_images[8], 0));
+    if (k == 9) return vec2(textureSize(u_images[9], 0));
+    if (k == 10) return vec2(textureSize(u_images[10], 0));
+    return vec2(textureSize(u_images[11], 0));
+}
+
 // Texel `p` of the image on slot `slot`, read whole, as `image_texel`
 // picks the slot.
 vec4 image_fetch(float slot, ivec2 p) {
@@ -467,9 +487,14 @@ void main() {
     } else if (v_mode < 2.5) {
         frag_color = v_color * image_texel(v_shape.x, v_uv);
     } else if (v_mode < 3.5) {
-        frag_color = vec4(
-            v_color.rgb, v_color.a * image_texel(v_shape.x, v_uv).a
-        );
+        // An upright glyph too large for the atlas (`v_shape.y` 1) reads its
+        // texel whole, as one in the atlas does.
+        float coverage = v_shape.y > 0.5
+            ? image_fetch(
+                v_shape.x, ivec2(v_uv * image_size(v_shape.x))
+            ).a
+            : image_texel(v_shape.x, v_uv).a;
+        frag_color = vec4(v_color.rgb, v_color.a * coverage);
     } else if (v_mode > 9.5) {
         frag_color = v_color * image_fill(
             v_uv, v_shape.x, v_shape.y > 0.5, v_shape.zw
@@ -1842,6 +1867,7 @@ struct GLRenderer(Movable):
                 Float64(height),
                 color,
                 slot=slot,
+                whole=True,
             )
             return
         # Half a texel into the blank all round, as `_text` draws one from
