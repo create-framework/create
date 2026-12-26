@@ -628,6 +628,9 @@ struct _FrameTarget(Copyable, Movable):
             != GL_FRAMEBUFFER_COMPLETE
         ):
             self.delete(gl)
+            # The failure's own GL error, such as being out of memory, so a
+            # later check doesn't report it once a smaller target is made.
+            _ = gl.get_error()
             raise Error("the frame's framebuffer is incomplete")
         gl.clear_color(0.0, 0.0, 0.0, 0.0)
         gl.clear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
@@ -860,6 +863,9 @@ struct GLRenderer(Movable):
     sized to the frame and the sample count of the last frame. Kept
     while neither changes, which is what keeps a frame's pixels for the
     next one."""
+    var asked_samples: Int
+    """The sample count `frame` was asked to have. It has fewer when the
+    graphics card had no room for them (`_fit_frame`)."""
     var resolved: Optional[_FrameTarget]
     """A multisampled frame resolved, single-sampled, at the frame's size,
     for a frame stretched over a larger drawable: a multisampled
@@ -907,6 +913,7 @@ struct GLRenderer(Movable):
         self.vertices.max_texture_size = self.gl.read_int(GL_MAX_TEXTURE_SIZE)
         self.draw_calls = 0
         self.frame = None
+        self.asked_samples = 0
         self.resolved = None
         self.drawn = None
         self.max_samples = self.gl.read_int(GL_MAX_SAMPLES)
@@ -1186,19 +1193,27 @@ struct GLRenderer(Movable):
     ) raises:
         """Make the framebuffer a frame of `width` x `height` pixels is drawn
         into ahead of the first `render`, which then uses it. Raises when
-        the graphics card can't, such as when it is short of memory, so a
-        caller can find out before the program is built."""
+        the graphics card has no room for it at `antialiasing`, where
+        `render` would settle for fewer samples, so a caller can find out
+        before the program is built."""
         var bound = UInt32(self.gl.read_int(GL_DRAW_FRAMEBUFFER_BINDING))
         self._fit_frame(width, height, antialiasing)
         self.gl.bind_framebuffer(GL_FRAMEBUFFER, bound)
+        if self.frame.value().samples < self.asked_samples:
+            raise Error("the graphics card has no room for the antialiasing")
         self.gl.check("making the frame's framebuffer")
 
     def _fit_frame(
         mut self, width: Int, height: Int, antialiasing: Antialiasing
     ) raises:
         """Make `frame` a target of `width` x `height` pixels multisampled as
-        `antialiasing` says, keeping the one there is if it already is. A
-        new one is left bound."""
+        `antialiasing` says, keeping the one there is if it was made for the
+        same. A new one is left bound.
+
+        The window can grow, or the antialiasing be raised, past what the
+        graphics card has memory for while the program runs. The target then
+        gets half the samples, down to none, and this raises only when even
+        that doesn't fit."""
         var count = min(antialiasing._gpu_samples(), self.max_samples)
         if count < 2:
             count = 0
@@ -1207,12 +1222,19 @@ struct GLRenderer(Movable):
             if (
                 target.width == width
                 and target.height == height
-                and target.samples == count
+                and self.asked_samples == count
             ):
                 return
             target.delete(self.gl)
             self.frame = None
-        self.frame = _FrameTarget(self.gl, width, height, count)
+        self.asked_samples = count
+        while count > 0:
+            try:
+                self.frame = _FrameTarget(self.gl, width, height, count)
+                return
+            except:
+                count = count // 2 if count > 2 else 0
+        self.frame = _FrameTarget(self.gl, width, height, 0)
 
     def _drop_resolved(mut self):
         """Free the resolve target, which only a stretched, multisampled

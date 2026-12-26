@@ -191,7 +191,8 @@ it, starting with the whole of the frame it is called in.
 It is one setting for both backends. A pixel along an edge is coloured by how much of it the shape
 covers, which is found by testing several points inside the pixel. The CPU tests a grid of them
 (`LOW` 2x2, `MEDIUM` 4x4, `HIGH` 8x8). The GPU uses the graphics card's own multisampling, with as
-many points as the level asks for, or fewer if that is all the driver allows.
+many points as the level asks for, or fewer if the driver allows no more or the graphics card is
+short of memory.
 
 It smooths shapes and the edge of a rotated or sheared image. Text and an image's own pixels are
 smooth already, and a clip's edge is smoothed like a shape's (see [Clipping](#clipping)). A shape's
