@@ -283,25 +283,6 @@ def _bind[T: TrivialRegisterPassable](lib: _DLHandle, name: String) raises -> T:
     return Pointer(to=opaque).unsafe_bitcast[T]()[]
 
 
-def is_software_renderer(renderer: String) -> Bool:
-    """Whether `renderer`, a `GL_RENDERER` string, names an OpenGL that draws
-    on the CPU. A layer over another driver, such as Mesa's zink, puts that
-    driver's name inside its own, so the names are looked for anywhere."""
-    var name = renderer.lower()
-    var software: List[String] = [
-        "llvmpipe",  # Mesa's, on a Linux machine without a graphics card
-        "softpipe",  # Mesa's older one
-        "software rasterizer",  # Mesa's oldest
-        "swiftshader",  # Google's
-        "microsoft basic render driver",  # WSL's, without a graphics card
-        "apple software renderer",
-    ]
-    for known in software:
-        if known in name:
-            return True
-    return False
-
-
 struct GL(Movable):
     """Every GL entry point this backend uses, bound at construction.
 

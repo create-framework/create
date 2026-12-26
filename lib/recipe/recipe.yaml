@@ -64,7 +64,7 @@ requirements:
   run:
     # A .mojoc loads only on the compiler that built it.
     - ${{ pin_compatible('mojo-compiler', upper_bound='x.x') }}
-    - sdl3 >=3.4,<4
+    - sdl3 >=3.4.22,<4
     - freetype >=2.13,<3
     - libpng >=1.6,<2
     - libjpeg-turbo >=3,<4

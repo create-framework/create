@@ -16,7 +16,7 @@ two loops cannot drift in what a frame is.
 
 from create.app._platform import GLWindow
 
-from create.drawing._gl import is_software_renderer
+from create.drawing._gpu import is_software_renderer
 from create.drawing._gl_backend import GLRenderer
 from create.drawing.canvas import _PersistentCanvasState
 from create.drawing.render_backend import RenderBackend

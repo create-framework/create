@@ -48,7 +48,7 @@ pixels go.
 **`RenderBackend.AUTO` is resolved before step 1.** `_run` calls `run_gl_on_hardware`, which opens
 the GL window, builds its `GLRenderer`, and makes the framebuffer the first frame is drawn into
 (`GLRenderer.prepare`), at the window's size. If any of them fails, or `GL_RENDERER` names an OpenGL
-that draws on the CPU (`is_software_renderer` in `drawing/_gl.mojo`), it closes the window and
+that draws on the CPU (`is_software_renderer` in `drawing/_gpu.mojo`), it closes the window and
 returns `False`, and `_run` goes on into the CPU loop. The program isn't built until `first_step`,
 so it is built once either way. Once it is, an error raises rather than falling back: the program
 has started. The window is the run's real one rather than a hidden one opened to ask, so only a

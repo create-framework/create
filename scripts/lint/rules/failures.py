@@ -20,6 +20,7 @@ DIAGNOSTICS = (
     "lib/src/create/app/_platform/",  # SDL
     "lib/src/create/drawing/_gl.mojo",  # OpenGL
     "lib/src/create/drawing/_gl_backend.mojo",
+    "lib/src/create/drawing/_gpu.mojo",  # SDL's GPU API
     "lib/src/create/drawing/_gif.mojo",  # raises while recording, after the call
     "lib/src/create/_native.mojo",  # the compiled library, naming Create
     "lib/src/create/app/_driver.mojo",

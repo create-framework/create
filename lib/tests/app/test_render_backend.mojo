@@ -12,7 +12,7 @@ from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from _stops import _built
 from create import *
-from create.drawing._gl import is_software_renderer
+from create.drawing._gpu import is_software_renderer
 
 
 struct ShowsBackend(Program):
