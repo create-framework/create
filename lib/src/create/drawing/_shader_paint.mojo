@@ -16,7 +16,7 @@ from create._native import address, at, hand_over, take
 from create.color.color import Color
 from create.image._source import _Source
 from create.image.pixel import Pixel
-from create.image.shader import Shader
+from create.image.shader import Shader, _check_fields
 from create.math.point import Point
 from create.math.transform import Transform
 
@@ -122,6 +122,7 @@ struct _ShaderPaint(Copyable, Equatable, ImplicitlyCopyable, Movable):
     @staticmethod
     def of[S: Shader](shader: S) -> _ShaderPaint:
         """A copy of `shader`, to paint with."""
+        _check_fields[S]()
         var cell = _ShaderCell(hand_over(shader.copy()), _drop_shader[S])
         return _ShaderPaint(_cell=ArcPointer(cell^), _shade=_shade_row[S])
 

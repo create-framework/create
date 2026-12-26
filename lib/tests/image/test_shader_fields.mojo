@@ -1,0 +1,119 @@
+# Which fields a shader may have. One it may not have stops the program from
+# compiling, so each is a small program of its own, built here to read the
+# error. They are built at once, since each build takes a few seconds.
+from std.os import getenv
+from std.reflection import call_location
+from std.subprocess import run
+from std.testing import TestSuite, assert_equal, assert_true
+
+from create import *
+
+
+@fieldwise_init
+struct _Inner(Copyable, ImplicitlyCopyable, Movable):
+    var amount: Float32
+    var on: Bool
+
+
+@fieldwise_init
+struct _Plain(Shader):
+    """A field of every kind a shader may have."""
+
+    var number: Float32
+    var count: Int
+    var on: Bool
+    var tone: Color
+    var center: Point32
+    var offset: Vector32
+    var inner: _Inner
+    var weights: Array[Float32, 3]
+
+    def color(self, pixel: Pixel) -> Color:
+        return self.tone
+
+
+def test_plain_fields_compile() raises -> None:
+    var shader = _Plain(
+        1,
+        2,
+        True,
+        Color.RED,
+        (3, 4),
+        Vector32(5, 6),
+        _Inner(7, False),
+        [1, 2, 3],
+    )
+    var filtered = Image.solid(1, 1, Color.BLACK).filter(shader)
+    assert_equal(filtered.pixel(0, 0), Color.RED)
+
+
+def _program(type: String, use: String) -> String:
+    """A program whose shader has a field `held` of `type`."""
+    return String(
+        "from create import *\n",
+        "@fieldwise_init\n",
+        "struct Inner(Copyable, ImplicitlyCopyable, Movable):\n",
+        "    var x: Float64\n",
+        "@fieldwise_init\n",
+        "struct Refused(Shader):\n",
+        "    var held: ",
+        type,
+        "\n    def color(self, pixel: Pixel) -> Color:\n",
+        "        return Color.RED\n",
+        "def draw(mut canvas: Canvas, image: Image, shader: Refused):\n    ",
+        use,
+        "\ndef main() raises:\n",
+        "    var made: Optional[Refused] = None\n",
+        "    var canvas = Canvas(1, 1)\n",
+        "    draw(canvas, Image.solid(1, 1, Color.RED), made.value())\n",
+    )
+
+
+def test_other_fields_are_refused_by_name() raises -> None:
+    comptime PLAIN = "must be plain values, such as a Float32 or a Color, but"
+    comptime SINGLE = "a shader calculates in Float32, but"
+    comptime FILTER = "_ = image.filter(shader)"
+    var cases: List[Tuple[String, String, String]] = [
+        ("List[Int]", FILTER, PLAIN),
+        ("String", FILTER, PLAIN),
+        ("Image", FILTER, PLAIN),
+        ("Float64", FILTER, SINGLE),
+        ("Point", FILTER, SINGLE),
+        ("Array[Float64, 2]", FILTER, SINGLE),
+        ("Inner", FILTER, SINGLE),
+        # The other ways in share one check.
+        ("Float64", "canvas.fill(shader)", SINGLE),
+    ]
+    var folder = String(run("mktemp -d")).strip()
+    # `pixi run test` names the folder with the package it precompiled.
+    var include = getenv("LOGS")
+    if not include:
+        var here = String(call_location().file_name())
+        include = String(here[byte = 0 : here.rfind("/tests/")], "/src")
+    var command = String("cd '", folder, "'")
+    for i in range(len(cases)):
+        with open(String(folder, "/", i, ".mojo"), "w") as file:
+            file.write(_program(cases[i][0], cases[i][1]))
+        command += String(
+            "; mojo build --emit llvm -I '",
+            include,
+            "' ",
+            i,
+            ".mojo -o ",
+            i,
+            ".ll > ",
+            i,
+            ".txt 2>&1 &",
+        ).replace("; mojo", "\nmojo")
+    _ = run(command + "\nwait")
+    for i in range(len(cases)):
+        var printed = open(String(folder, "/", i, ".txt"), "r").read()
+        assert_true(
+            cases[i][2] in printed and "`held`" in printed,
+            String(cases[i][0], " wasn't refused by name:\n", printed),
+        )
+    _ = run(String("rm -r '", folder, "'"))
+
+
+def main() raises:
+    TestSuite.discover_tests[__functions_in_module()]().run()

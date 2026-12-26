@@ -1,4 +1,3 @@
-from std.memory import ArcPointer
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create.color.color import Color
@@ -29,9 +28,13 @@ struct _Coordinates(Shader):
 
 @fieldwise_init
 struct _Held(Shader):
-    """Holds a share of `count`, so a test can see when the copies go."""
+    """Adds one to what `freed` points at when it goes, so a test can see
+    when the copies do."""
 
-    var count: ArcPointer[Int]
+    var freed: Pointer[Int, MutUntrackedOrigin]
+
+    def __deinit__(deinit self):
+        self.freed[] += 1
 
     def color(self, pixel: Pixel) -> Color:
         return Color.WHITE
@@ -90,18 +93,18 @@ def test_a_fill_has_no_source() raises -> None:
 
 
 def test_copies_share_the_shader_and_the_last_frees_it() raises -> None:
-    var count = ArcPointer(0)
-    assert_equal(count.count(), 1)
-    var paint = _ShaderPaint.of(_Held(count))
-    # The paint holds its own copy of the shader, and the shader a share.
-    assert_equal(count.count(), 2)
+    var freed = 0
+    var paint = _ShaderPaint.of(
+        _Held(Pointer(to=freed).unsafe_origin_cast[MutUntrackedOrigin]())
+    )
+    # The shader given has gone, and the paint holds a copy of its own.
+    assert_equal(freed, 1)
     var copy = paint
     assert_true(copy == paint)
-    assert_equal(count.count(), 2)
     _ = paint^
-    assert_equal(count.count(), 2)
+    assert_equal(freed, 1)
     _ = copy^
-    assert_equal(count.count(), 1)
+    assert_equal(freed, 2)
 
 
 def test_two_paints_of_one_shader_are_not_equal() raises -> None:
