@@ -54,6 +54,7 @@ from ._shadow import (
     local_stroke_thickness,
     shadow_transform,
 )
+from ._texture_size import texture_size
 from ._transform import pixel_scale, stroke_thickness_px
 from create.color.color import Color
 
@@ -112,7 +113,7 @@ comptime MODE_IMAGE_FILL: Float32 = 10.0
 """Image fill, `_ImageFill._sample` in the shader's `image_fill`: `uv` is the
 texel coordinate at the vertex, `s0` the image slot, `s1` 1 for a covering
 image (clamped at its edges) and 0 for a tiled one (wrapped), and `s2, s3`
-the image's width and height in texels. The colour is the tint."""
+the width and height of the image's texture in texels. The colour is the tint."""
 comptime MODE_SHADOW_CAPSULE: Float32 = 9.0
 """Blurred round-capped line shadow, `capsule_coverage`: `uv` is the position
 relative to the capsule's centre in its own frame, `s0` its core's
@@ -156,8 +157,12 @@ struct VertexBuffer(Movable):
     sine of each of its `n + 1` points, the last the first again. Worked out
     on first use, so a circle costs no trigonometry after the first of its
     segment count."""
+    var max_texture_size: Int
+    """The most texels a side of a texture may have, which an image larger
+    than that is shrunk to; `GLRenderer` sets it to the graphics card's."""
 
     def __init__(out self):
+        self.max_texture_size = Int.MAX
         self.data = List[Float32]()
         self.indices = List[UInt32]()
         self._circles = List[List[SIMD[DType.float64, 2]]]()
@@ -484,6 +489,16 @@ def _shade_fill(
             var middle = image._texel_at(box[0], box[0], box[1])
             texels.u[2] -= floor(middle[0] / width) * width
             texels.v[2] -= floor(middle[1] / height) * height
+        # In the texture's texels, which are fewer than the image's when it
+        # is too large for one.
+        var held_width = Float64(
+            texture_size(image.image.width(), vb.max_texture_size)
+        )
+        var held_height = Float64(
+            texture_size(image.image.height(), vb.max_texture_size)
+        )
+        texels.u *= held_width / width
+        texels.v *= held_height / height
         var tint = SIMD[DType.uint8, 4](
             image.tint.red, image.tint.green, image.tint.blue, image.tint.alpha
         )
@@ -498,8 +513,8 @@ def _shade_fill(
             vb.data[at + _MODE] = MODE_IMAGE_FILL
             vb.data[at + _SHAPE] = Float32(fill_slot)
             vb.data[at + _SHAPE + 1] = 1.0 if image.cover else 0.0
-            vb.data[at + _SHAPE + 2] = Float32(width)
-            vb.data[at + _SHAPE + 3] = Float32(height)
+            vb.data[at + _SHAPE + 2] = Float32(held_width)
+            vb.data[at + _SHAPE + 3] = Float32(held_height)
         return
     var fill_gradient = c.paint._fill_gradient()
     if not fill_gradient:
@@ -965,20 +980,23 @@ def emit_mapped_glyph(
     u1: Float64,
     v1: Float64,
     color: Color,
+    mode: Float32 = MODE_MASK,
+    slot: Int = 0,
 ):
     """`emit_glyph` for text that is not upright: the glyph's rect from an
     upright layout, its four corners mapped onto the device by `m`
     (`glyph_transform`). The atlas's linear filter is the CPU's bilinear
-    read of the mask."""
+    read of the mask. A glyph too large for the atlas has a texture of its
+    own, on image slot `slot`, read by `MODE_SILHOUETTE`."""
     var a = m._apply_xy(x, y)
     var b = m._apply_xy(x + w, y)
     var c = m._apply_xy(x + w, y + h)
     var d = m._apply_xy(x, y + h)
     var first = vb.count()
-    vb.push(a[0], a[1], u0, v0, color, MODE_MASK)
-    vb.push(b[0], b[1], u1, v0, color, MODE_MASK)
-    vb.push(c[0], c[1], u1, v1, color, MODE_MASK)
-    vb.push(d[0], d[1], u0, v1, color, MODE_MASK)
+    vb.push(a[0], a[1], u0, v0, color, mode, Float64(slot))
+    vb.push(b[0], b[1], u1, v0, color, mode, Float64(slot))
+    vb.push(c[0], c[1], u1, v1, color, mode, Float64(slot))
+    vb.push(d[0], d[1], u0, v1, color, mode, Float64(slot))
     vb.join_quad(first)
 
 

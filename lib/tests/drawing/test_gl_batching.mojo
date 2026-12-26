@@ -418,18 +418,25 @@ def _texture_growth[P: Program](mut win: GLWindow, frames: Int) raises -> Int:
 def _gpu_frame[
     P: Program
 ](
-    mut win: GLWindow, width: Int, height: Int, frames: Int = 1
+    mut win: GLWindow,
+    width: Int,
+    height: Int,
+    frames: Int = 1,
+    max_texture_size: Optional[Int] = None,
 ) raises -> MemorySurface:
     """One program's frames through the GL backend, into an offscreen
     target sized exactly `width` x `height`, read back top-down.
 
     Shares the caller's `GLWindow` rather than opening its own, so a whole
     file of GPU cases pays for one GL context — otherwise identical to
-    `_run_headless_gl`.
+    `_run_headless_gl`. `max_texture_size` stands in for the graphics
+    card's own limit.
     """
     var target = _GLTarget(GL(), width, height)
 
     var gl = GLRenderer()
+    if max_texture_size:
+        gl.vertices.max_texture_size = max_texture_size.value()
     var state = _PersistentCanvasState()
     var app = App()
     app.window.set_design_size(width, height)
@@ -505,6 +512,53 @@ struct SweptTextBlur(Program):
             shadow_blur=self.blur,
         ):
             canvas.text("Text casts its letters", (0, 0))
+
+
+struct LargeText[turned: Bool](Program):
+    """Two glyphs, each too tall for the glyph atlas, with small text over
+    them, upright or turned."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.WHITE)
+        with canvas.transform():
+            comptime if Self.turned:
+                canvas.rotate(0.3)
+            with canvas.style(text_color=Color.BLACK, font_size=1500):
+                canvas.text("18", (0, 0))
+        with canvas.style(text_color=Color.RED, font_size=60):
+            canvas.text("small", (0, 0))
+
+
+def _striped(width: Int, height: Int) raises -> Image:
+    """Four bands across, red, green, blue, and white."""
+    var pixels = PixelBuffer(width, height)
+    var colors: List[Color] = [Color.RED, Color.GREEN, Color.BLUE, Color.WHITE]
+    for y in range(height):
+        for x in range(width):
+            pixels.set(x, y, colors[x * 4 // width])
+    return Image(pixels^)
+
+
+struct WideImages(Program):
+    """An image wider than the texture limit the test sets, drawn whole on
+    the top half and as a tiled fill, two tiles across, on the bottom."""
+
+    var image: Image
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.image = _striped(256, 8)
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        canvas.disable_stroke()
+        canvas.image(self.image, (0, 25), width=160, height=50)
+        canvas.fill(Pattern(self.image, width=80, height=50))
+        canvas.rectangle((0, -25), 160, 50)
 
 
 def _a_clear_mid_frame_flushes_the_batch(mut win: GLWindow) raises:
@@ -778,6 +832,68 @@ def _a_full_glyph_atlas_starts_over(mut win: GLWindow) raises:
     )
 
 
+def _glyphs_too_large_for_the_atlas_are_drawn(mut win: GLWindow) raises:
+    # From a texture each, upright and turned, as the CPU draws them.
+    _assert_large_text_matches[False](win)
+    _assert_large_text_matches[True](win)
+
+
+def _assert_large_text_matches[turned: Bool](mut win: GLWindow) raises:
+    var gpu = _gpu_frame[LargeText[turned]](win, 1600, 1200)
+    var cpu = run_headless[LargeText[turned]](
+        1600, 1200, antialiasing=Antialiasing.OFF
+    )
+    var error = 0
+    var ink = 0
+    for y in range(1200):
+        for x in range(1600):
+            error += abs(
+                Int(gpu.pixel(x, y).green) - Int(cpu.pixel(x, y).green)
+            )
+            ink += 255 - Int(cpu.pixel(x, y).green)
+    assert_true(ink > 255 * 100_000, "large text: the CPU drew too little")
+    assert_true(
+        Float64(error) < 0.005 * Float64(ink),
+        String("large text, turned ", turned, ": ", error, " of ", ink),
+    )
+
+
+def _an_image_too_large_for_a_texture_is_shrunk(mut win: GLWindow) raises:
+    var frame = _gpu_frame[WideImages](win, 160, 100, max_texture_size=64)
+    var colors: List[Color] = [Color.RED, Color.GREEN, Color.BLUE, Color.WHITE]
+    for band in range(4):
+        assert_equal(
+            frame.pixel(20 + band * 40, 25),
+            colors[band],
+            String("the image's band ", band),
+        )
+    # A tile's corner is at the origin, the middle of the frame.
+    for band in range(8):
+        assert_equal(
+            frame.pixel(10 + band * 20, 75),
+            colors[band % 4],
+            String("the pattern's band ", band),
+        )
+
+
+def _a_frame_the_card_cannot_hold_is_found_early(mut win: GLWindow) raises:
+    var gl = GLRenderer()
+    gl.prepare(64, 64, Antialiasing.MEDIUM)
+    # The first frame draws into the one made ahead.
+    var made = gl.frame.value().fbo
+    gl.prepare(64, 64, Antialiasing.MEDIUM)
+    assert_equal(gl.frame.value().fbo, made)
+    var raised = False
+    try:
+        gl.prepare(1 << 24, 1 << 24, Antialiasing.MEDIUM)
+    except:
+        raised = True
+    # The failure's own GL error, so the next case starts with none.
+    _ = gl.gl.get_error()
+    assert_true(raised, "a frame of 16 million pixels a side was made")
+    _ = gl^
+
+
 def _check[
     behaviour: def(mut GLWindow) raises thin -> None
 ](mut win: GLWindow, mut failures: List[String]):
@@ -817,6 +933,9 @@ def test_gl_batching_behaviours() raises -> None:
     _check[_gradients_ride_in_the_batch](win, failures)
     _check[_a_full_ramp_texture_starts_over](win, failures)
     _check[_a_full_glyph_atlas_starts_over](win, failures)
+    _check[_glyphs_too_large_for_the_atlas_are_drawn](win, failures)
+    _check[_an_image_too_large_for_a_texture_is_shrunk](win, failures)
+    _check[_a_frame_the_card_cannot_hold_is_found_early](win, failures)
     _ = win^
     if failures:
         raise Error(len(failures), " cases failed:\n", "\n".join(failures))

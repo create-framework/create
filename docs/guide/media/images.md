@@ -54,6 +54,9 @@ def main() raises:
   costs no copy either (see [Assets and playheads](../basics/programs.md#assets-and-playheads)). An
   image not drawn for 120 frames is dropped from the renderer's cache, so drawing a fresh image
   every frame, such as a snapshot, doesn't make memory use keep growing.
+- **A very large image may lose detail on the graphics card.** A card holds images up to a limit of
+  its own, often 16384 pixels a side. A wider or taller one is drawn at the same size and place, but
+  from a copy averaged down to that limit. The CPU backend has no such limit.
 
 See [lib/examples/images](../../../lib/examples/images/main.mojo).
 
