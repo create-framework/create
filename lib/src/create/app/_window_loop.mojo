@@ -198,20 +198,21 @@ def _apply_window_mode[
     W: NativeWindow
 ](mut win: W, mut applied: _AppliedWindow, app: App) raises -> Int:
     """Switch the window's mode if the program changed it, and wait for the
-    window to take its new size; return the nanoseconds the wait took, which
-    the loop hands the next frame's clock as waited, so the wait doesn't
+    window to take its new size; return the nanoseconds both took, which the
+    loop hands the next frame's clock as waited, so the wait doesn't
     land in its `delta`. Called after presenting: the frame just shown was
     drawn for the old size, and the loop reads the new one at the top of
     the next."""
     var mode = app.window._window_mode
     if mode == applied.mode:
         return 0
+    # Taken before `set_mode`, which can wait for the window's title bar.
+    var start = win.ticks()
     win.set_mode(
         fullscreen=mode == WindowMode.FULLSCREEN,
         borderless=mode == WindowMode.BORDERLESS,
         maximized=mode == WindowMode.MAXIMIZED,
     )
-    var start = win.ticks()
     win.settle()
     applied.mode = mode
     return win.ticks() - start
