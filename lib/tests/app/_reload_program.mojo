@@ -80,7 +80,10 @@ struct Old(Program):
         if app.input.keyboard_events():
             print("old got R")
         if app.time.frame_count() == 3:
-            app.window.set_mode(WindowMode.BORDERLESS)
+            if argv()[1] == "fullscreen":
+                app.window.set_mode(WindowMode.FULLSCREEN)
+            else:
+                app.window.set_mode(WindowMode.BORDERLESS)
             if argv()[1].endswith("key"):
                 _press_ctrl_shift_r()
             else:
@@ -132,6 +135,8 @@ struct New(Program):
             canvas.is_autoclear_enabled(),
             app.window.mode(),
         )
+        if argv()[1] == "fullscreen":
+            print("returns to", app.window._mode_before_fullscreen)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.circle((0, 0), 10)
@@ -149,6 +154,8 @@ def main() raises:
         reload.begin(getenv("RELOAD_ANNOUNCEMENT"), getenv("CREATE_LIBRARY"))
     else:
         settings.frames = 5
+    if tried == "fullscreen":
+        settings.mode = WindowMode.MAXIMIZED
     if tried == "idle":
         run[Idle]("Old", settings, command_line=False)
     else:

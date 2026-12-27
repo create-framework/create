@@ -9,6 +9,7 @@ from std.testing import TestSuite, assert_equal, assert_true
 from create import *
 from create._native import Slot
 from create.app._driver import _Driver, _Host
+from create.app._kept_window import _KeptWindow
 from create.app._platform import CPUWindow
 from create.app._window_loop import _reset_window
 from create.app.run import _run_in
@@ -16,10 +17,12 @@ from create.app.run import _run_in
 comptime _PICTURE = "/tmp/create_test_window_reuse.png"
 
 
-def _run_in_window[P: Program](mut win: CPUWindow, title: String) raises:
+def _run_in_window[
+    P: Program
+](mut kept: _KeptWindow[CPUWindow], title: String) raises:
     var host = Slot(_Host[P]())
     var driver = _Driver.of[P](host.address())
-    _ = _run_in(win, driver, title, RunSettings(width=64, height=64))
+    _run_in(kept, driver, title, RunSettings(width=64, height=64))
     _ = host^
 
 
@@ -56,18 +59,19 @@ def _picture() raises -> Image:
 
 
 def test_a_second_run_uses_the_window_of_the_first() raises -> None:
-    var new = CPUWindow("new", 64, 64)
+    var settings = RunSettings(width=64, height=64)
+    var new = _KeptWindow(CPUWindow("new", 64, 64), settings)
     _run_in_window[DrawsOverTheLastFrame](new, "new")
     var expected = _picture()
 
-    var win = CPUWindow("first", 64, 64)
-    var handle = win._native.handle
-    _run_in_window[FillsTheWindow](win, "first")
-    assert_true(win.is_open())
-    _reset_window(win)
-    _run_in_window[DrawsOverTheLastFrame](win, "second")
-    assert_true(win.is_open())
-    assert_equal(win._native.handle, handle)
+    var kept = _KeptWindow(CPUWindow("first", 64, 64), settings)
+    var handle = kept.window._native.handle
+    _run_in_window[FillsTheWindow](kept, "first")
+    assert_true(kept.window.is_open())
+    _reset_window(kept.window)
+    _run_in_window[DrawsOverTheLastFrame](kept, "second")
+    assert_true(kept.window.is_open())
+    assert_equal(kept.window._native.handle, handle)
 
     var picture = _picture()
     for y in range(64):
