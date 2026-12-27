@@ -640,8 +640,8 @@ build_program() {
         start_command launcher pixi run sh "$watch/start" "$watch/launcher.pid" \
             mojo build "$reload/create_launcher.mojo" -o "$launcher"
     fi
-    pixi run mojo build --emit shared-lib -I "$root" "$reload/create_wrapper.mojo" \
-        -o "$watch/$build/${root##*/}" || return 1
+    pixi run mojo build --emit shared-lib -D CREATE_RELOAD -I "$root" \
+        "$reload/create_wrapper.mojo" -o "$watch/$build/${root##*/}" || return 1
     while [ ! -e "$watch/launcher.ended" ]; do sleep 0.1; done
     [ -e "$launcher" ]
 }

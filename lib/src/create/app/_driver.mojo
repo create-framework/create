@@ -15,6 +15,8 @@ callback catches it and passes its message back, and the driver raises it
 again on the library's side, from where it ends the run as before.
 """
 
+from std.sys import is_defined
+
 from create._native import (
     DIFFERENT_VERSION,
     Slot,
@@ -25,6 +27,7 @@ from create._native import (
 )
 from create.drawing.canvas import Canvas
 from .run_settings import RunSettings
+from ._layout import _Layout, _layout_of_program
 from .app import App
 from .program import Program
 
@@ -73,15 +76,24 @@ struct _Driver(Movable):
     var host: Int
     var build_frame: _FrameCallback
     var update_frame: _FrameCallback
+    var layout: Optional[_Layout]
+    """How the program's state is laid out, for a reload to compare; `None` in
+    a build without `-D CREATE_RELOAD`, which nothing reloads."""
 
     @staticmethod
     def of[P: Program](host: Int) -> _Driver:
         """Call `P`'s `__init__` and `update`, keeping the program in the
         `_Host[P]` at `host`: in a `Slot`, since the callbacks write it."""
+        var layout = Optional[_Layout]()
+        # Only in a build for reloading, so no other program compiles the
+        # description of its types.
+        comptime if is_defined["CREATE_RELOAD"]():
+            layout = _layout_of_program[P]()
         return _Driver(
             host=host,
             build_frame=_build_frame[P],
             update_frame=_update_frame[P],
+            layout=layout^,
         )
 
     def build(mut self, mut app: App, mut canvas: Canvas) raises:
