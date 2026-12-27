@@ -21,7 +21,7 @@ pixi global install create-cli --channel https://prefix.dev/create-framework/cre
 create new my-project     # creates a new pixi project with mojo, create and a main.mojo
 cd my-project
 create run                # runs main.mojo
-create watch              # runs main.mojo, and builds and restarts it whenever a .mojo file is saved
+create watch              # runs main.mojo, and updates it in its window whenever a .mojo file is saved
 create build              # builds an optimised program into build/my-project
 create update             # updates Mojo and Create within the versions the project allows
 create upgrade            # upgrades Mojo and Create beyond the versions the project allows
@@ -38,10 +38,12 @@ create doctor             # checks pixi, this machine and the project for proble
   project's directory, so the paths it opens are relative to the project. To pass `--help` to the
   program, write `create run -- --help`.
 - `create watch [args...]` is `create run` that builds the program again whenever a `.mojo` file in
-  the project changes. The program keeps running during the build and restarts once it succeeds. If
-  the build fails, the compiler's error is printed and the program runs on. A program that has ended
-  starts again after the next save. It uses [watchexec](https://github.com/watchexec/watchexec),
-  which pixi downloads the first time.
+  the project changes. The program keeps running during the build. Once it succeeds, the new program
+  starts from the beginning in the same window, which stays where it is. If the build fails, the
+  compiler's error is printed and the program runs on. A program that has ended starts again after
+  the next save. With an older Create, whose package has no launcher for this, the window closes and
+  a new one opens. It uses [watchexec](https://github.com/watchexec/watchexec), which pixi downloads
+  the first time.
 - `create build [options]` builds `main.mojo` into `build/<project name>`; options go to `mojo
   build`, so `create build -o app` writes `./app` instead.
 - `create update` runs `pixi update` from anywhere in the project, then shows how Mojo and Create

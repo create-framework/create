@@ -337,10 +337,15 @@ window. Three parts work together:
 - **The wrapper** (`lib/reload/create_wrapper.mojo`) turns a project into a shared library: it
   imports the project's `main` and exports a function that calls it.
 - **The launcher** (`lib/reload/create_launcher.mojo`) is a small program that calls `libcreate`'s
-  `create_launch`. That opens the library named in the file at `CREATE_RELOAD` and calls its `main`,
-  then does the same for each newer library, until a program ends by itself.
-- **The run loops** read that file about every 100 ms. When it names another library, `run` keeps
-  the window open for the next build and returns, so the program's `main` returns too.
+  `create_launch`. That opens the library named in the file at `CREATE_RELOAD`, removes the file,
+  and calls the library's `main`, then does the same for each newer library, until a program ends by
+  itself.
+- **The run loops** look for that file about every 100 ms. When it is there again, naming a newer
+  library, `run` keeps the window open for the next build and returns, so the program's `main`
+  returns too.
+
+The file's removal says that a build was taken. A program that is stuck in a loop never looks for
+it, so whoever announced the build can tell, and start the program again.
 
 Each build has a file of its own, and none is closed, since a value that is still alive can point
 into it. A library that can't be opened is reported, and the running program goes on. The [`app`

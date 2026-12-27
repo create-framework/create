@@ -6,7 +6,7 @@ It prints what each finds, and the window each runs in. Its first argument
 says what is tried; the rest are the runs' flags.
 """
 
-from std.os import getenv
+from std.os import getenv, remove
 from std.subprocess import run as run_command
 from std.sys import argv
 
@@ -113,7 +113,7 @@ def main() raises:
     var settings = RunSettings.from_arguments(RunSettings(width=64, height=64))
     ref reload = _reload()[]
     if tried != "off":
-        reload.use("old", announcement=getenv("RELOAD_ANNOUNCEMENT"))
+        reload.begin(getenv("RELOAD_ANNOUNCEMENT"))
     if tried == "off":
         settings.frames = 5
     if tried == "idle":
@@ -125,7 +125,8 @@ def main() raises:
         return
     # Another `run` in the old program's `main`.
     run[Old]("Old", settings, command_line=False)
-    reload.use(reload.next, announcement=getenv("RELOAD_ANNOUNCEMENT"))
+    remove(getenv("RELOAD_ANNOUNCEMENT"))
+    reload.begin(getenv("RELOAD_ANNOUNCEMENT"))
     if tried == "backend":
         settings.backend = RenderBackend.CPU
     if tried == "mode":

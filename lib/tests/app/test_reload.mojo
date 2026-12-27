@@ -147,24 +147,21 @@ def test_a_reload_runs_on_the_gpu() raises -> None:
     assert_true("new ran" in output, output)
 
 
-def test_only_another_library_is_news() raises -> None:
+def test_a_library_that_opens_is_news() raises -> None:
     if exists(_ANNOUNCEMENT):
         remove(_ANNOUNCEMENT)
     var reload = _Reload()
     assert_false(reload.check())
-    reload.use("one", announcement=_ANNOUNCEMENT)
+    reload.begin(_ANNOUNCEMENT)
     # Nothing is announced yet.
     assert_false(reload.check())
     with open(_ANNOUNCEMENT, "w") as file:
-        file.write("one\n")
+        file.write("/nowhere/new.so\n")
     reload.checked = 0
+    # It can't be opened, so the program running goes on, and the file is gone
+    # as it is once a library is taken.
     assert_false(reload.check())
-    with open(_ANNOUNCEMENT, "w") as file:
-        file.write("/nowhere/two.so\n")
-    reload.checked = 0
-    # It can't be opened, so the program running goes on.
-    assert_false(reload.check())
-    assert_equal(reload.refused, "/nowhere/two.so")
+    assert_false(exists(_ANNOUNCEMENT))
     var library = getenv("CREATE_LIBRARY")
     with open(_ANNOUNCEMENT, "w") as file:
         file.write(library, "\n")
@@ -173,7 +170,10 @@ def test_only_another_library_is_news() raises -> None:
     reload.checked = 0
     assert_true(reload.check())
     assert_equal(reload.next, library)
-    reload.use(reload.next, announcement=_ANNOUNCEMENT)
+    # The launcher removes the file, once the library runs.
+    assert_true(exists(_ANNOUNCEMENT))
+    remove(_ANNOUNCEMENT)
+    reload.begin(_ANNOUNCEMENT)
     assert_false(reload.is_pending())
     assert_false(reload.check())
 
