@@ -6,13 +6,19 @@ It prints what each finds, and the window each runs in. Its first argument
 says what is tried; the rest are the runs' flags.
 """
 
-from std.os import getenv, remove
+from std.os import getenv
 from std.subprocess import run as run_command
 from std.sys import argv
 
 from create import *
 from create.app._kept_window import _kept_windows
-from create.app._platform._sdl import SDL
+from create.app._platform._sdl import (
+    SDL,
+    SDL_EVENT_KEY_DOWN,
+    SDL_EVENT_SIZE,
+    _OFF_KEY_KEYCODE,
+    _OFF_KEY_MOD,
+)
 from create.app._reload import _reload
 
 
@@ -21,6 +27,20 @@ def _announce_new() raises:
     runs `New` itself, so it is Create's own."""
     with open(getenv("RELOAD_ANNOUNCEMENT"), "w") as file:
         file.write(getenv("CREATE_LIBRARY"), "\n")
+
+
+def _press_ctrl_shift_r() raises:
+    """Queue the press as SDL does, with the modifiers in the event: a program
+    started again never saw them go down."""
+    var event = Array[UInt8, SDL_EVENT_SIZE](fill=0)
+    var start = event.unsafe_ptr()
+    start.unsafe_bitcast[UInt32]()[] = SDL_EVENT_KEY_DOWN
+    start.unsafe_offset(_OFF_KEY_KEYCODE).unsafe_bitcast[UInt32]()[] = UInt32(
+        ord("r")
+    )
+    # The left Ctrl and Shift.
+    start.unsafe_offset(_OFF_KEY_MOD).unsafe_bitcast[UInt16]()[] = 0x0041
+    _ = SDL().push_event(start)
 
 
 def _window() raises -> String:
@@ -57,9 +77,14 @@ struct Old(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.circle((0, 0), 10)
+        if app.input.keyboard_events():
+            print("old got R")
         if app.time.frame_count() == 3:
             app.window.set_mode(WindowMode.BORDERLESS)
-            _announce_new()
+            if argv()[1].endswith("key"):
+                _press_ctrl_shift_r()
+            else:
+                _announce_new()
         if app.time.frame_count() == 2 and argv()[1] == "close":
             _announce_new()
             app.window.close()
@@ -112,21 +137,22 @@ def main() raises:
     var tried = String(argv()[1])
     var settings = RunSettings.from_arguments(RunSettings(width=64, height=64))
     ref reload = _reload()[]
-    if tried != "off":
-        reload.begin(getenv("RELOAD_ANNOUNCEMENT"))
-    if tried == "off":
+    var is_on = not tried.startswith("off")
+    if is_on:
+        reload.begin(getenv("RELOAD_ANNOUNCEMENT"), getenv("CREATE_LIBRARY"))
+    else:
         settings.frames = 5
     if tried == "idle":
         run[Idle]("Old", settings, command_line=False)
     else:
         run[Old]("Old", settings, command_line=False)
     print("old returned, pending", reload.is_pending())
-    if tried == "off" or tried == "close":
+    if not is_on or tried == "close":
         return
     # Another `run` in the old program's `main`.
     run[Old]("Old", settings, command_line=False)
-    remove(getenv("RELOAD_ANNOUNCEMENT"))
-    reload.begin(getenv("RELOAD_ANNOUNCEMENT"))
+    reload.take()
+    reload.begin(getenv("RELOAD_ANNOUNCEMENT"), getenv("CREATE_LIBRARY"))
     if tried == "backend":
         settings.backend = RenderBackend.CPU
     if tried == "mode":

@@ -107,6 +107,10 @@ comptime _OFF_KEY_SCANCODE = 24
 comptime _OFF_KEY_KEYCODE = 28
 comptime _OFF_KEY_MOD = 32
 comptime _OFF_KEY_REPEAT = 37
+comptime _MOD_SHIFT: UInt16 = 0x0003
+"""Either Shift key, in what `key_mod` reads."""
+comptime _MOD_CTRL: UInt16 = 0x00C0
+"""Either Ctrl key, in what `key_mod` reads."""
 
 comptime _OFF_TEXT_TEXT = 24
 
@@ -722,6 +726,16 @@ def key_keycode(buf: Pointer[UInt8, _]) -> UInt32:
 
 def key_mod(buf: Pointer[UInt8, _]) -> UInt16:
     return buf.unsafe_offset(_OFF_KEY_MOD).unsafe_bitcast[UInt16]()[]
+
+
+def key_ctrl(buf: Pointer[UInt8, _]) -> Bool:
+    """Whether Ctrl was held, whichever window the press of it went to."""
+    return key_mod(buf) & _MOD_CTRL != 0
+
+
+def key_shift(buf: Pointer[UInt8, _]) -> Bool:
+    """Whether Shift was held, whichever window the press of it went to."""
+    return key_mod(buf) & _MOD_SHIFT != 0
 
 
 def key_repeat(buf: Pointer[UInt8, _]) -> Bool:

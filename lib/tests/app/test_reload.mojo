@@ -145,6 +145,22 @@ def test_a_reload_runs_on_the_gpu() raises -> None:
         output,
     )
     assert_true("new ran" in output, output)
+    # And the key, which this loop reads too.
+    _assert_reloaded(
+        _run_under("offscreen", "key --gpu"), backend="RenderBackend.GPU"
+    )
+
+
+def test_ctrl_shift_r_starts_the_program_again() raises -> None:
+    _assert_reloaded(_run_under("dummy", "key --cpu"))
+
+
+def test_ctrl_shift_r_is_the_programs_without_a_reload() raises -> None:
+    var output = _run_under("dummy", "off-key --cpu")
+    assert_true(
+        "old got R\nold dropped\nold returned, pending False\nEXIT:0" in output,
+        output,
+    )
 
 
 def test_a_library_that_opens_is_news() raises -> None:
@@ -152,7 +168,7 @@ def test_a_library_that_opens_is_news() raises -> None:
         remove(_ANNOUNCEMENT)
     var reload = _Reload()
     assert_false(reload.check())
-    reload.begin(_ANNOUNCEMENT)
+    reload.begin(_ANNOUNCEMENT, "old.so")
     # Nothing is announced yet.
     assert_false(reload.check())
     with open(_ANNOUNCEMENT, "w") as file:
@@ -172,10 +188,21 @@ def test_a_library_that_opens_is_news() raises -> None:
     assert_equal(reload.next, library)
     # The launcher removes the file, once the library runs.
     assert_true(exists(_ANNOUNCEMENT))
-    remove(_ANNOUNCEMENT)
-    reload.begin(_ANNOUNCEMENT)
+    reload.take()
+    assert_false(exists(_ANNOUNCEMENT))
+    reload.begin(_ANNOUNCEMENT, "old.so")
     assert_false(reload.is_pending())
     assert_false(reload.check())
+    # The library that runs, started again.
+    reload.start_again()
+    assert_true(reload.check())
+    assert_equal(reload.next, "old.so")
+    # That leaves a build announced meanwhile for the run to find.
+    with open(_ANNOUNCEMENT, "w") as file:
+        file.write(library, "\n")
+    reload.take()
+    assert_true(exists(_ANNOUNCEMENT))
+    remove(_ANNOUNCEMENT)
 
 
 def main() raises:

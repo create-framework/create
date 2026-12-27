@@ -87,7 +87,8 @@ check_run() {
     announce "$out/first.so"
     : > "$out/output"
     # macOS has no `timeout`: `alarm` stops the launcher if it hangs.
-    CREATE_RELOAD=$out/newest RELOAD_FAILS=$out/fails SDL_VIDEODRIVER=$1 \
+    CREATE_RELOAD=$out/newest RELOAD_FAILS=$out/fails RELOAD_KEY=$out/key \
+        SDL_VIDEODRIVER=$1 \
         perl -e 'alarm 30; exec @ARGV' "$out/launcher" "$2" \
         > "$out/output" 2>&1 &
     launcher=$!
@@ -101,9 +102,12 @@ check_run() {
     rm "$out/fails"
     announce "$out/kept.so"
     wait_for "kept holds"
+    # Ctrl+Shift+R, which starts the code that runs again, not the first.
+    touch "$out/key"
+    wait_for "kept holds kept"
     # A third build, once the state was kept: the first one's code again.
     announce "$out/first.so"
-    wait_for "first holds first kept first"
+    wait_for "first holds kept first"
     announce "$out/field.so"
     wait_for "field holds"
     announce "$out/still.so"
@@ -125,12 +129,16 @@ create: could not load the new build, so the program running goes on:
 create: could not run the new build, so the program running goes on: the build's error
 kept returns
 kept holds first kept
+first drops 2 balls
 first returns
-first holds first kept first
+kept starts with $2 at frame 1
+kept holds kept
+first returns
+first holds kept first
 field returns
 create: the program starts again: what its state holds changed: build.Ball
-first drops 3 balls
-first returns
+kept drops 2 balls
+kept returns
 field starts with $2 at frame 1
 field holds field
 still returns

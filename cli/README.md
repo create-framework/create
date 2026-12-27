@@ -41,10 +41,12 @@ create doctor             # checks pixi, this machine and the project for proble
   the project changes. The program keeps running during the build. Once it succeeds, the new code
   takes over in the same window, and the program's state is kept. When a change makes that unsafe,
   such as a field added to a struct the program holds, the program starts again in that window, and
-  the reason is printed. If the build fails, the compiler's error is printed and the program runs
-  on. A program that has ended starts again after the next save. With an older Create, whose package
-  has no launcher for this, the window closes and a new one opens. It uses
-  [watchexec](https://github.com/watchexec/watchexec), which pixi downloads the first time.
+  the reason is printed. Press Ctrl+Shift+R in the window to start it again yourself, such as after
+  a change to `__init__`, which a kept state doesn't run again. If the build fails, the compiler's
+  error is printed and the program runs on. A program that has ended starts again after the next
+  save. With an older Create, whose package has no launcher for this, the window closes and a new
+  one opens. It uses [watchexec](https://github.com/watchexec/watchexec), which pixi downloads the
+  first time.
 - `create build [options]` builds `main.mojo` into `build/<project name>`; options go to `mojo
   build`, so `create build -o app` writes `./app` instead.
 - `create update` runs `pixi update` from anywhere in the project, then shows how Mojo and Create

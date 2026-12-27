@@ -514,6 +514,8 @@ mkdir -p "$work/new-create/share/create/reload"
     logged "[--emit][shared-lib][-D][CREATE_RELOAD][-I][$dir/demo][$STUB_PREFIX/share/create/reload/create_wrapper.mojo]" \
         "watch, reloading"
 
+    grep -qF 'Press Ctrl+Shift+R' "$dir/output" || fail "watch does not name the key that starts again"
+
     # The launcher takes a new build, and isn't started again.
     save two
     soon "running two" "watch, reloading, on a save"

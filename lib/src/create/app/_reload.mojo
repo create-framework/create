@@ -20,6 +20,9 @@ The file is removed once the build is taken, either way, which tells
 `create watch` that it was. A program that is stuck never looks, so
 `create watch` starts it again instead.
 
+Ctrl+Shift+R starts the program again too, for an edit to `__init__`, which a
+kept state never runs. The windowed loops read it (`_events.mojo`).
+
 Nothing here does anything until the launcher calls `begin`. The environment
 alone doesn't: a program that a watched one starts inherits it.
 
@@ -73,7 +76,7 @@ struct _Reload(Movable):
     var taken: Bool
     """Whether the file was removed for the build it last named."""
     var library: String
-    """The library whose code the run last went on in."""
+    """The library whose code runs."""
     var title: String
     """The title the run going on was given."""
     var settings: RunSettings
@@ -94,13 +97,18 @@ struct _Reload(Movable):
         self.noting = False
         self.captures = List[_Capture]()
 
-    def begin(mut self, announcement: String):
-        """Say that a library's program is about to run, until `announcement`,
+    def begin(mut self, announcement: String, library: String):
+        """Say that `library`'s program is about to run, until `announcement`,
         a file, names another."""
         self.announcement = announcement
+        self.library = library
         self.next = ""
         self.checked = 0
-        self.taken = False
+
+    def start_again(mut self):
+        """Have the program whose code runs start again, as if it had been
+        announced: the run is to end."""
+        self.next = self.library
 
     def take(mut self):
         """Say that the build announced is taken, by removing the file, unless
@@ -255,7 +263,7 @@ def _lost_update(app: App, still: Bool) -> Bool:
     if not still or app.time._still:
         return False
     ref reload = _reload()[]
-    reload.next = reload.library
+    reload.start_again()
     return not _start_again("it has no `update`")
 
 

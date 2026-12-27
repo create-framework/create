@@ -39,6 +39,7 @@ from create.input.gamepad import Gamepad
 from create.input.key import Key
 from create.input.mouse import Mouse
 from create.drawing._viewport import Viewport
+from ._reload import _reload
 
 
 def apply_events(
@@ -61,6 +62,7 @@ def apply_events(
     """
     app._new_input_frame()
     var quit = False
+    var restart = False
     for event in events:
         if event.isa[Quit]():
             quit = True
@@ -68,6 +70,10 @@ def apply_events(
             app.window._exposed = True
         elif event.isa[KeyDown]():
             ref down = event[KeyDown]
+            if _reload()[].is_on() and _is_restart_key(down):
+                # Held down, it repeats, which the program doesn't see either.
+                restart = restart or not down.repeat
+                continue
             app.input._key_down(
                 Key(down.scancode),
                 down.keycode,
@@ -152,7 +158,21 @@ def apply_events(
             )
         elif event.isa[Resized]():
             pass  # The viewport is re-derived every frame regardless.
+    if restart and not quit:
+        _reload()[].start_again()
     return quit
+
+
+def _is_restart_key(down: KeyDown) -> Bool:
+    """Whether `down` is Ctrl+Shift+R, which starts a program again under
+    `create watch`: the key labelled R, or the one where a US layout has it if
+    the press came with no label. The modifiers are the event's own, since a
+    program just started again hasn't seen them go down."""
+    if not (down.ctrl and down.shift):
+        return False
+    if down.keycode:
+        return down.keycode == ord("r")
+    return down.scancode == Key.R.value
 
 
 def _to_screen(

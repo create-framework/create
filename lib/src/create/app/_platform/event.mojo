@@ -21,7 +21,10 @@ from ._sdl import (
     SDL_EVENT_WINDOW_FOCUS_LOST,
     event_timestamp,
     key_scancode,
+    key_ctrl,
     key_keycode,
+    key_repeat,
+    key_shift,
     text_input_text,
     mouse_x,
     mouse_y,
@@ -80,15 +83,33 @@ struct KeyDown(ImplicitlyCopyable, Movable):
     var scancode: Int
     var keycode: Int
 
+    var ctrl: Bool
+    """Whether Ctrl was held, though its own press may have come before the
+    run that reads this."""
+    var shift: Bool
+    """Whether Shift was held, as `ctrl` says for Ctrl."""
+    var repeat: Bool
+    """Whether the key was down already and repeated."""
+
     var timestamp: Int
     """When SDL saw it, in nanoseconds since SDL started: the window clock.
     0 where nothing stamped it."""
 
     def __init__(
-        out self, scancode: Int, keycode: Int = 0, *, timestamp: Int = 0
+        out self,
+        scancode: Int,
+        keycode: Int = 0,
+        *,
+        ctrl: Bool = False,
+        shift: Bool = False,
+        repeat: Bool = False,
+        timestamp: Int = 0,
     ):
         self.scancode = scancode
         self.keycode = keycode
+        self.ctrl = ctrl
+        self.shift = shift
+        self.repeat = repeat
         self.timestamp = timestamp
 
 
@@ -327,6 +348,9 @@ def translate_event(kind: UInt32, ptr: Pointer[UInt8, _]) -> Optional[Event]:
             KeyDown(
                 Int(key_scancode(ptr)),
                 Int(key_keycode(ptr)),
+                ctrl=key_ctrl(ptr),
+                shift=key_shift(ptr),
+                repeat=key_repeat(ptr),
                 timestamp=timestamp,
             )
         )
