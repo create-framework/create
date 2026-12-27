@@ -265,7 +265,7 @@ struct RenderCommand(Copyable, Movable):
     program asked for it, paired with the `transform` that maps it: *not* a
     pre-mapped device rect. A rotated rectangle is not an axis-aligned device
     rectangle, so pre-mapping would be lossy; the CPU replay needs the matrix
-    anyway to inverse-map per pixel, and the GL backend wants exactly this
+    anyway to inverse-map per pixel, and the GPU backend wants exactly this
     shape because the transform becomes a vertex-shader uniform. The one
     exception is `LetterboxPayload`.
 

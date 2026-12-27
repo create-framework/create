@@ -1,12 +1,12 @@
 """A program `test_render_backend.mojo` builds and runs with flags, under a
 video driver of its choice, to check which backend a windowed run picks.
 
-It prints the backend each time the program is built, with the OpenGL
-renderer's name on the GPU, and the number of its last frame.
+It prints the backend each time the program is built, with the graphics
+device's name on the GPU, and the number of its last frame.
 """
 
 from create import *
-from create.drawing._gl import GL
+from create.drawing._gpu import GPU
 
 
 struct Report(Program):
@@ -15,7 +15,7 @@ struct Report(Program):
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         self._unused = 0
         if app.window.backend() == RenderBackend.GPU:
-            print("built on GPU:", GL().renderer())
+            print("built on GPU:", GPU().name())
         else:
             print("built on", app.window.backend())
 

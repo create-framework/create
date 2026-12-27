@@ -375,15 +375,15 @@ def test_an_empty_image_paints_nothing() raises -> None:
             100, 100, backend=RenderBackend.GPU
         )
     except:
-        print("SKIP — no GL context")
+        print("SKIP — no GPU device")
         return
     _is_all_black(gpu)
 
 
 def _gpu_matches_cpu[n: Int](frames: Int = 1) raises -> Bool:
-    """Whether the GL backend paints scene `n` as the CPU does, pixel for
+    """Whether the GPU backend paints scene `n` as the CPU does, pixel for
     pixel within one level, away from the shapes' edges, where the two
-    rasterisers may claim different pixels. False if there is no GL context
+    rasterisers may claim different pixels. False if there is no GPU device
     to try it with.
 
     Antialiasing is off, so the GPU has one sample to shade, at the pixel's
@@ -437,7 +437,7 @@ def _gpu_matches_cpu[n: Int](frames: Int = 1) raises -> Bool:
 
 def test_the_gpu_paints_the_same_patterns() raises -> None:
     if not _gpu_matches_cpu[TILED]():
-        print("SKIP — no GL context")
+        print("SKIP — no GPU device")
         return
     _ = _gpu_matches_cpu[ROTATED]()
     _ = _gpu_matches_cpu[TWO_WALLS]()

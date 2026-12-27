@@ -1929,7 +1929,7 @@ struct CpuReplay(Movable):
             # width) and up to two stroke spans flanking it, mirroring the
             # uniform circle branch below. Not bit-exact with the old
             # per-pixel test (an edge pixel may land one column off), which
-            # this phase's exactness policy accepts and `test_gl_parity.mojo`
+            # this phase's exactness policy accepts and `test_gpu_parity.mojo`
             # gates.
             var minv = m.inverse()
             var b = device_bounds(m, lx0, ly0, lx1, ly1, s.width, s.height)

@@ -171,6 +171,17 @@ struct _Pipeline(Copyable, Movable):
     var handle: _Address
 
 
+@fieldwise_init
+struct _Texture(Copyable, Movable):
+    """A texture that commands are drawn from."""
+
+    var binding: TextureSamplerBinding
+    """The texture, and the sampler that reads it."""
+    var shape: SIMD[DType.uint32, 4]
+    """Its width, its height, its format, and 0: another texture with the same
+    can take its place."""
+
+
 struct _Target(Copyable, Movable):
     """The textures every frame is drawn into, at the frame's size. They outlive
     the frame, so a frame drawn with the autoclear off starts from the last
@@ -225,9 +236,13 @@ struct GPURenderer(Movable):
     """The sampler that reads bilinearly."""
     var nearest: _Address
     """The sampler that reads the nearest texel."""
-    var textures: Dict[Int, TextureSamplerBinding]
-    """Texture id to the texture, and the sampler that reads it: every texture
-    there is."""
+    var textures: Dict[Int, _Texture]
+    """Texture id to the texture: every one the planner may draw from."""
+    var spare: Dict[SIMD[DType.uint32, 4], List[_Address]]
+    """The textures the last frame was done with, by their `shape`. A frame that
+    needs one of the same shape takes it rather than make another, which is
+    slow: a shadow's mask is made afresh each frame, mostly at the size it had.
+    One that no frame takes is released after the next."""
     var staging: _Buffer
     """Where the bytes for the graphics card are written, to be copied into its
     textures and buffers."""
@@ -259,7 +274,8 @@ struct GPURenderer(Movable):
                 SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, samples
             ) and self.gpu.supports_samples(self.stencil_format, samples):
                 self.sample_counts.append(samples)
-        self.textures = Dict[Int, TextureSamplerBinding]()
+        self.textures = Dict[Int, _Texture]()
+        self.spare = Dict[SIMD[DType.uint32, 4], List[_Address]]()
         self.staging = _Buffer()
         self.vertices = _Buffer()
         self.indices = _Buffer()
@@ -310,7 +326,10 @@ struct GPURenderer(Movable):
         self.gpu.release_shader(self.vertex_shader)
         self.gpu.release_shader(self.fragment_shader)
         for ref entry in self.textures.items():
-            self.gpu.release_texture(entry.value.texture)
+            self.gpu.release_texture(entry.value.binding.texture)
+        for ref entry in self.spare.items():
+            for texture in entry.value:
+                self.gpu.release_texture(texture)
         self.gpu.release_sampler(self.smooth)
         self.gpu.release_sampler(self.nearest)
         # SDL takes a 0, for what was never made, as nothing to release.
@@ -355,7 +374,11 @@ struct GPURenderer(Movable):
                 cmds, clips, images, text, self.read_frame()
             )
             self._draw_planned()
-        self._release_textures()
+        for ref entry in self.spare.items():
+            for texture in entry.value:
+                self.gpu.release_texture(texture)
+        self.spare.clear()
+        self._spare_textures()
 
     def prepare(
         mut self, width: Int, height: Int, antialiasing: Antialiasing
@@ -391,32 +414,40 @@ struct GPURenderer(Movable):
     def present(mut self) raises -> Bool:
         """Show the last frame in the window, stretched over it when their sizes
         differ, and return whether the window took it. A minimised or hidden one
-        may not, and there is then no wait for the display."""
+        may not. There is then no wait for the display, only for the graphics
+        card, so that frames it hasn't drawn yet don't pile up."""
         if self.window == 0 or not self.target:
             raise Error("there is no window or no frame to show")
-        ref target = self.target.value()
         var commands = self.gpu.acquire_commands()
         var shown = self.gpu.acquire_window_texture(commands, self.window)
         if shown[0] != 0:
-            var copy = zeroed[BlitInfo]()
-            copy.source = _whole(target.color, target.width, target.height)
-            copy.destination = _whole(shown[0], shown[1], shown[2])
-            copy.load_op = SDL_GPU_LOADOP_DONT_CARE
-            var stretched = (
-                shown[1] != target.width or shown[2] != target.height
-            )
-            copy.filter = (
-                SDL_GPU_FILTER_LINEAR if stretched else SDL_GPU_FILTER_NEAREST
-            )
-            self.gpu.blit_texture(commands, copy)
+            self._stretch_over(commands, shown[0], shown[1], shown[2])
         self.gpu.submit(commands)
+        if shown[0] == 0:
+            self.gpu.wait_for_idle()
         return shown[0] != 0
 
+    def _stretch_over(
+        self, commands: _Address, texture: _Address, width: Int, height: Int
+    ):
+        """Copy the last frame over all of `texture`, which is `width` x
+        `height`."""
+        ref target = self.target.value()
+        var copy = zeroed[BlitInfo]()
+        copy.source = _whole(target.color, target.width, target.height)
+        copy.destination = _whole(texture, width, height)
+        copy.load_op = SDL_GPU_LOADOP_DONT_CARE
+        var stretched = width != target.width or height != target.height
+        copy.filter = (
+            SDL_GPU_FILTER_LINEAR if stretched else SDL_GPU_FILTER_NEAREST
+        )
+        self.gpu.blit_texture(commands, copy)
+
     def forget_images(mut self, ids: List[Int]) raises:
-        """Release the textures of backend images the cache has dropped. Called
+        """Let go of the textures of backend images the cache has dropped. Called
         between frames, when nothing is planned."""
         self.planner.forget_images(ids)
-        self._release_textures()
+        self._spare_textures()
 
     def read_kept_frame(
         self, width: Int, height: Int
@@ -543,10 +574,14 @@ struct GPURenderer(Movable):
         self._draw_segments(segments)
         self.planner.reuse(segments^)
 
-    def _release_textures(mut self) raises:
-        """Release the textures the planner is done with."""
-        for texture in self.planner.released:
-            self.gpu.release_texture(self.textures.pop(texture).texture)
+    def _spare_textures(mut self) raises:
+        """Set the textures the planner is done with aside for the next
+        frame."""
+        for id in self.planner.released:
+            var texture = self.textures.pop(id)
+            self.spare.setdefault(texture.shape, List[_Address]()).append(
+                texture.binding.texture
+            )
         self.planner.released.clear()
 
     def _draw_segments(mut self, segments: List[Segment]) raises:
@@ -678,18 +713,20 @@ struct GPURenderer(Movable):
         self, copy_pass: _Address, upload: TextureUpload, offset: Int
     ) raises:
         """Copy `upload`'s pixels, `offset` bytes into `staging`, into its
-        texture. The texture isn't cycled: that would lose its other texels."""
+        texture. One that `upload` fills is cycled: the graphics card may still
+        be drawing the last frame from it. Cycling any other would lose the
+        texels `upload` leaves."""
         self.gpu.upload_to_texture(
             copy_pass,
             _texels(self.staging.handle, offset, upload.width, upload.height),
             _region(
-                self.textures[upload.texture].texture,
+                self.textures[upload.texture].binding.texture,
                 upload.x,
                 upload.y,
                 upload.width,
                 upload.height,
             ),
-            cycle=False,
+            cycle=upload.creates,
         )
 
     def _draw_segment(
@@ -744,16 +781,21 @@ struct GPURenderer(Movable):
             )
             self._bind_shared(render_pass)
         var bound = 0
+        var premultiplies = Optional[Bool]()
         var reference = 0
         for i in range(len(segment.draws)):
             ref draw = segment.draws[i]
             var pipeline = pipelines[first_pipeline + i]
             if pipeline != bound:
                 self.gpu.bind_pipeline(render_pass, pipeline)
-                self.gpu.push_fragment_uniforms(
-                    commands, Int32(1 if _premultiplies(draw.state) else 0)
-                )
                 bound = pipeline
+                # The shader keeps the last value pushed, whatever the pipeline.
+                var wanted = _premultiplies(draw.state)
+                if not premultiplies or premultiplies.value() != wanted:
+                    self.gpu.push_fragment_uniforms(
+                        commands, Int32(1 if wanted else 0)
+                    )
+                    premultiplies = wanted
             # A render pass starts with a reference of 0.
             if draw.reference != reference:
                 self.gpu.set_stencil_reference(render_pass, draw.reference)
@@ -763,7 +805,7 @@ struct GPURenderer(Movable):
                     capacity=len(draw.images)
                 )
                 for id in draw.images:
-                    images.append(self.textures[id].copy())
+                    images.append(self.textures[id].binding.copy())
                 self.gpu.bind_fragment_samplers(
                     render_pass, _FIRST_IMAGE_SAMPLER, images
                 )
@@ -777,29 +819,39 @@ struct GPURenderer(Movable):
         a texture on every image slot too, read or not, so the ramps' is on
         each until a draw puts an image there."""
         var shared = List[TextureSamplerBinding]()
-        shared.append(self.textures[ATLAS_TEXTURE].copy())
+        shared.append(self.textures[ATLAS_TEXTURE].binding.copy())
         for _ in range(1 + _IMAGE_SLOTS):
-            shared.append(self.textures[RAMP_TEXTURE].copy())
+            shared.append(self.textures[RAMP_TEXTURE].binding.copy())
         self.gpu.bind_fragment_samplers(render_pass, 0, shared)
 
     # ------------------------------------------------------------- making
 
     def _create_texture(mut self, upload: TextureUpload) raises:
-        """Make the texture `upload` is to fill."""
+        """Make the texture `upload` is to fill, or take a spare one."""
         var format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM
         if upload.format == TextureFormat.ALPHA:
             format = SDL_GPU_TEXTUREFORMAT_A8_UNORM
         elif upload.format == TextureFormat.RED:
             format = SDL_GPU_TEXTUREFORMAT_R8_UNORM
-        self.textures[upload.texture] = TextureSamplerBinding(
-            _texture(
+        var shape = SIMD[DType.uint32, 4](
+            UInt32(upload.width), UInt32(upload.height), format, 0
+        )
+        var texture: _Address
+        if shape in self.spare and self.spare[shape]:
+            texture = self.spare[shape].pop()
+        else:
+            texture = _texture(
                 self.gpu,
                 upload.width,
                 upload.height,
                 format,
                 SDL_GPU_TEXTUREUSAGE_SAMPLER,
+            )
+        self.textures[upload.texture] = _Texture(
+            TextureSamplerBinding(
+                texture, self.smooth if upload.smooth else self.nearest
             ),
-            self.smooth if upload.smooth else self.nearest,
+            shape,
         )
 
     def _pipeline(mut self, state: DrawState) raises -> _Address:

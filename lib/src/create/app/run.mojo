@@ -21,7 +21,7 @@ from ._window_loop import (
 from create.drawing._surface import Surface
 from .program import Program
 from .window_mode import WindowMode
-from ._run_gl import run_gl, run_gl_on_hardware
+from ._run_gpu import run_gpu, run_gpu_on_hardware
 from ._driver import _Driver, _Host, _Run, _RunSettings
 from .headless import _run_headless
 from .run_settings import RunSettings, _check_frames, _more
@@ -214,10 +214,11 @@ def run[
     the shorthand for the common case where the window and the design agree.
 
     `backend` is what draws the frames. `RenderBackend.AUTO`, the default,
-    draws them on the graphics card, and falls back to the CPU on a machine
-    that has none that can. `RenderBackend.GPU` raises on such a machine
-    instead, and `RenderBackend.CPU` always draws on the CPU. The frame is the
-    same either way, apart from tiny differences along antialiased edges, and
+    draws them on the graphics card, through Vulkan on Linux and Metal on
+    macOS, and falls back to the CPU on a machine that has none that can.
+    `RenderBackend.GPU` raises on such a machine instead, and
+    `RenderBackend.CPU` always draws on the CPU. The frame is the same either
+    way, apart from tiny differences along antialiased edges, and
     `app.window.backend()` says which one draws it.
 
     `antialiasing` smooths the edges of shapes on either backend
@@ -410,10 +411,10 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     var borderless = mode == WindowMode.BORDERLESS
     var maximized = mode == WindowMode.MAXIMIZED
     if run.backend == RenderBackend.GPU:
-        run_gl(driver, title, run)
+        run_gpu(driver, title, run)
         return
     if run.backend == RenderBackend.AUTO:
-        if run_gl_on_hardware(driver, title, run):
+        if run_gpu_on_hardware(driver, title, run):
             return
     var win = CPUWindow(
         title,

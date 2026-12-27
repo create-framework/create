@@ -1130,7 +1130,7 @@ def fill_triangle[
     skipping the sub-loop whose edge has zero height, rather than dividing
     by zero. This is not bit-exact with the old per-pixel test: an edge
     pixel may land in a different column, which is why the gate for this
-    change is `test_gl_parity.mojo` and a dilation-bound comparison against
+    change is `test_gpu_parity.mojo` and a dilation-bound comparison against
     the retired algorithm, not byte equality.
     """
     var W = s.width

@@ -2691,7 +2691,7 @@ struct Canvas(Movable, _GeometryTarget):
 
     def _intern_fill(mut self, mut c: RenderCommand):
         """Intern the image `c`'s fill paints, if it paints one: the one
-        place an image fill gets the backend id the GL backend keys its
+        place an image fill gets the backend id the GPU backend keys its
         texture by. Interning on every record keeps the image from being
         dropped while it is only a fill."""
         if c.paint.fill_source:

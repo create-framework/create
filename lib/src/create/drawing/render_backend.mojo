@@ -21,12 +21,13 @@ struct RenderBackend(
     """Create's own rasteriser, on the CPU."""
     # replays onto a Surface through _raster.mojo
     comptime GPU = RenderBackend(1)
-    """OpenGL 3.3. A run raises where it isn't available."""
-    # replays through GLRenderer: see _gl_backend.mojo
+    """The graphics card, through Vulkan on Linux and Metal on macOS. A run
+    raises where neither is available."""
+    # replays through GPURenderer: see _gpu_renderer.mojo
     comptime AUTO = RenderBackend(2)
     """`GPU` where the machine has a graphics card that can draw the frames,
-    and `CPU` elsewhere: where OpenGL 3.3 isn't available, or is itself
-    drawn by the CPU, which is slower than Create's own rasteriser. Without
+    and `CPU` elsewhere: where Vulkan or Metal isn't available, or its
+    driver draws on the CPU itself, which is slower than Create's own rasteriser. Without
     a window it is `CPU`, so a headless run draws the same pixels on every
     machine. The default."""
     # resolved by _run, in run.mojo

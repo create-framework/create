@@ -1,25 +1,23 @@
-"""The headless GPU loop: `run_headless`'s frame, presented into an offscreen
-`_GLTarget` instead of a `MemorySurface`, then read back into one.
+"""The headless GPU loop: `run_headless`'s frame, drawn by a `GPURenderer`
+instead of into a `MemorySurface`, then read back into one.
 
 Exists for the same reason `run_headless` does (no window, no display, a
-plain owned buffer at the end), but through the GL backend, so a test can
-assert on GPU-only behaviour (batching, texture-unit coexistence, vertex
-buffer growth) that the CPU-vs-GPU parity test is structurally blind to.
+plain owned buffer at the end), but through the GPU backend, so a test can
+assert on GPU-only behaviour (batching, texture slots, vertex buffer growth)
+that the CPU-vs-GPU parity test is structurally blind to.
 
 Does **not** cover the drawable-size-versus-logical-size distinction that
-`_run_gl.mojo` re-reads every frame: an FBO has one size and no
-window manager to disagree with it. That stays a windowed-only concern.
+`_run_gpu.mojo` re-reads every frame: a frame with no window has one size and
+no window manager to disagree with it. That stays a windowed-only concern.
 """
 
-from create.app._platform import GLWindow
+from create.app._platform import HeadlessVideo
 
-from create.drawing._gl import GL
-from create.drawing._gl_target import _GLTarget
 from create.color.color_scheme import ColorScheme
 from create.drawing.antialiasing import Antialiasing
 from create.drawing.autoscale import Autoscale
 from create.drawing.render_backend import RenderBackend
-from create.drawing._gl_backend import GLRenderer
+from create.drawing._gpu_renderer import GPURenderer
 from create.drawing.canvas import _PersistentCanvasState
 from create.app.app import App
 from create.drawing._surface import MemorySurface
@@ -30,18 +28,7 @@ from ._driver import _Driver
 from .run_settings import _more
 
 
-def _open_headless_window() raises -> GLWindow:
-    """Tiny and never rendered into: the frame lands in the `_GLTarget` FBO,
-    and this exists only because a GL context needs a window to belong to.
-    So it is not multisampled either, and offscreen: never shown, no display
-    needed.
-
-    This is what raises when there is no GL context at all.
-    """
-    return GLWindow("headless", 64, 64, offscreen=True)
-
-
-def _run_headless_gl(
+def _run_headless_gpu(
     mut driver: _Driver,
     width: Int,
     height: Int,
@@ -55,23 +42,20 @@ def _run_headless_gl(
     frames, and return the last one as a `MemorySurface`.
 
     Same contract as `run_headless`, down to which frame `step` sees: the
-    only difference is where the pixels come from: a `_GLTarget` framebuffer
-    object, read back once after the last frame rather than replayed onto an
-    owned buffer every frame. Raises if no GL context can be created; never
-    falls back to the CPU backend, which would let a "GPU" test pass without
-    touching a driver.
+    only difference is where the pixels come from: the renderer's frame, read
+    back once after the last one rather than replayed onto an owned buffer
+    every frame. Raises if there is no graphics device; never falls back to
+    the CPU backend, which would let a "GPU" test pass without touching a
+    driver.
 
-    `antialiasing` multisamples as in a window: the renderer draws into its
-    own multisampled framebuffer and resolves into the `_GLTarget`.
+    `antialiasing` multisamples as in a window.
     """
     var pw = window_size.value()[0] if window_size else width
     var ph = window_size.value()[1] if window_size else height
 
-    var win = _open_headless_window()
-    var target = _GLTarget(GL(), pw, ph)
-
-    # After the window: its GL resources need a current context.
-    var gl = GLRenderer()
+    # Before the renderer: a graphics device needs SDL's video.
+    var video = HeadlessVideo()
+    var renderer = GPURenderer()
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     state.color_scheme = color_scheme
@@ -83,7 +67,7 @@ def _run_headless_gl(
     # Before `__init__`, from the arguments, as in the windowed loops.
     app.window._set_viewport(state, pw, ph)
     first_step(driver, app, state)
-    state._backend[].present_gpu(gl, pw, ph, state._view.scale)
+    state._backend[].present_gpu(renderer, pw, ph, state._view.scale)
     var now = 0
     app.time._start(now)
     # Frame 1, `__init__` and its `update`, ran in `first_step`.
@@ -100,21 +84,22 @@ def _run_headless_gl(
         now += _FRAME_NANOSECONDS
         app._advance_frame(now)
         # every frame drawn, whatever the frame mode: nothing to wait for
-        state._backend[].lend_renderer(gl, pw, ph)
+        state._backend[].lend_renderer(renderer, pw, ph)
         state = step(driver, app, state^)
-        state._backend[].present_gpu(gl, pw, ph, state._view.scale)
+        # No window holds the frames back to what the graphics card keeps up
+        # with, and SDL keeps the memory of each that waits.
+        renderer.gpu.wait_for_idle()
+        state._backend[].present_gpu(renderer, pw, ph, state._view.scale)
     state._backend[].captures.finish_recording()
     # A recording that failed to write while the run went on, and that no
     # recording call reported since: raised now rather than lost.
     state._backend[].captures.raise_failure()
 
-    var pixels = gl.read_frame(pw, ph)
+    var pixels = renderer.read_frame()
     var mem = MemorySurface(pw, ph)
     mem.data = pixels^
 
-    # Rule 3 from `_gl.mojo`: the context owner must outlive the last GL
-    # call, and both the renderer and `target` make them when torn down.
-    _ = gl^
-    _ = target^
-    _ = win^
+    # The device is closed before SDL's video.
+    _ = renderer^
+    _ = video^
     return mem^

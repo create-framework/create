@@ -69,7 +69,7 @@ struct _ImageFill(Copyable, ImplicitlyCopyable, Movable):
 
     var image: Image
     var id: Int
-    """The image's backend id, which the GL backend keys its texture by.
+    """The image's backend id, which the GPU backend keys its texture by.
     Interned when the command is recorded (`Canvas._record`), 0 before."""
     var width: Float64
     """A tile's width in local units; unused while `cover` is set."""

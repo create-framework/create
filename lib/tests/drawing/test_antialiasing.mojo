@@ -266,7 +266,7 @@ def test_switching_off_late_covers_the_whole_gpu_frame() raises -> None:
             100, 100, backend=RenderBackend.GPU
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     for y in range(40, 60):
         var c = m.pixel(40, y)

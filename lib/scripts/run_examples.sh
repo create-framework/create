@@ -10,7 +10,7 @@
 # command line (see RunSettings.from_arguments), so it runs 30 frames, the
 # first included, on the CPU, with no window and no input, then quits. `--cpu`
 # keeps a program that picks the GPU, such as lib/benchmarks/frame, off it: the
-# runner has no GL. A stop or a
+# runner may have no graphics driver. A stop or a
 # raised error in that time fails it, such as a bad argument or a missing
 # asset, which a build alone can't see. An example that needs input to do
 # anything still has its startup checked.

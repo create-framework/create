@@ -190,7 +190,7 @@ def test_every_save_in_a_frame_is_written_on_the_gpu() raises -> None:
             40, 30, frames=1, backend=RenderBackend.GPU
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     _check_twice(folder)
 

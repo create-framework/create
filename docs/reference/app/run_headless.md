@@ -31,11 +31,10 @@ pressing keys) gets the windowed loops' frame boundaries: a press,
 release, or typed text lasts the frame it was fed in, while a key held
 down stays down.
 
-`backend=RenderBackend.GPU` runs the same frames through the GL backend
-into an offscreen framebuffer instead, reading the result back at the
-end rather than replaying onto the buffer every frame: see
-`_headless_gl.mojo`. It raises if no GL context can be created; it never
-falls back to the CPU backend.
+`backend=RenderBackend.GPU` runs the same frames through the GPU backend
+instead, Vulkan on Linux and Metal on macOS, and reads the result back at
+the end. It raises where neither is available; it never falls back to the
+CPU backend.
 
 `antialiasing` is `run`'s, with the same default, and reaches both
 backends as it does in a window.

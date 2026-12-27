@@ -17,8 +17,8 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 ## Constants
 
 - `CPU = RenderBackend(Int(0))`: Create's own rasteriser, on the CPU.
-- `GPU = RenderBackend(Int(1))`: OpenGL 3.3. A run raises where it isn't available.
-- `AUTO = RenderBackend(Int(2))`: `GPU` where the machine has a graphics card that can draw the frames, and `CPU` elsewhere: where OpenGL 3.3 isn't available, or is itself drawn by the CPU, which is slower than Create's own rasteriser. Without a window it is `CPU`, so a headless run draws the same pixels on every machine. The default.
+- `GPU = RenderBackend(Int(1))`: The graphics card, through Vulkan on Linux and Metal on macOS. A run raises where neither is available.
+- `AUTO = RenderBackend(Int(2))`: `GPU` where the machine has a graphics card that can draw the frames, and `CPU` elsewhere: where Vulkan or Metal isn't available, or its driver draws on the CPU itself, which is slower than Create's own rasteriser. Without a window it is `CPU`, so a headless run draws the same pixels on every machine. The default.
 
 ## Fields
 

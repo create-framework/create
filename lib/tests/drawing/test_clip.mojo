@@ -3,8 +3,8 @@
 Each scene renders onto a 200 x 100 frame (screen x in -100..100, y in
 -50..50, y up) and is sampled away from every edge, so the assertions hold
 whichever pixel-centre convention a backend breaks ties by. The GPU half
-reruns every scene and also compares whole frames, skipping with no GL
-context like the other GL tests.
+reruns every scene and also compares whole frames, skipping with no GPU
+device like the other GPU tests.
 """
 
 from std.testing import TestSuite, assert_equal, assert_true
@@ -222,7 +222,7 @@ def test_gpu_clips_like_the_cpu() raises -> None:
     try:
         gpu = _all[RenderBackend.GPU]()
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     var cpu = _all[RenderBackend.CPU]()
     for scene in range(_SCENES):
@@ -235,7 +235,7 @@ def test_gpu_clips_like_the_cpu() raises -> None:
         # clip's edge like a shape's, each its own way, so only pixels whose
         # CPU neighbourhood is one colour — away from every edge — are
         # compared. The allowance is for the shapes' own edges, where the two
-        # rasterisers already part (see `test_gl_parity.mojo`).
+        # rasterisers already part (see `test_gpu_parity.mojo`).
         var differing = 0
         for y in range(1, _H - 1):
             for x in range(1, _W - 1):
