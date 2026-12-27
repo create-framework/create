@@ -188,6 +188,20 @@ the display's refresh rate (`win.refresh_rate()`, from `SDL_GetCurrentDisplayMod
 as a minimised one may not, doesn't wait for the display either: `GPURenderer.present` returns
 `False`, and the GPU loop holds that frame to the same rate.
 
+**A frame the window refused is still to be shown.** A program may never draw another, so the GPU
+loop remembers the refusal (`refused`), and a later frame that keeps the last image presents it
+again. While the program waits, no frame runs, and nothing says when a window takes frames again, so
+`_wait_until_shown` tries every 100 ms.
+
+**On Wayland, the GPU loop waits for the display itself.** A graphics driver waits until the display
+server asks for a frame, and a server asks for none while the window is covered, minimised, or on
+another workspace, so the driver would never return and the program would freeze.
+`GPUWindow.wait_for_display` waits for the same request (`_platform/_wayland.mojo`), but for 50 ms
+at most, before each `present`, and `show_in(window, waits=False)` tells the driver not to wait. A
+program whose window is out of sight goes on at about 20 frames a second. SDL does the same for an
+OpenGL window, but not for one its GPU API draws in, and its call that acquires a frame without
+waiting can wait for the server too.
+
 **Rumble flows the other way.** `app.input.rumble` queues a request addressed by SDL's id; both
 windowed loops send the queue after presenting (`_finish_frame`), and `_advance_frame` empties it,
 which is also how the headless loop drops it.

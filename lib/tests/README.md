@@ -126,8 +126,9 @@ at every level.
 **A GPU test skips without a graphics device**, and CI fails when one does. A Mac reached only over
 SSH may skip them. If they skip on a machine with a working driver, suspect the environment's
 libraries shadowing the host driver's: `lib/scripts/activate.sh` preloads the system's libdrm for
-that reason. Two checks skip on an NVIDIA card, whose driver can't show frames in an offscreen
-window: the one that shows a frame in a window, and the one that `AUTO` picks the GPU.
+that reason. Three checks skip on an NVIDIA card, whose driver can't show frames in an offscreen
+window: the one that shows a frame in a window, the one that shows a frame the window refused, and
+the one that `AUTO` picks the GPU.
 
 **A renderer that draws several programs forgets each one first**, with `forget_program`
 (`drawing/_gpu_programs.mojo`). Every program counts its images and glyphs from the same start, so

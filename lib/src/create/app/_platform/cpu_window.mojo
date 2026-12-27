@@ -168,8 +168,8 @@ struct CPUWindow(NativeWindow):
     ) raises:
         self._native.rumble_gamepad(id, low_frequency, high_frequency, seconds)
 
-    def wait_events(mut self, timeout_ms: Int) raises:
-        self._native.wait_events(timeout_ms)
+    def wait_events(mut self, timeout_ms: Int) raises -> Bool:
+        return self._native.wait_events(timeout_ms)
 
     def refresh_rate(self) raises -> Int:
         return self._native.refresh_rate()

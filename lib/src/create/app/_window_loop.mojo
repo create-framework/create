@@ -117,18 +117,26 @@ def _wait_if_idle[
     the clock leaves out of scaled time. `every_frame` never waits: a
     recording runs, or the run is limited to a number of frames, which a
     wait for an event could hold up for ever."""
+    var start = win.ticks()
+    var timeout_ms = _idle_ms(win, app, every_frame)
+    if timeout_ms == 0:
+        return 0
+    _ = win.wait_events(timeout_ms)
+    return win.ticks() - start
+
+
+def _idle_ms[
+    W: NativeWindow
+](win: W, app: App, every_frame: Bool) raises -> Int:
+    """The milliseconds `_wait_if_idle` has to wait: 0 to run the next frame at
+    once, and -1 to wait for an event, however long that takes."""
     var wake = app.time._wake_time(every_frame or app.window._closing)
     if not wake:
         return 0
-    var start = win.ticks()
-    var timeout_ms = -1
-    if wake.value() < Float64.MAX:
-        var seconds = wake.value() - app.time._seconds_at(start)
-        if seconds <= 0:
-            return 0
-        timeout_ms = Int(ceil(seconds * 1000))
-    win.wait_events(timeout_ms)
-    return win.ticks() - start
+    if wake.value() == Float64.MAX:
+        return -1
+    var seconds = wake.value() - app.time._seconds_at(win.ticks())
+    return max(Int(ceil(seconds * 1000)), 0)
 
 
 def _apply_window_dials[

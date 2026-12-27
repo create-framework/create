@@ -8,6 +8,7 @@ It differs from `run.mojo` in exactly three places, and each is forced:
   loop resizes its pixel buffer with `CPUWindow.resize` and SDL stretches that;
 - presenting is `present_gpu`, which draws the frame, plus
   `GPURenderer.present`, which shows it, rather than `present` onto a `Surface`.
+  A window can refuse a frame, and is then shown it again until it takes it.
 
 Everything else (the event arms, the clock, `step`) is shared code, so the
 two loops cannot drift in what a frame is.
@@ -29,6 +30,7 @@ from ._window_loop import (
     _apply_window_mode,
     _FramePacer,
     _finish_frame,
+    _idle_ms,
     _ShownFrame,
     _wait_if_idle,
 )
@@ -37,7 +39,14 @@ from .run_settings import RunSettings, _more
 from .window_mode import WindowMode
 
 
-def _open_window(title: String, settings: RunSettings) raises -> GPUWindow:
+comptime _RETRY_MS = 100
+"""How long an idle loop waits before it shows a frame again that the window
+refused."""
+
+
+def _open_window(
+    title: String, settings: RunSettings, vsync: Bool = True
+) raises -> GPUWindow:
     return GPUWindow(
         title,
         settings.width,
@@ -46,6 +55,7 @@ def _open_window(title: String, settings: RunSettings) raises -> GPUWindow:
         resizable=settings.resizable,
         borderless=settings.mode == WindowMode.BORDERLESS,
         maximized=settings.mode == WindowMode.MAXIMIZED,
+        vsync=vsync,
     )
 
 
@@ -85,7 +95,9 @@ def _wait_for_dimensions(
 
 
 def _present(
-    mut renderer: GPURenderer, mut state: _PersistentCanvasState
+    mut win: GPUWindow,
+    mut renderer: GPURenderer,
+    mut state: _PersistentCanvasState,
 ) raises -> Bool:
     """Draw the frame and show it; return whether the window took it."""
     # The frame's size is the viewport's, taken after events at the top of
@@ -97,7 +109,37 @@ def _present(
         state._view.pixel_h,
         state._view.scale,
     )
+    return _show(win, renderer)
+
+
+def _show(mut win: GPUWindow, mut renderer: GPURenderer) raises -> Bool:
+    """Show the last frame drawn once the display can take it; return whether
+    the window took it."""
+    win.wait_for_display()
     return renderer.present()
+
+
+def _wait_until_shown(
+    mut win: GPUWindow,
+    mut renderer: GPURenderer,
+    app: App,
+    every_frame: Bool,
+    mut refused: Bool,
+) raises -> Int:
+    """`_wait_if_idle`, which also tries every `_RETRY_MS` to show the last
+    frame while the window has `refused` it: nothing says when a window takes
+    frames again, and an idle program may never draw another."""
+    var start = win.ticks()
+    while refused:
+        var idle = _idle_ms(win, app, every_frame)
+        if idle == 0:
+            break
+        var timeout_ms = _RETRY_MS if idle < 0 else min(idle, _RETRY_MS)
+        if win.wait_events(timeout_ms):
+            return win.ticks() - start
+        refused = not _show(win, renderer)
+    var tried = win.ticks() - start
+    return tried + _wait_if_idle(win, app, every_frame)
 
 
 def _run_loop(
@@ -108,8 +150,10 @@ def _run_loop(
     mut app: App,
     var applied: _AppliedWindow,
     frames: Optional[Int],
+    var refused: Bool,
 ) raises:
-    """The frames after the first."""
+    """The frames after the first. `refused` says that the window didn't take
+    the last frame drawn, which is then still to be shown."""
     app.time._start(win.ticks())
     var pacer = _FramePacer()
     var shown = _ShownFrame(state._view)
@@ -124,10 +168,12 @@ def _run_loop(
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
         # unless a recording or a frame limit has to run every frame.
         var waited = (
-            _wait_if_idle(
+            _wait_until_shown(
                 win,
+                renderer,
                 app,
                 Bool(state._backend[].captures.recording) or Bool(frames),
+                refused,
             )
             + settling
         )
@@ -157,12 +203,14 @@ def _run_loop(
         if kept:
             # The renderer's frame target still holds the last frame: drop
             # this one's commands, and show the target in the window again
-            # only if the window lost it.
+            # only if the window lost it or never took it.
             state._backend[]._keep_last_frame()
-            if app.window._exposed:
-                took = renderer.present()
+            if app.window._exposed or refused:
+                took = _show(win, renderer)
+                refused = not took
         else:
-            took = _present(renderer, state)
+            took = _present(win, renderer, state)
+            refused = not took
             shown = _ShownFrame(state._view)
         settling = _apply_window_mode(win, applied, app)
         _finish_frame(win, app, pacer, unpaced=not took)
@@ -203,11 +251,11 @@ def run_gpu(
     are the caller's to have read: this is the windowed GPU loop whatever
     they say.
     """
-    var win = _open_window(title, settings)
+    var win = _open_window(title, settings, vsync)
     # Built after the window, which starts SDL's video: a graphics device needs
     # it.
     var renderer = GPURenderer()
-    renderer.show_in(win.handle())
+    renderer.show_in(win.handle(), waits=not win.waits_for_display())
     _run_in(win, renderer^, driver, title, settings, vsync)
 
 
@@ -229,7 +277,7 @@ def run_gpu_on_hardware(
     try:
         win = _open_window(title, settings)
         renderer = GPURenderer()
-        renderer.show_in(win.handle())
+        renderer.show_in(win.handle(), waits=not win.waits_for_display())
     except:
         return False
     if is_software_renderer(renderer.gpu.name()) or not _holds_frames(
@@ -294,7 +342,16 @@ def _run_in(
     var applied = _AppliedWindow(app)
     first_step(driver, app, state)
     _apply_window_dials(win, applied, app)
-    _ = _present(renderer, state)
+    var refused = not _present(win, renderer, state)
     # The clock starts in the loop, so a wait here never reaches a delta.
     _ = _apply_window_mode(win, applied, app)
-    _run_loop(driver, win, renderer^, state^, app, applied^, settings.frames)
+    _run_loop(
+        driver,
+        win,
+        renderer^,
+        state^,
+        app,
+        applied^,
+        settings.frames,
+        refused,
+    )
