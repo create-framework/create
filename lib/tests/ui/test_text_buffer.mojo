@@ -1,6 +1,7 @@
 from std.sys.info import CompilationTarget
 from std.testing import TestSuite, assert_equal
 
+from create._running import _running
 from create.ui._text_buffer import _TextBuffer
 from create.input.key import Key
 from create.app._events import apply_events
@@ -243,6 +244,15 @@ def test_max_length_cuts_typing_and_pasting_short() raises -> None:
     Input.set_clipboard("éèê")
     field.paste()
     assert_equal(field.text, "abéè")
+
+
+def test_copying_works_outside_a_run() raises -> None:
+    _reset_run()
+    _running()[] = False
+    var field = _TextBuffer("hello")
+    field.select_all()
+    field.copy_selection()
+    assert_equal(Input.clipboard(), "hello")
 
 
 def main() raises:

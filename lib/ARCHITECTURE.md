@@ -31,6 +31,7 @@ internals](#package-internals).
 | `_library` | `lib/src/create/_library.mojo` | Internal leaf: how an FFI binding opens a shared library (see [Shared libraries](src/CONTRIBUTING.md#shared-libraries)) |
 | `_path` | `lib/src/create/_path.mojo` | Internal leaf: how a public function taking a file path resolves it against the caller's source file (see [File paths](src/CONTRIBUTING.md#file-paths)) |
 | `_native` | `lib/src/create/_native.mojo` | Internal leaf: opens the compiled library, `libcreate`, and passes values to it by address (see [The compiled library](#the-compiled-library)) |
+| `_running` | `lib/src/create/_running.mojo` | Internal leaf: whether a program is running, and how a call that changes the run stops outside one |
 | `_stop` | `lib/src/create/_stop.mojo` | Internal leaf: how a public function stops the program over a mistake in it, naming the program's line (see [Stopping the program](src/CONTRIBUTING.md#stopping-the-program)) |
 
 ## How a frame runs
@@ -91,7 +92,7 @@ imports form no cycle**: within a layer, `color` may import `math`, but then `ma
 | Drawing | `drawing` |
 | Media and data | `image`, `text`, `audio`, `animation`, `data`, `files` |
 | Core | `math`, `color`, `time`, `geometry` |
-| Leaves | `_bytes`, `_library`, `_path`, `_native`, `_stop` |
+| Leaves | `_bytes`, `_library`, `_path`, `_native`, `_running`, `_stop` |
 
 `scripts/lint/layering.py` holds the layers and the rule Core keeps as data, and `pixi run lint`
 checks every import against them. Its `layering-doc` rule fails when the table disagrees with it, so
@@ -144,7 +145,7 @@ flowchart TB
 
     subgraph leaves["Layer 0: Leaves"]
         direction LR
-        bytes["_bytes.mojo"] ~~~ library["_library.mojo"] ~~~ pathLeaf["_path.mojo"] ~~~ native["_native.mojo"] ~~~ stop["_stop.mojo"]
+        bytes["_bytes.mojo"] ~~~ library["_library.mojo"] ~~~ pathLeaf["_path.mojo"] ~~~ native["_native.mojo"] ~~~ running["_running.mojo"] ~~~ stop["_stop.mojo"]
     end
 
     uiRing ~~~ leaves
@@ -153,9 +154,9 @@ flowchart TB
 ```
 
 Each package's imports, as a graph of what the source imports today; every arrow points inwards or
-stays within a layer. The leaves `_bytes`, `_library`, `_path`, `_native`, and `_stop` are left out,
-and so is `files`, which imports only those leaves and which no package here imports. The
-`layering-doc` rule fails when the graph and the source's imports disagree:
+stays within a layer. The leaves `_bytes`, `_library`, `_path`, `_native`, `_running`, and `_stop`
+are left out, and so is `files`, which imports only those leaves and which no package here imports.
+The `layering-doc` rule fails when the graph and the source's imports disagree:
 
 ```mermaid
 flowchart TD
@@ -231,7 +232,9 @@ The rules behind it, and what each one buys:
     once a frame. It is process-wide, so `Time` reads it from anywhere, and a playhead can read the
     time without the clock being passed to it as an argument. The run's input (`_input()`, in
     `input`) and its window's settings (`_window()`, in `app`) are kept the same way. `app`'s
-    `_RunScope` gives each run fresh ones and puts back what was there when it ends.
+    `_RunScope` gives each run fresh ones and puts back what was there when it ends. A setting made
+    outside a run would be lost, so the calls that change the run stop there (`_check_running`, in
+    `_running`).
 - **The leaves** are re-exported by nothing.
 
 ## Imports and public surface

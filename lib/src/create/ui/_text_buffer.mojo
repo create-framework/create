@@ -5,6 +5,7 @@ from std.sys.info import CompilationTarget
 from create.input.key import Key
 from create.input.keyboard_event import KeyboardEvent
 from create.input.keyboard_event_kind import KeyboardEventKind
+from create.input._input_state import _input
 from create.input.input import Input
 
 
@@ -243,7 +244,9 @@ struct _TextBuffer(Copyable, Movable):
         """Put the selection on the clipboard, if there is one."""
         var selected = self.selected_text()
         if selected:
-            Input.set_clipboard(selected)
+            # Set directly: a field also updates outside a run, where the
+            # public call stops.
+            _input()[]._set_clipboard(selected)
 
     def cut_selection(mut self):
         """Put the selection on the clipboard and delete it."""

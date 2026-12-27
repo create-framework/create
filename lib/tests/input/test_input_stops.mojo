@@ -189,5 +189,95 @@ def test_every_gamepad_reading_stops_on_a_negative_player() raises:
     )
 
 
+def test_changing_the_input_outside_a_run_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "outside-rumble",
+        "Input.rumble: needs a running program: call it in __init__ or update",
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "outside-bind",
+        "Input.bind: needs a running program: call it in __init__ or update",
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "outside-bind-axis",
+        (
+            "Input.bind_axis: needs a running program: call it in __init__ or"
+            " update"
+        ),
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "outside-bind-vector",
+        (
+            "Input.bind_vector: needs a running program: call it in __init__ or"
+            " update"
+        ),
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "outside-unbind",
+        "Input.unbind: needs a running program: call it in __init__ or update",
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "outside-set-mouse-locked",
+        (
+            "Input.set_mouse_locked: needs a running program: call it in"
+            " __init__ or update"
+        ),
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "outside-lock-mouse",
+        (
+            "Input.lock_mouse: needs a running program: call it in __init__ or"
+            " update"
+        ),
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "outside-unlock-mouse",
+        (
+            "Input.unlock_mouse: needs a running program: call it in __init__"
+            " or update"
+        ),
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "outside-set-text-input-enabled",
+        (
+            "Input.set_text_input_enabled: needs a running program: call it in"
+            " __init__ or update"
+        ),
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "outside-enable-text-input",
+        (
+            "Input.enable_text_input: needs a running program: call it in"
+            " __init__ or update"
+        ),
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "outside-disable-text-input",
+        (
+            "Input.disable_text_input: needs a running program: call it in"
+            " __init__ or update"
+        ),
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "outside-set-clipboard",
+        (
+            "Input.set_clipboard: needs a running program: call it in __init__"
+            " or update"
+        ),
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

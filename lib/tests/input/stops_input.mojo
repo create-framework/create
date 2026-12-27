@@ -7,8 +7,39 @@ from create import *
 from create.app._run_state import _reset_run
 
 
+def outside_a_run(which: String) raises:
+    """The calls that need a running program, made without one."""
+    if which == "outside-rumble":
+        Input.rumble(0.2)
+    elif which == "outside-bind":
+        Input.bind("jump", Key.SPACE)
+    elif which == "outside-bind-axis":
+        Input.bind_axis("turn", negative=Key.Q)
+    elif which == "outside-bind-vector":
+        Input.bind_vector("move", left=Key.A)
+    elif which == "outside-unbind":
+        Input.unbind("jump")
+    elif which == "outside-set-mouse-locked":
+        Input.set_mouse_locked(True)
+    elif which == "outside-lock-mouse":
+        Input.lock_mouse()
+    elif which == "outside-unlock-mouse":
+        Input.unlock_mouse()
+    elif which == "outside-set-text-input-enabled":
+        Input.set_text_input_enabled(True)
+    elif which == "outside-enable-text-input":
+        Input.enable_text_input()
+    elif which == "outside-disable-text-input":
+        Input.disable_text_input()
+    elif which == "outside-set-clipboard":
+        Input.set_clipboard("early")
+
+
 def main() raises:
     var which = String(argv()[1])
+    if which.startswith("outside-"):
+        outside_a_run(which)
+        return
     _reset_run()
     Input.bind("jump", Key.SPACE)
     Input.bind_vector("move", left=Key.A)

@@ -8,8 +8,9 @@ The run's input: every key, mouse button, gamepad button, and action, the mouse'
 
 Its methods are called on the type, from anywhere:
 `Input.just_pressed(Key.SPACE)`. There is one input, the run's, and each
-run starts it afresh. Outside a run nothing is down, and a binding or a
-setting made there is gone when the run starts.
+run starts it afresh. Outside a run nothing is down, and a call that
+changes it, such as `Input.bind` or `Input.lock_mouse()`, stops the
+program: call it in `__init__` or `update`.
 
 Before each `update`, the loop folds the frame's events in and reads
 every player's actions, so all of it is settled for the whole frame.
@@ -377,7 +378,7 @@ Input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
 
 # In `update`:
 if Input.just_pressed("jump"):
-    _input()[].jump()
+    self.jump()
 ```
 
 An action is read as a device is: `is_pressed` is true every frame one

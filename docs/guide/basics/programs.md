@@ -285,9 +285,10 @@ What a program works with lives in three places:
   `Time.delta()`, `Input.is_pressed(Key.SPACE)`. The loop fills in the time and the input before
   each `update`, and they stay the same for the whole frame. Input only arrives this way; there are
   no event callbacks. See [Input](../interaction/input.md). Each run starts all three afresh, so a
-  setting made before `run` is lost: make it in `__init__`, or pass it to `run`.
+  call that changes one, such as `Window.set_title` or `Input.bind`, stops the program when it is
+  made before `run` or after it returns: make it in `__init__` or `update`, or pass the setting to
+  `run` if it takes it.
 - **Everything else is a field,** described below.
-
 
 What the program itself keeps from frame to frame is a field: an `Image`, `Font`, `Sound`, `Audio`,
 `Animator`, `Camera`, `Tween`, `Noise`, a `Table` or `JSON`, or an offscreen `Canvas(width,

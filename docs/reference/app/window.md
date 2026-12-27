@@ -24,8 +24,10 @@ resizing, the cursor, and the letterbox colour show with the frame they
 are set in.
 
 Its methods are called on the type, from anywhere: `Window.close()`.
-There is one window, the run's, and each run starts its settings afresh:
-one made outside a run is gone when the run starts.
+There is one window, the run's, and each run starts its settings afresh.
+Outside a run there is nothing to set, so a call that changes a setting,
+and `close()`, stop the program: call them in `__init__` or `update`, or
+pass the setting to `run`.
 
 Implements `Deinitable`, `Movable`.
 

@@ -1467,7 +1467,9 @@ struct UI(Drawable, Movable):
             # late for this frame's drawing, so ask for the next frame to
             # show it, which an on-demand loop would otherwise run only for
             # the next event.
-            Time.request_frame()
+            # Set directly: a tree also updates outside a run, where the public
+            # call stops.
+            _time()[]._frame_requested = True
         var scrolled = reply.scrolled
         for child in self._nodes[index].children.copy():
             if self._update_from(

@@ -1,5 +1,6 @@
 from std.reflection import call_location
 
+from create._running import _check_running
 from create.math import Number
 from create.math.point import Point
 from create.math.vector import Vector
@@ -24,8 +25,9 @@ struct Input:
 
     Its methods are called on the type, from anywhere:
     `Input.just_pressed(Key.SPACE)`. There is one input, the run's, and each
-    run starts it afresh. Outside a run nothing is down, and a binding or a
-    setting made there is gone when the run starts.
+    run starts it afresh. Outside a run nothing is down, and a call that
+    changes it, such as `Input.bind` or `Input.lock_mouse()`, stops the
+    program: call it in `__init__` or `update`.
 
     Before each `update`, the loop folds the frame's events in and reads
     every player's actions, so all of it is settled for the whole frame.
@@ -424,6 +426,7 @@ struct Input:
         returns; a pad without motors, an empty slot, and a headless run
         ignore it. A negative `player` stops the program.
         """
+        _check_running("Input.rumble", call_location())
         ref pad = _input()[]._pad(player, "Input.rumble", call_location())
         if pad.connected:
             _input()[]._rumbles.append(
@@ -450,7 +453,7 @@ struct Input:
 
         # In `update`:
         if Input.just_pressed("jump"):
-            _input()[].jump()
+            self.jump()
         ```
 
         An action is read as a device is: `is_pressed` is true every frame one
@@ -479,6 +482,7 @@ struct Input:
         """
         comptime subject = "Input.bind"
         var at = call_location()
+        _check_running(subject, at)
         var list = List[Binding]()
         for binding in bindings:
             list.append(binding)
@@ -513,6 +517,7 @@ struct Input:
         """
         comptime subject = "Input.bind_axis"
         var at = call_location()
+        _check_running(subject, at)
         _input()[]._map_to_bind(player, subject, at)._bind_axis(
             action, negative, positive, gamepad_axis, subject, at
         )
@@ -549,6 +554,7 @@ struct Input:
         """
         comptime subject = "Input.bind_vector"
         var at = call_location()
+        _check_running(subject, at)
         _input()[]._map_to_bind(player, subject, at)._bind_vector(
             action, left, right, down, up, stick, subject, at
         )
@@ -567,6 +573,7 @@ struct Input:
         Input.bind("jump", Key.from_name(name).or_else(Key.SPACE))
         ```
         """
+        _check_running("Input.unbind", call_location())
         _input()[]._map_to_bind(
             player, "Input.unbind", call_location()
         )._unbind(action)
@@ -617,6 +624,7 @@ struct Input:
         return _input()[]._lock_mouse
 
     @staticmethod
+    @always_inline
     def set_mouse_locked(enabled: Bool):
         """Lock the pointer to the window, for a first-person camera or an
         endless drag: it is hidden and held in place, and the mouse reports
@@ -628,20 +636,25 @@ struct Input:
         driver without a pointer, ignore it. For a fixed choice,
         `lock_mouse()` and `unlock_mouse()` read better.
         """
+        _check_running("Input.set_mouse_locked", call_location())
         _input()[]._lock_mouse = enabled
 
     @staticmethod
+    @always_inline
     def lock_mouse():
         """Lock the pointer to the window: it is hidden and held in place,
         and the mouse reports only `mouse_movement`. Applied with the frame
         it is set in. See `set_mouse_locked`."""
-        Input.set_mouse_locked(True)
+        _check_running("Input.lock_mouse", call_location())
+        _input()[]._lock_mouse = True
 
     @staticmethod
+    @always_inline
     def unlock_mouse():
         """Let the pointer go again, as it is by default: shown, and free to
         leave the window. Applied with the frame it is set in."""
-        Input.set_mouse_locked(False)
+        _check_running("Input.unlock_mouse", call_location())
+        _input()[]._lock_mouse = False
 
     @staticmethod
     def is_text_input_enabled() -> Bool:
@@ -649,6 +662,7 @@ struct Input:
         return _input()[]._text_input
 
     @staticmethod
+    @always_inline
     def set_text_input_enabled(enabled: Bool):
         """Take typed text, or stop.
 
@@ -662,19 +676,24 @@ struct Input:
         there, text is whatever the program feeds in. For a fixed choice,
         `enable_text_input()` and `disable_text_input()` read better.
         """
+        _check_running("Input.set_text_input_enabled", call_location())
         _input()[]._text_input = enabled
 
     @staticmethod
+    @always_inline
     def enable_text_input():
         """Take typed text, to read `typed_text` in a windowed run. Applied
         with the frame it is set in. See `set_text_input_enabled`."""
-        Input.set_text_input_enabled(True)
+        _check_running("Input.enable_text_input", call_location())
+        _input()[]._text_input = True
 
     @staticmethod
+    @always_inline
     def disable_text_input():
         """Stop taking typed text, as by default. A `TextField` with focus
         still takes it. Applied with the frame it is set in."""
-        Input.set_text_input_enabled(False)
+        _check_running("Input.disable_text_input", call_location())
+        _input()[]._text_input = False
 
     @staticmethod
     def clipboard() -> String:
@@ -687,11 +706,12 @@ struct Input:
         return _input()[]._clipboard
 
     @staticmethod
+    @always_inline
     def set_clipboard(text: String):
         """Put `text` on the system clipboard, for pasting anywhere.
 
         Reads back at once; the windowed loops hand it to the system with
         the frame it is set in.
         """
-        _input()[]._clipboard = text
-        _input()[]._clipboard_writes += 1
+        _check_running("Input.set_clipboard", call_location())
+        _input()[]._set_clipboard(text)

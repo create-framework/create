@@ -5,6 +5,7 @@ reads it: `_time()`, `_input()`, and `_window()`. A program reaches it
 through `Time`, `Input`, and `Window`, so nothing has to be passed to it.
 """
 
+from create._running import _running
 from create.drawing.canvas import Canvas, _PersistentCanvasState
 from create.input._input_state import _InputState, _input
 from create.input.action import Action
@@ -19,7 +20,9 @@ struct _RunScope(Movable):
     """One run's hold on the state: a new run starts from the defaults, and
     what was there before comes back when the scope is dropped. So a second
     run in a process starts afresh, and `run_headless` called by a program
-    that is running leaves that program's clock and settings alone.
+    that is running leaves that program's clock and settings alone. While a
+    scope lives, a program counts as running (`_running`), which the calls
+    that change the run check.
 
     A loop keeps it alive to its end by hand, `_ = scope^`: Mojo drops a
     value after its last use."""
@@ -27,11 +30,14 @@ struct _RunScope(Movable):
     var _time: _TimeState
     var _input: _InputState
     var _window: _WindowState
+    var _was_running: Bool
 
     def __init__(out self):
         self._time = _TimeState()
         self._input = _InputState()
         self._window = _WindowState()
+        self._was_running = _running()[]
+        _running()[] = True
         swap(self._time, _time()[])
         swap(self._input, _input()[])
         swap(self._window, _window()[])
@@ -40,14 +46,17 @@ struct _RunScope(Movable):
         swap(self._time, _time()[])
         swap(self._input, _input()[])
         swap(self._window, _window()[])
+        _running()[] = self._was_running
 
 
 def _reset_run():
     """Put the state back to its defaults, as at the start of a run: how a
-    test starts, since the state outlives it."""
+    test starts, since the state outlives it. A program counts as running from
+    here on, so the test can change the settings."""
     _time()[] = _TimeState()
     _input()[] = _InputState()
     _window()[] = _WindowState()
+    _running()[] = True
 
 
 def _shown_cursor() -> Cursor:

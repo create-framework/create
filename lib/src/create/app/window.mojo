@@ -1,6 +1,7 @@
 from std.reflection import SourceLocation, call_location
 
 from create.math import OptionalNumber
+from create._running import _check_running
 from create._stop import _stop
 from create.color.color import Color
 from create.drawing.autoscale import Autoscale
@@ -34,8 +35,10 @@ struct Window:
     are set in.
 
     Its methods are called on the type, from anywhere: `Window.close()`.
-    There is one window, the run's, and each run starts its settings afresh:
-    one made outside a run is gone when the run starts.
+    There is one window, the run's, and each run starts its settings afresh.
+    Outside a run there is nothing to set, so a call that changes a setting,
+    and `close()`, stop the program: call them in `__init__` or `update`, or
+    pass the setting to `run`.
     """
 
     @staticmethod
@@ -66,6 +69,7 @@ struct Window:
 
         A `width` or `height` that isn't more than 0 stops the program.
         """
+        _check_running("Window.set_design_size", call_location())
         _check_size("Window.set_design_size", width, height, call_location())
         _window()[]._design_w = width
         _window()[]._design_h = height
@@ -76,9 +80,11 @@ struct Window:
         return _window()[]._autoscale
 
     @staticmethod
+    @always_inline
     def set_autoscale(mode: Autoscale):
         """Choose how the design size maps onto the window: see
         `Autoscale`. Applies from the next frame."""
+        _check_running("Window.set_autoscale", call_location())
         _window()[]._autoscale = mode
 
     @staticmethod
@@ -107,6 +113,7 @@ struct Window:
         cleared, as after a resize. A density that isn't more than 0 stops
         the program.
         """
+        _check_running("Window.set_pixel_density", call_location())
         if not density:
             _window()[]._pixel_density = Float64.MAX
             return
@@ -132,6 +139,7 @@ struct Window:
         return _window()[]._title
 
     @staticmethod
+    @always_inline
     def set_title(title: String):
         """Retitle the window: a score, a level name, an unsaved mark.
 
@@ -139,6 +147,7 @@ struct Window:
         presenting, and only when it changed, so setting it every frame
         costs nothing. A headless run has no window and ignores it.
         """
+        _check_running("Window.set_title", call_location())
         _window()[]._title = title
 
     @staticmethod
@@ -148,6 +157,7 @@ struct Window:
         return _window()[]._resizable
 
     @staticmethod
+    @always_inline
     def set_resizable(enabled: Bool):
         """Let the user drag the window's edges to resize it, or stop them.
 
@@ -155,20 +165,25 @@ struct Window:
         ignores it. For a fixed choice, `enable_resizing()` and
         `disable_resizing()` read better.
         """
+        _check_running("Window.set_resizable", call_location())
         _window()[]._resizable = enabled
 
     @staticmethod
+    @always_inline
     def enable_resizing():
         """Let the user drag the window's edges to resize it, as they can by
         default. Applied with the frame it is set in, like `title`."""
-        Window.set_resizable(True)
+        _check_running("Window.enable_resizing", call_location())
+        _window()[]._resizable = True
 
     @staticmethod
+    @always_inline
     def disable_resizing():
         """Stop the user from resizing the window by dragging its edges.
         Applied with the frame it is set in, like `title`. A headless run
         ignores it."""
-        Window.set_resizable(False)
+        _check_running("Window.disable_resizing", call_location())
+        _window()[]._resizable = False
 
     @staticmethod
     def mode() -> WindowMode:
@@ -176,6 +191,7 @@ struct Window:
         return _window()[]._window_mode
 
     @staticmethod
+    @always_inline
     def set_mode(mode: WindowMode):
         """Switch between windowed, fullscreen, borderless, and maximized.
 
@@ -187,6 +203,7 @@ struct Window:
         docs/guide/basics/programs.md). A window manager may refuse to
         maximize; a headless run ignores it.
         """
+        _check_running("Window.set_mode", call_location())
         if (
             mode == WindowMode.FULLSCREEN
             and _window()[]._window_mode != WindowMode.FULLSCREEN
@@ -200,6 +217,7 @@ struct Window:
         return _window()[]._cursor
 
     @staticmethod
+    @always_inline
     def set_cursor(cursor: Cursor):
         """Change the mouse cursor over the window (`Cursor.CROSSHAIR` for
         aiming, `HAND` over something clickable), or hide it with
@@ -213,6 +231,7 @@ struct Window:
         Set it in `__init__` to have it from the first frame. A headless run
         ignores it, and so does a video driver without cursors.
         """
+        _check_running("Window.set_cursor", call_location())
         _window()[]._cursor = cursor
 
     @staticmethod
@@ -221,6 +240,7 @@ struct Window:
         return _window()[]._letterbox_color
 
     @staticmethod
+    @always_inline
     def set_letterbox_color(color: Color):
         """Colour the bars outside the design area under `Autoscale.FIT`.
 
@@ -228,9 +248,11 @@ struct Window:
         take the colour wherever in the frame it is set, and it lasts until
         changed: set it once in `__init__`. A headless run paints them too.
         """
+        _check_running("Window.set_letterbox_color", call_location())
         _window()[]._letterbox_color = color
 
     @staticmethod
+    @always_inline
     def close():
         """End the run after the current frame, as closing the window does.
 
@@ -238,6 +260,7 @@ struct Window:
         closes cleanly and the program's destructors run, unlike
         `std.sys.exit`, which aborts the process.
         """
+        _check_running("Window.close", call_location())
         _window()[]._closing = True
 
 

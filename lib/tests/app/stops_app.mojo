@@ -15,8 +15,54 @@ struct Blank(Program):
         pass
 
 
+def outside_a_run(which: String) raises:
+    """The calls that need a running program, made without one."""
+    if which == "outside-time-set-scale":
+        Time.set_scale(2)
+    elif which == "outside-time-set-paused":
+        Time.set_paused(True)
+    elif which == "outside-time-pause":
+        Time.pause()
+    elif which == "outside-time-resume":
+        Time.resume()
+    elif which == "outside-time-set-frame-mode":
+        Time.set_frame_mode(FrameMode.ON_DEMAND)
+    elif which == "outside-time-set-max-frame-rate":
+        Time.set_max_frame_rate(30)
+    elif which == "outside-time-request-frame":
+        Time.request_frame()
+    elif which == "outside-window-set-design-size":
+        Window.set_design_size(64, 64)
+    elif which == "outside-window-set-autoscale":
+        Window.set_autoscale(Autoscale.OFF)
+    elif which == "outside-window-set-pixel-density":
+        Window.set_pixel_density(1)
+    elif which == "outside-window-set-title":
+        Window.set_title("Early")
+    elif which == "outside-window-set-resizable":
+        Window.set_resizable(False)
+    elif which == "outside-window-enable-resizing":
+        Window.enable_resizing()
+    elif which == "outside-window-disable-resizing":
+        Window.disable_resizing()
+    elif which == "outside-window-set-mode":
+        Window.set_mode(WindowMode.FULLSCREEN)
+    elif which == "outside-window-set-cursor":
+        Window.set_cursor(Cursor.HAND)
+    elif which == "outside-window-set-letterbox-color":
+        Window.set_letterbox_color(Color.RED)
+    elif which == "outside-window-close":
+        Window.close()
+    elif which == "outside-after-run":
+        _ = run_headless[Blank](8, 8)
+        Window.set_title("Late")
+
+
 def main() raises:
     var which = String(argv()[1])
+    if which.startswith("outside-"):
+        outside_a_run(which)
+        return
     _reset_run()
     if which == "time-scale":
         Time.set_scale(-1)

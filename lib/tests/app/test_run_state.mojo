@@ -20,6 +20,7 @@ from create.drawing._viewport import Viewport
 from create.app._platform.event import ClipboardChanged, Event, Exposed
 from create.time._time_state import _time
 from create.app._window_state import _window
+from create._running import _running
 from create.app._run_state import _reset_run, _advance_frame
 
 
@@ -145,9 +146,11 @@ struct Raises(Program):
 
 def test_a_run_that_raises_puts_the_state_back() raises -> None:
     _reset_run()
+    _running()[] = False
     with assert_raises(contains="no level"):
         _ = run_headless[Raises](8, 8)
     assert_false(Time.is_paused())
+    assert_false(_running()[])
 
 
 def main() raises:

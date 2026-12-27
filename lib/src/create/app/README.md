@@ -94,9 +94,12 @@ into them: before each `step`, `_advance_frame` ticks the clock (under the time 
 counts the frame, and `apply_events` writes into the devices. There is no separate input state or
 clock in a loop, and `step` takes only `(program, state)`. `Animator` and `Tween` read the same
 clock instead of being ticked. Each loop holds a `_RunScope` to its end, so a second run starts from
-the defaults, and a `run_headless` called inside a run leaves the outer run's state alone. Every
-frame's `Canvas` comes from `_new_canvas(state^)` and every remap from `_window()[]._set_viewport`,
-so the settings that map the design onto the window reach `drawing` in one place.
+the defaults, and a `run_headless` called inside a run leaves the outer run's state alone. It also
+marks a program as running (`_running()`), which every call that changes the run checks, so one made
+outside a run stops the program. Library code that can run outside one, such as a widget's update,
+writes the state directly. Every frame's `Canvas` comes from `_new_canvas(state^)` and every remap
+from `_window()[]._set_viewport`, so the settings that map the design onto the window reach
+`drawing` in one place.
 
 **Every loop lends the backend the window's last frame before `step`**, so a save made with the
 autoclear off starts from it: the CPU loops with `Backend.lend_window` (the window's or the headless

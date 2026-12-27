@@ -17,7 +17,7 @@ LAYERS = [
     ("Drawing", ["drawing"]),
     ("Media and data", ["image", "text", "audio", "animation", "data", "files"]),
     ("Core", ["math", "color", "time", "geometry"]),
-    ("Leaves", ["_bytes", "_library", "_path", "_native", "_stop"]),
+    ("Leaves", ["_bytes", "_library", "_path", "_native", "_running", "_stop"]),
 ]
 
 # Imports the layers' order allows but the design rules out: each entry is

@@ -209,6 +209,12 @@ struct _InputState(Movable):
         self.mouse_movement = Vector(0, 0)
         self.mouse_wheel = Vector(0, 0)
 
+    def _set_clipboard(mut self, text: String):
+        """Put `text` on the clipboard, for the windowed loops to hand to the
+        system with this frame."""
+        self._clipboard = text
+        self._clipboard_writes += 1
+
     def _release_held(mut self, time: Float64 = 0.0):
         """Let go of every key and button on every device, each with its
         released edge and a release event at `time`: the window lost focus,

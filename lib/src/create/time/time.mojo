@@ -1,6 +1,7 @@
 from std.reflection import call_location
 
 from create.math import Number
+from create._running import _check_running
 from create._stop import _stop
 from .frame_mode import FrameMode
 from create.time._time_state import _time
@@ -23,7 +24,8 @@ struct Time:
 
     Its methods are called on the type, from anywhere: `Time.delta()`. There
     is one clock, the run's, and each run starts it afresh. Outside a run it
-    reads zero, and a setting made there is gone when the run starts.
+    reads zero, and a call that changes it, such as `Time.set_scale`,
+    stops the program: call it in `__init__` or `update`.
     """
 
     @staticmethod
@@ -72,6 +74,7 @@ struct Time:
         backwards. A scale of `0.0` stops time. Use `pause()` to stop it and
         keep the scale to resume at.
         """
+        _check_running("Time.set_scale", call_location())
         if not Float64(scale) >= 0.0:  # NaN included
             _stop(
                 "Time.set_scale",
@@ -86,6 +89,7 @@ struct Time:
         return _time()[]._paused
 
     @staticmethod
+    @always_inline
     def set_paused(paused: Bool):
         """Pause the program's time, or let it run on.
 
@@ -97,19 +101,24 @@ struct Time:
         like `set_scale`. For a fixed choice, `pause()` and `resume()` read
         better.
         """
+        _check_running("Time.set_paused", call_location())
         _time()[]._paused = paused
 
     @staticmethod
+    @always_inline
     def pause():
         """Pause the program's time: from the next frame, `delta` is zero
         and `elapsed` holds, so every `Animator` and `Tween` freezes. Real
         time runs on. See `set_paused`."""
+        _check_running("Time.pause", call_location())
         _time()[]._paused = True
 
     @staticmethod
+    @always_inline
     def resume():
         """Let the program's time run on after `pause()`, at the scale that
         was set. Applies from the next frame's tick."""
+        _check_running("Time.resume", call_location())
         _time()[]._paused = False
 
     @staticmethod
@@ -134,6 +143,7 @@ struct Time:
         return _time()[]._frame_mode
 
     @staticmethod
+    @always_inline
     def set_frame_mode(mode: FrameMode):
         """Run a frame every frame (`FrameMode.CONTINUOUS`, the default), or
         only when something happens (`FrameMode.ON_DEMAND`).
@@ -151,6 +161,7 @@ struct Time:
         `set_max_frame_rate` still caps the frames that run, and
         `run_headless` ignores the mode. Applies once the frame returns.
         """
+        _check_running("Time.set_frame_mode", call_location())
         _time()[]._frame_mode = mode
 
     @staticmethod
@@ -171,6 +182,7 @@ struct Time:
         which has no wall clock to cap against. A negative `fps` stops the
         program.
         """
+        _check_running("Time.set_max_frame_rate", call_location())
         if fps < 0:
             _stop(
                 "Time.set_max_frame_rate",
@@ -180,11 +192,13 @@ struct Time:
         _time()[]._max_frame_rate = fps
 
     @staticmethod
+    @always_inline
     def request_frame():
         """Ask for another frame after this one, without waiting for an
         event: call it every frame while something moves, such as while a
         `Tween` plays. Works in `__init__` too. No effect in
         `FrameMode.CONTINUOUS`, which runs every frame anyway."""
+        _check_running("Time.request_frame", call_location())
         _time()[]._frame_requested = True
 
     @staticmethod

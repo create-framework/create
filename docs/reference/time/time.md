@@ -18,7 +18,8 @@ program's time is paused, like a pause menu.
 
 Its methods are called on the type, from anywhere: `Time.delta()`. There
 is one clock, the run's, and each run starts it afresh. Outside a run it
-reads zero, and a setting made there is gone when the run starts.
+reads zero, and a call that changes it, such as `Time.set_scale`,
+stops the program: call it in `__init__` or `update`.
 
 Implements `Deinitable`, `Movable`.
 
