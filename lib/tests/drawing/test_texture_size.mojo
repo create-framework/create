@@ -1,6 +1,6 @@
 # Fitting pixels into the largest texture a graphics card takes: what each
 # texel is the average of. How the GPU draws the result is in
-# test_gl_batching.mojo.
+# test_gpu_batching.mojo.
 
 from std.testing import TestSuite, assert_equal
 

@@ -1,7 +1,7 @@
 """One shape kind at a time, rendered on both backends, compared structurally.
 
 The CPU replay is the reference implementation — every geometry decision the
-GL path makes exists to agree with it — and `lib/tests/drawing/test_tessellate.mojo`
+GPU path makes exists to agree with it — and `lib/tests/drawing/test_tessellate.mojo`
 only checks the arithmetic that leads up to a triangle. This is the other
 half: that the triangle, once rasterised by a driver, lands where the CPU put
 it.
@@ -41,25 +41,22 @@ shape whose pieces overlap is painted twice there by both backends with
 antialiasing off, so they agree, but at `MEDIUM` the CPU merges every
 piece's coverage before blending and the GPU doesn't.
 
-**It skips with no GL context at all.** SDL3's offscreen video driver gives a
-working GL 3.3 context with no display, so `pixi run test` falls back to it
-when `DISPLAY`, `WAYLAND_DISPLAY`, and `XDG_RUNTIME_DIR` are all unset — this
-test only skips if `GLWindow` construction itself raises.
+**One device draws every frame**, since opening one and making its pipelines
+takes far longer than a frame. **It skips with no GPU device at all.**
 """
 
 from std.math import abs, max, min
 from std.testing import TestSuite, assert_true
 
+from _gpu_programs import forget_program
 from create import *
 from create.drawing._surface import MemorySurface
 from create._native import Slot, at
 from create.app._driver import _Driver, _Host
 from create.app._step import step
-from create.drawing._gl import GL
-from create.drawing._gl_target import _GLTarget
-from create.drawing._gl_backend import GLRenderer
+from create.drawing._gpu_renderer import GPURenderer
 from create.drawing.canvas import _PersistentCanvasState
-from create.app._platform import GLWindow
+from create.app._platform import HeadlessVideo
 
 comptime _DESIGN_W = 200
 comptime _DESIGN_H = 150
@@ -696,7 +693,7 @@ def _spline(mut canvas: Canvas, closed: Bool):
 
 
 struct _Parity(Program):
-    """One command kind the GL backend implements, picked by `shape`."""
+    """One command kind the GPU backend implements, picked by `shape`."""
 
     var image: Image
     var block: Image
@@ -771,7 +768,7 @@ struct _Parity(Program):
         elif self.shape == _SHAPE_ROTATED_RECT:
             # Rotation defeats the axis-aligned fast path on both backends,
             # so this exercises the CPU's non-uniform inverse-mapping branch
-            # against the GL tessellator's per-vertex transform — the one
+            # against the GPU tessellator's per-vertex transform — the one
             # shape kind the parity set otherwise never touches.
             with canvas.style():
                 canvas.disable_stroke()
@@ -1652,21 +1649,10 @@ def _cpu_frame(shape: Int, antialiasing: Antialiasing) raises -> MemorySurface:
 
 
 def _gpu_frame(
-    mut win: GLWindow, shape: Int, antialiasing: Antialiasing
+    mut renderer: GPURenderer, shape: Int, antialiasing: Antialiasing
 ) raises -> List[UInt8]:
-    """One shape's frame through the GL backend, into an offscreen RGBA
-    target.
-
-    A framebuffer object rather than the window's own buffer: the pixel size
-    has to be exactly `_PIXEL_W` x `_PIXEL_H` for the comparison to mean
-    anything, and a window manager is free to hand back a different drawable.
-
-    Returns rows top-down, matching `MemorySurface` — `GLRenderer.read_frame`
-    does the flip.
-    """
-    var target = _GLTarget(GL(), _PIXEL_W, _PIXEL_H)
-
-    var gl = GLRenderer()
+    """One shape's frame through the GPU backend, as top-down RGBA rows like
+    `MemorySurface`'s."""
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     var app = App()
@@ -1674,29 +1660,21 @@ def _gpu_frame(
     app.time._start(0)
     app.time._tick(16_000_000)
     state = _step(program^, app, state^)
-    state._backend[].present_gpu(gl, _PIXEL_W, _PIXEL_H, state._view.scale)
-
-    # The same readback the headless GPU loop returns its frame with, so the
-    # parity test and the library cannot drift in how a GL frame is read or
-    # which way up it is.
-    var out = gl.read_frame(_PIXEL_W, _PIXEL_H)
-
-    # Rule 3: both renderers' GL objects are freed while the context — still
-    # owned by `win`, in the caller — is current.
-    _ = state^
-    _ = gl^
-    _ = target^
-    return out^
+    state._backend[].present_gpu(
+        renderer, _PIXEL_W, _PIXEL_H, state._view.scale
+    )
+    forget_program(renderer)
+    return renderer.read_frame()
 
 
-def test_the_gl_backend_matches_the_cpu_backend() raises -> None:
-    var win: GLWindow
+def test_the_gpu_backend_matches_the_cpu_backend() raises -> None:
+    var video: HeadlessVideo
+    var renderer: GPURenderer
     try:
-        # Tiny and never rendered into: the frame goes to an FBO, and this exists
-        # only because a GL context needs a window to belong to.
-        win = GLWindow("parity", 64, 64, offscreen=True)
+        video = HeadlessVideo()
+        renderer = GPURenderer()
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
 
     # Each case's failure is kept rather than raised, so a run reports every
@@ -1705,7 +1683,7 @@ def test_the_gl_backend_matches_the_cpu_backend() raises -> None:
     for antialiasing in [Antialiasing.OFF, Antialiasing.MEDIUM]:
         for shape in range(_SHAPE_COUNT):
             var name = String(_shape_name(shape), " at ", antialiasing)
-            var gpu = _gpu_frame(win, shape, antialiasing)
+            var gpu = _gpu_frame(renderer, shape, antialiasing)
             var cpu = _cpu_frame(shape, antialiasing)
 
             var cpu_mask = _mask(cpu.data)
@@ -1723,7 +1701,8 @@ def test_the_gl_backend_matches_the_cpu_backend() raises -> None:
             except e:
                 failures.append(String(e))
 
-    _ = win^
+    _ = renderer^
+    _ = video^
     if failures:
         raise Error(len(failures), " cases failed:\n", "\n".join(failures))
 

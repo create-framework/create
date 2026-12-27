@@ -218,7 +218,7 @@ def test_every_frame_shows_what_init_drew_on_the_gpu() raises -> None:
         try:
             m = run_headless[Still](100, 100, frames, backend=RenderBackend.GPU)
         except e:
-            print("SKIP — no GL context:", e)
+            print("SKIP — no GPU device:", e)
             return
         _check_still(m, String("frame ", frames))
 
@@ -242,7 +242,7 @@ def test_a_still_pictures_image_fill_never_expires_on_the_gpu() raises -> None:
     try:
         _ = run_headless[Still](10, 10, 1, backend=RenderBackend.GPU)
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     var m = run_headless[StillImageFill](40, 40, 130, backend=RenderBackend.GPU)
     assert_equal(m.pixel(20, 20), Color.RED)
@@ -256,7 +256,7 @@ def test_the_gpu_redraws_image_fills_at_the_new_size() raises -> None:
     try:
         _ = run_headless[Still](10, 10, 1, backend=RenderBackend.GPU)
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     _check_papered(RenderBackend.GPU)
 
@@ -279,7 +279,7 @@ def test_the_gpu_redraws_every_kind_at_the_new_size() raises -> None:
     try:
         _ = run_headless[Still](10, 10, 1, backend=RenderBackend.GPU)
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     _check_resized(RenderBackend.GPU)
 
@@ -292,7 +292,7 @@ def test_the_gpu_redraws_curves_and_full_screen_paint() raises -> None:
     try:
         _ = run_headless[Still](10, 10, 1, backend=RenderBackend.GPU)
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     _check_curved(RenderBackend.GPU)
 

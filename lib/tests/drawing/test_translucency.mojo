@@ -7,7 +7,7 @@ Each scene draws one shape in red at opacity 0.5 over black with a 6-pixel
 stroke where it has one: every inked pixel must come out half red (127),
 never 191 (two layers) or more. The tinted scenes draw it white under a
 half-transparent red tint instead, which must come out the same and with no
-green. Run through both backends; the GPU half skips with no GL context.
+green. Run through both backends; the GPU half skips with no GPU device.
 """
 
 from std.testing import TestSuite, assert_equal, assert_true
@@ -325,7 +325,7 @@ def test_every_kind_composites_once_on_the_gpu() raises -> None:
     try:
         _ = run_headless[HalfRed[0]](8, 8, backend=RenderBackend.GPU)
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     _all(RenderBackend.GPU, "GPU")
 
@@ -348,7 +348,7 @@ def test_overlapping_strokes_composite_once_without_antialiasing() raises -> (
     try:
         _ = run_headless[HalfRed[0]](8, 8, backend=RenderBackend.GPU)
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     comptime for i in range(len(_OVERLAPPING)):
         comptime kind = _OVERLAPPING[i]

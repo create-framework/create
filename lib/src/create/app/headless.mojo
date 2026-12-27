@@ -8,7 +8,7 @@ from create.drawing.antialiasing import Antialiasing
 from create.drawing.autoscale import Autoscale
 from create.drawing.render_backend import RenderBackend
 from ._step import first_step, step
-from ._headless_gl import _run_headless_gl
+from ._headless_gpu import _run_headless_gpu
 from .program import Program
 from ._driver import _Driver, _Host, _RunHeadless, _RunSettings
 from .run_settings import RunSettings, _check_frames, _more
@@ -56,11 +56,10 @@ def run_headless[
     release, or typed text lasts the frame it was fed in, while a key held
     down stays down.
 
-    `backend=RenderBackend.GPU` runs the same frames through the GL backend
-    into an offscreen framebuffer instead, reading the result back at the
-    end rather than replaying onto the buffer every frame: see
-    `_headless_gl.mojo`. It raises if no GL context can be created; it never
-    falls back to the CPU backend.
+    `backend=RenderBackend.GPU` runs the same frames through the GPU backend
+    instead, Vulkan on Linux and Metal on macOS, and reads the result back at
+    the end. It raises where neither is available; it never falls back to the
+    CPU backend.
 
     `antialiasing` is `run`'s, with the same default, and reaches both
     backends as it does in a window.
@@ -179,7 +178,7 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
     # `AUTO` is the CPU here: the same pixels on every machine.
     if backend == RenderBackend.GPU:
         return _image_of(
-            _run_headless_gl(
+            _run_headless_gpu(
                 driver,
                 width,
                 height,

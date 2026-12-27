@@ -1,8 +1,8 @@
 """`BlendMode`: the per-mode formulas in the CPU rasteriser, and the mode
 travelling from `canvas.blend_mode` through the recording to the replay.
 
-The GPU half is `test_gl_batching.mojo`'s blend-mode case, which renders
-`BlendModes` below through the GL backend and expects the same colours.
+The GPU half is `test_gpu_batching.mojo`'s blend-mode case, which renders
+`BlendModes` below through the GPU backend and expects the same colours.
 """
 
 from std.testing import TestSuite, assert_equal, assert_true

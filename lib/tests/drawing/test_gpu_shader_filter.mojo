@@ -1,4 +1,4 @@
-# Filters on the GL backend: each scene drawn through both backends gives
+# Filters on the GPU backend: each scene drawn through both backends gives
 # the same pixels, within one level. The scenes are rectangles on whole
 # pixels, which both rasterisers cover alike, so every pixel can be
 # compared, multisampled or not.
@@ -104,7 +104,7 @@ def _gpu_matches_cpu[
 
 def test_the_gpu_applies_the_same_filters() raises -> None:
     if not _gpu_matches_cpu[INVERTED]():
-        print("SKIP — no GL context")
+        print("SKIP — no GPU device")
         return
     _ = _gpu_matches_cpu[SHIFTED]()
     _ = _gpu_matches_cpu[CLIPPED]()
@@ -114,7 +114,7 @@ def test_the_gpu_applies_the_same_filters() raises -> None:
 
 def test_a_multisampled_frame_is_resolved_before_it_is_read() raises -> None:
     if not _gpu_matches_cpu[SHIFTED](Antialiasing.MEDIUM):
-        print("SKIP — no GL context")
+        print("SKIP — no GPU device")
         return
     _ = _gpu_matches_cpu[TWICE](Antialiasing.HIGH)
 

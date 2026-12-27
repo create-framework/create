@@ -34,7 +34,7 @@ def _byte(v: Float64) -> UInt8:
 comptime _RAMP_SIZE = 256
 """Entries in a gradient's colour ramp, at `t = i / (_RAMP_SIZE - 1)`. Both
 replays read between neighbouring entries linearly (the CPU by hand, the GPU
-by texture filtering), so this is the ramp the GL backend uploads, entry for
+by texture filtering), so this is the ramp the GPU backend uploads, entry for
 texel."""
 
 comptime _BAYER = SIMD[DType.int32, 16](

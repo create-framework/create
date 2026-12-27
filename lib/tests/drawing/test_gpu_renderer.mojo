@@ -2,13 +2,14 @@
 
 Each program's frame is recorded as the loops record it, and drawn by a
 `GPURenderer` and by the CPU backend. The frames are compared as
-`test_gl_parity.mojo` compares them: by what a real difference breaks, the box,
+`test_gpu_parity.mojo` compares them: by what a real difference breaks, the box,
 the size, and the colours of what is drawn, and not by the pixels of an edge,
 which two rasterisers may place differently.
 
 One device draws every frame, so each case also starts from what the earlier
 ones left in the atlas and the buffers. The file skips without a device.
 """
+from _gpu_programs import forget_program
 from create import *
 from create._native import Slot
 from create.app._driver import _Driver, _Host
@@ -43,7 +44,7 @@ comptime _COUNT_TOLERANCE = 0.10
 comptime _FLAT_MARGIN = 3
 comptime _FLAT = 24
 comptime _MEAN_ERROR = 2.0
-"""The tolerances of `test_gl_parity.mojo`."""
+"""The tolerances of `test_gpu_parity.mojo`."""
 
 comptime _SOLID = 0
 comptime _TEXT = 1
@@ -475,12 +476,7 @@ def _gpu_frame[
         )
         backend.buffer.commands.clear()
         backend.buffer.clips.clear()
-    # The next program's images have ids of their own, counted from the same
-    # start.
-    var ids = List[Int]()
-    for id in renderer.planner.textures:
-        ids.append(id)
-    renderer.forget_images(ids)
+    forget_program(renderer)
     _ = state^
     _ = program^
     _ = host^
@@ -827,6 +823,21 @@ def _textures_are_released(mut renderer: GPURenderer) raises:
     assert_equal(len(renderer.textures), 2)
     _ = _gpu_frame[Mode[_SHADER_FILL]](renderer)
     assert_equal(len(renderer.textures), 2, "a shader's, for one frame")
+    # The next frame that needs one of the same shape takes it, and one that
+    # needs none lets it go.
+    var spare = _spare_textures(renderer)
+    assert_equal(len(spare), 1, "set aside")
+    _ = _gpu_frame[Mode[_SHADER_FILL]](renderer)
+    assert_true(_spare_textures(renderer) == spare, "another was made")
+    _ = _gpu_frame[Nothing](renderer)
+    assert_equal(len(_spare_textures(renderer)), 0, "still there")
+
+
+def _spare_textures(renderer: GPURenderer) -> List[_Address]:
+    var out = List[_Address]()
+    for ref entry in renderer.spare.items():
+        out.extend(entry.value.copy())
+    return out^
 
 
 def test_the_largest_texture_is_the_cards() raises -> None:

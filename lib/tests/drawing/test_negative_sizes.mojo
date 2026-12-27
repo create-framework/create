@@ -70,7 +70,7 @@ def test_negative_sizes_on_the_gpu() raises:
             128, 96, backend=RenderBackend.GPU, antialiasing=Antialiasing.OFF
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     _check_pixels(RenderBackend.GPU, zero)
 

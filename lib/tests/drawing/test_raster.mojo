@@ -218,7 +218,7 @@ def _assert_dilation_bound(
 ) raises:
     """Every ink pixel in `a` has an ink pixel in `b` within `bound` in
     Chebyshev distance, and vice versa — the same tolerance
-    `test_gl_parity.mojo` applies across backends, applied here across the
+    `test_gpu_parity.mojo` applies across backends, applied here across the
     old and new triangle rasterisers."""
     var W = a.width
     var H = a.height

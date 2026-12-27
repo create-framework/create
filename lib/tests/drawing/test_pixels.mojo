@@ -241,7 +241,7 @@ def test_the_gpu_backend_reads_and_draws_back_the_same() raises -> None:
             200, 100, frames=3, backend=RenderBackend.GPU
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     assert_equal(m.pixel(130, 60), Color.BLUE)
     assert_equal(m.pixel(5, 5), Color.RED)

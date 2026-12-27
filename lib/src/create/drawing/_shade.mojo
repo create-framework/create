@@ -1,6 +1,6 @@
 """A command's shader placed in device pixels, and a rectangle of pixels
 shaded with it, for both replays: the CPU's fills a shape's runs from it,
-and the GL backend uploads the rectangle as a texture (see the README's
+and the GPU backend uploads the rectangle as a texture (see the README's
 "Shaders")."""
 
 from create.image._source import _Source

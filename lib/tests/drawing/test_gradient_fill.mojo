@@ -291,9 +291,9 @@ def _gpu_matches_cpu[n: Int]() raises -> Bool:
 def _gpu_matches_cpu_for[
     P: Program
 ](name: String, pixel_w: Int, pixel_h: Int) raises -> Bool:
-    """Whether the GL backend paints `P` as the CPU does, pixel for
+    """Whether the GPU backend paints `P` as the CPU does, pixel for
     pixel within one level, away from the shapes' edges, where the two
-    rasterisers may claim different pixels. False if there is no GL context
+    rasterisers may claim different pixels. False if there is no GPU device
     to try it with."""
     var gpu: Image
     try:
@@ -338,7 +338,7 @@ def _gpu_matches_cpu_for[
 
 def test_the_gpu_paints_the_same_gradients() raises -> None:
     if not _gpu_matches_cpu[RECT_DOWN]():
-        print("SKIP — no GL context")
+        print("SKIP — no GPU device")
         return
     _ = _gpu_matches_cpu[RECT_RIGHT]()
     _ = _gpu_matches_cpu[RADIAL_CIRCLE]()

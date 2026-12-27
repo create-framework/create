@@ -19,7 +19,7 @@ Vsync is off on the GPU path — pinned to the refresh rate every frame would
 measure the monitor. The CPU path has no equivalent switch: it blits through
 SDL and is nowhere near the refresh rate on this sketch anyway.
 
-`run_gl` is internal, and `run` has no `vsync` switch, so this benchmark
+`run_gpu` is internal, and `run` has no `vsync` switch, so this benchmark
 calls it by path, through a `_Driver` as `run` does. It runs in the
 benchmark's own build rather than the compiled library: the same code,
 compiled the same way.
@@ -28,7 +28,7 @@ compiled the same way.
 from create import *
 from create._native import Slot
 from create.app._driver import _Driver, _Host
-from create.app._run_gl import run_gl
+from create.app._run_gpu import run_gpu
 
 comptime SHAPES = 2000
 """Shapes per frame. Chosen so the GPU path is still comfortable and the CPU
@@ -155,6 +155,6 @@ def main() raises:
     else:
         var host = Slot(_Host[Bench]())
         var driver = _Driver.of[Bench](host.address())
-        run_gl(driver, "Bench (GPU)", settings, vsync=False)
+        run_gpu(driver, "Bench (GPU)", settings, vsync=False)
         _ = driver^
         _ = host^

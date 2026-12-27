@@ -34,7 +34,7 @@ from std.sys import argv
 from create import *
 from create._native import Slot
 from create.app._driver import _Driver, _Host
-from create.app._run_gl import run_gl
+from create.app._run_gpu import run_gpu
 
 comptime WINDOW = 120
 """Frames per printed line."""
@@ -210,6 +210,6 @@ def main() raises:
     )
     var host = Slot(_Host[Bench]())
     var driver = _Driver.of[Bench](host.address())
-    run_gl(driver, "Bench (GPU)", settings, vsync=False)
+    run_gpu(driver, "Bench (GPU)", settings, vsync=False)
     _ = driver^
     _ = host^

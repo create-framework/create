@@ -1851,7 +1851,7 @@ def test_nothing_drawn_under_a_transform_that_cant_be_undone_shows() raises -> (
     try:
         gpu = run_headless[ScaledToNothing](100, 100, backend=RenderBackend.GPU)
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     assert_true(_is_black(gpu))
 
@@ -1906,7 +1906,7 @@ def test_strokes_under_a_transform_that_cant_be_undone_still_show() raises:
             antialiasing=Antialiasing.OFF,
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     _assert_strokes_squashed_flat(gpu)
 
@@ -1996,7 +1996,7 @@ def test_a_scale_keeps_its_strokes_curves_and_shadows_when_turned() raises:
     try:
         _ = run_headless[TurnedShapes[1]](240, 240, backend=RenderBackend.GPU)
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     _assert_same_when_scaled(RenderBackend.GPU)
 

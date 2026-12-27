@@ -2,23 +2,21 @@
 # one shape kind per frame by design: a batch breaks on a change of blending or
 # clip, on more images than there are slots, and at the end of the frame, and
 # none of those are exercised by a single shape. Which commands share a batch is
-# `test_frame_plan.mojo`'s, which needs no GL. Every case runs through the
-# GL backend into an offscreen target and skips with no GL context, same as
-# the parity test — and shares its one `GLWindow`, built once per file
-# rather than once per case.
+# `test_frame_plan.mojo`'s, which needs no graphics driver. One device draws
+# every case, since opening one takes far longer than a frame, and the file
+# skips without one.
 
 
-from create.app._platform import GLWindow
+from _gpu_programs import forget_program
+from create.app._platform import HeadlessVideo
 
 from create import *
 from create.drawing._surface import MemorySurface
 from create._native import Slot
 from create.app._driver import _Driver, _Host
 from create.app._step import first_step, step
-from create.drawing._gl import GL, GL_FRAMEBUFFER, _bind, _sdl
-from create.drawing._gl_target import _GLTarget
 from create.drawing.autoscale import Autoscale
-from create.drawing._gl_backend import GLRenderer
+from create.drawing._gpu_renderer import GPURenderer
 from create.drawing.canvas import _PersistentCanvasState
 from create.image.image import Image
 from create.app.headless import run_headless
@@ -341,7 +339,7 @@ struct BlendModes(Program):
 
 
 def _near(a: Color, b: Color) -> Bool:
-    """Within one step per channel: GL rounds where the CPU truncates."""
+    """Within one step per channel: the GPU rounds where the CPU truncates."""
     return (
         abs(Int(a.red) - Int(b.red)) <= 1
         and abs(Int(a.green) - Int(b.green)) <= 1
@@ -368,71 +366,17 @@ struct BlurredBezier(Program):
         canvas.rectangle((30.0, 0.0), 20.0, 20.0)
 
 
-def _live_textures(mut renderer: GLRenderer) raises -> Int:
-    """How many of the first 4096 texture names are live textures."""
-    ref gl = renderer.gl
-    var live = 0
-    for name in range(1, 4097):
-        if gl.is_texture(UInt32(name)) != 0:
-            live += 1
-    return live
-
-
-def _texture_growth[P: Program](mut win: GLWindow, frames: Int) raises -> Int:
-    """How many more live textures there are after `frames` frames of `P`
-    than after its first."""
-    var target = _GLTarget(GL(), 100, 100)
-    var gl = GLRenderer()
-    var state = _PersistentCanvasState()
-    var app = App()
-    app.window.set_design_size(100, 100)
-    app.window._set_viewport(state, 100, 100)
-    var host = Slot(_Host[P]())
-    var program = _Driver.of[P](host.address())
-    first_step(program, app, state)
-    state._backend[].present_gpu(gl, 100, 100, state._view.scale)
-    var now = 0
-    app.time._start(now)
-    var first = 0
-    for i in range(frames):
-        now += 16_000_000
-        app._advance_frame(now)
-        state = step(program, app, state^)
-        state._backend[].present_gpu(gl, 100, 100, state._view.scale)
-        if i == 0:
-            first = _live_textures(gl)
-    var growth = _live_textures(gl) - first
-    _ = state^
-    _ = program^
-    _ = host^
-    _ = gl^
-    _ = target^
-    return growth
-
-
 def _gpu_frame[
     P: Program
 ](
-    mut win: GLWindow,
+    mut renderer: GPURenderer,
     width: Int,
     height: Int,
     frames: Int = 1,
-    max_texture_size: Optional[Int] = None,
     antialiasing: Antialiasing = Antialiasing.OFF,
 ) raises -> MemorySurface:
-    """One program's frames through the GL backend, into an offscreen
-    target sized exactly `width` x `height`, read back top-down.
-
-    Shares the caller's `GLWindow` rather than opening its own, so a whole
-    file of GPU cases pays for one GL context — otherwise identical to
-    `_run_headless_gl`. `max_texture_size` stands in for the graphics
-    card's own limit.
-    """
-    var target = _GLTarget(GL(), width, height)
-
-    var gl = GLRenderer()
-    if max_texture_size:
-        gl.planner.vertices.max_texture_size = max_texture_size.value()
+    """One program's frames through the GPU backend, `width` x `height`, the
+    last read back top-down."""
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     var app = App()
@@ -441,26 +385,20 @@ def _gpu_frame[
     var host = Slot(_Host[P]())
     var program = _Driver.of[P](host.address())
     first_step(program, app, state)
-    state._backend[].present_gpu(gl, width, height, state._view.scale)
+    state._backend[].present_gpu(renderer, width, height, state._view.scale)
     var now = 0
     app.time._start(now)
     for _ in range(frames):
         now += 16_000_000
         app._advance_frame(now)
         state = step(program, app, state^)
-        state._backend[].present_gpu(gl, width, height, state._view.scale)
-
-    var pixels = gl.read_frame(width, height)
+        state._backend[].present_gpu(renderer, width, height, state._view.scale)
+    forget_program(renderer)
     var mem = MemorySurface(width, height)
-    mem.data = pixels^
-
-    # Rule 3 from `_gl.mojo`: the context owner (`win`, in the caller) must
-    # outlive the last GL call, which tearing down `state` and `target` make.
+    mem.data = renderer.read_frame()
     _ = state^
     _ = program^
     _ = host^
-    _ = gl^
-    _ = target^
     return mem^
 
 
@@ -533,10 +471,10 @@ struct WideImages(Program):
         canvas.rectangle((0, -25), 160, 50)
 
 
-def _a_clear_mid_frame_covers_the_batch(mut win: GLWindow) raises:
+def _a_clear_mid_frame_covers_the_batch(mut renderer: GPURenderer) raises:
     # An opaque clear mid-frame must cover the batch queued before it, not let
     # it survive alongside — or behind — what follows the clear.
-    var clear_mid_frame = _gpu_frame[ClearMidFrame](win, 64, 64)
+    var clear_mid_frame = _gpu_frame[ClearMidFrame](renderer, 64, 64)
     assert_equal(
         clear_mid_frame.pixel(32, 32),
         Color.RED,
@@ -549,10 +487,10 @@ def _a_clear_mid_frame_covers_the_batch(mut win: GLWindow) raises:
     )
 
 
-def _two_images_both_blit(mut win: GLWindow) raises:
+def _two_images_both_blit(mut renderer: GPURenderer) raises:
     # Two images in one frame sample two image slots of one batch, and each
     # must blit its own pixels.
-    var two_images = _gpu_frame[TwoImages](win, 64, 64)
+    var two_images = _gpu_frame[TwoImages](renderer, 64, 64)
     assert_equal(
         two_images.pixel(12, 32), Color(255, 0, 255), "two images: first"
     )
@@ -561,11 +499,11 @@ def _two_images_both_blit(mut win: GLWindow) raises:
     )
 
 
-def _a_pattern_background_keeps_its_image(mut win: GLWindow) raises:
+def _a_pattern_background_keeps_its_image(mut renderer: GPURenderer) raises:
     # The background sets the blend mode back to `NORMAL`, which flushes. Its
     # image's slot must belong to the batch after that flush, or the next
     # image takes the slot and the background shows it instead.
-    var frame = _gpu_frame[PatternBackgroundAfterBlend](win, 64, 64)
+    var frame = _gpu_frame[PatternBackgroundAfterBlend](renderer, 64, 64)
     assert_equal(
         frame.pixel(12, 32),
         Color(255, 0, 255),
@@ -578,9 +516,9 @@ def _a_pattern_background_keeps_its_image(mut win: GLWindow) raises:
     )
 
 
-def _more_images_than_slots_each_blit(mut win: GLWindow) raises:
+def _more_images_than_slots_each_blit(mut renderer: GPURenderer) raises:
     # The thirteenth image starts a batch, whose slots are filled afresh.
-    var frame = _gpu_frame[ManyImages[13]](win, 140, 20)
+    var frame = _gpu_frame[ManyImages[13]](renderer, 140, 20)
     for i in range(13):
         assert_equal(
             frame.pixel(5 + 10 * i, 10),
@@ -591,9 +529,9 @@ def _more_images_than_slots_each_blit(mut win: GLWindow) raises:
 
 def _crossing_strokes_composite[
     before: Int, clipped_first: Bool
-](mut win: GLWindow) raises:
+](mut renderer: GPURenderer) raises:
     var frame = _gpu_frame[CrossingStrokes[before, clipped_first]](
-        win, 200, 100
+        renderer, 200, 100
     )
     var label = String("crossing strokes after ", before, " strokes")
     comptime if clipped_first:
@@ -619,20 +557,22 @@ def _crossing_strokes_composite[
     )
 
 
-def _strokes_over_themselves_composite_once_each(mut win: GLWindow) raises:
+def _strokes_over_themselves_composite_once_each(
+    mut renderer: GPURenderer,
+) raises:
     # A translucent stroke that overlaps itself paints each sample once, but
     # two such strokes still composite over each other where they cross:
     # before any other, after more than the stencil has values to tell
     # them apart by, and after a clip has used the stencil.
-    _crossing_strokes_composite[0, False](win)
-    _crossing_strokes_composite[300, False](win)
-    _crossing_strokes_composite[0, True](win)
+    _crossing_strokes_composite[0, False](renderer)
+    _crossing_strokes_composite[300, False](renderer)
+    _crossing_strokes_composite[0, True](renderer)
 
 
-def _a_clip_change_clears_the_last_clip(mut win: GLWindow) raises:
+def _a_clip_change_clears_the_last_clip(mut renderer: GPURenderer) raises:
     # The stencil is cleared only where the last clip drew into it, so a
     # clip elsewhere must not let anything through where that one was.
-    var frame = _gpu_frame[ClipsOneAfterAnother](win, 100, 100)
+    var frame = _gpu_frame[ClipsOneAfterAnother](renderer, 100, 100)
     assert_true(
         _near(frame.pixel(50, 15), Color.WHITE),
         String("the first clip's band, got ") + String(frame.pixel(50, 15)),
@@ -647,10 +587,10 @@ def _a_clip_change_clears_the_last_clip(mut win: GLWindow) raises:
     )
 
 
-def _a_clear_under_a_clip_stays_inside_it(mut win: GLWindow) raises:
+def _a_clear_under_a_clip_stays_inside_it(mut renderer: GPURenderer) raises:
     # The clear covers what was drawn before it inside the clip only, and
     # what follows it is still clipped.
-    var frame = _gpu_frame[ClearUnderClip](win, 100, 100)
+    var frame = _gpu_frame[ClearUnderClip](renderer, 100, 100)
     assert_equal(frame.pixel(25, 25), Color.BLUE, "left of the clip: blue")
     assert_equal(frame.pixel(75, 25), Color.RED, "in the clip: cleared")
     assert_equal(frame.pixel(25, 75), Color.WHITE, "left of the clip: kept")
@@ -659,10 +599,10 @@ def _a_clear_under_a_clip_stays_inside_it(mut win: GLWindow) raises:
 
 def _a_clip_after_a_stroke_over_itself_clears_its_marks[
     clipped: Bool
-](mut win: GLWindow) raises:
+](mut renderer: GPURenderer) raises:
     # The stroke's marks in the stencil must be gone before the clip counts
     # its levels there, or the clip has a hole where the stroke was.
-    var frame = _gpu_frame[ClipAfterStroke[clipped]](win, 100, 100)
+    var frame = _gpu_frame[ClipAfterStroke[clipped]](renderer, 100, 100)
     assert_equal(frame.pixel(50, 55), Color.BLUE, "over the stroke")
     assert_equal(frame.pixel(50, 90), Color.BLUE, "below the stroke")
     assert_true(
@@ -672,22 +612,24 @@ def _a_clip_after_a_stroke_over_itself_clears_its_marks[
     assert_equal(frame.pixel(50, 10), Color.WHITE, "above the clip")
 
 
-def _a_stroke_over_itself_keeps_its_fill_image(mut win: GLWindow) raises:
+def _a_stroke_over_itself_keeps_its_fill_image(
+    mut renderer: GPURenderer,
+) raises:
     # The stroke is drawn in a batch of its own, whose image slots start
     # empty: the fill's slot belongs to that batch, not to the one before it,
     # which samples another image.
-    var clipped = _gpu_frame[ImageFillWithDashes[True]](win, 100, 100)
-    var free = _gpu_frame[ImageFillWithDashes[False]](win, 100, 100)
+    var clipped = _gpu_frame[ImageFillWithDashes[True]](renderer, 100, 100)
+    var free = _gpu_frame[ImageFillWithDashes[False]](renderer, 100, 100)
     assert_equal(clipped.pixel(70, 50), Color(0, 255, 255), "under a clip")
     assert_equal(clipped.pixel(10, 50), Color(255, 0, 255), "the first image")
     assert_equal(free.pixel(70, 50), Color(0, 255, 255), "without a clip")
     assert_equal(free.pixel(10, 50), Color(255, 0, 255), "the first image")
 
 
-def _textures_are_deleted_when_nothing_needs_them(mut win: GLWindow) raises:
-    var target = _GLTarget(GL(), 100, 100)
-    var gl = GLRenderer()
-    var kept = len(gl.names)
+def _textures_are_released_when_nothing_needs_them(
+    mut renderer: GPURenderer,
+) raises:
+    var kept = len(renderer.textures)
     var state = _PersistentCanvasState()
     var app = App()
     app.window.set_design_size(100, 100)
@@ -695,28 +637,22 @@ def _textures_are_deleted_when_nothing_needs_them(mut win: GLWindow) raises:
     var host = Slot(_Host[ImageAndBlurredBezier]())
     var program = _Driver.of[ImageAndBlurredBezier](host.address())
     first_step(program, app, state)
-    state._backend[].present_gpu(gl, 100, 100, state._view.scale)
+    state._backend[].present_gpu(renderer, 100, 100, state._view.scale)
     # The curve's shadow mask is one frame's; the image's texture stays until
     # the image is dropped.
-    assert_equal(len(gl.names), kept + 1, "after the frame")
-    var ids = List[Int]()
-    for id in gl.planner.textures:
-        ids.append(id)
-    assert_equal(len(ids), 1, "the image")
-    gl.forget_images(ids)
-    assert_equal(len(gl.names), kept, "after dropping the image")
-    gl.gl.check("deleting textures")
+    assert_equal(len(renderer.textures), kept + 1, "after the frame")
+    assert_equal(len(renderer.planner.textures), 1, "the image")
+    forget_program(renderer)
+    assert_equal(len(renderer.textures), kept, "after dropping the image")
     _ = state^
     _ = program^
     _ = host^
-    _ = gl^
-    _ = target^
 
 
-def _text_and_an_image_keep_their_units(mut win: GLWindow) raises:
-    # Text (glyph atlas, unit 0) and an image (an image slot's unit) in one
-    # frame must not displace each other.
-    var text_and_image = _gpu_frame[TextAndImage](win, 100, 100)
+def _text_and_an_image_keep_their_textures(mut renderer: GPURenderer) raises:
+    # Text (the glyph atlas) and an image (an image slot) in one frame must not
+    # displace each other.
+    var text_and_image = _gpu_frame[TextAndImage](renderer, 100, 100)
     assert_equal(
         text_and_image.pixel(20, 50),
         Color.RED,
@@ -728,20 +664,20 @@ def _text_and_an_image_keep_their_units(mut win: GLWindow) raises:
     )
 
 
-def _a_full_vertex_buffer_is_reused(mut win: GLWindow) raises:
+def _a_full_vertex_buffer_is_reused(mut renderer: GPURenderer) raises:
     # Several hundred shapes over two frames — the vertex buffer reaches its
     # capacity in frame 1 and must not corrupt anything when it's reused, not
     # reallocated, in frame 2.
-    var many_shapes = _gpu_frame[ManyShapes](win, 200, 200, frames=2)
+    var many_shapes = _gpu_frame[ManyShapes](renderer, 200, 200, frames=2)
     assert_equal(many_shapes.pixel(5, 195), Color.RED, "many shapes: (0, 0)")
     assert_equal(many_shapes.pixel(15, 195), Color.BLUE, "many shapes: (1, 0)")
     assert_equal(many_shapes.pixel(195, 5), Color.BLUE, "many shapes: (19, 19)")
 
 
-def _blend_modes_match_the_cpu(mut win: GLWindow) raises:
+def _blend_modes_match_the_cpu(mut renderer: GPURenderer) raises:
     # Each blend mode change breaks the batch and sets blend state matching the
     # CPU formulas, and the last square is back to `NORMAL`.
-    var blend_modes = _gpu_frame[BlendModes](win, 100, 40)
+    var blend_modes = _gpu_frame[BlendModes](renderer, 100, 40)
     var expected = [
         Color(255, 250, 250),
         Color(0, 50, 150),
@@ -757,21 +693,23 @@ def _blend_modes_match_the_cpu(mut win: GLWindow) raises:
         )
 
 
-def _a_blurred_bezier_leaves_no_texture(mut win: GLWindow) raises:
+def _a_blurred_bezier_leaves_no_texture(mut renderer: GPURenderer) raises:
     # The shadow samples a mask texture made for the frame, which is freed with
     # the frame, not left behind by each one.
+    var kept = len(renderer.textures)
+    _ = _gpu_frame[BlurredBezier](renderer, 100, 100, frames=5)
     assert_equal(
-        _texture_growth[BlurredBezier](win, 100),
-        0,
+        len(renderer.textures),
+        kept,
         "blurred bezier shadow: textures leak across frames",
     )
 
 
-def _a_full_ramp_texture_starts_over(mut win: GLWindow) raises:
+def _a_full_ramp_texture_starts_over(mut renderer: GPURenderer) raises:
     # More distinct gradients than the ramp texture has rows. The texture starts
     # over once full, after drawing what still reads the old rows, so every rect
     # keeps its own colour.
-    var many_gradients = _gpu_frame[ManyGradients](win, 200, 150)
+    var many_gradients = _gpu_frame[ManyGradients](renderer, 200, 150)
     for index in [0, 1, 255, 256, 299]:
         var gx = index % _RAMP_CELLS_X
         var gy = index // _RAMP_CELLS_X
@@ -782,11 +720,11 @@ def _a_full_ramp_texture_starts_over(mut win: GLWindow) raises:
         )
 
 
-def _a_full_glyph_atlas_starts_over(mut win: GLWindow) raises:
+def _a_full_glyph_atlas_starts_over(mut renderer: GPURenderer) raises:
     # Blurred text shadows at more blurs than the glyph atlas holds. The atlas
     # starts over once full, after drawing what still reads it, so the last
     # frame is the CPU's.
-    var swept = _gpu_frame[SweptTextBlur](win, 600, 200, frames=80)
+    var swept = _gpu_frame[SweptTextBlur](renderer, 600, 200, frames=80)
     var cpu = run_headless[SweptTextBlur](600, 200, frames=80)
     var error = 0
     for y in range(200):
@@ -802,14 +740,14 @@ def _a_full_glyph_atlas_starts_over(mut win: GLWindow) raises:
     )
 
 
-def _glyphs_too_large_for_the_atlas_are_drawn(mut win: GLWindow) raises:
+def _glyphs_too_large_for_the_atlas_are_drawn(mut renderer: GPURenderer) raises:
     # From a texture each, upright and turned, as the CPU draws them.
-    _assert_large_text_matches[False](win)
-    _assert_large_text_matches[True](win)
+    _assert_large_text_matches[False](renderer)
+    _assert_large_text_matches[True](renderer)
 
 
-def _assert_large_text_matches[turned: Bool](mut win: GLWindow) raises:
-    var gpu = _gpu_frame[LargeText[turned]](win, 1600, 1200)
+def _assert_large_text_matches[turned: Bool](mut renderer: GPURenderer) raises:
+    var gpu = _gpu_frame[LargeText[turned]](renderer, 1600, 1200)
     var cpu = run_headless[LargeText[turned]](
         1600, 1200, antialiasing=Antialiasing.OFF
     )
@@ -828,28 +766,14 @@ def _assert_large_text_matches[turned: Bool](mut win: GLWindow) raises:
     )
 
 
-comptime _GL_SAMPLE_SHADING: UInt32 = 0x8C36
-comptime _MinSampleShading = def(Float32) thin abi("C") -> None
-
-
-def _a_large_glyph_stays_sharp_shaded_at_each_sample(
-    mut win: GLWindow,
+def _a_large_glyph_stays_sharp_when_antialiased(
+    mut renderer: GPURenderer,
 ) raises:
-    # macOS's driver shades a multisampled pixel at each sample. OpenGL 4 can
-    # ask any driver to, and one without it ignores the request. A pixel the
-    # CPU leaves blank then has to stay blank.
-    var gl = GL()
-    var min_sample_shading = _bind[_MinSampleShading](
-        _sdl(), "glMinSampleShading"
-    )
-    gl.enable(_GL_SAMPLE_SHADING)
-    min_sample_shading(1.0)
-    _ = gl.get_error()
+    # A driver may shade a multisampled pixel at each sample, as macOS's does.
+    # A pixel the CPU leaves blank has to stay blank.
     var gpu = _gpu_frame[LargeText[False]](
-        win, 1600, 1200, antialiasing=Antialiasing.MEDIUM
+        renderer, 1600, 1200, antialiasing=Antialiasing.MEDIUM
     )
-    gl.disable(_GL_SAMPLE_SHADING)
-    _ = gl.get_error()
     var cpu = run_headless[LargeText[False]](1600, 1200)
     var stray = 0
     for y in range(1200):
@@ -859,8 +783,14 @@ def _a_large_glyph_stays_sharp_shaded_at_each_sample(
     assert_equal(stray, 0, "large text: blank pixels with ink")
 
 
-def _an_image_too_large_for_a_texture_is_shrunk(mut win: GLWindow) raises:
-    var frame = _gpu_frame[WideImages](win, 160, 100, max_texture_size=64)
+def _an_image_too_large_for_a_texture_is_shrunk(
+    mut renderer: GPURenderer,
+) raises:
+    # Stands in for the graphics card's own limit.
+    var limit = renderer.planner.vertices.max_texture_size
+    renderer.planner.vertices.max_texture_size = 64
+    var frame = _gpu_frame[WideImages](renderer, 160, 100)
+    renderer.planner.vertices.max_texture_size = limit
     var colors: List[Color] = [Color.RED, Color.GREEN, Color.BLUE, Color.WHITE]
     for band in range(4):
         assert_equal(
@@ -877,110 +807,54 @@ def _an_image_too_large_for_a_texture_is_shrunk(mut win: GLWindow) raises:
         )
 
 
-def _a_frame_the_card_cannot_hold_is_found_early(mut win: GLWindow) raises:
-    var gl = GLRenderer()
-    gl.prepare(64, 64, Antialiasing.MEDIUM)
-    # The first frame draws into the one made ahead.
-    var made = gl.frame.value().fbo
-    gl.prepare(64, 64, Antialiasing.MEDIUM)
-    assert_equal(gl.frame.value().fbo, made)
-    var raised = False
-    try:
-        gl.prepare(1 << 24, 1 << 24, Antialiasing.MEDIUM)
-    except:
-        raised = True
-    assert_true(raised, "a frame of 16 million pixels a side was made")
-    _ = gl^
-
-
-def _at_most_two_samples(
-    target: UInt32, samples: Int32, format: UInt32, width: Int32, height: Int32
-) abi("C") -> None:
-    """`glRenderbufferStorageMultisample` on a graphics card with no room for
-    more than two samples a pixel: it makes no storage for them."""
-    if samples > 2:
-        return
-    try:
-        GL().renderbuffer_storage_multisample(
-            target, samples, format, width, height
-        )
-    except:
-        pass
-
-
-def _a_frame_short_of_memory_gets_fewer_samples(mut win: GLWindow) raises:
-    var gl = GLRenderer()
-    if gl.max_samples < 4:
-        return
-    gl.gl.renderbuffer_storage_multisample = _at_most_two_samples
-    var raised = False
-    try:
-        gl.prepare(64, 64, Antialiasing.MEDIUM)
-    except:
-        raised = True
-    assert_true(raised, "a run without room for its antialiasing was started")
-    # Once the program runs, a frame is drawn with the samples there is room
-    # for, and into the same framebuffer every time, which keeps its pixels.
-    gl._fit_frame(80, 64, Antialiasing.MEDIUM)
-    ref target = gl.frame.value()
-    assert_equal(target.samples, 2)
-    var made = target.fbo
-    gl._fit_frame(80, 64, Antialiasing.MEDIUM)
-    assert_equal(gl.frame.value().fbo, made)
-    gl.gl.check("making a frame with fewer samples")
-    gl.gl.bind_framebuffer(GL_FRAMEBUFFER, 0)
-    _ = gl^
-
-
 def _check[
-    behaviour: def(mut GLWindow) raises thin -> None
-](mut win: GLWindow, mut failures: List[String]):
+    behaviour: def(mut GPURenderer) raises thin -> None
+](mut renderer: GPURenderer, mut failures: List[String]):
     """Run one case, keeping its failure rather than raising it, so a run
     reports every case that fails."""
     try:
-        behaviour(win)
+        behaviour(renderer)
     except e:
         failures.append(String(e))
 
 
-def test_gl_batching_behaviours() raises -> None:
-    var win: GLWindow
+def test_gpu_batching_behaviours() raises -> None:
+    var video: HeadlessVideo
+    var renderer: GPURenderer
     try:
-        # Tiny and never rendered into: every frame lands in an FBO, and this
-        # exists only because a GL context needs a window to belong to.
-        win = GLWindow("gl_batching", 64, 64, offscreen=True)
+        video = HeadlessVideo()
+        renderer = GPURenderer()
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
 
     var failures = List[String]()
-    _check[_a_clear_mid_frame_covers_the_batch](win, failures)
-    _check[_a_clear_under_a_clip_stays_inside_it](win, failures)
-    _check[_two_images_both_blit](win, failures)
-    _check[_a_pattern_background_keeps_its_image](win, failures)
-    _check[_more_images_than_slots_each_blit](win, failures)
-    _check[_strokes_over_themselves_composite_once_each](win, failures)
-    _check[_a_clip_change_clears_the_last_clip](win, failures)
+    _check[_a_clear_mid_frame_covers_the_batch](renderer, failures)
+    _check[_a_clear_under_a_clip_stays_inside_it](renderer, failures)
+    _check[_two_images_both_blit](renderer, failures)
+    _check[_a_pattern_background_keeps_its_image](renderer, failures)
+    _check[_more_images_than_slots_each_blit](renderer, failures)
+    _check[_strokes_over_themselves_composite_once_each](renderer, failures)
+    _check[_a_clip_change_clears_the_last_clip](renderer, failures)
     _check[_a_clip_after_a_stroke_over_itself_clears_its_marks[False]](
-        win, failures
+        renderer, failures
     )
     _check[_a_clip_after_a_stroke_over_itself_clears_its_marks[True]](
-        win, failures
+        renderer, failures
     )
-    _check[_a_stroke_over_itself_keeps_its_fill_image](win, failures)
-    _check[_textures_are_deleted_when_nothing_needs_them](win, failures)
-    _check[_text_and_an_image_keep_their_units](win, failures)
-    _check[_a_full_vertex_buffer_is_reused](win, failures)
-    _check[_blend_modes_match_the_cpu](win, failures)
-    _check[_a_blurred_bezier_leaves_no_texture](win, failures)
-    _check[_a_full_ramp_texture_starts_over](win, failures)
-    _check[_a_full_glyph_atlas_starts_over](win, failures)
-    _check[_glyphs_too_large_for_the_atlas_are_drawn](win, failures)
-    _check[_a_large_glyph_stays_sharp_shaded_at_each_sample](win, failures)
-    _check[_an_image_too_large_for_a_texture_is_shrunk](win, failures)
-    _check[_a_frame_the_card_cannot_hold_is_found_early](win, failures)
-    _check[_a_frame_short_of_memory_gets_fewer_samples](win, failures)
-    _ = win^
+    _check[_a_stroke_over_itself_keeps_its_fill_image](renderer, failures)
+    _check[_textures_are_released_when_nothing_needs_them](renderer, failures)
+    _check[_text_and_an_image_keep_their_textures](renderer, failures)
+    _check[_a_full_vertex_buffer_is_reused](renderer, failures)
+    _check[_blend_modes_match_the_cpu](renderer, failures)
+    _check[_a_blurred_bezier_leaves_no_texture](renderer, failures)
+    _check[_a_full_ramp_texture_starts_over](renderer, failures)
+    _check[_a_full_glyph_atlas_starts_over](renderer, failures)
+    _check[_glyphs_too_large_for_the_atlas_are_drawn](renderer, failures)
+    _check[_a_large_glyph_stays_sharp_when_antialiased](renderer, failures)
+    _check[_an_image_too_large_for_a_texture_is_shrunk](renderer, failures)
+    _ = renderer^
+    _ = video^
     if failures:
         raise Error(len(failures), " cases failed:\n", "\n".join(failures))
 

@@ -1,9 +1,9 @@
-# Coverage the CPU-vs-GPU parity test and the GL batching tests are both
+# Coverage the CPU-vs-GPU parity test and the GPU batching tests are both
 # blind to: `save_screenshot`'s and `save_image`'s CPU-replay-under-both-
 # backends contract,
 # is what lets a GPU frame be captured at a resolution the window never had,
-# with the autoclear off starting from the frame target read back. Skips with no GL context, same as the
-# other GL tests.
+# with the autoclear off starting from the frame target read back. Skips with no GPU device, same as the
+# other GPU tests.
 
 from std.os import remove
 
@@ -15,10 +15,10 @@ from create.drawing.render_backend import RenderBackend
 from create.image.image import Image
 from std.testing import TestSuite, assert_equal
 
-comptime _SHOT = "/tmp/mojo_create_test_gl_capture_shot.png"
-comptime _SHOT_CPU = "/tmp/mojo_create_test_gl_capture_shot_cpu.png"
-comptime _IMG_CPU = "/tmp/mojo_create_test_gl_capture_image_cpu.png"
-comptime _IMG_GPU = "/tmp/mojo_create_test_gl_capture_image_gpu.png"
+comptime _SHOT = "/tmp/mojo_create_test_gpu_capture_shot.png"
+comptime _SHOT_CPU = "/tmp/mojo_create_test_gpu_capture_shot_cpu.png"
+comptime _IMG_CPU = "/tmp/mojo_create_test_gpu_capture_image_cpu.png"
+comptime _IMG_GPU = "/tmp/mojo_create_test_gpu_capture_image_gpu.png"
 
 
 def _saved(path: String) raises -> Image:
@@ -68,7 +68,7 @@ def test_gpu_screenshot_matches_cpu_screenshot_byte_for_byte() raises -> None:
             200, 100, 1, window_size=(640, 480), backend=RenderBackend.GPU
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     _ = run_headless[CPUScreenshot](200, 100, 1, window_size=(640, 480))
 
@@ -113,11 +113,11 @@ def test_gpu_save_image_matches_cpu_save_image_byte_for_byte() raises -> None:
             200, 100, 1, window_size=(640, 480), backend=RenderBackend.GPU
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     _ = gpu_m^
 
-    # The CPU backend runs unconditionally: it needs no GL context, and the
+    # The CPU backend runs unconditionally: it needs no GPU device, and the
     # comparison is meaningless without both files present.
     var cpu_m = run_headless[CaptureImageCPU](
         200, 100, 1, window_size=(640, 480)
@@ -134,7 +134,7 @@ def test_gpu_save_image_matches_cpu_save_image_byte_for_byte() raises -> None:
         assert_equal(Int(a[unsafe_offset=i]), Int(b[unsafe_offset=i]))
 
 
-comptime _IMG_KEPT = "/tmp/mojo_create_test_gl_capture_image_kept.png"
+comptime _IMG_KEPT = "/tmp/mojo_create_test_gpu_capture_image_kept.png"
 
 
 struct CaptureAutoclearOffGPU(Program):
@@ -167,7 +167,7 @@ def test_gpu_save_image_with_the_autoclear_off_reads_the_kept_frame() raises:
             200, 100, 3, window_size=(640, 480), backend=RenderBackend.GPU
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     var img = _saved(_IMG_KEPT)
     assert_equal(img.pixel(50, 50), Color.RED)
@@ -194,8 +194,8 @@ struct RecordFrames[path: StaticString, transparent: Bool = False](Program):
             _scene(canvas)
 
 
-comptime _GIF_CPU = "/tmp/mojo_create_test_gl_capture_record_cpu.gif"
-comptime _GIF_GPU = "/tmp/mojo_create_test_gl_capture_record_gpu.gif"
+comptime _GIF_CPU = "/tmp/mojo_create_test_gpu_capture_record_cpu.gif"
+comptime _GIF_GPU = "/tmp/mojo_create_test_gpu_capture_record_gpu.gif"
 
 
 def test_gpu_recording_matches_cpu_recording_byte_for_byte() raises -> None:
@@ -206,7 +206,7 @@ def test_gpu_recording_matches_cpu_recording_byte_for_byte() raises -> None:
             200, 100, 8, window_size=(640, 480), backend=RenderBackend.GPU
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     _ = run_headless[RecordFrames[_GIF_CPU]](
         200, 100, 8, window_size=(640, 480)
@@ -226,7 +226,7 @@ def test_a_transparent_gpu_recording_matches_the_cpu_one() raises -> None:
             200, 100, 8, window_size=(640, 480), backend=RenderBackend.GPU
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     _ = run_headless[RecordFrames[_GIF_CPU, True]](
         200, 100, 8, window_size=(640, 480)
@@ -240,7 +240,7 @@ def test_a_transparent_gpu_recording_matches_the_cpu_one() raises -> None:
         assert_equal(cpu[i], gpu[i])
 
 
-comptime _GIF_RESTART = "/tmp/mojo_create_test_gl_capture_restart.gif"
+comptime _GIF_RESTART = "/tmp/mojo_create_test_gpu_capture_restart.gif"
 
 
 struct PaintAcrossARestart(Program):
@@ -283,7 +283,7 @@ def test_a_gpu_restart_starts_an_autoclear_off_recording_over() raises -> None:
             64, 48, 10, backend=RenderBackend.GPU
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     var gif = decode_gif(_GIF_RESTART)
     remove(_GIF_RESTART)
@@ -303,7 +303,7 @@ def test_a_gpu_restart_starts_an_autoclear_off_recording_over() raises -> None:
     assert_equal(_mid_rgb(gif, 2, 6 + 8 * 3), 0xFF0000)
 
 
-comptime _GIF_SEED = "/tmp/mojo_create_test_gl_capture_seed.gif"
+comptime _GIF_SEED = "/tmp/mojo_create_test_gpu_capture_seed.gif"
 
 
 struct PaintThenRecord(Program):
@@ -337,7 +337,7 @@ def test_a_gpu_autoclear_off_recording_starts_from_the_screen() raises -> None:
             antialiasing=Antialiasing.OFF,
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     var gif = decode_gif(_GIF_SEED)
     remove(_GIF_SEED)

@@ -52,10 +52,11 @@ is where a program with an opinion of its own states it. The size here is
 the shorthand for the common case where the window and the design agree.
 
 `backend` is what draws the frames. `RenderBackend.AUTO`, the default,
-draws them on the graphics card, and falls back to the CPU on a machine
-that has none that can. `RenderBackend.GPU` raises on such a machine
-instead, and `RenderBackend.CPU` always draws on the CPU. The frame is the
-same either way, apart from tiny differences along antialiased edges, and
+draws them on the graphics card, through Vulkan on Linux and Metal on
+macOS, and falls back to the CPU on a machine that has none that can.
+`RenderBackend.GPU` raises on such a machine instead, and
+`RenderBackend.CPU` always draws on the CPU. The frame is the same either
+way, apart from tiny differences along antialiased edges, and
 `app.window.backend()` says which one draws it.
 
 `antialiasing` smooths the edges of shapes on either backend

@@ -1,7 +1,7 @@
 # Coverage the CPU-vs-GPU parity test is structurally blind to: does
 # `run_headless(..., backend=RenderBackend.GPU)` itself work — a correct
 # `Image` back out, the letterbox painted, several frames advancing
-# state. Skips with no GL context, same as the parity test.
+# state. Skips with no GPU device, same as the parity test.
 
 from std.testing import TestSuite, assert_equal, assert_true
 
@@ -28,7 +28,7 @@ def test_the_gpu_backend_paints_a_filled_rectangle() raises -> None:
     try:
         m = run_headless[GPURect](32, 32, backend=RenderBackend.GPU)
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
 
     assert_equal(m.pixel(16, 16), Color.RED, "centre")
@@ -57,7 +57,7 @@ def test_the_gpu_backend_returns_only_the_last_of_several_frames() raises -> (
     try:
         m = run_headless[GPUMover](64, 32, frames=2, backend=RenderBackend.GPU)
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
 
     # Two updates land the rectangle at world x=20 (start -20, +20 each
@@ -75,7 +75,7 @@ def test_the_gpu_backend_paints_letterbox_bars() raises -> None:
             64, 64, window_size=(128, 64), backend=RenderBackend.GPU
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
 
     # 64x64 design in a 128x64 buffer scales 1:1 and centres, leaving 32px
@@ -108,7 +108,7 @@ def test_the_gpu_backend_rounds_rectangle_corners() raises -> None:
     try:
         m = run_headless[GPURoundedRect](100, 100, backend=RenderBackend.GPU)
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
 
     # The untouched corner (world (-20, -20), device (30, 70)) sits outside
@@ -144,7 +144,7 @@ def test_the_gpu_backend_rounds_triangle_corners() raises -> None:
             100, 100, backend=RenderBackend.GPU
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
 
     # The right-angle vertex sits at world (-20, -20), device (30, 70).
@@ -178,7 +178,7 @@ def test_the_gpu_backend_renders_text_with_fill_disabled() raises -> None:
     try:
         m = run_headless[GPUTextWithoutFill](64, 64, backend=RenderBackend.GPU)
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
 
     var inked = 0
@@ -224,7 +224,7 @@ def test_the_gpu_backend_multisamples_headless() raises -> None:
             64, 64, backend=RenderBackend.GPU, antialiasing=Antialiasing.MEDIUM
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     assert_equal(_partly_covered(hard), 0, "OFF draws hard pixels")
     assert_true(_partly_covered(smooth) > 0, "MEDIUM blends the edge")

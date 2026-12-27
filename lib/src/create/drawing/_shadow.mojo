@@ -284,7 +284,7 @@ def image_shadow_mask[
 # --- Blur coverage -----------------------------------------------------------
 #
 # Distances are signed, positive inside the silhouette, and already divided by
-# sigma: that is what the GL path interpolates per vertex, and it keeps a zero
+# sigma: that is what the GPU path interpolates per vertex, and it keeps a zero
 # sigma (a hard shadow) out of these functions entirely.
 
 

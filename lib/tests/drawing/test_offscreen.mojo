@@ -261,7 +261,7 @@ def test_a_snapshot_draws_on_the_gpu_too() raises -> None:
             200, 100, frames=2, backend=RenderBackend.GPU
         )
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     _check_badge(m)
 

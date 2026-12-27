@@ -7,7 +7,7 @@ from create.math.vector import Vector
 
 from ._clip import _Clip
 from ._command import RenderCommand
-from ._gl_backend import GLRenderer
+from ._gpu_renderer import GPURenderer
 from ._surface import MemorySurface, Surface, _force_opaque
 from ._resources import Resources
 from ._captures import Captures
@@ -108,14 +108,14 @@ struct _WindowFrame(Copyable, Movable):
     """
 
     var pixels: Optional[Pointer[UInt8, MutUntrackedOrigin]]
-    var gl: Optional[Pointer[GLRenderer, MutUntrackedOrigin]]
+    var renderer: Optional[Pointer[GPURenderer, MutUntrackedOrigin]]
     var width: Int
     var height: Int
 
     def __init__(out self):
         """No frame lent: outside `update`, or on an offscreen canvas."""
         self.pixels = None
-        self.gl = None
+        self.renderer = None
         self.width = 0
         self.height = 0
 
@@ -124,8 +124,8 @@ struct Backend(Movable):
     """Where a frame's recorded commands become pixels.
 
     The same struct for both backends: the loop picks the replay, calling
-    `present` on the CPU or `present_gpu` with the `GLRenderer` the GL loop
-    owns, so a `Backend` holds no GPU state and has no kind to get wrong.
+    `present` on the CPU or `present_gpu` with the `GPURenderer` the GPU
+    loop owns, so a `Backend` holds no GPU state and has no kind to get wrong.
 
     This is what survives the frame boundary: the command buffer, the glyph
     cache, and interned images every replay reads, the captures, and the
@@ -212,11 +212,15 @@ struct Backend(Movable):
         self.window.width = width
         self.window.height = height
 
-    def lend_renderer(mut self, mut gl: GLRenderer, width: Int, height: Int):
-        """Lend the GL loop's renderer, whose frame target holds the last
+    def lend_renderer(
+        mut self, mut renderer: GPURenderer, width: Int, height: Int
+    ):
+        """Lend the GPU loop's renderer, whose frame target holds the last
         presented frame, for the `width` x `height` frame about to run."""
         self.window = _WindowFrame()
-        self.window.gl = Pointer(to=gl).unsafe_origin_cast[MutUntrackedOrigin]()
+        self.window.renderer = Pointer(to=renderer).unsafe_origin_cast[
+            MutUntrackedOrigin
+        ]()
         self.window.width = width
         self.window.height = height
 
@@ -232,8 +236,8 @@ struct Backend(Movable):
                 count=mem.width * mem.height * 4,
             )
             return mem^
-        if self.window.gl:
-            var kept = self.window.gl.value()[].read_kept_frame(
+        if self.window.renderer:
+            var kept = self.window.renderer.value()[].read_kept_frame(
                 mem.width, mem.height
             )
             if not kept:
@@ -259,7 +263,7 @@ struct Backend(Movable):
 
         Replayed on the CPU from the commands recorded up to now, under
         both backends, as a read is: the glyph cache and the images live
-        here rather than on `GLRenderer`, so the GPU is never asked, and a
+        here rather than on `GPURenderer`, so the GPU is never asked, and a
         capture can be at a resolution the window never had. `transparent`
         drops the frame's clears, leaving alpha 0 where nothing was drawn.
 
@@ -594,22 +598,19 @@ struct Backend(Movable):
 
     def present_gpu(
         mut self,
-        mut gl: GLRenderer,
+        mut renderer: GPURenderer,
         width: Int,
         height: Int,
         scale: Float64,
-        drawable: Optional[Tuple[Int, Int]] = None,
     ) raises:
-        """The GPU counterpart of `present`, onto the current drawable
-        through `gl`, which the GL loop owns: it holds the context's
-        resources, so it is built after the window and dies before it.
+        """The GPU counterpart of `present`, drawn by `renderer`, which the
+        GPU loop owns: it is built after the window and dies before it. The
+        frame stays with it, and `GPURenderer.present` shows it.
 
         Same contract: the frame is consumed and the recording left empty with
         its capacity intact. There is no `Surface` because there is no host
         pixel buffer: `width` and `height` are the frame's, which is what
-        the letterbox bars and `glViewport` are sized from, and what a
-        screenshot reads. The frame is stretched over `drawable` when it is
-        given and differs, as the CPU's buffer is stretched over the window.
+        the letterbox bars are sized from, and what a screenshot reads.
         """
         self.window = _WindowFrame()
         if self.keep_frames:
@@ -619,7 +620,7 @@ struct Backend(Movable):
             self.last_frame = self.frame_read.take()
         var cmds = self.buffer.commands^
         self.buffer.commands = List[RenderCommand]()
-        gl.render(
+        renderer.render(
             cmds,
             self.buffer.clips,
             self.resources.images,
@@ -628,12 +629,11 @@ struct Backend(Movable):
             height,
             scale,
             self.antialiasing,
-            drawable,
         )
         var seed = Optional[MemorySurface]()
         if self._needs_seed():
             var copy = MemorySurface(width, height)
-            copy.data = gl.read_frame(width, height)
+            copy.data = renderer.read_frame()
             seed = copy^
         self._record_frame(
             cmds, (width, height, self.antialiasing._gpu_samples()), seed^
@@ -643,7 +643,7 @@ struct Backend(Movable):
         self.buffer.clips.clear()
         self.buffer.clip = 0
         self.frame_read = None
-        gl.forget_images(self._expire_images())
+        renderer.forget_images(self._expire_images())
 
     def replay[
         o: Origin[mut=True]

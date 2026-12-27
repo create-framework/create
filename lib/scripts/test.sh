@@ -20,7 +20,7 @@
 # Output is buffered per file and only printed in full when that file fails:
 # interleaved PASS lines from a dozen concurrent runs are unreadable, and a
 # failure is the only time the detail is wanted. The exception is a SKIP line
-# from a passing file (a GL test with no context): it is printed under the
+# from a passing file (a GPU test with no device): it is printed under the
 # PASS, since a skipped test passing silently looks like a tested one.
 set -u
 

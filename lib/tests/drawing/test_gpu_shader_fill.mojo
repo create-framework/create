@@ -1,6 +1,6 @@
-# Shader fills on the GL backend: each scene drawn through both backends
+# Shader fills on the GPU backend: each scene drawn through both backends
 # gives the same pixels, within one level, away from the shapes' edges. The
-# GL backend draws a shader fill with the CPU's colours, uploaded as a
+# GPU backend draws a shader fill with the CPU's colours, uploaded as a
 # texture, so the two differ only where their rasterisers claim different
 # edge pixels.
 from std.testing import TestSuite, assert_true
@@ -171,9 +171,9 @@ def _part(color: Color) -> Int:
 def _gpu_matches_cpu[
     n: Int
 ](pixel_w: Int = 100, pixel_h: Int = 100) raises -> Bool:
-    """Whether the GL backend paints scene `n` as the CPU does, pixel for
+    """Whether the GPU backend paints scene `n` as the CPU does, pixel for
     pixel within one level, away from the shapes' edges. False if there is
-    no GL context to try it with."""
+    no GPU device to try it with."""
     var name = String("scene ", n)
     var gpu: Image
     try:
@@ -220,7 +220,7 @@ def _gpu_matches_cpu[
 
 def test_the_gpu_paints_the_same_shader_fills() raises -> None:
     if not _gpu_matches_cpu[FLAT]():
-        print("SKIP — no GL context")
+        print("SKIP — no GPU device")
         return
     _ = _gpu_matches_cpu[ACROSS]()
     _ = _gpu_matches_cpu[TURNED]()
@@ -239,7 +239,7 @@ def test_a_shader_fill_stops_where_its_stroke_starts() raises -> None:
     # Through a translucent stroke only the background shows, and a stroke
     # wider than the shape leaves no fill at all.
     if not _gpu_matches_cpu[SOFT_STROKE_RECT]():
-        print("SKIP — no GL context")
+        print("SKIP — no GPU device")
         return
     _ = _gpu_matches_cpu[SOFT_STROKE_ROUNDED]()
     _ = _gpu_matches_cpu[SOFT_STROKE_CIRCLE]()
@@ -253,21 +253,21 @@ def test_a_shader_fill_stops_where_its_stroke_starts() raises -> None:
 
 def test_images_and_text_ignore_a_shader_fill() raises -> None:
     if not _gpu_matches_cpu[IMAGE]():
-        print("SKIP — no GL context")
+        print("SKIP — no GPU device")
         return
     _ = _gpu_matches_cpu[TEXT]()
 
 
 def test_more_shader_fills_than_image_slots() raises -> None:
     if not _gpu_matches_cpu[MANY]():
-        print("SKIP — no GL context")
+        print("SKIP — no GPU device")
 
 
 def test_the_texture_lands_on_the_pixels_at_any_density() raises -> None:
     # Two pixels a unit: the shaded box and the fill must still line up
     # texel for pixel.
     if not _gpu_matches_cpu[CHECKS](200, 200):
-        print("SKIP — no GL context")
+        print("SKIP — no GPU device")
         return
     _ = _gpu_matches_cpu[TURNED](200, 200)
 

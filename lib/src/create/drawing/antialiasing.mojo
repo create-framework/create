@@ -21,8 +21,8 @@ struct Antialiasing(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     | `HIGH` | 8 | 8 x 8 |
 
     The GPU draws the frame into an offscreen multisampled framebuffer and
-    resolves it into the window (or a headless target), capped at the
-    driver's maximum sample count, or at fewer samples when the graphics card
+    resolves it. Where the graphics card has no such sample count, the frame
+    gets the next one up, or else the most there are, and fewer when the card
     is short of memory. The CPU replays each shape through its own
     rasteriser on a grid that much finer and composites the coverage once,
     fill and stroke together, so a shape's edge has no seam between the two.
@@ -52,7 +52,7 @@ struct Antialiasing(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         return self.value != other.value
 
     def _gpu_samples(self) -> Int:
-        """The MSAA sample count the GL window asks for: 0, 2, 4, or 8."""
+        """The samples a pixel the GPU backend asks for: 0, 2, 4, or 8."""
         if self.value <= 0:
             return 0
         return 1 << min(self.value, 3)

@@ -1,9 +1,10 @@
-# RenderBackend: how it prints, the OpenGL renderers that draw on the CPU,
+# RenderBackend: how it prints, the graphics drivers that draw on the CPU,
 # and what `AUTO` picks, with a window and headless. The windowed runs are a
 # program of their own, since SDL reads the video driver once a process:
-# `dummy` has no OpenGL, and `offscreen` has it without a display, except on
-# macOS, where OpenGL needs a window on the screen: there the runs that need it
-# use `dummy`, and which backend a graphics card gives `AUTO` isn't tested.
+# `dummy` shows no graphics card's frames, and `offscreen` shows some drivers'
+# without a display. macOS has no `offscreen`, and would need a window on the
+# screen: there every run uses `dummy`, and which backend a graphics card gives
+# `AUTO` isn't tested.
 
 from std.reflection import call_location
 from std.subprocess import run as run_command
@@ -28,15 +29,19 @@ struct ShowsBackend(Program):
         canvas.background(Color.RED if on_gpu else Color.BLUE)
 
 
-comptime _OPENGL_DRIVER = (
+comptime _GPU_DRIVER = (
     "dummy" if CompilationTarget.is_macos() else "offscreen"
 )
-"""SDL's driver with OpenGL and no display, where the platform has one."""
+"""SDL's driver that shows a graphics card's frames and needs no display, where
+the platform has one."""
 
 
-def _run_under(driver: String, arguments: String) raises -> String:
-    """Run `_backend_program.mojo` with `arguments` under SDL's `driver`, and
-    return what it printed, then `EXIT:` and its exit status."""
+def _run_under(
+    driver: String, arguments: String, environment: String = ""
+) raises -> String:
+    """Run `_backend_program.mojo` with `arguments` under SDL's `driver`, with
+    the variables `environment` sets, and return what it printed, then `EXIT:`
+    and its exit status."""
     var test_file = String(call_location().file_name())
     var program = String(
         test_file[byte = 0 : test_file.rfind("/") + 1], "_backend_program.mojo"
@@ -45,6 +50,8 @@ def _run_under(driver: String, arguments: String) raises -> String:
         String(
             "SDL_VIDEODRIVER=",
             driver,
+            " ",
+            environment,
             " '",
             _built(program),
             "' ",
@@ -94,27 +101,49 @@ def test_a_renderer_that_draws_on_the_cpu_is_known_by_name() raises -> None:
         assert_false(is_software_renderer(name), name)
 
 
-def test_auto_falls_back_to_the_cpu_without_opengl() raises -> None:
+def test_auto_falls_back_to_the_cpu_where_no_frame_can_be_shown() raises -> (
+    None
+):
     _assert_ran_on_cpu(_run_under("dummy", "--backend auto"))
     # the default
     _assert_ran_on_cpu(_run_under("dummy", ""))
 
 
-def test_gpu_raises_without_opengl() raises -> None:
+def test_gpu_raises_where_no_frame_can_be_shown() raises -> None:
     var output = _run_under("dummy", "--gpu")
     assert_false("built on" in output, output)
     assert_false("EXIT:0" in output, output)
 
 
+comptime _NO_DRIVER = (
+    "VK_DRIVER_FILES=/nonexistent VK_ICD_FILENAMES=/nonexistent"
+)
+"""Hides every Vulkan driver of the machine from the program."""
+
+
+def test_without_a_vulkan_driver_auto_draws_on_the_cpu() raises -> None:
+    comptime if CompilationTarget.is_macos():
+        # Metal is part of macOS.
+        return
+    _assert_ran_on_cpu(_run_under(_GPU_DRIVER, "", _NO_DRIVER))
+    var output = _run_under(_GPU_DRIVER, "--gpu", _NO_DRIVER)
+    assert_false("built on" in output, output)
+    assert_false("EXIT:0" in output, output)
+    # The error says what to install, and what draws without it.
+    assert_true("no graphics card Create can draw with" in output, output)
+    assert_true("mesa-vulkan-drivers" in output, output)
+    assert_true("RenderBackend.CPU" in output, output)
+
+
 def test_auto_picks_the_gpu_only_where_a_graphics_card_draws() raises -> None:
     comptime if CompilationTarget.is_macos():
-        # Not a skip, which CI takes for a missing context.
+        # Not a skip, which CI takes for a missing device.
         return
-    var gpu = _run_under(_OPENGL_DRIVER, "--gpu")
+    var gpu = _run_under(_GPU_DRIVER, "--gpu")
     if "built on GPU:" not in gpu:
-        print("SKIP — no GL context:", gpu)
+        print("SKIP — no GPU device:", gpu)
         return
-    var auto = _run_under(_OPENGL_DRIVER, "--backend auto")
+    var auto = _run_under(_GPU_DRIVER, "--backend auto")
     if is_software_renderer(gpu):
         _assert_ran_on_cpu(auto)
     else:
@@ -123,13 +152,13 @@ def test_auto_picks_the_gpu_only_where_a_graphics_card_draws() raises -> None:
 
 
 def test_cpu_stays_on_the_cpu() raises -> None:
-    _assert_ran_on_cpu(_run_under(_OPENGL_DRIVER, "--cpu"))
+    _assert_ran_on_cpu(_run_under(_GPU_DRIVER, "--cpu"))
 
 
 def test_a_program_that_fails_is_not_run_again_on_the_cpu() raises -> None:
     # Whichever backend `AUTO` picks, the program is built once and its error
     # raises.
-    var output = _run_under(_OPENGL_DRIVER, "--frames 1")
+    var output = _run_under(_GPU_DRIVER, "--frames 1")
     assert_equal(output.count("built"), 1, output)
     assert_true("the program failed" in output, output)
     assert_false("EXIT:0" in output, output)
@@ -147,7 +176,7 @@ def test_a_headless_gpu_run_reads_its_backend() raises -> None:
     try:
         image = run_headless[ShowsBackend](8, 8, backend=RenderBackend.GPU)
     except e:
-        print("SKIP — no GL context:", e)
+        print("SKIP — no GPU device:", e)
         return
     assert_equal(image.pixel(4, 4), Color.RED)
 

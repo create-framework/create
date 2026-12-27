@@ -1,23 +1,22 @@
-"""The GPU run loop: the same frame, presented from GL instead of a buffer.
+"""The GPU run loop: the same frame, drawn by the graphics card instead of into
+a buffer.
 
 It differs from `run.mojo` in exactly three places, and each is forced:
 
-- the window is a `GLWindow`, so there is a context for `GLRenderer` to bind
-  against and no host pixel buffer at all;
-- the frame is stretched over the window by the renderer, in `present_gpu`,
-  where the CPU loop resizes its pixel buffer with `CPUWindow.resize` and SDL
-  stretches that: the GPU has no host buffer of its own to resize;
-- presenting is `present_gpu` plus `swap_buffers` rather than `present` onto a
-  `Surface`.
+- the window is a `GPUWindow`, which has no host pixel buffer at all;
+- the frame is stretched over the window by `GPURenderer.present`, where the CPU
+  loop resizes its pixel buffer with `CPUWindow.resize` and SDL stretches that;
+- presenting is `present_gpu`, which draws the frame, plus
+  `GPURenderer.present`, which shows it, rather than `present` onto a `Surface`.
 
 Everything else (the event arms, the clock, `step`) is shared code, so the
 two loops cannot drift in what a frame is.
 """
 
-from create.app._platform import GLWindow
+from create.app._platform import GPUWindow
 
 from create.drawing._gpu import is_software_renderer
-from create.drawing._gl_backend import GLRenderer
+from create.drawing._gpu_renderer import GPURenderer
 from create.drawing.canvas import _PersistentCanvasState
 from create.drawing.render_backend import RenderBackend
 from create.app.app import App
@@ -38,12 +37,8 @@ from .run_settings import RunSettings, _more
 from .window_mode import WindowMode
 
 
-def _open_window(title: String, settings: RunSettings) raises -> GLWindow:
-    """A GL window, single-sampled: antialiasing is the renderer's, drawn
-    into an offscreen multisampled framebuffer and resolved into this one,
-    so it can change at runtime without recreating the window and its
-    GL context."""
-    return GLWindow(
+def _open_window(title: String, settings: RunSettings) raises -> GPUWindow:
+    return GPUWindow(
         title,
         settings.width,
         settings.height,
@@ -55,7 +50,7 @@ def _open_window(title: String, settings: RunSettings) raises -> GLWindow:
 
 
 def _update_dimensions(
-    mut win: GLWindow, mut state: _PersistentCanvasState, mut app: App
+    mut win: GPUWindow, mut state: _PersistentCanvasState, mut app: App
 ) raises -> Float64:
     """Point the viewport at the frame, the drawable at the density the
     program draws at; return what to multiply a pointer position by to have
@@ -79,7 +74,7 @@ def _update_dimensions(
 
 
 def _wait_for_dimensions(
-    mut win: GLWindow, mut state: _PersistentCanvasState, mut app: App
+    mut win: GPUWindow, mut state: _PersistentCanvasState, mut app: App
 ) raises:
     # Same bogus (1, 1) as the windowed loop: pump until the size is usable.
     win.settle()
@@ -90,32 +85,31 @@ def _wait_for_dimensions(
 
 
 def _present(
-    mut win: GLWindow, mut gl: GLRenderer, mut state: _PersistentCanvasState
-) raises:
+    mut renderer: GPURenderer, mut state: _PersistentCanvasState
+) raises -> Bool:
+    """Draw the frame and show it; return whether the window took it."""
     # The frame's size is the viewport's, taken after events at the top of
-    # the frame; the drawable is re-read, so the stretch reaches its edges.
+    # the frame. The window's is its own by now, and the frame is stretched
+    # over it.
     state._backend[].present_gpu(
-        gl,
+        renderer,
         state._view.pixel_w,
         state._view.pixel_h,
         state._view.scale,
-        drawable=win.drawable_size(),
     )
-    win.swap_buffers()
+    return renderer.present()
 
 
 def _run_loop(
     mut driver: _Driver,
-    mut win: GLWindow,
-    var gl: GLRenderer,
+    mut win: GPUWindow,
+    var renderer: GPURenderer,
     var state: _PersistentCanvasState,
     mut app: App,
     var applied: _AppliedWindow,
     frames: Optional[Int],
-    unpaced: Bool,
 ) raises:
-    """The frames after the first. `unpaced` when presenting doesn't wait for
-    the display though it was asked to, so the loop has to."""
+    """The frames after the first."""
     app.time._start(win.ticks())
     var pacer = _FramePacer()
     var shown = _ShownFrame(state._view)
@@ -152,41 +146,42 @@ def _run_loop(
         # A capture made with the autoclear off starts from the last frame,
         # which the renderer's frame target still holds.
         state._backend[].lend_renderer(
-            gl, state._view.pixel_w, state._view.pixel_h
+            renderer, state._view.pixel_w, state._view.pixel_h
         )
         state = step(driver, app, state^)
         _apply_window_dials(win, applied, app)
         var recording = Bool(state._backend[].captures.recording)
         var kept = app.time._keeps_last_image(state.drew, recording)
+        # Whether the window took a frame, which waits for the display.
+        var took = False
         if kept:
             # The renderer's frame target still holds the last frame: drop
-            # this one's commands, and copy the target to the window again
+            # this one's commands, and show the target in the window again
             # only if the window lost it.
             state._backend[]._keep_last_frame()
             if app.window._exposed:
-                _present(win, gl, state)
+                took = renderer.present()
         else:
-            _present(win, gl, state)
+            took = _present(renderer, state)
             shown = _ShownFrame(state._view)
         settling = _apply_window_mode(win, applied, app)
-        _finish_frame(win, app, pacer, unpaced=kept or unpaced)
+        _finish_frame(win, app, pacer, unpaced=not took)
     state._backend[].captures.finish_recording()
     # A recording that failed to write while the run went on, and that no
     # recording call reported since: raised now rather than lost.
     state._backend[].captures.raise_failure()
-    # Rule 3 from `_gl.mojo`: the context owner must outlive the last GL call,
-    # and the renderer makes them when it is destroyed.
-    _ = gl^
+    # The renderer lets go of the window when it is destroyed.
+    _ = renderer^
     _ = win
 
 
-def run_gl(
+def run_gpu(
     mut driver: _Driver,
     title: String,
     settings: RunSettings,
     vsync: Bool = True,
 ) raises:
-    """Open a GL window and run the program `driver` calls on the GPU
+    """Open a window and run the program `driver` calls on the GPU
     backend, with `settings`, until it quits or reaches `settings.frames`.
 
     `settings.mode` covers the display (`WindowMode.FULLSCREEN`/`BORDERLESS`);
@@ -195,7 +190,7 @@ def run_gl(
     display turns out to be.
 
     `settings.antialiasing` is the multisampling level, capped at the
-    driver's maximum; pixel reads replay at the same level on the CPU. See
+    graphics card's maximum; pixel reads replay at the same level on the CPU. See
     `Antialiasing`.
 
     `vsync=False` is for benchmarking only: without it every frame waits for
@@ -209,75 +204,78 @@ def run_gl(
     they say.
     """
     var win = _open_window(title, settings)
-    # Built after the window because its GL resources need a current context.
-    var gl = GLRenderer()
-    _run_in(win, gl^, driver, title, settings, vsync)
+    # Built after the window, which starts SDL's video: a graphics device needs
+    # it.
+    var renderer = GPURenderer()
+    renderer.show_in(win.handle())
+    _run_in(win, renderer^, driver, title, settings, vsync)
 
 
-def run_gl_on_hardware(
+def run_gpu_on_hardware(
     mut driver: _Driver, title: String, settings: RunSettings
 ) raises -> Bool:
-    """`run_gl` where a graphics card draws the frames, for
+    """`run_gpu` where a graphics card draws the frames, for
     `RenderBackend.AUTO`; return whether the program ran.
 
-    `False` means no window or OpenGL 3.3 context could be made, that the
-    context draws on the CPU, or that the graphics card can't hold the run's
-    frames. The window is closed again and the program not yet built, so the
-    caller can run it on the CPU instead. An error from the run itself
-    raises: the program has started, and can't start again.
+    `False` means no window could be made, that there is no graphics card or
+    it can't show frames in the window, that its driver draws on the CPU, or
+    that it can't hold the run's frames. The window is closed again and the
+    program not yet built, so the caller can run it on the CPU instead. An
+    error from the run itself raises: the program has started, and can't start
+    again.
     """
-    var win: GLWindow
-    var gl: GLRenderer
+    var win: GPUWindow
+    var renderer: GPURenderer
     try:
         win = _open_window(title, settings)
-        gl = GLRenderer()
+        renderer = GPURenderer()
+        renderer.show_in(win.handle())
     except:
         return False
-    if is_software_renderer(gl.gl.renderer()) or not _holds_frames(
-        win, gl, settings
+    if is_software_renderer(renderer.gpu.name()) or not _holds_frames(
+        win, renderer, settings
     ):
-        # The renderer first: it deletes its GL objects in the window's
-        # context.
-        _ = gl^
+        # The renderer first: it lets go of the window.
+        _ = renderer^
         _ = win^
         return False
-    _run_in(win, gl^, driver, title, settings, vsync=True)
+    _run_in(win, renderer^, driver, title, settings, vsync=True)
     return True
 
 
 def _holds_frames(
-    mut win: GLWindow, mut gl: GLRenderer, settings: RunSettings
+    mut win: GPUWindow, mut renderer: GPURenderer, settings: RunSettings
 ) -> Bool:
     """Whether the graphics card has room for a frame that fills `win`, at
-    the antialiasing `settings` ask for. The framebuffer this makes is the
+    the antialiasing `settings` ask for. The target this makes is the
     one the first frame is drawn into."""
     try:
         # A fullscreen or maximised window only now has its size.
         win.settle()
         var size = win.drawable_size()
-        gl.prepare(max(size[0], 1), max(size[1], 1), settings.antialiasing)
+        renderer.prepare(
+            max(size[0], 1), max(size[1], 1), settings.antialiasing
+        )
         return True
     except:
         return False
 
 
 def _run_in(
-    mut win: GLWindow,
-    var gl: GLRenderer,
+    mut win: GPUWindow,
+    var renderer: GPURenderer,
     mut driver: _Driver,
     title: String,
     settings: RunSettings,
     vsync: Bool,
 ) raises:
-    """`run_gl`, in a window already open and with its renderer built."""
+    """`run_gpu`, in a window already open and with its renderer built."""
     var mode = settings.mode
     var width = settings.width
     var height = settings.height
     var resizable = settings.resizable
-    # A driver that can't change it (WSLg's) keeps its own interval, which
-    # may be none: the loop then holds frames to the display's rate itself.
-    var changed = win.set_swap_interval(1 if vsync else 0)
-    var unpaced = vsync and not changed
+    if not vsync:
+        _ = renderer.set_vsync(False)
     # The state carries the viewport, so it has to exist before
     # `_wait_for_dimensions` rather than inside the loop.
     var state = _PersistentCanvasState()
@@ -296,7 +294,7 @@ def _run_in(
     var applied = _AppliedWindow(app)
     first_step(driver, app, state)
     _apply_window_dials(win, applied, app)
-    _present(win, gl, state)
+    _ = _present(renderer, state)
     # The clock starts in the loop, so a wait here never reaches a delta.
     _ = _apply_window_mode(win, applied, app)
-    _run_loop(driver, win, gl^, state^, app, applied^, settings.frames, unpaced)
+    _run_loop(driver, win, renderer^, state^, app, applied^, settings.frames)

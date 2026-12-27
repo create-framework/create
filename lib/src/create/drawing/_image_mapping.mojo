@@ -4,7 +4,7 @@ An image under a transform that keeps it upright (no rotation, shear, or
 mirroring, the plain mapping and any scale of it) is an axis-aligned device
 rect, blitted directly (`blit_image`). Any other transform turns the rect into
 a parallelogram, which the CPU replay fills pixel by pixel through the inverse
-mapping (`blit_image_mapped`) and the GL backend draws as one quad through its
+mapping (`blit_image_mapped`) and the GPU backend draws as one quad through its
 four mapped corners. Both decisions are made here, so the two backends agree
 on which path an image takes and where it lands.
 """
