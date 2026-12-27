@@ -98,7 +98,7 @@ nav = [
 [project.theme]
 language = "en"
 logo = "assets/logo/png/logo-trim.png"
-favicon = "assets/logo/png/logo-trim.png"
+favicon = "assets/logo/png/logo-cutout.png"
 features = [
   "content.code.copy",
   "navigation.indexes",

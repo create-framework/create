@@ -18,9 +18,11 @@ comptime SIDE = 1948.0
 file ends where the triangle does."""
 comptime HEIGHT = 1687
 """The triangle's height, rounded."""
-comptime BASE = -768.0
-"""Where the triangle's base lies. It leaves more room under the triangle than
-over it: centred, a triangle looks too low."""
+comptime BASE = -783.0
+"""Where the triangle's base lies: as low as it goes with its two corners inside
+the largest circle that fits in the file, whose edge they touch. A round crop,
+such as a profile picture, then keeps the whole triangle, and it looks centred
+in the square too."""
 comptime OUTLINE = 15
 """The width of the outlined file's edge."""
 
