@@ -552,7 +552,7 @@ cmd_run() {
 #
 #   launcher/<project>  the launcher, named for the project as its process is
 #   newest              the path of a library for the launcher to run next,
-#                       which it removes once it runs it
+#                       which it removes as soon as it sees it
 #
 # With an older Create, $reload is empty, each build is a program of its own,
 # and the one running is stopped and the next started.
@@ -631,21 +631,47 @@ sources_changed() {
         || [ "$(mojo_files | sort)" != "$(cat "$watch/sources")" ]
 }
 
+# What identifies the project's installed Mojo and Create: a checksum of what
+# pixi recorded when it installed them.
+installed_packages() {
+    cat "${reload%/share/create/reload}"/conda-meta/create-*.json \
+        "${reload%/share/create/reload}"/conda-meta/mojo-*.json 2>/dev/null | cksum
+}
+
+# Starts building the launcher, unless it is being built, or was built with the
+# packages installed now.
+build_launcher() {
+    [ -e "$watch/launcher.ended" ] || return 0
+    packages=$(installed_packages)
+    [ ! -e "$launcher" ] || [ "$packages" != "$launcher_packages" ] || return 0
+    launcher_packages=$packages
+    rm -f "$launcher"
+    start_command launcher pixi run sh "$watch/start" "$watch/launcher.pid" \
+        mojo build "$reload/create_launcher.mojo" -o "$launcher"
+}
+
+wait_for_launcher() {
+    while [ ! -e "$watch/launcher.ended" ]; do sleep 0.1; done
+}
+
 # Builds the program as $watch/$build/<project>, and the launcher too when it
-# isn't built yet, at the same time.
+# isn't built yet, at the same time. After an update of Mojo or Create, which
+# `pixi run` may only install now, the launcher is built again: it and the
+# program have to be built with the same Create.
 build_program() {
     if [ -z "$reload" ]; then
         pixi run mojo build main.mojo -o "$watch/$build/${root##*/}"
         return
     fi
     launcher="$watch/launcher/${root##*/}"
-    if [ -e "$watch/launcher.ended" ] && [ ! -e "$launcher" ]; then
-        start_command launcher pixi run sh "$watch/start" "$watch/launcher.pid" \
-            mojo build "$reload/create_launcher.mojo" -o "$launcher"
-    fi
+    build_launcher
     pixi run mojo build --emit shared-lib -D CREATE_RELOAD -I "$root" \
         "$reload/create_wrapper.mojo" -o "$watch/$build/${root##*/}" || return 1
-    while [ ! -e "$watch/launcher.ended" ]; do sleep 0.1; done
+    wait_for_launcher
+    if [ "$(installed_packages)" != "$launcher_packages" ]; then
+        build_launcher
+        wait_for_launcher
+    fi
     [ -e "$launcher" ]
 }
 
@@ -654,6 +680,9 @@ build_program() {
 start_program() {
     stop_command program
     if [ -n "$reload" ]; then
+        # Once the last launcher is gone, which would take it.
+        announce_build
+        program_packages=$launcher_packages
         start_command program env CREATE_RELOAD="$watch/newest" \
             pixi run sh "$watch/start" "$watch/program.pid" "$launcher" "$@"
         return
@@ -664,13 +693,26 @@ start_program() {
         pixi run sh "$watch/start" "$watch/program.pid" "$watch/$build/${root##*/}" "$@"
 }
 
-# Has the launcher run the library just built in place of the one it runs.
-# Fails if it doesn't within 5 seconds, as when it has ended or its program is
-# stuck in a loop. The library before is kept: the launcher never closes one.
-reload_program() {
+# Names the library just built as the one for the launcher to run next.
+announce_build() {
     # Whole at once, so the launcher never reads half a path.
     printf '%s\n' "$watch/$build/${root##*/}" >"$watch/newest.part"
     mv "$watch/newest.part" "$watch/newest"
+}
+
+# Has the launcher run the library just built in place of the one it runs.
+# Fails if it doesn't see it within 5 seconds, as when it has ended or its
+# program is stuck in a loop, and when it was built with another Mojo or Create
+# than the library: it keeps the Create it opened until it ends. The library
+# before is kept: the launcher never closes one.
+reload_program() {
+    [ ! -e "$watch/program.ended" ] || return 1
+    if [ "$program_packages" != "$launcher_packages" ]; then
+        printf '%s %s\n' "$(err bold 'create:')" \
+            'the program starts again: Mojo or Create was updated' >&2
+        return 1
+    fi
+    announce_build
     tries=0
     while [ -e "$watch/newest" ]; do
         [ ! -e "$watch/program.ended" ] || return 1
@@ -722,6 +764,8 @@ cmd_watch() {
     build=0
     running=
     stopping=
+    launcher_packages=
+    program_packages=
 
     # Watching starts before the first build, so a save during it counts.
     start_command watchexec send_events

@@ -415,6 +415,12 @@ save() {
     echo "$1" >main.mojo
     echo event >&4
 }
+# stop_watching: stops create watch, once it has had time to wait for the next
+# change: a signal that arrives just before that is noticed only after a change.
+stop_watching() {
+    sleep 0.5
+    kill "$watcher"
+}
 
 fresh watch
 "$create" new demo >/dev/null
@@ -485,7 +491,7 @@ fresh watch
     count "started five" 2 "watch, after a file is removed"
 
     # Stopping it stops the program, and leaves nothing behind.
-    kill "$watcher"
+    stop_watching
     if wait "$watcher"; then fail "watch, when stopped, exits 0"; fi
     count "stopped five" 2 "watch, when stopped"
     [ -z "$(ls "$TMPDIR")" ] || fail "watch leaves files behind: $(ls "$TMPDIR")"
@@ -546,9 +552,25 @@ mkdir -p "$work/new-create/share/create/reload"
     count "stopped launcher" 1 "watch, reloading, when the program is stuck"
     count "started launcher" 3 "watch, reloading, when the program is stuck"
 
-    kill "$watcher"
+    # An update of Create needs a new launcher, since the one running keeps the
+    # library it opened.
+    mkdir -p "$STUB_PREFIX/conda-meta"
+    echo updated >"$STUB_PREFIX/conda-meta/create-0.0.2-0.json"
+    save six
+    soon "running six" "watch, reloading, after an update"
+    count "create_launcher.mojo" 2 "watch, reloading, after an update"
+    count "stopped launcher" 2 "watch, reloading, after an update"
+    count "started launcher" 4 "watch, reloading, after an update"
+    grep -qF 'Mojo or Create was updated' "$dir/output" \
+        || fail "watch does not say an update starts the program again"
+    save seven
+    soon "running seven" "watch, reloading, on a save after an update"
+    count "create_launcher.mojo" 2 "watch, reloading, on a save after an update"
+    count "started launcher" 4 "watch, reloading, on a save after an update"
+
+    stop_watching
     if wait "$watcher"; then fail "watch, reloading, when stopped, exits 0"; fi
-    count "stopped launcher" 2 "watch, reloading, when stopped"
+    count "stopped launcher" 3 "watch, reloading, when stopped"
     [ -z "$(ls "$TMPDIR")" ] || fail "watch, reloading, leaves files behind: $(ls "$TMPDIR")"
 )
 
@@ -566,7 +588,7 @@ fresh watch-download
     "$create" watch >"$dir/output" 2>&1 &
     watcher=$!
     soon "started one" "watch, during a download"
-    kill "$watcher"
+    stop_watching
     wait "$watcher" || true
     logged "stopped one" "watch, stopped during a download"
     [ -e "$STUB_DOWNLOAD" ] || fail "watch waited for the download"
