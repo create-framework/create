@@ -16,9 +16,10 @@ that file as it goes, and once it is there, one of two things happens:
   library's `main`, whose `run` takes the window over. Nothing of the old
   program but the window reaches the new one.
 
-The file is removed once the build is taken, either way, which tells
-`create watch` that it was. A program that is stuck never looks, so
-`create watch` starts it again instead.
+The file is removed as soon as a run sees it, either way, which tells
+`create watch` that the build was taken, however long the new `main` then
+takes. A program that is stuck never looks, so `create watch` starts it again
+instead.
 
 Ctrl+Shift+R starts the program again too, for an edit to `__init__`, which a
 kept state never runs. The windowed loops read it (`_events.mojo`).
@@ -45,6 +46,10 @@ from .run_settings import RunSettings
 
 comptime _CHECK_INTERVAL_MS = 100
 """How often a run looks for newer code."""
+
+comptime _MAKES_WAY = "the program makes way for a newer build of it"
+"""What `run` raises to end a `main` that calls it again when it must not run
+anything. The launcher doesn't print it."""
 
 
 comptime _ProgramMain = def(Int) thin abi("C") -> Bool
@@ -73,8 +78,6 @@ struct _Reload(Movable):
     var checked: Int
     """When the file was last looked for, in `perf_counter_ns`'s
     nanoseconds."""
-    var taken: Bool
-    """Whether the file was removed for the build it last named."""
     var library: String
     """The library whose code runs."""
     var title: String
@@ -90,7 +93,6 @@ struct _Reload(Movable):
         self.announcement = ""
         self.next = ""
         self.checked = 0
-        self.taken = False
         self.library = ""
         self.title = ""
         self.settings = RunSettings()
@@ -111,11 +113,7 @@ struct _Reload(Movable):
         self.next = self.library
 
     def take(mut self):
-        """Say that the build announced is taken, by removing the file, unless
-        that was said already: the file then names a newer build."""
-        if self.taken:
-            return
-        self.taken = True
+        """Say that the build announced is taken, by removing the file."""
         try:
             remove(self.announcement)
         except:
@@ -144,13 +142,12 @@ struct _Reload(Movable):
                 newest = String(file.read().strip())
         except:
             return False  # nothing is announced
-        self.taken = False
+        self.take()
         try:
             # Opened while the running program can still go on without it.
             # The launcher opens it again to run it, which costs nothing.
             _ = open_library(newest)
         except e:
-            self.take()
             print(
                 (
                     "create: could not load the new build, so the program"
@@ -228,7 +225,6 @@ def _goes_on(mut driver: _Driver, mut app: App) -> Bool:
             failure,
             file=stderr,
         )
-        reload.take()
         reload.next = ""
         return True
     if len(reload.captures) > 1:
@@ -250,7 +246,6 @@ def _goes_on(mut driver: _Driver, mut app: App) -> Bool:
         app.window.set_title(new.title)
         reload.title = new.title
     reload.library = reload.next
-    reload.take()
     reload.next = ""
     return True
 

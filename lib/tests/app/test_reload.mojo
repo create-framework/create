@@ -125,6 +125,13 @@ def test_a_headless_run_makes_way() raises -> None:
     assert_true("new returned, pending False" in output, output)
 
 
+def test_a_run_without_a_window_closes_the_one_kept() raises -> None:
+    var output = _run_under("dummy", "headless --cpu")
+    # No window is listed.
+    assert_true("\nnew RenderBackend.CPU \n" in output, output)
+    assert_true("new ran" in output, output)
+
+
 def test_a_reload_runs_on_the_gpu() raises -> None:
     comptime if CompilationTarget.is_macos():
         # Not a skip, which CI takes for a missing device.
@@ -145,6 +152,10 @@ def test_a_reload_runs_on_the_gpu() raises -> None:
         output,
     )
     assert_true("new ran" in output, output)
+    # A headless run in between opens a graphics device of its own.
+    _assert_reloaded(
+        _run_under("offscreen", "thumbnail --gpu"), backend="RenderBackend.GPU"
+    )
     # And the key, which this loop reads too.
     _assert_reloaded(
         _run_under("offscreen", "key --gpu"), backend="RenderBackend.GPU"
@@ -175,7 +186,7 @@ def test_a_library_that_opens_is_news() raises -> None:
         file.write("/nowhere/new.so\n")
     reload.checked = 0
     # It can't be opened, so the program running goes on, and the file is gone
-    # as it is once a library is taken.
+    # as it is once any library is seen.
     assert_false(reload.check())
     assert_false(exists(_ANNOUNCEMENT))
     var library = getenv("CREATE_LIBRARY")
@@ -186,9 +197,7 @@ def test_a_library_that_opens_is_news() raises -> None:
     reload.checked = 0
     assert_true(reload.check())
     assert_equal(reload.next, library)
-    # The launcher removes the file, once the library runs.
-    assert_true(exists(_ANNOUNCEMENT))
-    reload.take()
+    # Before the library runs, since its `main` can take long.
     assert_false(exists(_ANNOUNCEMENT))
     reload.begin(_ANNOUNCEMENT, "old.so")
     assert_false(reload.is_pending())
@@ -200,7 +209,7 @@ def test_a_library_that_opens_is_news() raises -> None:
     # That leaves a build announced meanwhile for the run to find.
     with open(_ANNOUNCEMENT, "w") as file:
         file.write(library, "\n")
-    reload.take()
+    assert_true(reload.check())
     assert_true(exists(_ANNOUNCEMENT))
     remove(_ANNOUNCEMENT)
 

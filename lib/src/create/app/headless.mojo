@@ -166,8 +166,13 @@ def _start_headless[
     return last.take()
 
 
-def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
-    """`run_headless`, in the compiled library."""
+def _run_headless(
+    settings: _RunSettings, mut driver: _Driver, *, reloads: Bool = False
+) raises -> Image:
+    """`run_headless`, in the compiled library. `reloads` for a `run` without
+    a window, which makes way for newer code. `run_headless` itself never
+    does: a program's `main` can call it on the way to `run`, and only `run`
+    says what a build runs (see `_reload.mojo`)."""
     var width = settings.settings.width
     var height = settings.settings.height
     var frames = settings.settings.frames
@@ -188,6 +193,7 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
                 antialiasing,
                 autoscale,
                 color_scheme,
+                reloads=reloads,
             )
         )
     var pw = window_size.value()[0] if window_size else width
@@ -212,7 +218,7 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
         # A run with a frame limit ends by itself, and its last frame may be
         # what the program is after, so only one without makes way for newer
         # code.
-        if not frames and _reload()[].check():
+        if reloads and not frames and _reload()[].check():
             if not _goes_on(driver, app):
                 break
         frames_run += 1

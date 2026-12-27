@@ -10,7 +10,7 @@ from std.sys import stderr
 from create._library import open_library
 from create._native import Slot, check, entry
 from ._kept_window import _kept_windows
-from ._reload import _ProgramMain, _reload
+from ._reload import _MAKES_WAY, _ProgramMain, _reload
 
 comptime _Launch = def(Int) thin abi("C") -> Bool
 """`create_launch`: the address of an error `String`."""
@@ -19,7 +19,8 @@ comptime _Launch = def(Int) thin abi("C") -> Bool
 def launch() raises:
     """Run the library named in the file at `CREATE_RELOAD`, then each one that
     such a file names while the one before it runs, until a program ends by
-    itself. The file is removed as its library starts. Raise what that program's `main` raises.
+    itself. The file is removed as soon as it is read. Raise what that
+    program's `main` raises.
     """
     var error = Slot(String())
     var ok = entry[_Launch, "create_launch"]()(error.address())
@@ -38,14 +39,13 @@ def _launch() raises:
     with open(announcement, "r") as file:
         library = String(file.read().strip())
     ref reload = _reload()[]
-    # Before the library is taken, which removes the file.
     reload.begin(announcement, library)
+    # `create watch` waits for this. A run takes the builds that follow.
+    reload.take()
     while True:
         var program = open_library(library).get_function[_ProgramMain](
             "create_program_main"
         )
-        # It is taken: `create watch` waits for this.
-        reload.take()
         reload.begin(announcement, library)
         var error = Slot(String())
         var ok = program(error.address())
@@ -56,6 +56,6 @@ def _launch() raises:
             return
         # An error on the way out doesn't stop the next build from running.
         var message = error^.take()
-        if not ok:
+        if not ok and message != _MAKES_WAY:
             print(message, file=stderr)
         library = reload.next

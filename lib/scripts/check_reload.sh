@@ -52,7 +52,7 @@ build_program() {
 mojo build --Werror -I "$out" lib/reload/create_launcher.mojo \
     -o "$out/launcher" > "$out/launcher.log" 2>&1 &
 builds=$!
-for name in first kept field still last; do
+for name in first kept field still loop last; do
     build_program "$name" > "$out/$name.log" 2>&1 &
     builds="$builds $!"
 done
@@ -114,6 +114,8 @@ check_run() {
     wait_for "still starts"
     announce "$out/first.so"
     wait_for "first holds first$" 2
+    announce "$out/loop.so"
+    wait_for "loop holds loop"
     announce "$out/last.so"
     status=0
     wait "$launcher" || status=$?
@@ -153,10 +155,14 @@ still drops 0 balls
 still returns
 first starts with $2 at frame 1
 first holds first
-last returns
-create: the program starts again: what its state holds changed: main.Reloaded
+create: the program starts again: its \`main\` calls \`run\` more than once
 first drops 1 balls
 first returns
+loop starts with $2 at frame 1
+loop holds loop
+last returns
+create: the program starts again: what its state holds changed: main.Reloaded
+loop drops 1 balls
 last starts with $2 at frame 1
 last holds last
 last drops 1 balls
