@@ -5,6 +5,7 @@
 from std.sys import argv
 
 from create import *
+from create.app._driver import _Driver
 
 from build import BUILD
 
@@ -29,6 +30,11 @@ struct Reloaded(Program):
 
 
 def main() raises:
+    # The layout `run` passes to the library, which only a build with
+    # `-D CREATE_RELOAD` has.
+    var driver = _Driver.of[Reloaded](host=0)
+    if driver.layout:
+        print(BUILD, "describes", driver.layout.value().names[0], flush=True)
     run[Reloaded](width=64, height=64)
     print(BUILD, "returns", flush=True)
     if BUILD == "second":

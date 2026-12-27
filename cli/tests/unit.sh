@@ -511,7 +511,7 @@ mkdir -p "$work/new-create/share/create/reload"
 
     soon "running one" "watch, reloading"
     logged "started launcher arg two words" "watch, reloading"
-    logged "[--emit][shared-lib][-I][$dir/demo][$STUB_PREFIX/share/create/reload/create_wrapper.mojo]" \
+    logged "[--emit][shared-lib][-D][CREATE_RELOAD][-I][$dir/demo][$STUB_PREFIX/share/create/reload/create_wrapper.mojo]" \
         "watch, reloading"
 
     # The launcher takes a new build, and isn't started again.

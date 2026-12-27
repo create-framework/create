@@ -335,7 +335,8 @@ A program can be replaced by a newer build of itself while it runs, in the same 
 window. Three parts work together:
 
 - **The wrapper** (`lib/reload/create_wrapper.mojo`) turns a project into a shared library: it
-  imports the project's `main` and exports a function that calls it.
+  imports the project's `main` and exports a function that calls it. It is built with `-D
+  CREATE_RELOAD`, which makes `run` pass the layout of the program's state to the library.
 - **The launcher** (`lib/reload/create_launcher.mojo`) is a small program that calls `libcreate`'s
   `create_launch`. That opens the library named in the file at `CREATE_RELOAD`, removes the file,
   and calls the library's `main`, then does the same for each newer library, until a program ends by

@@ -8,6 +8,7 @@ from std.memory import ArcPointer, OwnedPointer
 from std.testing import TestSuite, assert_equal, assert_not_equal, assert_true
 
 from create import *
+from create.app._driver import _Driver
 from create.app._layout import _describe, _Layout
 
 
@@ -181,6 +182,16 @@ struct Typical(Movable):
 
 def test_typical_state_is_described() raises -> None:
     assert_equal(_layout_of[Typical]().unknown, "")
+
+
+struct Still(Program):
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
+
+
+def test_a_program_not_built_for_reloading_passes_no_layout() raises -> None:
+    """`pixi run check-reload` checks one that is."""
+    assert_true(_Driver.of[Still](host=0).layout is None)
 
 
 def main() raises:

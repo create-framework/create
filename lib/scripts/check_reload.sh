@@ -29,7 +29,8 @@ export CREATE_LIBRARY
 build_program() {
     cp -R lib/scripts/reload "$out/$1"
     printf 'comptime BUILD = "%s"\n' "$1" > "$out/$1/build.mojo"
-    mojo build --Werror --emit shared-lib -I "$out" -I "$out/$1" \
+    mojo build --Werror --emit shared-lib -D CREATE_RELOAD \
+        -I "$out" -I "$out/$1" \
         lib/reload/create_wrapper.mojo -o "$out/$1.so"
 }
 
@@ -79,11 +80,13 @@ launcher=
 sed 's/\(goes on:\).*/\1/' "$out/output" | grep -v "stack trace" \
     > "$out/printed" || true
 cat > "$out/expected" <<'EOF'
+first describes main.Reloaded
 first with --cpu starts at frame 1
 first with --cpu draws
 create: could not load the new build, so the program running goes on:
 first with --cpu is dropped
 first returns
+second describes main.Reloaded
 second with --cpu starts at frame 1
 second with --cpu draws
 second with --cpu is dropped
