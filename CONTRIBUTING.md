@@ -69,8 +69,8 @@ hand:
 | `pre-push` hook (after `pixi run setup`) | When the pushed commits change `lib/src/create`, `docs/reference`, `scripts/docs.py`, or `pixi.lock`, regenerates the API reference from each pushed commit and stops the push if the committed `docs/reference` differs, as CI's `linux-x86-64-docs` would. About 15 s, once per push |
 | CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), every pull request and push to `main` | The checks listed below the table, on x86-64 Linux, and the package on ARM Linux and macOS too |
 | CI, for a change that reaches the command line tool, and weekly | `linux-x86-64-cli`: shellcheck (`pixi run cli-lint`), the offline tests (`cli-test`), the end-to-end test against the real pixi and the newest Create (`cli-e2e`) and the package (`cli-package`). `macos-cli` runs the same on Apple silicon without the lint, and `ci` doesn't require it, as it doesn't require `macos-package`. The weekly run tests the tool against new pixi and Create releases while it is unchanged |
-| macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples in two shards, the standalone build, and the test suite in four shards on Apple silicon (`macos-examples-1`, `macos-examples-2`, `macos-tests-1`…`macos-tests-4`). Run it before relying on a change that could behave differently there (windowing, GL, library search), and before a release |
-| Linux aarch64 ([.github/workflows/linux-aarch64.yml](.github/workflows/linux-aarch64.yml)), by hand: Actions → Linux aarch64 → Run workflow, on any branch | The same on 64-bit ARM Linux (`linux-aarch64-examples-1`, `linux-aarch64-examples-2`, `linux-aarch64-tests-1`…`linux-aarch64-tests-4`). Run it before relying on a change that could behave differently there (atomics and threads, SIMD widths, GL, library search), and before a release |
+| macOS ([.github/workflows/macos.yml](.github/workflows/macos.yml)), by hand: Actions → macOS → Run workflow, on any branch | The examples in two shards, the standalone build, and the test suite in four shards on Apple silicon (`macos-examples-1`, `macos-examples-2`, `macos-tests-1`…`macos-tests-4`). Run it before relying on a change that could behave differently there (windowing, the GPU, library search), and before a release |
+| Linux aarch64 ([.github/workflows/linux-aarch64.yml](.github/workflows/linux-aarch64.yml)), by hand: Actions → Linux aarch64 → Run workflow, on any branch | The same on 64-bit ARM Linux (`linux-aarch64-examples-1`, `linux-aarch64-examples-2`, `linux-aarch64-tests-1`…`linux-aarch64-tests-4`). Run it before relying on a change that could behave differently there (atomics and threads, SIMD widths, the GPU, library search), and before a release |
 
 Both by-hand workflows call [.github/workflows/platform.yml](.github/workflows/platform.yml), which
 holds their steps.
@@ -84,7 +84,7 @@ holds their steps.
   outside the environment (`pixi run check-standalone`) and counts the functions three programs
   compile: hello, a program with a `UI`, and one calling every loader (`pixi run
   check-program-size`).
-- **`linux-x86-64-tests-1`…`-4`:** the test suite in four shards, where a GL test that skips fails
+- **`linux-x86-64-tests-1`…`-4`:** the test suite in four shards, where a GPU test that skips fails
   the job.
 - **`linux-x86-64-package`, `linux-aarch64-package`, and `macos-package`:** the conda package (`pixi
   run check-package`).
