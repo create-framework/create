@@ -73,13 +73,7 @@ struct GPUWindow(NativeWindow):
         )
         self._frames = None
         if vsync and self._native.sdl.video_driver() == "wayland":
-            try:
-                self._frames = self._native.sdl.wayland_frames(
-                    self._native.handle
-                )
-            except:
-                # A Wayland library too old for it: the driver waits.
-                pass
+            self._frames = self._native.sdl.wayland_frames(self._native.handle)
 
     def __deinit__(deinit self):
         # Before the window, whose surface they are asked of.

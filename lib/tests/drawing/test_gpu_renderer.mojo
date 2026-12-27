@@ -959,6 +959,15 @@ def test_a_frame_is_shown_in_a_window() raises -> None:
     # Showing a frame leaves it as it was.
     assert_equal(renderer.read_frame()[3], 255)
     _ = renderer^
+    # A window whose frames the caller waits for. Metal has no mailbox, so on a
+    # Mac this one shows its frames at once.
+    renderer = GPURenderer()
+    renderer.show_in(window.handle(), waits=False)
+    _ = _gpu_frame[Mode[_SOLID]](renderer, size=100)
+    var taken = renderer.present()
+    comptime if not hidden:
+        assert_true(taken, "the window took no frame")
+    _ = renderer^
     _ = window^
     comptime if not hidden:
         _a_hidden_window_takes_no_frame()
