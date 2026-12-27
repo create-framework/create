@@ -563,11 +563,17 @@ cmd_run() {
 # runs, so $watch/start notes the id of the command itself. The command keeps
 # this script's stderr, but the shell's own, where some shells report a
 # command that was stopped, is dropped.
+#
+# Closing the terminal signals everything in it, not only this script. The
+# background shell lives through that to say that its command has ended. Its
+# trap runs nothing rather than being empty, which the command would inherit
+# as ignoring the signals.
 start_command() {
     name=$1
     shift
     rm -f "$watch/$name.pid" "$watch/$name.ended"
     {
+        trap : INT TERM HUP
         "$@" 2>&4 4>&- || true
         : >"$watch/$name.ended"
     } 4>&2 2>/dev/null &
