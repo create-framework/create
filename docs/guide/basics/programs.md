@@ -524,6 +524,9 @@ Some changes make the old state unusable for the new code. The program then star
   `run`, such as a `print`, runs each time, and twice when the program starts again.
 - **A shader set as the fill in `__init__` goes on with its old code.** Press Ctrl+Shift+R after
   changing it. A shader that `update` passes to `canvas.fill` changes at once.
+- **A `Dict` or `Set` goes on with the hashes it has.** After you change the `__hash__` or `__eq__`
+  of a struct used as a key, press Ctrl+Shift+R: until then, looking up a key that is there can
+  fail.
 - **The program ends with the code it started with.** Its `__deinit__`, and the lines after `run` in
   `main`, are those of the build that last ran `__init__`.
 - **Only `.mojo` files are watched.** A changed image or sound is loaded when the program next
