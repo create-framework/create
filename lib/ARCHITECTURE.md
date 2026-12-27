@@ -352,7 +352,13 @@ the loop calls the new `update` from then on, with the state as it is. Otherwise
 again, and the loop prints why. A type that can't be compared, such as a function, counts as
 changed. A new `main` that fails before it calls `run` is reported, and the running program goes on.
 
-The file's removal says that a build was taken. A program that is stuck in a loop never looks for
+**Only `run` makes way for a newer build.** `run_headless` never looks for one, since a program's
+`main` can call it before `run`, and the loop calls that `main` while it runs. A `run` that must not
+run anything, because the program is ending or because a second one was noted, raises, which ends
+`main` even when it calls `run` in a loop. The launcher doesn't print that error.
+
+The file is removed as soon as the run sees it, before the new `main` is called, which can take
+long. Its removal says that the build was taken. A program that is stuck in a loop never looks for
 it, so whoever announced the build can tell, and start the program again.
 
 Each build has a file of its own, and none is closed, since a value that is still alive can point

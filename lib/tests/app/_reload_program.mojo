@@ -19,7 +19,7 @@ from create.app._platform._sdl import (
     _OFF_KEY_KEYCODE,
     _OFF_KEY_MOD,
 )
-from create.app._reload import _reload
+from create.app._reload import _MAKES_WAY, _reload
 
 
 def _announce_new() raises:
@@ -109,6 +109,13 @@ struct Idle(Program):
         print("old dropped")
 
 
+struct Thumbnail(Program):
+    """Drawn without a window between two runs."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.circle((0, 0), 10)
+
+
 struct New(Program):
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         print("new", app.window.backend(), _window())
@@ -149,12 +156,22 @@ def main() raises:
     print("old returned, pending", reload.is_pending())
     if not is_on or tried == "close":
         return
-    # Another `run` in the old program's `main`.
-    run[Old]("Old", settings, command_line=False)
-    reload.take()
+    # Another `run` in the old program's `main` ends it.
+    try:
+        run[Old]("Old", settings, command_line=False)
+        print("old went on")
+    except e:
+        if String(e) != _MAKES_WAY:
+            raise e^
+    if tried == "thumbnail":
+        _ = run_headless[Thumbnail](
+            width=64, height=64, backend=RenderBackend.GPU
+        )
     reload.begin(getenv("RELOAD_ANNOUNCEMENT"), getenv("CREATE_LIBRARY"))
     if tried == "backend":
         settings.backend = RenderBackend.CPU
+    if tried == "headless":
+        settings.headless = True
     if tried == "mode":
         settings.mode = WindowMode.MAXIMIZED
     run[New]("New", settings, command_line=False)

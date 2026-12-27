@@ -24,7 +24,7 @@ from .window_mode import WindowMode
 from ._run_gpu import run_gpu, run_gpu_on_hardware
 from ._driver import _Driver, _Host, _Run, _RunSettings
 from ._kept_window import _KeptWindow, _kept_windows
-from ._reload import _Capture, _goes_on, _lost_update, _reload
+from ._reload import _MAKES_WAY, _Capture, _goes_on, _lost_update, _reload
 from .headless import _run_headless
 from .run_settings import RunSettings, _check_frames, _more
 from create._native import Slot, address, check, entry
@@ -409,11 +409,13 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     replay directly.
 
     While a reload is pending, the program is on its way out, so a further
-    `run` in its `main` returns at once. While a run looks at a newer build
-    (`_capture`), `run` only notes what it is given."""
+    `run` in its `main` raises, which ends `main`, even one that calls `run`
+    in a loop. While a run looks at a newer build (`_capture`), `run` only
+    notes what it is given, and raises once it has noted two: more say
+    nothing new."""
     ref reload = _reload()[]
     if reload.is_pending() and not reload.noting:
-        return
+        raise Error(_MAKES_WAY)
     var run = settings.settings
     if settings.command_line:
         run = RunSettings.from_arguments(run)
@@ -427,11 +429,17 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
                 settings=run,
             )
         )
+        if len(reload.captures) > 1:
+            raise Error(_MAKES_WAY)
         return
     reload.title = settings.title
     reload.settings = run
     if run.headless:
-        _ = _run_headless(_RunSettings(settings.title, run), driver)
+        # The last run's window, which this one doesn't take over.
+        _kept_windows()[].close()
+        _ = _run_headless(
+            _RunSettings(settings.title, run), driver, reloads=True
+        )
         return
     var title = settings.title
     ref windows = _kept_windows()[]

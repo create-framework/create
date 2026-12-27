@@ -38,6 +38,8 @@ def _run_headless_gpu(
     antialiasing: Antialiasing = Antialiasing.OFF,
     autoscale: Autoscale = Autoscale.FIT,
     color_scheme: ColorScheme = ColorScheme.light(),
+    *,
+    reloads: Bool = False,
 ) raises -> MemorySurface:
     """Run the program `driver` calls through the GPU backend for `frames`
     frames, and return the last one as a `MemorySurface`.
@@ -50,6 +52,8 @@ def _run_headless_gpu(
     driver.
 
     `antialiasing` multisamples as in a window.
+
+    `reloads` is `_run_headless`'s: whether the run makes way for newer code.
     """
     var pw = window_size.value()[0] if window_size else width
     var ph = window_size.value()[1] if window_size else height
@@ -77,7 +81,7 @@ def _run_headless_gpu(
         # A run with a frame limit ends by itself, and its last frame may be
         # what the program is after, so only one without makes way for newer
         # code.
-        if not frames and _reload()[].check():
+        if reloads and not frames and _reload()[].check():
             if not _goes_on(driver, app):
                 break
         frames_run += 1

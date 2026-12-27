@@ -16,6 +16,7 @@ from create.app._platform._sdl import (
     _OFF_KEY_MOD,
 )
 
+from baked import Baked
 from build import BUILD, SLOTS, Ball
 
 
@@ -80,6 +81,11 @@ def main() raises:
     if exists(getenv("RELOAD_FAILS")):
         raise Error("the build's error")
     sleep(0.3)
+    var baking = RunSettings.from_arguments(RunSettings(width=64, height=64))
+    _ = run_headless[Baked](baking)
+    # A `main` that never stops calling `run` by itself.
+    while BUILD == "loop":
+        run[Reloaded](BUILD, width=64, height=64)
     run[Reloaded](BUILD, width=64, height=64)
     print(BUILD, "returns", flush=True)
     if BUILD == "last":
