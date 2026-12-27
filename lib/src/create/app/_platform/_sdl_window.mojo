@@ -30,6 +30,7 @@ from .event import (
     ClipboardChanged,
     Event,
     GamepadAdded,
+    MouseMoved,
     Quit,
     Resized,
     translate_event,
@@ -145,7 +146,8 @@ trait NativeWindow:
     def start_over(mut self) raises:
         """Forget what the window holds of the run that used it: the events
         waiting, the pixels, and the gamepads' rumble. The next `events()`
-        announces the gamepads already connected, as a new window's does."""
+        announces the gamepads already connected and the pointer over the
+        window, as a new window's does."""
         ...
 
     def settle(mut self) raises:
@@ -334,6 +336,12 @@ struct _SDLWindow(Movable):
             self.sdl.rumble_gamepad(id, 0, 0, 0)
             self.announced.append(
                 Event(GamepadAdded(Int(id), self.sdl.gamepad_name(id)))
+            )
+        # SDL reports a pointer at rest only as it enters the window.
+        var pointer = self.sdl.mouse_position(self.handle)
+        if pointer:
+            self.announced.append(
+                Event(MouseMoved(pointer.value()[0], pointer.value()[1]))
             )
 
     def set_title(mut self, title: String) raises:

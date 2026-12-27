@@ -21,7 +21,7 @@ from create.app._platform import (
     SYSTEM_CURSOR_TEXT,
     SYSTEM_CURSOR_WAIT,
 )
-from create.app._platform import GamepadAdded, KeyDown
+from create.app._platform import GamepadAdded, KeyDown, MouseMoved
 from create.app._platform._sdl import SDL, SDL_EVENT_KEY_DOWN
 from _raw_event import events_without_focus, new_event_buffer
 
@@ -90,6 +90,35 @@ def test_a_window_starts_over_as_a_new_one() raises -> None:
     for event in w.events():
         assert_false(event.isa[GamepadAdded]())
     _ = w._native.sdl.lib.call["SDL_DetachVirtualJoystick", Bool](UInt32(id))
+
+
+def test_starting_over_announces_a_pointer_at_rest() raises -> None:
+    var w = CPUWindow("t", 64, 64)
+    ref native = w._native
+    native.sdl.lib.call["SDL_WarpMouseInWindow"](
+        native.handle, Float32(12.5), Float32(34)
+    )
+    w.start_over()
+
+    var moves = 0
+    for event in w.events():
+        if event.isa[MouseMoved]():
+            moves += 1
+            assert_equal(event[MouseMoved].x, 12.5)
+            assert_equal(event[MouseMoved].y, 34)
+            assert_equal(event[MouseMoved].x_motion, 0)
+            assert_equal(event[MouseMoved].y_motion, 0)
+    assert_equal(moves, 1)
+    # Once, not every frame.
+    for event in w.events():
+        assert_false(event.isa[MouseMoved]())
+
+    # The dummy driver puts the pointer over the newest window.
+    var other = CPUWindow("other", 64, 64)
+    w.start_over()
+    for event in w.events():
+        assert_false(event.isa[MouseMoved]())
+    _ = other^
 
 
 comptime _RumbleCallback = def(Int, UInt16, UInt16) thin abi("C") -> Bool
