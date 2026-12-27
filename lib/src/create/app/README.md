@@ -203,6 +203,11 @@ OpenGL window, but not for one its GPU API draws in, and its call that acquires 
 waiting can wait for the server too. A graphics card that can only show frames by waiting itself
 makes `show_in` raise, so `AUTO` draws on the CPU rather than risk the freeze.
 
+**On macOS, SDL doesn't say that a window refused a frame.** It gives out a texture even when Metal
+had nothing to draw into. So `GPU.acquire_window_texture` counts a window that is minimised or
+covered as refusing, and also one that Metal spent its whole second on (`nextDrawable`). SDL reports
+the window as exposed once it is in sight again, which shows the frame.
+
 **Rumble flows the other way.** `app.input.rumble` queues a request addressed by SDL's id; both
 windowed loops send the queue after presenting (`_finish_frame`), and `_advance_frame` empties it,
 which is also how the headless loop drops it.

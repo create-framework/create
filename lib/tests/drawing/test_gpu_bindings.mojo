@@ -23,6 +23,8 @@ from create.drawing._gpu import (
     SDL_GPU_TEXTUREUSAGE_SAMPLER,
     SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD,
     SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+    SDL_WINDOW_MINIMIZED,
+    SDL_WINDOW_OCCLUDED,
     BlitInfo,
     BlitRegion,
     BufferBinding,
@@ -49,6 +51,7 @@ from create.drawing._gpu import (
     VertexAttribute,
     VertexBufferDescription,
     VertexInputState,
+    is_out_of_sight,
     sample_count,
     zeroed,
 )
@@ -62,7 +65,13 @@ from std.memory import unsafe_memcpy
 from std.os import getenv, setenv, unsetenv
 from std.reflection import reflect
 from std.sys import CompilationTarget, size_of
-from std.testing import TestSuite, assert_equal, assert_raises, assert_true
+from std.testing import (
+    TestSuite,
+    assert_equal,
+    assert_false,
+    assert_raises,
+    assert_true,
+)
 
 
 def _check[
@@ -586,6 +595,14 @@ def test_the_structs_are_laid_out_as_c_lays_them_out() raises -> None:
     _check_blit_info()
     _check_buffer_binding()
     _check_texture_sampler_binding()
+
+
+def test_a_covered_or_minimised_window_is_out_of_sight() raises -> None:
+    # A resizable window with the keyboard's focus, as SDL's flags give it.
+    comptime shown: UInt64 = 0x20 | 0x200
+    assert_false(is_out_of_sight(shown))
+    assert_true(is_out_of_sight(shown | SDL_WINDOW_OCCLUDED))
+    assert_true(is_out_of_sight(shown | SDL_WINDOW_MINIMIZED))
 
 
 def test_a_sample_count_is_sdls() raises -> None:

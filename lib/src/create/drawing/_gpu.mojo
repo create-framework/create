@@ -22,6 +22,7 @@ past the call, with `_ = attributes^` after it.
 
 from std.ffi import _DLHandle
 from std.sys import CompilationTarget, size_of
+from std.time import perf_counter_ns
 
 from create._bytes import cstr
 from create._library import load_library
@@ -82,6 +83,13 @@ comptime SDL_GPU_SWAPCHAINCOMPOSITION_SDR: UInt32 = 0
 comptime SDL_GPU_PRESENTMODE_VSYNC: UInt32 = 0
 comptime SDL_GPU_PRESENTMODE_IMMEDIATE: UInt32 = 1
 comptime SDL_GPU_PRESENTMODE_MAILBOX: UInt32 = 2
+comptime SDL_WINDOW_OCCLUDED: UInt64 = 0x0000000000000004
+comptime SDL_WINDOW_MINIMIZED: UInt64 = 0x0000000000000040
+
+comptime _METAL_GIVES_UP = 900_000_000
+"""The nanoseconds after which Metal has given up on finding a window something
+to draw into: it does so after a second, a little less here for the clocks to
+differ by."""
 
 
 # ------------------------------------------------------------------ structs
@@ -477,6 +485,7 @@ comptime _ClaimWindow = def(_Address, _Address) thin abi("C") -> Bool
 comptime _SupportsPresentMode = def(_Address, _Address, UInt32) thin abi(
     "C"
 ) -> Bool
+comptime _GetWindowFlags = def(_Address) thin abi("C") -> UInt64
 comptime _SetSwapchainParameters = def(
     _Address, _Address, UInt32, UInt32
 ) thin abi("C") -> Bool
@@ -575,6 +584,8 @@ struct GPU(Movable):
     var _release_window: _Pair
     var _supports_present_mode: _SupportsPresentMode
     var _set_swapchain_parameters: _SetSwapchainParameters
+    var _get_window_flags: _GetWindowFlags
+    var _wait_for_window: _ClaimWindow
     var _acquire_window_texture: _AcquireWindowTexture
     var begin_copy_pass: _Give
     var end_copy_pass: _End
@@ -657,6 +668,12 @@ struct GPU(Movable):
         )
         self._set_swapchain_parameters = _bind[_SetSwapchainParameters](
             lib, "SDL_SetGPUSwapchainParameters"
+        )
+        self._get_window_flags = _bind[_GetWindowFlags](
+            lib, "SDL_GetWindowFlags"
+        )
+        self._wait_for_window = _bind[_ClaimWindow](
+            lib, "SDL_WaitForGPUSwapchain"
         )
         self._acquire_window_texture = _bind[_AcquireWindowTexture](
             lib, "SDL_WaitAndAcquireGPUSwapchainTexture"
@@ -982,7 +999,22 @@ struct GPU(Movable):
         """The texture that `window` shows next, once `commands` is submitted,
         with its width and height. It waits until the window can take another
         frame. The texture is 0 when the window takes none now, such as while it
-        is minimised or hidden; `commands` must be submitted either way."""
+        is minimised or hidden; `commands` must be submitted either way.
+
+        On macOS, SDL gives out a texture even when Metal had nothing to draw
+        into, and drawing to that one shows nothing. Metal has nothing while the
+        window is out of sight, so SDL isn't asked then. Otherwise Metal waits
+        for a second before it gives up, and the wait is what tells."""
+        comptime if CompilationTarget.is_macos():
+            if is_out_of_sight(self._get_window_flags(window)):
+                return (0, 0, 0)
+            # Left to the call below, the wait for the frames the graphics card
+            # is still drawing would count as Metal's.
+            if not self._wait_for_window(self.device, window):
+                var reason = self._refused()
+                _ = self._submit(commands)
+                raise Error(reason)
+        var start = Int(perf_counter_ns())
         var texture = List[_Address](length=1, fill=0)
         var size = List[UInt32](length=2, fill=0)
         var acquired = self._acquire_window_texture(
@@ -996,6 +1028,9 @@ struct GPU(Movable):
             var reason = self._refused()
             _ = self._submit(commands)
             raise Error(reason)
+        comptime if CompilationTarget.is_macos():
+            if Int(perf_counter_ns()) - start >= _METAL_GIVES_UP:
+                return (0, 0, 0)
         return (texture[0], Int(size[0]), Int(size[1]))
 
     # ------------------------------------------------------------- drawing
@@ -1081,6 +1116,12 @@ struct GPU(Movable):
     def draw_indexed(self, render_pass: _Address, first: Int, count: Int):
         """Draw the triangles of `count` indices from `first` on."""
         self._draw_indexed(render_pass, UInt32(count), 1, UInt32(first), 0, 0)
+
+
+def is_out_of_sight(window_flags: UInt64) -> Bool:
+    """Whether a window with these `SDL_WindowFlags` is minimised, or wholly
+    covered or on another workspace."""
+    return (window_flags & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_OCCLUDED)) != 0
 
 
 def sample_count(samples: Int) -> UInt32:
