@@ -36,7 +36,7 @@ from ._window_loop import (
 )
 from ._driver import _Driver
 from ._kept_window import _KeptWindow, _kept_windows
-from ._reload import _reload
+from ._reload import _goes_on, _lost_update, _reload
 from .run_settings import RunSettings, _more
 from .window_mode import WindowMode
 
@@ -165,10 +165,7 @@ def _run_loop(
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
     while (
-        win.is_open()
-        and not app.window._closing
-        and _more(frames_run, frames)
-        and not _reload()[].check()
+        win.is_open() and not app.window._closing and _more(frames_run, frames)
     ):
         frames_run += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
@@ -183,8 +180,12 @@ def _run_loop(
             )
             + settling
         )
-        if _reload()[].is_pending():
-            break
+        var reloaded = _reload()[].check()
+        if reloaded:
+            var start = win.ticks()
+            if not _goes_on(driver, app):
+                break
+            waited += win.ticks() - start
         var pointer_scale = _update_dimensions(win, state, app)
         if apply_events(win.events(), state._view, app, pointer_scale):
             win.close()
@@ -196,13 +197,16 @@ def _run_loop(
         _ = _update_dimensions(win, state, app)
         var frame_start = win.ticks()
         app._advance_frame(frame_start, waited)
-        app.time._redraw_needed = not shown.fits(state._view)
+        # New code can draw something else, so the last image doesn't stand.
+        app.time._redraw_needed = reloaded or not shown.fits(state._view)
         # A capture made with the autoclear off starts from the last frame,
         # which the renderer's frame target still holds.
         state._backend[].lend_renderer(
             renderer, state._view.pixel_w, state._view.pixel_h
         )
         state = step(driver, app, state^)
+        if _lost_update(app, state.still):
+            break
         _apply_window_dials(win, applied, app)
         var recording = Bool(state._backend[].captures.recording)
         var kept = app.time._keeps_last_image(state.drew, recording)

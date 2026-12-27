@@ -50,6 +50,25 @@ def test_with_changes_only_what_it_names() raises -> None:
     assert_equal(development.with(frames=3).frames.value(), 3)
 
 
+def test_the_first_changed_setting_is_named() raises -> None:
+    var settings = RunSettings()
+    assert_equal(settings._changed(RunSettings()), "")
+    var changed: Dict[String, RunSettings] = {
+        "mode": settings.with(mode=WindowMode.MAXIMIZED),
+        "width": settings.with(width=1),
+        "height": settings.with(height=1),
+        "backend": settings.with(backend=RenderBackend.CPU),
+        "resizable": settings.with(resizable=False),
+        "antialiasing": settings.with(antialiasing=Antialiasing.OFF),
+        "autoscale": settings.with(autoscale=Autoscale.EXTEND),
+        "color_scheme": settings.with(color_scheme=ColorScheme.dark()),
+        "headless": settings.with(headless=True),
+        "frames": settings.with(frames=1),
+    }
+    for entry in changed.items():
+        assert_equal(settings._changed(entry.value), entry.key)
+
+
 def test_no_arguments_keep_the_base() raises -> None:
     var base = RunSettings(width=800, autoscale=Autoscale.EXTEND)
     var settings = RunSettings._from_argument_list(List[String](), base)

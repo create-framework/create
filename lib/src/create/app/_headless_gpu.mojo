@@ -25,7 +25,7 @@ from create.drawing._surface import MemorySurface
 from ._step import first_step, step
 from .headless import _FRAME_NANOSECONDS
 from ._driver import _Driver
-from ._reload import _reload
+from ._reload import _goes_on, _lost_update, _reload
 from .run_settings import _more
 
 
@@ -78,7 +78,8 @@ def _run_headless_gpu(
         # what the program is after, so only one without makes way for newer
         # code.
         if not frames and _reload()[].check():
-            break
+            if not _goes_on(driver, app):
+                break
         frames_run += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in `__init__` or a previous `update` reaches this one.
@@ -92,6 +93,8 @@ def _run_headless_gpu(
         # every frame drawn, whatever the frame mode: nothing to wait for
         state._backend[].lend_renderer(renderer, pw, ph)
         state = step(driver, app, state^)
+        if _lost_update(app, state.still):
+            break
         # No window holds the frames back to what the graphics card keeps up
         # with, and SDL keeps the memory of each that waits.
         renderer.gpu.wait_for_idle()

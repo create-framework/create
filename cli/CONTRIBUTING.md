@@ -82,9 +82,9 @@ template, and `create new` says so.
 program that comes with Create, the launcher, runs it. Both are built from the files that Create
 package installs at `share/create/reload` (see [Reloading a
 program](../lib/ARCHITECTURE.md#reloading-a-program)). After a save, `create watch` builds the next
-library and writes its path to a file, which the launcher removes once it runs that library. If the
-file is still there after 5 seconds, the program is stuck, and `create watch` starts the launcher
-again. A Create that ships no launcher has its program stopped and the next one started instead.
+library and writes its path to a file, which is removed once that library is taken. If the file is
+still there after 5 seconds, the program is stuck, and `create watch` starts the launcher again. A
+Create that ships no launcher has its program stopped and the next one started instead.
 
 ## Building and testing
 

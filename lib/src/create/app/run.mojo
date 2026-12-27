@@ -24,7 +24,7 @@ from .window_mode import WindowMode
 from ._run_gpu import run_gpu, run_gpu_on_hardware
 from ._driver import _Driver, _Host, _Run, _RunSettings
 from ._kept_window import _KeptWindow, _kept_windows
-from ._reload import _reload
+from ._reload import _Capture, _goes_on, _lost_update, _reload
 from .headless import _run_headless
 from .run_settings import RunSettings, _check_frames, _more
 from create._native import Slot, address, check, entry
@@ -107,10 +107,7 @@ def _run_loop(
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
     while (
-        win.is_open()
-        and not app.window._closing
-        and _more(frames_run, frames)
-        and not _reload()[].check()
+        win.is_open() and not app.window._closing and _more(frames_run, frames)
     ):
         frames_run += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
@@ -123,8 +120,12 @@ def _run_loop(
             )
             + settling
         )
-        if _reload()[].is_pending():
-            break
+        var reloaded = _reload()[].check()
+        if reloaded:
+            var start = win.ticks()
+            if not _goes_on(driver, app):
+                break
+            waited += win.ticks() - start
         # Dimensions are refreshed before events so pointer positions are
         # mapped with this frame's scale, not the previous one's.
         var pointer_scale = _update_dimensions(win, state, app)
@@ -138,7 +139,8 @@ def _run_loop(
         _ = _update_dimensions(win, state, app)
         var frame_start = win.ticks()
         app._advance_frame(frame_start, waited)
-        app.time._redraw_needed = not shown.fits(state._view)
+        # New code can draw something else, so the last image doesn't stand.
+        app.time._redraw_needed = reloaded or not shown.fits(state._view)
         # The Surface is taken in `_present`, after the buffer was last
         # resized: one taken before could point at freed memory. Its extent
         # comes from the window's buffer rather than the viewport for the
@@ -147,6 +149,8 @@ def _run_loop(
         # which the window's pixels still hold until this one is presented.
         state._backend[].lend_window(win.pixels(), win.width(), win.height())
         state = step(driver, app, state^)
+        if _lost_update(app, state.still):
+            break
         _apply_window_dials(win, applied, app)
         var recording = Bool(state._backend[].captures.recording)
         var kept = app.time._keeps_last_image(state.drew, recording)
@@ -403,12 +407,27 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     replay directly.
 
     While a reload is pending, the program is on its way out, so a further
-    `run` in its `main` returns at once."""
-    if _reload()[].is_pending():
+    `run` in its `main` returns at once. While a run looks at a newer build
+    (`_capture`), `run` only notes what it is given."""
+    ref reload = _reload()[]
+    if reload.is_pending() and not reload.noting:
         return
     var run = settings.settings
     if settings.command_line:
         run = RunSettings.from_arguments(run)
+    if reload.noting:
+        reload.captures.append(
+            _Capture(
+                build_frame=driver.build_frame,
+                update_frame=driver.update_frame,
+                layout=driver.layout.copy(),
+                title=settings.title,
+                settings=run,
+            )
+        )
+        return
+    reload.title = settings.title
+    reload.settings = run
     if run.headless:
         _ = _run_headless(_RunSettings(settings.title, run), driver)
         return

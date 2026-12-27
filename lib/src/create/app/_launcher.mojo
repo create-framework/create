@@ -4,20 +4,16 @@ shared library of its own: what the launcher `create watch` starts does
 for the next build.
 """
 
-from std.os import getenv, remove
+from std.os import getenv
 from std.sys import stderr
 
 from create._library import open_library
 from create._native import Slot, check, entry
 from ._kept_window import _kept_windows
-from ._reload import _reload
+from ._reload import _ProgramMain, _reload
 
 comptime _Launch = def(Int) thin abi("C") -> Bool
 """`create_launch`: the address of an error `String`."""
-
-comptime _ProgramMain = def(Int) thin abi("C") -> Bool
-"""`create_program_main`, which `lib/reload/create_wrapper.mojo` exports from
-each build: runs the program's `main`, with the address of an error `String`."""
 
 
 def launch() raises:
@@ -42,12 +38,13 @@ def _launch() raises:
     with open(announcement, "r") as file:
         library = String(file.read().strip())
     ref reload = _reload()[]
+    reload.begin(announcement)
     while True:
         var program = open_library(library).get_function[_ProgramMain](
             "create_program_main"
         )
         # It is taken: `create watch` waits for this.
-        remove(announcement)
+        reload.take()
         reload.begin(announcement)
         var error = Slot(String())
         var ok = program(error.address())
